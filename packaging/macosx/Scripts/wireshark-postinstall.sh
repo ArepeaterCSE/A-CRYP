@@ -10,7 +10,7 @@
 # will just silently and harmlessly fail to remove files that aren't
 # there in the first place.
 #
-PLUGINS="coseventcomm cosnaming interlink parlay sercosiii tango"
+PLUGINS="coseventcomm cosnaming docsis interlink parlay sercosiii tango"
 
 PLUGINS_PATH="$2/Wireshark.app/Contents/Resources/lib/wireshark/plugins"
 
@@ -18,13 +18,6 @@ for plugin in $PLUGINS
 do
 	rm -f "$PLUGINS_PATH"/$plugin.so "$PLUGINS_PATH"/$plugin.la
 done
-
-#
-# Get rid of any ipmap.html file that was dropped into Contents/MacOS;
-# it belongs in, and is installed in, Contents/Resources/share/wireshark,
-# and we don't need the extra copy.
-#
-rm -f "$2/Wireshark.app/Contents/MacOS/ipmap.html"
 
 # Setting PATH
 # if /etc/paths.d/Wireshark already exists we overwrite it.

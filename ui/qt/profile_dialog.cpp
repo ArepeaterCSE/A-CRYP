@@ -4,20 +4,7 @@
  * By Gerald Combs <gerald@wireshark.org>
  * Copyright 1998 Gerald Combs
  *
- * This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 2
- * of the License, or (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program; if not, write to the Free Software
- * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
- */
+ * SPDX-License-Identifier: GPL-2.0-or-later*/
 
 #include "config.h"
 #include <glib.h>
@@ -25,17 +12,17 @@
 #include "wsutil/filesystem.h"
 #include "epan/prefs.h"
 
-#include "qt_ui_utils.h"
+#include <ui/qt/utils/qt_ui_utils.h>
 
 #include "ui/profile.h"
 #include "ui/recent.h"
 
-#include <ui/qt/variant_pointer.h>
+#include <ui/qt/utils/variant_pointer.h>
 
 #include "profile_dialog.h"
 #include <ui_profile_dialog.h>
 #include "wireshark_application.h"
-#include "color_utils.h"
+#include <ui/qt/utils/color_utils.h>
 
 #include <QBrush>
 #include <QDir>
@@ -333,7 +320,7 @@ void ProfileDialog::on_copyToolButton_clicked()
 
 void ProfileDialog::on_buttonBox_accepted()
 {
-    const gchar *err_msg;
+    gchar *err_msg;
     QTreeWidgetItem *default_item = pd_ui_->profileTreeWidget->topLevelItem(0);
     QTreeWidgetItem *item = pd_ui_->profileTreeWidget->currentItem();
     gchar *profile_name = NULL;
@@ -365,7 +352,7 @@ void ProfileDialog::on_buttonBox_accepted()
         QMessageBox::critical(this, tr("Profile Error"),
                               err_msg,
                               QMessageBox::Ok);
-        g_free((gchar*)err_msg);
+        g_free(err_msg);
         return;
     }
 
