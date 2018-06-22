@@ -1,5 +1,6 @@
 wireshark (2.6.1-1) UNRELEASED; urgency=medium
 
+  [ Balint Reczey ]
   * New upstream release
     - release notes:
       https://www.wireshark.org/docs/relnotes/wireshark-2.6.1.html
@@ -19,7 +20,19 @@ wireshark (2.6.1-1) UNRELEASED; urgency=medium
   * Refresh patches.
   * Switch to use asciidoctor instead of asciidoc
 
- -- Balint Reczey <rbalint@ubuntu.com>  Fri, 22 Jun 2018 03:13:14 +0200
+  [ Peter Wu ]
+  * remove imagemagick build dependency and demote xdg-utils deps
+    xdg-utils is needed for xdg-open (opening websites) at runtime in GTK+,
+    but not for Qt nor during the build, remove it or mark it as optional.
+
+  [ Gerald Combs ]
+  * Transition from GeoIP Legacy to MaxMindDB.
+    MaxMind is discontinuing its legacy databases in April in favor of
+    GeoIP2, which use a newer database format (MaxMind DB). The reference C
+    library (libmaxminddb) is available under the Apache 2.0 license which
+    isn't quite compatible with ours.
+
+ -- Balint Reczey <rbalint@ubuntu.com>  Fri, 22 Jun 2018 12:59:45 +0200
 
 wireshark (2.4.6-1) unstable; urgency=medium
 
