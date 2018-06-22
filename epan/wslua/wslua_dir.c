@@ -7,19 +7,7 @@
  * By Gerald Combs <gerald@wireshark.org>
  * Copyright 1998 Gerald Combs
  *
- * This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 2
- * of the License, or (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program; if not, write to the Free Software
- * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #include "config.h"
@@ -185,7 +173,10 @@ WSLUA_CONSTRUCTOR Dir_remove_all(lua_State* L) {
 WSLUA_CONSTRUCTOR Dir_open(lua_State* L) {
     /* Opens a directory and returns a `Dir` object representing the files in the directory.
 
-       @code for filename in Dir.open(path) do ... end @endcode
+    [source,lua]
+    ----
+    for filename in Dir.open(path) do ... end
+    ----
     */
 #define WSLUA_ARG_Dir_open_PATHNAME 1 /* The pathname of the directory. */
 #define WSLUA_OPTARG_Dir_open_EXTENSION 2 /* If given, only files with this extension will be returned. */
@@ -301,8 +292,7 @@ WSLUA_CONSTRUCTOR Dir_global_config_path(lua_State* L) {
 
     if (running_in_build_directory()) {
         /* Running in build directory, try the source directory (Autotools) */
-        filename = g_strdup_printf("%s" G_DIR_SEPARATOR_S "epan" G_DIR_SEPARATOR_S "wslua"
-                                   G_DIR_SEPARATOR_S "%s", get_datafile_dir(), fname);
+        filename = g_build_filename(get_datafile_dir(), "epan", "wslua", fname, (char *)NULL);
         if (( ! file_exists(filename))) {
             /* Try the CMake output directory */
             g_free(filename);
@@ -322,9 +312,7 @@ WSLUA_CONSTRUCTOR Dir_personal_plugins_path(lua_State* L) {
 
        @since 1.11.3
     */
-    char* filename = get_plugins_pers_dir();
-    lua_pushstring(L,filename);
-    g_free(filename);
+    lua_pushstring(L, get_plugins_pers_dir());
     WSLUA_RETURN(1); /* The pathname for the personal plugins directory. */
 }
 
@@ -333,7 +321,7 @@ WSLUA_CONSTRUCTOR Dir_global_plugins_path(lua_State* L) {
 
        @since 1.11.3
     */
-    lua_pushstring(L, get_plugin_dir());
+    lua_pushstring(L, get_plugins_dir());
     WSLUA_RETURN(1); /* The pathname for the global plugins directory. */
 }
 

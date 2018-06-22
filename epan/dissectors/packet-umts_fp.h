@@ -5,25 +5,14 @@
  * By Gerald Combs <gerald@wireshark.org>
  * Copyright 1998 Gerald Combs
  *
- * This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 2
- * of the License, or (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program; if not, write to the Free Software
- * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 
 #include <glib.h>
 
 /* Channel types */
+#define CHANNEL_UNKNOWN           0
 #define CHANNEL_RACH_FDD          1
 #define CHANNEL_RACH_TDD          2
 #define CHANNEL_FACH_FDD          3
@@ -111,6 +100,7 @@ typedef struct fp_crnti_allocation_info_t
 {
     guint32 alloc_frame_number; /* Frame where C-RNTI was allocated */
     guint32 urnti; /* The U-RNTI to which the C-RNTI was allocated*/
+    guint32 global_retrieval_count; /* How many times this alloc info was retrieved for FACH channels*/
 } fp_crnti_allocation_info_t;
 
 /* Used in the 'channel_specific_info' field for FACH channels */

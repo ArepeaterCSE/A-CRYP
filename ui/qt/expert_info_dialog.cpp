@@ -4,20 +4,7 @@
  * By Gerald Combs <gerald@wireshark.org>
  * Copyright 1998 Gerald Combs
  *
- * This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 2
- * of the License, or (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program; if not, write to the Free Software
- * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
- */
+ * SPDX-License-Identifier: GPL-2.0-or-later*/
 
 #include "expert_info_dialog.h"
 #include <ui_expert_info_dialog.h>
@@ -38,8 +25,7 @@
 #include <QPushButton>
 
 // To do:
-// - Test with custom expert levels (Preferences -> Protocols -> Expert).
-//   - Figure out why the expert level prefs are buried under "Protocols".
+// - Test with custom expert levels (Preferences -> Expert).
 // - Test with large captures.
 // - Promote to a fourth pane in the main window?
 // - Make colors configurable? In theory we could condense image/expert_indicators.svg,
@@ -116,11 +102,8 @@ ExpertInfoDialog::ExpertInfoDialog(QWidget &parent, CaptureFile &capture_file) :
     ctx_menu_.addAction(expand);
     connect(expand, SIGNAL(triggered()), this, SLOT(expandTree()));
 
-
-    connect(&cap_file_, SIGNAL(captureFileRetapStarted()),
-            this, SLOT(retapStarted()));
-    connect(&cap_file_, SIGNAL(captureFileRetapFinished()),
-            this, SLOT(retapFinished()));
+    connect(&cap_file_, SIGNAL(captureEvent(CaptureEvent)),
+            this, SLOT(captureEvent(CaptureEvent)));
     setDisplayFilter();
     QTimer::singleShot(0, this, SLOT(retapPackets()));
 }
@@ -128,6 +111,8 @@ ExpertInfoDialog::ExpertInfoDialog(QWidget &parent, CaptureFile &capture_file) :
 ExpertInfoDialog::~ExpertInfoDialog()
 {
     delete ui;
+    delete proxyModel_;
+    delete expert_info_model_;
 }
 
 void ExpertInfoDialog::clearAllData()
@@ -166,15 +151,23 @@ void ExpertInfoDialog::retapPackets()
     cap_file_.retapPackets();
 }
 
-void ExpertInfoDialog::retapStarted()
+void ExpertInfoDialog::captureEvent(CaptureEvent e)
 {
-    ui->limitCheckBox->setEnabled(false);
-    ui->groupBySummaryCheckBox->setEnabled(false);
-}
-
-void ExpertInfoDialog::retapFinished()
-{
-    updateWidgets();
+    if (e.captureContext() == CaptureEvent::Retap)
+    {
+        switch (e.eventType())
+        {
+        case CaptureEvent::Started:
+            ui->limitCheckBox->setEnabled(false);
+            ui->groupBySummaryCheckBox->setEnabled(false);
+            break;
+        case CaptureEvent::Finished:
+            updateWidgets();
+            break;
+        default:
+            break;
+        }
+    }
 }
 
 void ExpertInfoDialog::updateWidgets()
@@ -244,9 +237,11 @@ void ExpertInfoDialog::showExpertInfoMenu(QPoint pos)
 {
     bool enable = true;
     QModelIndex expertIndex = ui->expertInfoTreeView->indexAt(pos);
+    if (!expertIndex.isValid()) {
+        return;
+    }
 
-    if (!expertIndex.isValid() ||
-        (expert_info_model_->data(expertIndex.sibling(expertIndex.row(), ExpertInfoModel::colHf), Qt::DisplayRole).toInt() < 0)) {
+    if (proxyModel_->data(expertIndex.sibling(expertIndex.row(), ExpertInfoModel::colHf), Qt::DisplayRole).toInt() < 0) {
         enable = false;
     }
 
@@ -267,27 +262,26 @@ void ExpertInfoDialog::showExpertInfoMenu(QPoint pos)
 
 void ExpertInfoDialog::filterActionTriggered()
 {
-    QModelIndex packetIndex = ui->expertInfoTreeView->currentIndex();
+    QModelIndex modelIndex = ui->expertInfoTreeView->currentIndex();
     FilterAction *fa = qobject_cast<FilterAction *>(QObject::sender());
 
-    if (!fa || !packetIndex.isValid()) {
+    if (!fa || !modelIndex.isValid()) {
         return;
     }
 
-    QModelIndex modelIndex = proxyModel_->mapToSource(packetIndex);
-    int hf_index = expert_info_model_->data(modelIndex.sibling(modelIndex.row(), ExpertInfoModel::colHf), Qt::DisplayRole).toInt();
+    int hf_index = proxyModel_->data(modelIndex.sibling(modelIndex.row(), ExpertInfoModel::colHf), Qt::DisplayRole).toInt();
 
     if (hf_index > -1) {
         QString filter_string;
         if (fa->action() == FilterAction::ActionWebLookup) {
             filter_string = QString("%1 %2")
-                    .arg(expert_info_model_->data(modelIndex.sibling(modelIndex.row(), ExpertInfoModel::colProtocol), Qt::DisplayRole).toString())
-                    .arg(expert_info_model_->data(modelIndex.sibling(modelIndex.row(), ExpertInfoModel::colSummary), Qt::DisplayRole).toString());
+                    .arg(proxyModel_->data(modelIndex.sibling(modelIndex.row(), ExpertInfoModel::colProtocol), Qt::DisplayRole).toString())
+                    .arg(proxyModel_->data(modelIndex.sibling(modelIndex.row(), ExpertInfoModel::colSummary), Qt::DisplayRole).toString());
         } else if (fa->action() == FilterAction::ActionCopy) {
             filter_string = QString("%1 %2: %3")
-                    .arg(expert_info_model_->data(modelIndex.sibling(modelIndex.row(), ExpertInfoModel::colPacket), Qt::DisplayRole).toUInt())
-                    .arg(expert_info_model_->data(modelIndex.sibling(modelIndex.row(), ExpertInfoModel::colProtocol), Qt::DisplayRole).toString())
-                    .arg(expert_info_model_->data(modelIndex.sibling(modelIndex.row(), ExpertInfoModel::colSummary), Qt::DisplayRole).toString());
+                    .arg(proxyModel_->data(modelIndex.sibling(modelIndex.row(), ExpertInfoModel::colPacket), Qt::DisplayRole).toUInt())
+                    .arg(proxyModel_->data(modelIndex.sibling(modelIndex.row(), ExpertInfoModel::colProtocol), Qt::DisplayRole).toString())
+                    .arg(proxyModel_->data(modelIndex.sibling(modelIndex.row(), ExpertInfoModel::colSummary), Qt::DisplayRole).toString());
         } else {
             filter_string = proto_registrar_get_abbrev(hf_index);
         }
@@ -306,7 +300,7 @@ void ExpertInfoDialog::collapseTree()
 void ExpertInfoDialog::expandTree()
 {
     ui->expertInfoTreeView->expandAll();
-    }
+}
 
 void ExpertInfoDialog::on_limitCheckBox_toggled(bool)
 {
@@ -316,13 +310,13 @@ void ExpertInfoDialog::on_limitCheckBox_toggled(bool)
 void ExpertInfoDialog::on_groupBySummaryCheckBox_toggled(bool)
 {
     expert_info_model_->setGroupBySummary(ui->groupBySummaryCheckBox->isChecked());
-    }
+}
 
 // Show child (packet list) items that match the contents of searchLineEdit.
 void ExpertInfoDialog::on_searchLineEdit_textChanged(const QString &search_re)
 {
     proxyModel_->setSummaryFilter(search_re);
-        }
+}
 
 void ExpertInfoDialog::on_buttonBox_helpRequested()
 {

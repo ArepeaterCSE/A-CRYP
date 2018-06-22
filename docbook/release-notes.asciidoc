@@ -1,158 +1,162 @@
 include::attributes.asciidoc[]
+:stylesheet: ws.css
+:linkcss:
 
 = Wireshark {wireshark-version} Release Notes
-// AsciiDoc quick reference: http://powerman.name/doc/asciidoc
+// Asciidoctor Syntax Quick Reference:
+// http://asciidoctor.org/docs/asciidoc-syntax-quick-reference/
 
 == What is Wireshark?
 
-Wireshark is the world's most popular network protocol analyzer. It is
+Wireshark is the world’s most popular network protocol analyzer. It is
 used for troubleshooting, analysis, development and education.
 
-== What's New
+== What’s New
+
+* The Windows installers now ship with Qt 5.9.5. Previously they shipped with Qt 5.9.4.
 
 === Bug Fixes
 
 The following vulnerabilities have been fixed:
 
-* ws-salink:2018-15[]
+* ws-salink:2018-25[]
 +
-The MP4 dissector could crash.
-(ws-buglink:13777[])
+The LDSS dissector could crash.
+(ws-buglink:14615[])
 // cve-idlink:2018-xxxx[]
-// Fixed in master: 620f69a74b
-// Fixed in master-2.4: 2113179835
-// Fixed in master-2.2: f927769fdf
+// Fixed in master: 295abe2e83
+// Fixed in master-2.6: 35344225fa
+// Fixed in master-2.4: 6fe7632af0
+// Fixed in master-2.2: f177008b04
 
-* ws-salink:2018-16[]
+* ws-salink:2018-26[]
 +
-The ADB dissector could crash.
-(ws-buglink:14460[])
+The IEEE 1905.1a dissector could crash.
+(ws-buglink:14647[])
 // cve-idlink:2018-xxxx[]
-// Fixed in master: 1653ea5fce
-// Fixed in master-2.4: 23c0a41442
-// Fixed in master-2.2: 0290a62be0
+// Fixed in master: 5cc6cd3ae6
+// Fixed in master-2.6: cb517a4a43
 
-* ws-salink:2018-17[]
+* ws-salink:2018-27[]
 +
-The IEEE 802.15.4 dissector could crash.
-(ws-buglink:14468[])
+The RTCP dissector could crash.
+(ws-buglink:14673[])
 // cve-idlink:2018-xxxx[]
-// Fixed in master: dd21b8130c
-// Fixed in master-2.4: b87aa0326c
-// Fixed in master-2.2: 14d6f717d8
+// Fixed in master: 4413d43962
+// Fixed in master-2.6: 99d27a5fd2
 
-* ws-salink:2018-18[]
+* ws-salink:2018-28[]
 +
-The NBAP dissector could crash.
-(ws-buglink:14471[])
+Multiple dissectors could consume excessive memory.
+(ws-buglink:14678[])
 // cve-idlink:2018-xxxx[]
-// Fixed in master: cde7cc54a3
-// Fixed in master-2.4: 1c9adc63c2
-// Fixed in master-2.2: xxxx
+// Fixed in master: d80acae40d
+// Fixed in master-2.6: b82a9a3f95
+// Fixed in master-2.4: ac55e80ae4
+// Fixed in master-2.2: ab8a33ef08
 
-* ws-salink:2018-19[]
+* ws-salink:2018-29[]
 +
-The VLAN dissector could crash.
-(ws-buglink:14469[])
+The DNS dissector could crash.
+(ws-buglink:14681[])
 // cve-idlink:2018-xxxx[]
-// Fixed in master: b434e0a03b
-// Fixed in master-2.4: 7929700033
-// Fixed in master-2.2: f05c3b91f9
+// Fixed in master: 843735e0ef
+// Fixed in master-2.6: d93f7b8707
+// Fixed in master-2.4: 95c884e78f
+// Fixed in master-2.2: 4425716ddb
 
-* ws-salink:2018-20[]
+* ws-salink:2018-30[]
 +
-The LWAPP dissector could crash.
-(ws-buglink:14467[])
+The GSM A DTAP dissector could crash.
+(ws-buglink:14688[])
 // cve-idlink:2018-xxxx[]
-// Fixed in master: 1592587e6f
-// Fixed in master-2.4: 13270b1bc0
-// Fixed in master-2.2: dac48f1485
+// Fixed in master: 48fac2a18d
+// Fixed in master-2.6: 521dcb0b84
+// Fixed in master-2.4: c79b342aa7
+// Fixed in master-2.2: a55b36c51f
 
-* ws-salink:2018-21[]
+* ws-salink:2018-31[]
 +
-The TCP dissector could crash.
-(ws-buglink:14472[])
+The Q.931 dissector could crash.
+(ws-buglink:14689[])
 // cve-idlink:2018-xxxx[]
-// Fixed in master: af8ac43a1f
-// Fixed in master-2.4: 2d4695de14
-// Fixed in master-2.2: n/a
+// Fixed in master: d08a53a7b9
+// Fixed in master-2.6: e1deea1169
+// Fixed in master-2.4: 0e67d8b5ee
+// Fixed in master-2.2: ccb1ac3c8c
 
-* ws-salink:2018-22[]
+* ws-salink:2018-32[]
 +
-The CQL dissector could to into an infinite loop.
-(ws-buglink:14530[])
+The IEEE 802.11 dissector could crash.
+(ws-buglink:14686[])
 // cve-idlink:2018-xxxx[]
-// Fixed in master: b4498c964f
-// Fixed in master-2.4: d7a9501b04
-// Fixed in master-2.2: n/a
+// Fixed in master: f440561b8c
+// Fixed in master-2.6: 1b52f99292
 
-* ws-salink:2018-23[]
+* ws-salink:2018-33[]
 +
-The Kerberos dissector could crash.
-(ws-buglink:14576[])
+Multiple dissectors could crash.
+(ws-buglink:14703[])
 // cve-idlink:2018-xxxx[]
-// Fixed in master: 4adb8e9f6a
-// Fixed in master-2.4: 744f56721c
-// Fixed in master-2.2: 4fe65168fd
+// Fixed in master: 40dbc0ccf2
+// Fixed in master-2.6: e50f7ced83
+// Fixed in master-2.4: fb9e31f0aa
+// Fixed in master-2.2: beaebe91b1
 
-* ws-salink:2018-24[]
-+
-Multiple dissectors and other modules could leak memory.
-The TN3270 (ws-buglink:14480[]),
-ISUP (ws-buglink:14481[]),
-LAPD (ws-buglink:14482[]),
-SMB2 (ws-buglink:14483[]),
-GIOP (ws-buglink:14484[]),
-ASN.1 (ws-buglink:14485[]),
-MIME multipart (ws-buglink:14486[]),
-H.223 (ws-buglink:14487[]), and
-PCP (ws-buglink:14488[])
-dissectors were susceptible along with
-Wireshark and TShark (ws-buglink:14489[]).
-// cve-idlink:2018-xxxx[]
-// Fixed in master: many
-// Fixed in master-2.4: many
-// Fixed in master-2.2: many
 
 The following bugs have been fixed:
 
-//* ws-buglink:5000[]
-//* ws-buglink:6000[Wireshark bug]
-//* cve-idlink:2014-2486[]
-//* Wireshark keeps leaving voicemails advertising timeshare condominiums in Fresno. (ws-buglink:0000[])
-// cp /dev/null /tmp/buglist.txt ; for bugnumber in `git log --stat v2.4.7rc0..| grep ' Bug:' | cut -f2 -d: | sort -n -u ` ; do ./tools/gen-bugnote $bugnumber; pbpaste >> /tmp/buglist.txt; done
+//* ws_buglink:5000[]
+//* ws_buglink:6000[Wireshark bug]
+//* cve_idlink:2014-2486[]
+//* Wireshark convinced you to switch seats on the plane while neglecting to tell you that its seat was noticeably moist.
+// cp /dev/null /tmp/buglist.txt ; for bugnumber in `git log --stat v2.6.1rc0..| grep ' Bug:' | cut -f2 -d: | sort -n -u ` ; do ./tools/gen-bugnote $bugnumber; pbpaste >> /tmp/buglist.txt; done
 
-* TRANSUM doesn't account for DNS retries in the Request Spread. (ws-buglink:14210[])
+* Qt GUI does not snap to exactly half of screen in Windows. (ws_buglink:13516[])
 
-* BGP: IPv6 NLRI is received with Add-path ID, then Wireshark is not able to decode the packet correctly. (ws-buglink:14241[])
+* Segmentation fault when switching profiles. (ws_buglink:14316[])
 
-* Lua script calling Ethernet dissector runs OK in 1.12.4 but crashes in later releases. (ws-buglink:14293[])
+* QUIC dissector produces incorrect packet numbers (wrong-endian). (ws_buglink:14462[])
 
-* PEEKREMOTE dissector lacks 80mhz support, short preamble support and spatial streams encoding. (ws-buglink:14452[])
+* Wrong default file format chosen in when saving a capture with comments added if the original format doesn't support comments. (ws_buglink:14601[])
 
-* Statistics > UDP Multicast Streams > [Copy|Save as..] is broken. (ws-buglink:14477[])
+* Lua: Error during loading [AppData directory]:1: bad argument #1 to 'dofile' (dofile: file does not exist). (ws_buglink:14619[])
 
-* Typo error in enumeration value of speech version identifier. (ws-buglink:14528[])
+* Crash when selecting text. (ws_buglink:14620[])
 
-* In "Unsaved packets" dialog one can NOT use keyboard to choose "Continue without Saving". (ws-buglink:14531[])
+* ui/macosx directory missing from source release tarball. (ws_buglink:14627[])
 
-* WCCP logical error in CHECK_LENGTH_ADVANCE_OFFSET macros. (ws-buglink:14538[])
+* Wireshark 2.9.0 snapshot crashes/segfaults on Windows when launched with -k or -i. (ws_buglink:14632[])
 
-// Uninitialized value
-* Buildbot crash output: fuzz-2018-03-19-19114.pcap. (ws-buglink:14544[])
+* "Copy as printable text" isn't copying non-alphanumeric characters. (ws_buglink:14633[])
 
-* alloca() used in wsutil/getopt_long.c without <alloca.h> inclusion. (ws-buglink:14552[])
+* File missing from release tarball. (ws_buglink:14634[])
 
-* HP-UX HP ANSI C requires -Wp,-H200000 flag to compile. (ws-buglink:14554[])
+* NEWS is out of date and does not display properly in Notepad. (ws_buglink:14636[])
 
-* Makefile.in uses non-portable "install" command. (ws-buglink:14555[])
+* l16mono.so is installed in the wrong place. (ws_buglink:14638[])
 
-* HP-UX HP ANSI C doesn't support assigning \{} to a variable in epan/app_mem_usage.c. (ws-buglink:14556[])
+* Remove: HACK to support UHD's weird header offset on data packets. (ws_buglink:14641[])
 
-* PPP in SSTP, HDLC framing not parsed properly. (ws-buglink:14559[])
+* WinSparkle 0.5.6 is out of date and is buggy. (ws_buglink:14642[])
 
-* Using the DIAMETER dictionary causes the standard input to be closed when the dictionary is read. (ws-buglink:14577[])
+* Unable to create or open VOIP captures. (ws_buglink:14648[])
 
+* RTMPT: incorrect dissection of multiple RTMP packets within a single TCP packet. (ws_buglink:14650[])
+
+* Endpoints dialog displays invalid GeoIP information due to incorrect byte order. (ws_buglink:14656[])
+
+* Qt: Crash in ShowPacketBytesDialog(). (ws_buglink:14658[])
+
+* Statistics -> Resolved addresses show IP addresses without domain. (ws_buglink:14667[])
+
+* Erroneous MAC-LTE Dissection for Sidelink Shared Channel Packets. (ws_buglink:14669[])
+
+* Files missing from docbook CMake file. (ws_buglink:14676[])
+
+* Wireshark hangs when opening certain files if it's been configured to use the new GeoIP databases. (ws_buglink:14701[])
+
+The “Open”, “Save”, and other file dialogs should now be shown at the correct size on HiDPI Windows systems.
 
 === New and Updated Features
 
@@ -168,56 +172,50 @@ There are no new protocols in this release.
 
 === Updated Protocol Support
 
---sort-and-group--
-6LoWPAN
-ADB
-BGP
-CQL
+// Add one protocol per line between the -- delimiters.
+[commaize]
+--
+BATADV
+BT LE LL
+CoAP
 DNS
-Ethernet
-GIOP
-GSM BSSMAP
-H.223
+DTLS
+GSM A GM
+GSM A DTAP
+GTP
+GTPv2
+IEEE 1905.1a
 IEEE 802.11
-IEEE 802.11 Radiotap
-IEEE 802.15.4
-ISUP
-LAPD
-LWAPP
-Kerberos
-MIME multipart
-MP4
-NBAP
-NORDIC_BLE
-PCP
-PEEKREMOTE
-S1AP
-SMB2
-SSTP
-T.30
+LDSS
+LwM2M-TLV
+MAC LTE
+NAS EPS
+Q.931
+RTCP
+RTMPT
+SDP
 TCP
-TN3270
-TRANSUM
-VLAN
-WCCP
-WSP
---sort-and-group--
+VITA 49
+--
 
 === New and Updated Capture File Support
 
 //There is no new or updated capture file support in this release.
---sort-and-group--
---sort-and-group--
+// Add one file type per line between the -- delimiters.
+[commaize]
+--
+Android Logcat
+3GPP TS 32.423 Trace
+--
 
-//=== New and Updated Capture Interfaces support
+=== New and Updated Capture Interfaces support
 
-//_Non-empty section placeholder._
-//--sort-and-group--
-//--sort-and-group--
+There is no new or updated capture file support in this release.
+// [commaize]
+// --
+// --
 
 //=== Major API Changes
-
-//_Non-empty section placeholder._
 
 == Getting Wireshark
 
@@ -241,31 +239,28 @@ locations on your system.
 
 == Known Problems
 
-Dumpcap might not quit if Wireshark or TShark crashes.
-(ws-buglink:1419[])
-
 The BER dissector might infinitely loop.
-(ws-buglink:1516[])
+(ws_buglink:1516[])
 
 Capture filters aren't applied when capturing from named pipes.
-(ws-buglink:1814[])
+(ws_buglink:1814[])
 
-Filtering tshark captures with read filters (-R) no longer works.
-(ws-buglink:2234[])
+Filtering tshark captures with read filters (`-R`) no longer works.
+(ws_buglink:2234[])
 
 Application crash when changing real-time option.
-(ws-buglink:4035[])
+(ws_buglink:4035[])
 
 Wireshark and TShark will display incorrect delta times in some cases.
-(ws-buglink:4985[])
+(ws_buglink:4985[])
 
-Wireshark should let you work with multiple capture files. (ws-buglink:10488[])
+Wireshark should let you work with multiple capture files. (ws_buglink:10488[])
 
 == Getting Help
 
-Community support is available on https://ask.wireshark.org/[Wireshark's
+Community support is available on https://ask.wireshark.org/[Wireshark’s
 Q&A site] and on the wireshark-users mailing list. Subscription
-information and archives for all of Wireshark's mailing lists can be
+information and archives for all of Wireshark’s mailing lists can be
 found on https://www.wireshark.org/lists/[the web site].
 
 Official Wireshark training and certification are available from

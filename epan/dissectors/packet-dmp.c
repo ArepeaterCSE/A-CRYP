@@ -11,19 +11,7 @@
  * By Gerald Combs <gerald@wireshark.org>
  * Copyright 1998 Gerald Combs
  *
- * This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 2
- * of the License, or (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc.,
- * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
+ * SPDX-License-Identifier: GPL-2.0-or-later
  *
  * Ref:  http://jcs.dtic.mil/j6/cceb/acps/acp123/
  */
@@ -765,10 +753,6 @@ static const value_string sec_pol[] = {
   { 0x7, "Extended, Mission Defined"         },
   { 0,   NULL } };
 
-#define MAX_NATIONAL_VALUES 56
-/* Will be built in build_national_strings() */
-static value_string nat_pol_id[MAX_NATIONAL_VALUES+1];
-
 /* For name we use the ISO 3166-1 Alfa-3 value for the country,
  * for description we use the Country Name and
  * for value we use the DMP value for National Policy Identifier.
@@ -832,6 +816,10 @@ static const enum_val_t dmp_national_values[] = {
   { "weu",  "Western European Union (WEU)", 0x3E },
   { NULL, NULL, 0 }
 };
+
+#define MAX_NATIONAL_VALUES array_length(dmp_national_values)
+/* Will be built in build_national_strings() */
+static value_string nat_pol_id[MAX_NATIONAL_VALUES];
 
 static const value_string ext_sec_cat[] = {
   { 0x0, "Not present"                  },
@@ -1027,20 +1015,15 @@ static gchar *dmp_national_sec_class (guint nation, guint dmp_sec_class)
 
 static void build_national_strings (void)
 {
-  gint i = 0;
+  guint i = 0;
 
   /*
   ** We use values from dmp_national_values to build value_string for nat_pol_id.
   */
-  while (dmp_national_values[i].name) {
-    if (i < MAX_NATIONAL_VALUES) {
-      nat_pol_id[i].value  = dmp_national_values[i].value;
-      nat_pol_id[i].strptr = dmp_national_values[i].description;
-    }
-    i++;
+  for (i = 0; i < MAX_NATIONAL_VALUES; i++) {
+    nat_pol_id[i].value  = dmp_national_values[i].value;
+    nat_pol_id[i].strptr = dmp_national_values[i].description;
   }
-  nat_pol_id[i].value = 0;
-  nat_pol_id[i].strptr = NULL;
 }
 
 static const gchar *get_nat_pol_id_short (gint nation)
@@ -2687,7 +2670,7 @@ static gint dissect_mts_identifier (tvbuff_t *tvb, packet_info *pinfo, proto_tre
     ti = proto_tree_add_string (tree, hf_envelope_mts_id, tvb, offset, dmp.mts_id_length, mts_id);
     hidden_item = proto_tree_add_string (tree, hf_mts_id, tvb, offset, dmp.mts_id_length, mts_id);
     /* Insert into hash, for analysis */
-    wmem_map_insert (dmp_long_id_hash_table, g_strdup (mts_id), GUINT_TO_POINTER ((guint)dmp.msg_id));
+    wmem_map_insert (dmp_long_id_hash_table, wmem_strdup (wmem_file_scope(), mts_id), GUINT_TO_POINTER ((guint)dmp.msg_id));
   }
   PROTO_ITEM_SET_HIDDEN (hidden_item);
   offset += dmp.mts_id_length;
@@ -2743,7 +2726,7 @@ static gint dissect_ipm_identifier (tvbuff_t *tvb, packet_info *pinfo, proto_tre
     ti = proto_tree_add_string (tree, hf_envelope_ipm_id, tvb, offset, ipm_id_length, ipm_id);
     hidden_item = proto_tree_add_string (tree, hf_ipm_id, tvb, offset, ipm_id_length, ipm_id);
     /* Insert into hash, for analysis */
-    wmem_map_insert (dmp_long_id_hash_table, g_strdup (ipm_id), GUINT_TO_POINTER ((guint)dmp.msg_id));
+    wmem_map_insert (dmp_long_id_hash_table, wmem_strdup (wmem_file_scope(), ipm_id), GUINT_TO_POINTER ((guint)dmp.msg_id));
   }
   PROTO_ITEM_SET_HIDDEN (hidden_item);
   offset += ipm_id_length;
