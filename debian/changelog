@@ -1,4 +1,4 @@
-wireshark (2.6.1-1) UNRELEASED; urgency=medium
+wireshark (2.6.1-1) unstable; urgency=medium
 
   [ Balint Reczey ]
   * New upstream release
@@ -19,11 +19,18 @@ wireshark (2.6.1-1) UNRELEASED; urgency=medium
   * Drop packaging changes for ipmap.html since it is also dropped upstream.
   * Refresh patches.
   * Switch to use asciidoctor instead of asciidoc
+  * Fix shared library symlink names.
+  * Update shared library package names and symbols files.
+  * Adjust packaging to upstream file name changes.
+  * Ship README.Debian in every binary package.
+  * Ship asn2deb and idl2deb documentation.
 
   [ Peter Wu ]
   * remove imagemagick build dependency and demote xdg-utils deps
     xdg-utils is needed for xdg-open (opening websites) at runtime in GTK+,
     but not for Qt nor during the build, remove it or mark it as optional.
+  * debian/rules: Skip installing icons and .desktop files.
+    They are now installed by CMake
 
   [ Gerald Combs ]
   * Transition from GeoIP Legacy to MaxMindDB.
@@ -32,7 +39,17 @@ wireshark (2.6.1-1) UNRELEASED; urgency=medium
     library (libmaxminddb) is available under the Apache 2.0 license which
     isn't quite compatible with ours.
 
- -- Balint Reczey <rbalint@ubuntu.com>  Fri, 22 Jun 2018 12:59:45 +0200
+  [ Guy Harris ]
+  * Give more detailed information about capture permissions on Debian.
+    Indicate what you're supposed to do when running dpkg-reconfigure
+    wireshark-common, and indicate that you have to run it as root using
+    sudo.
+    Emphasize in README.Debian, and indicate in the permission failure
+    secondary message, that you have to add users to the "wireshark" group
+    after doing that, and that a user may have to log out and log in again
+    to make this change take effect.
+
+ -- Balint Reczey <rbalint@ubuntu.com>  Fri, 22 Jun 2018 18:42:57 +0200
 
 wireshark (2.4.6-1) unstable; urgency=medium
 
