@@ -1,0 +1,58 @@
+From 00fc5d12eee23f93bc716e1b041105a2803cc08b Mon Sep 17 00:00:00 2001
+From: Balint Reczey <balint.reczey@canonical.com>
+Date: Fri, 22 Jun 2018 13:10:17 +0200
+Subject: [PATCH 1/2] Fix shared library symlink names
+
+Change-Id: I7be54d75580e5b8d53a39e00c6c0cf69c7c304cf
+Reviewed-on: https://code.wireshark.org/review/28396
+Petri-Dish: Balint Reczey <balint@balintreczey.hu>
+Tested-by: Petri Dish Buildbot
+Reviewed-by: Balint Reczey <balint@balintreczey.hu>
+---
+ epan/CMakeLists.txt    | 2 +-
+ wiretap/CMakeLists.txt | 2 +-
+ wsutil/CMakeLists.txt  | 2 +-
+ 3 files changed, 3 insertions(+), 3 deletions(-)
+
+diff --git a/epan/CMakeLists.txt b/epan/CMakeLists.txt
+index 31a74bb431..1b1a59b768 100644
+--- a/epan/CMakeLists.txt
++++ b/epan/CMakeLists.txt
+@@ -317,7 +317,7 @@ set(FULL_SO_VERSION "11.0.2")
+ set_target_properties(epan PROPERTIES
+ 	COMPILE_DEFINITIONS "WS_BUILD_DLL"
+ 	LINK_FLAGS "${WS_LINK_FLAGS}"
+-	VERSION ${FULL_SO_VERSION} SOVERSION 0
++	VERSION ${FULL_SO_VERSION} SOVERSION 11
+ )
+ 
+ if(ENABLE_APPLICATION_BUNDLE)
+diff --git a/wiretap/CMakeLists.txt b/wiretap/CMakeLists.txt
+index 75d10c5344..9e429d93b4 100644
+--- a/wiretap/CMakeLists.txt
++++ b/wiretap/CMakeLists.txt
+@@ -121,7 +121,7 @@ set_target_properties(wiretap PROPERTIES
+ 	PREFIX "lib"
+ 	COMPILE_DEFINITIONS "WS_BUILD_DLL"
+ 	LINK_FLAGS "${WS_LINK_FLAGS}"
+-	VERSION ${FULL_SO_VERSION} SOVERSION 0
++	VERSION ${FULL_SO_VERSION} SOVERSION 8
+ 	FOLDER "DLLs"
+ )
+ 
+diff --git a/wsutil/CMakeLists.txt b/wsutil/CMakeLists.txt
+index 0367cd10ad..3e4e98a757 100644
+--- a/wsutil/CMakeLists.txt
++++ b/wsutil/CMakeLists.txt
+@@ -259,7 +259,7 @@ set_target_properties(wsutil PROPERTIES
+ 	PREFIX "lib"
+ 	COMPILE_DEFINITIONS "WS_BUILD_DLL"
+ 	LINK_FLAGS "${WS_LINK_FLAGS}"
+-	VERSION ${FULL_SO_VERSION} SOVERSION 0
++	VERSION ${FULL_SO_VERSION} SOVERSION 9
+ 	FOLDER "DLLs"
+ )
+ 
+-- 
+2.17.1
+
