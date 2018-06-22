@@ -1,3 +1,23 @@
+wireshark (2.6.1-1) UNRELEASED; urgency=medium
+
+  * New upstream release
+    - release notes:
+      https://www.wireshark.org/docs/relnotes/wireshark-2.6.1.html
+    - security fixes:
+      - The LDSS dissector could crash. (CVE-2018-11362)
+      - The IEEE 1905.1a dissector could crash. (CVE-2018-11354)
+      - The RTCP dissector could crash. (CVE-2018-11355)
+      - Multiple dissectors could consume excessive memory. (CVE-2018-11357)
+      - The DNS dissector could crash. (CVE-2018-11356)
+      - The GSM A DTAP dissector could crash. (CVE-2018-11360)
+      - The Q.931 dissector could crash. (CVE-2018-11358)
+      - The IEEE 802.11 dissector could crash. (CVE-2018-11361)
+      - Multiple dissectors could crash. (CVE-2018-11359)
+  * debian/gbp.conf: describe repository layout
+  * Update Vcs-{Browser|Git} to point to Salsa
+
+ -- Balint Reczey <rbalint@ubuntu.com>  Fri, 22 Jun 2018 02:42:28 +0200
+
 wireshark (2.4.6-1) unstable; urgency=medium
 
   [ Yuri Kozlov ]
