@@ -3,7 +3,7 @@ wireshark (2.6.1-1) UNRELEASED; urgency=medium
   * New upstream release
     - release notes:
       https://www.wireshark.org/docs/relnotes/wireshark-2.6.1.html
-    - security fixes:
+    - security fixes (Closes: #900708):
       - The LDSS dissector could crash. (CVE-2018-11362)
       - The IEEE 1905.1a dissector could crash. (CVE-2018-11354)
       - The RTCP dissector could crash. (CVE-2018-11355)
@@ -15,8 +15,11 @@ wireshark (2.6.1-1) UNRELEASED; urgency=medium
       - Multiple dissectors could crash. (CVE-2018-11359)
   * debian/gbp.conf: describe repository layout
   * Update Vcs-{Browser|Git} to point to Salsa
+  * Drop packaging changes for ipmap.html since it is also dropped upstream.
+  * Refresh patches.
+  * Switch to use asciidoctor instead of asciidoc
 
- -- Balint Reczey <rbalint@ubuntu.com>  Fri, 22 Jun 2018 02:42:28 +0200
+ -- Balint Reczey <rbalint@ubuntu.com>  Fri, 22 Jun 2018 03:13:14 +0200
 
 wireshark (2.4.6-1) unstable; urgency=medium
 
