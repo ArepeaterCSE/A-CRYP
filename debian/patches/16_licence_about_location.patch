@@ -15,7 +15,7 @@ Author: Frederic Peters <fpeters@debian.org>
  
 --- a/ui/qt/about_dialog.cpp
 +++ b/ui/qt/about_dialog.cpp
-@@ -335,7 +335,7 @@
+@@ -394,7 +394,7 @@
  #if defined(_WIN32)
      f_license.setFileName(get_datafile_path("COPYING.txt"));
  #else

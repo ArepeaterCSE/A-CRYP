@@ -5,7 +5,7 @@ Author: Jakub Wilk <ubanus@users.sf.net>
 
 --- a/tools/asn2wrs.py
 +++ b/tools/asn2wrs.py
-@@ -70,8 +70,8 @@
+@@ -47,8 +47,8 @@
  import getopt
  import traceback
  

@@ -1,8 +1,8 @@
 --- a/epan/prefs.c
 +++ b/epan/prefs.c
-@@ -4017,7 +4017,7 @@
+@@ -4108,7 +4108,7 @@
      prefs.gui_prepend_window_title   = g_strdup("");
-     if (prefs.gui_start_title) g_free(prefs.gui_start_title);
+     g_free(prefs.gui_start_title);
      prefs.gui_start_title            = g_strdup("The World's Most Popular Network Protocol Analyzer");
 -    prefs.gui_version_placement      = version_both;
 +    prefs.gui_version_placement      = version_welcome_only;
