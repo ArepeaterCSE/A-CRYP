@@ -24,8 +24,8 @@ Build-Depends: libgtk-3-dev,
  cmake (>= 2.8.8), w3m, libsbc-dev, libnghttp2-dev, libssh-gcrypt-dev,
  liblz4-dev, libsnappy-dev, libspandsp-dev, libxml2-dev, lynx
 Build-Conflicts: libsnmp4.2-dev, libsnmp-dev
-Vcs-Svn: svn://anonscm.debian.org/collab-maint/ext-maint/wireshark/trunk
-Vcs-Browser: http://anonscm.debian.org/viewvc/collab-maint/ext-maint/wireshark/trunk/
+Vcs-Git: https://salsa.debian.org/debian/wireshark -b debian/master
+Vcs-Browser: https://salsa.debian.org/debian/wireshark.git
 Homepage: http://www.wireshark.org/
 
 Package: wireshark-common
