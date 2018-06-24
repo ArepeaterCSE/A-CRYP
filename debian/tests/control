@@ -1,2 +1,5 @@
 Tests: tshark
 Depends: tshark
+
+Tests: gui
+Depends: wireshark, wireshark-gtk, xvfb

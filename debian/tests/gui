@@ -1,0 +1,10 @@
+#!/bin/sh
+# autopkgtest check: Run wireshark GUI to see basic functionality working
+# Author: Balint Reczey <balint@balintreczey.hu>
+
+set -e
+
+xvfb-run wireshark -Xlua_script:debian/tests/frame-count.lua test/captures/dhcp.pcap
+xvfb-run wireshark-gtk  -Xlua_script:debian/tests/frame-count.lua test/captures/dhcp.pcap
+
+echo "run: OK"
