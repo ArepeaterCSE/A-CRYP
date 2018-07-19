@@ -1301,14 +1301,6 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
         <translation>Scorri automaticamente durante la cattura</translation>
     </message>
     <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Show the capture info dialog while capturing.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Mostra la finestra di informazioni durante la cattura.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>Show extra capture information dialog</source>
-        <translation>Mostra la finestra delle informazioni aggiuntive sulla cattura</translation>
-    </message>
-    <message>
         <source>Name Resolution</source>
         <translation>Risoluzione dei nomi</translation>
     </message>
@@ -7576,10 +7568,6 @@ a:hover {
         <translation>Ferma e continua senza sal&amp;vare</translation>
     </message>
     <message>
-        <source>(File name can&apos;t be mapped to UTF-8)</source>
-        <translation>(Il nome del file non può essere associato in UTF-8)</translation>
-    </message>
-    <message>
         <source>The Wireshark Network Analyzer</source>
         <translation>Wireshark l&apos;analizzatore di rete</translation>
     </message>
@@ -8141,6 +8129,10 @@ a:hover {
     <message>
         <source>Summary line</source>
         <translation>Linea di sommario</translation>
+    </message>
+    <message>
+        <source>Include column headings</source>
+        <translation>Includi le intestazioni di colonna</translation>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Packet details similar to the protocol tree&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>

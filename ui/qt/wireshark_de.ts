@@ -1301,14 +1301,6 @@ Achtung: Eine Option MUSS ausgewählt sein.</translation>
         <translation>Automatisches Scrollen während des Mitschnitts</translation>
     </message>
     <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Show the capture info dialog while capturing.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Mitschnittinformationen während der Aufzeichnung anzeigen.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>Show extra capture information dialog</source>
-        <translation>Extra Mitschnittinformationen anzeigen</translation>
-    </message>
-    <message>
         <source>Name Resolution</source>
         <translation>Namensauflösung</translation>
     </message>
@@ -7576,10 +7568,6 @@ text-decoration: underline;
         <translation>Stoppen und Fortsetzen &amp;ohne zu Speichern</translation>
     </message>
     <message>
-        <source>(File name can&apos;t be mapped to UTF-8)</source>
-        <translation>(Dateiname kann nicht auf UTF-8 angewendet werden)</translation>
-    </message>
-    <message>
         <source>The Wireshark Network Analyzer</source>
         <translation>Die Wireshark Netzwerk Analysesoftware</translation>
     </message>
@@ -8141,6 +8129,10 @@ text-decoration: underline;
     <message>
         <source>Summary line</source>
         <translation>Übersichtszeile</translation>
+    </message>
+    <message>
+        <source>Include column headings</source>
+        <translation>Spaltenüberschrift inkludieren</translation>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Packet details similar to the protocol tree&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>

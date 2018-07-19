@@ -5,7 +5,7 @@
 # The format used here is: <NUMERICAL_ID><SPACE><NAME>
 # Where SPACE can be any sequence of spaces and tabs.
 #
-# (last updated 2018-05-18)
+# (last updated 2018-07-14)
 
 0	Reserved
 1	NxNetworks
@@ -403,7 +403,7 @@
 393	Symantec Corporation
 394	NRL Communication Systems Branch
 395	I.D.E. Corporation
-396	Panasonic Electric Works Co., Ltd.
+396	Panasonic Corporation Eco Solutions Company	# formerly 'Panasonic Electric Works Co., Ltd.'
 397	MegaPAC
 398	Tyco Electronics
 399	Hitachi Computer Products (America), Inc.
@@ -754,7 +754,7 @@
 745	Digital Communication Associates
 746	CyberMedia Inc.
 747	Distributed Systems International, Inc.
-748	Peter Radig EDP-Consulting
+748	Peter Radig
 749	Vicorp Interactive Systems
 750	Inet Inc.
 751	Argonne National Lab
@@ -3230,7 +3230,7 @@
 3226	France Connexion Ingenierie
 3227	NetLeader, Inc.
 3228	Tekmar Sistemi s.r.l.
-3229	DSTC
+3229	QUT - DSTC
 3230	Runtop Inc.
 3231	L-3 Communications
 3232	Eumetsat
@@ -7527,7 +7527,7 @@
 7544	Wirelink Co., Ltd.
 7545	QoSBA Systems Co., Ltd.
 7546	AXXESSIT ASA
-7547	CSIC/RedIRIS
+7547	RedIRIS	# formerly 'CSIC/RedIRIS'
 7548	Netcentric Systems Ltd.
 7549	DataCenterDirect.com, Inc.
 7550	Delta Data Software
@@ -9891,7 +9891,7 @@
 9914	Charter Communications
 9915	Commtouch Software Ltd
 9916	Datek Online Holdings Corp.
-9917	Delos Payment Systems
+9917	Corecard Software
 9918	National Oceanic and Atmospheric Administration (NOAA)
 9919	earth9.com Pte Ltd
 9920	ENETCO GmbH
@@ -12600,7 +12600,7 @@
 12730	TECSys Development, LP
 12731	UTI Systems S.A.
 12732	VoIP Group Inc.
-12733	WildPackets, Inc.
+12733	Savvius, a Live Action Company
 12734	Northrop Grumman Information Systems
 12735	VFSPIH
 12736	Elo & Mahout & Co
@@ -13703,7 +13703,7 @@
 13837	IntroTec
 13838	KadeL Data Servis s.r.o.
 13839	MarkitServFX	# formerly 'Logicscope Realisations Ltd'
-13840	Media Driver, LLC
+13840	HYTE Technologies, Inc	# formerly 'Media Driver, LLC'
 13841	MetiLinx
 13842	Moser-Baer AG
 13843	Ned Davis Research Group
@@ -13985,7 +13985,7 @@
 14119	Netlife AG
 14120	Letifer.org
 14121	Stone-IT
-14122	Wireless Broadband Alliance Ltd	# formerly 'Wi-Fi Alliance'
+14122	Wireless Broadband Alliance Ltd
 14123	Expertcity Inc.
 14124	UK/CA/JN Joint Astronomy Centre
 14125	SENAO INTERNATIONAL CO., Ltd.
@@ -22267,7 +22267,7 @@
 22420	accedian, Inc.
 22421	TSYS Prepaid, Inc.
 22422	Provideo Systems Pty Ltd
-22423	Almos Systems Pty Ltd.
+22423	Telvent Netherlands B.V. (DTN)	# formerly 'Almos Systems Pty Ltd.'
 22424	INTELSOFT
 22425	Audio Processing Technology Ltd
 22426	Digital Data Communications Asia Co., Ltd.
@@ -32376,7 +32376,7 @@
 32539	Cinnober Financial Technology AB
 32540	Manlight
 32541	Alsion
-32542	Banco Credicoop
+32542	SGIT	# formerly 'Banco Credicoop'
 32543	Raidbr Solucoes em Informatica LTDA
 32544	Kentucky Department of Education
 32545	Army & Air Force Exchange Service
@@ -35093,7 +35093,7 @@
 35259	Televersions LLC.
 35260	Rotkraut
 35261	Norwegian Defence
-35262	Versorgungs- und Verkehrsgesellschaft Saarbrücken mbH
+35262	Stadtwerke Saarbruecken GmbH	# formerly 'Versorgungs- und Verkehrsgesellschaft Saarbruecken mbH'
 35263	Araneo Limited
 35264	TetraStorm Technologies
 35265	Eltex Enterprise, Ltd.
@@ -46752,7 +46752,7 @@
 46929	Uzma Iqbal MD PA
 46930	Sandelman Software Works
 46931	Welch Allyn Singapore Pte Ltd
-46932	OAO NEFAZ
+46932	PAO NEFAZ
 46933	Business&Decision
 46934	AFSOC
 46935	Provinzial NordWest
@@ -50607,7 +50607,7 @@
 50791	Redtea Technology (Shanghai) Co., LTD
 50792	Genetus Inc.
 50793	Compulsory inforcement bureau under the Prosecutor general's office of the repoblic of Uzbekistan state unitary enterprise "Centr on electronic online auctions organization"
-50794	HelloMouse
+50794	Hellomouse
 50795	HENSOLDT Sensors GmbH
 50796	Clienia Management AG
 50797	Salzgitter AG
@@ -51823,3 +51823,335 @@
 52009	Oakland Unified School District
 52010	Westmoreland Casemanagement and Supports, Inc.
 52011	Stolon
+52012	Rodmyre Technology
+52013	Hanalytics Pte Ltd.
+52014	Volkswagen Group Rus
+52015	Sabinet Online
+52016	Saab AB, Maritime Traffic Management
+52017	OOO FPK "Kosmos-Neft-Gaz"
+52018	A.D.SION Info Santé
+52019	littlemore.me.uk
+52020	Havana University
+52021	ITR Services EOOD
+52022	Spacynet
+52023	Yeraz
+52024	T-Mobile USA
+52025	AlticeUSA
+52026	Jishi Medical Tech. Co., Ltd.
+52027	Abilities Limited
+52028	Hebei Mota Electronic Technology Co., Ltd.
+52029	Kleberg Bank NA
+52030	Cross Link Group
+52031	iTreatMD Inc.
+52032	New Relic Inc
+52033	Hangzhou Youshi Industry Co., Ltd.
+52034	DEVELICT Solutions s.r.o.
+52035	Profitt ltd.
+52036	Bertil Ytterbom Skog AB
+52037	Remota Tecnologia em Comunicação
+52038	Community Colleges of Spokane
+52039	BHK Child Development Board
+52040	Torin J. Carey
+52041	Institute for Network Sciences and Cyberspace, Tsinghua University
+52042	e-Contract.be BVBA
+52043	Thüga Energienetze GmbH
+52044	AMHP - ASSOCIACAO DOS MEDICOS DE HOSPITAIS PRIVADOS DO DF
+52045	Solar Monitor s.r.o.
+52046	PAE
+52047	Jennason, LLC
+52048	Rob Andrews Consulting
+52049	Olle i Od åkeri AB
+52050	infinite io, Inc.
+52051	SHAPE Australia
+52052	SCA Energy
+52053	Dharma Drum Institute of Liberal Arts
+52054	Sture Gustafssons Åkeri AB
+52055	ASN Norway AS
+52056	Immowelt AG
+52057	telpass
+52058	WebitDesign
+52059	Datasages
+52060	Münchener und Magdeburger Agrar
+52061	TEB Tecnologia Eletrônica Brasileira Ltda.
+52062	Hunan Tensafe Tech Co.,Ltd
+52063	Evolven Software
+52064	UPGRADE SOLUTIONS INFORM ATICA
+52065	St. Joseph Dermatology and Vein Clinic
+52066	University Dermatology and Vein Clinic
+52067	Montrose Environmental Group, Inc.
+52068	Mid-Range Computer Group
+52069	Webforeveryone GmbH
+52070	Knipmeyer IT
+52071	Piepenbrock Unternehmensgruppe
+52072	Gosudarstvennaya sluzhba svyazi PMR
+52073	Experda
+52074	TylerWeb
+52075	Covenant Care California, LLC
+52076	System Source
+52077	Grieshofer
+52078	VES, LLC
+52079	Biogen
+52080	ConfigMgrFTW
+52081	isoshi-oustache
+52082	ZENTRIOT SOLUTIONS PVT. LTD.
+52083	NexCast GmbH
+52084	PALSupport (UK) Limited
+52085	Polystar System AB
+52086	Nexstra, Inc
+52087	New Hope-Solebury School District
+52088	Carter County Sheriff's Office
+52089	Servicio de Administración de Rentas
+52090	UPM Solutions Inc
+52091	CentriLogic
+52092	Infinidim
+52093	Carrick-Skills
+52094	Stipendium
+52095	EVS Ltd
+52096	Japan Synchronization Radiation Research Institute
+52097	Adven Energilösningar AB
+52098	ERIC P FONTENOT M.D. INTERNAL MEDICINE
+52099	Acosm
+52100	NetQPro Sp. z o.o.
+52101	Data I/O Corporation
+52102	Twohe
+52103	Cyberbit
+52104	ShamAn
+52105	spoe
+52106	ISED Ingegneria dei sistemi S.p.A.
+52107	Volkswagen Financial Services Digital Solutions GmbH
+52108	Exponential-e Limited
+52109	Zeitounian Tecnologia
+52110	Grupo Idial
+52111	Jecstar Innovation
+52112	Instart Logic, Inc.
+52113	Verein der Freunde der Burgruine Andeck e.V.
+52114	FAIRFAX FOOT AND ANKLE CENTER, PC.
+52115	RasPTin
+52116	Geutebrück GmbH
+52117	Lenovo PLM
+52118	thyssenkrupp Elevator AG Asia Pacific Office
+52119	Tardigade Limited
+52120	Shaanxi Fenghuo Industrial Co.,LTD
+52121	Symbiotic Nexus
+52122	YHIMA OÜ
+52123	Ewalds Åkeri AB
+52124	Trax Technologies, Inc.
+52125	FAPMC
+52126	Rock Electronic
+52127	Rosenblatt Enterprise Group, LLC.
+52128	Webridge Soft, Ltd.
+52129	PALFINGER AG
+52130	Blomesystem GmbH
+52131	Boxtrap Security
+52132	MOMENTUM
+52133	Universitat Ramon Llull
+52134	Francisco E. Martinez
+52135	Piscator Solutions
+52136	509 Solutions Pty Ltd
+52137	CARICOM Secretariat
+52138	VCNS TECH
+52139	Old Republic Title
+52140	CardPlus Sverige AB
+52141	CardPlus Oy
+52142	TRANS SPED LTD
+52143	RCCA MD LLC - Center for Cancer & Blood Disorders
+52144	Applied Video Solutions
+52145	CRSG Deutschland GmbH
+52146	LightYear Dealer Technologies, LLC
+52147	Truphone Limited
+52148	Les Services Conseils I6T
+52149	NGX STORAGE
+52150	Seaford UFSD
+52151	IEX Data Analytics LLC
+52152	Illinois Student Assistance Commission
+52153	Agency for Digitisation - Ministry of Finance Denmark
+52154	High Prairie School Division No. 48
+52155	Seaford UFSD
+52156	Kramer Deboer & Keane
+52157	Excelocity Inc.
+52158	Hager Group
+52159	Shandong Anzhilian Intelligent Technology Co., Ltd.
+52160	Raft Technology
+52161	John Paul the Great Catholic University
+52162	Mustasaare Tarkvarabüroo OÜ
+52163	PAPACHRISTOU
+52164	Perkbox Limited
+52165	ND PAPER LLC
+52166	Lilith Mimms
+52167	Watson Realty Corp
+52168	tkni.co
+52169	iDtrust Tecnologia de Software
+52170	Ip Way Ltd.
+52171	SageRider, Inc.
+52172	Byosoft Co.,Ltd
+52173	Landesvermessung und Geobasisinformation Brandenburg
+52174	WM Systems LLC.
+52175	TPS B.V.
+52176	TSV-Groep B.V.
+52177	ThoughtSpot, Inc.
+52178	AvarTec, Inc.
+52179	CELIA ALGERIE SARL
+52180	Jindanupajit
+52181	SimSpace Corporation
+52182	Brokhults Åkeri AB
+52183	Benchmark Invest SPRL
+52184	Vali Cooper International
+52185	Duluth Trading Company
+52186	Wuhan University
+52187	StarLeaf Inc
+52188	Jakintek
+52189	Parker Data Networks Ltd
+52190	Flying Tiger Copenhagen
+52191	Jutel Oy
+52192	ITESOFT
+52193	Thales Global Services
+52194	Foot Specialists of Greater Cincinnati
+52195	Rahavard Karen
+52196	ASPIT AS
+52197	Toyota Motor North America
+52198	ARCATrust SA
+52199	Syhard
+52200	Chuo System Corporation
+52201	kukjae telesys
+52202	Verschwörhaus
+52203	SICK AG
+52204	Garrison Technology
+52205	Conselho da Justiça Federal - CJF
+52206	Ferrocarrils de la Generalitat Valenciana
+52207	thePulse Inc.
+52208	Guangdong UNIPOE IoT Technology Co., Ltd.
+52209	Arçelik AŞ
+52210	NNAISENSE SA
+52211	EUCHNER GmbH + Co. KG
+52212	Telefónica Móviles México
+52213	GuavaSpace
+52214	Universität Regensburg
+52215	Llama.pe SA
+52216	PrimosTI
+52217	Ambient System sp. z o.o.
+52218	Castle Global
+52219	NOVOTEA
+52220	Nianet A/S
+52221	Landkreis Mansfeld-Südharz
+52222	Support Logistic Services srl
+52223	Optimum Design Technology LLC
+52224	Eberle Design
+52225	Block Array Corporation
+52226	PEPE Invest s.r.o.
+52227	Avanfort
+52228	music support group
+52229	Roboteurs Inc
+52230	WuHan SanJiang Space Network Communication Co,LTD
+52231	sentieris
+52232	Bitline Informatikberatung GmbH
+52233	Internetswitch
+52234	Hostsharing eG
+52235	ZheJiang Taoshi Technology CO.,LTD.
+52236	Lyon e-Sport
+52237	Covenant Transportation Group
+52238	AMP Robotics
+52239	Kernel Labs Inc.
+52240	Piwiteam
+52241	CENTRAL COAST MEDICAL ONCOLOGY CORP
+52242	Wataniya Mobile
+52243	Luminor Bank AS
+52244	NetWorkS!
+52245	meituan
+52246	HMSHost
+52247	Vivo Telefonica
+52248	Altergy Systems
+52249	Jefferson Lab
+52250	First Weber, Inc.
+52251	Enconnex LLC
+52252	MNF Group
+52253	Symbio Networks
+52254	Dabee.ca
+52255	Woodridge Baptist Church
+52256	GloryTrust, LLC
+52257	Ufi Space Co., Ltd.
+52258	SDNIMO
+52259	PSiDEO SA
+52260	happn
+52261	Suomen Tilaajavastuu Oy
+52262	Service Benefit Plan Administrative Services Corp
+52263	NK Lundströms Trävaror AB
+52264	Verbraucherzentrale NRW e.V.
+52265	NNIP-Marketing
+52266	Global Legal Entity Identifier Foundation (GLEIF)
+52267	VAS "Valsts nekustamie ipasumi"
+52268	SHAZAM, Inc.
+52269	Consumer Affairs Agency, Government of Japan
+52270	Particle Industries, Inc.
+52271	Neal Suares, MD Family Practice
+52272	People's Council of the Donetsk People's Republic
+52273	Shen-Zhong Link Administration Center
+52274	Rijksen GmbH
+52275	Zentrales Engineering Active Directory
+52276	IntegraWare Informática
+52277	Liquid Voice Ltd
+52278	CAGIP
+52279	Menara Holding
+52280	Exploit-IT, Ltd.
+52281	MEDIAN Unternehmensgruppe B.V. & Co. KG
+52282	Shenzhen Forward Industry Co., Ltd.
+52283	Shanghai Teraoka Electronic Co.,Ltd
+52284	Magic Leap Horizons
+52285	CYBERTELBRIDGE Co., Ltd
+52286	Thinkum Labs
+52287	Energienetze Steiermark GmbH
+52288	Energienetze Steiermark GmbH
+52289	DS Produkte GmbH
+52290	StreamUnlimited Engineering GmbH
+52291	IT-GRAD
+52292	SmartGuard Software
+52293	EVA ICS (https://www.eva-ics.com/)
+52294	Beijing Juson Technology Co., Ltd.
+52295	Comp Line Informática LTDA
+52296	dacoso GmbH
+52297	Alivetec.io
+52298	ATRiCS Advanced Traffic Solutions
+52299	PT Surya Utama Putra
+52300	Institute For InfoComm Research
+52301	GfK SE
+52302	ROSATOM
+52303	Advanced Conversion Technology, Inc.
+52304	ThousandEyes, Inc.
+52305	Shenzhen Tong Tai Yi Information Technology Co.,Ltd.
+52306	novastar
+52307	BotProbe Ltd
+52308	YMKatz.net
+52309	Quaintco Services Limited
+52310	Cal Poly IEEE Student Branch
+52311	Lebenshilfe Münster gGmbH
+52312	Cloudify Platform Ltd.
+52313	itself s.r.o.
+52314	Mairie d'Antibes Juan-les-Pins
+52315	ituma GmbH
+52316	Synertone Communication Corp
+52317	NRB
+52318	futratec, llc.
+52319	Urzad Komisji Nadzoru Finansowego
+52320	Aerolineas Argentinas S.A
+52321	ausecus GmbH
+52322	Hospital Pediátrico Universitario William Soler Ledea
+52323	AMC
+52324	N.R.B.
+52325	Edinburgh Hacklab Ltd
+52326	Alpine Optoelectronics Inc
+52327	Code Writers
+52328	HiTRON SYSTEMS Inc.
+52329	DSI DGAC
+52330	Chubb Systems Ltd
+52331	learntotechsolutions Limited
+52332	INTEGRITY Security Services, Inc.
+52333	Banco de Credito del Peru
+52334	Systematic Inc
+52335	Alignment Healthcare
+52336	Merrill Corporation
+52337	Bitfusion Inc.
+52338	Ultimum Technologies s.r.o.
+52339	denkbares GmbH
+52340	Barber Management, Ltd.
+52341	Search4.Work
+52342	Highland Centre
+52343	Rohtash kumar
