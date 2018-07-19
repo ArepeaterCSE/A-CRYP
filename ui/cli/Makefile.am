@@ -36,7 +36,6 @@ TSHARK_TAP_SRC = \
 	tap-comparestat.c	\
 	tap-diameter-avp.c	\
 	tap-endpoints.c		\
-	tap-endpoints.c		\
 	tap-expert.c		\
 	tap-exportobject.c	\
 	tap-flow.c			\
@@ -83,8 +82,8 @@ EXTRA_DIST = \
 DISTCLEANFILES = \
 	$(NODIST_GENERATED_FILES)
 
-tshark-tap-register.c: $(TSHARK_TAP_SRC) ../make-taps
-	$(AM_V_GEN)../make-taps $@ $(filter %.c,$^)
+tshark-tap-register.c: $(TSHARK_TAP_SRC) $(top_srcdir)/tools/make-regs.py
+	$(AM_V_GEN)$(PYTHON) $(top_srcdir)/tools/make-regs.py taps $@ $(filter %.c,$^)
 
 doxygen:
 if HAVE_DOXYGEN

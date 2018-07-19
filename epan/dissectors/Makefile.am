@@ -1923,13 +1923,6 @@ subpkginclude_HEADERS = \
 noinst_HEADERS =	\
 	$(FILE_DISSECTOR_INCLUDES)
 
-noinst_PROGRAMS = make-dissectors
-
-make_dissectors_CFLAGS = $(WS_CPPFLAGS) $(GLIB_CFLAGS)
-
-make_dissectors_LDADD = $(GLIB_LIBS) \
-			${top_builddir}/wsutil/libwsutil.la
-
 # include asn1 in the source tarball. But nothing to build...
 DIST_SUBDIRS = asn1 dcerpc
 
@@ -1964,10 +1957,10 @@ x11-dissector: $(top_srcdir)/tools/process-x11-fields.pl $(srcdir)/x11-fields $(
 # We pass the arguments to make-dissectors in a file to avoid limitations
 # with the number of arguments handled by main().
 #
-dissectors.c: make-dissectors $(ALL_DISSECTORS_SRC)
+dissectors.c: $(top_srcdir)/tools/make-regs.py $(ALL_DISSECTORS_SRC)
 	@echo Making dissectors.c
 	@echo $^ | tr ' ' '\n' | $(GREP) '\.c$$' > dissectors.in.txt && \
-	    $(builddir)/make-dissectors $@ @dissectors.in.txt
+	    $(PYTHON) $(top_srcdir)/tools/make-regs.py dissectors $@ @dissectors.in.txt
 
 MOSTLYCLEANFILES = \
 	dissectors.in.txt

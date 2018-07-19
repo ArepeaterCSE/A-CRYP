@@ -1298,14 +1298,6 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Show the capture info dialog while capturing.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Show extra capture information dialog</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Name Resolution</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7487,10 +7479,6 @@ a:hover {
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>(File name can&apos;t be mapped to UTF-8)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>The Wireshark Network Analyzer</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8051,6 +8039,10 @@ a:hover {
     </message>
     <message>
         <source>Summary line</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Include column headings</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

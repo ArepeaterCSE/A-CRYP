@@ -276,14 +276,13 @@ static expert_field ei_wccp_a_zero_not_c = EI_INIT;
  *
  * At
  *
- *      http://tools.ietf.org/id/draft-wilson-wrec-wccp-v2-01.txt
+ *      https://tools.ietf.org/html/draft-wilson-wrec-wccp-v2-01
  *
  * is an Internet-Draft for WCCP 2.0.
  *
- * http://tools.ietf.org/html/draft-mclaggan-wccp-v2rev1
+ *      https://tools.ietf.org/html/draft-param-wccp-v2rev1-01
  *
- * is the current draft for WCCP 2.01
- *
+ * is the current draft for WCCP 2.01.
  */
 
 /* This is NOT IANA assigned */
@@ -1568,8 +1567,13 @@ dissect_wccp2_hash_assignment_info(tvbuff_t *tvb, int offset, gint length,
       return length - 4*(n_web_caches-i)-256;
 
     host_addr = tvb_get_ntohl(tvb,offset);
-    proto_tree_add_uint_format(info_tree, hf_cache_ip, tvb, offset, 4, host_addr, "Web-Cache %d: IP address %s", i,
+    if (! addr_table->in_use){
+      proto_tree_add_ipv4_format(info_tree, hf_cache_ip, tvb, offset, 4, host_addr, "Web-Cache %d: IP address %s", i,
                         decode_wccp_encoded_address(tvb, offset, pinfo, info_tree, addr_table));
+    } else {
+      proto_tree_add_uint_format(info_tree, hf_web_cache_identity_index, tvb, offset, 4, host_addr, "Web-Cache %d: IP address %s", i,
+                        decode_wccp_encoded_address(tvb, offset, pinfo, info_tree, addr_table));
+    }
     EAT(4);
   }
 

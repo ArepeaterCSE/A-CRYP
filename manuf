@@ -300,8 +300,8 @@
 00:00:FF	CamtecEl	Camtec Electronics (UK) Ltd.
 00:01:00	EquipTra	EQUIP'TRANS
 00:01:01	Private
-00:01:02	3com	3COM CORPORATION
-00:01:03	3com	3COM CORPORATION
+00:01:02	3com
+00:01:03	3com
 00:01:04	Dvico	DVICO Co., Ltd.
 00:01:05	Beckhoff	Beckhoff Automation GmbH
 00:01:06	TewsDate	Tews Datentechnik GmbH
@@ -331,7 +331,7 @@
 00:01:1E	Precidia	Precidia Technologies, Inc.
 00:01:1F	RcNetwor	RC Networks, Inc.
 00:01:20	Oscilloq	Oscilloquartz S.A.
-00:01:21	Watchgua	Watchguard Technologies, Inc.
+00:01:21	Watchgua	WatchGuard Technologies, Inc.
 00:01:22	TrendCom	Trend Communications, Ltd.
 00:01:23	Schneide	Schneider Electric Japan Holdings Ltd.
 00:01:24	Acer	Acer Incorporated
@@ -1077,7 +1077,7 @@
 00:04:08	SankoEle	Sanko Electronics Co., Ltd.
 00:04:09	CratosNe	Cratos Networks
 00:04:0A	Sage	Sage Systems
-00:04:0B	3comEuro	3COM EUROPE LTD.
+00:04:0B	3comEuro	3COM EUROPE LTD
 00:04:0C	KannoWor	Kanno Works, Ltd.
 00:04:0D	Avaya	Avaya Inc
 00:04:0E	Avm	AVM GmbH
@@ -1183,8 +1183,8 @@
 00:04:72	Telelynx	Telelynx, Inc.
 00:04:73	Photonex	Photonex Corporation
 00:04:74	Legrand
-00:04:75	3Com	3 Com Corporation
-00:04:76	3Com	3 Com Corporation
+00:04:75	3com
+00:04:76	3com
 00:04:77	Scalant	Scalant Systems, Inc.
 00:04:78	GStarTec	G. Star Technology Corporation
 00:04:79	Radius	Radius Co., Ltd.
@@ -1348,7 +1348,7 @@
 00:05:17	Shellcom	Shellcomm, Inc.
 00:05:18	Jupiters	Jupiters Technology
 00:05:19	SiemensB	Siemens Building Technologies AG,
-00:05:1A	3comEuro	3COM EUROPE LTD.
+00:05:1A	3comEuro	3COM EUROPE LTD
 00:05:1B	MagicCon	Magic Control Technology Corporation
 00:05:1C	XnetTech	Xnet Technology Corp.
 00:05:1D	Airocon	Airocon, Inc.
@@ -1718,7 +1718,7 @@
 00:06:89	YlezTech	yLez Technologies Pte Ltd
 00:06:8A	Neuronne	NeuronNet Co. Ltd. R&D Center
 00:06:8B	Airrunne	AirRunner Technologies, Inc.
-00:06:8C	3com	3COM CORPORATION
+00:06:8C	3com
 00:06:8D	Sepaton	SEPATON, Inc.
 00:06:8E	Hid	HID Corporation
 00:06:8F	Telemoni	Telemonitor, Inc.
@@ -1892,7 +1892,7 @@
 00:07:37	Soriya	Soriya Co. Ltd.
 00:07:38	YoungTec	Young Technology Co., Ltd.
 00:07:39	ScottyGr	Scotty Group Austria Gmbh
-00:07:3A	Inventel	Inventel Systemes
+00:07:3A	Inventel
 00:07:3B	Tenovis	Tenovis GmbH & Co KG
 00:07:3C	TelecomD	Telecom Design
 00:07:3D	NanjingP	Nanjing Postel Telecommunications Co., Ltd.
@@ -2668,7 +2668,7 @@
 00:0A:5B	Power-On	Power-One as
 00:0A:5C	CarelSPA	Carel s.p.a.
 00:0A:5D	Fingerte	FingerTec Worldwide Sdn Bhd
-00:0A:5E	3com	3COM Corporation
+00:0A:5E	3com
 00:0A:5F	Almedio	almedio inc.
 00:0A:60	Autostar	Autostar Technology Pte Ltd
 00:0A:61	Cellinx	Cellinx Systems Inc.
@@ -5163,7 +5163,7 @@
 00:14:1A	Deicy	Deicy Corporation
 00:14:1B	Cisco	Cisco Systems, Inc
 00:14:1C	Cisco	Cisco Systems, Inc
-00:14:1D	LtiDrive	LTi DRIVES GmbH
+00:14:1D	Lti-Moti	LTI-Motion GmbH
 00:14:1E	PASemi	P.A. Semi, Inc.
 00:14:1F	Sunkwang	SunKwang Electronics Co., Ltd
 00:14:20	G-LinksN	G-Links networking company
@@ -6231,7 +6231,7 @@
 00:18:46	CryptoSA	Crypto S.A.
 00:18:47	AcenetTe	AceNet Technology Inc.
 00:18:48	VecimaNe	Vecima Networks Inc.
-00:18:49	PigeonPo	Pigeon Point Systems LLC
+00:18:49	NventSch	nVent, Schroff GmbH
 00:18:4A	Catcher	Catcher, Inc.
 00:18:4B	LasVegas	Las Vegas Gaming, Inc.
 00:18:4C	BogenCom	Bogen Communications
@@ -6376,7 +6376,7 @@
 00:18:D7	JavadGns	JAVAD GNSS, Inc.
 00:18:D8	ArchMete	ARCH METER Corporation
 00:18:D9	Santosha	Santosha Internatonal, Inc
-00:18:DA	AmberWir	AMBER wireless GmbH
+00:18:DA	WürthEle	Würth Elektronik eiSos GmbH & Co. KG
 00:18:DB	EplTechn	EPL Technology Ltd
 00:18:DC	Prostar	Prostar Co., Ltd.
 00:18:DD	Silicond	Silicondust Engineering Ltd
@@ -6867,7 +6867,7 @@
 00:1A:C2	Yec	YEC Co.,Ltd.
 00:1A:C3	Scientif	Scientific-Atlanta, Inc
 00:1A:C4	2wire	2Wire Inc
-00:1A:C5	Breaking	BreakingPoint Systems, Inc.
+00:1A:C5	Keysight	Keysight Technologies, Inc.
 00:1A:C6	MicroCon	Micro Control Designs
 00:1A:C7	Unipoint
 00:1A:C8	IslInstr	ISL (Instrumentation Scientifique de Laboratoire)
@@ -7036,7 +7036,7 @@
 00:1B:6B	SwyxSolu	Swyx Solutions AG
 00:1B:6C	LookxDig	LookX Digital Media BV
 00:1B:6D	Midtroni	Midtronics, Inc.
-00:1B:6E	Anue	Anue Systems, Inc.
+00:1B:6E	Keysight	Keysight Technologies, Inc.
 00:1B:6F	Teletrak	Teletrak Ltd
 00:1B:70	IriUbite	IRI Ubiteq, INC.
 00:1B:71	Telular	Telular Corp.
@@ -7946,7 +7946,7 @@
 00:1E:30	Shireen	Shireen Inc
 00:1E:31	Infomark	Infomark Co.,Ltd.
 00:1E:32	Zensys
-00:1E:33	Inventec	INVENTEC Corporation
+00:1E:33	Inventec	Inventec Corporation
 00:1E:34	Cryptome	CryptoMetrics
 00:1E:35	Nintendo	Nintendo Co., Ltd.
 00:1E:36	Ipte
@@ -10019,7 +10019,7 @@
 00:26:51	Cisco	Cisco Systems, Inc
 00:26:52	Cisco	Cisco Systems, Inc
 00:26:53	Dayseque	DaySequerra Corporation
-00:26:54	3com	3Com Corporation
+00:26:54	3com
 00:26:55	HewlettP	Hewlett Packard
 00:26:56	Sansonic	Sansonic Electronics USA
 00:26:57	OooNppEk	Ooo Npp Ekra
@@ -10043,7 +10043,7 @@
 00:26:69	NokiaDan	Nokia Danmark A/S
 00:26:6A	Essensiu	Essensium Nv
 00:26:6B	ShineUni	Shine Union Enterprise Limited
-00:26:6C	Inventec	INVENTEC Corporation
+00:26:6C	Inventec	Inventec Corporation
 00:26:6D	Mobileac	MobileAccess Networks
 00:26:6E	Nissho-D	Nissho-denki Co.,LTD.
 00:26:6F	Coordiwi	Coordiwise Technology Corp.
@@ -10269,7 +10269,7 @@
 00:30:1B	Shuttle	Shuttle, Inc.
 00:30:1C	Altvater	Altvater Airdata Systems
 00:30:1D	Skystrea	Skystream, Inc.
-00:30:1E	3comEuro	3COM EUROPE LTD.
+00:30:1E	3comEuro	3COM EUROPE LTD
 00:30:1F	OpticalN	Optical Networks, Inc.
 00:30:20	Tsi	TSI, Inc..
 00:30:21	HsingTec	Hsing Tech. Enterprise Co.,Ltd
@@ -10936,7 +10936,7 @@
 00:50:96	SalixTec	Salix Technologies, Inc.
 00:50:97	Mmc-Embe	MMC-EMBEDDED COMPUTERTECHNIK GmbH
 00:50:98	Globaloo	Globaloop, Ltd.
-00:50:99	3comEuro	3COM EUROPE, LTD.
+00:50:99	3comEuro	3COM EUROPE LTD
 00:50:9A	TagElect	Tag Electronic Systems
 00:50:9B	Switchco	Switchcore Ab
 00:50:9C	BetaRese	Beta Research
@@ -11525,7 +11525,7 @@
 00:50:C2:22:20:00/36	Imo-Elek	imo-elektronik GmbH
 00:50:C2:22:30:00/36	Visicont	visicontrol GmbH
 00:50:C2:22:40:00/36	Pannocom	PANNOCOM Ltd.
-00:50:C2:22:50:00/36	PigeonPo	Pigeon Point Systems LLC
+00:50:C2:22:50:00/36	NventSch	nVent, Schroff GmbH
 00:50:C2:22:60:00/36	RossVide	Ross Video Limited
 00:50:C2:22:70:00/36	Intellig	Intelligent Photonics Control
 00:50:C2:22:80:00/36	Intellig	Intelligent Media Technologies, Inc.
@@ -11921,7 +11921,7 @@
 00:50:C2:3A:E0:00/36	HankukTa	Hankuk Tapi Computer Co., Ltd
 00:50:C2:3A:F0:00/36	NorbitOd	Norbit ODM AS
 00:50:C2:3B:00:00/36	Microtar	Microtarget Tecnologia Digital Ltda.
-00:50:C2:3B:10:00/36	RdcSpecs	RDC Specstroy-Svyaz Ltd
+00:50:C2:3B:10:00/36	Specstro	Specstroy-Svyaz Ltd
 00:50:C2:3B:20:00/36	Tennesse	Tennessee Valley Authority
 00:50:C2:3B:30:00/36	MediaLab	Media Lab., Inc.
 00:50:C2:3B:40:00/36	Contrôle	Contrôle Analytique inc.
@@ -11995,7 +11995,7 @@
 00:50:C2:3F:80:00/36	Superna	Superna Ltd
 00:50:C2:3F:90:00/36	Sintium	Sintium Ltd
 00:50:C2:3F:A0:00/36	Tumsan
-00:50:C2:3F:B0:00/36	PigeonPo	Pigeon Point Systems LLC
+00:50:C2:3F:B0:00/36	NventSch	nVent, Schroff GmbH
 00:50:C2:3F:C0:00/36	Weinberg	Weinberger Deutschland GmbH
 00:50:C2:3F:D0:00/36	Hartmann	HARTMANN software GbR
 00:50:C2:3F:E0:00/36	Haivisio	HaiVision Systems Inc
@@ -12161,7 +12161,7 @@
 00:50:C2:49:E0:00/36	Armorlin	Armorlink Co .Ltd
 00:50:C2:49:F0:00/36	Gcs	GCS, Inc
 00:50:C2:4A:00:00/36	Advanced	Advanced technologies & Engineering (pty) Ltd
-00:50:C2:4A:10:00/36	PigeonPo	Pigeon Point Systems LLC
+00:50:C2:4A:10:00/36	NventSch	nVent, Schroff GmbH
 00:50:C2:4A:20:00/36	Specs	SPECS GmbH
 00:50:C2:4A:30:00/36	ProtiumT	Protium Technologies, Inc.
 00:50:C2:4A:40:00/36	IeeeP160	IEEE P1609 WG
@@ -12378,7 +12378,7 @@
 00:50:C2:57:70:00/36	Advanced	Advanced Software Technologies
 00:50:C2:57:80:00/36	DelphiDi	Delphi Display Systems, Inc.
 00:50:C2:57:90:00/36	Gastager	Gastager Systemtechnik GmbH
-00:50:C2:57:A0:00/36	PigeonPo	Pigeon Point Systems LLC
+00:50:C2:57:A0:00/36	NventSch	nVent, Schroff GmbH
 00:50:C2:57:B0:00/36	Ptswitch
 00:50:C2:57:C0:00/36	Éolane
 00:50:C2:57:D0:00/36	SierraVi	Sierra Video Systems
@@ -12868,7 +12868,7 @@
 00:50:C2:76:10:00/36	ElbitOfA	Elbit Systems of America - Fort Worth Operations
 00:50:C2:76:20:00/36	Assembly	Assembly Contracts Limited
 00:50:C2:76:30:00/36	Xtendwav	XtendWave
-00:50:C2:76:40:00/36	Argus-Sp	Argus-Spectrum
+00:50:C2:76:40:00/36	Argus-Sp	ARGUS-SPECTRUM
 00:50:C2:76:50:00/36	PhytecMe	Phytec Messtechnik GmbH
 00:50:C2:76:60:00/36	Guterman	Gutermann Technology GmbH
 00:50:C2:76:70:00/36	Eid
@@ -15088,7 +15088,7 @@
 00:50:D7	Telstrat
 00:50:D8	UnicornC	Unicorn Computer Corp.
 00:50:D9	Engetron	ENGETRON-ENGENHARIA ELETRONICA IND. e COM. LTDA
-00:50:DA	3com	3COM CORPORATION
+00:50:DA	3com
 00:50:DB	Contempo	Contemporary Control
 00:50:DC	TasTelef	TAS TELEFONBAU A. SCHWABE GMBH & CO. KG
 00:50:DD	SerraSol	Serra Soldadura, S.A.
@@ -15437,6 +15437,7 @@
 00:71:47	AmazonTe	Amazon Technologies Inc.
 00:71:C2	Pegatron	Pegatron Corporation
 00:71:CC	HonHaiPr	Hon Hai Precision Ind. Co.,Ltd.
+00:72:04	SamsungE	Samsung Electronics Co., Ltd. ARTIK
 00:72:63	NetcoreT	Netcore Technology Inc.
 00:72:78	Cisco	Cisco Systems, Inc
 00:73:8D	Shenzhen	Shenzhen TINNO Mobile Technology Corp.
@@ -15723,7 +15724,7 @@
 00:8B:FC	Mixi	mixi,Inc.
 00:8C:10	BlackBox	Black Box Corp.
 00:8C:54	AdbBroad	ADB Broadband Italia
-00:8C:FA	Inventec	INVENTEC Corporation
+00:8C:FA	Inventec	Inventec Corporation
 00:8D:4E	CjscNiiS	Cjsc Nii Stt
 00:8D:DA	LinkOne	Link One Co., Ltd.
 00:8E:73	Cisco	Cisco Systems, Inc
@@ -15855,7 +15856,7 @@
 00:90:7C	Digitalc	Digitalcast, Inc.
 00:90:7D	LakeComm	Lake Communications
 00:90:7E	Vetronix	Vetronix Corp.
-00:90:7F	Watchgua	Watchguard Technologies, Inc.
+00:90:7F	Watchgua	WatchGuard Technologies, Inc.
 00:90:80	Not	Not Limited, Inc.
 00:90:81	AlohaNet	Aloha Networks, Inc.
 00:90:82	ForceIns	Force Institute
@@ -16263,6 +16264,7 @@
 00:A3:8E	Cisco	Cisco Systems, Inc
 00:A3:D1	Cisco	Cisco Systems, Inc
 00:A5:09	Wigwag	WigWag Inc.
+00:A5:BF	Cisco	Cisco Systems, Inc
 00:A6:CA	Cisco	Cisco Systems, Inc
 00:A7:42	Cisco	Cisco Systems, Inc
 00:A7:84	ItxSecur	ITX security
@@ -16270,8 +16272,10 @@
 00:AA:01	Intel	Intel Corporation
 00:AA:02	Intel	Intel Corporation
 00:AA:3C	Olivetti	OLIVETTI TELECOM SPA (OLTECO)
+00:AA:6E	Cisco	Cisco Systems, Inc
 00:AA:70	LgElectr	LG Electronics (Mobile Communications)
 00:AC:E0	ArrisGro	ARRIS Group, Inc.
+00:AD:24	D-LinkIn	D-Link International
 00:AE:CD	Pensando	Pensando Systems
 00:AE:FA	MurataMa	Murata Manufacturing Co., Ltd.
 00:AF:1F	Cisco	Cisco Systems, Inc
@@ -16312,14 +16316,17 @@
 00:B0:EE	Ajile	Ajile Systems, Inc.
 00:B0:F0	CalyNetw	Caly Networks
 00:B0:F5	Networth	NetWorth Technologies, Inc.
+00:B1:E3	Cisco	Cisco Systems, Inc
 00:B3:38	KontronA	Kontron Asia Pacific Design Sdn. Bhd
 00:B3:42	Macrosan	MacroSAN Technologies Co., Ltd.
 00:B3:62	Apple	Apple, Inc.
+00:B4:F5	Dongguan	DongGuan Siyoto Electronics Co., Ltd
 00:B5:6D	DavidEle	David Electronics Co., LTD.
 00:B5:D0	SamsungE	Samsung Electronics Co.,Ltd
 00:B5:D6	Omnibit	Omnibit Inc.
 00:B6:70	Cisco	Cisco Systems, Inc
 00:B6:9F	Latch
+00:B7:71	Cisco	Cisco Systems, Inc
 00:B7:8D	NanjingS	Nanjing Shining Electric Automation Co., Ltd
 00:B8:C2	HeightsT	Heights Telecom T ltd
 00:B9:F6	Shenzhen	Shenzhen Super Rich Electronics Co.,Ltd
@@ -16764,7 +16771,7 @@
 00:D0:93	Tq-Compo	TQ - COMPONENTS GMBH
 00:D0:94	SeeionCo	Seeion Control LLC
 00:D0:95	Alcatel-	Alcatel-Lucent Enterprise
-00:D0:96	3comEuro	3COM EUROPE LTD.
+00:D0:96	3comEuro	3COM EUROPE LTD
 00:D0:97	Cisco	Cisco Systems, Inc
 00:D0:98	PhotonDy	Photon Dynamics Canada Inc.
 00:D0:99	ElcardWi	Elcard Wireless Systems Oy
@@ -16830,7 +16837,7 @@
 00:D0:D5	Grundig	Grundig Ag
 00:D0:D6	AethraTe	Aethra Telecomunicazioni
 00:D0:D7	B2c2	B2C2, INC.
-00:D0:D8	3com	3Com Corporation
+00:D0:D8	3com
 00:D0:D9	Dedicate	Dedicated Microcomputers
 00:D0:DA	TaicomDa	Taicom Data Systems Co., Ltd.
 00:D0:DB	McquayIn	Mcquay International
@@ -16874,6 +16881,7 @@
 00:D3:18	SpgContr	SPG Controls
 00:D3:8D	HotelTec	Hotel Technology Next Generation
 00:D6:32	GeEnergy	GE Energy
+00:D6:FE	Cisco	Cisco Systems, Inc
 00:D7:8F	Cisco	Cisco Systems, Inc
 00:D9:D1	SonyInte	Sony Interactive Entertainment Inc.
 00:DA:55	Cisco	Cisco Systems, Inc
@@ -16990,7 +16998,7 @@
 00:E0:59	Controll	Controlled Environments, Ltd.
 00:E0:5A	GaleaNet	Galea Network Security
 00:E0:5B	WestEnd	West End Systems Corp.
-00:E0:5C	Panasoni	Panasonic Healthcare Co., Ltd.
+00:E0:5C	Phc	PHC Corporation
 00:E0:5D	Unitec	Unitec Co., Ltd.
 00:E0:5E	JapanAvi	Japan Aviation Electronics Industry, Ltd.
 00:E0:5F	E-Net	e-Net, Inc.
@@ -17163,6 +17171,7 @@
 00:E6:D3	NixdorfC	Nixdorf Computer Corp.
 00:E6:E8	NetzinTe	Netzin Technology Corporation,.Ltd.
 00:E8:AB	MeggittT	Meggitt Training Systems, Inc.
+00:EA:BD	Cisco	Cisco Systems, Inc
 00:EB:2D	SonyMobi	Sony Mobile Communications Inc
 00:EB:D5	Cisco	Cisco Systems, Inc
 00:EC:0A	XiaomiCo	Xiaomi Communications Co Ltd
@@ -17173,6 +17182,7 @@
 00:F3:DB	WooSport	WOO Sports
 00:F4:03	OrbisOy	Orbis Systems Oy
 00:F4:6F	SamsungE	Samsung Electronics Co.,Ltd
+00:F4:8D	LiteonTe	Liteon Technology Corporation
 00:F4:B9	Apple	Apple, Inc.
 00:F6:63	Cisco	Cisco Systems, Inc
 00:F7:6F	Apple	Apple, Inc.
@@ -17204,7 +17214,7 @@
 02:A0:C9	Intel
 02:AA:3C	Olivetti
 02:BB:01	Octothor	Octothorpe Corp.
-02:C0:8C	3com	3COM CORPORATION
+02:C0:8C	3com
 02:CF:1C	Communic	Communication Machinery Corporation
 02:CF:1F	CMC
 02:E0:3B	Prominet	Prominet Corporation	# Gigabit Ethernet Switch
@@ -17214,11 +17224,13 @@
 04:03:D6	Nintendo	Nintendo Co.,Ltd
 04:04:EA	ValensSe	Valens Semiconductor Ltd.
 04:09:73	HewlettP	Hewlett Packard Enterprise
+04:09:A5	Hfr	HFR, Inc.
 04:0A:83	Alcatel-	Alcatel-Lucent
 04:0A:E0	XmitComp	Xmit Ag Computer Networks
 04:0C:CE	Apple	Apple, Inc.
 04:0E:C2	Viewsoni	ViewSonic Mobile China Limited
 04:15:52	Apple	Apple, Inc.
+04:15:D9	Viwone
 04:18:0F	SamsungE	Samsung Electronics Co.,Ltd
 04:18:B6	Private
 04:18:D6	Ubiquiti	Ubiquiti Networks Inc.
@@ -17327,6 +17339,7 @@
 04:8B:42	Skspruce	Skspruce Technologies
 04:8C:03	ThinpadT	ThinPAD Technology (Shenzhen)CO.,LTD
 04:8D:38	NetcoreT	Netcore Technology Inc.
+04:91:62	Microchi	Microchip Technology Inc.
 04:92:EE	Iway	iway AG
 04:94:6B	TecnoMob	Tecno Mobile Limited
 04:94:A1	CatchWin	Catch The Wind Inc
@@ -17354,6 +17367,7 @@
 04:B6:48	Zenner
 04:BA:36	LiSengTe	Li Seng Technology Ltd
 04:BB:F9	Pavilion	Pavilion Data Systems Inc
+04:BC:87	Shenzhen	Shenzhen JustLink Technology Co., LTD
 04:BD:70	HuaweiTe	Huawei Technologies Co.,Ltd
 04:BD:88	ArubaNet	Aruba Networks
 04:BF:6D	ZyxelCom	Zyxel Communications Corporation
@@ -17388,6 +17402,7 @@
 04:CB:1D	Traka	Traka plc
 04:CE:14	Wilocity	Wilocity LTD.
 04:CF:25	Manycolo	Manycolors, Inc.
+04:CF:8C	XiaomiEl	XIAOMI Electronics,CO.,LTD
 04:D1:3A	XiaomiCo	Xiaomi Communications Co Ltd
 04:D3:B0	IntelCor	Intel Corporate
 04:D3:CF	Apple	Apple, Inc.
@@ -17412,6 +17427,7 @@
 04:E6:62	Acroname	Acroname Inc.
 04:E6:76	AmpakTec	AMPAK Technology, Inc.
 04:E9:E5	PjrcComL	Pjrc.Com, Llc
+04:EB:40	Cisco	Cisco Systems, Inc
 04:EC:BB	Fiberhom	Fiberhome Telecommunication Technologies Co.,LTD
 04:EE:91	X-Fabric	x-fabric GmbH
 04:F0:21	CompexPt	Compex Systems Pte Ltd
@@ -17506,7 +17522,7 @@
 08:00:4B	Planning	Planning Research Corp.
 08:00:4C	HydraCom	Hydra Computer Systems Inc.
 08:00:4D	Corvus	Corvus Systems Inc.
-08:00:4E	3comEuro	3COM EUROPE LTD.
+08:00:4E	3comEuro	3COM EUROPE LTD
 08:00:4F	Cygnet	Cygnet Systems
 08:00:50	Daisy	Daisy Systems Corp.
 08:00:51	Experdat	Experdata
@@ -17699,6 +17715,7 @@
 08:B7:38	Lite-OnT	Lite-On Technogy Corp.
 08:B7:EC	Wireless	Wireless Seismic
 08:BA:22	Swaive	Swaive Corporation
+08:BA:5F	QingdaoH	Qingdao Hisense Electronics Co.,Ltd.
 08:BB:CC	Ak-NordE	AK-NORD EDV VERTRIEBSGES. mbH
 08:BC:20	Hangzhou	Hangzhou Royal Cloud Technology Co., Ltd
 08:BD:43	Netgear
@@ -17766,6 +17783,7 @@
 08:FD:0E	SamsungE	Samsung Electronics Co.,Ltd
 09:00:6A	AT&T
 0A:87:36	Ieee1901	IEEE 1901 Working Group
+0A:E4:71	Caterpil	Caterpillar Inc.
 0C:01:DB	InfinixM	Infinix mobility limited
 0C:02:27	Technico	Technicolor CH USA Inc.
 0C:04:00	JantarDO	Jantar d.o.o.
@@ -17792,6 +17810,7 @@
 0C:27:24	Cisco	Cisco Systems, Inc
 0C:27:55	Valuable	Valuable Techologies Limited
 0C:2A:69	Electric	electric imp, incorporated
+0C:2A:86	Fiberhom	Fiberhome Telecommunication Technologies Co.,LTD
 0C:2A:E7	BeijingG	Beijing General Research Institute of Mining and Metallurgy
 0C:2C:54	HuaweiTe	Huawei Technologies Co.,Ltd
 0C:2D:89	QiiqComm	QiiQ Communications Inc.
@@ -17803,6 +17822,7 @@
 0C:3C:65	DomeImag	Dome Imaging Inc
 0C:3C:CD	Universa	Universal Global Scientific Industrial Co., Ltd.
 0C:3E:9F	Apple	Apple, Inc.
+0C:41:01	RuichiAu	Ruichi Auto Technology (Guangzhou) Co., Ltd.
 0C:41:3E	Microsof	Microsoft Corporation
 0C:41:E9	HuaweiTe	Huawei Technologies Co.,Ltd
 0C:45:BA	HuaweiTe	Huawei Technologies Co.,Ltd
@@ -17863,10 +17883,12 @@
 0C:73:EB:D0:00:00/28	D-Link（S	D-Link （Shanghai）Limited Corp.
 0C:73:EB:E0:00:00/28	TaiwanPu	Taiwan Pulse Motion Co., Ltd.
 0C:74:C2	Apple	Apple, Inc.
+0C:75:12	Shenzhen	Shenzhen Kunlun TongTai Technology  Co.,Ltd.
 0C:75:23	BeijingG	Beijing Gehua Catv Network Co.,Ltd
 0C:75:6C	AnarenMi	Anaren Microwave, Inc.
 0C:75:BD	Cisco	Cisco Systems, Inc
 0C:77:1A	Apple	Apple, Inc.
+0C:7C:28	Nokia
 0C:7D:7C	KexiangI	Kexiang Information Technology Co, Ltd.
 0C:80:63	Tp-LinkT	TP-LINK TECHNOLOGIES CO.,LTD.
 0C:81:12	Private
@@ -17923,6 +17945,7 @@
 0C:BD:51	TctMobil	TCT mobile ltd
 0C:BF:15	Genetec	Genetec Inc.
 0C:BF:3F	Shenzhen	Shenzhen Lencotion Technology Co.,Ltd
+0C:BF:74	MorseMic	Morse Micro
 0C:C0:C0	MagnetiM	Magneti Marelli Sistemas Electronicos Mexico
 0C:C3:A7	Meritec
 0C:C4:7A	SuperMic	Super Micro Computer, Inc.
@@ -18084,6 +18107,7 @@
 10:58:87	Fiberhom	Fiberhome Telecommunication Technologies Co.,LTD
 10:59:17	Tonal
 10:5A:F7	AdbItali	ADB Italia
+10:5B:AD	MegaWell	Mega Well Limited
 10:5C:3B	Perma-Pi	Perma-Pipe, Inc.
 10:5C:BF	Durobyte	DuroByte Inc
 10:5F:06	Actionte	Actiontec Electronics, Inc
@@ -18131,6 +18155,7 @@
 10:9A:DD	Apple	Apple, Inc.
 10:9F:A9	Actionte	Actiontec Electronics, Inc
 10:A1:3B	Fujikura	Fujikura Rubber Ltd.
+10:A2:4E	Gold3lin	GOLD3LINK ELECTRONICS CO., LTD
 10:A4:B9	BaiduOnl	Baidu Online Network Technology (Beijing) Co., Ltd
 10:A4:BE	Shenzhen	SHENZHEN BILIAN ELECTRONIC CO.，LTD
 10:A5:D0	MurataMa	Murata Manufacturing Co., Ltd.
@@ -18144,6 +18169,7 @@
 10:B3:6F	BoweiTec	Bowei Technology Company Limited
 10:B7:13	Private
 10:B7:F6	Plastofo	Plastoform Industries Ltd.
+10:B9:F7	Niko-Ser	Niko-Servodan
 10:B9:FE	LikaSrl	Lika srl
 10:BA:A5	GanaI&C	GANA I&C CO., LTD
 10:BD:18	Cisco	Cisco Systems, Inc
@@ -18152,6 +18178,7 @@
 10:BF:48	AsustekC	ASUSTek COMPUTER INC.
 10:C0:7C	Blu-RayD	Blu-ray Disc Association
 10:C1:72	HuaweiTe	Huawei Technologies Co.,Ltd
+10:C2:2F	ChinaEnt	China Entropy Co., Ltd.
 10:C2:5A	Technico	Technicolor CH USA Inc.
 10:C2:BA	Utt	UTT Co., Ltd.
 10:C3:7B	AsustekC	ASUSTek COMPUTER INC.
@@ -18178,6 +18205,7 @@
 10:DD:F4	MaxwayEl	Maxway Electronics CO.,LTD
 10:DE:E4	Automati	automationNEXT GmbH
 10:DF:8B	Shenzhen	Shenzhen CareDear Communication Technology Co.,Ltd
+10:DF:FC	Siemens	Siemens AG
 10:E2:D5	QiHardwa	Qi Hardware Inc.
 10:E3:C7	SeohwaTe	Seohwa Telecom
 10:E4:AF	AprLlc	Apr, Llc
@@ -18244,6 +18272,7 @@
 14:1F:BA:E0:00:00/28	PosSyste	POS Systema LLC
 14:1F:BA:F0:00:00/28	Private
 14:20:5E	Apple	Apple, Inc.
+14:22:33	Fiberhom	Fiberhome Telecommunication Technologies Co.,LTD
 14:22:DB	Eero	eero inc.
 14:23:D7	Eutronix	Eutronix Co., Ltd.
 14:28:82	MidicomE	Midicom Electronics Co.Ltd
@@ -18304,6 +18333,7 @@
 14:56:8E	SamsungE	Samsung Electronics Co.,Ltd
 14:57:9F	HuaweiTe	Huawei Technologies Co.,Ltd
 14:58:D0	HewlettP	Hewlett Packard
+14:59:C0	Netgear
 14:5A:05	Apple	Apple, Inc.
 14:5A:83	Logi-D	Logi-D inc
 14:5B:D1	ArrisGro	ARRIS Group, Inc.
@@ -18314,6 +18344,7 @@
 14:61:02	AlpineEl	Alpine Electronics, Inc.
 14:61:2F	Avaya	Avaya Inc
 14:63:08	JabilCir	JABIL CIRCUIT (SHANGHAI) LTD.
+14:69:A2	SichuanT	Sichuan Tianyi Comheart Telecom Co.,Ltd
 14:6A:0B	CypressE	Cypress Electronics Limited
 14:6B:72	Shenzhen	Shenzhen Fortune Ship Technology Co., Ltd.
 14:6B:9C	Shenzhen	SHENZHEN BILIAN ELECTRONIC CO.，LTD
@@ -18373,6 +18404,7 @@
 14:C0:89	DuneHd	Dune Hd Ltd
 14:C1:26	Nokia	Nokia Corporation
 14:C1:FF	Shenzhen	ShenZhen QianHai Comlan communication Co.,LTD
+14:C2:13	Apple	Apple, Inc.
 14:C2:1D	SabtechI	Sabtech Industries
 14:C3:C2	KASchmer	K.A. Schmersal GmbH & Co. KG
 14:C6:97	Guangdon	Guangdong Oppo Mobile Telecommunications Corp.,Ltd
@@ -18400,6 +18432,7 @@
 14:ED:BB	2wire	2Wire Inc
 14:ED:E4	Kaiam	Kaiam Corporation
 14:EE:9D	AirnavLl	AirNav Systems LLC
+14:EF:CF	Schreder
 14:F0:C5	Xtremio	Xtremio Ltd.
 14:F2:8E	Shenyang	ShenYang ZhongKe-Allwin Technology Co.LTD
 14:F4:2A	SamsungE	Samsung Electronics Co.,Ltd
@@ -18411,6 +18444,7 @@
 18:00:DB	Fitbit	Fitbit Inc.
 18:01:7D	HarbinAr	Harbin Arteor technology co., LTD
 18:01:E3	BittiumW	Bittium Wireless Ltd
+18:01:F1	XiaomiCo	Xiaomi Communications Co Ltd
 18:03:73	Dell	Dell Inc.
 18:03:FA	IbtInter	IBT Interfaces
 18:06:75	DilaxInt	Dilax Intelcom GmbH
@@ -18429,6 +18463,7 @@
 18:17:25	CameoCom	Cameo Communications, Inc.
 18:19:3F	TamtronO	Tamtron Oy
 18:1B:EB	Actionte	Actiontec Electronics, Inc
+18:1D:EA	IntelCor	Intel Corporate
 18:1E:78	Sagemcom	Sagemcom Broadband SAS
 18:1E:B0	SamsungE	Samsung Electronics Co.,Ltd
 18:20:12	AztechAs	Aztech Associates Inc.
@@ -18453,6 +18488,7 @@
 18:36:FC	ElecsysI	Elecsys International Corporation
 18:38:25	WuhanLin	Wuhan Lingjiu High-tech Co.,Ltd.
 18:38:64	Cap-Tech	CAP-TECH INTERNATIONAL CO., LTD.
+18:38:AE	ConspinS	Conspin Solution
 18:39:19	Unicoi	Unicoi Systems
 18:39:6E	SunseaTe	Sunsea Telecommunications Co.,Ltd.
 18:3A:2D	SamsungE	Samsung Electronics Co.,Ltd
@@ -18468,6 +18504,7 @@
 18:46:17	SamsungE	Samsung Electronics Co.,Ltd
 18:48:D8	Fastback	Fastback Networks
 18:4A:6F	Alcatel-	Alcatel-Lucent Shanghai Bell Co., Ltd
+18:4B:0D	RuckusWi	Ruckus Wireless
 18:4C:08	Rockwell	Rockwell Automation
 18:4E:94	MessoaTe	Messoa Technologies Inc.
 18:4F:32	HonHaiPr	Hon Hai Precision Ind. Co.,Ltd.
@@ -18477,6 +18514,7 @@
 18:52:82	Fiberhom	Fiberhome Telecommunication Technologies Co.,LTD
 18:53:E0	HanyangD	Hanyang Digitech Co.Ltd
 18:55:0F	CiscoSpv	Cisco SPVTG
+18:56:80	IntelCor	Intel Corporate
 18:59:33	CiscoSpv	Cisco SPVTG
 18:59:36	XiaomiCo	Xiaomi Communications Co Ltd
 18:5A:E8	Zenotech	Zenotech.Co.,Ltd
@@ -18485,6 +18523,7 @@
 18:60:24	HewlettP	Hewlett Packard
 18:61:C7	Lemonbea	lemonbeat GmbH
 18:62:2C	Sagemcom	Sagemcom Broadband SAS
+18:62:E4	TexasIns	Texas Instruments
 18:64:72	ArubaNet	Aruba Networks
 18:65:71	TopVicto	Top Victory Electronics (Taiwan) Co., Ltd.
 18:65:90	Apple	Apple, Inc.
@@ -18509,6 +18548,7 @@
 18:80:90	Cisco	Cisco Systems, Inc
 18:80:CE	Barberry	Barberry Solutions Ltd
 18:80:F5	Alcatel-	Alcatel-Lucent Shanghai Bell Co., Ltd
+18:81:0E	Apple	Apple, Inc.
 18:82:19	AlibabaC	Alibaba Cloud Computing Ltd.
 18:83:31	SamsungE	Samsung Electronics Co.,Ltd
 18:83:BF	Arcadyan	Arcadyan Technology Corporation
@@ -18518,6 +18558,7 @@
 18:87:96	Htc	HTC Corporation
 18:88:57	BeijingJ	Beijing Jinhong Xi-Dian Information Technology Corp.
 18:89:5B	SamsungE	Samsung Electronics Co.,Ltd
+18:89:A0	WuhanFun	Wuhan Funshion Online Technologies Co.,Ltd
 18:89:DF	Cerebrex	CerebrEX Inc.
 18:8B:15	Shenzhen	ShenZhen ZhongRuiJing Technology co.,LTD
 18:8B:45	Cisco	Cisco Systems, Inc
@@ -18554,6 +18595,7 @@
 18:A2:8A	Essel-T	Essel-T Co., Ltd
 18:A3:E8	Fiberhom	Fiberhome Telecommunication Technologies Co.,LTD
 18:A6:F7	Tp-LinkT	TP-LINK TECHNOLOGIES CO.,LTD.
+18:A7:F1	QingdaoH	Qingdao Haier Technology Co.,Ltd
 18:A9:05	HewlettP	Hewlett Packard
 18:A9:58	Provisio	Provision Thai Co., Ltd.
 18:A9:9B	Dell	Dell Inc.
@@ -18576,6 +18618,7 @@
 18:BD:AD	L-Tech	L-TECH CORPORATION
 18:C0:86	Broadcom
 18:C1:9D	Integrat	Integrated Device Technology (Malaysia) Sdn. Bhd.
+18:C2:BF	Buffalo	Buffalo.Inc
 18:C4:51	TucsonEm	Tucson Embedded Systems
 18:C5:01	Shenzhen	Shenzhen Gongjin Electronics Co.,Lt
 18:C5:8A	HuaweiTe	Huawei Technologies Co.,Ltd
@@ -18602,6 +18645,7 @@
 18:E7:28	Cisco	Cisco Systems, Inc
 18:E7:F4	Apple	Apple, Inc.
 18:E8:0F	VikingEl	Viking Electronics Inc.
+18:E8:29	Ubiquiti	Ubiquiti Networks Inc.
 18:E8:DD	Modulete	Moduletek
 18:EE:69	Apple	Apple, Inc.
 18:EF:63	Cisco	Cisco Systems, Inc
@@ -18681,6 +18725,7 @@
 1C:40:24	Dell	Dell Inc.
 1C:40:E8	Shenzhen	SHENZHEN PROGRESS&WIN TECHNOLOGY CO.,LTD
 1C:41:58	GemaltoM	Gemalto M2M GmbH
+1C:42:7D	Guangdon	Guangdong Oppo Mobile Telecommunications Corp.,Ltd
 1C:43:EC	JapanCir	Japan Circuit Co.,Ltd
 1C:44:19	Tp-LinkT	TP-LINK TECHNOLOGIES CO.,LTD.
 1C:45:93	TexasIns	Texas Instruments
@@ -18698,6 +18743,7 @@
 1C:55:3A	Qiangua	QianGua Corp.
 1C:56:FE	Motorola	Motorola Mobility LLC, a Lenovo Company
 1C:57:D8	Kraftway	Kraftway Corporation PLC
+1C:59:9B	HuaweiTe	Huawei Technologies Co.,Ltd
 1C:5A:0B	Tegile	Tegile Systems
 1C:5A:3E	SamsungE	Samsung Electronics Co.,Ltd
 1C:5A:6B	PhilipsE	Philips Electronics Nederland BV
@@ -18946,6 +18992,7 @@
 20:21:A5	LgElectr	LG Electronics (Mobile Communications)
 20:25:64	Pegatron	Pegatron Corporation
 20:25:98	Teleview
+20:28:3E	HuaweiTe	Huawei Technologies Co.,Ltd
 20:28:BC	Visionsc	Visionscape Co,. Ltd.
 20:2B:C1	HuaweiTe	Huawei Technologies Co.,Ltd
 20:2C:B7	KongYueE	Kong Yue Electronics & Information Industry (Xinhui) Ltd.
@@ -19044,6 +19091,8 @@
 20:AA:25	Ip-NetLl	IP-NET LLC
 20:AA:4B	Cisco-Li	Cisco-Linksys, LLC
 20:AB:37	Apple	Apple, Inc.
+20:AD:56	Continen	Continental Automotive Systems Inc.
+20:B0:01	Technico	Technicolor
 20:B0:F7	Enclustr	Enclustra GmbH
 20:B3:99	Enterasy	Enterasys
 20:B5:C6	MimosaNe	Mimosa Networks
@@ -19072,6 +19121,7 @@
 20:D5:BF	SamsungE	Samsung Electronics Co.,Ltd
 20:D6:07	Nokia	Nokia Corporation
 20:D7:5A	PoshMobi	Posh Mobile Limited
+20:D8:0B	JuniperN	Juniper Networks
 20:D9:06	Iota	Iota, Inc.
 20:DB:AB	SamsungE	Samsung Electronics Co., Ltd.
 20:DC:93	CheetahH	Cheetah Hi-Tech, Inc.
@@ -19128,11 +19178,13 @@
 24:1A:8C	Squarehe	Squarehead Technology AS
 24:1B:13	Shanghai	Shanghai Nutshell Electronic Co., Ltd.
 24:1B:44	Hangzhou	Hangzhou Tuners Electronics Co., Ltd
+24:1B:7A	Apple	Apple, Inc.
 24:1C:04	Shenzhen	Shenzhen Jehe Technology Development Co., Ltd.
 24:1E:EB	Apple	Apple, Inc.
 24:1F:2C	Calsys	Calsys, Inc.
 24:1F:A0	HuaweiTe	Huawei Technologies Co.,Ltd
 24:20:C7	Sagemcom	Sagemcom Broadband SAS
+24:21:24	Nokia
 24:21:AB	SonyMobi	Sony Mobile Communications Inc
 24:24:0E	Apple	Apple, Inc.
 24:26:42	Sharp	SHARP Corporation.
@@ -19245,6 +19297,7 @@
 24:BC:82	DaliWire	Dali Wireless, Inc.
 24:BC:F8	HuaweiTe	Huawei Technologies Co.,Ltd
 24:BE:05	HewlettP	Hewlett Packard
+24:BE:18	Dadoutek	Dadoutek Company Limited
 24:BF:74	Private
 24:C0:B3	Rsf
 24:C1:BD	CrrcDali	CRRC DALIAN R&D CO.,LTD.
@@ -19297,6 +19350,7 @@
 24:F6:77	Apple	Apple, Inc.
 24:FA:F3	Shanghai	Shanghai Flexem Technology Co.,Ltd.
 24:FB:65	HuaweiTe	Huawei Technologies Co.,Ltd
+24:FC:E5	SamsungE	Samsung Electronics Co.,Ltd
 24:FD:52	LiteonTe	Liteon Technology Corporation
 24:FD:5B	Smartthi	SmartThings, Inc.
 28:02:45	KonzeSys	Konze System Technology Co.,Ltd.
@@ -19350,6 +19404,7 @@
 28:2F:C2	Automoti	Automotive Data Solutions
 28:30:AC	Frontiir	Frontiir Co. Ltd.
 28:31:52	HuaweiTe	Huawei Technologies Co.,Ltd
+28:31:66	VivoMobi	vivo Mobile Communication Co., Ltd.
 28:32:C5	Humax	HUMAX Co., Ltd.
 28:34:10	EnigmaDi	Enigma Diagnostics Limited
 28:34:A2	Cisco	Cisco Systems, Inc
@@ -19374,6 +19429,7 @@
 28:37:37	Apple	Apple, Inc.
 28:38:5C	Flextron	Flextronics
 28:38:CF	Gen2wave
+28:39:26	Cybertan	CyberTAN Technology Inc.
 28:39:5E	SamsungE	Samsung Electronics Co.,Ltd
 28:39:E7	PrecenoT	Preceno Technology Pte.Ltd.
 28:3A:4D	CloudNet	Cloud Network Technology (Samoa) Limited
@@ -19410,6 +19466,7 @@
 28:6A:BA	Apple	Apple, Inc.
 28:6C:07	XiaomiEl	XIAOMI Electronics,CO.,LTD
 28:6D:97	Samjin	SAMJIN Co., Ltd.
+28:6D:CD	BeijingW	Beijing Winner Microelectronics Co.,Ltd.
 28:6E:D4	HuaweiTe	Huawei Technologies Co.,Ltd
 28:6F:7F	Cisco	Cisco Systems, Inc
 28:71:84	SpirePay	Spire Payments
@@ -19738,6 +19795,7 @@
 2C:73:60	EardaTec	Earda Technologies co Ltd
 2C:75:0F	Shanghai	Shanghai Dongzhou-Lawton Communication Technology Co. Ltd.
 2C:76:8A	HewlettP	Hewlett Packard
+2C:79:D7	Sagemcom	Sagemcom Broadband SAS
 2C:7B:5A	Milper	Milper Ltd
 2C:7B:84	OooPetrT	OOO Petr Telegin
 2C:7C:E4	WuhanTia	Wuhan Tianyu Information Industry Co., Ltd.
@@ -19790,6 +19848,7 @@
 2C:C2:60	Oracle	Oracle Corporation
 2C:C5:48	Iadea	IAdea Corporation
 2C:C5:D3	RuckusWi	Ruckus Wireless
+2C:CA:0C	WithusPl	Withus Planet
 2C:CC:15	Nokia	Nokia Corporation
 2C:CD:27	Precor	Precor Inc
 2C:CD:43	SummitTe	Summit Technology Group
@@ -19859,6 +19918,22 @@
 30:09:F9:C0:00:00/28	Honeywel	Honeywell
 30:09:F9:D0:00:00/28	Technolo	Technology for Humankind
 30:09:F9:E0:00:00/28	ZhongliH	ZhongLi HengFeng (Shenzhen) Technology co.,Ltd.
+30:0A:60	IeeeRegi	IEEE Registration Authority
+30:0A:60:00:00:00/28	Kazutech	KAZUtechnica Co.,Ltd.
+30:0A:60:10:00:00/28	BeijingR	Beijing Ruiteng Zhongtian TECH Ltd.,Co
+30:0A:60:20:00:00/28	Advanced	Advanced Electronic Designs, Inc.
+30:0A:60:30:00:00/28	Private
+30:0A:60:40:00:00/28	AvicJonh	Avic Jonhon Optronic Technology Co., Ltd.
+30:0A:60:50:00:00/28	A9
+30:0A:60:60:00:00/28	Realtime	Realtime biometrics India pvt ltd
+30:0A:60:70:00:00/28	Newtons4	Newtons4th Ltd
+30:0A:60:80:00:00/28	Bronkhor	Bronkhorst High-Tech BV
+30:0A:60:90:00:00/28	WintekSy	WINTEK System Co., Ltd
+30:0A:60:A0:00:00/28	Ampetron	Ampetronic Ltd
+30:0A:60:B0:00:00/28	Giax	Giax GmbH
+30:0A:60:C0:00:00/28	ThermoPr	Thermo Process Instruments, LP
+30:0A:60:D0:00:00/28	SixthEne	Sixth Energy Technologies Private Limited
+30:0A:60:E0:00:00/28	ImageoSR	Imageo s.r.o.
 30:0A:C5	RuioTele	Ruio telecommunication technologies Co., Limited
 30:0B:9C	DeltaMob	Delta Mobile Systems, Inc.
 30:0C:23	Zte	zte corporation
@@ -19868,6 +19943,7 @@
 30:0E:E3	Aquantia	Aquantia Corporation
 30:10:B3	LiteonTe	Liteon Technology Corporation
 30:10:E4	Apple	Apple, Inc.
+30:13:89	SiemensA	Siemens AG, Automations & Drives,
 30:14:2D	Piciorgr	Piciorgros GmbH
 30:14:4A	WistronN	Wistron Neweb Corporation
 30:15:18	Ubiquito	Ubiquitous Communication Co. ltd.
@@ -19895,6 +19971,7 @@
 30:21:5B	Shenzhen	Shenzhen Ostar Display Electronic Co.,Ltd
 30:23:03	BelkinIn	Belkin International Inc.
 30:24:32	IntelCor	Intel Corporate
+30:29:52	Hillston	Hillstone Networks Inc
 30:29:BE	Shanghai	Shanghai MRDcom Co.,Ltd
 30:2D:E8	JdaLlcJd	JDA, LLC (JDA Systems)
 30:32:94	W-Ie-Ne-	W-IE-NE-R Plein & Baus GmbH
@@ -20018,6 +20095,7 @@
 30:E0:90	Linctron	Linctronix Ltd,
 30:E1:71	HewlettP	Hewlett Packard
 30:E3:7A	IntelCor	Intel Corporate
+30:E3:D6	SpotifyU	Spotify USA Inc.
 30:E4:8E	Vodafone	Vodafone UK
 30:E4:DB	Cisco	Cisco Systems, Inc
 30:EB:1F	SkylabM&	Skylab M&C Technology Co.,Ltd
@@ -20285,6 +20363,7 @@
 34:D7:12	Smartisa	Smartisan Digital Co., Ltd
 34:D7:B4	Tributar	Tributary Systems, Inc.
 34:D9:54	Wibotic	WiBotic Inc.
+34:DA:C1	SaeTechn	SAE Technologies Development(Dongguan) Co., Ltd.
 34:DB:FD	Cisco	Cisco Systems, Inc
 34:DE:1A	IntelCor	Intel Corporate
 34:DE:34	Zte	zte corporation
@@ -20295,6 +20374,7 @@
 34:E2:FD	Apple	Apple, Inc.
 34:E3:80	GenexisB	Genexis B.V.
 34:E4:2A	Automati	Automatic Bar Controls Inc.
+34:E5:EC	PaloAlto	Palo Alto Networks
 34:E6:AD	IntelCor	Intel Corporate
 34:E6:D7	Dell	Dell Inc.
 34:E7:0B	HanNetwo	HAN Networks Co., Ltd
@@ -20360,6 +20440,7 @@
 38:2C:4A	AsustekC	ASUSTek COMPUTER INC.
 38:2D:D1	SamsungE	Samsung Electronics Co.,Ltd
 38:2D:E8	SamsungE	Samsung Electronics Co.,Ltd
+38:30:F9	LgElectr	LG Electronics (Mobile Communications)
 38:31:AC	Weg
 38:35:FB	Sagemcom	Sagemcom Broadband SAS
 38:37:8B	HuaweiTe	Huawei Technologies Co.,Ltd
@@ -20395,6 +20476,7 @@
 38:4F:49	JuniperN	Juniper Networks
 38:4F:F0	Azurewav	AzureWave Technology Inc.
 38:52:1A	Nokia
+38:53:9C	Apple	Apple, Inc.
 38:56:10	CandyHou	CANDY HOUSE, Inc.
 38:56:B5	Peerbrid	Peerbridge Health Inc
 38:58:0C	Panacces	Panaccess Systems GmbH
@@ -20476,6 +20558,7 @@
 38:AF:D7	Fujitsu	Fujitsu Limited
 38:B1:2D	Sonotron	Sonotronic Nagel GmbH
 38:B1:DB	HonHaiPr	Hon Hai Precision Ind. Co.,Ltd.
+38:B4:D3	BshHausg	BSH Hausgeraete GmbH
 38:B5:4D	Apple	Apple, Inc.
 38:B5:BD	EGOElekt	E.G.O. Elektro-Ger
 38:B7:25	WistronI	Wistron Infocomm (Zhongshan) Corporation
@@ -20554,7 +20637,7 @@
 38:FD:FE	IeeeRegi	IEEE Registration Authority
 38:FD:FE:00:00:00/28	EdgeI&D	Edge I&D Co., Ltd.
 38:FD:FE:10:00:00/28	WaytoneB	WAYTONE (BEIIJNG) COMMUNICATIONS CO.,LTD
-38:FD:FE:20:00:00/28	BUGSst	B.U.G.SST,Inc
+38:FD:FE:20:00:00/28	SmartSol	Smart Solution Technology, Inc
 38:FD:FE:30:00:00/28	SiemensP	Siemens AG, PG IE R&D
 38:FD:FE:40:00:00/28	NewTelec	New Telecom Solutions LLC
 38:FD:FE:50:00:00/28	Captivea	CaptiveAire Systems Inc.
@@ -20703,6 +20786,22 @@
 3C:67:2C	Sciovid	Sciovid Inc.
 3C:67:8C	HuaweiTe	Huawei Technologies Co.,Ltd
 3C:68:16	Vxi	VXi Corporation
+3C:6A:2C	IeeeRegi	IEEE Registration Authority
+3C:6A:2C:00:00:00/28	RioLagoT	Rio Lago Technologies  LLC
+3C:6A:2C:10:00:00/28	OlibraLl	Olibra LLC
+3C:6A:2C:20:00:00/28	BoschAut	Bosch Automotive Products (Suzhou) Co., Ltd.
+3C:6A:2C:30:00:00/28	Figur8	figur8, Inc.
+3C:6A:2C:40:00:00/28	XiAnYepT	XI'AN YEP TELECOM TECHNOLOGY CO.,LTD
+3C:6A:2C:50:00:00/28	QingdaoI	Qingdao iGuan Technology Co., Ltd.
+3C:6A:2C:60:00:00/28	LaBarriè	La Barrière Automatique
+3C:6A:2C:70:00:00/28	Homegear	Homegear GmbH
+3C:6A:2C:80:00:00/28	TpRadio	TP Radio
+3C:6A:2C:90:00:00/28	Wicks	WICKS Co., Ltd.
+3C:6A:2C:A0:00:00/28	Metro
+3C:6A:2C:B0:00:00/28	PhytiumT	Phytium Technology Co., Ltd.
+3C:6A:2C:C0:00:00/28	EltovSys	Eltov System
+3C:6A:2C:D0:00:00/28	XiamenSm	Xiamen Smarttek CO., Ltd.
+3C:6A:2C:E0:00:00/28	BeijingD	Beijing Donghua Hongtai Polytron Technologies Inc
 3C:6A:7D	NiigataP	Niigata Power Systems Co., Ltd.
 3C:6A:9D	DexatekT	Dexatek Technology LTD.
 3C:6A:A7	IntelCor	Intel Corporate
@@ -20852,6 +20951,7 @@
 40:1D:59	Biometri	Biometric Associates, LP
 40:22:ED	DigitalP	Digital Projection Ltd
 40:25:C2	IntelCor	Intel Corporate
+40:26:19	Apple	Apple, Inc.
 40:27:0B	Mobileec	Mobileeco Co., Ltd
 40:28:14	RfiEngin	RFI Engineering
 40:2B:A1	SonyMobi	Sony Mobile Communications Inc
@@ -21013,6 +21113,7 @@
 40:C6:2A	Shanghai	Shanghai Jing Ren Electronic Technology Co., Ltd.
 40:C7:29	Sagemcom	Sagemcom Broadband SAS
 40:C7:C9	Naviit	Naviit Inc.
+40:C8:1F	Shenzhen	Shenzhen Xinguodu Technology Co., Ltd.
 40:C8:CB	AmTeleco	AM Telecom co., Ltd.
 40:CB:A8	HuaweiTe	Huawei Technologies Co.,Ltd
 40:CB:C0	Apple	Apple, Inc.
@@ -21570,9 +21671,11 @@
 40:FC:89	ArrisGro	ARRIS Group, Inc.
 40:FE:0D	Maxio
 44:00:10	Apple	Apple, Inc.
+44:00:49	AmazonTe	Amazon Technologies Inc.
 44:03:2C	IntelCor	Intel Corporate
 44:03:A7	Cisco	Cisco Systems, Inc
 44:04:44	Guangdon	Guangdong Oppo Mobile Telecommunications Corp.,Ltd
+44:07:0B	Google	Google, Inc.
 44:09:B8	SalcompS	Salcomp (Shenzhen) CO., LTD.
 44:0C:FD	Netman	NetMan Co., Ltd.
 44:11:02	EdmiEuro	EDMI  Europe Ltd
@@ -21585,6 +21688,7 @@
 44:1E:91	ArvidaIn	ARVIDA Intelligent Electronics Technology  Co.,Ltd.
 44:1E:98	RuckusWi	Ruckus Wireless
 44:1E:A1	HewlettP	Hewlett Packard
+44:22:F1	SFac	S.Fac, Inc
 44:23:AA	Farmage	Farmage Co., Ltd.
 44:25:BB	BambooEn	Bamboo Entertainment Corporation
 44:29:38	Nietzsch	NietZsche enterprise Co.Ltd.
@@ -21611,6 +21715,7 @@
 44:44:50	Ottoq
 44:45:53	Microsoft
 44:46:49	DfiDiamo	DFI (Diamond Flower Industries)
+44:47:CC	Hangzhou	Hangzhou Hikvision Digital Technology Co.,Ltd.
 44:48:91	HdmiLice	HDMI Licensing, LLC
 44:48:C1	HewlettP	Hewlett Packard Enterprise
 44:4A:65	Silverfl	Silverflare Ltd.
@@ -21684,6 +21789,7 @@
 44:9E:F9	VivoMobi	vivo Mobile Communication Co., Ltd.
 44:9F:7F	Datacore	DataCore Software Corporation
 44:A4:2D	TctMobil	TCT mobile ltd
+44:A4:66	GroupeLd	Groupe Ldlc
 44:A6:89	PromaxEl	Promax Electronica Sa
 44:A6:E5	Thinking	Thinking Technology Co.,Ltd
 44:A7:CF	MurataMa	Murata Manufacturing Co., Ltd.
@@ -21731,6 +21837,7 @@
 44:E1:37	ArrisGro	ARRIS Group, Inc.
 44:E4:9A	Omnitron	Omnitronics Pty Ltd
 44:E4:D9	Cisco	Cisco Systems, Inc
+44:E4:EE	WistronN	Wistron Neweb Corporation
 44:E8:A5	MyrekaTe	Myreka Technologies Sdn. Bhd.
 44:E9:DD	Sagemcom	Sagemcom Broadband SAS
 44:EA:4B	Actlas	Actlas Inc.
@@ -21804,6 +21911,7 @@
 48:46:F1	UrosOy	Uros Oy
 48:46:FB	HuaweiTe	Huawei Technologies Co.,Ltd
 48:49:C7	SamsungE	Samsung Electronics Co.,Ltd
+48:4A:E9	HewlettP	Hewlett Packard Enterprise
 48:4B:AA	Apple	Apple, Inc.
 48:4C:00	NetworkS	Network Solutions
 48:4D:7E	Dell	Dell Inc.
@@ -21823,6 +21931,7 @@
 48:5B:39	AsustekC	ASUSTek COMPUTER INC.
 48:5D:36	Verizon
 48:5D:60	Azurewav	AzureWave Technology Inc.
+48:5F:99	CloudNet	Cloud Network Technology (Samoa) Limited
 48:60:5F	LgElectr	LG Electronics (Mobile Communications)
 48:60:BC	Apple	Apple, Inc.
 48:61:A3	ConcernA	Concern Axion JSC
@@ -21862,6 +21971,7 @@
 48:82:F2	AppelEle	Appel Elektronik GmbH
 48:83:C7	Sagemcom	Sagemcom Broadband SAS
 48:86:E8	Microsof	Microsoft Corporation
+48:87:2D	ShenZhen	Shen Zhen Da Xia Long Que Technology Co.,Ltd
 48:88:03	Mantechn	ManTechnology Inc.
 48:88:1E	Ethoswit	EthoSwitch LLC
 48:88:CA	Motorola	Motorola (Wuhan) Mobility Technologies Communication Co., Ltd.
@@ -21882,6 +21992,7 @@
 48:A2:B7	KodofonJ	Kodofon JSC
 48:A3:80	GioneeCo	Gionee Communication Equipment Co.,Ltd.
 48:A4:72	IntelCor	Intel Corporate
+48:A6:B8	Sonos	Sonos, Inc.
 48:A6:D2	GjsunOpt	GJsun Optical Science and Tech Co.,Ltd.
 48:A7:4E	Zte	zte corporation
 48:A9:1C	Apple	Apple, Inc.
@@ -21972,6 +22083,7 @@
 4C:0F:C7	EardaTec	Earda Technologies co Ltd
 4C:11:59	VisionIn	Vision Information & Communications
 4C:11:BF	Zhejiang	Zhejiang Dahua Technology Co., Ltd.
+4C:12:65	ArrisGro	ARRIS Group, Inc.
 4C:13:65	EmplusTe	Emplus Technologies
 4C:14:80	Noregon	Noregon Systems, Inc
 4C:14:A3	TclTechn	TCL Technoly Electronics (Huizhou) Co., Ltd.
@@ -21983,6 +22095,7 @@
 4C:1A:3A	PrimaRes	PRIMA Research And Production Enterprise Ltd.
 4C:1A:3D	Guangdon	Guangdong Oppo Mobile Telecommunications Corp.,Ltd
 4C:1A:95	Novakon	Novakon Co., Ltd.
+4C:1B:86	Arcadyan	Arcadyan Corporation
 4C:1F:CC	HuaweiTe	Huawei Technologies Co.,Ltd
 4C:21:D0	SonyMobi	Sony Mobile Communications Inc
 4C:22:58	Cozybit	cozybit, Inc.
@@ -22017,6 +22130,7 @@
 4C:55:85	Hamilton	Hamilton Systems
 4C:55:B8	Turkcell	Turkcell Teknoloji
 4C:55:CC	ZentriPt	Zentri Pty Ltd
+4C:56:9D	Apple	Apple, Inc.
 4C:57:CA	Apple	Apple, Inc.
 4C:5D:CD	OyFinnis	Oy Finnish Electric Vehicle Technologies Ltd
 4C:5E:0C	Routerbo	Routerboard.com
@@ -22119,6 +22233,7 @@
 4C:D1:A1	HuaweiTe	Huawei Technologies Co.,Ltd
 4C:D6:37	QsonoEle	Qsono Electronics Co., Ltd
 4C:D7:B6	HelmerSc	Helmer Scientific
+4C:D9:8F	Dell	Dell Inc.
 4C:D9:C4	MagnetiM	Magneti Marelli Automotive Electronics (Guangzhou) Co. Ltd
 4C:DD:31	SamsungE	Samsung Electronics Co.,Ltd
 4C:DF:3D	TeamEngi	Team Engineers Advance Technologies India Pvt Ltd
@@ -22203,6 +22318,7 @@
 50:26:90	Fujitsu	Fujitsu Limited
 50:27:C7	Technart	TECHNART Co.,Ltd
 50:29:4D	NanjingI	Nanjing Iot Sensor Technology Co,Ltd
+50:29:F5	Guangdon	Guangdong Oppo Mobile Telecommunications Corp.,Ltd
 50:2A:7E	SmartEle	Smart electronic GmbH
 50:2A:8B	TelekomR	Telekom Research and Development Sdn Bhd
 50:2B:73	TendaTec	Tenda Technology Co.,Ltd.Dongguan branch
@@ -22245,6 +22361,7 @@
 50:56:63	TexasIns	Texas Instruments
 50:56:A8	Jolla	Jolla Ltd
 50:56:BF	SamsungE	Samsung Electronics Co.,Ltd
+50:57:9C	SeikoEps	Seiko Epson Corporation
 50:57:A8	Cisco	Cisco Systems, Inc
 50:58:00	WytecInt	WyTec International, Inc.
 50:58:4F	Waytotec	waytotec,Inc.
@@ -22278,6 +22395,7 @@
 50:72:4D	BegBruec	BEG Brueck Electronic GmbH
 50:76:91	Tekpea	Tekpea, Inc.
 50:76:A6	EcilInfo	Ecil Informatica Ind. Com. Ltda
+50:76:AF	IntelCor	Intel Corporate
 50:77:05	SamsungE	Samsung Electronics Co.,Ltd
 50:79:5B	Interexp	Interexport Telecomunicaciones S.A.
 50:7A:55	Apple	Apple, Inc.
@@ -22417,8 +22535,10 @@
 54:05:36	VivagoOy	Vivago Oy
 54:05:5F	AlcatelL	Alcatel Lucent
 54:05:93	WooriEle	WOORI ELEC Co.,Ltd
+54:06:8B	NingboDe	Ningbo Deli Kebei Technology Co.LTD
 54:09:55	Zte	zte corporation
 54:09:8D	DeisterE	deister electronic GmbH
+54:10:31	Smarto
 54:10:EC	Microchi	Microchip Technology Inc.
 54:11:2F	SulzerPu	Sulzer Pump Solutions Finland Oy
 54:11:5F	AtamoPty	Atamo Pty Ltd
@@ -22438,6 +22558,7 @@
 54:27:1E	Azurewav	AzureWave Technology Inc.
 54:27:58	Motorola	Motorola (Wuhan) Mobility Technologies Communication Co., Ltd.
 54:27:6C	JiangsuH	Jiangsu Houge Technology Corp.
+54:27:8D	NxpChina	NXP (China) Management Ltd.
 54:2A:9C	LsyDefen	LSY Defense, LLC.
 54:2A:A2	AlphaNet	Alpha Networks Inc.
 54:2B:57	NightOwl	Night Owl SP
@@ -22481,6 +22602,7 @@
 54:65:DE	ArrisGro	ARRIS Group, Inc.
 54:66:6C	Shenzhen	Shenzhen YOUHUA Technology Co., Ltd
 54:67:51	CompalBr	Compal Broadband Networks, Inc.
+54:6A:D8	ElsterWa	Elster Water Metering Limited
 54:6C:0E	TexasIns	Texas Instruments
 54:6D:52	TopviewO	Topview Optronics Corp.
 54:72:4F	Apple	Apple, Inc.
@@ -22496,6 +22618,7 @@
 54:7F:54	Ingenico
 54:7F:A8	TelcoSRO	TELCO systems, s.r.o.
 54:7F:EE	Cisco	Cisco Systems, Inc
+54:80:28	HewlettP	Hewlett Packard Enterprise
 54:81:2D	PaxCompu	PAX Computer Technology(Shenzhen) Ltd.
 54:81:AD	EagleRes	Eagle Research Corporation
 54:84:7B	DigitalD	Digital Devices GmbH
@@ -22530,6 +22653,7 @@
 54:9D:85	Eneracce	EnerAccess inc
 54:9F:13	Apple	Apple, Inc.
 54:9F:35	Dell	Dell Inc.
+54:9F:AE	IbaseGam	iBASE Gaming Inc
 54:A0:4F	T-MacTec	t-mac Technologies Ltd
 54:A0:50	AsustekC	ASUSTek COMPUTER INC.
 54:A2:74	Cisco	Cisco Systems, Inc
@@ -22554,6 +22678,7 @@
 54:BE:53	Zte	zte corporation
 54:BE:F7	Pegatron	Pegatron Corporation
 54:BF:64	Dell	Dell Inc.
+54:C3:3E	Ciena	Ciena Corporation
 54:C4:15	Hangzhou	Hangzhou Hikvision Digital Technology Co.,Ltd.
 54:C5:7A	SunnovoI	Sunnovo International Limited
 54:C8:0F	Tp-LinkT	TP-LINK TECHNOLOGIES CO.,LTD.
@@ -22725,6 +22850,7 @@
 58:B1:0F	SamsungE	Samsung Electronics Co.,Ltd
 58:B3:FC	Shenzhen	SHENZHEN RF-LINK TECHNOLOGY CO.,LTD.
 58:B4:2D	YstenTec	YSTen Technology Co.,Ltd
+58:B5:68	Securita	SECURITAS DIRECT ESPAÑA, SAU
 58:B6:33	RuckusWi	Ruckus Wireless
 58:B9:61	SolemEle	SOLEM Electronique
 58:B9:E1	Crystalf	Crystalfontz America, Inc.
@@ -22739,6 +22865,7 @@
 58:C3:8B	SamsungE	Samsung Electronics Co.,Ltd
 58:C5:83	ItelMobi	Itel Mobile Limited
 58:C5:CB	SamsungE	Samsung Electronics Co.,Ltd
+58:C8:76	ChinaMob	China Mobile (Hangzhou) Information Technology Co., Ltd.
 58:C9:35	ChiunMai	Chiun Mai Communication Systems, Inc
 58:CF:4B	LufkinIn	Lufkin Industries
 58:D0:71	BwBroadc	BW Broadcast
@@ -22757,6 +22884,7 @@
 58:E3:26	CompassT	Compass Technologies Inc.
 58:E4:76	CentronC	Centron Communications Technologies Fujian Co.,Ltd
 58:E6:36	EvrsafeT	EVRsafe Technologies
+58:E6:BA	Apple	Apple, Inc.
 58:E7:47	Deltanet	Deltanet AG
 58:E8:08	Autonics	Autonics Corporation
 58:E8:76	IeeeRegi	IEEE Registration Authority
@@ -22941,6 +23069,7 @@
 5C:C6:D0	Skyworth	Skyworth Digital Technology(Shenzhen) Co.,Ltd
 5C:C6:E9	EdifierI	Edifier International
 5C:C7:D7	AzroadTe	Azroad Technology Company Limited
+5C:C9:99	NewH3cTe	New H3C Technologies Co., Ltd
 5C:C9:D3	Palladiu	Palladium Energy Eletronica Da Amazonia Ltda
 5C:CA:1A	Microsof	Microsoft Mobile Oy
 5C:CA:32	Theben	Theben AG
@@ -22950,6 +23079,7 @@
 5C:CE:AD	Cdyne	CDYNE Corporation
 5C:CF:7F	Espressi	Espressif Inc.
 5C:D1:35	XtremePo	Xtreme Power Systems
+5C:D2:0B	Yytek	Yytek Co., Ltd.
 5C:D2:E4	IntelCor	Intel Corporate
 5C:D4:1B	UczoonTe	UCZOON Technology Co., LTD
 5C:D4:AB	Zektor
@@ -23005,6 +23135,7 @@
 5C:F9:6A	HuaweiTe	Huawei Technologies Co.,Ltd
 5C:F9:DD	Dell	Dell Inc.
 5C:F9:F0	AtomosEn	Atomos Engineering P/L
+5C:FB:7C	Shenzhen	Shenzhen Jingxun Software Telecommunication Technology Co.,Ltd
 5C:FC:66	Cisco	Cisco Systems, Inc
 5C:FF:35	Wistron	Wistron Corporation
 5C:FF:FF	Shenzhen	Shenzhen Kezhonglong Optoelectronic Technology Co., Ltd
@@ -23048,6 +23179,7 @@
 60:32:F0	MplusTec	Mplus technology
 60:33:4B	Apple	Apple, Inc.
 60:35:53	BuwonTec	Buwon Technology
+60:35:C0	Sfr
 60:36:96	Sapling	The Sapling Company
 60:36:DD	IntelCor	Intel Corporate
 60:38:0E	AlpsElec	Alps Electric Co.,Ltd.
@@ -23109,6 +23241,7 @@
 60:89:B1	KeyDigit	Key Digital Systems
 60:89:B7	KaelMühe	KAEL MÜHENDİSLİK ELEKTRONİK TİCARET SANAYİ LİMİTED ŞİRKETİ
 60:8C:2B	HansonTe	Hanson Technology
+60:8C:4A	Apple	Apple, Inc.
 60:8C:E6	ArrisGro	ARRIS Group, Inc.
 60:8D:17	SentrusG	Sentrus Government Systems Division, Inc
 60:8E:08	SamsungE	Samsung Electronics Co.,Ltd
@@ -23159,6 +23292,7 @@
 60:CB:FB	Airscape	AirScape Inc.
 60:CD:A9	Abloomy
 60:CD:C5	TaiwanCa	Taiwan Carol Electronics., Ltd
+60:CE:92	RefinedI	The Refined Industry Company Limited
 60:D0:2C	RuckusWi	Ruckus Wireless
 60:D0:A9	SamsungE	Samsung Electronics Co.,Ltd
 60:D1:AA	VishalTe	Vishal Telecommunications Pvt Ltd
@@ -23293,6 +23427,7 @@
 64:5F:FF	NicoletN	Nicolet Neuro
 64:61:84	Velux
 64:62:23	Cellient	Cellient Co., Ltd.
+64:62:8A	Evon	evon GmbH
 64:64:9B	JuniperN	Juniper Networks
 64:65:C0	Nuvon	Nuvon, Inc
 64:66:B3	Tp-LinkT	TP-LINK TECHNOLOGIES CO.,LTD.
@@ -23470,6 +23605,8 @@
 68:3E:34	MeizuTec	MEIZU Technology Co., Ltd.
 68:3E:EC	Ereca
 68:43:52	Bhuu	Bhuu Limited
+68:43:D7	Agilecom	Agilecom Photonics Solutions Guangdong Limited
+68:47:49	TexasIns	Texas Instruments
 68:48:98	SamsungE	Samsung Electronics Co.,Ltd
 68:4B:88	Galtroni	Galtronics Telemetry Inc.
 68:4C:A8	Shenzhen	Shenzhen Herotel Tech. Co., Ltd.
@@ -23517,6 +23654,7 @@
 68:8A:B5	EdpServi	EDP Servicos
 68:8A:F0	Zte	zte corporation
 68:8D:B6	Aetek	Aetek Inc.
+68:8F:2E	HitronTe	Hitron Technologies. Inc
 68:8F:84	HuaweiTe	Huawei Technologies Co.,Ltd
 68:91:D0	IeeeRegi	IEEE Registration Authority
 68:91:D0:00:00:00/28	CentralR	Central Railway Manufacturing
@@ -23553,6 +23691,7 @@
 68:A3:78	FreeboxS	Freebox Sas
 68:A3:C4	LiteonTe	Liteon Technology Corporation
 68:A4:0E	BshHausg	BSH Hausgeräte GmbH
+68:A4:7D	SunCupid	Sun Cupid Technology (HK) LTD
 68:A6:82	Shenzhen	Shenzhen YOUHUA Technology Co., Ltd
 68:A8:28	HuaweiTe	Huawei Technologies Co.,Ltd
 68:A8:6D	Apple	Apple, Inc.
@@ -23621,6 +23760,7 @@
 6A:1F:6C	Ipass	iPass, Inc.
 6A:40:65	OpenConn	Open Connectivity Foundation
 6A:73:7D	25gEther	25G Ethernet Consortium
+6A:B6:F2	EliTechn	Eli Technology Inc
 6A:E6:4A	S&OElect	S&O Electronics (Malaysia) Sdn. Bhd.
 6C:02:73	Shenzhen	Shenzhen Jin Yun Video Equipment Co., Ltd.
 6C:04:60	RbhAcces	RBH Access Technologies Inc.
@@ -23723,6 +23863,7 @@
 6C:99:89	Cisco	Cisco Systems, Inc
 6C:9A:C9	Valentin	Valentine Research, Inc.
 6C:9B:02	Nokia	Nokia Corporation
+6C:9B:C0	Chemopti	Chemoptics Inc.
 6C:9C:E9	NimbleSt	Nimble Storage
 6C:9C:ED	Cisco	Cisco Systems, Inc
 6C:A1:00	IntelCor	Intel Corporate
@@ -23760,6 +23901,7 @@
 6C:C1:D2	ArrisGro	ARRIS Group, Inc.
 6C:C2:17	HewlettP	Hewlett Packard
 6C:C2:6B	Apple	Apple, Inc.
+6C:C3:74	TexasIns	Texas Instruments
 6C:C4:D5	HmdGloba	HMD Global Oy
 6C:CA:08	ArrisGro	ARRIS Group, Inc.
 6C:D0:32	LgElectr	LG Electronics
@@ -23773,6 +23915,7 @@
 6C:E3:B6	NeraTele	Nera Telecommunications Ltd.
 6C:E4:CE	Villiger	Villiger Security Solutions AG
 6C:E4:DA	NecPlatf	NEC Platforms, Ltd.
+6C:E8:5C	Apple	Apple, Inc.
 6C:E8:73	Tp-LinkT	TP-LINK TECHNOLOGIES CO.,LTD.
 6C:E9:07	Nokia	Nokia Corporation
 6C:E9:83	Gastron	Gastron Co., LTD.
@@ -23796,6 +23939,7 @@
 70:01:36	FatekAut	FATEK Automation Corporation
 70:01:B5	Cisco	Cisco Systems, Inc
 70:02:58	01db-Met	01DB-METRAVIB
+70:03:7E	Technico	Technicolor CH USA Inc.
 70:05:14	LgElectr	LG Electronics (Mobile Communications)
 70:06:AC	Eastcomp	Eastcompeace Technology Co., Ltd
 70:0B:01	Sagemcom	Sagemcom Broadband SAS
@@ -23811,6 +23955,7 @@
 70:14:A6	Apple	Apple, Inc.
 70:16:9F	Ethercat	EtherCAT Technology Group
 70:18:8B	HonHaiPr	Hon Hai Precision Ind. Co.,Ltd.
+70:19:2F	HuaweiTe	Huawei Technologies Co.,Ltd
 70:1A:04	LiteonTe	Liteon Technology Corporation
 70:1A:ED	Advas	Advas Co., Ltd.
 70:1C:E7	IntelCor	Intel Corporate
@@ -23832,6 +23977,7 @@
 70:2D:84	I4cInnov	i4C Innovations
 70:2D:D1	NewingsC	Newings Communication CO., LTD.
 70:2E:22	Zte	zte corporation
+70:2E:D9	Guangzho	Guangzhou Shiyuan Electronics Co., Ltd.
 70:2F:4B	Polyvisi	PolyVision Inc.
 70:2F:97	AavaMobi	Aava Mobile Oy
 70:30:18	Avaya	Avaya Inc
@@ -23863,6 +24009,7 @@
 70:4E:66	Shenzhen	Shenzhen Fast Technologies Co.,Ltd
 70:4F:08	Shenzhen	Shenzhen Huisheng Information Technology Co., Ltd.
 70:4F:57	Tp-LinkT	TP-LINK TECHNOLOGIES CO.,LTD.
+70:4F:B8	ArrisGro	ARRIS Group, Inc.
 70:50:AF	Bskyb	BSkyB Ltd
 70:52:C5	Avaya	Avaya Inc
 70:53:3F	AlfaInst	Alfa Instrumentos Eletronicos Ltda.
@@ -23881,6 +24028,7 @@
 70:5A:B6	CompalIn	COMPAL INFORMATION (KUNSHAN) CO., LTD.
 70:5B:2E	M2commun	M2Communication Inc.
 70:5C:AD	KonamiGa	Konami Gaming Inc
+70:5D:CC	EfmNetwo	EFM Networks
 70:5E:AA	ActionTa	Action Target, Inc.
 70:60:DE	Lavision	LaVision GmbH
 70:61:73	Calantec	Calantec GmbH
@@ -24026,6 +24174,7 @@
 70:B3:D5:04:C0:00/36	MapnaGro	mapna group
 70:B3:D5:04:D0:00/36	SiconSrl	Sicon srl
 70:B3:D5:04:E0:00/36	Hugel	HUGEL GmbH
+70:B3:D5:05:00:00/36	Compusig	Compusign Systems Pty Ltd
 70:B3:D5:05:20:00/36	SudoPrem	Sudo Premium Engineering
 70:B3:D5:05:40:00/36	Groupeer	Groupeer Technologies
 70:B3:D5:05:80:00/36	TelinkSe	Telink Semiconductor CO, Limtied, Taiwan
@@ -24125,16 +24274,19 @@
 70:B3:D5:0D:E0:00/36	Grossenb	Grossenbacher Systeme AG
 70:B3:D5:0D:F0:00/36	BEASa	B.E.A. sa
 70:B3:D5:0E:00:00/36	Plcis
+70:B3:D5:0E:10:00/36	MiwaveCo	MiWave Consulting, LLC
 70:B3:D5:0E:30:00/36	SintauSr	SinTau SrL
 70:B3:D5:0E:50:00/36	DeltaSol	Delta Solutions LLC
 70:B3:D5:0E:60:00/36	Nasdaq
 70:B3:D5:0E:80:00/36	Grossenb	Grossenbacher Systeme AG
+70:B3:D5:0E:A0:00/36	AevBroad	AEV Broadcast Srl
 70:B3:D5:0E:C0:00/36	AcsMotio	Acs Motion Control
 70:B3:D5:0E:E0:00/36	PictureE	Picture Elements, Inc.
 70:B3:D5:0E:F0:00/36	DexteraL	Dextera Labs
 70:B3:D5:0F:00:00/36	Avionica
 70:B3:D5:0F:10:00/36	BeijingO	Beijing One City Science & Technology Co., LTD
 70:B3:D5:0F:30:00/36	Monsoonr	MonsoonRF, Inc.
+70:B3:D5:0F:70:00/36	Bespoon
 70:B3:D5:0F:80:00/36	SpecialS	Special Services Group, LLC
 70:B3:D5:0F:A0:00/36	Insiderf	InsideRF Co., Ltd.
 70:B3:D5:0F:B0:00/36	CygnusLl	Cygnus LLC
@@ -24156,6 +24308,7 @@
 70:B3:D5:11:40:00/36	ProjectH	Project H Pty Ltd
 70:B3:D5:11:50:00/36	Welltec	Welltec Corp.
 70:B3:D5:11:90:00/36	Private
+70:B3:D5:11:B0:00/36	Hoseotel	HoseoTelnet Inc...
 70:B3:D5:11:C0:00/36	Samriddi	Samriddi Automations Pvt. Ltd.
 70:B3:D5:11:D0:00/36	DaktonMi	Dakton Microlabs LLC
 70:B3:D5:11:F0:00/36	Geppetto	Geppetto Electronics
@@ -24203,6 +24356,7 @@
 70:B3:D5:15:40:00/36	WalkHori	Walk Horizon Technology (Beijing) Co., Ltd.
 70:B3:D5:15:C0:00/36	WoodsHol	Woods Hole Oceanographic Institution
 70:B3:D5:15:D0:00/36	VtronPty	Vtron Pty Ltd
+70:B3:D5:15:E0:00/36	SeasonEl	Season Electronics Ltd
 70:B3:D5:15:F0:00/36	Savroni̇	SAVRONİK ELEKTRONİK
 70:B3:D5:16:10:00/36	MbConnec	MB connect line GmbH Fernwartungssysteme
 70:B3:D5:16:20:00/36	EspaiDeP	ESPAI DE PRODUCCIÓ I ELECTRÓNI
@@ -24236,6 +24390,7 @@
 70:B3:D5:18:60:00/36	Rohde&Sc	Rohde&Schwarz Topex SA
 70:B3:D5:18:70:00/36	Elektron	Elektronik & Präzisionsbau Saalfeld GmbH
 70:B3:D5:18:80:00/36	BirketEn	Birket Engineering
+70:B3:D5:18:90:00/36	DaveSrl	Dave Srl
 70:B3:D5:18:B0:00/36	AplexTec	Aplex Technology Inc.
 70:B3:D5:18:C0:00/36	CmcIndus	CMC Industrial Electronics Ltd
 70:B3:D5:18:D0:00/36	ForoTel	Foro Tel
@@ -24280,6 +24435,7 @@
 70:B3:D5:1D:70:00/36	Private
 70:B3:D5:1D:A0:00/36	Promess	Promess Inc.
 70:B3:D5:1D:B0:00/36	HudsonRo	Hudson Robotics
+70:B3:D5:1D:C0:00/36	Tekvel	TEKVEL Ltd.
 70:B3:D5:1D:D0:00/36	RfCreati	Rf Creations Ltd
 70:B3:D5:1D:E0:00/36	DycecSA	Dycec, S.A.
 70:B3:D5:1E:00:00/36	Toproott	TOPROOTTechnology Corp. Ltd.
@@ -24288,6 +24444,7 @@
 70:B3:D5:1E:50:00/36	Vendnova	VendNovation LLC
 70:B3:D5:1E:60:00/36	SanminaI	Sanmina Israel
 70:B3:D5:1E:90:00/36	Comtime	comtime GmbH
+70:B3:D5:1E:A0:00/36	SenseFor	Sense For Innovation
 70:B3:D5:1E:F0:00/36	Adtek
 70:B3:D5:1F:30:00/36	SmartEne	Smart Energy Code Company Limited
 70:B3:D5:1F:40:00/36	Hangzhou	Hangzhou Woosiyuan Communication Co.,Ltd.
@@ -24322,6 +24479,7 @@
 70:B3:D5:22:00:00/36	Private
 70:B3:D5:22:20:00/36	MarioffO	Marioff Corporation Oy
 70:B3:D5:22:40:00/36	UrbanaSm	Urbana Smart Solutions Pte Ltd
+70:B3:D5:22:50:00/36	RcdRadio	RCD Radiokomunikace
 70:B3:D5:22:60:00/36	Yaviar
 70:B3:D5:22:70:00/36	Montalvo
 70:B3:D5:22:80:00/36	Heitec	Heitec Ag
@@ -24333,6 +24491,7 @@
 70:B3:D5:23:00:00/36	Ct	CT Company
 70:B3:D5:23:10:00/36	DeltaTau	Delta Tau Data Systems, Inc.
 70:B3:D5:23:20:00/36	Uconsys
+70:B3:D5:23:50:00/36	CameonSA	Cameon S.A.
 70:B3:D5:23:60:00/36	Monnit	Monnit Corporation
 70:B3:D5:23:80:00/36	AreteAss	Arete Associates
 70:B3:D5:23:A0:00/36	MesaLabs	Mesa Labs, Inc.
@@ -24380,6 +24539,7 @@
 70:B3:D5:27:D0:00/36	TelenorC	Telenor Connexion AB
 70:B3:D5:27:E0:00/36	MettlerT	Mettler Toledo Hi Speed
 70:B3:D5:27:F0:00/36	StAerosp	ST Aerospace Systems
+70:B3:D5:28:00:00/36	Computec	Computech International
 70:B3:D5:28:30:00/36	Textninj	TextNinja Co.
 70:B3:D5:28:40:00/36	Globalco	Globalcom Engineering SPA
 70:B3:D5:28:50:00/36	BentecDr	Bentec GmbH Drilling & Oilfield Systems
@@ -24393,6 +24553,7 @@
 70:B3:D5:28:E0:00/36	TexCompu	Tex Computer Srl
 70:B3:D5:28:F0:00/36	Overline	Overline Systems
 70:B3:D5:29:20:00/36	Private
+70:B3:D5:29:30:00/36	SolarRig	Solar RIg Technologies
 70:B3:D5:29:50:00/36	CelloEle	Cello Electronics (UK) Ltd
 70:B3:D5:29:60:00/36	Rohde&Sc	Rohde&Schwarz Topex SA
 70:B3:D5:29:70:00/36	Grossenb	Grossenbacher Systeme AG
@@ -24402,9 +24563,11 @@
 70:B3:D5:29:F0:00/36	CodeHard	Code Hardware SA
 70:B3:D5:2A:10:00/36	BlinkSer	Blink Services AB
 70:B3:D5:2A:20:00/36	Visualwa	Visualware, Inc.
+70:B3:D5:2A:30:00/36	AttNussb	ATT Nussbaum Prüftechnik GmbH
 70:B3:D5:2A:40:00/36	GspSprac	GSP Sprachtechnologie GmbH
 70:B3:D5:2A:50:00/36	Taitotek	Taitotekniikka
 70:B3:D5:2A:70:00/36	Plasmabi	Plasmability, LLC
+70:B3:D5:2A:80:00/36	DynamicP	Dynamic Perspective GmbH
 70:B3:D5:2A:90:00/36	PowerEle	Power Electronics Espana, S.L.
 70:B3:D5:2A:A0:00/36	Flirtey	Flirtey Inc
 70:B3:D5:2A:B0:00/36	NasaJohn	NASA Johnson Space Center
@@ -24413,6 +24576,7 @@
 70:B3:D5:2A:E0:00/36	AlereTec	Alere Technologies AS
 70:B3:D5:2B:00:00/36	BeijingZ	Beijing Zhongyi Yue Tai Technology Co., Ltd
 70:B3:D5:2B:10:00/36	Wixcon	WIXCON Co., Ltd
+70:B3:D5:2B:20:00/36	SunCreat	Sun Creative (ZheJiang) Technology INC.
 70:B3:D5:2B:30:00/36	Has	HAS co.,ltd.
 70:B3:D5:2B:40:00/36	Foerster	Foerster-Technik GmbH
 70:B3:D5:2B:70:00/36	MatrixOr	Matrix Orbital Corporation
@@ -24473,6 +24637,7 @@
 70:B3:D5:31:30:00/36	DiehlCon	DIEHL Controls
 70:B3:D5:31:70:00/36	IotopiaS	Iotopia Solutions
 70:B3:D5:31:90:00/36	Iso/Tc22	ISO/TC 22/SC 31
+70:B3:D5:31:B0:00/36	Silterra	SilTerra Malaysia Sdn. Bhd.
 70:B3:D5:31:C0:00/36	Financie	FINANCIERE DE L'OMBREE (eolane)
 70:B3:D5:31:E0:00/36	Gillam-F	GILLAM-FEI S.A.
 70:B3:D5:32:30:00/36	TattileS	Tattile Srl
@@ -24485,6 +24650,7 @@
 70:B3:D5:32:D0:00/36	HanwellT	Hanwell Technology Co., Ltd.
 70:B3:D5:32:F0:00/36	Movidius	Movidius SRL
 70:B3:D5:33:20:00/36	Innosent
+70:B3:D5:33:40:00/36	Dokuen	Dokuen Co. Ltd.
 70:B3:D5:33:60:00/36	Synacces	Synaccess Networks Inc.
 70:B3:D5:33:90:00/36	SierraNe	Sierra Nevada Corporation
 70:B3:D5:33:B0:00/36	SealShie	Seal Shield, LLC
@@ -24506,6 +24672,7 @@
 70:B3:D5:35:10:00/36	KstTechn	KST technology
 70:B3:D5:35:20:00/36	Globalco	Globalcom Engineering SPA
 70:B3:D5:35:30:00/36	DigitalO	Digital Outfit
+70:B3:D5:35:50:00/36	Hongin	Hongin., Ltd
 70:B3:D5:35:70:00/36	Moviment	Movimento Group AB
 70:B3:D5:35:90:00/36	Boutroni	Boutronic
 70:B3:D5:35:A0:00/36	AppliedR	Applied Radar, Inc.
@@ -24555,6 +24722,7 @@
 70:B3:D5:39:C0:00/36	GdMissio	GD Mission Systems
 70:B3:D5:39:D0:00/36	ComarkIn	Comark Interactive Solutions
 70:B3:D5:39:E0:00/36	LanmarkC	Lanmark Controls Inc.
+70:B3:D5:3A:10:00/36	ReckeenH	Reckeen HDP Media sp. z o.o. sp. k.
 70:B3:D5:3A:50:00/36	Kmtronic	KMtronic ltd
 70:B3:D5:3A:70:00/36	Varikore	Varikorea
 70:B3:D5:3A:80:00/36	Jamhub	JamHub Corp.
@@ -24586,6 +24754,7 @@
 70:B3:D5:3C:E0:00/36	Aditec	Aditec GmbH
 70:B3:D5:3C:F0:00/36	Engineer	Systems Engineering Arts Pty Ltd
 70:B3:D5:3D:20:00/36	Imagine	Imagine Inc.
+70:B3:D5:3D:40:00/36	SanminaI	Sanmina Israel
 70:B3:D5:3D:50:00/36	OxynetSo	oxynet Solutions
 70:B3:D5:3D:70:00/36	RemoteSe	Remote Sensing Solutions, Inc.
 70:B3:D5:3D:80:00/36	Abitsoft	Abitsoftware, Ltd.
@@ -24609,18 +24778,22 @@
 70:B3:D5:3F:20:00/36	H3d	H3D, Inc.
 70:B3:D5:3F:30:00/36	Spea	Spea Spa
 70:B3:D5:3F:40:00/36	WincodeT	Wincode Technology Co., Ltd.
+70:B3:D5:3F:50:00/36	DolbyLab	Dolby Laboratories, Inc.
 70:B3:D5:3F:60:00/36	SycompEl	Sycomp Electronic GmbH
+70:B3:D5:3F:70:00/36	Advansid
 70:B3:D5:3F:90:00/36	HerrickT	Herrick Tech Labs
 70:B3:D5:3F:E0:00/36	MentorGr	Mentor Graphics
 70:B3:D5:3F:F0:00/36	HydraCon	Hydra Controls
 70:B3:D5:40:00:00/36	VtronPty	Vtron Pty Ltd
 70:B3:D5:40:10:00/36	Private
+70:B3:D5:40:20:00/36	AkisTech	AKIS technologies
 70:B3:D5:40:40:00/36	Ranix	RANIX,Inc.
 70:B3:D5:40:50:00/36	MgSRL	MG s.r.l.
 70:B3:D5:40:60:00/36	Acrodea	Acrodea, Inc.
 70:B3:D5:40:70:00/36	Idosens
 70:B3:D5:40:80:00/36	ComrodAs	Comrod AS
 70:B3:D5:40:A0:00/36	MonroeEl	Monroe Electronics, Inc.
+70:B3:D5:40:E0:00/36	LiaoyunI	Liaoyun Information Technology Co., Ltd.
 70:B3:D5:41:00:00/36	AvantTec	Avant Technologies, Inc
 70:B3:D5:41:20:00/36	TattileS	Tattile Srl
 70:B3:D5:41:30:00/36	Axess	Axess AG
@@ -24637,6 +24810,7 @@
 70:B3:D5:42:A0:00/36	Critical	Critical Link LLC
 70:B3:D5:42:C0:00/36	DMarchio	D.Marchiori Srl
 70:B3:D5:42:D0:00/36	RchItali	RCH Italia SpA
+70:B3:D5:42:E0:00/36	DrZinngr	Dr. Zinngrebe GmbH
 70:B3:D5:42:F0:00/36	Sintokog	Sintokogio, Ltd
 70:B3:D5:43:00:00/36	AlgodueE	Algodue Elettronica Srl
 70:B3:D5:43:10:00/36	PowerEle	Power Electronics Espana, S.L.
@@ -24648,7 +24822,9 @@
 70:B3:D5:43:90:00/36	Triled
 70:B3:D5:43:B0:00/36	Kalycito	Kalycito Infotech Private Limited
 70:B3:D5:43:D0:00/36	VeryxTec	Veryx Technologies Private Limited
+70:B3:D5:43:F0:00/36	Biosilve	biosilver .co.,ltd
 70:B3:D5:44:00:00/36	Discover	Discover Video
+70:B3:D5:44:10:00/36	Videopor	Videoport S.A.
 70:B3:D5:44:20:00/36	BlairCom	Blair Companies
 70:B3:D5:44:30:00/36	Slot3	Slot3 GmbH
 70:B3:D5:44:50:00/36	Advanced	Advanced Devices SpA
@@ -24745,6 +24921,7 @@
 70:B3:D5:4E:50:00/36	VizaarIn	viZaar industrial imaging AG
 70:B3:D5:4E:70:00/36	DigitalD	Digital Domain
 70:B3:D5:4E:90:00/36	AdetecSa	Adetec Sas
+70:B3:D5:4E:A0:00/36	Vocality	Vocality international T/A Cubic
 70:B3:D5:4E:B0:00/36	Infosoft	INFOSOFT DIGITAL DESIGN & SERVICES PRIVATE LIMITED
 70:B3:D5:4E:C0:00/36	Hangzhou	Hangzhou Youshi Industry Co., Ltd.
 70:B3:D5:4E:F0:00/36	Cmi	CMI, Inc.
@@ -24766,7 +24943,9 @@
 70:B3:D5:51:10:00/36	NextSigh	Next Sight srl
 70:B3:D5:51:30:00/36	MbConnec	MB connect line GmbH Fernwartungssysteme
 70:B3:D5:51:50:00/36	Pcsc
+70:B3:D5:51:60:00/36	LineageP	Lineage Power Pvt Ltd.,
 70:B3:D5:51:70:00/36	Ispher
+70:B3:D5:51:80:00/36	Cruxell	CRUXELL Corp.
 70:B3:D5:51:B0:00/36	VitreaSm	Vitrea Smart Home Technologies
 70:B3:D5:51:C0:00/36	AtxNetwo	ATX Networks Corp
 70:B3:D5:51:D0:00/36	TecnintH	Tecnint HTE SRL
@@ -24788,6 +24967,7 @@
 70:B3:D5:53:A0:00/36	Pano0ram	Pano0ramic Power
 70:B3:D5:53:B0:00/36	MrLoop	Mr.Loop
 70:B3:D5:53:C0:00/36	Airthing	Airthings
+70:B3:D5:53:D0:00/36	Accel	Accel Corp
 70:B3:D5:54:20:00/36	RtdsTech	RTDS Technologies Inc.
 70:B3:D5:54:40:00/36	SiliconS	Silicon Safe Ltd
 70:B3:D5:54:60:00/36	Sensefar	Sensefarm AB
@@ -24813,6 +24993,7 @@
 70:B3:D5:56:30:00/36	Zhejiang	Zhejiang Hao Teng Electronic Technology Co., Ltd.
 70:B3:D5:56:40:00/36	Christma	christmann informationstechnik + medien GmbH & Co. KG
 70:B3:D5:56:60:00/36	DataInfo	Data Informs LLC
+70:B3:D5:56:A0:00/36	HarvardT	Harvard Technology Ltd
 70:B3:D5:56:B0:00/36	SEI	S.E.I. Co.,Ltd.
 70:B3:D5:57:00:00/36	BayernEn	Bayern Engineering GmbH & Co. KG
 70:B3:D5:57:20:00/36	Crde
@@ -24846,6 +25027,7 @@
 70:B3:D5:5A:00:00/36	AsconTec	Ascon Tecnologic S.r.l.
 70:B3:D5:5A:20:00/36	WallnerA	Wallner Automation GmbH
 70:B3:D5:5A:30:00/36	Ct	CT Company
+70:B3:D5:5A:50:00/36	Rehwork	Rehwork GmbH
 70:B3:D5:5A:80:00/36	Farmobil	Farmobile
 70:B3:D5:5A:90:00/36	BunkaShu	Bunka Shutter Co., Ltd.
 70:B3:D5:5A:A0:00/36	ChugokuE	Chugoku Electric Manufacturing Co.,Inc
@@ -24865,6 +25047,7 @@
 70:B3:D5:5C:A0:00/36	AcdElekr	ACD Elekronik GmbH
 70:B3:D5:5C:C0:00/36	AkseSrl	Akse srl
 70:B3:D5:5C:D0:00/36	MvtVideo	MVT Video Technologies R + H Maedler GbR
+70:B3:D5:5C:F0:00/36	ProelTsi	PROEL TSI s.r.l.
 70:B3:D5:5D:10:00/36	Software	Software Motor Corp
 70:B3:D5:5D:30:00/36	Supracon	Supracon AG
 70:B3:D5:5D:50:00/36	Ct	CT Company
@@ -24929,6 +25112,7 @@
 70:B3:D5:63:10:00/36	Senso2me
 70:B3:D5:63:40:00/36	Idaqs	idaqs Co.,Ltd.
 70:B3:D5:63:50:00/36	CosylabD	Cosylab d.d.
+70:B3:D5:63:60:00/36	Globalco	Globalcom Engineering SPA
 70:B3:D5:63:70:00/36	Ineo-Sen	INEO-SENSE
 70:B3:D5:63:A0:00/36	DaveSrl	Dave Srl
 70:B3:D5:63:B0:00/36	LazerSaf	Lazer Safe Pty Ltd
@@ -24964,10 +25148,12 @@
 70:B3:D5:66:40:00/36	SankyoIn	Sankyo Intec co.,ltd
 70:B3:D5:66:50:00/36	Certusus	CertUsus GmbH
 70:B3:D5:66:60:00/36	AplexTec	Aplex Technology Inc.
+70:B3:D5:66:A0:00/36	Private
 70:B3:D5:66:B0:00/36	Innitive	Innitive B.V.
 70:B3:D5:67:00:00/36	Particle	Particle sizing systems
 70:B3:D5:67:10:00/36	SeaShell	Sea Shell Corporation
 70:B3:D5:67:20:00/36	KleiberI	KLEIBER Infrared GmbH
+70:B3:D5:67:30:00/36	AcdElekr	ACD Elekronik GmbH
 70:B3:D5:67:40:00/36	Fortress	Fortress Cyber Security
 70:B3:D5:67:50:00/36	Alfamati	alfamation spa
 70:B3:D5:67:60:00/36	Samwooel	samwooeleco
@@ -24976,7 +25162,9 @@
 70:B3:D5:67:90:00/36	Emac	EMAC, Inc.
 70:B3:D5:67:B0:00/36	Stesalit	Stesalit Systems Ltd
 70:B3:D5:67:D0:00/36	Acrodea	Acrodea, Inc.
+70:B3:D5:68:00:00/36	Basf	BASF Corporation
 70:B3:D5:68:20:00/36	Rosslare	Rosslare Enterprises Limited
+70:B3:D5:68:80:00/36	MgSRL	MG s.r.l.
 70:B3:D5:68:90:00/36	PrismaTe	Prisma Telecom Testing Srl
 70:B3:D5:68:C0:00/36	NdMeter	Nd Meter
 70:B3:D5:68:D0:00/36	Meta-Chr	Meta-chrom Co. Ltd.
@@ -24987,6 +25175,7 @@
 70:B3:D5:69:40:00/36	Movither	MoviTHERM
 70:B3:D5:69:60:00/36	OpenGrow	Open Grow
 70:B3:D5:69:70:00/36	AlazarTe	Alazar Technologies Inc.
+70:B3:D5:69:C0:00/36	Keepen
 70:B3:D5:69:E0:00/36	Ptype	PTYPE Co., LTD.
 70:B3:D5:69:F0:00/36	T+AElekt	T+A elektroakustik GmbH & Co.KG
 70:B3:D5:6A:00:00/36	ActiveRe	Active Research Limited
@@ -25004,10 +25193,12 @@
 70:B3:D5:6B:50:00/36	Art	Art Spa
 70:B3:D5:6B:60:00/36	Inradios	INRADIOS GmbH
 70:B3:D5:6B:70:00/36	Grossenb	Grossenbacher Systeme AG
+70:B3:D5:6B:80:00/36	Bt9
 70:B3:D5:6B:B0:00/36	Luceo
 70:B3:D5:6B:E0:00/36	VantageI	Vantage Integrated Security Solutions Pvt Ltd
 70:B3:D5:6B:F0:00/36	OttoBihl	Otto Bihler Maschinenfabrik GmbH & Co. KG
 70:B3:D5:6C:10:00/36	Labtroni	Labtronik s.r.l.
+70:B3:D5:6C:30:00/36	BeijingZ	Beijing Zgh Security Research Institute Co., Ltd
 70:B3:D5:6C:50:00/36	Cjsc«Rus	CJSC «Russian telecom equipment company» (CJSC RTEC)
 70:B3:D5:6C:70:00/36	BectonDi	Becton Dickinson
 70:B3:D5:6C:D0:00/36	Northbou	Northbound Networks Pty. Ltd.
@@ -25041,6 +25232,7 @@
 70:B3:D5:6F:90:00/36	Envitech	ENVItech s.r.o.
 70:B3:D5:6F:A0:00/36	Datafort	Dataforth Corporation
 70:B3:D5:6F:B0:00/36	Shachiha	Shachihata Inc.
+70:B3:D5:6F:C0:00/36	Mi	MI Inc.
 70:B3:D5:6F:D0:00/36	CoreAkıl	Core Akıllı Ev Sistemleri
 70:B3:D5:6F:F0:00/36	AkeoPlus	Akeo Plus
 70:B3:D5:70:00:00/36	Universi	University Of Groningen
@@ -25049,6 +25241,7 @@
 70:B3:D5:70:40:00/36	MelecsEw	Melecs EWS GmbH
 70:B3:D5:70:50:00/36	DigitalM	Digital Matter Pty Ltd
 70:B3:D5:70:60:00/36	SmithMet	Smith Meter, Inc.
+70:B3:D5:70:70:00/36	KocoMoti	Koco Motion US LLC
 70:B3:D5:70:80:00/36	IbmResea	IBM Research GmbH
 70:B3:D5:70:90:00/36	Aml
 70:B3:D5:70:A0:00/36	PullnetT	PULLNET TECHNOLOGY, SA DE CV SSC1012302S73
@@ -25102,6 +25295,7 @@
 70:B3:D5:75:30:00/36	HchKündi	HCH. Kündig & CIE. AG
 70:B3:D5:75:50:00/36	Landmark	LandmarkTech Systems Technology Co.,Ltd.
 70:B3:D5:75:80:00/36	Grossenb	Grossenbacher Systeme AG
+70:B3:D5:75:90:00/36	Aml
 70:B3:D5:75:A0:00/36	Standard	Standard Backhaul Communications
 70:B3:D5:75:B0:00/36	NetoolLl	Netool LLC
 70:B3:D5:75:C0:00/36	UpmTechn	UPM Technology, Inc
@@ -25111,11 +25305,13 @@
 70:B3:D5:76:00:00/36	Qualitte	Qualitteq Llc
 70:B3:D5:76:10:00/36	Critical	Critical Link LLC
 70:B3:D5:76:30:00/36	ATrapUsa	A Trap, USA
+70:B3:D5:76:40:00/36	SchmidEl	SCHMID electronic
 70:B3:D5:76:60:00/36	Tirasoft	Tirasoft Nederland
 70:B3:D5:76:70:00/36	Franklin	Franklin France
 70:B3:D5:76:80:00/36	KazanNet	Kazan Networks Corporation
 70:B3:D5:76:A0:00/36	Swiftnet	Swiftnet SOC Ltd
 70:B3:D5:76:B0:00/36	Empelor	EMPELOR GmbH
+70:B3:D5:76:C0:00/36	Aural	Aural Ltd
 70:B3:D5:76:D0:00/36	Trimble
 70:B3:D5:76:E0:00/36	GrupoEpe	Grupo Epelsa S.L.
 70:B3:D5:76:F0:00/36	Oti	Oti Ltd
@@ -25179,6 +25375,7 @@
 70:B3:D5:7C:10:00/36	DataScie	Data Sciences International
 70:B3:D5:7C:20:00/36	MorganSc	Morgan Schaffer Inc.
 70:B3:D5:7C:30:00/36	FleximSe	Flexim Security Oy
+70:B3:D5:7C:70:00/36	SiconSrl	Sicon srl
 70:B3:D5:7C:80:00/36	Crde
 70:B3:D5:7C:90:00/36	CouncilR	Council Rock
 70:B3:D5:7C:D0:00/36	Molekule	Molekuler Goruntuleme A.S.
@@ -25247,6 +25444,7 @@
 70:B3:D5:82:70:00/36	Metromat	Metromatics Pty Ltd
 70:B3:D5:82:80:00/36	Xacti	Xacti Corporation
 70:B3:D5:82:C0:00/36	Nels	NELS Ltd.
+70:B3:D5:82:D0:00/36	Elektron	Elektronik Art S.C.
 70:B3:D5:82:E0:00/36	Playaliv	PlayAlive A/S
 70:B3:D5:83:10:00/36	ArnouseD	Arnouse Digital Devices Corp
 70:B3:D5:83:30:00/36	AlpiqInt	Alpiq InTec Management AG
@@ -25284,6 +25482,7 @@
 70:B3:D5:86:10:00/36	KstTechn	KST technology
 70:B3:D5:86:20:00/36	Tripleor	TripleOre
 70:B3:D5:86:60:00/36	MepsReal	MEPS Realtime
+70:B3:D5:86:80:00/36	U-JinMes	U-JIN Mesco Co., Ltd.
 70:B3:D5:86:C0:00/36	Eeas	eeas gmbh
 70:B3:D5:86:D0:00/36	CensusDi	Census Digital Incorporated
 70:B3:D5:86:E0:00/36	Profcon	Profcon AB
@@ -25299,6 +25498,7 @@
 70:B3:D5:87:C0:00/36	Nautel	Nautel Limited
 70:B3:D5:87:D0:00/36	Invixium	Invixium Access Inc.
 70:B3:D5:87:E0:00/36	Septentr	Septentrio NV
+70:B3:D5:87:F0:00/36	NacPlann	NAC Planning Co., Ltd.
 70:B3:D5:88:00:00/36	SkopeiBV	Skopei B.V.
 70:B3:D5:88:10:00/36	TattileS	Tattile Srl
 70:B3:D5:88:20:00/36	SimonTec	Simon Tech, S.L.
@@ -25346,6 +25546,7 @@
 70:B3:D5:8C:F0:00/36	Dainichi	Dainichi Denshi　Co.,LTD
 70:B3:D5:8D:00:00/36	RaftTech	Raft Technologies
 70:B3:D5:8D:30:00/36	Performa	Performance Controls, Inc.
+70:B3:D5:8D:70:00/36	Schneide	Schneider Electric Motion USA
 70:B3:D5:8D:80:00/36	Vng	VNG Corporation
 70:B3:D5:8D:90:00/36	MbConnec	MB connect line GmbH Fernwartungssysteme
 70:B3:D5:8D:B0:00/36	KratosAn	Kratos Analytical Ltd
@@ -25406,6 +25607,7 @@
 70:B3:D5:93:40:00/36	RbsNetko	RBS Netkom GmbH
 70:B3:D5:93:50:00/36	SensorDe	Sensor Developments
 70:B3:D5:93:60:00/36	FaroTech	Faro Technologies, Inc.
+70:B3:D5:93:70:00/36	TattileS	Tattile Srl
 70:B3:D5:93:80:00/36	JetiTech	JETI Technische Instrumente GmbH
 70:B3:D5:93:90:00/36	Invertek	Invertek Drives Ltd
 70:B3:D5:93:E0:00/36	WithInte	Systems With Intelligence Inc.
@@ -25419,6 +25621,7 @@
 70:B3:D5:94:A0:00/36	Shenzhen	Shenzhen Wisewing Internet Technology Co.,Ltd
 70:B3:D5:94:D0:00/36	SeasonDe	Season Design Technology
 70:B3:D5:94:F0:00/36	MartNetw	Mart Network Solutions Ltd
+70:B3:D5:95:00:00/36	CmtMedic	CMT Medical technologies
 70:B3:D5:95:20:00/36	Requea
 70:B3:D5:95:30:00/36	Spectrum	Spectrum Techniques, LLC
 70:B3:D5:95:40:00/36	DotSyste	Dot System S.r.l.
@@ -25434,6 +25637,7 @@
 70:B3:D5:96:00:00/36	HorizonT	Horizon Telecom
 70:B3:D5:96:10:00/36	TaskSist	Task Sistemas De Computacao Ltda
 70:B3:D5:96:30:00/36	Triax	Triax A/S
+70:B3:D5:96:60:00/36	DaTomato	dA Tomato Limited
 70:B3:D5:96:70:00/36	TattileS	Tattile Srl
 70:B3:D5:96:80:00/36	LgmIngén	LGM Ingénierie
 70:B3:D5:96:90:00/36	EmtelSys	Emtel System Sp. z o.o.
@@ -25444,6 +25648,8 @@
 70:B3:D5:97:40:00/36	JirehInd	Jireh Industries Ltd.
 70:B3:D5:97:50:00/36	CoesterA	Coester Automação Ltda
 70:B3:D5:97:60:00/36	AtonarpM	Atonarp Micro-Systems India Pvt. Ltd.
+70:B3:D5:97:80:00/36	SatixfyI	Satixfy Israel Ltd.
+70:B3:D5:97:A0:00/36	Orion	Orion Corporation
 70:B3:D5:97:C0:00/36	Nu-TekPo	Nu-Tek Power Controls and Automation
 70:B3:D5:97:F0:00/36	Bistos	BISTOS.,Co.,Ltd
 70:B3:D5:98:10:00/36	ZamirRec	Zamir Recognition Systems Ltd.
@@ -25493,6 +25699,7 @@
 70:B3:D5:9C:B0:00/36	Alligato	Alligator Communications
 70:B3:D5:9C:E0:00/36	Terragen	Terragene S.A
 70:B3:D5:9D:00:00/36	Rj45Tech	RJ45 Technologies
+70:B3:D5:9D:10:00/36	Os42UgHa	OS42 UG (haftungsbeschraenkt)
 70:B3:D5:9D:20:00/36	AcsMotio	Acs Motion Control
 70:B3:D5:9D:30:00/36	Communic	Communication Technology Ltd.
 70:B3:D5:9D:40:00/36	TransasM	Transas Marine Limited
@@ -25503,6 +25710,7 @@
 70:B3:D5:9D:C0:00/36	Shanghai	Shanghai Daorech Industry Developmnet Co.,Ltd
 70:B3:D5:9D:D0:00/36	Humaneye	HumanEyes Technologies Ltd.
 70:B3:D5:9D:E0:00/36	System11	System 11 Sp. z o.o.
+70:B3:D5:9D:F0:00/36	DobeComp	DOBE Computing
 70:B3:D5:9E:00:00/36	EsIndust	ES Industrial Systems Co., Ltd.
 70:B3:D5:9E:20:00/36	OfilUsa	Ofil USA
 70:B3:D5:9E:30:00/36	LgElectr	LG Electronics
@@ -25590,7 +25798,9 @@
 70:B3:D5:A5:B0:00/36	ChristEl	Christ Elektronik GmbH
 70:B3:D5:A5:C0:00/36	Molekule
 70:B3:D5:A5:E0:00/36	Conectai	ConectaIP Tecnologia S.L.
+70:B3:D5:A5:F0:00/36	Daatrics	Daatrics LTD
 70:B3:D5:A6:20:00/36	Environe	Environexus
+70:B3:D5:A6:40:00/36	Newshine
 70:B3:D5:A6:60:00/36	TrapezeS	Trapeze Software Group Inc
 70:B3:D5:A6:90:00/36	Leviatha	Leviathan Solutions Ltd.
 70:B3:D5:A6:D0:00/36	MetekMet	Metek Meteorologische Messtechnik GmbH
@@ -25611,6 +25821,7 @@
 70:B3:D5:A8:80:00/36	Shangdon	Shangdong Bosure Automation Technology Ltd
 70:B3:D5:A8:90:00/36	GbsCommu	Gbs Communications, Llc
 70:B3:D5:A8:B0:00/36	GiantPow	Giant Power Technology Biomedical Corporation
+70:B3:D5:A8:D0:00/36	CodeBlue	Code Blue Corporation
 70:B3:D5:A8:E0:00/36	OmeshCit	Omesh City Group
 70:B3:D5:A9:00:00/36	EraAS	ERA a.s.
 70:B3:D5:A9:10:00/36	IdealInd	IDEAL INDUSTRIES Ltd t/a Casella
@@ -25622,6 +25833,7 @@
 70:B3:D5:A9:70:00/36	Bizwerks	Bizwerks, LLC
 70:B3:D5:A9:90:00/36	Bandelin	Bandelin electronic GmbH & Co. KG
 70:B3:D5:A9:A0:00/36	Amphenol	Amphenol Advanced Sensors
+70:B3:D5:A9:C0:00/36	VeoTechn	Veo Technologies
 70:B3:D5:A9:D0:00/36	VitecMul	Vitec Multimedia
 70:B3:D5:A9:E0:00/36	ArgonSt	Argon ST
 70:B3:D5:A9:F0:00/36	Private
@@ -25657,6 +25869,7 @@
 70:B3:D5:AC:70:00/36	Vivamos
 70:B3:D5:AC:80:00/36	Heartlan	Heartland.Data Inc.
 70:B3:D5:AC:90:00/36	TrinityS	Trinity Solutions LLC
+70:B3:D5:AC:B0:00/36	TattileS	Tattile Srl
 70:B3:D5:AC:D0:00/36	Crde
 70:B3:D5:AD:10:00/36	SensileT	Sensile Technologies SA
 70:B3:D5:AD:20:00/36	Wart-Ele	Wart-Elektronik
@@ -25687,6 +25900,7 @@
 70:B3:D5:AF:50:00/36	NetAndPr	Net And Print Inc.
 70:B3:D5:AF:60:00/36	SCESrl	S.C.E. srl
 70:B3:D5:AF:70:00/36	Dimosyst	DimoSystems BV
+70:B3:D5:AF:80:00/36	Boekel
 70:B3:D5:AF:90:00/36	Critical	Critical Link LLC
 70:B3:D5:AF:A0:00/36	PowerSec	Power Security Systems Ltd.
 70:B3:D5:AF:B0:00/36	Shanghai	Shanghai Tianhe Automation Instrumentation Co., Ltd.
@@ -25700,6 +25914,7 @@
 70:B3:D5:B0:90:00/36	FirstLig	First Light Imaging
 70:B3:D5:B0:B0:00/36	Internet	Internet Protocolo Logica Sl
 70:B3:D5:B0:C0:00/36	Vigilate	Vigilate srl
+70:B3:D5:B0:F0:00/36	MerkurFu	merkur Funksysteme AG
 70:B3:D5:B1:10:00/36	CabSRL	Cab S.R.L.
 70:B3:D5:B1:30:00/36	Omwave
 70:B3:D5:B1:50:00/36	EtaBetaS	Eta Beta Srl
@@ -25737,7 +25952,9 @@
 70:B3:D5:B4:40:00/36	EntecEle	ENTEC Electric & Electronic Co., LTD.
 70:B3:D5:B4:70:00/36	DsitSolu	DSIT Solutions LTD
 70:B3:D5:B4:80:00/36	DwqInfor	DWQ Informatikai Tanacsado es Vezerlestechnikai KFT
+70:B3:D5:B4:90:00/36	Analogic	Analogics Tech India Ltd
 70:B3:D5:B4:A0:00/36	Medex
+70:B3:D5:B4:D0:00/36	Avidbots	Avidbots Corporation
 70:B3:D5:B5:10:00/36	Critical	Critical Link LLC
 70:B3:D5:B5:30:00/36	Revoluti	Revolution Retail Systems, LLC
 70:B3:D5:B5:50:00/36	Ctag-Esg	CTAG - ESG36871424
@@ -25799,15 +26016,18 @@
 70:B3:D5:BB:D0:00/36	Providiu	Providius Corp
 70:B3:D5:BB:E0:00/36	SunriseE	Sunrise Systems Electronics Co. Inc.
 70:B3:D5:BB:F0:00/36	EnsysSrl	Ensys srl
+70:B3:D5:BC:10:00/36	Abionic
 70:B3:D5:BC:20:00/36	Dwewoong	DWEWOONG ELECTRIC Co., Ltd.
 70:B3:D5:BC:60:00/36	Hattelan	Hatteland Display AS
 70:B3:D5:BC:A0:00/36	DeymedDi	Deymed Diagnostic
+70:B3:D5:BC:B0:00/36	SmartVis	Smart Vision Lights
 70:B3:D5:BC:C0:00/36	MbConnec	MB connect line GmbH Fernwartungssysteme
 70:B3:D5:BC:E0:00/36	YawataEl	Yawata Electric Industrial Co.,Ltd.
 70:B3:D5:BD:10:00/36	Cablelab	CableLabs
 70:B3:D5:BD:20:00/36	BurkTech	Burk Technology
 70:B3:D5:BD:30:00/36	FotonaDD	Fotona D.D.
 70:B3:D5:BD:50:00/36	Synics	Synics AG
+70:B3:D5:BD:80:00/36	MbConnec	MB connect line GmbH Fernwartungssysteme
 70:B3:D5:BD:90:00/36	Solwayte	SolwayTech
 70:B3:D5:BD:A0:00/36	5-D	5-D Systems, Inc.
 70:B3:D5:BD:D0:00/36	CdrSrl	Cdr Srl
@@ -25865,6 +26085,7 @@
 70:B3:D5:C3:20:00/36	Infrasaf	INFRASAFE/ ADVANTOR SYSTEMS
 70:B3:D5:C3:30:00/36	DandongD	Dandong Dongfang Measurement & Control Technology Co., Ltd.
 70:B3:D5:C3:40:00/36	Technica	Technical Panels Co. Ltd.
+70:B3:D5:C3:50:00/36	Vibratio	Vibrationmaster
 70:B3:D5:C3:70:00/36	Keycom	Keycom Corp.
 70:B3:D5:C3:80:00/36	Cresprit	Cresprit Inc.
 70:B3:D5:C3:90:00/36	Meshwork	MeshWorks Wireless Oy
@@ -25878,6 +26099,7 @@
 70:B3:D5:C4:30:00/36	FutureSk	Future Skies
 70:B3:D5:C4:50:00/36	StiebelE	Stiebel Eltron GmbH
 70:B3:D5:C4:90:00/36	BtgInstr	BTG Instruments AB
+70:B3:D5:C4:A0:00/36	Tiama
 70:B3:D5:C4:B0:00/36	Anker-Ea	ANKER-EAST
 70:B3:D5:C4:D0:00/36	RadaElec	RADA Electronics Industries Ltd.
 70:B3:D5:C4:F0:00/36	AeVanDeV	AE Van de Vliet BVBA
@@ -25893,6 +26115,7 @@
 70:B3:D5:C6:10:00/36	JcHunter	Jc Hunter Technologies
 70:B3:D5:C6:20:00/36	Wiznova
 70:B3:D5:C6:30:00/36	XentechS	Xentech Solutions Limited
+70:B3:D5:C6:40:00/36	SysTecEl	SYS TEC electronic GmbH
 70:B3:D5:C6:50:00/36	PeekTraf	Peek Traffic
 70:B3:D5:C6:60:00/36	BlueAcce	Blue Access Inc
 70:B3:D5:C6:70:00/36	ColliniD	Collini Dienstleistungs GmbH
@@ -26092,6 +26315,7 @@
 70:B3:D5:D9:E0:00/36	GrupoEpe	Grupo Epelsa S.L.
 70:B3:D5:DA:10:00/36	QprelSrl	Qprel srl
 70:B3:D5:DA:40:00/36	Crde
+70:B3:D5:DA:50:00/36	Roboteq
 70:B3:D5:DA:60:00/36	RedfishG	Redfish Group Pty Ltd
 70:B3:D5:DA:80:00/36	TagarnoA	Tagarno AS
 70:B3:D5:DA:A0:00/36	AmtoteAu	AmTote Australasia
@@ -26114,6 +26338,7 @@
 70:B3:D5:DC:E0:00/36	Stahl	Stahl GmbH
 70:B3:D5:DC:F0:00/36	KlsNethe	KLS Netherlands B.V.
 70:B3:D5:DD:10:00/36	Em-Tec	em-tec GmbH
+70:B3:D5:DD:50:00/36	Cooltera	Cooltera Limited
 70:B3:D5:DD:70:00/36	DetectAu	DETECT Australia
 70:B3:D5:DD:80:00/36	Emscan	EMSCAN Corp.
 70:B3:D5:DD:B0:00/36	Intra	Intra Corporation
@@ -26163,9 +26388,11 @@
 70:B3:D5:E2:60:00/36	Feitian	Feitian Co.,Ltd.
 70:B3:D5:E2:70:00/36	Woodside	Woodside Electronics
 70:B3:D5:E2:80:00/36	Iotec	iotec GmbH
+70:B3:D5:E2:B0:00/36	GuanShow	Guan Show Technologe Co., Ltd.
 70:B3:D5:E2:C0:00/36	FourthFr	Fourth Frontier Technologies Private Limited
 70:B3:D5:E2:E0:00/36	MerzSRO	Merz s.r.o.
 70:B3:D5:E3:00:00/36	Quiss	Quiss Ag
+70:B3:D5:E3:20:00/36	HerutuEl	Herutu Electronics Corporation
 70:B3:D5:E3:50:00/36	Nanospee	Nanospeed Technologies Limited
 70:B3:D5:E3:60:00/36	Guidance	Guidance Navigation Limited
 70:B3:D5:E3:90:00/36	Thinnect	Thinnect, Inc,
@@ -26190,7 +26417,9 @@
 70:B3:D5:E5:70:00/36	Iradimed
 70:B3:D5:E5:80:00/36	ThurlbyT	Thurlby Thandar Instruments LTD
 70:B3:D5:E5:90:00/36	Fracarro	Fracarro srl
+70:B3:D5:E5:D0:00/36	BoffinsT	Boffins Technologies AB
 70:B3:D5:E5:E0:00/36	Critical	Critical Link LLC
+70:B3:D5:E6:10:00/36	Adeli
 70:B3:D5:E6:70:00/36	AppliedP	Applied Processing
 70:B3:D5:E6:90:00/36	Fire4Uk	Fire4 Systems UK Ltd
 70:B3:D5:E6:C0:00/36	FusarTec	Fusar Technologies inc
@@ -26217,6 +26446,7 @@
 70:B3:D5:E9:10:00/36	NasAustr	NAS Australia P/L
 70:B3:D5:E9:20:00/36	FujiData	Fuji Data System Co.,Ltd.
 70:B3:D5:E9:30:00/36	EconTech	ECON Technology Co.Ltd
+70:B3:D5:E9:40:00/36	Lumiplan	Lumiplan Duhamel
 70:B3:D5:E9:50:00/36	Broadsof	BroadSoft Inc
 70:B3:D5:E9:60:00/36	CellierD	Cellier Domesticus inc
 70:B3:D5:E9:80:00/36	JscKalug	JSC Kaluga Astral
@@ -26243,6 +26473,7 @@
 70:B3:D5:EB:50:00/36	Justek	Justek Inc
 70:B3:D5:EB:70:00/36	Skreens
 70:B3:D5:EB:90:00/36	ThielAud	Thiel Audio Products Company, LLC
+70:B3:D5:EB:A0:00/36	LastMile	Last Mile Gear
 70:B3:D5:EB:B0:00/36	BeijingW	Beijing Wing ICT Technology Co., Ltd.
 70:B3:D5:EB:C0:00/36	RefineTe	Refine Technology, LLC
 70:B3:D5:EB:D0:00/36	MidbitTe	midBit Technologies, LLC
@@ -26259,6 +26490,7 @@
 70:B3:D5:ED:00:00/36	Shanghai	shanghai qiaoqi zhinengkeji
 70:B3:D5:ED:10:00/36	Przemysl	Przemyslowy Instytut Automatyki i Pomiarow
 70:B3:D5:ED:50:00/36	Hangzhou	hangzhou battle link technology Co.,Ltd
+70:B3:D5:ED:70:00/36	Wave
 70:B3:D5:ED:B0:00/36	NetfortS	Netfort Solutions
 70:B3:D5:ED:C0:00/36	JDKoftin	J.D. Koftinoff Software, Ltd.
 70:B3:D5:ED:D0:00/36	SolarNet	Solar Network & Partners
@@ -26267,6 +26499,7 @@
 70:B3:D5:EE:30:00/36	LitheTec	Lithe Technology, LLC
 70:B3:D5:EE:40:00/36	O-NetAut	O-Net Automation Technology (Shenzhen)Limited
 70:B3:D5:EE:50:00/36	BeijingH	Beijing Hzhytech Technology Co.Ltd
+70:B3:D5:EE:70:00/36	Blue-Sol	BLUE-SOLUTIONS CANADA INC.
 70:B3:D5:EE:A0:00/36	Dameca	Dameca a/s
 70:B3:D5:EE:C0:00/36	Impolux	Impolux GmbH
 70:B3:D5:EE:D0:00/36	Comm-Con	COMM-connect A/S
@@ -26298,6 +26531,7 @@
 70:B3:D5:F1:20:00/36	IncoilIn	Incoil Induktion AB
 70:B3:D5:F1:30:00/36	MediamSp	MEDIAM Sp. z o.o.
 70:B3:D5:F1:40:00/36	SanyuSwi	Sanyu Switch Co., Ltd.
+70:B3:D5:F1:60:00/36	BrsSiste	BRS Sistemas Eletrônicos
 70:B3:D5:F1:70:00/36	Vitec
 70:B3:D5:F1:90:00/36	VitroTec	Vitro Technology Corporation
 70:B3:D5:F1:A0:00/36	SatorCon	Sator Controls s.r.o.
@@ -26306,6 +26540,7 @@
 70:B3:D5:F1:F0:00/36	Hkc	HKC Limited
 70:B3:D5:F2:40:00/36	Daavlin
 70:B3:D5:F2:50:00/36	Jsc“Scie	JSC “Scientific Industrial Enterprise Rubin
+70:B3:D5:F2:70:00/36	Nirit-Xi	NIRIT- Xinwei  Telecom Technology Co., Ltd.
 70:B3:D5:F2:A0:00/36	WibondIn	WIBOND Informationssysteme GmbH
 70:B3:D5:F2:B0:00/36	Sensys	SENSYS GmbH
 70:B3:D5:F2:C0:00/36	HengenTe	Hengen Technologies GmbH
@@ -26330,6 +26565,7 @@
 70:B3:D5:F5:50:00/36	KohlerMi	Kohler Mira Ltd
 70:B3:D5:F5:60:00/36	Virtualh	VirtualHere Pty. Ltd.
 70:B3:D5:F5:70:00/36	AplexTec	Aplex Technology Inc.
+70:B3:D5:F5:80:00/36	CdrSrl	Cdr Srl
 70:B3:D5:F5:A0:00/36	Hameg	HAMEG GmbH
 70:B3:D5:F5:B0:00/36	AFMensah	A.F.Mensah, Inc
 70:B3:D5:F5:C0:00/36	NableCom	Nable Communications, Inc.
@@ -26339,6 +26575,7 @@
 70:B3:D5:F6:20:00/36	Frs	FRS GmbH & Co. KG
 70:B3:D5:F6:30:00/36	ArsProdu	Ars Products
 70:B3:D5:F6:50:00/36	MarkusLa	Markus Labs
+70:B3:D5:F6:70:00/36	Winsun	winsun AG
 70:B3:D5:F6:80:00/36	AlZajelM	Al Zajel Modern Telecomm
 70:B3:D5:F6:D0:00/36	Qowisio
 70:B3:D5:F6:E0:00/36	Streambo	Streambox Inc
@@ -26352,9 +26589,11 @@
 70:B3:D5:F7:90:00/36	Firehose	Firehose Labs, Inc.
 70:B3:D5:F7:A0:00/36	Senso2me
 70:B3:D5:F7:B0:00/36	KstTechn	KST technology
+70:B3:D5:F7:C0:00/36	Private
 70:B3:D5:F7:E0:00/36	AlphaEle	Alpha Elettronica s.r.l.
 70:B3:D5:F8:10:00/36	Littlemo	Littlemore Scientific
 70:B3:D5:F8:30:00/36	TataComm	Tata Communications Ltd.
+70:B3:D5:F8:40:00/36	Deuta-We	DEUTA-WERKE GmbH
 70:B3:D5:F8:50:00/36	Solystic
 70:B3:D5:F8:70:00/36	ShinwaIn	Shinwa Industries, Inc.
 70:B3:D5:F8:A0:00/36	Frs	FRS GmbH & Co. KG
@@ -26377,6 +26616,7 @@
 70:B3:D5:FA:20:00/36	SarokalT	Sarokal Test Systems Oy
 70:B3:D5:FA:30:00/36	Elva-1Mi	ELVA-1 MICROWAVE HANDELSBOLAG
 70:B3:D5:FA:40:00/36	Energybo	Energybox Limited
+70:B3:D5:FA:50:00/36	Shenzhen	Shenzhen Hui Rui Tianyan Technology Co., Ltd.
 70:B3:D5:FA:60:00/36	RflElect	RFL Electronics, Inc.
 70:B3:D5:FA:70:00/36	Nordson	Nordson Corporation
 70:B3:D5:FA:A0:00/36	LogimSof	LogiM GmbH Software und Entwicklung
@@ -26408,9 +26648,11 @@
 70:B3:D5:FD:20:00/36	DalianLe	Dalian Levear Electric Co., Ltd
 70:B3:D5:FD:30:00/36	AkisTech	AKIS technologies
 70:B3:D5:FD:60:00/36	VisualFa	Visual Fan
+70:B3:D5:FD:70:00/36	CentumAd	Centum Adetel Group
 70:B3:D5:FD:80:00/36	MbConnec	MB connect line GmbH Fernwartungssysteme
 70:B3:D5:FD:A0:00/36	AcdElekt	ACD Elektronik GmbH
 70:B3:D5:FD:B0:00/36	DesignSh	Design SHIFT
+70:B3:D5:FD:D0:00/36	LaserIma	Laser Imagineering Vertriebs GmbH
 70:B3:D5:FD:E0:00/36	Aeronaut	AERONAUTICAL & GENERAL INSTRUMENTS LTD.
 70:B3:D5:FD:F0:00/36	NaraCont	Nara Controls Inc.
 70:B3:D5:FE:20:00/36	GalileoT	Galileo Tıp Teknolojileri San. ve Tic. A.S.
@@ -26449,6 +26691,7 @@
 70:CA:9B	Cisco	Cisco Systems, Inc
 70:CD:60	Apple	Apple, Inc.
 70:D0:81	BeijingN	Beijing Netpower Technologies Inc.
+70:D3:13	HuaweiTe	Huawei Technologies Co.,Ltd
 70:D3:79	Cisco	Cisco Systems, Inc
 70:D4:F2	Rim
 70:D5:7E	Scalar	Scalar Corporation
@@ -26509,6 +26752,7 @@
 70:FF:76	TexasIns	Texas Instruments
 74:03:BD	Buffalo	Buffalo.Inc
 74:04:2B	LenovoMo	Lenovo Mobile Communication (Wuhan) Company Limited
+74:05:A5	Tp-LinkT	TP-LINK TECHNOLOGIES CO.,LTD.
 74:0A:BC	Lightwav	LightwaveRF Technology Ltd
 74:0E:DB	Optowiz	Optowiz Co., Ltd
 74:12:BB	Fiberhom	Fiberhome Telecommunication Technologies Co.,LTD
@@ -26567,6 +26811,7 @@
 74:2F:68	Azurewav	AzureWave Technology Inc.
 74:31:70	Arcadyan	Arcadyan Technology Corporation
 74:32:56	Nt-WareS	NT-ware Systemprg GmbH
+74:34:00	Mtg	MTG Co., Ltd.
 74:37:2F	Tongfang	Tongfang Shenzhen Cloudcomputing Technology Co.,Ltd
 74:37:3B	Uninet	UNINET Co.,Ltd.
 74:38:89	AnnaxAnz	ANNAX Anzeigesysteme GmbH
@@ -26621,6 +26866,7 @@
 74:7E:2D	BeijingT	Beijing Thomson CITIC Digital Technology Co. LTD.
 74:81:14	Apple	Apple, Inc.
 74:81:9A	PtHarton	PT. Hartono Istana Teknologi
+74:83:C2	Ubiquiti	Ubiquiti Networks Inc.
 74:83:EF	AristaNe	Arista Networks
 74:85:2A	Pegatron	Pegatron Corporation
 74:86:0B	Cisco	Cisco Systems, Inc
@@ -26646,6 +26892,7 @@
 74:99:75	Ibm	IBM Corporation
 74:9C:52	HuizhouD	Huizhou Desay SV Automotive Co., Ltd.
 74:9C:E3	Kodaclou	KodaCloud Canada, Inc
+74:9D:79	Sercomm	Sercomm Corporation.
 74:9D:8F	HuaweiTe	Huawei Technologies Co.,Ltd
 74:9D:DC	2wire	2Wire Inc
 74:9E:AF	Apple	Apple, Inc.
@@ -26664,6 +26911,7 @@
 74:B0:0C	NetworkV	Network Video Technologies, Inc
 74:B4:72	Ciesse
 74:B5:7E	Zte	zte corporation
+74:B5:87	Apple	Apple, Inc.
 74:B9:1E	NanjingB	Nanjing Bestway Automation System Co., Ltd
 74:B9:EB	Jinqianm	JinQianMao Technology Co.,Ltd.
 74:BA:DB	Longconn	Longconn Electornics(shenzhen)Co.,Ltd
@@ -26671,6 +26919,7 @@
 74:BE:08	AtekProd	ATEK Products, LLC
 74:BF:A1	Hyunteck
 74:BF:B7	Nusoft	Nusoft Corporation
+74:BF:C0	Canon	Canon Inc.
 74:C1:4F	HuaweiTe	Huawei Technologies Co.,Ltd
 74:C2:46	AmazonTe	Amazon Technologies Inc.
 74:C3:30	Shenzhen	Shenzhen Fast Technologies Co.,Ltd
@@ -26773,6 +27022,7 @@
 78:02:F8	XiaomiCo	Xiaomi Communications Co Ltd
 78:04:73	TexasIns	Texas Instruments
 78:05:41	Queclink	Queclink Wireless Solutions Co., Ltd
+78:05:5F	Shenzhen	Shenzhen WYC Technology Co., Ltd.
 78:07:38	ZUKElzab	Z.U.K. Elzab S.A.
 78:0A:C7	BaofengT	Baofeng TV Co., Ltd.
 78:0C:B8	IntelCor	Intel Corporate
@@ -26824,6 +27074,7 @@
 78:45:C4	Dell	Dell Inc.
 78:46:C4	DaehapHy	DAEHAP HYPER-TECH
 78:47:1D	SamsungE	Samsung Electronics Co.,Ltd
+78:47:E3	SichuanT	Sichuan Tianyi Comheart Telecom Co.,Ltd
 78:48:59	HewlettP	Hewlett Packard
 78:49:1D	Will-Bur	The Will-Burt Company
 78:4B:08	FRobotic	f.robotics acquisitions ltd
@@ -26860,6 +27111,7 @@
 78:72:5D	Cisco	Cisco Systems, Inc
 78:7B:8A	Apple	Apple, Inc.
 78:7D:48	ItelMobi	Itel Mobile Limited
+78:7D:53	Aerohive	Aerohive Networks Inc.
 78:7E:61	Apple	Apple, Inc.
 78:7F:62	GikMbh	GiK mbH
 78:80:38	FunaiEle	Funai Electric Co., Ltd.
@@ -27052,6 +27304,7 @@
 7C:09:2B	Bekey	Bekey A/S
 7C:0A:50	J-Mex	J-MEX Inc.
 7C:0B:C6	SamsungE	Samsung Electronics Co.,Ltd
+7C:0C:F6	Guangdon	Guangdong Huiwei High-tech Co., Ltd.
 7C:0E:CE	Cisco	Cisco Systems, Inc
 7C:10:15	Brillian	Brilliant Home Technology, Inc.
 7C:11:BE	Apple	Apple, Inc.
@@ -27132,6 +27385,7 @@
 7C:64:56	SamsungE	Samsung Electronics Co.,Ltd
 7C:66:9D	TexasIns	Texas Instruments
 7C:67:A2	IntelCor	Intel Corporate
+7C:69:6B	AtmosicT	Atmosic Technologies
 7C:69:F6	Cisco	Cisco Systems, Inc
 7C:6A:B3	IbcTechn	Ibc Technologies Inc.
 7C:6A:C3	Gatesair	GatesAir, Inc
@@ -27236,6 +27490,7 @@
 7C:BD:06	AeRefuso	AE REFUsol
 7C:BF:88	Mobilico	Mobilicom LTD
 7C:BF:B1	ArrisGro	ARRIS Group, Inc.
+7C:C3:85	HuaweiTe	Huawei Technologies Co.,Ltd
 7C:C3:A1	Apple	Apple, Inc.
 7C:C4:EF	Devialet
 7C:C5:37	Apple	Apple, Inc.
@@ -27268,7 +27523,7 @@
 7C:CD:3C	Guangzho	Guangzhou Juzing Technology Co., Ltd
 7C:CF:CF	Shanghai	Shanghai SEARI Intelligent System Co., Ltd
 7C:D1:C3	Apple	Apple, Inc.
-7C:D3:0A	Inventec	INVENTEC Corporation
+7C:D3:0A	Inventec	Inventec Corporation
 7C:D7:62	Freestyl	Freestyle Technology Pty Ltd
 7C:D8:44	Enmotus	Enmotus Inc
 7C:D9:FE	NewCosmo	New Cosmos Electric Co., Ltd.
@@ -27398,6 +27653,7 @@
 80:65:6D	SamsungE	Samsung Electronics Co.,Ltd
 80:65:E9	Benq	BenQ Corporation
 80:66:29	Prescope	Prescope Technologies CO.,LTD.
+80:69:33	HuaweiTe	Huawei Technologies Co.,Ltd
 80:6A:B0	Shenzhen	Shenzhen TINNO Mobile Technology Corp.
 80:6C:1B	Motorola	Motorola Mobility LLC, a Lenovo Company
 80:6C:8B	KaeserKo	Kaeser Kompressoren Ag
@@ -27429,9 +27685,11 @@
 80:7B:85:D0:00:00/28	KaynesTe	Kaynes Technology India Pvt Ltd
 80:7B:85:E0:00:00/28	Mersen
 80:7B:85:F0:00:00/28	Private
+80:7D:14	HuaweiTe	Huawei Technologies Co.,Ltd
 80:7D:1B	Neosyste	Neosystem Co. Ltd.
 80:7D:E3	Chongqin	Chongqing Sichuan Instrument Microcircuit Co.LTD.
 80:81:A5	Tongqing	TONGQING COMMUNICATION EQUIPMENT (SHENZHEN) Co.,Ltd
+80:82:23	Apple	Apple, Inc.
 80:82:87	AtcomTec	ATCOM Technology Co.Ltd.
 80:86:98	Netronic	Netronics Technologies Inc.
 80:86:F2	IntelCor	Intel Corporate
@@ -27444,6 +27702,7 @@
 80:92:9F	Apple	Apple, Inc.
 80:93:93	Xapt	Xapt GmbH
 80:94:6C	TokyoRad	Tokyo Radar Corporation
+80:96:21	Lenovo
 80:96:B1	ArrisGro	ARRIS Group, Inc.
 80:96:CA	HonHaiPr	Hon Hai Precision Ind. Co.,Ltd.
 80:97:1B	Altenerg	Altenergy Power System,Inc.
@@ -27490,6 +27749,7 @@
 80:CE:B9	SamsungE	Samsung Electronics Co.,Ltd
 80:CF:41	LenovoMo	Lenovo Mobile Communication Technology Ltd.
 80:D0:19	Embed	Embed, Inc
+80:D0:65	Cks	CKS Corporation
 80:D0:9B	HuaweiTe	Huawei Technologies Co.,Ltd
 80:D1:60	Integrat	Integrated Device Technology (Malaysia) Sdn. Bhd.
 80:D1:8B	Hangzhou	Hangzhou I'converge Technology Co.,Ltd
@@ -27574,6 +27834,7 @@
 84:2E:27	SamsungE	Samsung Electronics Co.,Ltd
 84:2F:75	InnokasG	Innokas Group
 84:30:E5	Skyhawke	SkyHawke Technologies, LLC
+84:32:6F	AvaElect	AVA Electronics Co., Ltd.
 84:32:EA	AnhuiWan	ANHUI WANZTEN P&T CO., LTD
 84:34:97	HewlettP	Hewlett Packard
 84:36:11	Hyungseu	hyungseul publishing networks
@@ -27619,6 +27880,7 @@
 84:63:D6	Microsof	Microsoft Corporation
 84:68:3E	IntelCor	Intel Corporate
 84:68:78	Apple	Apple, Inc.
+84:6A:66	Sumitomo	Sumitomo Kizai  Co.,Ltd.
 84:6A:ED	Wireless	Wireless Tsukamoto.,co.LTD
 84:6E:B1	ParkAssi	Park Assist LLC
 84:72:07	I&CTechn	I&C Technology
@@ -27635,6 +27897,7 @@
 84:7B:EB	Dell	Dell Inc.
 84:7D:50	HolleyMe	Holley Metering Limited
 84:7E:40	TexasIns	Texas Instruments
+84:7F:3D	Integrat	Integrated Device Technology (Malaysia) Sdn. Bhd.
 84:80:2D	Cisco	Cisco Systems, Inc
 84:82:F4	BeijingH	Beijing Huasun Unicreate Technology Co., Ltd
 84:83:19	Hangzhou	Hangzhou Zero Zero Technology Co., Ltd.
@@ -27646,10 +27909,12 @@
 84:86:F3	Greenvit	Greenvity Communications
 84:89:AD	Apple	Apple, Inc.
 84:89:EC	IeeeRegi	IEEE Registration Authority
+84:89:EC:00:00:00/28	Smartgia	SmartGiant Technology
 84:89:EC:10:00:00/28	Research	Research Electronics International, LLC.
 84:89:EC:20:00:00/28	Thousand	thousand star tech LTD.
 84:89:EC:30:00:00/28	Aerionic	Aerionics Inc.
 84:89:EC:40:00:00/28	VayyarIm	Vayyar Imaging Ltd.
+84:89:EC:50:00:00/28	ZephyrEn	Zephyr Engineering, Inc.
 84:89:EC:60:00:00/28	PoctBiot	POCT biotechnology
 84:89:EC:70:00:00/28	Byda	BYDA Co. Ltd.,
 84:89:EC:80:00:00/28	ArtsDigi	Arts Digital Technology (HK) Ltd.
@@ -27658,6 +27923,7 @@
 84:89:EC:B0:00:00/28	EpsaElek	EPSa Elektronik & Präzisionsbau Saalfeld GmbH
 84:89:EC:C0:00:00/28	Shinkawa	Shinkawa Ltd.
 84:89:EC:D0:00:00/28	PriceInd	Price Industries Limited
+84:89:EC:E0:00:00/28	Shenzhen	Shenzhen Intellifusion Technologies Co., Ltd.
 84:8A:8D	Cisco	Cisco Systems, Inc
 84:8D:84	Rajant	Rajant Corporation
 84:8D:C7	CiscoSpv	Cisco SPVTG
@@ -27800,6 +28066,7 @@
 88:32:9B	SamsungE	SAMSUNG ELECTRO-MECHANICS(THAILAND)
 88:33:14	TexasIns	Texas Instruments
 88:33:BE	Ivenix	Ivenix, Inc.
+88:34:FE	BoschAut	Bosch Automotive Products (Suzhou) Co. Ltd
 88:35:4C	Transics
 88:35:C1	OiElectr	Oi Electric Co.,Ltd
 88:36:12	SrcCompu	SRC Computers, LLC
@@ -28008,6 +28275,7 @@
 88:F0:77	Cisco	Cisco Systems, Inc
 88:F4:88	CellonCo	cellon communications technology(shenzhen)Co.,Ltd.
 88:F4:90	Jetmobil	Jetmobile Pte Ltd
+88:F7:BF	VivoMobi	vivo Mobile Communication Co., Ltd.
 88:F7:C7	Technico	Technicolor CH USA Inc.
 88:FD:15	Lineeye	Lineeye Co., Ltd
 88:FE:D6	Shanghai	ShangHai WangYong Software Co., Ltd.
@@ -28133,6 +28401,7 @@
 8C:60:4F	Cisco	Cisco Systems, Inc
 8C:60:E7	Mpgio	Mpgio Co.,Ltd
 8C:61:02	BeijingB	Beijing Baofengmojing Technologies Co., Ltd
+8C:61:A3	ArrisGro	ARRIS Group, Inc.
 8C:64:0B	BeyondDe	Beyond Devices d.o.o.
 8C:64:22	SonyMobi	Sony Mobile Communications Inc
 8C:68:78	Nortek-A	Nortek-AS
@@ -28160,6 +28429,7 @@
 8C:84:01	Private
 8C:85:80	SmartInn	Smart Innovation LLC
 8C:85:90	Apple	Apple, Inc.
+8C:85:E6	Cleondri	Cleondris GmbH
 8C:87:3B	LeicaCam	Leica Camera AG
 8C:89:7A	Augtek
 8C:89:A5	Micro-St	Micro-Star INT'L CO., LTD
@@ -28168,6 +28438,7 @@
 8C:8B:83	TexasIns	Texas Instruments
 8C:8E:76	Taskit	taskit GmbH
 8C:8E:F2	Apple	Apple, Inc.
+8C:8F:8B	ChinaMob	China Mobile Chongqing branch
 8C:8F:E9	Apple	Apple, Inc.
 8C:90:D3	Nokia
 8C:91:09	Toyoshim	Toyoshima Electric Technoeogy(Suzhou) Co.,Ltd.
@@ -28251,7 +28522,10 @@
 8C:F9:57	Ruixingh	RuiXingHengFang Network (Shenzhen) Co.,Ltd
 8C:F9:C9	MesadaTe	MESADA Technology Co.,Ltd.
 8C:FA:BA	Apple	Apple, Inc.
+8C:FC:A0	Shenzhen	Shenzhen Smart Device Technology Co., LTD.
 8C:FD:F0	Qualcomm	Qualcomm Inc.
+8C:FE:57	Apple	Apple, Inc.
+8C:FE:74	RuckusWi	Ruckus Wireless
 8C:FE:B4	Vsoontec	Vsoontech Electronics Co., Limited
 90:00:4E	HonHaiPr	Hon Hai Precision Ind. Co.,Ltd.
 90:00:DB	SamsungE	Samsung Electronics Co.,Ltd
@@ -28271,6 +28545,7 @@
 90:0D:66	Digimore	Digimore Electronics Co., Ltd
 90:0D:CB	ArrisGro	ARRIS Group, Inc.
 90:0E:83	MonicoMo	Monico Monitoring, Inc.
+90:0E:B3	Shenzhen	Shenzhen Amediatech Technology Co., Ltd.
 90:17:11	HagenukM	Hagenuk Marinekommunikation GmbH
 90:17:9B	Nanomega	Nanomegas
 90:17:AC	HuaweiTe	Huawei Technologies Co.,Ltd
@@ -28464,8 +28739,10 @@
 90:DF:B7	SMSSmart	s.m.s smart microwave sensors GmbH
 90:DF:FB	Homeride	Homerider Systems
 90:E0:F0	Ieee1722	IEEE 1722a Working Group
+90:E1:7B	Apple	Apple, Inc.
 90:E2:BA	IntelCor	Intel Corporate
 90:E6:BA	AsustekC	ASUSTek COMPUTER INC.
+90:E7:10	NewH3cTe	New H3C Technologies Co., Ltd
 90:E7:C4	Htc	HTC Corporation
 90:EA:60	SpiLaser	SPI Lasers Ltd
 90:EC:50	COBO	C.O.B.O. Spa
@@ -28508,6 +28785,7 @@
 94:23:6E	Shenzhen	Shenzhen Junlan Electronic Ltd
 94:28:2E	NewH3cTe	New H3C Technologies Co., Ltd
 94:29:0C	Shenyang	Shenyang wisdom Foundation Technology Development Co., Ltd.
+94:29:8D	Shanghai	Shanghai AdaptComm Technology Co., Ltd.
 94:2A:3F	Diversey	Diversey Inc
 94:2C:B3	Humax	HUMAX Co., Ltd.
 94:2E:17	Schneide	Schneider Electric Canada Inc
@@ -28529,6 +28807,7 @@
 94:49:96	Wisilica	WiSilica Inc
 94:4A:09	BitwiseC	BitWise Controls
 94:4A:0C	Sercomm	Sercomm Corporation.
+94:4F:4C	SoundUni	Sound United LLC
 94:50:47	Rechnerb	Rechnerbetriebsgruppe
 94:50:89	Simonsvo	SimonsVoss Technologies GmbH
 94:51:03	SamsungE	Samsung Electronics Co.,Ltd
@@ -28573,6 +28852,7 @@
 94:8D:EF	OetikerS	Oetiker Schweiz AG
 94:8E:89	Industri	Industrias Unidas Sa De Cv
 94:8F:EE	VerizonT	Verizon Telematics
+94:91:7F	AskeyCom	Askey Computer Corp
 94:92:BC	SyntechH	SYNTECH(HK) TECHNOLOGY LIMITED
 94:94:26	Apple	Apple, Inc.
 94:95:A0	Google	Google, Inc.
@@ -28580,6 +28860,7 @@
 94:99:01	Shenzhen	Shenzhen YITOA Digital Appliance CO.,LTD
 94:99:90	VtcTelec	VTC Telecommunications
 94:9A:A9	Microsof	Microsoft Corporation
+94:9B:2C	ExtremeN	Extreme Networks, Inc.
 94:9B:FD	TransNew	Trans New Technology, Inc.
 94:9C:55	AltaData	Alta Data Technologies
 94:9D:57	Panasoni	Panasonic do Brasil Limitada
@@ -28653,6 +28934,7 @@
 94:E9:6A	Apple	Apple, Inc.
 94:E9:79	LiteonTe	Liteon Technology Corporation
 94:E9:8C	Nokia
+94:EA:EA	Tellesco	Tellescom Industria E Comercio Em Telecomunicacao
 94:EB:2C	Google	Google, Inc.
 94:EB:CD	Blackber	BlackBerry RTS
 94:F1:28	HewlettP	Hewlett Packard Enterprise
@@ -28706,6 +28988,7 @@
 98:13:33	Zte	zte corporation
 98:14:D2	Avonic
 98:16:EC	IcIntrac	IC Intracom
+98:18:88	CiscoMer	Cisco Meraki
 98:1D:FA	SamsungE	Samsung Electronics Co.,Ltd
 98:1E:0F	JeelanSh	Jeelan (Shanghai Jeelan Technology Information Inc
 98:1F:B1	Shenzhen	Shenzhen Lemon Network Technology Co.,Ltd
@@ -28730,6 +29013,7 @@
 98:37:13	PtNavico	PT.Navicom Indonesia
 98:39:8E	SamsungE	Samsung Electronics Co.,Ltd
 98:3B:16	AmpakTec	AMPAK Technology, Inc.
+98:3B:8F	IntelCor	Intel Corporate
 98:3F:9F	ChinaSsj	China SSJ (Suzhou) Network Technology Inc.
 98:40:BB	Dell	Dell Inc.
 98:42:46	SolIndus	Sol Industry Pte., Ltd
@@ -28896,12 +29180,14 @@
 9C:04:EB	Apple	Apple, Inc.
 9C:06:1B	Hangzhou	Hangzhou H3C Technologies Co., Limited
 9C:06:6E	HyteraCo	Hytera Communications Corporation Limited
+9C:0C:DF	Guangdon	Guangdong Oppo Mobile Telecommunications Corp.,Ltd
 9C:0D:AC	Tymphany	Tymphany HK Limited
 9C:0E:4A	Shenzhen	Shenzhen Vastking Electronic Co.,Ltd.
 9C:13:AB	ChansonW	Chanson Water Co., Ltd.
 9C:14:65	EdataEle	Edata Elektronik San. ve Tic. A.Ş.
 9C:18:74	NokiaDan	Nokia Danmark A/S
 9C:1C:12	ArubaNet	Aruba Networks
+9C:1D:36	HuaweiTe	Huawei Technologies Co.,Ltd
 9C:1D:58	TexasIns	Texas Instruments
 9C:1E:95	Actionte	Actiontec Electronics, Inc
 9C:1F:DD	Accupix	Accupix Inc.
@@ -29024,6 +29310,7 @@
 9C:A1:34	Nike	Nike, Inc.
 9C:A3:A9	Guangzho	Guangzhou Juan Optical and Electronical Tech Joint Stock Co., Ltd
 9C:A3:BA	SakuraIn	SAKURA Internet Inc.
+9C:A5:25	Shandong	Shandong USR IOT Technology Limited
 9C:A5:77	OsornoEn	Osorno Enterprises Inc.
 9C:A5:C0	VivoMobi	vivo Mobile Communication Co., Ltd.
 9C:A6:15	Tp-LinkT	TP-LINK TECHNOLOGIES CO.,LTD.
@@ -29161,6 +29448,22 @@ A0:21:95	SamsungE	Samsung Electronics Co.,Ltd
 A0:21:B7	Netgear
 A0:23:1B	Telecomp	TeleComp R&D Corp.
 A0:23:9F	Cisco	Cisco Systems, Inc
+A0:28:33	IeeeRegi	IEEE Registration Authority
+A0:28:33:00:00:00/28	Gersys	GERSYS GmbH
+A0:28:33:10:00:00/28	Ordercub	Ordercube GmbH
+A0:28:33:20:00:00/28	Shanghai	Shanghai Nohmi Secom Fire Protection  Equipment Co.,Ltd.
+A0:28:33:30:00:00/28	Shanghai	Shanghai Xuntai Information Technology Co.,Ltd.
+A0:28:33:40:00:00/28	FirmInfo	Firm INFORMTEST Ltd.
+A0:28:33:50:00:00/28	JgrOptic	JGR Optics Inc
+A0:28:33:60:00:00/28	XiamenCa	Xiamen Caimore Communication Technology Co.,Ltd.
+A0:28:33:70:00:00/28	KryptusI	Kryptus Information Security S/A
+A0:28:33:80:00:00/28	HzhyTech	Hzhy Technology
+A0:28:33:90:00:00/28	Imeshx	Imeshx Corporation Limited
+A0:28:33:A0:00:00/28	MedicalE	Medical Evolution Kft
+A0:28:33:B0:00:00/28	Flexlink	FlexLink AB
+A0:28:33:C0:00:00/28	KalraySA	Kalray S.A.
+A0:28:33:D0:00:00/28	Audix
+A0:28:33:E0:00:00/28	Precisio	Precision Planting, LLC.
 A0:2B:B8	HewlettP	Hewlett Packard
 A0:2C:36	Fn-LinkT	FN-LINK TECHNOLOGY LIMITED
 A0:2E:F3	UnitedIn	United Integrated Services Co., Led.
@@ -29278,6 +29581,7 @@ A0:A1:30	DliTaiwa	DLI Taiwan Branch office
 A0:A2:3C	Gpms
 A0:A3:3B	HuaweiTe	Huawei Technologies Co.,Ltd
 A0:A3:E2	Actionte	Actiontec Electronics, Inc
+A0:A4:C5	IntelCor	Intel Corporate
 A0:A6:5C	Supercom	Supercomputing Systems AG
 A0:A7:63	Polytron	Polytron Vertrieb GmbH
 A0:A8:CD	IntelCor	Intel Corporate
@@ -29413,6 +29717,7 @@ A4:11:63:B0:00:00/28	MoogMusi	Moog Music Inc.
 A4:11:63:C0:00:00/28	Viloc
 A4:11:63:D0:00:00/28	Shenzhen	Shenzhen Zhishi Technology Co., Ltd.
 A4:11:63:E0:00:00/28	Tinylogi	tinylogics
+A4:11:94	Lenovo
 A4:12:42	NecPlatf	NEC Platforms, Ltd.
 A4:13:4E	Luxul
 A4:14:37	Hangzhou	Hangzhou Hikvision Digital Technology Co.,Ltd.
@@ -29616,6 +29921,7 @@ A4:D4:B2	Shenzhen	Shenzhen MeiG Smart Technology Co.,Ltd
 A4:D5:78	TexasIns	Texas Instruments
 A4:D8:56	Gimbal	Gimbal, Inc
 A4:D8:CA	HongKong	Hong Kong Water World Technology Co. Limited
+A4:D9:31	Apple	Apple, Inc.
 A4:D9:90	SamsungE	Samsung Electronics Co.,Ltd
 A4:D9:A4	NexusIdS	neXus ID Solutions AB
 A4:DA:22	IeeeRegi	IEEE Registration Authority
@@ -29655,6 +29961,22 @@ A4:E9:91	Sistemas	Sistemas Audiovisuales Itelsis S.L.
 A4:E9:A3	HonestTe	Honest Technology Co., Ltd
 A4:EA:8E	ExtremeN	Extreme Networks, Inc.
 A4:EB:D3	SamsungE	Samsung Electronics Co.,Ltd
+A4:ED:43	IeeeRegi	IEEE Registration Authority
+A4:ED:43:00:00:00/28	Sweam	Sweam AB
+A4:ED:43:10:00:00/28	Ingelabs	Ingelabs S.L.
+A4:ED:43:20:00:00/28	Shanghai	Shanghai Mission Information Technologies (Group) Co.,Ltd
+A4:ED:43:30:00:00/28	Dongguan	Dongguan Mingji Electronics technology Group Co., Ltd.
+A4:ED:43:40:00:00/28	NetasTel	Netas Telekomunikasyon A.S.
+A4:ED:43:50:00:00/28	BeijingI	Beijing ICPC CO.,Ltd.
+A4:ED:43:60:00:00/28	Shanghai	Shanghai  Facom  Electronics Technology  Co, ltd.
+A4:ED:43:70:00:00/28	WuxiJunc	Wuxi Junction Infomation Technology Incorporated Company
+A4:ED:43:80:00:00/28	LinseisM	Linseis Messgeraete GmbH
+A4:ED:43:90:00:00/28	HeyuanIn	Heyuan intelligence technology CO.,Ltd
+A4:ED:43:A0:00:00/28	Guangzho	Guangzhou Maxfaith Communication Technology Co.,LTD.
+A4:ED:43:B0:00:00/28	ParagonB	Paragon Business Solutions Ltd.
+A4:ED:43:C0:00:00/28	Leaksmar	leakSMART
+A4:ED:43:D0:00:00/28	BrandNew	Brand New Brand Nordic AB
+A4:ED:43:E0:00:00/28	ToecTech	TOEC TECHNOLOGY CO.，LTD.
 A4:ED:4E	ArrisGro	ARRIS Group, Inc.
 A4:EE:57	SeikoEps	Seiko Epson Corporation
 A4:EF:52	Telewave	Telewave Co., Ltd.
@@ -29665,6 +29987,7 @@ A4:F4:C2	VnptTech	Vnpt Technology
 A4:F5:22	ChofuSei	Chofu Seisakusho Co.,Ltd
 A4:F7:D0	LanAcces	LAN Accessories Co., Ltd.
 A4:FB:8D	Hangzhou	Hangzhou Dunchong Technology Co.Ltd
+A4:FC:77	MegaWell	Mega Well Limited
 A4:FC:CE	Security	Security Expert Ltd.
 A8:01:6D	Aiwa	Aiwa Corporation
 A8:01:80	ImagoTec	IMAGO Technologies GmbH
@@ -29672,6 +29995,7 @@ A8:06:00	SamsungE	Samsung Electronics Co.,Ltd
 A8:0C:0D	Cisco	Cisco Systems, Inc
 A8:0C:63	HuaweiTe	Huawei Technologies Co.,Ltd
 A8:0C:CA	Shenzhen	Shenzhen Sundray Technologies Company Limited
+A8:10:87	TexasIns	Texas Instruments
 A8:11:FC	ArrisGro	ARRIS Group, Inc.
 A8:13:74	Panasoni	Panasonic Corporation AVC Networks Company
 A8:15:4D	Tp-LinkT	TP-LINK TECHNOLOGIES CO.,LTD.
@@ -29688,6 +30012,7 @@ A8:1D:16	Azurewav	AzureWave Technology Inc.
 A8:1E:84	QuantaCo	Quanta Computer Inc.
 A8:1F:AF	KryptonP	Krypton Polska
 A8:20:66	Apple	Apple, Inc.
+A8:23:FE	LgElectr	LG Electronics
 A8:24:EB	ZaoNpoIn	ZAO NPO Introtest
 A8:25:EB	Cambridg	Cambridge Industries(Group) Co.,Ltd.
 A8:26:D9	Htc	HTC Corporation
@@ -29700,6 +30025,14 @@ A8:32:9A	DigicomF	Digicom Futuristic Technologies Ltd.
 A8:36:7A	Frogblue	frogblue TECHNOLOGY GmbH
 A8:39:44	Actionte	Actiontec Electronics, Inc
 A8:3E:0E	HmdGloba	HMD Global Oy
+A8:3F:A1	IeeeRegi	IEEE Registration Authority
+A8:3F:A1:10:00:00/28	Gtdevice	GTDevice LLC
+A8:3F:A1:30:00:00/28	Guangzho	Guangzhou Tupu Internet Technology Co., Ltd.
+A8:3F:A1:80:00:00/28	NeosVent	Neos Ventures Limited
+A8:3F:A1:90:00:00/28	Shenzhen	Shenzhen ITLONG Intelligent Technology Co.,Ltd
+A8:3F:A1:B0:00:00/28	ExelSRLU	Exel s.r.l. unipersonale
+A8:3F:A1:C0:00:00/28	Laonz	Laonz Co.,Ltd
+A8:3F:A1:D0:00:00/28	Shenzhen	Shenzhen BIO I/E Co.,Ltd
 A8:40:41	DraginoT	Dragino Technology Co., Limited
 A8:44:81	Nokia	Nokia Corporation
 A8:45:CD	Siselect	Siselectron Technology LTD.
@@ -30099,6 +30432,7 @@ B0:24:F3	Progeny	Progeny Systems
 B0:25:AA	Private
 B0:26:28	Broadcom	Broadcom Limited
 B0:26:80	Cisco	Cisco Systems, Inc
+B0:2A:43	Google	Google, Inc.
 B0:34:95	Apple	Apple, Inc.
 B0:35:0B	Mobiwire	MOBIWIRE MOBILES (NINGBO) CO.,LTD
 B0:35:8D	Nokia	Nokia Corporation
@@ -30196,6 +30530,7 @@ B0:AA:77	Cisco	Cisco Systems, Inc
 B0:AC:D2	Zte	zte corporation
 B0:AC:FA	Fujitsu	Fujitsu Limited
 B0:AD:AA	Avaya	Avaya Inc
+B0:AE:25	Varikore	Varikorea
 B0:B2:8F	Sagemcom	Sagemcom Broadband SAS
 B0:B2:DC	ZyxelCom	Zyxel Communications Corporation
 B0:B3:2B	SlicanSp	Slican Sp. z o.o.
@@ -30206,6 +30541,7 @@ B0:B8:D5	NanjingN	Nanjing Nengrui Auto Equipment CO.,Ltd
 B0:B9:8A	Netgear
 B0:BD:6D	Echostre	Echostreams Innovative Solutions
 B0:BD:A1	ZakladEl	Zaklad Elektroniczny Sims
+B0:BE:76	Tp-LinkT	TP-LINK TECHNOLOGIES CO.,LTD.
 B0:BF:99	Wizitdon	Wizitdongdo
 B0:C0:90	ChiconyE	Chicony Electronics Co., Ltd.
 B0:C1:28	AdlerElr	Adler ELREHA GmbH
@@ -30296,6 +30632,7 @@ B4:15:13	HuaweiTe	Huawei Technologies Co.,Ltd
 B4:17:80	DtiGroup	DTI Group Ltd
 B4:18:D1	Apple	Apple, Inc.
 B4:1C:30	Zte	zte corporation
+B4:1D:2B	Shenzhen	Shenzhen YOUHUA Technology Co., Ltd
 B4:1D:EF	Internet	Internet Laboratories, Inc.
 B4:21:1D	BeijingG	Beijing GuangXin Technology Co., Ltd
 B4:21:8A	DogHunte	Dog Hunter LLC
@@ -30387,6 +30724,7 @@ B4:74:43	SamsungE	Samsung Electronics Co.,Ltd
 B4:74:47	Coreos
 B4:74:9F	AskeyCom	Askey Computer Corp
 B4:75:0E	BelkinIn	Belkin International Inc.
+B4:77:48	Shenzhen	Shenzhen Neoway Technology Co.,Ltd.
 B4:79:A7	SamsungE	SAMSUNG ELECTRO-MECHANICS(THAILAND)
 B4:7C:29	Shenzhen	Shenzhen Guzidi Technology Co.,Ltd
 B4:7C:9C	AmazonTe	Amazon Technologies Inc.
@@ -30445,6 +30783,7 @@ B4:C4:4E	VxlEtech	VXL eTech Pvt Ltd
 B4:C6:F8	Axilspot	Axilspot Communication
 B4:C7:99	ExtremeN	Extreme Networks, Inc.
 B4:C8:10	UmpiElet	UMPI Elettronica
+B4:CB:57	Guangdon	Guangdong Oppo Mobile Telecommunications Corp.,Ltd
 B4:CC:E9	Prosyst
 B4:CD:27	HuaweiTe	Huawei Technologies Co.,Ltd
 B4:CE:F6	Htc	HTC Corporation
@@ -30521,6 +30860,7 @@ B8:2A:72	Dell	Dell Inc.
 B8:2A:DC	EfrEurop	EFR Europäische Funk-Rundsteuerung GmbH
 B8:2C:A0	Honeywel	Honeywell HomMed
 B8:30:A8	Road-Tra	Road-Track Telematics Development
+B8:31:B5	Microsof	Microsoft Corporation
 B8:32:41	WuhanTia	Wuhan Tianyu Information Industry Co., Ltd.
 B8:36:D8	Videoswi	Videoswitch
 B8:37:65	Guangdon	Guangdong Oppo Mobile Telecommunications Corp.,Ltd
@@ -30556,6 +30896,7 @@ B8:64:91	CkTeleco	CK Telecom Ltd
 B8:65:3B	Bolymin	Bolymin, Inc.
 B8:69:C2	SunitecE	Sunitec Enterprise Co., Ltd.
 B8:69:F4	Routerbo	Routerboard.com
+B8:6A:97	Edgecore	Edgecore Networks Corporation
 B8:6B:23	Toshiba
 B8:6C:E8	SamsungE	Samsung Electronics Co.,Ltd
 B8:70:F4	CompalIn	COMPAL INFORMATION (KUNSHAN) CO., LTD.
@@ -30564,6 +30905,7 @@ B8:74:47	Converge	Convergence Technologies
 B8:75:C0	Paypal	PayPal, Inc.
 B8:76:3F	HonHaiPr	Hon Hai Precision Ind. Co.,Ltd.
 B8:77:C3	MeterGro	METER Group
+B8:78:26	Nintendo	Nintendo Co.,Ltd
 B8:78:2E	Apple	Apple, Inc.
 B8:78:79	RocheDia	Roche Diagnostics GmbH
 B8:79:7E	SecureMe	Secure Meters (UK) Limited
@@ -30722,6 +31064,7 @@ BC:25:E0	HuaweiTe	Huawei Technologies Co.,Ltd
 BC:25:F0	3dDispla	3D Display Technologies Co., Ltd.
 BC:26:1D	HongKong	Hong Kong Tecon Technology
 BC:26:43	Elprotro	Elprotronic Inc.
+BC:26:C7	Cisco	Cisco Systems, Inc
 BC:28:2C	E-SmartP	e-Smart Systems Pvt. Ltd
 BC:28:46	NextbitC	NextBIT Computing Pvt. Ltd.
 BC:28:D6	RowleyAs	Rowley Associates Limited
@@ -30754,6 +31097,7 @@ BC:34:00:D0:00:00/28	Hangzhou	Hangzhou Linker Digital Technology Co., Ltd
 BC:34:00:E0:00:00/28	LldTechn	LLD Technology Ltd.
 BC:34:00:F0:00:00/28	Private
 BC:35:E5	Hydro	Hydro Systems Company
+BC:38:65	Jwcnetwo	Jwcnetworks
 BC:38:D2	Pandachi	Pandachip Limited
 BC:39:A6	CsunSyst	CSUN System Technology Co.,LTD
 BC:39:D9	Z-Tec
@@ -30761,6 +31105,7 @@ BC:3A:EA	Guangdon	Guangdong Oppo Mobile Telecommunications Corp.,Ltd
 BC:3B:AF	Apple	Apple, Inc.
 BC:3D:85	HuaweiTe	Huawei Technologies Co.,Ltd
 BC:3E:13	Accordan	Accordance Systems Inc.
+BC:3F:4E	Teleepoc	Teleepoch Ltd
 BC:3F:8F	HuaweiTe	Huawei Technologies Co.,Ltd
 BC:41:00	CodacoEl	CODACO ELECTRONIC s.r.o.
 BC:41:01	Shenzhen	Shenzhen TINNO Mobile Technology Corp.
@@ -30784,6 +31129,7 @@ BC:54:51	SamsungE	Samsung Electronics Co.,Ltd
 BC:54:F9	DrogooTe	Drogoo Technology Co., Ltd.
 BC:54:FC	Shenzhen	Shenzhen Mercury Communication Technologies Co.,Ltd.
 BC:5C:4C	Elecom	Elecom Co.,Ltd.
+BC:5E:A1	Psikick	PsiKick, Inc.
 BC:5F:F4	AsrockIn	ASRock Incorporation
 BC:5F:F6	MercuryC	Mercury Communication Technologies Co.,Ltd.
 BC:60:10	QingdaoH	Qingdao Hisense Communications Co.,Ltd.
@@ -30852,6 +31198,7 @@ BC:96:80	Shenzhen	Shenzhen Gongjin Electronics Co.,Lt
 BC:98:89	Fiberhom	Fiberhome Telecommunication Technologies Co.,LTD
 BC:99:11	ZyxelCom	Zyxel Communications Corporation
 BC:99:BC	FonseeTe	FonSee Technology Inc.
+BC:9B:68	Technico	Technicolor CH USA Inc.
 BC:9C:31	HuaweiTe	Huawei Technologies Co.,Ltd
 BC:9C:C5	BeijingH	Beijing Huafei Technology Co., Ltd.
 BC:9D:A5	DascomEu	DASCOM Europe GmbH
@@ -30866,8 +31213,10 @@ BC:AB:7C	TrnpKore	TRnP KOREA Co Ltd
 BC:AD:28	Hangzhou	Hangzhou Hikvision Digital Technology Co.,Ltd.
 BC:AD:AB	Avaya	Avaya Inc
 BC:AE:C5	AsustekC	ASUSTek COMPUTER INC.
+BC:AF:91	TeConnec	TE Connectivity Sensor Solutions
 BC:B1:81	Sharp	Sharp Corporation
 BC:B1:F3	SamsungE	Samsung Electronics Co.,Ltd
+BC:B2:2B	Em-Tech
 BC:B3:08	Hongkong	Hongkong Ragentek Communication Technology Co.,Limited
 BC:B8:52	Cybera	Cybera, Inc.
 BC:BA:E1	Arec	AREC Inc.
@@ -30908,11 +31257,13 @@ BC:EE:7B	AsustekC	ASUSTek COMPUTER INC.
 BC:F1:F2	Cisco	Cisco Systems, Inc
 BC:F2:92	Plantron	Plantronics, Inc.
 BC:F2:AF	Devolo	devolo AG
+BC:F3:10	Aerohive	Aerohive Networks Inc.
 BC:F5:AC	LgElectr	LG Electronics (Mobile Communications)
 BC:F6:1C	Geomodel	Geomodeling Wuxi Technology Co. Ltd.
 BC:F6:85	D-LinkIn	D-Link International
 BC:F8:11	XiamenDn	Xiamen DNAKE Technology Co.,Ltd
 BC:FE:8C	Altronic	Altronic, LLC
+BC:FE:D9	Apple	Apple, Inc.
 BC:FF:AC	Topcon	Topcon Corporation
 BC:FF:EB	Motorola	Motorola Mobility LLC, a Lenovo Company
 C0:00:00	WesternD	Western Digital (may be reversed 00 00 C0?)
@@ -30956,6 +31307,7 @@ C0:3E:0F	Bskyb	BSkyB Ltd
 C0:3F:0E	Netgear
 C0:3F:2A	Biscotti	Biscotti, Inc.
 C0:3F:D5	Elitegro	Elitegroup Computer Systems Co.,Ltd.
+C0:40:04	Medicaro	Medicaroid Corporation
 C0:41:F6	LgElectr	Lg Electronics Inc
 C0:42:D0	JuniperN	Juniper Networks
 C0:43:01	EpecOy	Epec Oy
@@ -30983,6 +31335,8 @@ C0:6C:6D	Magnemot	MagneMotion, Inc.
 C0:6D:1A	TianjinH	Tianjin Henxinhuifeng Technology Co.,Ltd.
 C0:70:09	HuaweiTe	Huawei Technologies Co.,Ltd
 C0:74:2B	Shenzhen	Shenzhen Xunlong Software Co.,Limited
+C0:74:AD	Grandstr	Grandstream Networks, Inc.
+C0:78:78	Flextron	FLEXTRONICS MANUFACTURING(ZHUHAI)CO.,LTD.
 C0:7B:BC	Cisco	Cisco Systems, Inc
 C0:7C:D1	Pegatron	Pegatron Corporation
 C0:7E:40	Shenzhen	Shenzhen Xdk Communication Equipment Co.,Ltd
@@ -31006,6 +31360,7 @@ C0:83:59:C0:00:00/28	Private
 C0:83:59:D0:00:00/28	GardnerD	Gardner Denver Thomas GmbH
 C0:83:59:E0:00:00/28	CyberSci	Cyber Sciences, Inc.
 C0:84:7A	Apple	Apple, Inc.
+C0:84:7D	AmpakTec	AMPAK Technology, Inc.
 C0:84:88	Finis	Finis Inc
 C0:85:4C	Ragentek	Ragentek Technology Group
 C0:87:EB	SamsungE	Samsung Electronics Co.,Ltd
@@ -31037,6 +31392,7 @@ C0:A3:64	3dMassac	3D Systems Massachusetts
 C0:A3:9E	Earthcam	EarthCam, Inc.
 C0:A5:3E	Apple	Apple, Inc.
 C0:A5:DD	Shenzhen	Shenzhen Mercury Communication Technologies Co.,Ltd.
+C0:A6:00	Apple	Apple, Inc.
 C0:A8:F0	AdamsonE	Adamson Systems Engineering
 C0:AA:68	OsasiTec	OSASI Technos Inc.
 C0:AC:54	Sagemcom	Sagemcom Broadband SAS
@@ -31049,6 +31405,7 @@ C0:B8:B1	Bitbox	BitBox Ltd
 C0:BA:E6	Applicat	Application Solutions (Electronics and Vision) Ltd
 C0:BD:42	ZpaSmart	ZPA Smart Energy a.s.
 C0:BD:D1	SamsungE	SAMSUNG ELECTRO-MECHANICS(THAILAND)
+C0:BF:A7	JuniperN	Juniper Networks
 C0:BF:C0	HuaweiTe	Huawei Technologies Co.,Ltd
 C0:C1:C0	Cisco-Li	Cisco-Linksys, LLC
 C0:C3:B6	Automati	Automatic Systems
@@ -31135,6 +31492,7 @@ C4:1C:FF	Vizio	Vizio, Inc
 C4:1E:CE	HmiSourc	HMI Sources Ltd.
 C4:21:C8	Kyocera	Kyocera Corporation
 C4:23:7A	Whiznets	WhizNets Inc.
+C4:23:A2	PtEmsoni	PT. Emsonic Indonesia
 C4:24:2E	Galvanic	Galvanic Applied Sciences Inc
 C4:24:56	PaloAlto	Palo Alto Networks
 C4:26:28	AiroWire	Airo Wireless
@@ -31171,6 +31529,7 @@ C4:4B:44	Omniprin	Omniprint Inc.
 C4:4B:D1	WallysCo	Wallys Communications  Teachnologies Co.,Ltd.
 C4:4E:1F	Bluen
 C4:4E:AC	Shenzhen	Shenzhen Shiningworth Technology Co., Ltd.
+C4:4F:33	Espressi	Espressif Inc.
 C4:50:06	SamsungE	Samsung Electronics Co.,Ltd
 C4:51:8D	Shenzhen	Shenzhen YOUHUA Technology Co., Ltd
 C4:54:44	QuantaCo	Quanta Computer Inc.
@@ -31205,6 +31564,7 @@ C4:71:54	Tp-LinkT	TP-LINK TECHNOLOGIES CO.,LTD.
 C4:71:FE	Cisco	Cisco Systems, Inc
 C4:72:95	Cisco	Cisco Systems, Inc
 C4:73:1E	SamsungE	Samsung Electronics Co.,Ltd
+C4:74:F8	HotPeppe	Hot Pepper, Inc.
 C4:77:AB	BeijingA	Beijing ASU Tech Co.,Ltd
 C4:77:AF	Advanced	Advanced Digital Broadcast SA
 C4:7B:2F	BeijingJ	Beijing JoinHope Image Technology Ltd.
@@ -31308,6 +31668,7 @@ C4:F4:64	SpicaInt	Spica international
 C4:F5:7C	BrocadeC	Brocade Communications Systems, Inc.
 C4:F5:A5	Kumalift	Kumalift Co., Ltd.
 C4:FC:E4	DishtvNz	DishTV NZ Ltd
+C4:FD:E6	Drtech
 C4:FE:E2	AmiccomE	AMICCOM Electronics Corporation
 C4:FF:1F	HuaweiTe	Huawei Technologies Co.,Ltd
 C4:FF:BC	IeeeRegi	IEEE Registration Authority
@@ -31379,6 +31740,7 @@ C8:40:29	Fiberhom	Fiberhome Telecommunication Technologies Co.,LTD
 C8:45:29	ImkNetwo	IMK Networks Co.,Ltd
 C8:45:44	AsiaPaci	Asia Pacific CIS (Wuxi) Co, Ltd
 C8:45:8F	Wyler	Wyler AG
+C8:47:82	AresonTe	Areson Technology Corp.
 C8:47:8C	Beken	Beken Corporation
 C8:48:F5	MedisonX	MEDISON Xray Co., Ltd
 C8:4C:75	Cisco	Cisco Systems, Inc
@@ -31442,6 +31804,7 @@ C8:93:83	Embedded	Embedded Automation, Inc.
 C8:94:BB	HuaweiTe	Huawei Technologies Co.,Ltd
 C8:94:D2	JiangsuD	Jiangsu Datang  Electronic Products Co., Ltd
 C8:97:9F	Nokia	Nokia Corporation
+C8:9C:13	Inspirem	Inspiremobile
 C8:9C:1D	Cisco	Cisco Systems, Inc
 C8:9C:DC	Elitegro	Elitegroup Computer Systems Co.,Ltd.
 C8:9F:1D	Shenzhen	Shenzhen Communication Technologies Co.,Ltd
@@ -31467,12 +31830,14 @@ C8:B3:73	Cisco-Li	Cisco-Linksys, LLC
 C8:B5:AD	HewlettP	Hewlett Packard Enterprise
 C8:B5:B7	Apple	Apple, Inc.
 C8:BA:94	SamsungE	SAMSUNG ELECTRO-MECHANICS(THAILAND)
+C8:BA:E9	Qdis
 C8:BB:D3	Embrane
 C8:BC:C8	Apple	Apple, Inc.
 C8:BE:19	D-LinkIn	D-Link International
 C8:C1:26	ZpmIndus	ZPM Industria e Comercio Ltda
 C8:C1:3C	Ruggedte	RuggedTek Hangzhou Co., Ltd
 C8:C2:C6	Shanghai	Shanghai Airm2m Communication Technology Co., Ltd
+C8:C2:F5	Flextron	FLEXTRONICS MANUFACTURING(ZHUHAI)CO.,LTD.
 C8:C5:0E	Shenzhen	Shenzhen Primestone Network Technologies.Co., Ltd.
 C8:C7:91	Zero1Tv	Zero1.tv GmbH
 C8:CB:B8	HewlettP	Hewlett Packard
@@ -31492,6 +31857,7 @@ C8:D5:FE	Shenzhen	Shenzhen Zowee Technology Co., Ltd
 C8:D7:19	Cisco-Li	Cisco-Linksys, LLC
 C8:D7:79	QingDaoH	Qing Dao Haier Telecom Co.,Ltd.
 C8:D7:B0	SamsungE	Samsung Electronics Co.,Ltd
+C8:D9:D2	HewlettP	Hewlett Packard
 C8:DB:26	Logitech
 C8:DD:C9	LenovoMo	Lenovo Mobile Communication Technology Ltd.
 C8:DE:51	Integrao	IntegraOptics
@@ -31545,6 +31911,7 @@ CC:07:AB	SamsungE	Samsung Electronics Co.,Ltd
 CC:07:E4	LenovoMo	Lenovo Mobile Communication Technology Ltd.
 CC:08:8D	Apple	Apple, Inc.
 CC:08:E0	Apple	Apple, Inc.
+CC:08:FB	Tp-LinkT	TP-LINK TECHNOLOGIES CO.,LTD.
 CC:09:C8	Imaqliq	Imaqliq Ltd
 CC:0C:DA	Miljovak	Miljovakt AS
 CC:0D:EC	CiscoSpv	Cisco SPVTG
@@ -31683,6 +32050,7 @@ CC:94:70	Kinestra	Kinestral Technologies, Inc.
 CC:95:D7	Vizio	Vizio, Inc
 CC:96:35	Lvs	LVS Co.,Ltd.
 CC:96:A0	HuaweiTe	Huawei Technologies Co.,Ltd
+CC:98:8B	SonyVisu	SONY Visual Products Inc.
 CC:98:91	Cisco	Cisco Systems, Inc
 CC:99:16	Integrat	Integrated Device Technology (Malaysia) Sdn. Bhd.
 CC:9E:00	Nintendo	Nintendo Co., Ltd.
@@ -31707,6 +32075,7 @@ CC:B6:91	Necmagnu	NECMagnusCommunications
 CC:B8:88	AnbSecur	AnB Securite s.a.
 CC:B8:A8	AmpakTec	AMPAK Technology, Inc.
 CC:B8:F1	EagleKin	Eagle Kingdom Technologies Limited
+CC:BB:FE	HuaweiTe	Huawei Technologies Co.,Ltd
 CC:BD:35	Steinel	Steinel GmbH
 CC:BD:D3	Ultimake	Ultimaker B.V.
 CC:BE:59	Calix	Calix Inc.
@@ -31716,6 +32085,7 @@ CC:C1:04	AppliedT	Applied Technical Systems
 CC:C2:E0	Raisecom	Raisecom Technology CO., LTD
 CC:C3:EA	Motorola	Motorola Mobility LLC, a Lenovo Company
 CC:C5:0A	Shenzhen	Shenzhen Dajiahao Technology Co.,Ltd
+CC:C5:E5	Dell	Dell Inc.
 CC:C5:EF	Co-CommS	Co-Comm Servicios Telecomunicaciones S.L.
 CC:C6:2B	Tri-Syst	Tri-Systems Corporation
 CC:C7:60	Apple	Apple, Inc.
@@ -31744,6 +32114,7 @@ CC:D3:1E:C0:00:00/28	Nantener	NantEnergy
 CC:D3:1E:D0:00:00/28	CujoLlc	Cujo Llc
 CC:D3:1E:E0:00:00/28	Shenzhen	ShenZhenBoryNet Co.,LTD.
 CC:D3:E2	JiangsuY	Jiangsu Yinhe  Electronics Co.,Ltd.
+CC:D4:A1	Mitrasta	MitraStar Technology Corp.
 CC:D5:39	Cisco	Cisco Systems, Inc
 CC:D8:11	AiconnTe	Aiconn Technology Corporation
 CC:D8:C1	Cisco	Cisco Systems, Inc
@@ -31755,7 +32126,7 @@ CC:E7:98	MySocial	My Social Stuff
 CC:E7:DF	American	American Magnetics, Inc.
 CC:E8:AC	SoyeaTec	SOYEA Technology Co.,Ltd.
 CC:EA:1C	Dconwork	DCONWORKS  Co., Ltd
-CC:EE:D9	VahleDet	VAHLE DETO GmbH
+CC:EE:D9	VahleAut	VAHLE Automation GmbH
 CC:EF:48	Cisco	Cisco Systems, Inc
 CC:F0:FD	ChinaMob	China Mobile (Hangzhou) Information Technology Co., Ltd.
 CC:F3:A5	ChiMeiCo	Chi Mei Communication Systems, Inc
@@ -31774,6 +32145,7 @@ CC:FC:B1	Wireless	Wireless Technology, Inc.
 CC:FD:17	TctMobil	TCT mobile ltd
 CC:FE:3C	SamsungE	Samsung Electronics Co.,Ltd
 D0:03:4B	Apple	Apple, Inc.
+D0:03:DF	SamsungE	Samsung Electronics Co.,Ltd
 D0:04:01	Motorola	Motorola Mobility LLC, a Lenovo Company
 D0:04:92	Fiberhom	Fiberhome Telecommunication Technologies Co.,LTD
 D0:05:2A	Arcadyan	Arcadyan Corporation
@@ -32018,6 +32390,7 @@ D4:0F:B2	AppliedM	Applied Micro Electronics AME bv
 D4:10:90	Inform	iNFORM Systems AG
 D4:10:CF	Huanshun	Huanshun Network Science and Technology Co., Ltd.
 D4:11:D6	Shotspot	ShotSpotter, Inc.
+D4:12:43	AmpakTec	AMPAK Technology, Inc.
 D4:12:96	AnobitTe	Anobit Technologies Ltd.
 D4:12:BB	Quadrant	Quadrant Components Inc. Ltd
 D4:13:6F	AsiaPaci	Asia Pacific Brands
@@ -32161,6 +32534,7 @@ D4:A4:25	SmaxTech	SMAX Technology Co., Ltd.
 D4:A4:99	InviewTe	InView Technology Corporation
 D4:A9:28	Greenwav	GreenWave Reality Inc
 D4:AA:FF	MicroWor	Micro World
+D4:AB:82	ArrisGro	ARRIS Group, Inc.
 D4:AC:4E	BodiRsLl	BODi rS, LLC
 D4:AD:2D	Fiberhom	Fiberhome Telecommunication Technologies Co.,LTD
 D4:AE:05	SamsungE	Samsung Electronics Co.,Ltd
@@ -32170,6 +32544,7 @@ D4:B1:69	LeShiZhi	Le Shi Zhi Xin Electronic Technology (Tianjin) Limited
 D4:B2:7A	ArrisGro	ARRIS Group, Inc.
 D4:B4:3E	Messcomp	Messcomp Datentechnik GmbH
 D4:B8:FF	HomeCont	Home Control Singapore Pte Ltd
+D4:BD:1E	5vtTechn	5VT Technologies,Taiwan LTd.
 D4:BE:D9	Dell	Dell Inc.
 D4:BF:2D	SeContro	SE Controls Asia Pacific Ltd
 D4:BF:7F	Upvel
@@ -32224,6 +32599,7 @@ D8:08:31	SamsungE	Samsung Electronics Co.,Ltd
 D8:08:F5	ArcadiaN	Arcadia Networks Co. Ltd.
 D8:09:C3	Cercacor	Cercacor Labs
 D8:0C:CF	CGVSAS	C.G.V. S.A.S.
+D8:0D:17	Tp-LinkT	TP-LINK TECHNOLOGIES CO.,LTD.
 D8:0D:E3	FxiTechn	Fxi Technologies As
 D8:0F:99	HonHaiPr	Hon Hai Precision Ind. Co.,Ltd.
 D8:14:D6	SureSyst	SURE SYSTEM Co Ltd
@@ -32236,6 +32612,7 @@ D8:19:7A	Nuheara	Nuheara Ltd
 D8:19:CE	Telesqua	Telesquare
 D8:1B:FE	Twinlinx	Twinlinx Corporation
 D8:1C:14	Compacta	Compacta International, Ltd.
+D8:1C:79	Apple	Apple, Inc.
 D8:1D:72	Apple	Apple, Inc.
 D8:1E:DE	B&WGroup	B&W Group Ltd
 D8:1F:CC	BrocadeC	Brocade Communications Systems, Inc.
@@ -32312,6 +32689,7 @@ D8:76:0A	Escort	Escort, Inc.
 D8:78:E5	KuhnSa	Kuhn Sa
 D8:79:88	HonHaiPr	Hon Hai Precision Ind. Co.,Ltd.
 D8:7C:DD	Sanix	Sanix Incorporated
+D8:7D:7F	Sagemcom	Sagemcom Broadband SAS
 D8:7E:B1	XOWare	x.o.ware, inc.
 D8:80:39	Microchi	Microchip Technology Inc.
 D8:80:3C	AnhuiHua	Anhui Huami Information Technology Company Limited
@@ -32464,6 +32842,7 @@ DC:33:50	Techsat	TechSAT GmbH
 DC:35:F1	Positivo	Positivo Informática SA.
 DC:37:14	Apple	Apple, Inc.
 DC:37:52	Ge
+DC:37:57	Integrat	Integrated Device Technology (Malaysia) Sdn. Bhd.
 DC:37:D2	HunanHkt	Hunan HKT Electronic Technology Co., Ltd
 DC:38:E1	JuniperN	Juniper Networks
 DC:39:79	Cisco	Cisco Systems, Inc
@@ -32474,6 +32853,7 @@ DC:3C:F6	AtomicRu	Atomic Rules LLC
 DC:3E:51	SolbergA	Solberg & Andersen AS
 DC:3E:F8	Nokia	Nokia Corporation
 DC:41:5F	Apple	Apple, Inc.
+DC:41:E5	Shenzhen	Shenzhen Zhixin Data Service Co., Ltd.
 DC:44:27	IeeeRegi	IEEE Registration Authority
 DC:44:27:00:00:00/28	Suritel
 DC:44:27:10:00:00/28	TeslaMot	Tesla Motors, Inc
@@ -32682,7 +33062,9 @@ E0:3E:7D	Data-Com	data-complex GmbH
 E0:3F:49	AsustekC	ASUSTek COMPUTER INC.
 E0:41:36	Mitrasta	MitraStar Technology Corp.
 E0:43:DB	Shenzhen	Shenzhen ViewAt Technology Co.,Ltd.
+E0:45:6D	ChinaMob	China Mobile Group Device Co.,Ltd.
 E0:46:9A	Netgear
+E0:46:E5	GosuncnT	Gosuncn Technology Group Co., Ltd.
 E0:48:AF	Premiete	Premietech Limited
 E0:48:D3	Mobiwire	MOBIWIRE MOBILES (NINGBO) CO.,LTD
 E0:49:ED	AudezeLl	Audeze LLC
@@ -32697,6 +33079,7 @@ E0:55:97	Emergent	Emergent Vision Technologies Inc.
 E0:56:F4	Axesnetw	AxesNetwork Solutions inc.
 E0:58:9E	LaerdalM	Laerdal Medical
 E0:5B:70	Innovid	Innovid, Co., Ltd.
+E0:5D:5C	OyEveron	Oy Everon Ab
 E0:5D:A6	DetlefFi	Detlef Fink Elektronik & Softwareentwicklung
 E0:5F:45	Apple	Apple, Inc.
 E0:5F:B9	Cisco	Cisco Systems, Inc
@@ -32705,6 +33088,7 @@ E0:60:89	Cloudlea	Cloudleaf, Inc.
 E0:61:B2	Hangzhou	Hangzhou Zenointel Technology Co., Ltd
 E0:62:67	XiaomiCo	Xiaomi Communications Co Ltd
 E0:62:90	JinanJov	Jinan Jovision Science & Technology Co., Ltd.
+E0:63:DA	Ubiquiti	Ubiquiti Networks Inc.
 E0:63:E5	SonyMobi	Sony Mobile Communications Inc
 E0:64:BB	Digiview	DigiView S.r.l.
 E0:66:78	Apple	Apple, Inc.
@@ -32976,7 +33360,9 @@ E4:AD:7D	SclEleme	SCL Elements
 E4:AF:A1	Hes-So
 E4:B0:05	BeijingI	Beijing IQIYI Science & Technology Co., Ltd.
 E4:B0:21	SamsungE	Samsung Electronics Co.,Ltd
+E4:B2:FB	Apple	Apple, Inc.
 E4:B3:18	IntelCor	Intel Corporate
+E4:B9:7A	Dell	Dell Inc.
 E4:BA:D9	360Fly	360 Fly Inc.
 E4:BD:4B	Zte	zte corporation
 E4:BE:ED	NetcoreT	Netcore Technology Inc.
@@ -33070,7 +33456,9 @@ E8:18:63:C0:00:00/28	Shenzhen	Shenzhen Hipad Telecommunication Technology Co.,Lt
 E8:18:63:D0:00:00/28	DigitalD	Digital Dynamics, Inc.
 E8:18:63:E0:00:00/28	AcopianT	Acopian Technical Company
 E8:18:63:F0:00:00/28	Private
+E8:1A:58	Technolo	Technologic Systems
 E8:1A:AC	OrfeoSou	ORFEO SOUNDWORKS Inc.
+E8:1C:BA	Fortinet	Fortinet, Inc.
 E8:1D:A8	RuckusWi	Ruckus Wireless
 E8:20:E2	Humax	HUMAX Co., Ltd.
 E8:28:77	Tmy	TMY Co., Ltd.
@@ -33120,6 +33508,7 @@ E8:65:49	Cisco	Cisco Systems, Inc
 E8:65:D4	TendaTec	Tenda Technology Co.,Ltd.Dongguan branch
 E8:66:C4	Diamanti
 E8:68:19	HuaweiTe	Huawei Technologies Co.,Ltd
+E8:6A:64	LcfcHefe	LCFC(HeFei) Electronics Technology co., ltd
 E8:6C:DA	Supercom	Supercomputers and Neurocomputers Research Center
 E8:6D:52	ArrisGro	ARRIS Group, Inc.
 E8:6D:54	DigitMob	Digit Mobile Inc
@@ -33144,6 +33533,7 @@ E8:91:20	Motorola	Motorola Mobility LLC, a Lenovo Company
 E8:92:18	Arcontia	Arcontia International AB
 E8:92:A4	LgElectr	LG Electronics (Mobile Communications)
 E8:93:09	SamsungE	Samsung Electronics Co.,Ltd
+E8:93:63	Nokia
 E8:94:4C	CogentHe	Cogent Healthcare Systems Ltd
 E8:94:F6	Tp-LinkT	TP-LINK TECHNOLOGIES CO.,LTD.
 E8:96:06	TestoIns	testo Instruments (Shenzhen) Co., Ltd.
@@ -33313,6 +33703,7 @@ EC:6F:0B	Fadu	FADU, Inc.
 EC:70:97	ArrisGro	ARRIS Group, Inc.
 EC:71:DB	Shenzhen	Shenzhen Baichuan Digital Technology Co., Ltd.
 EC:74:BA	Hirschma	Hirschmann Automation and Control GmbH
+EC:79:F2	Startel
 EC:7C:74	JustoneT	Justone Technologies Co., Ltd.
 EC:7D:11	VivoMobi	vivo Mobile Communication Co., Ltd.
 EC:7D:9D	Mei
@@ -33372,6 +33763,7 @@ EC:AF:97	Git
 EC:B0:E1	Ciena	Ciena Corporation
 EC:B1:06	AcuroNet	Acuro Networks, Inc
 EC:B1:D7	HewlettP	Hewlett Packard
+EC:B3:13	Shenzhen	Shenzhen Gongjin Electronics Co.,Lt
 EC:B5:41	ShinanoE	SHINANO E and E Co.Ltd.
 EC:B5:FA	PhilipsL	Philips Lighting BV
 EC:B8:70	BeijingH	Beijing Heweinet Technology Co.,Ltd.
@@ -33382,6 +33774,7 @@ EC:BD:09	FusionEl	FUSION Electronics Ltd
 EC:BD:1D	Cisco	Cisco Systems, Inc
 EC:C0:6A	Powercho	PowerChord Group Limited
 EC:C3:8A	Accuener	Accuenergy (CANADA) Inc
+EC:C4:0D	Nintendo	Nintendo Co.,Ltd
 EC:C8:82	Cisco	Cisco Systems, Inc
 EC:CB:30	HuaweiTe	Huawei Technologies Co.,Ltd
 EC:CD:6D	AlliedTe	Allied Telesis, Inc.
@@ -33514,6 +33907,7 @@ F0:4B:F2	JtechCom	JTECH Communications, Inc.
 F0:4C:D5	Maxlinea	Maxlinear, Inc
 F0:4D:A2	Dell	Dell Inc.
 F0:4F:7C	Private
+F0:54:94	Honeywel	Honeywell Connected Building
 F0:58:49	Careview	CareView Communications
 F0:5A:09	SamsungE	Samsung Electronics Co.,Ltd
 F0:5B:7B	SamsungE	Samsung Electronics Co.,Ltd
@@ -33524,6 +33918,7 @@ F0:5F:5A	Getriebe	Getriebebau NORD GmbH and Co. KG
 F0:61:30	Advantag	Advantage Pharmacy Services, LLC
 F0:62:0D	Shenzhen	Shenzhen Egreat Tech Corp.,Ltd
 F0:62:81	Procurve	ProCurve Networking by HP
+F0:63:F9	HuaweiTe	Huawei Technologies Co.,Ltd
 F0:65:C2	YanfengV	Yanfeng Visteon Electronics Technology (Shanghai) Co.,Ltd.
 F0:65:DD	PrimaxEl	Primax Electronics Ltd.
 F0:68:53	Integrat	Integrated Corporation
@@ -33561,6 +33956,7 @@ F0:92:1C	HewlettP	Hewlett Packard
 F0:92:B4	SichuanT	Sichuan Tianyi Comheart Telecomco., Ltd
 F0:93:3A	Nxtconec	NxtConect
 F0:93:C5	GarlandT	Garland Technology
+F0:95:F1	CarlZeis	Carl Zeiss AG
 F0:97:E5	Tamio	Tamio, Inc
 F0:98:38	HuaweiTe	Huawei Technologies Co.,Ltd
 F0:98:9D	Apple	Apple, Inc.
@@ -33596,6 +33992,7 @@ F0:AC:D7:E0:00:00/28	Fiziico	Fiziico Co., Ltd.
 F0:AD:4E	Globalsc	Globalscale Technologies, Inc.
 F0:AE:51	Xi3	Xi3 Corp
 F0:AF:50	PhantomI	Phantom Intelligence
+F0:B0:14	AvmAudio	AVM Audiovisuelles Marketing und Computersysteme GmbH
 F0:B0:52	RuckusWi	Ruckus Wireless
 F0:B0:E7	Apple	Apple, Inc.
 F0:B2:E5	Cisco	Cisco Systems, Inc
@@ -33628,6 +34025,7 @@ F0:D5:BF	IntelCor	Intel Corporate
 F0:D6:57	Echosens
 F0:D7:67	AxemaPas	Axema Passagekontroll AB
 F0:D7:AA	Motorola	Motorola Mobility LLC, a Lenovo Company
+F0:D7:DC	WesineWu	Wesine (Wuhan) Technology Co., Ltd.
 F0:D9:B2	ExoSA	Exo S.A.
 F0:DA:7C	RlhIndus	Rlh Industries,Inc.
 F0:DB:30	Yottabyt	Yottabyte
@@ -33830,9 +34228,11 @@ F4:CD:90	Vispiron	Vispiron Rotec GmbH
 F4:CE:46	HewlettP	Hewlett Packard
 F4:CF:E2	Cisco	Cisco Systems, Inc
 F4:D0:32	YunnanId	Yunnan Ideal Information&Technology.,Ltd
+F4:D1:08	IntelCor	Intel Corporate
 F4:D2:61	Semocon	SEMOCON Co., Ltd
 F4:D7:B2	LgsInnov	LGS Innovations, LLC
 F4:D9:FB	SamsungE	Samsung Electronics Co.,Ltd
+F4:DB:E6	Cisco	Cisco Systems, Inc
 F4:DC:41	Youngzon	YOUNGZONE CULTURE (SHANGHAI) CORP
 F4:DC:4D	BeijingC	Beijing CCD Digital Technology Co., Ltd
 F4:DC:A5	DawonDns	Dawon Dns
@@ -33949,6 +34349,7 @@ F8:34:41	IntelCor	Intel Corporate
 F8:35:53	MagentaR	Magenta Research Ltd.
 F8:35:DD	GemtekTe	Gemtek Technology Co., Ltd.
 F8:36:9B	TexasIns	Texas Instruments
+F8:38:80	Apple	Apple, Inc.
 F8:3D:4E	Softlink	Softlink Automation System Co., Ltd
 F8:3D:FF	HuaweiTe	Huawei Technologies Co.,Ltd
 F8:3F:51	SamsungE	Samsung Electronics Co.,Ltd
@@ -33963,6 +34364,7 @@ F8:4A:73	Eumtech	Eumtech Co., Ltd
 F8:4A:7F	Innometr	Innometriks Inc
 F8:4A:BF	HuaweiTe	Huawei Technologies Co.,Ltd
 F8:4F:57	Cisco	Cisco Systems, Inc
+F8:50:1C	TianjinG	Tianjin Geneuo Technology Co.,Ltd
 F8:50:63	Verathon
 F8:51:6D	DenwaTec	Denwa Technology Corp.
 F8:52:DF	VnlEurop	VNL Europe AB
@@ -34082,6 +34484,7 @@ F8:BF:09	HuaweiTe	Huawei Technologies Co.,Ltd
 F8:C0:01	JuniperN	Juniper Networks
 F8:C0:91	Highgate	Highgates Technology
 F8:C1:20	XiAnLink	Xi'an Link-Science Technology Co.,Ltd
+F8:C2:49	Private
 F8:C2:88	Cisco	Cisco Systems, Inc
 F8:C3:72	TsuzukiD	Tsuzuki Denki
 F8:C3:97	Nzxt	NZXT Corp. Ltd.
@@ -34099,6 +34502,7 @@ F8:D3:A9	AxanNetw	AXAN Networks
 F8:D4:62	Pumatron	Pumatronix Equipamentos Eletronicos Ltda.
 F8:D7:56	SimmTron	Simm Tronic Limited
 F8:D7:BF	RevRitte	REV Ritter GmbH
+F8:D9:B8	OpenMesh	Open Mesh, Inc.
 F8:DA:0C	HonHaiPr	Hon Hai Precision Ind. Co.,Ltd.
 F8:DA:DF	Ecotech	EcoTech, Inc.
 F8:DA:E2	BetaLase	Beta LaserMike
@@ -34226,6 +34630,7 @@ FC:5B:26	Mikrobit	MikroBits
 FC:5B:39	Cisco	Cisco Systems, Inc
 FC:60:18	Zhejiang	Zhejiang Kangtai Electric Co., Ltd.
 FC:61:98	NecPerso	NEC Personal Products, Ltd
+FC:61:E9	Fiberhom	Fiberhome Telecommunication Technologies Co.,LTD
 FC:62:6E	BeijingM	Beijing MDC Telecom
 FC:62:B9	AlpsElec	Alps Electric Co.,Ltd.
 FC:64:3A	SamsungE	Samsung Electronics Co.,Ltd
@@ -34248,6 +34653,7 @@ FC:83:99	Avaya	Avaya Inc
 FC:83:C6	N-RadioT	N-Radio Technologies Co., Ltd.
 FC:8B:97	Shenzhen	Shenzhen Gongjin Electronics Co.,Lt
 FC:8E:7E	ArrisGro	ARRIS Group, Inc.
+FC:8F:7D	Shenzhen	Shenzhen Gongjin Electronics Co.,Lt
 FC:8F:90	SamsungE	Samsung Electronics Co.,Ltd
 FC:8F:C4	Intellig	Intelligent Technology Inc.
 FC:90:FA	Independ	Independent Technologies
@@ -34280,6 +34686,7 @@ FC:B1:0D	Shenzhen	Shenzhen Tian Kun Technology Co.,LTD.
 FC:B4:E6	AskeyCom	Askey Computer Corp
 FC:B5:8A	Wapice	Wapice Ltd.
 FC:B6:98	Cambridg	Cambridge Industries(Group) Co.,Ltd.
+FC:B6:D8	Apple	Apple, Inc.
 FC:B7:F0	IdahoNat	Idaho National Laboratory
 FC:BB:A1	Shenzhen	Shenzhen Minicreate Technology Co.,Ltd
 FC:BC:9C	Vimar	Vimar Spa
