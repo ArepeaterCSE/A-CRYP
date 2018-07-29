@@ -1,3 +1,11 @@
+wireshark (2.6.2-2) unstable; urgency=medium
+
+  * Add missing autopkgtest dependencies (Closes: #904920)
+  * Use automatic xvfb server number in tests
+  * Add Lintian override for extra patch for backporting
+
+ -- Balint Reczey <rbalint@ubuntu.com>  Mon, 30 Jul 2018 04:31:02 +0800
+
 wireshark (2.6.2-1) unstable; urgency=medium
 
   * Fix shipping README.Debian (Closes: #903722)
