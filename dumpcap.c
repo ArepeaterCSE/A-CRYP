@@ -3342,13 +3342,16 @@ capture_loop_open_output(capture_options *capture_opts, int *save_file_fd,
     } else {
         /* Choose a random name for the temporary capture buffer */
         if (global_capture_opts.ifaces->len > 1) {
+            /*
+             * More than one interface; just use the number of interfaces
+             * to generate the temporary file name prefix.
+             */
             prefix = g_strdup_printf("wireshark_%d_interfaces", global_capture_opts.ifaces->len);
-            if (capture_opts->use_pcapng) {
-                suffix = ".pcapng";
-            }else{
-                suffix = ".pcap";
-            }
         } else {
+            /*
+             * One interface; use its name to generate the temporary file
+             * name prefix.
+             */
             gchar *basename;
             basename = g_path_get_basename((&g_array_index(global_capture_opts.ifaces, interface_options, 0))->console_display_name);
 #ifdef _WIN32
@@ -3363,15 +3366,15 @@ capture_loop_open_output(capture_options *capture_opts, int *save_file_fd,
                 g_string_free(iface, TRUE);
             }
 #endif
-            /* generate the temp file name prefix and suffix */
-            if (capture_opts->use_pcapng) {
-                prefix = g_strconcat("wireshark_", basename, NULL);
-                suffix = ".pcapng";
-            }else{
-                prefix = g_strconcat("wireshark_", basename, NULL);
-                suffix = ".pcap";
-            }
+            prefix = g_strconcat("wireshark_", basename, NULL);
             g_free(basename);
+        }
+
+        /* Generate the appropriate suffix. */
+        if (capture_opts->use_pcapng) {
+            suffix = ".pcapng";
+        } else {
+            suffix = ".pcap";
         }
         *save_file_fd = create_tempfile(&tmpname, prefix, suffix);
         g_free(prefix);
