@@ -63,33 +63,40 @@ set(COMMON_GRAPHICS
 
 set(WSUG_TOOLS_HELP_COMMANDS
 	capinfos
-	dumpcap
 	editcap
 	mergecap
-	rawshark
 	reordercap
 	text2pcap
 	tshark
 )
+
+if (PCAP_FOUND)
+	list(APPEND WSUG_TOOLS_HELP_COMMANDS
+		dumpcap
+		rawshark
+	)
+endif(PCAP_FOUND)
 
 # We want the wsug_* targets to depend on the tools help files.
 # We want update_tools_help to be an independent target.
 # We don't necessarily want to depend on building our executables before
 # being able to build our documentation.
 set(WSUG_TOOLS_HELP_FILES)
-set(WSUG_TOOLS_PHONY_DEPS)
 set(GUIDE_INSTALL_DIRS)
 
 # General help output
+# XXX We should probably do this conditionally, e.g. based on
+#   if (TARGET ${th_command}) ...
+# However, if we do so we'll have to make sure this is processed after
+# our targets are created.
+
 foreach(th_command ${WSUG_TOOLS_HELP_COMMANDS})
 	set(th_file ${CMAKE_CURRENT_SOURCE_DIR}/wsug_src/${th_command}-h.txt)
-	set(th_phony ${th_command}_h_tools_help)
 	list(APPEND WSUG_TOOLS_HELP_FILES ${th_file})
-	list(APPEND WSUG_TOOLS_PHONY_DEPS ${th_phony})
 	add_custom_command(
-		OUTPUT ${th_phony}
-		COMMAND ${th_command} -h > ${th_file}
-		DEPENDS ${th_command}
+		OUTPUT ${th_file}
+		COMMAND $<TARGET_FILE:${th_command}> -h > ${th_file}
+		DEPENDS $<TARGET_FILE:${th_command}>
 	)
 endforeach()
 
@@ -97,26 +104,22 @@ endforeach()
 # Note that these won't work on Windows unless we make -F and -T write
 # to stdout and return 0 or wrap the commands similar to hhc.exe.
 set(th_file ${CMAKE_CURRENT_SOURCE_DIR}/wsug_src/editcap-F.txt)
-set(th_phony editcap_F_tools_help)
 list(APPEND WSUG_TOOLS_HELP_FILES ${th_file})
-list(APPEND WSUG_TOOLS_PHONY_DEPS ${th_phony})
 add_custom_command(
-	OUTPUT ${th_phony}
-	COMMAND editcap -F > ${th_file}
-	DEPENDS editcap
+	OUTPUT ${th_file}
+	COMMAND $<TARGET_FILE:editcap> -F > ${th_file}
+	DEPENDS $<TARGET_FILE:editcap>
 )
 set(th_file ${CMAKE_CURRENT_SOURCE_DIR}/wsug_src/editcap-T.txt)
-set(th_phony editcap_T_tools_help)
 list(APPEND WSUG_TOOLS_HELP_FILES ${th_file})
-list(APPEND WSUG_TOOLS_PHONY_DEPS ${th_phony})
 add_custom_command(
-	OUTPUT ${th_phony}
-	COMMAND editcap -T > ${th_file}
-	DEPENDS editcap
+	OUTPUT ${th_file}
+	COMMAND $<TARGET_FILE:editcap> -T > ${th_file}
+	DEPENDS $<TARGET_FILE:editcap>
 )
 
 add_custom_target(update_tools_help
-	DEPENDS ${WSUG_TOOLS_PHONY_DEPS}
+	DEPENDS ${WSUG_TOOLS_HELP_FILES}
 )
 set_docbook_target_properties(update_tools_help)
 
