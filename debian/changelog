@@ -1,6 +1,7 @@
 wireshark (2.6.3-2) UNRELEASED; urgency=medium
 
   * d/control: Removing redundant Priority field in binary package
+  * d/changelog: Remove trailing whitespaces
 
  -- Ondřej Nový <onovy@debian.org>  Mon, 01 Oct 2018 09:49:09 +0200
 
@@ -1447,7 +1448,7 @@ wireshark (1.4.2-3) experimental; urgency=low
 
   [ W. Borgert ]
   * support IDL's #include in idl2deb (Closes: #314833)
-  
+
   [ Balint Reczey ]
   * really ship include files in libwsutil-dev
   * raise Python 2.6 compatible exceptions (Closes: #585370)
@@ -1580,7 +1581,7 @@ wireshark (1.4.0~rc2-1) experimental; urgency=low
     - 10_prevent_libsmi_crash.patch
     - 04_asn2wrs_ply.patch
     - 06_giop-buffer.patch
-  * moved platform independent files needed by libwireshark0 to 
+  * moved platform independent files needed by libwireshark0 to
     new libwireshark0-data package from wireshark-common
   * New upstream release 1.4.0~rc2
 
@@ -1719,7 +1720,7 @@ wireshark (1.2.5-1) unstable; urgency=high
     - release notes:
       http://www.wireshark.org/docs/relnotes/wireshark-1.2.5.html
     - security fixes
-       - The Daintree SNA file parser could overflow a buffer. 
+       - The Daintree SNA file parser could overflow a buffer.
          (No assigned CVE number.)
        - The SMB and SMB2 dissectors could crash. (No assigned CVE number.)
        - The IPMI dissector could crash on Windows. (No assigned CVE number.)
@@ -1806,7 +1807,7 @@ wireshark (1.2.2-1) unstable; urgency=high
   * debian/{control,rules}: add and enable hardened build for PIE
     Thanks to Kees Cook <kees@ubuntu.com> for the patch. (Closes: #542736)
   * update standards-version to 3.8.3
-  * applied dumpcap patch that was added to source package in 1.0.7-1 
+  * applied dumpcap patch that was added to source package in 1.0.7-1
     but was not applied during build
 
  -- Balint Reczey <balint@balintreczey.hu>  Fri, 28 Aug 2009 00:44:22 +0200
@@ -1850,7 +1851,7 @@ wireshark (1.2.0-1) unstable; urgency=low
       http://www.wireshark.org/docs/relnotes/wireshark-1.2.0.html
     (Closes: #487613, #520884, #482545, #376405, #512298)
   * use c-ares instead of adns (Closes: #427928, #411265)
-  * depend on libgeoip1 to make use of brand new GeoIP support in 1.2.0 
+  * depend on libgeoip1 to make use of brand new GeoIP support in 1.2.0
   * added description for 09_idl2wrs.dpatch
   * recommend menu instead of gksu (Closes: #524360)
   * dropped Clique RM dissector patch as it is still not integrated upstream
@@ -2319,7 +2320,7 @@ wireshark (0.99.4-3) unstable; urgency=low
 
 wireshark (0.99.4-2) unstable; urgency=low
 
-  * debian/wireshark-dev.files: added more headers, so that dissectors for 
+  * debian/wireshark-dev.files: added more headers, so that dissectors for
     DCE/RPC interfaces can be build externally. (closes: #397292)
 
  -- Frederic Peters <fpeters@debian.org>  Mon,  6 Nov 2006 12:48:20 +0100
@@ -3317,72 +3318,72 @@ ethereal (0.8.13-2) unstable; urgency=low
   * Rebuilt against XFree86 4.0 libs (now that I'm allowed to...)
   * Rebuilt against zlibg1 1.1.13-1 that has a correct shlibs file
     (closes: #76533, #76552)
-  
+
  -- Frederic Peters <fpeters@debian.org>  Fri, 10 Nov 2000 17:39:40 +0100
 
 ethereal (0.8.13-1) unstable; urgency=low
 
   * New upstream release.
-  
+
  -- Frederic Peters <fpeters@debian.org>  Sun, 29 Oct 2000 23:58:38 +0100
 
 ethereal (0.8.12-1) unstable; urgency=low
 
   * New upstream release.
   * Patch for SRVLOC frames has been applied upstrem.
-  
+
  -- Frederic Peters <fpeters@debian.org>  Mon, 18 Sep 2000 10:22:27 +0200
 
 ethereal (0.8.11-1) unstable; urgency=low
 
   * New upstream release.
   * Applied patch to fix hang on some SRVLOC frames (closes: #68024)
-  
+
  -- Frederic Peters <fpeters@debian.org>  Thu, 10 Aug 2000 21:06:52 +0200
 
 ethereal (0.8.10-1) unstable; urgency=low
 
   * New upstream release.
   * Added debhelper to Build-depends (closes: #66391)
-  
+
  -- Frederic Peters <fpeters@debian.org>  Tue, 11 Jul 2000 22:36:45 +0200
 
 ethereal (0.8.9-2) unstable; urgency=low
 
   * Updated Build-depends to match libsnmp (closes: #66018) (it's the same
     entry as for 0.8.7-2; I need some sleep)
-  
+
  -- Frederic Peters <fpeters@debian.org>  Thu, 22 Jun 2000 23:59:29 +0200
 
 ethereal (0.8.9-1) unstable; urgency=low
 
   * New upstream release.
-  
+
  -- Frederic Peters <fpeters@debian.org>  Tue, 20 Jun 2000 14:17:00 +0200
 
 ethereal (0.8.8-1) unstable; urgency=low
 
   * New upstream release.
-  
+
  -- Frederic Peters <fpeters@debian.org>  Wed, 10 May 2000 17:20:36 +0200
 
 ethereal (0.8.7-2) unstable; urgency=low
 
   * Updated Build-depends to match libsnmp (closes: #63753)
-  
+
  -- Frederic Peters <fpeters@debian.org>  Mon,  8 May 2000 19:02:29 +0200
 
 ethereal (0.8.7-1) unstable; urgency=low
 
   * New upstream release.
-  
+
  -- Frederic Peters <fpeters@debian.org>  Mon, 17 Apr 2000 18:41:21 +0200
 
 ethereal (0.8.6-1) unstable; urgency=low
 
   * New upstream release.
   * Linked against libsnmp4.1 (closes: #62324)
-  
+
  -- Frederic Peters <fpeters@debian.org>  Fri, 14 Apr 2000 19:45:53 +0200
 
 ethereal (0.8.4-1) unstable; urgency=low
@@ -3390,26 +3391,26 @@ ethereal (0.8.4-1) unstable; urgency=low
   * New upstream release.
   * Applied fix for correct decapsulation of PPP frames (closes: #59663)
     (patch provided by Thomas Quinot <thomas@cuivre.fr.eu.org>)
-  
+
  -- Frederic Peters <fpeters@debian.org>  Sun,  5 Mar 2000 20:04:11 +0100
 
 ethereal (0.8.3-1) unstable; urgency=low
 
   * New upstream release.
   * Checked PPTP problems (fix was introduced in 0.8.2) (closes: #55347)
-  
+
  -- Frederic Peters <fpeters@debian.org>  Sat,  5 Feb 2000 23:51:26 +0100
 
 ethereal (0.8.2-2) unstable; urgency=low
 
   * debian/control: fixed Build-Depends line (closes: #56707)
-  
+
  -- Frederic Peters <fpeters@debian.org>  Mon, 31 Jan 2000 19:29:21 +0100
 
 ethereal (0.8.2-1) unstable; urgency=low
 
   * New upstream release.
-  
+
  -- Frederic Peters <fpeters@debian.org>  Sat, 29 Jan 2000 01:53:50 +0100
 
 ethereal (0.8.1-2) unstable; urgency=low
@@ -3418,89 +3419,89 @@ ethereal (0.8.1-2) unstable; urgency=low
   * debian/control: modified description to match the README file
   * debian/rules: added --disable-static to ./configure
   * compiled with SNMP support (through libsnmp)
-  
+
  -- Frederic Peters <fpeters@debian.org>  Thu, 20 Jan 2000 18:30:40 +0100
- 
+
 ethereal (0.8.1-1) unstable; urgency=low
 
   * New upstream release.
   * Fixed duplicate manpage installation. (closes: #55438)
-  
+
  -- Frederic Peters <fpeters@debian.org>  Wed, 19 Jan 2000 09:29:56 +0100
 
 ethereal (0.8.0-1) unstable; urgency=low
 
   * New upstream release.
-  
+
  -- Frederic Peters <fpeters@debian.org>  Sat,  1 Jan 2000 23:50:44 +0100
 
 ethereal (0.7.9-1) unstable; urgency=low
 
   * New upstream release.
-  
+
  -- Frederic Peters <fpeters@debian.org>  Sat, 25 Dec 1999 00:55:00 +0100
 
 ethereal (0.7.7-1) unstable; urgency=low
 
   * New upstream release.
-  
+
  -- Frederic Peters <fpeters@debian.org>  Fri, 29 Oct 1999 14:09:01 +0200
 
 ethereal (0.7.3-2) unstable; urgency=low
 
   * Fixed debian/rules to work with the new debhelper that create FHS compliant
     packages. (Fixes: #44613)
-  
+
  -- Frederic Peters <fpeters@debian.org>  Thu,  9 Sep 1999 18:29:12 +0200
 
 ethereal (0.7.3-1) unstable; urgency=low
 
   * New upstream release.
-  
+
  -- Frederic Peters <fpeters@debian.org>  Sun,  5 Sep 1999 20:06:10 +0200
 
 ethereal (0.7.2-1) unstable; urgency=low
 
   * New upstream release.
-  
+
  -- Frederic Peters <fpeters@debian.org>  Sat, 14 Aug 1999 18:32:28 +0200
- 
+
 ethereal (0.7.1-1) unstable; urgency=low
 
   * New upstream release.
-  
+
  -- Frederic Peters <fpeters@debian.org>  Sat,  7 Aug 1999 16:29:03 +0200
- 
+
 ethereal (0.6.3-2) unstable; urgency=low
 
   * Renamed NEWS to changelog since this is the upstream ChangeLog
     (fixes bug #41908)
-  
+
  -- Frederic Peters <fpeters@debian.org>  Tue, 27 Jul 1999 20:19:28 +0200
 
 ethereal (0.6.3-1) unstable; urgency=low
 
   * New upstream release.
   * Moved directories to comply with FHS (and Standards 3.0.0)
-  
+
  -- Frederic Peters <fpeters@debian.org>  Sat, 24 Jul 1999 00:36:46 +0200
 
 ethereal (0.6.2-1) unstable; urgency=low
 
   * New upstream release.
-  
+
  -- Frederic Peters <fpeters@debian.org>  Tue, 25 May 1999 16:47:08 +0200
 
 ethereal (0.6.1-1) unstable; urgency=low
 
   * New upstream release.
-  
+
  -- Frederic Peters <fpeters@debian.org>  Sun,  2 May 1999 23:30:38 +0200
 
 ethereal (0.5.1-3) unstable; urgency=low
 
   * Fixed package building (Bug#35657 (report and patch from bartw@xs4all.nl)
-  
+
  -- Frederic Peters <fpeters@debian.org>  Sat, 10 Apr 1999 19:20:29 +0200
 
 ethereal (0.5.1-2) unstable; urgency=low
