@@ -115,7 +115,6 @@ Description: network traffic analyzer - development tools
  new packet dissectors.
 
 Package: wireshark-doc
-Priority: optional
 Architecture: all
 Multi-Arch: foreign
 Section: doc
