@@ -5,7 +5,7 @@
 # The format used here is: <NUMERICAL_ID><SPACE><NAME>
 # Where SPACE can be any sequence of spaces and tabs.
 #
-# (last updated 2018-08-25)
+# (last updated 2018-10-06)
 
 0	Reserved
 1	NxNetworks
@@ -208,7 +208,7 @@
 198	University of Waterloo
 199	CCL/ITRI
 200	Coeur Postel
-201	Mitsubish Cable Industries, Ltd.
+201	Mitsubishi Cable Industries, Ltd. / RYOSEI SYSTEMS,LTD.
 202	SMC
 203	Crescendo Communication, Inc.
 204	Goodall Software Engineering
@@ -16225,7 +16225,7 @@
 16362	Waters Network Systems
 16363	SCHOLZ & VOLKMER Intermediales Design, GmbH
 16364	SMARTDATA
-16365	Dion Global Solutions GmbH (previous was 'Swissrisk Financial Systems GmbH')
+16365	Dion Transaction Solutions GmbH
 16366	INFORMA DEL PERU, INFORMACION ECONOMICA SA
 16367	saarstahl
 16368	Sysapex Communications Inc.
@@ -20315,7 +20315,7 @@
 20467	SAPIENS TECHNOLOGIES Ltd
 20468	TatraMed Software s.r.o.
 20469	Lycos Europe GmbH
-20470	WINGcon GmbH
+20470	WINGcon AG
 20471	Banca di Roma S.p.A.
 20472	Lyra Network
 20473	Parlamento de Andalucia
@@ -21894,7 +21894,7 @@
 22047	Qascom S.r.l.
 22048	CAJA DE AHORROS EL MONTE
 22049	Metro Group Information Technologies
-22050	COPA-DATA GmbH
+22050	Ing. Punzenberger COPA-DATA GmbH
 22051	SavageS Net
 22052	Rising Technology Co., Ltd.
 22053	Neptune Gaming
@@ -23920,7 +23920,7 @@
 24074	ASI Controls
 24075	ELIA  N.V. / S.A.
 24076	National Institute for Public Health and the Environment
-24077	Zeus Gesellschaft fuer Integration und Kommunikation GmbH
+24077	Zeus Informationstechnologie GmbH
 24078	ISVA-Project Team (EADS-ISR, FHG-IITB, FGAN-FOM, FGAN-FKIE)
 24079	Cacanska banka a.d. Cacak
 24080	key-stone BV
@@ -24842,7 +24842,7 @@
 24997	Cirrologic Ltd
 24998	SBA Technologies, Inc
 24999	VATSIM.net
-25000	ConSol* Consulting & Solutions Software GmbH
+25000	ConSol Consulting & Solutions Software GmbH
 25001	Codra Ingenierie Informatique
 25002	VistiC Ltd.
 25003	SQUILD
@@ -28973,7 +28973,7 @@
 29130	Lithuanian Academy of Physical Education
 29131	PERSONAL_JG
 29132	CalNet
-29133	ATIS UHER S.A.
+29133	VoiceCollect GmbH
 29134	SpeedXS
 29135	Salvadè S.r.l.
 29136	Toys R Us Corporation
@@ -32773,7 +32773,7 @@
 32936	Atelier Decora
 32937	uma information technology GmbH
 32938	Server Racks Australia
-32939	Fachhochschule Hannover
+32939	Hochschule Hannover
 32940	NCC AB
 32941	Azet.sk, a.s.
 32942	Voltage Security
@@ -34929,7 +34929,7 @@
 35095	OFFICE24 Co.,Ltd.
 35096	SmartEquip Inc.
 35097	BlueWater Communication Group
-35098	Pica8 Technologies, Inc
+35098	PICA8 Inc.
 35099	E-Mice Solutions (H.K.) Limited
 35100	Globelinks Technologies Limited
 35101	SHENZHEN SHENXUN INFORMATION TECHNOLOGY DEVELOPMENT CO.,LID
@@ -38031,7 +38031,7 @@
 38200	Libéo
 38201	Ronald Hummelink
 38202	NETILITY GmbH & Co. KG
-38203	Interactive Systems & Business Consulting
+38203	Interactive Systems Engineering SRL
 38204	Six DEE Telecom Solutions Pvt. Ltd.
 38205	University Teleinformatic Center - UTIC, University of Sarajevo
 38206	Eloquera
@@ -39029,7 +39029,7 @@
 39198	Brekeke Software, Inc.
 39199	EXPRESSTRAK - DATS
 39200	KTB COMPUTER SERVICES Co.,Ltd
-39201	redtoo ag
+39201	Axians redtoo AG	# formerly 'redtoo ag'
 39202	ASP Alerce Tecnology SL
 39203	Qualysoft Informatikai Zrt.
 39204	QuanticEvents
@@ -44744,7 +44744,7 @@
 44921	Exele
 44922	Echo Technology Solutions
 44923	Remco ICT
-44924	AllSeen Alliance, Inc.
+44924	Open Connectivity Foundation	# formerly 'AllSeen Alliance, Inc.'
 44925	East Kent Hospitals University Foundation Trust
 44926	Amdocs Network Solutions
 44927	SyS LLC.
@@ -47198,7 +47198,7 @@
 47376	Taqniat Ltd
 47377	International Software Systems Inc. (ISSI)
 47378	Threema GmbH
-47379	iot.nxt
+47379	IoT.nxt Pty Ltd
 47380	Zagrebacka banka d.d.
 47381	Omnitelecom
 47382	UMAITEK
@@ -52355,3 +52355,228 @@
 52542	LGM Ingénierie
 52543	ZVD
 52544	NoviFlow Inc.
+52545	Jackson College
+52546	Bloombox LLC
+52547	Bridge Group Ltd
+52548	Akademia Wojsk Ladowych
+52549	Telefonica Germany
+52550	Alameda County Water District
+52551	GO MY CODE
+52552	IBJ Leasing Company, Limited
+52553	Chingo Software Co., LTD.
+52554	PT Privy Identitas Digital
+52555	NINGBO TURN-LINK NETWORK COMMUNICATION EQUIPMENT CO., LTD
+52556	Unipark LTD
+52557	SGNR.net
+52558	TechCraft Co.,Ltd.
+52559	P-Cure LTD
+52560	VIZZIA Technologies
+52561	Jaeger Bau GmbH
+52562	Personal Soft
+52563	xBar7 Communications, LLC
+52564	FreeDSx SNMP
+52565	UMC H ELECTRONICS CO., LTD.
+52566	Mercer Financial Services
+52567	factuno UG (haftungsbeschränkt)
+52568	fair&smart
+52569	Secure ID LTD.
+52570	OMU
+52571	HIFSYS TECHNOLOGY INC.
+52572	Oghmasys IT Services GmbH
+52573	Keenetic Limited
+52574	StepOver GmbH
+52575	Kinexon GmbH
+52576	AJ's Power Source Inc.
+52577	Cisco SolutionsLab
+52578	Federal Reserve Bank of Kansas City
+52579	ReLegoTec
+52580	DigiCert, Inc.
+52581	Kamran Khan SC
+52582	TRUSTED ELECTRONIC SOLUTIONS S. L (BRANDDOCS)
+52583	Stöde Skog AB
+52584	Shakopee Public School District
+52585	Lanet Network Ltd
+52586	First Electronic Bank
+52587	Edgecore Networks Corporation
+52588	Spacelabs Healthcare
+52589	Bold Idea, INC
+52590	Ad Astra Information Systems
+52591	Old Naples Concierge Medicine
+52592	JOVYATLAS
+52593	Urzad Marszalkowski Wojewodztwa Podlaskiego
+52594	RHEINZINK GmbH & Co. KG
+52595	Digibase Operations
+52596	Trustual
+52597	Oriflame Software, s.r.o.
+52598	ABSULT GmbH & Co. KG
+52599	Gilbert Public Schools
+52600	Auburn Networks, LLC
+52601	HORISEN AG
+52602	PTZNetwork
+52603	Neutrona Networks LLC
+52604	MediBloc, Inc.
+52605	Security Intelligence, LLC
+52606	Cranfield University
+52607	Nrby
+52608	Kingsen Creations Co., LTD.
+52609	GenesisCare
+52610	上海宽域工业网络设备有限公司 (Shanghai Kemyond Industrial Network Equipment Co., Ltd)
+52611	Thatcham Research
+52612	Matoa Systems
+52613	Hetrogenous communications Pvt ltd
+52614	Gregory Pest Control LLC
+52615	hangzhou anlantech Co.
+52616	OOO "RusBITech-Astra"
+52617	RomTeck Australia Pty Ltd
+52618	Health Gorilla Inc.
+52619	KeyWest Networks
+52620	unique projects GmbH & Co. KG
+52621	Wireless Systems Solutions
+52622	byon gmbh
+52623	Evonik Industries AG
+52624	Mail.Ru, LLC
+52625	Shearwater Geoservices Norway AS
+52626	Semicyber, LLC
+52627	Apple Inc
+52628	Express Retail LLC
+52629	Nook Industries, Inc.
+52630	TechCertain Limited
+52631	Shanghai Zhuoran Information Technology Co., Ltd.
+52632	LogSentinel
+52633	Meierguss Sales & Logistics GmbH & Co. KG
+52634	PKIMONSTER LTD.
+52635	Gauff
+52636	AIR-LYNX SAS
+52637	MOCX Engenharia LTDA ME
+52638	Allentown Family Foot Care Prof Corp
+52639	CDNTV TECNOLOGIA LTDA
+52640	3Derm Systems, Inc.
+52641	COAC Jardin Azuayo Ltda.
+52642	FS.COM INC
+52643	Datilmedia S.A.
+52644	UNITEL LLC
+52645	San Francisco Foot and Ankle Center
+52646	J-TEK Inc.
+52647	tosee garan electronic rakhsh
+52648	Nordmalings skogsmaskiner AB
+52649	myhELO
+52650	J Group Italia
+52651	柏科数据技术（深圳）股份有限公司 (Rorke Data Technology (Shenzhen) Co., Ltd.)
+52652	V3iT Consulting, Inc
+52653	Teonite
+52654	KRON d.o.o.
+52655	Newicon Oy
+52656	JP/Politikens Hus A/S
+52657	Mitsubishi Hitachi Power Systems Europe GmbH
+52658	Azienda Zero
+52659	Guido de Bres Christian High School
+52660	myToys GmbH
+52661	TD Williamson
+52662	EDC-Business Holding GmbH
+52663	Lanyon Bowdler LLP
+52664	Rehm Thermal Systems GmbH
+52665	IEMN
+52666	GreenUnit UG
+52667	Intercel Pty Ltd
+52668	jörg giencke | internet design
+52669	Cognida Foundation
+52670	ZULU
+52671	arvato
+52672	Teleservice Bredband Skane AB
+52673	VPSign Ltd.
+52674	Schneider Electric / APC NetBotz
+52675	Peddie Institute Co., Ltd.
+52676	Hawaiki Cable Ltd.
+52677	iFuture Service Co.,Ltd.
+52678	Jit Team Sp. z o.o.
+52679	Advanced Technology Facility
+52680	Australian Paper
+52681	dVentus Technologies
+52682	Sign & Crypt - Verein zur Foerderung der sicheren Kommunikation im Internet
+52683	Zombie Emergency Response Organization
+52684	ATRIAN COMMUNICATION TECHNOLOGIES LLC
+52685	R. Dubois
+52686	Laretk
+52687	C-130 ATS
+52688	Technisches Hilfswerk, SEElift
+52689	KRUL.TECH
+52690	Getac Technology Corporation
+52691	Aerztekammer des Saarlandes
+52692	Tag-IP
+52693	Hoge Fenton
+52694	Ribbon Communications
+52695	OETIKER+PARTNER AG
+52696	Emtelligent Software Ltd
+52697	Sanchez Home Lab
+52698	NNE A/S
+52699	Ethoca Limited
+52700	Max Harmony
+52701	Tech-Tips Fr
+52702	Appstractor Corporation (UK) Ltd
+52703	InstaSafe Technologies Private Limited
+52704	Olympus Infotech, LLC
+52705	State of Nebraska
+52706	Sällströms Åkeri AB
+52707	IGEM Communications
+52708	Bildungsverbund Handwerk
+52709	Orsa besparingsskog
+52710	Crypto Capital Australia
+52711	广州合明软件科技有限公司 (Guangzhou Heming Software Technology Co., Ltd.)
+52712	Huber + Monsch AG
+52713	VMF LATVIA SIA
+52714	COFORET
+52715	UMT LLC
+52716	TRYDEA
+52717	Neturius GmbH
+52718	Nrn maskin ab
+52719	Jacob Video & Sound
+52720	RF IDeas Inc.
+52721	Archbright
+52722	Deutsches Archäologisches Institut
+52723	RackPower
+52724	ytaq
+52725	Paper Machinery Corporation
+52726	Trident RFID
+52727	lunica
+52728	Xiamen Dianchu Technology Co.,Ltd.
+52729	Mitteldeutsche Flughafen AG
+52730	Vinetu Technologies Ltd
+52731	Society for Human Resource Management
+52732	BODINE ELECTRIC COMPANY
+52733	A.K. & Sons
+52734	Brain Corporation
+52735	DearBytes BV
+52736	BlastAsia Inc.
+52737	InQuest, LLC
+52738	Abris Ltd.
+52739	Trinity Anglican College
+52740	Hiscale GmbH
+52741	Doolins
+52742	KeHE Distributors, LLC
+52743	Darrera
+52744	Arkansas Department of Human Services - Office of Information Technology
+52745	cupids guide by cynrocks
+52746	Amtelco
+52747	X Free Space Optical Communication
+52748	Evolution Digital
+52749	Qvalent
+52750	Ahnnet
+52751	RCI Financial Services Ltd
+52752	XPHONE Czech s.r.o.
+52753	TE Technology, Inc.
+52754	NIICHASPROM
+52755	At Home
+52756	XVTEC
+52757	Beacon Cancer Care, PLL
+52758	Kistler Instrumente AG
+52759	Rayhaan Systems
+52760	SBTAP-AS59715
+52761	Baldwin Risk Partners
+52762	Instituto Federal Catarinense - Araquari
+52763	HTTPCART Technologies Pvt Ltd
+52764	SOUTHCERT, LLC
+52765	Einfaches-Netzwerk
+52766	Oita Denshi Kogyo Co., Ltd.
+52767	E-Government
+52768	IOV42 LTD
+52769	Kara Systems

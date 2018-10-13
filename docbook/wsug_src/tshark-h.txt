@@ -1,4 +1,4 @@
-TShark (Wireshark) 2.6.1 (v2.6.1rc0-77-g34ba739c)
+TShark (Wireshark) 2.6.4 (v2.6.4rc0-29-g7675c2fe)
 Dump and analyze network traffic.
 See https://www.wireshark.org for more information.
 
@@ -38,7 +38,7 @@ Processing:
   -Y <display filter>      packet displaY filter in Wireshark display filter
                            syntax
   -n                       disable all name resolutions (def: all enabled)
-  -N <name resolve flags>  enable specific name resolution(s): "mnNtCd"
+  -N <name resolve flags>  enable specific name resolution(s): "mnNtdv"
   -d <layer_type>==<selector>,<decode_as_protocol> ...
                            "Decode As", see the man page for details
                            Example: tcp.port==8888,http
