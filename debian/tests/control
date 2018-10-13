@@ -2,4 +2,4 @@ Tests: tshark
 Depends: tshark
 
 Tests: gui
-Depends: wireshark-qt, wireshark-gtk, xvfb, xauth
+Depends: wireshark-qt, wireshark-gtk, xvfb, xauth, at-spi2-core
