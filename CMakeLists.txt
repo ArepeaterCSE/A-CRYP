@@ -13,7 +13,7 @@ project(Wireshark C CXX)
 set(GIT_REVISION 0)
 set(PROJECT_MAJOR_VERSION 2)
 set(PROJECT_MINOR_VERSION 6)
-set(PROJECT_PATCH_VERSION 3)
+set(PROJECT_PATCH_VERSION 4)
 set(PROJECT_BUILD_VERSION ${GIT_REVISION})
 set(PROJECT_VERSION_EXTENSION "")
 set(PROJECT_RELEASE_VERSION "${PROJECT_MAJOR_VERSION}.${PROJECT_MINOR_VERSION}")
@@ -183,6 +183,13 @@ if(NOT CMAKE_INSTALL_RPATH AND NOT (WIN32 OR APPLE))
 	endif("${IS_SYSTEM_DIR}" STREQUAL "-1")
 endif()
 
+
+if(WIN32)
+    # Linking with wsetargv.obj enables "wildcard expansion" of
+    # command-line arguments.
+    set(WILDCARD_OBJ wsetargv.obj)
+endif(WIN32)
+
 # Banner shown at top right of Qt welcome screen.
 if(DEFINED ENV{WIRESHARK_VERSION_FLAVOR})
 	set(VERSION_FLAVOR "$ENV{WIRESHARK_VERSION_FLAVOR}")
@@ -278,6 +285,13 @@ endif()
 # - PIE is wanted (-pie) and you want to add -fPIC/-fPIE automatically.
 # This option only has an effect on CMake >= 2.8.9
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+
+# Path to our generated executables (or wrapper scripts)
+if(WIN32)
+	set(WS_PROGRAM_PATH ./run/$<CONFIG>)
+else()
+	set(WS_PROGRAM_PATH ./run)
+endif()
 
 if( CMAKE_C_COMPILER_ID MATCHES "MSVC")
 	if ((MSVC_VERSION LESS "1900") OR (MSVC_VERSION GREATER_EQUAL "2000"))
@@ -2325,7 +2339,7 @@ endif()
 # Common properties for CLI executables
 macro(set_extra_executable_properties _executable _folder)
 	set_target_properties(${_executable} PROPERTIES
-		LINK_FLAGS "${WS_LINK_FLAGS}"
+		LINK_FLAGS "${WILDCARD_OBJ} ${WS_LINK_FLAGS}"
 		FOLDER ${_folder}
 	)
 
@@ -2999,9 +3013,6 @@ if(ENABLE_APPLICATION_BUNDLE)
 					${CMAKE_SOURCE_DIR}/packaging/macosx/ChmodBPF
 					${CMAKE_BINARY_DIR}/run/ChmodBPF
 		COMMAND ${CMAKE_COMMAND} -E copy_directory
-					${CMAKE_SOURCE_DIR}/packaging/macosx/Resources
-					${CMAKE_BINARY_DIR}/run/Resources
-		COMMAND ${CMAKE_COMMAND} -E copy_directory
 					${CMAKE_SOURCE_DIR}/packaging/macosx/Scripts
 					${CMAKE_BINARY_DIR}/run/Scripts
 		COMMAND ${CMAKE_COMMAND} -E copy_directory
@@ -3035,8 +3046,8 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
 	find_program(GIT_EXECUTABLE git)
 endif()
 
-# This will fail if we're not building from a git checkout.
-if(RPMBUILD_EXECUTABLE AND GIT_EXECUTABLE)
+# RPM target must be built from a git checkout. We simply test for .git for now.
+if(RPMBUILD_EXECUTABLE AND GIT_EXECUTABLE AND EXISTS "${CMAKE_SOURCE_DIR}/.git")
 	foreach(_rpm_dir BUILD RPMS SOURCES SPECS SRPMS)
 		file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/packaging/rpm/${_rpm_dir}")
 	endforeach()
@@ -3055,22 +3066,22 @@ if(RPMBUILD_EXECUTABLE AND GIT_EXECUTABLE)
 		list(APPEND _rpmbuild_with_args --with lua)
 	endif()
 	if (LZ4_FOUND AND SNAPPY_FOUND)
-		list(APPEND _rpmbuild_with_args --define "with_lz4_and_snappy 1")
+		list(APPEND _rpmbuild_with_args --with lz4_and_snappy)
 	endif()
 	if (CARES_FOUND)
-		list(APPEND _rpmbuild_with_args --define "with_c_ares 1")
+		list(APPEND _rpmbuild_with_args --with c_ares)
 	endif()
 	if (SPANDSP_FOUND)
-		list(APPEND _rpmbuild_with_args --define "with_spandsp 1")
+		list(APPEND _rpmbuild_with_args --with spandsp)
 	endif()
 	if (BCG729_FOUND)
-		list(APPEND _rpmbuild_with_args --define "with_bcg729 1")
+		list(APPEND _rpmbuild_with_args --with bcg729)
 	endif()
 	if (LIBXML2_FOUND)
-		list(APPEND _rpmbuild_with_args --define "with_libxml2 1")
+		list(APPEND _rpmbuild_with_args --with libxml2)
 	endif()
 	if (NGHTTP2_FOUND)
-		list(APPEND _rpmbuild_with_args --define "with_nghttp2 1")
+		list(APPEND _rpmbuild_with_args --with nghttp2)
 	endif()
 
 	execute_process(
