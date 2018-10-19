@@ -1,3 +1,10 @@
+wireshark (2.6.4-2) UNRELEASED; urgency=medium
+
+  * Build and install mmdbresolve to make GeoIP-lookup work.
+    (adds dependency on libmaxminddb) (Closes: #911567)
+
+ -- nyov <nyov@nexnode.net>  Fri, 19 Oct 2018 22:14:29 +0000
+
 wireshark (2.6.4-1) unstable; urgency=medium
 
   [ Ondřej Nový ]
