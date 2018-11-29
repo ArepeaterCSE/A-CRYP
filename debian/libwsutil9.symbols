@@ -160,6 +160,10 @@ libwsutil.so.9 libwsutil9 #MINVER#
  ws_ascii_strnatcmp@Base 1.99.1
  ws_base32_decode@Base 2.3.0
  ws_base64_decode_inplace@Base 1.12.0~rc1
+ ws_basestrtou16@Base 2.6.5
+ ws_basestrtou32@Base 2.6.5
+ ws_basestrtou64@Base 2.6.5
+ ws_basestrtou8@Base 2.6.5
  ws_buffer_append@Base 1.99.0
  ws_buffer_assure_space@Base 1.99.0
  ws_buffer_free@Base 1.99.0
@@ -177,6 +181,7 @@ libwsutil.so.9 libwsutil9 #MINVER#
  ws_inet_pton6@Base 2.1.2
  ws_mempbrk_compile@Base 1.99.4
  ws_mempbrk_exec@Base 1.99.4
+ ws_pipe_close@Base 2.6.5
  ws_pipe_data_available@Base 2.5.0
  ws_pipe_init@Base 2.5.1
  ws_pipe_spawn_async@Base 2.5.1
