@@ -1,3 +1,19 @@
+wireshark (2.6.6-1) unstable; urgency=medium
+
+  [ Jean-Philippe MENGUAL ]
+  * French debconf translation update (Closes: #915161)
+
+  [ Balint Reczey ]
+  * New upstream version 2.6.6
+    - security fixes:
+      - The P_MUL dissector could crash. (CVE-2019-5717)
+      - The RTSE dissector and other dissectors could crash. (CVE-2019-5718)
+      - The ISAKMP dissector could crash. (CVE-2019-5719)
+      - The 6LoWPAN dissector could crash. (CVE-2019-5716)
+  * Mention GPLv3+ code snippet in tools/pidl/idl.yp (Closes: #918089)
+
+ -- Balint Reczey <rbalint@ubuntu.com>  Wed, 09 Jan 2019 14:58:36 +0700
+
 wireshark (2.6.5-1) unstable; urgency=medium
 
   * Add debian/gitlab-ci.yml
