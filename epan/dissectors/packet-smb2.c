@@ -1544,7 +1544,7 @@ static const true_false_string tfs_flags_dfs_op = {
 };
 
 static const true_false_string tfs_flags_chained = {
-	"This pdu a CHAINED command",
+	"This pdu is a CHAINED command",
 	"This pdu is NOT a chained command"
 };
 
@@ -1560,7 +1560,7 @@ static const true_false_string tfs_flags_replay_operation = {
 
 static const true_false_string tfs_flags_priority_mask = {
 	"This pdu contains a PRIORITY",
-	"This pdu does NOT contain a PRIORITY1"
+	"This pdu does NOT contain a PRIORITY"
 };
 
 static const true_false_string tfs_cap_dfs = {
@@ -9304,7 +9304,7 @@ dissect_smb2(tvbuff_t *tvb, packet_info *pinfo, proto_tree *parent_tree, gboolea
 
 		/* Next Command */
 		chain_offset = tvb_get_letohl(tvb, offset);
-		proto_tree_add_item(header_tree, hf_smb2_chain_offset, tvb, offset, 4, ENC_BIG_ENDIAN);
+		proto_tree_add_item(header_tree, hf_smb2_chain_offset, tvb, offset, 4, ENC_LITTLE_ENDIAN);
 		offset += 4;
 
 		/* Message ID */

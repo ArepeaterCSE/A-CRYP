@@ -5,7 +5,7 @@
 # The format used here is: <NUMERICAL_ID><SPACE><NAME>
 # Where SPACE can be any sequence of spaces and tabs.
 #
-# (last updated 2019-01-05)
+# (last updated 2019-02-23)
 
 0	Reserved
 1	NxNetworks
@@ -3867,7 +3867,7 @@
 3865	Thorne, West
 3866	Global Net Center
 3867	Presence Technology GmbH+Co.KGMichael
-3868	Convergys Information Management Group
+3868	Concentrix
 3869	IntelliLogic Networks, Inc.
 3870	Internet Business Emporium
 3871	Ditech Corporation
@@ -8847,7 +8847,7 @@
 8868	Velos, Inc.
 8869	Coscend Corporation
 8870	KINS(Knowlege and Information Net for Sharing) Lab.
-8871	Porthole Interactive Technologies
+8871	Youngblood Technologies
 8872	Saintjo
 8873	JAL INFORMATION TECHNOLOGY CO.,LTD.
 8874	Utt Technologies
@@ -10506,7 +10506,7 @@
 10530	NordicEdge
 10531	C.T.Com
 10532	RifeTech Inc.
-10533	SEITENBAU online agentur GbmH
+10533	SEITENBAU GbmH
 10534	SECOM Co., Ltd.
 10535	London Internet Exchange
 10536	Simon's Rock College of Bard
@@ -11109,7 +11109,7 @@
 11136	Meitetsu System Dev Co.Ltd
 11137	Metaparadigm Pte Ltd
 11138	mFormation Technologies Inc.
-11139	NeoWiz Corporation
+11139	NEOWIZ Corporation
 11140	Network Center, Shanghai Jiaotong University
 11141	Omneon Video Networks
 11142	OÖ Online
@@ -21931,7 +21931,7 @@
 22084	Industec Industria Metalurgica Ltda.
 22085	CIDE Consorcio para la Interoperabilidad de Documentos Electrónicos
 22086	Paul Poeltner
-22087	Invelica GmbH
+22087	Bodo Rueskamp	# formerly 'Invelica GmbH'
 22088	Alpine-Energie Holding AG
 22089	Paedagogische Hochschule Zentralschweiz
 22090	GCommerce Inc.
@@ -26321,7 +26321,7 @@
 26476	Advanced Devices S.p.A.
 26477	Uwe Perl
 26478	SI3SI
-26479	Schenck Process  GmbH
+26479	Schenck Process  Europe GmbH
 26480	infler.de
 26481	Zane C. Bowers
 26482	Rossonet S.r.l.
@@ -27078,7 +27078,7 @@
 27233	La-Events
 27234	PortAuthority Technologies Inc.
 27235	Politechnika Gdanska
-27236	Netoracle Ltd.
+27236	VOID.PL LTD	# formerly 'Netoracle Ltd.'
 27237	Smart Data Solutions, Inc.
 27238	Winbond Electronics Corp.
 27239	USC-Satunama
@@ -32088,7 +32088,7 @@
 32251	ETRI SRC
 32252	Pavol Jozef Šafárik University in Košice
 32253	DANU Technologies
-32254	Hoare Lea and Partners
+32254	Hoare Lea LLP
 32255	J. Christof GmbH
 32256	Sonlinc A/S
 32257	RealTime Intelligence
@@ -32768,7 +32768,7 @@
 32931	TOTEC AMENITY LIMITED	# formerly 'easynet, inc.'
 32932	Direct Telecom Ltd
 32933	Conduct AS
-32934	Institute of Biophysics, AS CR, v.v.i.
+32934	Institute of Biophysics of the CAS, v.v.i.
 32935	Amalto Technologies
 32936	Atelier Decora
 32937	uma information technology GmbH
@@ -37252,7 +37252,6 @@
 37420	Virtual Bit di Lucio Crusca
 37421	Factum IT BV
 37422	Start Norge
-37423	DynaMITe Services
 37424	MDL29
 37425	Ericsson-LG Enterprise Co., Ltd.	# formerly "LG-Ericsson Co., Ltd."
 37426	Travelzen Group Ltd.
@@ -39224,7 +39223,7 @@
 39393	Global Reach Technology Limited
 39394	Direccion General de Escuela Nacional Preparatoria
 39395	ELDIS Pardubice, s.r.o.
-39396	Zygma LLC
+39396	Zygma Inc.
 39397	amitego engineering GmbH	# formerly 'ToolBox Solution GmbH'
 39398	HvS-Consulting AG
 39399	Gumilyov Eurasian National University
@@ -42505,7 +42504,7 @@
 42680	Randstad España, S.L.
 42681	Freeport of Riga Authority
 42682	Cyviz AS
-42683	Trans Data Management (TDM)
+42683	Telematix AG	# formerly 'Trans Data Management (TDM)'
 42684	Bump Networks, Inc.
 42685	Benjamin Huepeden IT
 42686	Siempelkamp Maschinen- und Anlagenbau GmbH & Co. KG
@@ -47087,7 +47086,7 @@
 47265	HWADAR Technologies Co., Ltd.
 47266	Prochista Irsa Tech Ltd.
 47267	OpenSwitch
-47268	FARMING BITS, UNIPESSOAL LDA
+47268	FARMING BITS, LDA
 47269	Pluribus Networks, Inc
 47270	Felixfound
 47271	Dreamlab Onet.pl SA
@@ -47385,7 +47384,7 @@
 47563	Falcon Critical Care Transport
 47564	Permian Resources, LLC
 47565	Forcepoint LLC
-47566	Uniper AG
+47566	Uniper SE
 47567	Seifert Logistics GmbH
 47568	Pantel International
 47569	FIAMM SoNick S.A.
@@ -48212,7 +48211,7 @@
 48390	Bottomline Technologies
 48391	photicsensing
 48392	FilmLight Ltd
-48393	SDxLab
+48393	Sdx Lab Sdn. Bhd.	# formerly 'SDxLab'
 48394	br.Svensson Skog AB
 48395	Qimtronics
 48396	Sood sales
@@ -50608,7 +50607,7 @@
 50792	Genetus Inc.
 50793	Compulsory inforcement bureau under the Prosecutor general's office of the repoblic of Uzbekistan state unitary enterprise "Centr on electronic online auctions organization"
 50794	Hellomouse
-50795	HENSOLDT Sensors GmbH
+50795	HENSOLDT Holding Germany GmbH
 50796	Clienia Management AG
 50797	Salzgitter AG
 50798	Aporeto Inc.
@@ -52142,7 +52141,7 @@
 52329	DSI DGAC
 52330	Chubb Systems Ltd
 52331	learntotechsolutions Limited
-52332	INTEGRITY Security Services, LLC
+52332	INTEGRITY Security Services LLC
 52333	Banco de Credito del Peru
 52334	Systematic Inc
 52335	Alignment Healthcare
@@ -52958,7 +52957,7 @@
 53145	Ethos Infotech
 53146	Frachtwerk GmbH
 53147	fortop projects BV
-53148	xRAN Forum
+53148	O-RAN Alliance e.V.	# formerly 'xRAN Forum'
 53149	Wessanen N.V.
 53150	FAR-EASTERN GRIDS COMPANY
 53151	Beijing Zhongchuangwei Nanjing Quantum Communication Technology Co., Ltd.
@@ -53053,3 +53052,276 @@
 53240	AID:Tech
 53241	DSV Sint Jansbrug
 53242	Oreus d.o.o.
+53243	EES SARL
+53244	RIKEN
+53245	Cyxtera Technologies Inc
+53246	Mailteck, S.A.
+53247	Customer Communications Tecknalia, S.L.
+53248	Rosneft Deutschland GmbH
+53249	Inwood National Bank
+53250	openBerry Foundation
+53251	Sysynced Pty Ltd
+53252	sebitec Informatica
+53253	NuRAN Wireless
+53254	Digital Receiver Technology, Inc
+53255	Jilin Genolo Technology Co., Ltd.
+53256	Expertus
+53257	Nokia Distributed Access
+53258	EZELink Telecom
+53259	LPPM Global (Pty) Ltd
+53260	ABS4S
+53261	NIEDAX GmbH & Co. KG
+53262	ESMA
+53263	MODO Systems
+53264	RFEL Ltd.
+53265	UCOM LLC.
+53266	SGI Co.
+53267	MZ RNO-Alania
+53268	Binary Fusion Inc.
+53269	Cole Engineering Services Inc.
+53270	Enterprise Data Solutions Inc.
+53271	Cleveland Menu Printing Inc.
+53272	PUNCH Cyber Analytics Group
+53273	AXING AG
+53274	SouthwestRe, Inc
+53275	Mid-Atlantic Oncology Hematology
+53276	Intellect Design Arena
+53277	Voleatech GmbH
+53278	TITAN Umreifungstechnik GmbH & Co. KG
+53279	LocustWorld Ltd
+53280	Sundrax Limited
+53281	Stelco Inc
+53282	Vulcan Wireless
+53283	Accesspoint Technologies
+53284	Selecture Incorporated
+53285	Shenzhen Baitong Putian Technology Co.,Ltd.
+53286	shuangxigong
+53287	Administration of  town Salekhard
+53288	SEKOIA
+53289	Arduent Centisi LLC
+53290	AKC-Schwarz GmbH
+53291	Decafgeek Enterprises
+53292	Administration of Press, Publication, Radio and Television of Guangxi Zhuang Autonomous Region
+53293	Instytut Tele-i Radiotechniczny
+53294	openhosting
+53295	Dantherm Cooling, Inc.
+53296	Motorola Solutions PKI
+53297	Keronet Cunsulting Lrd.
+53298	Editech Co., Ltd.
+53299	Shanxi wangyun technology co. LTD
+53300	Rönningås Skog AB
+53301	Iron Gate Technology
+53302	IDRO
+53303	Tianjin Optical Electrical Group Co., Ltd.
+53304	HH Skog i Ytterhogdal AB
+53305	TrioSpring LLC
+53306	SalvaPruebas
+53307	Deutsche Telekom Technik GmbH
+53308	MULTOS Limited
+53309	Kwanko
+53310	Nickel Institute
+53311	Regional Urology, LLC
+53312	albaek.NET
+53313	CyberX-Labs Inc.
+53314	Hindmarsh Pty Ltd
+53315	ITC Global
+53316	TenderCare Pediatrics of Miami, LLC
+53317	Worktrax Pty Ltd
+53318	Enetek Power Asia Pte Ltd
+53319	Furiosa-AI
+53320	Wilab
+53321	Smokescreen Technologies
+53322	H.R.Z. Software Services LTD
+53323	Deutsche Lufthansa AG
+53324	Entrust (Europe) Limited
+53325	Wavestone
+53326	BWI GmbH
+53327	Erudicon
+53328	Declaro Support Limited
+53329	Amphenol Aerospace
+53330	Netstratum Inc
+53331	JMA Wireless
+53332	TECNAIR LV S.p.A.
+53333	Xchange
+53334	Cloudstreet Oy
+53335	REKOBA GmbH
+53336	Resource Environmental Services, LLC
+53337	Rectangle Solutions Group
+53338	Future Systems (AUST.) Pty Ltd
+53339	Auditron
+53340	Challenge Networks
+53341	Carlsson & Persson Skogstjänst AB
+53342	Deutsche Telekom IT GmbH
+53343	VAHLE Automation GmbH
+53344	NRS Healthcare
+53345	LAKA CZ s.r.o.
+53346	Pinnacle Data Services
+53347	ISP TI INFORMATICA LTDA ME
+53348	Cerberus Systems
+53349	JCCS PC
+53350	Wirral Community NHS Foundation Trust
+53351	Université de Technologie de Belfort-Montbéliard
+53352	R.Brorssons Skogsentreprenad AB
+53353	Phasornet Labs
+53354	TachTEK Internal Operations
+53355	OnePointe Solutions LLC
+53356	West Park Healthcare Centre
+53357	Orthopaedic Institute for Children
+53358	Trucking inc
+53359	Axians ICT Austria GmbH
+53360	Team Fardigh AB
+53361	Michigan Institute for Interventional Pain
+53362	TheoryEngineering
+53363	Bilgipro
+53364	pschatzmann.ch
+53365	Wenzel
+53366	Worteks
+53367	bitmain technology(beijing) company
+53368	Midea Group
+53369	Ottawa County
+53370	SimpliSafe Inc
+53371	Gladbooks Ltd
+53372	Sandvik AB
+53373	Leuxner.net
+53374	PT. Poly Jaya Medikal
+53375	Frank's International
+53376	Lightron Inc.
+53377	Imagination and illusions
+53378	Jolla Oy
+53379	nautilus capital
+53380	Centrale de Compensation - Swiss Central Compensation Office
+53381	CadillacJoyride enterprises
+53382	ООО Программный Продукт (LLC Software Product)
+53383	BT Lancashire Services
+53384	Inter-American Development Bank
+53385	Trinomica GmbH
+53386	da-weber
+53387	New Sun Road
+53388	S&S Sprinkler Company LLC
+53389	BirTech Technology
+53390	Volterra, Inc.
+53391	Produsentregisteret sa
+53392	CMS Computers Ltd.
+53393	iotera
+53394	Piimega Oy
+53395	NorthCountry Federal Credit Union
+53396	Liwtuvos sveikatos mokslų universiteto ligoninė Kauno klinikos
+53397	Filbico Sp. z o.o.
+53398	Intrinsic Systems Limited
+53399	Sonstorps Åkeri AB
+53400	Cinemeccanica s.p.a.
+53401	Computastar Limited
+53402	Bio-Logic SAS
+53403	Belcan, LLC
+53404	The Orchard Enterprises NY, Inc.
+53405	QOS Networks
+53406	AB Habitat
+53407	n5201
+53408	Thermomentum Ltd
+53409	VITRIA TECHNOLOGY INC
+53410	Technipad
+53411	Kabam Games, Inc.
+53412	ConvergeOne Holdings Inc.
+53413	Musikverein Angelbachtal e.V.
+53414	Stockton Hematology Oncology Medical Group
+53415	A-Kyrey Systems, Inc
+53416	certree.com
+53417	Womens Choice Oncology,PLLC
+53418	Urology Partners of North Texas, PLLC
+53419	Harmony
+53420	Global Soluciones Inteligentes S.A.
+53421	Group-IB LTD.
+53422	Deutscher Fachverlag GmbH
+53423	Selcuk Universitesi
+53424	Dijssel B.V.
+53425	Business France
+53426	Vacus Tech Pvt Ltd
+53427	GB Logging AB
+53428	Invigo Offshore SAL
+53429	DarkMatter L.L.C
+53430	AUTAJON Group
+53431	Lookman Electroplast Industries Limited
+53432	Fondation des Apprentis d'Auteuil
+53433	J Amréns Skogsmaskiner AB
+53434	SKY WALKERS Czech Republic s.r.o.
+53435	InProTec Industrial Process Technologies S.r.l
+53436	Offsite, LLC
+53437	Justus
+53438	Färsåns Skogsentreprenader AB
+53439	Beijing Finelinx technology co.,Ltd
+53440	Coromatic Nord AB
+53441	TECHNOPROG
+53442	Thomas Westén
+53443	ELEPHANTVERT FRANCE SAS
+53444	ROTOFRANCE IMPRESSION
+53445	Cyborgi
+53446	Firebird Foundation Incorporated
+53447	Numis Securities Ltd
+53448	Ernst Dello GmbH & Co. KG
+53449	Optieng
+53450	Laurelin Open Source
+53451	Enable Networks Limited
+53452	Verizon Connect
+53453	Iglesia De Dios Puente De Salvacion, Inc.
+53454	DataPlus
+53455	Susfugo
+53456	Dentons Australia Pty Ltd
+53457	CleverLogic Co.,Ltd.
+53458	Maldun Security
+53459	CHALLENGE NETWORKS PTY LTD
+53460	Oasis Smart SIM Europe SAS
+53461	SimiGon
+53462	Staerk Industries
+53463	Internetworking Solutions Ltd
+53464	Puzzle ITC Deutschland GmbH
+53465	inPoste.it S.p.A.
+53466	Buddha Global Conferencing & Registry Services.
+53467	JIP InfoBridge Co.,Ltd.
+53468	Bendigo Senior Secondary College
+53469	Soundwave Networking
+53470	Shenzhen hongfusheng Technology Co., Ltd.(HFS)
+53471	Communication Components Inc
+53472	ALPLA Werke Alwin Lehner GmbH & Co KG
+53473	Erwin Halder KG
+53474	AKTOR - Information system
+53475	North East Derbyshire District Council
+53476	Criminal Cases Review Commission
+53477	LST Forest AB
+53478	Everest Networks
+53479	Tjugoett och Trettio AB
+53480	Shanghai Horizon Information Tech. Co., Ltd.
+53481	Valmet
+53482	Economia a.s.
+53483	FOR-A ELETEX Co., Ltd.
+53484	KeySign NV
+53485	chinadaas.inc
+53486	LLC INTECH
+53487	Linkin Technology Co., Ltd.
+53488	Maeeko Cat Housing Ltd.
+53489	Institute Of Physics and Power Engineering
+53490	INVENTURE Automotive Electronics Research & Development, Inc
+53491	NPC SYSTEM
+53492	CapitalData
+53493	Sapcorda Services USA, Inc
+53494	Apex Clean Energy, Inc.
+53495	SIMS
+53496	OPTIMUS TELECOM
+53497	KosmosKosmos
+53498	QIC Global Services Limited
+53499	Austrian Airlines AG
+53500	IVES-SYSTEM Sp. z o. o.
+53501	DC IT-Consulting
+53502	RealexPayments
+53503	Sprint Federal Operations
+53504	Stephens College
+53505	TELERYS COMMUNICATION
+53506	Kaman Inc.
+53507	First Data Education Loans
+53508	Rhein-Neckar-Zeitung GmbH
+53509	Renaissance Lab
+53510	Zharfpouyan Toos
+53511	ubsafa
+53512	Bright Access
+53513	andosto GmbH & Co. KG
+53514	DPNIC
+53515	Medical Systems a.s.
