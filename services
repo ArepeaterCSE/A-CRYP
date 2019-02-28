@@ -5146,6 +5146,7 @@ wpl-disc	8006/udp	# World Programming analytics discovery
 warppipe	8007/tcp/udp	# I/O oriented cluster computing software
 http-alt	8008/tcp/udp	# HTTP Alternate
 nvme-disc	8009/tcp	# NVMe over Fabrics Discovery Service
+cfg-cloud	8015/tcp	# Configuration Cloud Service
 qbdb		8019/tcp/udp	# QB DB Dynamic Port
 intu-ec-svcdisc	8020/tcp/udp	# Intuit Entitlement Service and Discovery
 intu-ec-client	8021/tcp/udp	# Intuit Entitlement Client
@@ -5950,6 +5951,7 @@ exoline-udp	26486/udp	# EXOline-UDP
 exoconfig	26487/tcp/udp	# EXOconfig
 exonet		26489/tcp/udp	# EXOnet
 flex-lmadmin	27010/tcp	# A protocol for managing license services
+mongodb		27017/tcp	# Mongo database system
 imagepump	27345/tcp/udp	# ImagePump
 jesmsjc		27442/tcp/udp	# Job controller service
 kopek-httphead	27504/tcp/udp	# Kopek HTTP Head Port

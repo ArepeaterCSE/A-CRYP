@@ -13,6 +13,13 @@
 #  For details see the accompanying COPYING-CMAKE-SCRIPTS file.
 #
 
+include( FindWSWinLibs )
+if( ENABLE_GTK3 )
+	FindWSWinLibs( "gtk3" "GMODULE2_HINTS" )
+else()
+	FindWSWinLibs( "gtk2" "GMODULE2_HINTS" )
+endif()
+
 if( NOT WIN32 )
 	include( FindPkgConfig )
 
@@ -34,16 +41,6 @@ if( GMODULE2_FOUND  )
 		LINK_DIRECTORIES( ${GMODULE2_LIBRARY_DIRS} )
 	endif()
 else()
-	include( FindWSWinLibs )
-	if( BUILD_wireshark )
-		if( ENABLE_GTK3 )
-			FindWSWinLibs( "gtk3" "GMODULE2_HINTS" )
-		else()
-			FindWSWinLibs( "gtk2" "GMODULE2_HINTS" )
-		endif()
-	else()
-		message( ERROR "Unsupported build setup" )
-	endif()
 	find_path( GMODULE2_INCLUDE_DIRS
 		NAMES
 			gmodule.h

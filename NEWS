@@ -1,4 +1,4 @@
-Wireshark 2.6.6 Release Notes
+Wireshark 2.6.7 Release Notes
 
  What is Wireshark?
 
@@ -7,64 +7,70 @@ Wireshark 2.6.6 Release Notes
 
  What’s New
 
-    • The Windows installers now ship with Qt 5.9.7. Previously they
-      shipped with Qt 5.9.5.
-
   Bug Fixes
 
    The following vulnerabilities have been fixed:
 
-     • wnpa-sec-2019-01[1] The 6LoWPAN dissector could crash. Bug
-       15217[2]. CVE-2019-5716[3].
+     • wnpa-sec-2019-06[1] ASN.1 BER and related dissectors crash. Bug
+       15447[2]. CVE-2019-9209[3].
 
-     • wnpa-sec-2019-02[4] The P_MUL dissector could crash. Bug
-       15337[5]. CVE-2019-5717[6].
+     • wnpa-sec-2019-07[4] TCAP dissector crash. Bug 15464[5].
+       CVE-2019-9208[6].
 
-     • wnpa-sec-2019-03[7] The RTSE dissector and other dissectors could
-       crash. Bug 15373[8]. CVE-2019-5718[9].
-
-     • wnpa-sec-2019-04[10] The ISAKMP dissector could crash. Bug
-       15374[11]. CVE-2019-5719[12].
+     • wnpa-sec-2019-08[7] RPCAP dissector crash. Bug 15536[8].
 
    The following bugs have been fixed:
 
-     • console.lua not found in a folder with non-ASCII characters in
-       its name. Bug 15118[13].
+     • Alignment Lost after Editing Column. Bug 14177[9].
 
-     • Disabling Update list of packets in real time. will generally
-       trigger crash after three start capture, stop capture cycles. Bug
-       15263[14].
+     • Crash on applying display filters or coloring rules on capture
+       files containing non-UTF-8 data. Bug 14905[10].
 
-     • UDP Multicast Stream double counts. Bug 15271[15].
+     • tshark outputs debug information. Bug 15341[11].
 
-     • text2pcap et al. set snaplength to 64kiB-1, while processing
-       frames of 256kiB. Bug 15292[16].
+     • Feature request - HTTP, add the field "request URI" to response.
+       Bug 15344[12].
 
-     • Builds without libpcap fail if the libpcap headers aren’t
-       installed. Bug 15317[17].
+     • randpkt should be distributed with the Windows installer. Bug
+       15395[13].
 
-     • TCAP AnalogRedirectRecord parameter incorrectly coded as
-       mandatory in QualReq_rr message. Bug 15350[18].
+     • Memory leak with "-T ek" output format option. Bug 15406[14].
 
-     • macOS DMG appears to have duplicate files. Bug 15361[19].
+     • Display error in negative response time stats (gint displayed as
+       unsigned). Bug 15416[15].
 
-     • Wireshark jumps behind other windows when opening UAT dialogs.
-       Bug 15366[20].
+     • _epl_xdd_init not found. Bug 15419[16].
 
-     • Pathnames containing non-ASCII characters are mangled in error
-       dialogs on Windows. Bug 15367[21].
+     • Decoding of MEGACO/H.248 request shows the Remote descriptor as
+       "Local descriptor". Bug 15430[17].
 
-     • Executing -z http,stat -r file.pcapng throws a segmentation
-       fault. Bug 15369[22].
+     • Repeated NFS in Protocol Display field. Bug 15443[18].
 
-     • IS-41 TCAP RegistrationNotification Invoke has borderCellAccess
-       parameter coded as tag 50 (as denyAccess) but should be 58. Bug
-       15372[23].
+     • RBM file dissector adds too many items to the tree, resulting in
+       aborting the program. Bug 15448[19].
 
-     • In DNS statistics, response times > 1 sec not included. Bug
-       15382[24].
+     • Wireshark heap out-of-bounds read in infer_pkt_encap. Bug
+       15463[20].
 
-     • GTPv2 APN dissect problem. Bug 15383[25].
+     • Column width and hidden issues when switching profiles. Bug
+       15466[21].
+
+     • GTPv1-C SGSN Context Response / Forward Relocation Request decode
+       GGSN address IPV6 issue. Bug 15485[22].
+
+     • Lua Error on startup: init.lua: dofile has been disabled due to
+       running Wireshark as superuser. Bug 15489[23].
+
+     • DICOM ASSOCIATE Accept: Protocol Version. Bug 15495[24].
+
+     • Multiple out-of-bounds reads in NetScaler trace handling
+       (wiretap/netscaler.c). Bug 15497[25].
+
+     • Wrong endianess when dissecting the "chain offset" in SMB2
+       protocol header. Bug 15524[26].
+
+     • Memory leak in mate_grammar.lemon’s recolonize function. Bug
+       15525[27].
 
   New and Updated Features
 
@@ -76,12 +82,12 @@ Wireshark 2.6.6 Release Notes
 
   Updated Protocol Support
 
-   6LoWPAN, ANSI MAP, DNP3, DNS, GSM A, GTP, GTPv2, IMF, ISAKMP, ISObus
-   VT, Kerberos, P_MUL, RTSE, S7COMM, and TCAP
+   ASN.1 BER, BSSAP, BT Mesh, DICOM, DNP3, EPL, ETSI CAT, GTP, HTTP,
+   IEEE 802.15.4, ISAKMP, MEGACO, MPLS Echo, RPC, RPCAP, SMB2, and TCAP
 
   New and Updated Capture File Support
 
-   There is no new or updated capture file support in this release.
+   IxVeriWave, NetScaler, and Sniffer
 
   New and Updated Capture Interfaces support
 
@@ -92,19 +98,19 @@ Wireshark 2.6.6 Release Notes
      • Lua: on Windows, file-related functions such as dofile now assume
        UTF-8 paths instead of the local code page. This is consistent
        with Linux and macOS and improves compatibility on non-English
-       systems. (Bug 15118[26])
+       systems. (Bug 15118[28])
 
  Getting Wireshark
 
   Wireshark source code and installation packages are available from
-  https://www.wireshark.org/download.html[27].
+  https://www.wireshark.org/download.html[29].
 
   Vendor-supplied Packages
 
    Most Linux and Unix vendors supply their own Wireshark packages. You
    can usually install or upgrade Wireshark using the package management
    system specific to that platform. A list of third-party packages can
-   be found on the download page[28] on the Wireshark web site.
+   be found on the download page[30] on the Wireshark web site.
 
  File Locations
 
@@ -115,74 +121,76 @@ Wireshark 2.6.6 Release Notes
 
  Known Problems
 
-  The BER dissector might infinitely loop. Bug 1516[29].
+  The BER dissector might infinitely loop. Bug 1516[31].
 
   Capture filters aren’t applied when capturing from named pipes. Bug
-  1814[30].
+  1814[32].
 
   Filtering tshark captures with read filters (-R) no longer works. Bug
-  2234[31].
+  2234[33].
 
-  Application crash when changing real-time option. Bug 4035[32].
+  Application crash when changing real-time option. Bug 4035[34].
 
   Wireshark and TShark will display incorrect delta times in some cases.
-  Bug 4985[33].
+  Bug 4985[35].
 
   Wireshark should let you work with multiple capture files. Bug
-  10488[34].
+  10488[36].
 
  Getting Help
 
-  Community support is available on Wireshark’s Q&A site[35] and on the
+  Community support is available on Wireshark’s Q&A site[37] and on the
   wireshark-users mailing list. Subscription information and archives
-  for all of Wireshark’s mailing lists can be found on the web site[36].
+  for all of Wireshark’s mailing lists can be found on the web site[38].
 
   Official Wireshark training and certification are available from
-  Wireshark University[37].
+  Wireshark University[39].
 
  Frequently Asked Questions
 
-  A complete FAQ is available on the Wireshark web site[38].
+  A complete FAQ is available on the Wireshark web site[40].
 
-  Last updated 2019-01-08 19:23:12 UTC
+  Last updated 2019-02-27 18:35:09 UTC
 
  References
 
-   1. https://www.wireshark.org/security/wnpa-sec-2019-01
-   2. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=15217
-   3. https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2019-5716
-   4. https://www.wireshark.org/security/wnpa-sec-2019-02
-   5. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=15337
-   6. https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2019-5717
-   7. https://www.wireshark.org/security/wnpa-sec-2019-03
-   8. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=15373
-   9. https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2019-5718
-  10. https://www.wireshark.org/security/wnpa-sec-2019-04
-  11. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=15374
-  12. https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2019-5719
-  13. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=15118
-  14. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=15263
-  15. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=15271
-  16. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=15292
-  17. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=15317
-  18. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=15350
-  19. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=15361
-  20. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=15366
-  21. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=15367
-  22. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=15369
-  23. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=15372
-  24. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=15382
-  25. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=15383
-  26. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=15118
-  27. https://www.wireshark.org/download.html
-  28. https://www.wireshark.org/download.html#thirdparty
-  29. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=1516
-  30. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=1814
-  31. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=2234
-  32. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=4035
-  33. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=4985
-  34. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=10488
-  35. https://ask.wireshark.org/
-  36. https://www.wireshark.org/lists/
-  37. http://www.wiresharktraining.com/
-  38. https://www.wireshark.org/faq.html
+   1. https://www.wireshark.org/security/wnpa-sec-2019-06
+   2. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=15447
+   3. https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2019-9209
+   4. https://www.wireshark.org/security/wnpa-sec-2019-07
+   5. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=15464
+   6. https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2019-9208
+   7. https://www.wireshark.org/security/wnpa-sec-2019-08
+   8. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=15536
+   9. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=14177
+  10. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=14905
+  11. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=15341
+  12. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=15344
+  13. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=15395
+  14. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=15406
+  15. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=15416
+  16. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=15419
+  17. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=15430
+  18. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=15443
+  19. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=15448
+  20. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=15463
+  21. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=15466
+  22. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=15485
+  23. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=15489
+  24. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=15495
+  25. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=15497
+  26. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=15524
+  27. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=15525
+  28. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=15118
+  29. https://www.wireshark.org/download.html
+  30. https://www.wireshark.org/download.html#thirdparty
+  31. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=1516
+  32. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=1814
+  33. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=2234
+  34. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=4035
+  35. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=4985
+  36. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=10488
+  37. https://ask.wireshark.org/
+  38. https://www.wireshark.org/lists/
+  39. http://www.wiresharktraining.com/
+  40. https://www.wireshark.org/faq.html
