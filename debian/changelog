@@ -5,7 +5,7 @@ wireshark (2.6.7-1) UNRELEASED; urgency=medium
   * Ship captype and randpkt in wireshark-common (Closes: #919027)
   * Override a few Lintian issues
   * New upstream version 2.6.7
-    - security fixes:
+    - security fixes (Closes: #923611):
       - ASN.1 BER and related dissectors crash. (CVE-2019-9209)
       - TCAP dissector crash. (CVE-2019-9208)
       - RPCAP dissector crash. (CVE-2019-9214)
