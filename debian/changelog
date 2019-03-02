@@ -1,9 +1,19 @@
-wireshark (2.6.6-2) UNRELEASED; urgency=medium
+wireshark (2.6.7-1) UNRELEASED; urgency=medium
 
+  [ Balint Reczey ]
   * Drop unapplied backport-to-old-gnutls.patch
   * Ship captype and randpkt in wireshark-common (Closes: #919027)
+  * Override a few Lintian issues
+  * New upstream version 2.6.7
+    - security fixes:
+      - ASN.1 BER and related dissectors crash. (CVE-2019-9209)
+      - TCAP dissector crash. (CVE-2019-9208)
+      - RPCAP dissector crash. (CVE-2019-9214)
 
- -- Balint Reczey <rbalint@ubuntu.com>  Sat, 12 Jan 2019 22:57:29 +0700
+  [ Joe Hansen ]
+  * Danish debconf translate translation update (Closes: #923064)
+
+ -- Balint Reczey <rbalint@ubuntu.com>  Thu, 28 Feb 2019 12:29:35 +0100
 
 wireshark (2.6.6-1) unstable; urgency=medium
 
