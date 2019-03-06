@@ -39,7 +39,7 @@
 #include <wsutil/strtoi.h>
 #include <wsutil/wsgcrypt.h>
 
-#include "packet-ssl.h"
+#include "packet-tls.h"
 
 #include "packet-isup.h"
 #include "packet-e164.h"
@@ -224,6 +224,7 @@ static gint hf_sip_p_acc_net_i_ucid_3gpp  = -1;
 static gint hf_sip_service_priority = -1;
 static gint hf_sip_icid_value = -1;
 static gint hf_sip_icid_gen_addr = -1;
+static gint hf_sip_call_id_gen = -1;
 
 /* Initialize the subtree pointers */
 static gint ett_sip                       = -1;
@@ -269,6 +270,7 @@ static expert_field ei_sip_odd_register_response = EI_INIT;
 static expert_field ei_sip_sipsec_malformed = EI_INIT;
 static expert_field ei_sip_via_sent_by_port = EI_INIT;
 static expert_field ei_sip_content_length_invalid = EI_INIT;
+static expert_field ei_sip_retry_after_invalid = EI_INIT;
 static expert_field ei_sip_Status_Code_invalid = EI_INIT;
 static expert_field ei_sip_authorization_invalid = EI_INIT;
 
@@ -907,9 +909,11 @@ typedef struct _header_field_t {
     gchar* header_desc;
 } header_field_t;
 
-static header_field_t* sip_custom_header_fields = NULL;
-static guint sip_custom_num_header_fields = 0;
-static wmem_map_t *sip_custom_header_fields_hash = NULL;
+static header_field_t* sip_custom_header_fields;
+static guint sip_custom_num_header_fields;
+static GHashTable *sip_custom_header_fields_hash;
+static hf_register_info *dynamic_hf;
+static guint dynamic_hf_size;
 
 static gboolean
 header_fields_update_cb(void *r, char **err)
@@ -963,52 +967,67 @@ header_fields_free_cb(void*r)
 }
 
 static void
-header_fields_initialize_cb(void)
+deregister_header_fields(void)
 {
-    static hf_register_info* hf;
+    if (dynamic_hf) {
+        /* Deregister all fields */
+        for (guint i = 0; i < dynamic_hf_size; i++) {
+            proto_deregister_field(proto_sip, *(dynamic_hf[i].p_id));
+            g_free(dynamic_hf[i].p_id);
+        }
+
+        proto_add_deregistered_data(dynamic_hf);
+        dynamic_hf = NULL;
+        dynamic_hf_size = 0;
+    }
+
+    if (sip_custom_header_fields_hash) {
+        g_hash_table_destroy(sip_custom_header_fields_hash);
+        sip_custom_header_fields_hash = NULL;
+    }
+}
+
+static void
+header_fields_post_update_cb(void)
+{
     gint* hf_id;
-    guint i;
     gchar* header_name;
     gchar* header_name_key;
 
-    if (hf) {
-        guint hf_size = wmem_map_size(sip_custom_header_fields_hash);
-        /* Deregister all fields */
-        for (i = 0; i < hf_size; i++) {
-            proto_deregister_field(proto_sip, *(hf[i].p_id));
-            header_name_key = wmem_ascii_strdown(NULL, hf[i].hfinfo.name, -1);
-            wmem_map_remove(sip_custom_header_fields_hash, header_name_key);
-            wmem_free(NULL, header_name_key);
-            wmem_free(wmem_epan_scope(), hf[i].p_id);
-        }
-        proto_add_deregistered_data(hf);
-        hf = NULL;
-    }
+    deregister_header_fields();
 
     if (sip_custom_num_header_fields) {
-        hf = g_new0(hf_register_info, sip_custom_num_header_fields);
+        sip_custom_header_fields_hash = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, NULL);
+        dynamic_hf = g_new0(hf_register_info, sip_custom_num_header_fields);
+        dynamic_hf_size = sip_custom_num_header_fields;
 
-        for (i = 0; i < sip_custom_num_header_fields; i++) {
-            hf_id = wmem_new(wmem_epan_scope(), gint);
+        for (guint i = 0; i < dynamic_hf_size; i++) {
+            hf_id = g_new(gint, 1);
             *hf_id = -1;
             header_name = g_strdup(sip_custom_header_fields[i].header_name);
-            header_name_key = wmem_ascii_strdown(wmem_epan_scope(), header_name, -1);
+            header_name_key = g_ascii_strdown(header_name, -1);
 
-            hf[i].p_id = hf_id;
-            hf[i].hfinfo.name = header_name;
-            hf[i].hfinfo.abbrev = g_strdup_printf("sip.%s", header_name);
-            hf[i].hfinfo.type = FT_STRING;
-            hf[i].hfinfo.display = BASE_NONE;
-            hf[i].hfinfo.strings = NULL;
-            hf[i].hfinfo.bitmask = 0;
-            hf[i].hfinfo.blurb = g_strdup(sip_custom_header_fields[i].header_desc);
-            HFILL_INIT(hf[i]);
+            dynamic_hf[i].p_id = hf_id;
+            dynamic_hf[i].hfinfo.name = header_name;
+            dynamic_hf[i].hfinfo.abbrev = g_strdup_printf("sip.%s", header_name);
+            dynamic_hf[i].hfinfo.type = FT_STRING;
+            dynamic_hf[i].hfinfo.display = BASE_NONE;
+            dynamic_hf[i].hfinfo.strings = NULL;
+            dynamic_hf[i].hfinfo.bitmask = 0;
+            dynamic_hf[i].hfinfo.blurb = g_strdup(sip_custom_header_fields[i].header_desc);
+            HFILL_INIT(dynamic_hf[i]);
 
-            wmem_map_insert(sip_custom_header_fields_hash, header_name_key, hf_id);
+            g_hash_table_insert(sip_custom_header_fields_hash, header_name_key, hf_id);
         }
 
-        proto_register_field_array(proto_sip, hf, sip_custom_num_header_fields);
+        proto_register_field_array(proto_sip, dynamic_hf, dynamic_hf_size);
     }
+}
+
+static void
+header_fields_reset_cb(void)
+{
+    deregister_header_fields();
 }
 
 UAT_CSTRING_CB_DEF(sip_custom_header_fields, header_name, header_field_t)
@@ -3320,7 +3339,7 @@ dissect_sip_common(tvbuff_t *tvb, int offset, int remaining_length, packet_info 
     char    cseq_method[MAX_CSEQ_METHOD_SIZE] = "";
     char    call_id[MAX_CALL_ID_SIZE] = "";
     gchar  *media_type_str_lower_case = NULL;
-    http_message_info_t message_info = { HTTP_OTHERS, NULL };
+    http_message_info_t message_info = { SIP_DATA, NULL, NULL, NULL };
     char   *content_encoding_parameter_str = NULL;
     guint   resend_for_packet = 0;
     guint   request_for_response = 0;
@@ -3575,7 +3594,10 @@ dissect_sip_common(tvbuff_t *tvb, int offset, int remaining_length, packet_info 
             value_len = (gint) (line_end_offset - value_offset);
 
             if (hf_index == -1) {
-                gint *hf_ptr = (gint*)wmem_map_lookup(sip_custom_header_fields_hash, header_name);
+                gint *hf_ptr = NULL;
+                if (sip_custom_header_fields_hash) {
+                    hf_ptr = (gint*)g_hash_table_lookup(sip_custom_header_fields_hash, header_name);
+                }
                 if (hf_ptr) {
                     sip_proto_tree_add_string(hdr_tree, *hf_ptr, tvb, offset,
                                               next_offset - offset, value_offset, value_len);
@@ -3899,7 +3921,23 @@ dissect_sip_common(tvbuff_t *tvb, int offset, int remaining_length, packet_info 
                             }
                         }/* hdr_tree */
                         break;
+                    case POS_RETRY_AFTER:
+                    {
+                        /* Store the retry number */
+                        char *value = tvb_get_string_enc(wmem_packet_scope(), tvb, value_offset, value_len, ENC_UTF_8 | ENC_NA);
+                        guint32 retry;
+                        gboolean retry_valid = ws_strtou32(value, NULL, &retry);
 
+
+                        sip_element_item = proto_tree_add_uint(hdr_tree, hf_header_array[hf_index],
+                            tvb, offset, next_offset - offset,
+                            retry);
+
+                        if (!retry_valid) {
+                            expert_add_info(pinfo, sip_element_item, &ei_sip_retry_after_invalid);
+                        }
+                    }
+                    break;
                     case POS_CSEQ :
                     {
                         /* Store the sequence number */
@@ -4059,6 +4097,7 @@ dissect_sip_common(tvbuff_t *tvb, int offset, int remaining_length, packet_info 
                     case POS_CALL_ID :
                     {
                         char *value = tvb_get_string_enc(wmem_packet_scope(), tvb, value_offset, value_len, ENC_UTF_8|ENC_NA);
+                        proto_item *gen_item;
 
                         /* Store the Call-id */
                         g_strlcpy(call_id, value, MAX_CALL_ID_SIZE);
@@ -4069,6 +4108,11 @@ dissect_sip_common(tvbuff_t *tvb, int offset, int remaining_length, packet_info 
                                                     hf_header_array[hf_index], tvb,
                                                     offset, next_offset - offset,
                                                     value);
+                        gen_item = proto_tree_add_string(hdr_tree,
+                                                    hf_sip_call_id_gen, tvb,
+                                                    offset, next_offset - offset,
+                                                    value);
+                        PROTO_ITEM_SET_GENERATED(gen_item);
                         sip_proto_set_format_text(hdr_tree, sip_element_item, tvb, offset, linelen);
                     }
                     break;
@@ -4630,6 +4674,13 @@ dissect_sip_common(tvbuff_t *tvb, int offset, int remaining_length, packet_info 
          * There's a message body starting at "offset".
          * Set the length of the header item.
          */
+        sdp_setup_info_t setup_info;
+
+        setup_info.hf_id = hf_sip_call_id_gen;
+        setup_info.hf_type = SDP_TRACE_ID_HF_TYPE_STR;
+        setup_info.trace_id.str = wmem_strdup(wmem_file_scope(), call_id);
+        message_info.data = &setup_info;
+
         proto_item_set_end(th, tvb, offset);
         if(content_encoding_parameter_str != NULL &&
             (!strncmp(content_encoding_parameter_str, "gzip", 4) ||
@@ -4670,7 +4721,7 @@ dissect_sip_common(tvbuff_t *tvb, int offset, int remaining_length, packet_info 
                         DPRINT(("calling setup_sdp_transport() SDP_EXCHANGE_OFFER frame=%d",
                                 pinfo->num));
                         DINDENT();
-                        setup_sdp_transport(next_tvb, pinfo, SDP_EXCHANGE_OFFER, pinfo->num, sip_delay_sdp_changes);
+                        setup_sdp_transport(next_tvb, pinfo, SDP_EXCHANGE_OFFER, pinfo->num, sip_delay_sdp_changes, &setup_info);
                         DENDENT();
                     } else if (line_type == STATUS_LINE) {
                         if (stat_info->response_code >= 400) {
@@ -4679,7 +4730,7 @@ dissect_sip_common(tvbuff_t *tvb, int offset, int remaining_length, packet_info 
                                     request_for_response, pinfo->num));
                             DINDENT();
                             /* SIP client request failed, so SDP offer should fail */
-                            setup_sdp_transport(next_tvb, pinfo, SDP_EXCHANGE_ANSWER_REJECT, request_for_response, sip_delay_sdp_changes);
+                            setup_sdp_transport(next_tvb, pinfo, SDP_EXCHANGE_ANSWER_REJECT, request_for_response, sip_delay_sdp_changes, &setup_info);
                             DENDENT();
                         }
                         else if ((stat_info->response_code >= 200) && (stat_info->response_code <= 299)) {
@@ -4688,7 +4739,7 @@ dissect_sip_common(tvbuff_t *tvb, int offset, int remaining_length, packet_info 
                                     request_for_response, pinfo->num));
                             DINDENT();
                             /* SIP success request, so SDP offer should be accepted */
-                            setup_sdp_transport(next_tvb, pinfo, SDP_EXCHANGE_ANSWER_ACCEPT, request_for_response, sip_delay_sdp_changes);
+                            setup_sdp_transport(next_tvb, pinfo, SDP_EXCHANGE_ANSWER_ACCEPT, request_for_response, sip_delay_sdp_changes, &setup_info);
                             DENDENT();
                         }
                     }
@@ -5114,7 +5165,7 @@ guint sip_is_packet_resend(packet_info *pinfo,
     }
 
     /* Return any answer stored from previous dissection */
-    if (pinfo->fd->flags.visited)
+    if (pinfo->fd->visited)
     {
         sip_frame_result = (sip_frame_result_value*)p_get_proto_data(wmem_file_scope(), pinfo, proto_sip, pinfo->curr_layer_num);
         if (sip_frame_result != NULL)
@@ -5312,7 +5363,7 @@ guint sip_find_request(packet_info *pinfo,
     }
 
     /* Return any answer stored from previous dissection */
-    if (pinfo->fd->flags.visited)
+    if (pinfo->fd->visited)
     {
         sip_frame_result = (sip_frame_result_value*)p_get_proto_data(wmem_file_scope(), pinfo, proto_sip, pinfo->curr_layer_num);
         if (sip_frame_result != NULL)
@@ -5426,7 +5477,7 @@ guint sip_find_invite(packet_info *pinfo,
     }
 
     /* Return any answer stored from previous dissection */
-    if (pinfo->fd->flags.visited)
+    if (pinfo->fd->visited)
     {
         sip_frame_result = (sip_frame_result_value*)p_get_proto_data(wmem_file_scope(), pinfo, proto_sip, pinfo->curr_layer_num);
         if (sip_frame_result != NULL)
@@ -5680,12 +5731,12 @@ static stat_tap_table_item sip_stat_fields[] = {
     {TABLE_ITEM_FLOAT, TAP_ALIGN_RIGHT, "Max Setup (s)", "%8.2f"},
 };
 
-static void sip_stat_init(stat_tap_table_ui* new_stat, stat_tap_gui_init_cb gui_callback, void* gui_data)
+static void sip_stat_init(stat_tap_table_ui* new_stat)
 {
     /* XXX Should we have a single request + response table instead? */
     int num_fields = sizeof(sip_stat_fields)/sizeof(stat_tap_table_item);
-    stat_tap_table *req_table = stat_tap_init_table("SIP Requests", num_fields, 0, NULL, gui_callback, gui_data);
-    stat_tap_table *resp_table = stat_tap_init_table("SIP Responses", num_fields, 0, NULL, gui_callback, gui_data);
+    stat_tap_table *req_table = stat_tap_init_table("SIP Requests", num_fields, 0, NULL);
+    stat_tap_table *resp_table = stat_tap_init_table("SIP Responses", num_fields, 0, NULL);
     stat_tap_table_item_type items[sizeof(sip_stat_fields)/sizeof(stat_tap_table_item)];
     guint i;
 
@@ -5722,7 +5773,7 @@ static void sip_stat_init(stat_tap_table_ui* new_stat, stat_tap_gui_init_cb gui_
     }
 }
 
-static gboolean
+static tap_packet_status
 sip_stat_packet(void *tapdata, packet_info *pinfo _U_, epan_dissect_t *edt _U_, const void *siv_ptr)
 {
     stat_data_t* stat_data = (stat_data_t*) tapdata;
@@ -5768,7 +5819,7 @@ sip_stat_packet(void *tapdata, packet_info *pinfo _U_, epan_dissect_t *edt _U_, 
         }
 
     } else {
-        return FALSE;
+        return TAP_PACKET_DONT_REDRAW;
     }
 
     if (cur_table) {
@@ -5815,7 +5866,7 @@ sip_stat_packet(void *tapdata, packet_info *pinfo _U_, epan_dissect_t *edt _U_, 
         }
     }
 
-    return TRUE;
+    return TAP_PACKET_REDRAW;
 }
 
 static void
@@ -6666,7 +6717,7 @@ void proto_register_sip(void)
         },
         { &hf_header_array[POS_RETRY_AFTER],
           { "Retry-After",        "sip.Retry-After",
-            FT_STRING, BASE_NONE,NULL,0x0,
+            FT_UINT32, BASE_DEC,NULL,0x0,
             "RFC 3261: Retry-After Header", HFILL }
         },
         { &hf_header_array[POS_ROUTE],
@@ -7162,7 +7213,13 @@ void proto_register_sip(void)
         { "icid-gen-addr",  "sip.icid_gen_addr",
             FT_STRING, BASE_NONE, NULL, 0x0,
             NULL, HFILL }
-        }
+        },
+        { &hf_sip_call_id_gen,
+        { "Call-ID",         "sip.call_id_generated",
+            FT_STRING, BASE_NONE,NULL,0x0,
+            "Use to catch call id across protocols", HFILL }
+        },
+
     };
 
     /* raw_sip header field(s) */
@@ -7223,6 +7280,7 @@ void proto_register_sip(void)
         { &ei_sip_sipsec_malformed, { "sip.sec_mechanism.malformed", PI_MALFORMED, PI_WARN, "SIP Security-mechanism header malformed", EXPFILL }},
         { &ei_sip_via_sent_by_port, { "sip.Via.sent-by.port.invalid", PI_MALFORMED, PI_NOTE, "Invalid SIP Via sent-by-port", EXPFILL }},
         { &ei_sip_content_length_invalid, { "sip.content_length.invalid", PI_MALFORMED, PI_NOTE, "Invalid content_length", EXPFILL }},
+        { &ei_sip_retry_after_invalid, { "sip.retry_after.invalid", PI_MALFORMED, PI_NOTE, "Invalid retry_after value", EXPFILL }},
         { &ei_sip_Status_Code_invalid, { "sip.Status-Code.invalid", PI_MALFORMED, PI_NOTE, "Invalid Status-Code", EXPFILL }},
         { &ei_sip_authorization_invalid, { "sip.authorization.invalid", PI_PROTOCOL, PI_WARN, "Invalid authorization response for known credentials", EXPFILL }}
     };
@@ -7356,8 +7414,8 @@ void proto_register_sip(void)
         header_fields_copy_cb,
         header_fields_update_cb,
         header_fields_free_cb,
-        header_fields_initialize_cb,
-        NULL,
+        header_fields_post_update_cb,
+        header_fields_reset_cb,
         sip_custom_header_uat_fields
     );
 
@@ -7401,8 +7459,6 @@ void proto_register_sip(void)
     ext_hdr_subdissector_table = register_dissector_table("sip.hdr", "SIP Extension header", proto_sip, FT_STRING, BASE_NONE);
 
     register_stat_tap_table_ui(&sip_stat_table);
-
-    sip_custom_header_fields_hash = wmem_map_new(wmem_epan_scope(), wmem_str_hash, g_str_equal);
 
     /* compile patterns */
     ws_mempbrk_compile(&pbrk_comma_semi, ",;");

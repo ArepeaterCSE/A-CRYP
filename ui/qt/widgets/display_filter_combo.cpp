@@ -4,7 +4,8 @@
  * By Gerald Combs <gerald@wireshark.org>
  * Copyright 1998 Gerald Combs
  *
- * SPDX-License-Identifier: GPL-2.0-or-later*/
+ * SPDX-License-Identifier: GPL-2.0-or-later
+ */
 
 #include <stdio.h>
 
@@ -68,7 +69,7 @@ DisplayFilterCombo::DisplayFilterCombo(QWidget *parent) :
             );
     setToolTip(tr("Select from previously used filters."));
 
-    connect(wsApp, SIGNAL(preferencesChanged()), this, SLOT(updateMaxCount()));
+    connect(wsApp, &WiresharkApplication::preferencesChanged, this, &DisplayFilterCombo::updateMaxCount);
 }
 
 extern "C" void dfilter_recent_combo_write_all(FILE *rf) {

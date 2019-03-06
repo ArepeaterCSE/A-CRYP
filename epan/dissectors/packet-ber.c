@@ -2248,7 +2248,7 @@ ber_sequence_try_again:
         if (!seq->func) {
             /* it was not,  move to the next one and try again */
             offset = dissect_ber_identifier(actx->pinfo, tree, tvb, hoffset, NULL, NULL, NULL);
-            offset = dissect_ber_length(actx->pinfo, tree, tvb, offset, NULL, NULL);
+            dissect_ber_length(actx->pinfo, tree, tvb, offset, NULL, NULL);
             cause = proto_tree_add_expert_format(
                 tree, actx->pinfo, &ei_ber_unknown_field_sequence,
                 tvb, hoffset, -1,
@@ -2286,7 +2286,7 @@ ber_sequence_try_again:
                 identifier_offset = hoffset;
                 offset = dissect_ber_identifier(actx->pinfo, tree, tvb, hoffset, NULL, NULL, NULL);
                 identifier_len = offset - identifier_offset;
-                offset = dissect_ber_length(actx->pinfo, tree, tvb, offset, NULL, NULL);
+                dissect_ber_length(actx->pinfo, tree, tvb, offset, NULL, NULL);
                 if (seq->ber_class == BER_CLASS_UNI) {
                     cause = proto_tree_add_expert_format(
                         tree, actx->pinfo, &ei_ber_sequence_field_wrong,
@@ -2334,7 +2334,7 @@ ber_sequence_try_again:
                 identifier_offset = hoffset;
                 offset = dissect_ber_identifier(actx->pinfo, tree, tvb, hoffset, NULL, NULL, NULL);
                 identifier_len = offset - identifier_offset;
-                offset = dissect_ber_length(actx->pinfo, tree, tvb, offset, NULL, NULL);
+                dissect_ber_length(actx->pinfo, tree, tvb, offset, NULL, NULL);
                 if ( seq->ber_class == BER_CLASS_UNI) {
                     cause = proto_tree_add_expert_format(
                         tree, actx->pinfo, &ei_ber_sequence_field_wrong,
@@ -2735,7 +2735,7 @@ proto_tree_add_debug_text(tree, "SET dissect_ber_set(%s) calling subdissector\n"
         /* OK - we didn't find some of the elements we expected */
 
         for (set_idx = 0;  (cset = &set[set_idx])->func && (set_idx < MAX_SET_ELEMENTS); set_idx++) {
-            if (mandatory_fields & (1 << set_idx)) {
+            if (mandatory_fields & (1U << set_idx)) {
                 /* here is something we should have seen - but didn't! */
                 proto_tree_add_expert_format(
                     tree, actx->pinfo, &ei_ber_missing_field_set,
@@ -4306,7 +4306,7 @@ dissect_ber(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *data _U_)
 
     col_set_str(pinfo->cinfo, COL_PROTOCOL, "BER");
 
-    col_set_str(pinfo->cinfo, COL_DEF_SRC, "BER encoded file");
+    col_set_str(pinfo->cinfo, COL_DEF_SRC, "BER encoded value");
 
     if (!decode_as_syntax) {
 

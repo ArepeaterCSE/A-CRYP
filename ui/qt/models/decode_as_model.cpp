@@ -5,7 +5,8 @@
  * By Gerald Combs <gerald@wireshark.org>
  * Copyright 1998 Gerald Combs
  *
- * SPDX-License-Identifier: GPL-2.0-or-later*/
+ * SPDX-License-Identifier: GPL-2.0-or-later
+ */
 
 #include "decode_as_model.h"
 #include <epan/to_str.h>
@@ -390,6 +391,16 @@ bool DecodeAsModel::removeRows(int row, int count, const QModelIndex &/*parent*/
     return true;
 }
 
+void DecodeAsModel::clearAll()
+{
+    if (rowCount() < 1)
+        return;
+
+    beginResetModel();
+    decode_as_items_.clear();
+    endResetModel();
+}
+
 bool DecodeAsModel::copyRow(int dst_row, int src_row)
 {
     if (src_row < 0 || src_row >= rowCount() || dst_row < 0 || dst_row >= rowCount()) {
@@ -410,11 +421,7 @@ bool DecodeAsModel::copyRow(int dst_row, int src_row)
 
     QVector<int> roles;
     roles << Qt::EditRole << Qt::BackgroundRole;
-    emit dataChanged(index(dst_row, 0), index(dst_row, columnCount())
-#if QT_VERSION >= QT_VERSION_CHECK(5, 0, 0)
-                     , roles
-#endif
-    );
+    emit dataChanged(index(dst_row, 0), index(dst_row, columnCount()), roles );
 
     return true;
 }

@@ -8,7 +8,8 @@
  * Copyright 2012 Parc Inc and Samsung Electronics
  * Copyright 2015, 2016 & 2017 Cisco Inc
  *
- * SPDX-License-Identifier: GPL-2.0-or-later*/
+ * SPDX-License-Identifier: GPL-2.0-or-later
+ */
 
 #include <QScrollArea>
 
@@ -27,6 +28,7 @@
 
 #include <epan/prefs.h>
 #include <epan/plugin_if.h>
+#include <epan/tap.h>
 #include <epan/timestamp.h>
 
 #include <epan/dissectors/packet-ieee80211-radio.h>
@@ -70,7 +72,7 @@ public slots:
 
 protected:
     static void tap_timeline_reset(void* tapdata);
-    static gboolean tap_timeline_packet(void *tapdata, packet_info* pinfo, epan_dissect_t* edt, const void *data);
+    static tap_packet_status tap_timeline_packet(void *tapdata, packet_info* pinfo, epan_dissect_t* edt, const void *data);
 
     struct wlan_radio* get_wlan_radio(guint32 packet_num);
 

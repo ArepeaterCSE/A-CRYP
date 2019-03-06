@@ -211,7 +211,7 @@ static dissector_handle_t ipv6_handle;
 
 typedef struct _rohc_cid_context_t
 {
-    guint16            rohc_ip_version;
+    guint8             rohc_ip_version;
     gboolean           large_cid_present;
     enum rohc_mode     mode;
     enum rohc_d_mode   d_mode;
@@ -222,13 +222,6 @@ typedef struct _rohc_cid_context_t
     gint               ir_frame_number;        /* The frame number of the latest IR packet seen */
 
 } rohc_cid_context_t;
-
-/* ROHC Profiles */
-#define ROHC_PROFILE_UNCOMPRESSED   0
-#define ROHC_PROFILE_RTP            1
-#define ROHC_PROFILE_UDP            2
-#define ROHC_PROFILE_IP             4
-#define ROHC_PROFILE_UNKNOWN        0xFFFF
 
 static const value_string rohc_profile_vals[] =
 {
@@ -1143,7 +1136,7 @@ dissect_rohc_feedback_data(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo, 
     gint                key = cid;
     guint32             sn;
 
-    if (!pinfo->fd->flags.visited){
+    if (!pinfo->fd->visited){
         rohc_cid_context = (rohc_cid_context_t*)g_hash_table_lookup(rohc_cid_hash, GUINT_TO_POINTER(key));
         if(rohc_cid_context){
             p_add_proto_data(wmem_file_scope(), pinfo, proto_rohc, 0, rohc_cid_context);
@@ -2145,7 +2138,7 @@ dissect_rohc_ir_packet(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo,
      * Update it if we do otherwise create it
      * and fill in the info.
      */
-    if (!pinfo->fd->flags.visited){
+    if (!pinfo->fd->visited){
         gint key = cid;
         rohc_cid_context = (rohc_cid_context_t*)g_hash_table_lookup(rohc_cid_hash, GUINT_TO_POINTER(key));
         if (rohc_cid_context != NULL){
@@ -2265,7 +2258,7 @@ dissect_rohc_ir_dyn_packet(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo,
      * Update it if we do otherwise create it
      * and fill in the info.
      */
-    if (!pinfo->fd->flags.visited){
+    if (!pinfo->fd->visited){
         gint key = cid;
         rohc_cid_context = (rohc_cid_context_t*)g_hash_table_lookup(rohc_cid_hash, GUINT_TO_POINTER(key));
 
@@ -2548,7 +2541,7 @@ start_over:
         return tvb_captured_length(tvb);
     }
 
-    if (!pinfo->fd->flags.visited){
+    if (!pinfo->fd->visited){
         gint key = cid;
 
         /*g_warning("Lookup CID %u",cid);*/
@@ -3083,7 +3076,7 @@ proto_register_rohc(void)
 
             { &hf_rohc_ir_ip_version,
               { "Mode","rohc.ir_ip_version",
-                FT_UINT16, BASE_DEC, VALS(rohc_ip_version_vals), 0x0,
+                FT_UINT8, BASE_DEC, VALS(rohc_ip_version_vals), 0x0,
                 NULL , HFILL
               }
             },

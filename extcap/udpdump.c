@@ -48,6 +48,8 @@
 #include <wsutil/inet_addr.h>
 #include <wsutil/filesystem.h>
 
+#include <cli_main.h>
+
 #define PCAP_SNAPLEN 0xffff
 
 #define UDPDUMP_DEFAULT_PORT 5555
@@ -179,7 +181,7 @@ static int setup_dumpfile(const char* fifo, FILE** fp)
 	}
 
 	if (!libpcap_write_file_header(*fp, 252, PCAP_SNAPLEN, FALSE, &bytes_written, &err)) {
-		g_warning("Can't write pcap file header");
+		g_warning("Can't write pcap file header: %s", g_strerror(err));
 		return EXIT_FAILURE;
 	}
 
@@ -280,7 +282,7 @@ static int dump_packet(const char* proto_name, const guint16 listenport, const c
 	offset += (guint)buflen;
 
 	if (!libpcap_write_packet(fp, curtime, (guint32)(curtime / 1000), offset, offset, mbuf, &bytes_written, &err)) {
-		g_warning("Can't write packet");
+		g_warning("Can't write packet: %s", g_strerror(err));
 		ret = EXIT_FAILURE;
 	}
 
@@ -367,7 +369,6 @@ int main(int argc, char *argv[])
 	char* port_msg = NULL;
 #ifdef _WIN32
 	WSADATA wsaData;
-	attach_parent_console();
 #endif  /* _WIN32 */
 
 	help_url = data_file_url("udpdump.html");
@@ -475,17 +476,6 @@ end:
 	g_free(payload);
 	return ret;
 }
-
-#ifdef _WIN32
-int _stdcall
-WinMain (struct HINSTANCE__ *hInstance,
-		struct HINSTANCE__ *hPrevInstance,
-		char *lpszCmdLine,
-		int nCmdShow)
-{
-	return main(__argc, __argv);
-}
-#endif
 
 /*
  * Editor modelines  -  http://www.wireshark.org/tools/modelines.html

@@ -186,6 +186,7 @@ static expert_field ei_gquic_tag_length = EI_INIT;
 static expert_field ei_gquic_tag_unknown = EI_INIT;
 static expert_field ei_gquic_version_invalid = EI_INIT;
 
+
 typedef struct gquic_info_data {
     guint8 version;
     gboolean version_valid;
@@ -348,7 +349,7 @@ static const value_string message_tag_vals[] = {
 /**************************************************************************/
 /*                      Tag                                               */
 /**************************************************************************/
-/* See https://chromium.googlesource.com/chromium/src.git/+/master/net/quic/core/crypto/crypto_protocol.h */
+/* See https://chromium.googlesource.com/chromium/src.git/+/master/net/third_party/quic/core/crypto/crypto_protocol.h */
 
 #define TAG_PAD  0x50414400
 #define TAG_SNI  0x534E4900
@@ -484,7 +485,7 @@ static const value_string cadr_type_vals[] = {
 /**************************************************************************/
 /*                      Error Code                                        */
 /**************************************************************************/
-/* See https://chromium.googlesource.com/chromium/src.git/+/master/net/quic/core/quic_error_codes.h */
+/* See https://chromium.googlesource.com/chromium/src.git/+/master/net/third_party/quic/core/quic_error_codes.h */
 
 enum QuicErrorCode {
     QUIC_NO_ERROR = 0,
@@ -688,6 +689,10 @@ enum QuicErrorCode {
     QUIC_CONNECTION_MIGRATION_NO_NEW_NETWORK = 83,
     /* Network changed, but connection had one or more non-migratable streams. */
     QUIC_CONNECTION_MIGRATION_NON_MIGRATABLE_STREAM = 84,
+    /* Network changed, but connection migration was disabled by config. */
+    QUIC_CONNECTION_MIGRATION_DISABLED_BY_CONFIG = 99,
+    /* Network changed, but error was encountered on the alternative network. */
+    QUIC_CONNECTION_MIGRATION_INTERNAL_ERROR = 100,
 
     /* Stream frames arrived too discontiguously so that stream sequencer buffer maintains too many gaps. */
     QUIC_TOO_MANY_FRAME_GAPS = 93,
@@ -698,8 +703,11 @@ enum QuicErrorCode {
     /* Connection closed because of server hits max number of sessions allowed. */
     QUIC_TOO_MANY_SESSIONS_ON_SERVER = 96,
 
+    /* Receive a RST_STREAM with offset larger than kMaxStreamLength. */
+    QUIC_STREAM_LENGTH_OVERFLOW = 98,
+
     /* No error. Used as bound while iterating. */
-    QUIC_LAST_ERROR = 98
+    QUIC_LAST_ERROR = 101
 };
 
 
@@ -804,6 +812,9 @@ static const value_string error_code_vals[] = {
     { QUIC_STREAM_SEQUENCER_INVALID_STATE, "Sequencer buffer get into weird state where continuing read/write will lead to crash" },
     { QUIC_TOO_MANY_SESSIONS_ON_SERVER, "Connection closed because of server hits max number of sessions allowed" },
     { QUIC_HEADERS_STREAM_DATA_DECOMPRESS_FAILURE, "Invalid data on the headers stream received because of decompression failure" },
+    { QUIC_STREAM_LENGTH_OVERFLOW, "Receive a RST_STREAM with offset larger than kMaxStreamLength" },
+    { QUIC_CONNECTION_MIGRATION_DISABLED_BY_CONFIG, "Network changed, but connection migration was disabled by config" },
+    { QUIC_CONNECTION_MIGRATION_INTERNAL_ERROR, "Network changed, but error was encountered on the alternative network" },
     { QUIC_LAST_ERROR, "No error. Used as bound while iterating" },
     { 0, NULL }
 };
@@ -813,7 +824,7 @@ static value_string_ext error_code_vals_ext = VALUE_STRING_EXT_INIT(error_code_v
 /**************************************************************************/
 /*                      RST Stream Error Code                             */
 /**************************************************************************/
-/* See https://chromium.googlesource.com/chromium/src.git/+/master/net/quic/core/quic_error_codes.h (enum QuicRstStreamErrorCode) */
+/* See https://chromium.googlesource.com/chromium/src.git/+/master/net/third_party/quic/core/quic_error_codes.h (enum QuicRstStreamErrorCode) */
 
 enum QuicRstStreamErrorCode {
   /* Complete response has been sent, sending a RST to ask the other endpoint to stop sending request data without discarding the response. */
@@ -849,6 +860,8 @@ enum QuicRstStreamErrorCode {
   QUIC_PUSH_STREAM_TIMED_OUT,
   /* Received headers were too large. */
   QUIC_HEADERS_TOO_LARGE,
+  /* The data is not likely arrive in time. */
+  QUIC_STREAM_TTL_EXPIRED,
   /* No error. Used as bound while iterating. */
   QUIC_STREAM_LAST_ERROR,
 };
@@ -870,6 +883,7 @@ static const value_string rststream_error_code_vals[] = {
     { QUIC_INVALID_PROMISE_METHOD, "Only GET and HEAD methods allowed" },
     { QUIC_PUSH_STREAM_TIMED_OUT, "The push stream is unclaimed and timed out" },
     { QUIC_HEADERS_TOO_LARGE, "Received headers were too large" },
+    { QUIC_STREAM_TTL_EXPIRED, "The data is not likely arrive in time" },
     { QUIC_STREAM_LAST_ERROR, "No error. Used as bound while iterating" },
     { 0, NULL }
 };
@@ -878,7 +892,7 @@ static value_string_ext rststream_error_code_vals_ext = VALUE_STRING_EXT_INIT(rs
 /**************************************************************************/
 /*                      Handshake Failure Reason                          */
 /**************************************************************************/
-/* See https://chromium.googlesource.com/chromium/src.git/+/master/net/quic/core/crypto/crypto_handshake.h */
+/* See https://chromium.googlesource.com/chromium/src.git/+/master/net/third_party/quic/core/crypto/crypto_handshake.h */
 
 enum HandshakeFailureReason {
     HANDSHAKE_OK = 0,
@@ -1084,7 +1098,8 @@ static guint32 get_len_packet_number(guint8 puflags){
     return 6;
 }
 
-static gboolean is_gquic_unencrypt(tvbuff_t *tvb, packet_info *pinfo, guint offset, guint16 len_pkn, gquic_info_data_t *gquic_info){
+static
+gboolean is_gquic_unencrypt(tvbuff_t *tvb, packet_info *pinfo, guint offset, guint16 len_pkn, gquic_info_data_t *gquic_info){
     guint8 frame_type;
     guint8 num_ranges, num_revived, num_blocks = 0, num_timestamp;
     guint32 len_stream = 0, len_offset = 0, len_data = 0, len_largest_observed = 1, len_missing_packet = 1;
@@ -1504,8 +1519,8 @@ dissect_gquic_tag(tvbuff_t *tvb, packet_info *pinfo, proto_tree *gquic_tree, gui
                 tag_offset += 4;
             break;
             case TAG_COPT:
-                if(tag_len){
-                    proto_tree_add_item(tag_tree, hf_gquic_tag_copt, tvb, tag_offset_start + tag_offset, 4, ENC_LITTLE_ENDIAN);
+                while(offset_end - tag_offset >= 4){
+                    proto_tree_add_item(tag_tree, hf_gquic_tag_copt, tvb, tag_offset_start + tag_offset, 4, ENC_ASCII|ENC_NA);
                     tag_offset += 4;
                 }
             break;
@@ -1545,7 +1560,7 @@ dissect_gquic_tag(tvbuff_t *tvb, packet_info *pinfo, proto_tree *gquic_tree, gui
                 tag_offset += tag_len;
             break;
             case TAG_CTIM:
-                proto_tree_add_item(tag_tree, hf_gquic_tag_ctim, tvb, tag_offset_start + tag_offset, 8, ENC_TIME_TIMESPEC);
+                proto_tree_add_item(tag_tree, hf_gquic_tag_ctim, tvb, tag_offset_start + tag_offset, 8, ENC_TIME_SECS_NSECS);
                 tag_offset += 8;
             break;
             case TAG_RNON: /* Public Reset Tag */
@@ -1972,7 +1987,6 @@ dissect_gquic_frame_type(tvbuff_t *tvb, packet_info *pinfo, proto_tree *gquic_tr
     return offset;
 
 }
-
 
 static int
 dissect_gquic_unencrypt(tvbuff_t *tvb, packet_info *pinfo, proto_tree *gquic_tree, guint offset, guint8 len_pkn, gquic_info_data_t *gquic_info){
@@ -2735,7 +2749,7 @@ proto_register_gquic(void)
         },
         { &hf_gquic_tag_copt,
             { "Connection options", "gquic.tag.copt",
-              FT_UINT32, BASE_DEC_HEX, NULL, 0x0,
+              FT_STRING, BASE_NONE, NULL, 0x0,
               NULL, HFILL }
         },
         { &hf_gquic_tag_ccrt,

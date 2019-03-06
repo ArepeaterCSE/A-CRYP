@@ -16,17 +16,18 @@ set(WIRESHARK_WIDGET_HEADERS
 	widgets/capture_filter_combo.h
 	widgets/capture_filter_edit.h
 	widgets/clickable_label.h
+	widgets/copy_from_profile_menu.h
 	widgets/display_filter_combo.h
 	widgets/display_filter_edit.h
 	widgets/dissector_tables_view.h
 	widgets/drag_drop_toolbar.h
 	widgets/drag_label.h
-	widgets/editor_color_dialog.h
 	widgets/editor_file_dialog.h
 	widgets/expert_info_view.h
 	widgets/export_objects_view.h
 	widgets/elided_label.h
 	widgets/field_filter_edit.h
+	widgets/filter_expression_toolbar.h
 	widgets/find_line_edit.h
 	widgets/follow_stream_text.h
 	widgets/interface_toolbar_lineedit.h
@@ -163,7 +164,7 @@ set(WIRESHARK_QT_HEADERS
 	lte_mac_statistics_dialog.h
 	lte_rlc_statistics_dialog.h
 	main_status_bar.h
-	main_welcome.h
+	welcome_page.h
 	main_window.h
 	main_window_preferences_frame.h
 	manage_interfaces_dialog.h
@@ -187,6 +188,7 @@ set(WIRESHARK_QT_HEADERS
 	resolved_addresses_dialog.h
 	response_time_delay_dialog.h
 	rpc_service_response_time_dialog.h
+	rsa_keys_frame.h
 	rtp_analysis_dialog.h
 	rtp_audio_stream.h
 	rtp_player_dialog.h
@@ -224,19 +226,11 @@ set(WIRESHARK_QT_HEADERS
 )
 
 if(HAVE_PCAP_REMOTE)
-	set(WIRESHARK_QT_HEADERS
-		${WIRESHARK_QT_HEADERS}
+	list(APPEND WIRESHARK_QT_HEADERS
 		remote_capture_dialog.h
 		remote_settings_dialog.h
 	)
 endif()
-
-file(GLOB EXTRA_QT_HEADERS
-	packet_list_record.h
-	models/sparkline_delegate.h
-	utils/qt_ui_utils.h
-	utils/stock_icon.h
-)
 
 set(WIRESHARK_WIDGET_SRCS
 	widgets/additional_toolbar.cpp
@@ -245,17 +239,18 @@ set(WIRESHARK_WIDGET_SRCS
 	widgets/capture_filter_combo.cpp
 	widgets/capture_filter_edit.cpp
 	widgets/clickable_label.cpp
+	widgets/copy_from_profile_menu.cpp
 	widgets/display_filter_combo.cpp
 	widgets/display_filter_edit.cpp
 	widgets/dissector_tables_view.cpp
 	widgets/drag_drop_toolbar.cpp
 	widgets/drag_label.cpp
-	widgets/editor_color_dialog.cpp
 	widgets/editor_file_dialog.cpp
 	widgets/elided_label.cpp
 	widgets/expert_info_view.cpp
 	widgets/export_objects_view.cpp
 	widgets/field_filter_edit.cpp
+	widgets/filter_expression_toolbar.cpp
 	widgets/find_line_edit.cpp
 	widgets/follow_stream_text.cpp
 	widgets/interface_toolbar_lineedit.cpp
@@ -380,9 +375,11 @@ set(WIRESHARK_QT_SRC
 	lte_rlc_graph_dialog.cpp
 	lte_rlc_statistics_dialog.cpp
 	main_status_bar.cpp
-	main_welcome.cpp
+	welcome_page.cpp
+	main.cpp
 	main_window.cpp
 	main_window_preferences_frame.cpp
+	main_window_layout.cpp
 	main_window_slots.cpp
 	manage_interfaces_dialog.cpp
 	module_preferences_scroll_area.cpp
@@ -403,6 +400,7 @@ set(WIRESHARK_QT_SRC
 	resolved_addresses_dialog.cpp
 	response_time_delay_dialog.cpp
 	rpc_service_response_time_dialog.cpp
+	rsa_keys_frame.cpp
 	rtp_analysis_dialog.cpp
 	rtp_audio_stream.cpp
 	rtp_player_dialog.cpp
@@ -439,8 +437,7 @@ set(WIRESHARK_QT_SRC
 )
 
 if(HAVE_PCAP_REMOTE)
-	set(WIRESHARK_QT_SRC
-		${WIRESHARK_QT_SRC}
+	list(APPEND WIRESHARK_QT_SRC
 		remote_capture_dialog.cpp
 		remote_settings_dialog.cpp
 	)
@@ -476,6 +473,7 @@ set(WIRESHARK_QT_UI
 	bluetooth_devices_dialog.ui
 	bluetooth_hci_summary_dialog.ui
 	capture_file_properties_dialog.ui
+	capture_info_dialog.ui
 	capture_interfaces_dialog.ui
 	capture_preferences_frame.ui
 	coloring_rules_dialog.ui
@@ -510,7 +508,7 @@ set(WIRESHARK_QT_UI
 	lbm_lbtru_transport_dialog.ui
 	lbm_stream_dialog.ui
 	lte_rlc_graph_dialog.ui
-	main_welcome.ui
+	welcome_page.ui
 	main_window.ui
 	main_window_preferences_frame.ui
 	manage_interfaces_dialog.ui
@@ -527,6 +525,7 @@ set(WIRESHARK_QT_UI
 	progress_frame.ui
 	protocol_hierarchy_dialog.ui
 	resolved_addresses_dialog.ui
+	rsa_keys_frame.ui
 	rtp_analysis_dialog.ui
 	rtp_player_dialog.ui
 	rtp_stream_dialog.ui
@@ -552,8 +551,7 @@ set(WIRESHARK_QT_UI
 )
 
 if(HAVE_PCAP_REMOTE)
-	set(WIRESHARK_QT_UI
-		${WIRESHARK_QT_UI}
+	list(APPEND WIRESHARK_QT_UI
 		remote_capture_dialog.ui
 		remote_settings_dialog.ui
 	)
@@ -566,6 +564,9 @@ set(WIRESHARK_QT_TS
 	wireshark_it.ts
 	wireshark_ja_JP.ts
 	wireshark_pl.ts
+	wireshark_ru.ts
+	wireshark_sv.ts
+	wireshark_uk.ts
 	wireshark_zh_CN.ts
 )
 
@@ -590,53 +591,26 @@ include_directories(
 	${CMAKE_CURRENT_SOURCE_DIR}
 )
 
-# Define compatibility macros for Qt 4.8
-if(QT_VERSION EQUAL 4)
-	add_definitions(-DQ_NULLPTR=NULL)
+set(CMAKE_AUTOMOC TRUE)
+set(CMAKE_AUTOUIC TRUE)
+set(CMAKE_AUTORCC TRUE)
+
+if(NOT Qt5Widgets_VERSION VERSION_LESS "5.9")
+	# Drop the file modification time of source files from generated files
+	# to help with reproducible builds. We do not use QFileInfo.lastModified
+	# so this has no unwanted side effects. This mtime started appearing in
+	# Qt 5.8. The option to force the old file format without mtime was
+	# added in Qt 5.9. See https://bugreports.qt.io/browse/QTBUG-58769
+	set(CMAKE_AUTORCC_OPTIONS --format-version 1)
 endif()
 
-SET(CMAKE_AUTOMOC TRUE)
+QT5_ADD_TRANSLATION(WIRESHARK_QT_QM ${WIRESHARK_QT_TS})
 
-if(CMAKE_VERSION VERSION_LESS "3.0.2")
-	# AUTOUIC and AUTORCC are not supported in CMAKE 2.8.x
-	if (QT_VERSION EQUAL 5)
-		QT5_ADD_TRANSLATION(WIRESHARK_QT_QM ${WIRESHARK_QT_TS})
-		QT5_ADD_RESOURCES(WIRESHARK_QT_QRC_SRC ${WIRESHARK_QT_QRC})
-		QT5_WRAP_UI(WIRESHARK_QT_UI_SRC ${WIRESHARK_QT_UI})
-	else()
-		QT4_ADD_TRANSLATION(WIRESHARK_QT_QM ${WIRESHARK_QT_TS})
-		QT4_ADD_RESOURCES(WIRESHARK_QT_QRC_SRC ${WIRESHARK_QT_QRC})
-		QT4_WRAP_UI(WIRESHARK_QT_UI_SRC ${WIRESHARK_QT_UI})
-	endif()
-else()
-	SET(CMAKE_AUTOUIC TRUE)
-	SET(CMAKE_AUTORCC TRUE)
-
-	set(WIRESHARK_QT_QRC_SRC ${WIRESHARK_QT_QRC})
-	set(WIRESHARK_QT_UI_SRC ${WIRESHARK_QT_UI})
-
-	# Add .qrc files to library dependencies for AUTORCC.
-	set(WIRESHARK_QT_QRC_SRC ${WIRESHARK_QT_QRC})
-	if (QT_VERSION EQUAL 5)
-		QT5_ADD_TRANSLATION(WIRESHARK_QT_QM ${WIRESHARK_QT_TS})
-	else()
-		QT4_ADD_TRANSLATION(WIRESHARK_QT_QM ${WIRESHARK_QT_TS})
-	endif()
-endif()
-
-if (WIN32)
 add_custom_target(
 	translations
 	DEPENDS
 		${WIRESHARK_QT_QM}
 )
-else()
-add_custom_target(
-	translations ALL
-	DEPENDS
-		${WIRESHARK_QT_QM}
-)
-endif()
 set_target_properties(translations PROPERTIES FOLDER "UI")
 
 set_source_files_properties(
@@ -663,7 +637,7 @@ source_group("ui\\Models Source" FILES ${WIRESHARK_MODEL_SRCS})
 source_group("ui\\Manager Headers" FILES ${WIRESHARK_MANAGER_HEADERS})
 source_group("ui\\Manager Source" FILES ${WIRESHARK_MANAGER_SRCS})
 
-add_library(qtui STATIC
+add_library(qtui OBJECT
 	#Included so that Visual Studio can properly put header files in solution
 	${WIRESHARK_QT_HEADERS}
 	${WIRESHARK_WIDGET_HEADERS}
@@ -677,28 +651,33 @@ add_library(qtui STATIC
 	${WIRESHARK_UTILS_SRCS}
 	${WIRESHARK_MODEL_SRCS}
 
+	# For AUTOUIC and AUTORCC.
+	${WIRESHARK_QT_UI}
+	${WIRESHARK_QT_QRC}
+
 	${WIRESHARK_QT_TAP_SRC}
-	${WIRESHARK_QT_UI_SRC}
-	${WIRESHARK_QT_QRC_SRC}
 	wireshark-tap-register.c
 )
-if (NOT WIN32)
-add_dependencies(qtui translations)
-endif()
+
+target_include_directories(qtui SYSTEM
+	PUBLIC
+		${QT_INCLUDE_DIRS}
+		${WINSPARKLE_INCLUDE_DIRS}
+	PRIVATE
+		${PCAP_INCLUDE_DIRS}
+)
+
+target_compile_definitions(qtui
+	PUBLIC
+		${QT_COMPILE_DEFINITIONS}
+)
+
 set_target_properties(qtui PROPERTIES
 	LINK_FLAGS "${WS_LINK_FLAGS}"
 	FOLDER "UI"
-)
-if(NOT CMAKE_VERSION VERSION_LESS "3.0.2")
 	# Ensure .qm files are generated before autogenerating i18n.qrc
-	set_target_properties(qtui PROPERTIES
-		AUTOGEN_TARGET_DEPENDS "${WIRESHARK_QT_QM}"
-	)
-endif()
-
-if (WIN32)
-	target_link_libraries(qtui "UxTheme.lib")
-endif()
+	AUTOGEN_TARGET_DEPENDS "${WIRESHARK_QT_QM}"
+)
 
 #
 # Editor modelines  -  http://www.wireshark.org/tools/modelines.html

@@ -5,7 +5,8 @@
  * By Gerald Combs <gerald@wireshark.org>
  * Copyright 1998 Gerald Combs
  *
- * SPDX-License-Identifier: GPL-2.0-or-later*/
+ * SPDX-License-Identifier: GPL-2.0-or-later
+ */
 
 #ifndef __TAP_EXPORT_PDU_H__
 #define __TAP_EXPORT_PDU_H__
@@ -17,6 +18,8 @@ extern "C" {
 typedef struct _exp_pdu_t {
     int          pkt_encap;
     wtap_dumper* wdh;
+    GArray* shb_hdrs;
+    wtapng_iface_descriptions_t* idb_inf;
 } exp_pdu_t;
 
 /**

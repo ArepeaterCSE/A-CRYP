@@ -97,7 +97,7 @@ void ByteViewText::createContextMenu()
     }
 
     ctx_menu_.addActions(format_actions->actions());
-    connect(format_actions, SIGNAL(triggered(QAction*)), this, SLOT(setHexDisplayFormat(QAction*)));
+    connect(format_actions, &QActionGroup::triggered, this, &ByteViewText::setHexDisplayFormat);
 
     ctx_menu_.addSeparator();
 
@@ -122,7 +122,7 @@ void ByteViewText::createContextMenu()
     }
 
     ctx_menu_.addActions(encoding_actions->actions());
-    connect(encoding_actions, SIGNAL(triggered(QAction*)), this, SLOT(setCharacterEncoding(QAction*)));
+    connect(encoding_actions, &QActionGroup::triggered, this, &ByteViewText::setCharacterEncoding);
 }
 
 bool ByteViewText::isEmpty() const
@@ -231,11 +231,9 @@ void ByteViewText::paintEvent(QPaintEvent *)
         QColor ho_color = palette().text().color();
         if (marked_byte_offset_ < 0) {
             hover_alpha = 0.3;
-#if QT_VERSION >= QT_VERSION_CHECK(5, 1, 0)
             if (devicePixelRatio() > 1) {
                 pen_width = 0.5;
             }
-#endif
         }
         ho_pen.setWidthF(pen_width);
         ho_color.setAlphaF(hover_alpha);

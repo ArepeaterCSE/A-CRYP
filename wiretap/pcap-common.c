@@ -461,6 +461,17 @@ static const struct {
 	/* mPackets as specified by 802.3br */
 	{ 274,		WTAP_ENCAP_ETHERNET_MPACKET },
 
+	/* DisplayPort AUX channel monitor */
+	{ 275,		WTAP_ENCAP_DPAUXMON },
+
+	/* Elektrobit High Speed Capture and Replay */
+	{ 279,		WTAP_ENCAP_EBHSCR },
+
+	/* VPP dispatch trace */
+	{ 280,		WTAP_ENCAP_VPP },
+
+	/* IEEE 802.15.4 TAP */
+	{ 283,		WTAP_ENCAP_IEEE802_15_4_TAP },
 	/*
 	 * To repeat:
 	 *
@@ -729,14 +740,19 @@ wtap_wtap_encap_to_pcap_encap(int encap)
  * some programs reading them to allocate a huge and wasteful buffer
  * and, at least on 32-bit platforms, run the risk of running out of
  * memory.
+ * For EBHSCR, we use WTAP_MAX_PACKET_SIZE_EBHSCR, because the maximum
+ * EBHSCR message size is 8MB
  */
 guint
 wtap_max_snaplen_for_encap(int wtap_encap)
 {
 	if (wtap_encap == WTAP_ENCAP_DBUS)
 		return WTAP_MAX_PACKET_SIZE_DBUS;
+	else if (wtap_encap == WTAP_ENCAP_EBHSCR)
+		return WTAP_MAX_PACKET_SIZE_EBHSCR;
 	else
 		return WTAP_MAX_PACKET_SIZE_STANDARD;
+
 }
 
 /*
@@ -748,14 +764,6 @@ wtap_max_snaplen_for_encap(int wtap_encap)
  */
 
 /*
- * The link-layer header on SunATM packets.
- */
-#define SUNATM_FLAGS	0	/* destination and traffic type - 1 byte */
-#define SUNATM_VPI	1	/* VPI - 1 byte */
-#define SUNATM_VCI	2	/* VCI - 2 bytes */
-#define SUNATM_LEN	4	/* length of the header */
-
-/*
  * The link-layer header on Nokia IPSO ATM packets.
  */
 #define NOKIAATM_FLAGS	0	/* destination - 1 byte */
@@ -763,89 +771,74 @@ wtap_max_snaplen_for_encap(int wtap_encap)
 #define NOKIAATM_VCI	2	/* VCI - 2 bytes */
 #define NOKIAATM_LEN	4	/* length of the header */
 
-/*
- * The link-layer header on Nokia IPSO packets.
- */
-#define NOKIA_LEN	4	/* length of the header */
+static int
+pcap_read_nokiaatm_pseudoheader(FILE_T fh,
+    union wtap_pseudo_header *pseudo_header, guint packet_size,
+    int *err, gchar **err_info)
+{
+	guint8	atm_phdr[NOKIAATM_LEN];
+	guint8	vpi;
+	guint16	vci;
+
+	if (packet_size < NOKIAATM_LEN) {
+		/*
+		 * Uh-oh, the packet isn't big enough to even
+		 * have a pseudo-header.
+		 */
+		*err = WTAP_ERR_BAD_FILE;
+		*err_info = g_strdup_printf("pcap/pcapng: Nokia IPSO ATM file has a %u-byte packet, too small to have even an ATM pseudo-header",
+		    packet_size);
+		return -1;
+	}
+	if (!wtap_read_bytes(fh, atm_phdr, NOKIAATM_LEN, err, err_info))
+		return -1;
+
+	vpi = atm_phdr[NOKIAATM_VPI];
+	vci = pntoh16(&atm_phdr[NOKIAATM_VCI]);
+
+	pseudo_header->atm.vpi = vpi;
+	pseudo_header->atm.vci = vci;
+	pseudo_header->atm.channel = (atm_phdr[NOKIAATM_FLAGS] & 0x80) ? 0 : 1;
+
+	/* We don't have this information */
+	pseudo_header->atm.flags = 0;
+	pseudo_header->atm.cells = 0;
+	pseudo_header->atm.aal5t_u2u = 0;
+	pseudo_header->atm.aal5t_len = 0;
+	pseudo_header->atm.aal5t_chksum = 0;
+
+	return NOKIAATM_LEN;
+}
 
 /*
- * The fake link-layer header of Linux cooked packets.
+ * The link-layer header on SunATM packets.
  */
-#define LINUX_SLL_PROTOCOL_OFFSET	14	/* protocol */
-#define LINUX_SLL_LEN			16	/* length of the header */
+#define SUNATM_FLAGS	0	/* destination and traffic type - 1 byte */
+#define SUNATM_VPI	1	/* VPI - 1 byte */
+#define SUNATM_VCI	2	/* VCI - 2 bytes */
+#define SUNATM_LEN	4	/* length of the header */
 
-/*
- * The protocols we have to check for.
- */
-#define LINUX_SLL_P_CAN			0x000C	/* Controller Area Network */
-#define LINUX_SLL_P_CANFD		0x000D	/* Controller Area Network flexible data rate */
-
-/*
- * The fake link-layer header of IrDA packets as introduced by Jean Tourrilhes
- * to libpcap.
- */
-#define IRDA_SLL_PKTTYPE_OFFSET		0	/* packet type - 2 bytes */
-/* 12 unused bytes */
-#define IRDA_SLL_PROTOCOL_OFFSET	14	/* protocol, should be ETH_P_LAPD - 2 bytes */
-#define IRDA_SLL_LEN			16	/* length of the header */
-
-/*
- * A header containing additional MTP information.
- */
-#define MTP2_SENT_OFFSET		0	/* 1 byte */
-#define MTP2_ANNEX_A_USED_OFFSET	1	/* 1 byte */
-#define MTP2_LINK_NUMBER_OFFSET		2	/* 2 bytes */
-#define MTP2_HDR_LEN			4	/* length of the header */
-
-/*
- * A header containing additional SITA WAN information.
- */
-#define SITA_FLAGS_OFFSET		0	/* 1 byte */
-#define SITA_SIGNALS_OFFSET		1	/* 1 byte */
-#define SITA_ERRORS1_OFFSET		2	/* 1 byte */
-#define SITA_ERRORS2_OFFSET		3	/* 1 byte */
-#define SITA_PROTO_OFFSET		4	/* 1 byte */
-#define SITA_HDR_LEN			5	/* length of the header */
-
-/*
- * The fake link-layer header of LAPD packets.
- */
-#ifndef ETH_P_LAPD
-#define ETH_P_LAPD 0x0030
-#endif
-
-#define LAPD_SLL_PKTTYPE_OFFSET		0	/* packet type - 2 bytes */
-#define LAPD_SLL_HATYPE_OFFSET		2	/* hardware address type - 2 bytes */
-#define LAPD_SLL_HALEN_OFFSET		4	/* hardware address length - 2 bytes */
-#define LAPD_SLL_ADDR_OFFSET		6	/* address - 8 bytes */
-#define LAPD_SLL_PROTOCOL_OFFSET	14	/* protocol, should be ETH_P_LAPD - 2 bytes */
-#define LAPD_SLL_LEN			16	/* length of the header */
-
-/*
- * The NFC LLCP per-packet header.
- */
-#define LLCP_ADAPTER_OFFSET		0
-#define LLCP_FLAGS_OFFSET		1
-#define LLCP_HEADER_LEN			2
-
-/*
- * I2C link-layer on-disk format
- */
-struct i2c_file_hdr {
-	guint8 bus;
-	guint8 flags[4];
-};
-
-static gboolean
+static int
 pcap_read_sunatm_pseudoheader(FILE_T fh,
-    union wtap_pseudo_header *pseudo_header, int *err, gchar **err_info)
+    union wtap_pseudo_header *pseudo_header, guint packet_size,
+    int *err, gchar **err_info)
 {
 	guint8	atm_phdr[SUNATM_LEN];
 	guint8	vpi;
 	guint16	vci;
 
+	if (packet_size < SUNATM_LEN) {
+		/*
+		 * Uh-oh, the packet isn't big enough to even
+		 * have a pseudo-header.
+		 */
+		*err = WTAP_ERR_BAD_FILE;
+		*err_info = g_strdup_printf("pcap/pcapng: SunATM file has a %u-byte packet, too small to have even an ATM pseudo-header",
+		    packet_size);
+		return -1;
+	}
 	if (!wtap_read_bytes(fh, atm_phdr, SUNATM_LEN, err, err_info))
-		return FALSE;
+		return -1;
 
 	vpi = atm_phdr[SUNATM_VPI];
 	vci = pntoh16(&atm_phdr[SUNATM_VCI]);
@@ -914,36 +907,784 @@ pcap_read_sunatm_pseudoheader(FILE_T fh,
 	pseudo_header->atm.aal5t_len = 0;
 	pseudo_header->atm.aal5t_chksum = 0;
 
-	return TRUE;
+	return SUNATM_LEN;
 }
 
 static gboolean
-pcap_read_nokiaatm_pseudoheader(FILE_T fh,
-    union wtap_pseudo_header *pseudo_header, int *err, gchar **err_info)
+pcap_write_sunatm_pseudoheader(wtap_dumper *wdh,
+    const union wtap_pseudo_header *pseudo_header, int *err)
 {
-	guint8	atm_phdr[NOKIAATM_LEN];
-	guint8	vpi;
-	guint16	vci;
+	guint8 atm_hdr[SUNATM_LEN];
 
-	if (!wtap_read_bytes(fh, atm_phdr, NOKIAATM_LEN, err, err_info))
+	/*
+	 * Write the ATM header.
+	 */
+	atm_hdr[SUNATM_FLAGS] =
+	    (pseudo_header->atm.channel == 0) ? 0x80 : 0x00;
+	switch (pseudo_header->atm.aal) {
+
+	case AAL_SIGNALLING:
+		/* Q.2931 */
+		atm_hdr[SUNATM_FLAGS] |= 0x06;
+		break;
+
+	case AAL_5:
+		switch (pseudo_header->atm.type) {
+
+		case TRAF_LANE:
+			/* LANE */
+			atm_hdr[SUNATM_FLAGS] |= 0x01;
+			break;
+
+		case TRAF_LLCMX:
+			/* RFC 1483 LLC multiplexed traffic */
+			atm_hdr[SUNATM_FLAGS] |= 0x02;
+			break;
+
+		case TRAF_ILMI:
+			/* ILMI */
+			atm_hdr[SUNATM_FLAGS] |= 0x05;
+			break;
+		}
+		break;
+	}
+	atm_hdr[SUNATM_VPI] = (guint8)pseudo_header->atm.vpi;
+	phtons(&atm_hdr[SUNATM_VCI], pseudo_header->atm.vci);
+	if (!wtap_dump_file_write(wdh, atm_hdr, sizeof(atm_hdr), err))
 		return FALSE;
-
-	vpi = atm_phdr[NOKIAATM_VPI];
-	vci = pntoh16(&atm_phdr[NOKIAATM_VCI]);
-
-	pseudo_header->atm.vpi = vpi;
-	pseudo_header->atm.vci = vci;
-	pseudo_header->atm.channel = (atm_phdr[NOKIAATM_FLAGS] & 0x80) ? 0 : 1;
-
-	/* We don't have this information */
-	pseudo_header->atm.flags = 0;
-	pseudo_header->atm.cells = 0;
-	pseudo_header->atm.aal5t_u2u = 0;
-	pseudo_header->atm.aal5t_len = 0;
-	pseudo_header->atm.aal5t_chksum = 0;
-
+	wdh->bytes_dumped += sizeof(atm_hdr);
 	return TRUE;
 }
+
+/*
+ * The fake link-layer header of IrDA packets as introduced by Jean Tourrilhes
+ * to libpcap.
+ */
+#define IRDA_SLL_PKTTYPE_OFFSET		0	/* packet type - 2 bytes */
+/* 12 unused bytes */
+#define IRDA_SLL_PROTOCOL_OFFSET	14	/* protocol, should be ETH_P_LAPD - 2 bytes */
+#define IRDA_SLL_LEN			16	/* length of the header */
+
+static int
+pcap_read_irda_pseudoheader(FILE_T fh, union wtap_pseudo_header *pseudo_header,
+    guint packet_size, int *err, gchar **err_info)
+{
+	guint8	irda_phdr[IRDA_SLL_LEN];
+
+	if (packet_size < IRDA_SLL_LEN) {
+		/*
+		 * Uh-oh, the packet isn't big enough to even
+		 * have a pseudo-header.
+		 */
+		*err = WTAP_ERR_BAD_FILE;
+		*err_info = g_strdup_printf("pcap/pcapng: IrDA file has a %u-byte packet, too small to have even an IrDA pseudo-header",
+		    packet_size);
+		return -1;
+	}
+	if (!wtap_read_bytes(fh, irda_phdr, IRDA_SLL_LEN, err, err_info))
+		return -1;
+
+	if (pntoh16(&irda_phdr[IRDA_SLL_PROTOCOL_OFFSET]) != 0x0017) {
+		*err = WTAP_ERR_BAD_FILE;
+		if (err_info != NULL)
+			*err_info = g_strdup("pcap/pcapng: IrDA capture has a packet with an invalid sll_protocol field");
+		return -1;
+	}
+
+	pseudo_header->irda.pkttype = pntoh16(&irda_phdr[IRDA_SLL_PKTTYPE_OFFSET]);
+
+	return IRDA_SLL_LEN;
+}
+
+static gboolean
+pcap_write_irda_pseudoheader(wtap_dumper *wdh,
+    const union wtap_pseudo_header *pseudo_header, int *err)
+{
+	guint8 irda_hdr[IRDA_SLL_LEN];
+
+	/*
+	 * Write the IrDA header.
+	 */
+	memset(irda_hdr, 0, sizeof(irda_hdr));
+	phtons(&irda_hdr[IRDA_SLL_PKTTYPE_OFFSET], pseudo_header->irda.pkttype);
+	phtons(&irda_hdr[IRDA_SLL_PROTOCOL_OFFSET], 0x0017);
+	if (!wtap_dump_file_write(wdh, irda_hdr, sizeof(irda_hdr), err))
+		return FALSE;
+	wdh->bytes_dumped += sizeof(irda_hdr);
+	return TRUE;
+}
+
+/*
+ * A header containing additional MTP information.
+ */
+#define MTP2_SENT_OFFSET		0	/* 1 byte */
+#define MTP2_ANNEX_A_USED_OFFSET	1	/* 1 byte */
+#define MTP2_LINK_NUMBER_OFFSET		2	/* 2 bytes */
+#define MTP2_HDR_LEN			4	/* length of the header */
+
+static int
+pcap_read_mtp2_pseudoheader(FILE_T fh, union wtap_pseudo_header *pseudo_header,
+    guint packet_size, int *err, gchar **err_info)
+{
+	guint8 mtp2_hdr[MTP2_HDR_LEN];
+
+	if (packet_size < MTP2_HDR_LEN) {
+		/*
+		 * Uh-oh, the packet isn't big enough to even
+		 * have a pseudo-header.
+		 */
+		*err = WTAP_ERR_BAD_FILE;
+		*err_info = g_strdup_printf("pcap/pcapng: MTP2 file has a %u-byte packet, too small to have even an MTP2 pseudo-header",
+		    packet_size);
+		return -1;
+	}
+	if (!wtap_read_bytes(fh, mtp2_hdr, MTP2_HDR_LEN, err, err_info))
+		return -1;
+
+	pseudo_header->mtp2.sent         = mtp2_hdr[MTP2_SENT_OFFSET];
+	pseudo_header->mtp2.annex_a_used = mtp2_hdr[MTP2_ANNEX_A_USED_OFFSET];
+	pseudo_header->mtp2.link_number  = pntoh16(&mtp2_hdr[MTP2_LINK_NUMBER_OFFSET]);
+
+	return MTP2_HDR_LEN;
+}
+
+static gboolean
+pcap_write_mtp2_pseudoheader(wtap_dumper *wdh,
+    const union wtap_pseudo_header *pseudo_header, int *err)
+{
+	guint8 mtp2_hdr[MTP2_HDR_LEN];
+
+	/*
+	 * Write the MTP2 header.
+	 */
+	memset(&mtp2_hdr, 0, sizeof(mtp2_hdr));
+	mtp2_hdr[MTP2_SENT_OFFSET] = pseudo_header->mtp2.sent;
+	mtp2_hdr[MTP2_ANNEX_A_USED_OFFSET] = pseudo_header->mtp2.annex_a_used;
+	phtons(&mtp2_hdr[MTP2_LINK_NUMBER_OFFSET],
+	    pseudo_header->mtp2.link_number);
+	if (!wtap_dump_file_write(wdh, mtp2_hdr, sizeof(mtp2_hdr), err))
+		return FALSE;
+	wdh->bytes_dumped += sizeof(mtp2_hdr);
+	return TRUE;
+}
+
+/*
+ * The fake link-layer header of LAPD packets.
+ */
+#ifndef ETH_P_LAPD
+#define ETH_P_LAPD 0x0030
+#endif
+
+#define LAPD_SLL_PKTTYPE_OFFSET		0	/* packet type - 2 bytes */
+#define LAPD_SLL_HATYPE_OFFSET		2	/* hardware address type - 2 bytes */
+#define LAPD_SLL_HALEN_OFFSET		4	/* hardware address length - 2 bytes */
+#define LAPD_SLL_ADDR_OFFSET		6	/* address - 8 bytes */
+#define LAPD_SLL_PROTOCOL_OFFSET	14	/* protocol, should be ETH_P_LAPD - 2 bytes */
+#define LAPD_SLL_LEN			16	/* length of the header */
+
+static int
+pcap_read_lapd_pseudoheader(FILE_T fh, union wtap_pseudo_header *pseudo_header,
+    guint packet_size, int *err, gchar **err_info)
+{
+	guint8	lapd_phdr[LAPD_SLL_LEN];
+
+	if (packet_size < LAPD_SLL_LEN) {
+		/*
+		 * Uh-oh, the packet isn't big enough to even
+		 * have a pseudo-header.
+		 */
+		*err = WTAP_ERR_BAD_FILE;
+		*err_info = g_strdup_printf("pcap/pcapng: LAPD file has a %u-byte packet, too small to have even a LAPD pseudo-header",
+		    packet_size);
+		return -1;
+	}
+	if (!wtap_read_bytes(fh, lapd_phdr, LAPD_SLL_LEN, err, err_info))
+		return -1;
+
+	if (pntoh16(&lapd_phdr[LAPD_SLL_PROTOCOL_OFFSET]) != ETH_P_LAPD) {
+		*err = WTAP_ERR_BAD_FILE;
+		if (err_info != NULL)
+			*err_info = g_strdup("pcap/pcapng: LAPD capture has a packet with an invalid sll_protocol field");
+		return -1;
+	}
+
+	pseudo_header->lapd.pkttype = pntoh16(&lapd_phdr[LAPD_SLL_PKTTYPE_OFFSET]);
+	pseudo_header->lapd.we_network = !!lapd_phdr[LAPD_SLL_ADDR_OFFSET+0];
+
+	return LAPD_SLL_LEN;
+}
+
+static gboolean
+pcap_write_lapd_pseudoheader(wtap_dumper *wdh,
+    const union wtap_pseudo_header *pseudo_header, int *err)
+{
+	guint8 lapd_hdr[LAPD_SLL_LEN];
+
+	/*
+	 * Write the LAPD header.
+	 */
+	memset(&lapd_hdr, 0, sizeof(lapd_hdr));
+	phtons(&lapd_hdr[LAPD_SLL_PKTTYPE_OFFSET], pseudo_header->lapd.pkttype);
+	phtons(&lapd_hdr[LAPD_SLL_PROTOCOL_OFFSET], ETH_P_LAPD);
+	lapd_hdr[LAPD_SLL_ADDR_OFFSET + 0] =
+	    pseudo_header->lapd.we_network?0x01:0x00;
+	if (!wtap_dump_file_write(wdh, lapd_hdr, sizeof(lapd_hdr), err))
+		return FALSE;
+	wdh->bytes_dumped += sizeof(lapd_hdr);
+	return TRUE;
+}
+
+/*
+ * A header containing additional SITA WAN information.
+ */
+#define SITA_FLAGS_OFFSET		0	/* 1 byte */
+#define SITA_SIGNALS_OFFSET		1	/* 1 byte */
+#define SITA_ERRORS1_OFFSET		2	/* 1 byte */
+#define SITA_ERRORS2_OFFSET		3	/* 1 byte */
+#define SITA_PROTO_OFFSET		4	/* 1 byte */
+#define SITA_HDR_LEN			5	/* length of the header */
+
+static int
+pcap_read_sita_pseudoheader(FILE_T fh, union wtap_pseudo_header *pseudo_header,
+    guint packet_size, int *err, gchar **err_info)
+{
+	guint8	sita_phdr[SITA_HDR_LEN];
+
+	if (packet_size < SITA_HDR_LEN) {
+		/*
+		 * Uh-oh, the packet isn't big enough to even
+		 * have a pseudo-header.
+		 */
+		*err = WTAP_ERR_BAD_FILE;
+		*err_info = g_strdup_printf("pcap/pcapng: SITA file has a %u-byte packet, too small to have even a SITA pseudo-header",
+		    packet_size);
+		return -1;
+	}
+	if (!wtap_read_bytes(fh, sita_phdr, SITA_HDR_LEN, err, err_info))
+		return -1;
+
+	pseudo_header->sita.sita_flags   = sita_phdr[SITA_FLAGS_OFFSET];
+	pseudo_header->sita.sita_signals = sita_phdr[SITA_SIGNALS_OFFSET];
+	pseudo_header->sita.sita_errors1 = sita_phdr[SITA_ERRORS1_OFFSET];
+	pseudo_header->sita.sita_errors2 = sita_phdr[SITA_ERRORS2_OFFSET];
+	pseudo_header->sita.sita_proto   = sita_phdr[SITA_PROTO_OFFSET];
+
+	return SITA_HDR_LEN;
+}
+
+static gboolean
+pcap_write_sita_pseudoheader(wtap_dumper *wdh,
+    const union wtap_pseudo_header *pseudo_header, int *err)
+{
+	guint8 sita_hdr[SITA_HDR_LEN];
+
+	/*
+	 * Write the SITA header.
+	 */
+	memset(&sita_hdr, 0, sizeof(sita_hdr));
+	sita_hdr[SITA_FLAGS_OFFSET]   = pseudo_header->sita.sita_flags;
+	sita_hdr[SITA_SIGNALS_OFFSET] = pseudo_header->sita.sita_signals;
+	sita_hdr[SITA_ERRORS1_OFFSET] = pseudo_header->sita.sita_errors1;
+	sita_hdr[SITA_ERRORS2_OFFSET] = pseudo_header->sita.sita_errors2;
+	sita_hdr[SITA_PROTO_OFFSET]   = pseudo_header->sita.sita_proto;
+	if (!wtap_dump_file_write(wdh, sita_hdr, sizeof(sita_hdr), err))
+		return FALSE;
+	wdh->bytes_dumped += sizeof(sita_hdr);
+	return TRUE;
+}
+
+/*
+ * Pseudo-header at the beginning of DLT_BLUETOOTH_HCI_H4_WITH_PHDR frames.
+ * Values in network byte order.
+ */
+struct pcap_bt_phdr {
+	guint32 direction;     /* Bit 0 hold the frame direction. */
+};
+
+#define LIBPCAP_BT_PHDR_SENT    0
+#define LIBPCAP_BT_PHDR_RECV    1
+
+static int
+pcap_read_bt_pseudoheader(FILE_T fh, union wtap_pseudo_header *pseudo_header,
+    guint packet_size, int *err, gchar **err_info)
+{
+	struct pcap_bt_phdr phdr;
+
+	if (packet_size < sizeof (struct pcap_bt_phdr)) {
+		/*
+		 * Uh-oh, the packet isn't big enough to even
+		 * have a pseudo-header.
+		 */
+		*err = WTAP_ERR_BAD_FILE;
+		*err_info = g_strdup_printf("pcap/pcapng: Bluetooth file has a %u-byte packet, too small to have even a pseudo-header",
+		    packet_size);
+		return -1;
+	}
+	if (!wtap_read_bytes(fh, &phdr, sizeof (struct pcap_bt_phdr),
+	    err, err_info))
+		return -1;
+	pseudo_header->p2p.sent = ((g_ntohl(phdr.direction) & LIBPCAP_BT_PHDR_RECV) == 0)? TRUE: FALSE;
+	return (int)sizeof (struct pcap_bt_phdr);
+}
+
+static gboolean
+pcap_write_bt_pseudoheader(wtap_dumper *wdh,
+    const union wtap_pseudo_header *pseudo_header, int *err)
+{
+	struct pcap_bt_phdr bt_hdr;
+
+	bt_hdr.direction = GUINT32_TO_BE(pseudo_header->p2p.sent ? LIBPCAP_BT_PHDR_SENT : LIBPCAP_BT_PHDR_RECV);
+	if (!wtap_dump_file_write(wdh, &bt_hdr, sizeof bt_hdr, err))
+		return FALSE;
+	wdh->bytes_dumped += sizeof bt_hdr;
+	return TRUE;
+}
+
+/*
+ * Pseudo-header at the beginning of DLT_BLUETOOTH_LINUX_MONITOR frames.
+ * Values in network byte order.
+ */
+struct pcap_bt_monitor_phdr {
+	guint16 adapter_id;
+	guint16 opcode;
+};
+
+static int
+pcap_read_bt_monitor_pseudoheader(FILE_T fh,
+    union wtap_pseudo_header *pseudo_header, guint packet_size,
+    int *err, gchar **err_info)
+{
+	struct pcap_bt_monitor_phdr phdr;
+
+	if (packet_size < sizeof (struct pcap_bt_monitor_phdr)) {
+		/*
+		 * Uh-oh, the packet isn't big enough to even
+		 * have a pseudo-header.
+		 */
+		*err = WTAP_ERR_BAD_FILE;
+		*err_info = g_strdup_printf("pcap/pcapng: Bluetooth monitor file has a %u-byte packet, too small to have even a pseudo-header",
+		    packet_size);
+		return -1;
+	}
+	if (!wtap_read_bytes(fh, &phdr, sizeof (struct pcap_bt_monitor_phdr),
+	    err, err_info))
+		return -1;
+
+	pseudo_header->btmon.adapter_id = g_ntohs(phdr.adapter_id);
+	pseudo_header->btmon.opcode = g_ntohs(phdr.opcode);
+	return (int)sizeof (struct pcap_bt_monitor_phdr);
+}
+
+static gboolean
+pcap_write_bt_monitor_pseudoheader(wtap_dumper *wdh,
+    const union wtap_pseudo_header *pseudo_header, int *err)
+{
+	struct pcap_bt_monitor_phdr bt_monitor_hdr;
+
+	bt_monitor_hdr.adapter_id = GUINT16_TO_BE(pseudo_header->btmon.adapter_id);
+	bt_monitor_hdr.opcode = GUINT16_TO_BE(pseudo_header->btmon.opcode);
+
+	if (!wtap_dump_file_write(wdh, &bt_monitor_hdr, sizeof bt_monitor_hdr, err))
+		return FALSE;
+	wdh->bytes_dumped += sizeof bt_monitor_hdr;
+	return TRUE;
+}
+
+/*
+ * The NFC LLCP per-packet header.
+ */
+#define LLCP_ADAPTER_OFFSET		0
+#define LLCP_FLAGS_OFFSET		1
+#define LLCP_HEADER_LEN			2
+
+static int
+pcap_read_llcp_pseudoheader(FILE_T fh,
+    union wtap_pseudo_header *pseudo_header, guint packet_size,
+    int *err, gchar **err_info)
+{
+	guint8 phdr[LLCP_HEADER_LEN];
+
+	if (packet_size < LLCP_HEADER_LEN) {
+		*err = WTAP_ERR_BAD_FILE;
+		*err_info = g_strdup_printf("pcap/pcapng: NFC LLCP file has a %u-byte packet, too small to have even a pseudo-header",
+		    packet_size);
+		return -1;
+	}
+	if (!wtap_read_bytes(fh, phdr, LLCP_HEADER_LEN, err, err_info))
+		return -1;
+	pseudo_header->llcp.adapter = phdr[LLCP_ADAPTER_OFFSET];
+	pseudo_header->llcp.flags = phdr[LLCP_FLAGS_OFFSET];
+	return LLCP_HEADER_LEN;
+}
+
+static gboolean
+pcap_write_llcp_pseudoheader(wtap_dumper *wdh,
+    const union wtap_pseudo_header *pseudo_header, int *err)
+{
+	guint8 phdr[LLCP_HEADER_LEN];
+
+	phdr[LLCP_ADAPTER_OFFSET] = pseudo_header->llcp.adapter;
+	phdr[LLCP_FLAGS_OFFSET] = pseudo_header->llcp.flags;
+	if (!wtap_dump_file_write(wdh, &phdr, sizeof phdr, err))
+		return FALSE;
+	wdh->bytes_dumped += sizeof phdr;
+	return TRUE;
+}
+
+/*
+ * Pseudo-header at the beginning of DLT_PPP_WITH_DIR frames.
+ */
+struct pcap_ppp_phdr {
+	guint8 direction;
+};
+
+/*
+ * Pseudo-header at the beginning of DLT_PPP_WITH_DIR frames.
+ */
+static int
+pcap_read_ppp_pseudoheader(FILE_T fh, union wtap_pseudo_header *pseudo_header,
+    guint packet_size, int *err, gchar **err_info)
+{
+	struct pcap_ppp_phdr phdr;
+
+	if (packet_size < sizeof (struct pcap_ppp_phdr)) {
+		/*
+		 * Uh-oh, the packet isn't big enough to even
+		 * have a pseudo-header.
+		 */
+		*err = WTAP_ERR_BAD_FILE;
+		*err_info = g_strdup_printf("pcap/pcapng: PPP file has a %u-byte packet, too small to have even a pseudo-header",
+		    packet_size);
+		return -1;
+	}
+	if (!wtap_read_bytes(fh, &phdr, sizeof (struct pcap_ppp_phdr),
+	    err, err_info))
+		return -1;
+	/* Any non-zero value means "sent" */
+	pseudo_header->p2p.sent = (phdr.direction != 0) ? TRUE: FALSE;
+	return (int)sizeof (struct pcap_ppp_phdr);
+}
+
+static gboolean
+pcap_write_ppp_pseudoheader(wtap_dumper *wdh,
+    const union wtap_pseudo_header *pseudo_header, int *err)
+{
+	struct pcap_ppp_phdr ppp_hdr;
+
+	/* Any non-zero value means "sent" */
+	ppp_hdr.direction = (pseudo_header->p2p.sent ? 1 : 0);
+	if (!wtap_dump_file_write(wdh, &ppp_hdr, sizeof ppp_hdr, err))
+		return FALSE;
+	wdh->bytes_dumped += sizeof ppp_hdr;
+	return TRUE;
+}
+
+static int
+pcap_read_erf_pseudoheader(FILE_T fh, wtap_rec *rec,
+    union wtap_pseudo_header *pseudo_header, guint packet_size,
+    int *err, gchar **err_info)
+{
+	guint8 erf_hdr[sizeof(struct erf_phdr)];
+	guint8 erf_subhdr[sizeof(union erf_subhdr)];
+	int phdr_len;
+
+	if (packet_size < sizeof(struct erf_phdr)) {
+		/*
+		 * Uh-oh, the packet isn't big enough to even
+		 * have a pseudo-header.
+		 */
+		*err = WTAP_ERR_BAD_FILE;
+		*err_info = g_strdup_printf("pcap/pcapng: ERF file has a %u-byte packet, too small to have even an ERF pseudo-header",
+		    packet_size);
+		return -1;
+	}
+	if (!wtap_read_bytes(fh, erf_hdr, sizeof(struct erf_phdr), err, err_info))
+		return -1;
+	phdr_len = (int)sizeof(struct erf_phdr);
+	pseudo_header->erf.phdr.ts = pletoh64(&erf_hdr[0]); /* timestamp */
+	pseudo_header->erf.phdr.type = erf_hdr[8];
+	pseudo_header->erf.phdr.flags = erf_hdr[9];
+	pseudo_header->erf.phdr.rlen = pntoh16(&erf_hdr[10]);
+	pseudo_header->erf.phdr.lctr = pntoh16(&erf_hdr[12]);
+	pseudo_header->erf.phdr.wlen = pntoh16(&erf_hdr[14]);
+
+	/* The high 32 bits of the timestamp contain the integer number of seconds
+	 * while the lower 32 bits contain the binary fraction of the second.
+	 * This allows an ultimate resolution of 1/(2^32) seconds, or approximately 233 picoseconds */
+	if (rec) {
+		guint64 ts = pseudo_header->erf.phdr.ts;
+		rec->ts.secs = (guint32) (ts >> 32);
+		ts = ((ts & 0xffffffff) * 1000 * 1000 * 1000);
+		ts += (ts & 0x80000000) << 1; /* rounding */
+		rec->ts.nsecs = ((guint32) (ts >> 32));
+		if (rec->ts.nsecs >= 1000000000) {
+			rec->ts.nsecs -= 1000000000;
+			rec->ts.secs += 1;
+		}
+	}
+
+	/*
+	 * If the type of record given in the pseudo header indicates
+	 * the presence of an extension header, then read all the
+	 * extension headers.
+	 */
+	if (pseudo_header->erf.phdr.type & 0x80) {
+		int i = 0, max = sizeof(pseudo_header->erf.ehdr_list)/sizeof(struct erf_ehdr);
+		guint8 erf_exhdr[8];
+		guint8 type;
+
+		do {
+			if (phdr_len > INT_MAX - 8) {
+				*err = WTAP_ERR_BAD_FILE;
+				*err_info = g_strdup_printf("pcap/pcapng: ERF file has a packet larger than %d bytes",
+				    INT_MAX);
+				return -1;
+			}
+			if (packet_size < (guint)phdr_len + 8) {
+				*err = WTAP_ERR_BAD_FILE;
+				*err_info = g_strdup_printf("pcap/pcapng: ERF file has a %u-byte packet, too small to include the extension headers",
+				    packet_size);
+				return -1;
+			}
+			if (!wtap_read_bytes(fh, erf_exhdr, 8, err, err_info))
+				return -1;
+			type = erf_exhdr[0];
+			if (i < max) {
+				guint64 erf_exhdr_sw;
+
+				erf_exhdr_sw = pntoh64(erf_exhdr);
+				memcpy(&pseudo_header->erf.ehdr_list[i].ehdr, &erf_exhdr_sw, sizeof(erf_exhdr_sw));
+			}
+			phdr_len += 8;
+			i++;
+		} while (type & 0x80);
+	}
+
+	/* check the optional subheader */
+	switch (pseudo_header->erf.phdr.type & 0x7F) {
+	case ERF_TYPE_MC_HDLC:
+	case ERF_TYPE_MC_RAW:
+	case ERF_TYPE_MC_ATM:
+	case ERF_TYPE_MC_RAW_CHANNEL:
+	case ERF_TYPE_MC_AAL5:
+	case ERF_TYPE_MC_AAL2:
+	case ERF_TYPE_COLOR_MC_HDLC_POS:
+		/* Extract the Multi Channel header to include it in the pseudo header part */
+		if (phdr_len > INT_MAX - (int)sizeof(erf_mc_header_t)) {
+			*err = WTAP_ERR_BAD_FILE;
+			*err_info = g_strdup_printf("pcap/pcapng: ERF file has a packet larger than %d bytes",
+			    INT_MAX);
+			return -1;
+		}
+		if (packet_size < (guint)(phdr_len + (int)sizeof(erf_mc_header_t))) {
+			*err = WTAP_ERR_BAD_FILE;
+			*err_info = g_strdup_printf("pcap/pcapng: ERF file has a %u-byte packet, too small to include the Multi Channel header",
+			    packet_size);
+			return -1;
+		}
+		if (!wtap_read_bytes(fh, erf_subhdr, sizeof(erf_mc_header_t), err, err_info))
+			return -1;
+		pseudo_header->erf.subhdr.mc_hdr = pntoh32(&erf_subhdr[0]);
+		phdr_len += sizeof(erf_mc_header_t);
+		break;
+	case ERF_TYPE_AAL2:
+		/* Extract the AAL2 header to include it in the pseudo header part */
+		if (phdr_len > INT_MAX - (int)sizeof(erf_aal2_header_t)) {
+			*err = WTAP_ERR_BAD_FILE;
+			*err_info = g_strdup_printf("pcap/pcapng: ERF file has a packet larger than %d bytes",
+			    INT_MAX);
+			return -1;
+		}
+		if (packet_size < (guint)(phdr_len + (int)sizeof(erf_aal2_header_t))) {
+			*err = WTAP_ERR_BAD_FILE;
+			*err_info = g_strdup_printf("pcap/pcapng: ERF file has a %u-byte packet, too small to include the AAL2 headerr",
+			    packet_size);
+			return -1;
+		}
+		if (!wtap_read_bytes(fh, erf_subhdr, sizeof(erf_aal2_header_t), err, err_info))
+			return -1;
+		pseudo_header->erf.subhdr.aal2_hdr = pntoh32(&erf_subhdr[0]);
+		phdr_len += sizeof(erf_aal2_header_t);
+		break;
+	case ERF_TYPE_ETH:
+	case ERF_TYPE_COLOR_ETH:
+	case ERF_TYPE_DSM_COLOR_ETH:
+	case ERF_TYPE_COLOR_HASH_ETH:
+		/* Extract the Ethernet additional header to include it in the pseudo header part */
+		if (phdr_len > INT_MAX - (int)sizeof(erf_eth_header_t)) {
+			*err = WTAP_ERR_BAD_FILE;
+			*err_info = g_strdup_printf("pcap/pcapng: ERF file has a packet larger than %d bytes",
+			    INT_MAX);
+			return -1;
+		}
+		if (packet_size < (guint)(phdr_len + (int)sizeof(erf_eth_header_t))) {
+			*err = WTAP_ERR_BAD_FILE;
+			*err_info = g_strdup_printf("pcap/pcapng: ERF file has a %u-byte packet, too small to include the Ethernet additional header",
+			    packet_size);
+			return -1;
+		}
+		if (!wtap_read_bytes(fh, erf_subhdr, sizeof(erf_eth_header_t), err, err_info))
+			return -1;
+		memcpy(&pseudo_header->erf.subhdr.eth_hdr, erf_subhdr, sizeof pseudo_header->erf.subhdr.eth_hdr);
+		phdr_len += sizeof(erf_eth_header_t);
+		break;
+	default:
+		/* No optional pseudo header for this ERF type */
+		break;
+	}
+	return phdr_len;
+}
+
+static gboolean
+pcap_write_erf_pseudoheader(wtap_dumper *wdh,
+    const union wtap_pseudo_header *pseudo_header, int *err)
+{
+	guint8 erf_hdr[sizeof(struct erf_phdr)];
+	guint8 erf_subhdr[sizeof(union erf_subhdr)];
+
+	/*
+	 * Write the ERF header.
+	 */
+	memset(&erf_hdr, 0, sizeof(erf_hdr));
+	phtolell(&erf_hdr[0], pseudo_header->erf.phdr.ts);
+	erf_hdr[8] = pseudo_header->erf.phdr.type;
+	erf_hdr[9] = pseudo_header->erf.phdr.flags;
+
+	/*
+	 * Recalculate rlen as padding (and maybe extension headers)
+	 * have been stripped from caplen.
+	 *
+	 * XXX: Since we don't have rec->rec_header.packet_header.caplen
+	 * here, assume caplen was calculated correctly and
+	 * recalculate from wlen.
+	 */
+	phtons(&erf_hdr[10],
+	    MIN(pseudo_header->erf.phdr.rlen, pseudo_header->erf.phdr.wlen + pcap_get_phdr_size(WTAP_ENCAP_ERF, pseudo_header)));
+
+	phtons(&erf_hdr[12], pseudo_header->erf.phdr.lctr);
+	phtons(&erf_hdr[14], pseudo_header->erf.phdr.wlen);
+	if (!wtap_dump_file_write(wdh, erf_hdr,  sizeof(struct erf_phdr), err))
+		return FALSE;
+	wdh->bytes_dumped += sizeof(struct erf_phdr);
+
+	/*
+	 * Now write out the extension headers.
+	 */
+	if (pseudo_header->erf.phdr.type & 0x80) {
+		int i = 0, max = sizeof(pseudo_header->erf.ehdr_list)/sizeof(struct erf_ehdr);
+		guint8 erf_exhdr[8];
+		guint8 type;
+
+		do {
+			phtonll(erf_exhdr, pseudo_header->erf.ehdr_list[i].ehdr);
+			type = erf_exhdr[0];
+			/* Clear more extension headers bit if > 8 */
+			if(i == max-1)
+				erf_exhdr[0] = erf_exhdr[0] & 0x7F;
+			if (!wtap_dump_file_write(wdh, erf_exhdr, 8, err))
+				return FALSE;
+			wdh->bytes_dumped += 8;
+			i++;
+		} while (type & 0x80 && i < max);
+	}
+
+	/*
+	 * Now write out the subheader, if any
+	 */
+	switch (pseudo_header->erf.phdr.type & 0x7F) {
+	case ERF_TYPE_MC_HDLC:
+	case ERF_TYPE_MC_RAW:
+	case ERF_TYPE_MC_ATM:
+	case ERF_TYPE_MC_RAW_CHANNEL:
+	case ERF_TYPE_MC_AAL5:
+	case ERF_TYPE_MC_AAL2:
+	case ERF_TYPE_COLOR_MC_HDLC_POS:
+		phtonl(&erf_subhdr[0], pseudo_header->erf.subhdr.mc_hdr);
+		if (!wtap_dump_file_write(wdh, erf_subhdr,
+		    sizeof(struct erf_mc_hdr), err))
+			return FALSE;
+		wdh->bytes_dumped += sizeof(struct erf_mc_hdr);;
+		break;
+	case ERF_TYPE_AAL2:
+		phtonl(&erf_subhdr[0], pseudo_header->erf.subhdr.aal2_hdr);
+		if (!wtap_dump_file_write(wdh, erf_subhdr,
+		    sizeof(struct erf_aal2_hdr), err))
+			return FALSE;
+		wdh->bytes_dumped += sizeof(struct erf_aal2_hdr);;
+		break;
+	case ERF_TYPE_ETH:
+	case ERF_TYPE_COLOR_ETH:
+	case ERF_TYPE_DSM_COLOR_ETH:
+	case ERF_TYPE_COLOR_HASH_ETH:
+		memcpy(&erf_subhdr[0], &pseudo_header->erf.subhdr.eth_hdr, sizeof pseudo_header->erf.subhdr.eth_hdr);
+		if (!wtap_dump_file_write(wdh, erf_subhdr,
+		    sizeof(struct erf_eth_hdr), err))
+			return FALSE;
+		wdh->bytes_dumped += sizeof(struct erf_eth_hdr);
+		break;
+	default:
+		break;
+	}
+	return TRUE;
+}
+
+/*
+ * I2C link-layer on-disk format
+ */
+struct i2c_file_hdr {
+	guint8 bus;
+	guint8 flags[4];
+};
+
+static int
+pcap_read_i2c_pseudoheader(FILE_T fh, union wtap_pseudo_header *pseudo_header,
+    guint packet_size, int *err, gchar **err_info)
+{
+	struct i2c_file_hdr i2c_hdr;
+
+	if (packet_size < sizeof (struct i2c_file_hdr)) {
+		/*
+		 * Uh-oh, the packet isn't big enough to even
+		 * have a pseudo-header.
+		 */
+		*err = WTAP_ERR_BAD_FILE;
+		*err_info = g_strdup_printf("pcap/pcapng: I2C file has a %u-byte packet, too small to have even a I2C pseudo-header",
+		    packet_size);
+		return -1;
+	}
+	if (!wtap_read_bytes(fh, &i2c_hdr, sizeof (i2c_hdr), err, err_info))
+		return -1;
+
+	pseudo_header->i2c.is_event = i2c_hdr.bus & 0x80 ? 1 : 0;
+	pseudo_header->i2c.bus = i2c_hdr.bus & 0x7f;
+	pseudo_header->i2c.flags = pntoh32(&i2c_hdr.flags);
+
+	return (int)sizeof (struct i2c_file_hdr);
+}
+
+static gboolean
+pcap_write_i2c_pseudoheader(wtap_dumper *wdh,
+    const union wtap_pseudo_header *pseudo_header, int *err)
+{
+	struct i2c_file_hdr i2c_hdr;
+
+	/*
+	 * Write the I2C header.
+	 */
+	memset(&i2c_hdr, 0, sizeof(i2c_hdr));
+	i2c_hdr.bus = pseudo_header->i2c.bus |
+			(pseudo_header->i2c.is_event ? 0x80 : 0x00);
+	phtonl((guint8 *)&i2c_hdr.flags, pseudo_header->i2c.flags);
+	if (!wtap_dump_file_write(wdh, &i2c_hdr, sizeof(i2c_hdr), err))
+		return FALSE;
+	wdh->bytes_dumped += sizeof(i2c_hdr);
+	return TRUE;
+}
+
+/*
+ * The link-layer header on Nokia IPSO packets.
+ */
+#define NOKIA_LEN	4	/* length of the header */
 
 static gboolean
 pcap_read_nokia_pseudoheader(FILE_T fh,
@@ -967,81 +1708,6 @@ pcap_read_nokia_pseudoheader(FILE_T fh,
 		return FALSE;
 
 	memcpy(pseudo_header->nokia.stuff, phdr, NOKIA_LEN);
-
-	return TRUE;
-}
-
-static gboolean
-pcap_read_irda_pseudoheader(FILE_T fh, union wtap_pseudo_header *pseudo_header,
-    int *err, gchar **err_info)
-{
-	guint8	irda_phdr[IRDA_SLL_LEN];
-
-	if (!wtap_read_bytes(fh, irda_phdr, IRDA_SLL_LEN, err, err_info))
-		return FALSE;
-
-	if (pntoh16(&irda_phdr[IRDA_SLL_PROTOCOL_OFFSET]) != 0x0017) {
-		*err = WTAP_ERR_BAD_FILE;
-		if (err_info != NULL)
-			*err_info = g_strdup("pcap/pcapng: IrDA capture has a packet with an invalid sll_protocol field");
-		return FALSE;
-	}
-
-	pseudo_header->irda.pkttype = pntoh16(&irda_phdr[IRDA_SLL_PKTTYPE_OFFSET]);
-
-	return TRUE;
-}
-
-static gboolean
-pcap_read_mtp2_pseudoheader(FILE_T fh, union wtap_pseudo_header *pseudo_header, int *err, gchar **err_info)
-{
-	guint8 mtp2_hdr[MTP2_HDR_LEN];
-
-	if (!wtap_read_bytes(fh, mtp2_hdr, MTP2_HDR_LEN, err, err_info))
-		return FALSE;
-
-	pseudo_header->mtp2.sent         = mtp2_hdr[MTP2_SENT_OFFSET];
-	pseudo_header->mtp2.annex_a_used = mtp2_hdr[MTP2_ANNEX_A_USED_OFFSET];
-	pseudo_header->mtp2.link_number  = pntoh16(&mtp2_hdr[MTP2_LINK_NUMBER_OFFSET]);
-
-	return TRUE;
-}
-
-static gboolean
-pcap_read_lapd_pseudoheader(FILE_T fh, union wtap_pseudo_header *pseudo_header,
-    int *err, gchar **err_info)
-{
-	guint8	lapd_phdr[LAPD_SLL_LEN];
-
-	if (!wtap_read_bytes(fh, lapd_phdr, LAPD_SLL_LEN, err, err_info))
-		return FALSE;
-
-	if (pntoh16(&lapd_phdr[LAPD_SLL_PROTOCOL_OFFSET]) != ETH_P_LAPD) {
-		*err = WTAP_ERR_BAD_FILE;
-		if (err_info != NULL)
-			*err_info = g_strdup("pcap/pcapng: LAPD capture has a packet with an invalid sll_protocol field");
-		return FALSE;
-	}
-
-	pseudo_header->lapd.pkttype = pntoh16(&lapd_phdr[LAPD_SLL_PKTTYPE_OFFSET]);
-	pseudo_header->lapd.we_network = !!lapd_phdr[LAPD_SLL_ADDR_OFFSET+0];
-
-	return TRUE;
-}
-
-static gboolean
-pcap_read_sita_pseudoheader(FILE_T fh, union wtap_pseudo_header *pseudo_header, int *err, gchar **err_info)
-{
-	guint8	sita_phdr[SITA_HDR_LEN];
-
-	if (!wtap_read_bytes(fh, sita_phdr, SITA_HDR_LEN, err, err_info))
-		return FALSE;
-
-	pseudo_header->sita.sita_flags   = sita_phdr[SITA_FLAGS_OFFSET];
-	pseudo_header->sita.sita_signals = sita_phdr[SITA_SIGNALS_OFFSET];
-	pseudo_header->sita.sita_errors1 = sita_phdr[SITA_ERRORS1_OFFSET];
-	pseudo_header->sita.sita_errors2 = sita_phdr[SITA_ERRORS2_OFFSET];
-	pseudo_header->sita.sita_proto   = sita_phdr[SITA_PROTO_OFFSET];
 
 	return TRUE;
 }
@@ -1213,6 +1879,18 @@ struct can_socketcan_hdr {
 	guint8 reserved1;
 	guint8 reserved2;
 };
+
+/*
+ * The fake link-layer header of Linux cooked packets.
+ */
+#define LINUX_SLL_PROTOCOL_OFFSET	14	/* protocol */
+#define LINUX_SLL_LEN			16	/* length of the header */
+
+/*
+ * The protocols we have to check for.
+ */
+#define LINUX_SLL_P_CAN			0x000C	/* Controller Area Network */
+#define LINUX_SLL_P_CANFD		0x000D	/* Controller Area Network flexible data rate */
 
 static void
 pcap_byteswap_linux_sll_pseudoheader(wtap_rec *rec, guint8 *pd)
@@ -1414,220 +2092,11 @@ pcap_byteswap_nflog_pseudoheader(wtap_rec *rec, guint8 *pd)
 	}
 }
 
-/*
- * Pseudo-header at the beginning of DLT_BLUETOOTH_HCI_H4_WITH_PHDR frames.
- * Values in network byte order.
- */
-struct pcap_bt_phdr {
-	guint32 direction;     /* Bit 0 hold the frame direction. */
-};
-
-#define LIBPCAP_BT_PHDR_SENT    0
-#define LIBPCAP_BT_PHDR_RECV    1
-
-static gboolean
-pcap_read_bt_pseudoheader(FILE_T fh,
-    union wtap_pseudo_header *pseudo_header, int *err, gchar **err_info)
-{
-	struct pcap_bt_phdr phdr;
-
-	if (!wtap_read_bytes(fh, &phdr, sizeof (struct pcap_bt_phdr),
-	    err, err_info))
-		return FALSE;
-	pseudo_header->p2p.sent = ((g_ntohl(phdr.direction) & LIBPCAP_BT_PHDR_RECV) == 0)? TRUE: FALSE;
-	return TRUE;
-}
-
-/*
- * Pseudo-header at the beginning of DLT_BLUETOOTH_LINUX_MONITOR frames.
- * Values in network byte order.
- */
-struct pcap_bt_monitor_phdr {
-	guint16 adapter_id;
-	guint16 opcode;
-};
-
-static gboolean
-pcap_read_bt_monitor_pseudoheader(FILE_T fh,
-    union wtap_pseudo_header *pseudo_header, int *err, gchar **err_info)
-{
-	struct pcap_bt_monitor_phdr phdr;
-
-	if (!wtap_read_bytes(fh, &phdr, sizeof (struct pcap_bt_monitor_phdr),
-	    err, err_info))
-		return FALSE;
-
-	pseudo_header->btmon.adapter_id = g_ntohs(phdr.adapter_id);
-	pseudo_header->btmon.opcode = g_ntohs(phdr.opcode);
-	return TRUE;
-}
-
-static gboolean
-pcap_read_llcp_pseudoheader(FILE_T fh,
-    union wtap_pseudo_header *pseudo_header, int *err, gchar **err_info)
-{
-	guint8 phdr[LLCP_HEADER_LEN];
-
-	if (!wtap_read_bytes(fh, phdr, LLCP_HEADER_LEN, err, err_info))
-		return FALSE;
-	pseudo_header->llcp.adapter = phdr[LLCP_ADAPTER_OFFSET];
-	pseudo_header->llcp.flags = phdr[LLCP_FLAGS_OFFSET];
-	return TRUE;
-}
-
-/*
- * Pseudo-header at the beginning of DLT_PPP_WITH_DIR frames.
- */
-struct pcap_ppp_phdr {
-	guint8 direction;
-};
-
-#define LIBPCAP_PPP_PHDR_RECV    0
-#define LIBPCAP_PPP_PHDR_SENT    1
-
-static gboolean
-pcap_read_ppp_pseudoheader(FILE_T fh,
-    union wtap_pseudo_header *pseudo_header, int *err, gchar **err_info)
-{
-	struct pcap_ppp_phdr phdr;
-
-	if (!wtap_read_bytes(fh, &phdr, sizeof (struct pcap_ppp_phdr),
-	    err, err_info))
-		return FALSE;
-	pseudo_header->p2p.sent = (phdr.direction == LIBPCAP_PPP_PHDR_SENT) ? TRUE: FALSE;
-	return TRUE;
-}
-
-static gboolean
-pcap_read_erf_pseudoheader(FILE_T fh, wtap_rec *rec,
-			   union wtap_pseudo_header *pseudo_header, int *err, gchar **err_info)
-{
-	guint8 erf_hdr[sizeof(struct erf_phdr)];
-
-	if (!wtap_read_bytes(fh, erf_hdr, sizeof(struct erf_phdr), err, err_info))
-		return FALSE;
-	pseudo_header->erf.phdr.ts = pletoh64(&erf_hdr[0]); /* timestamp */
-	pseudo_header->erf.phdr.type =  erf_hdr[8];
-	pseudo_header->erf.phdr.flags = erf_hdr[9];
-	pseudo_header->erf.phdr.rlen = pntoh16(&erf_hdr[10]);
-	pseudo_header->erf.phdr.lctr = pntoh16(&erf_hdr[12]);
-	pseudo_header->erf.phdr.wlen = pntoh16(&erf_hdr[14]);
-
-	/* The high 32 bits of the timestamp contain the integer number of seconds
-	 * while the lower 32 bits contain the binary fraction of the second.
-	 * This allows an ultimate resolution of 1/(2^32) seconds, or approximately 233 picoseconds */
-	if (rec) {
-		guint64 ts = pseudo_header->erf.phdr.ts;
-		rec->ts.secs = (guint32) (ts >> 32);
-		ts = ((ts & 0xffffffff) * 1000 * 1000 * 1000);
-		ts += (ts & 0x80000000) << 1; /* rounding */
-		rec->ts.nsecs = ((guint32) (ts >> 32));
-		if ( rec->ts.nsecs >= 1000000000) {
-			rec->ts.nsecs -= 1000000000;
-			rec->ts.secs += 1;
-		}
-	}
-	return TRUE;
-}
-
-/*
- * If the type of record given in the pseudo header indicate the presence of an extension
- * header then, read all the extension headers
- */
-static gboolean
-pcap_read_erf_exheader(FILE_T fh, union wtap_pseudo_header *pseudo_header,
-		       int *err, gchar **err_info, guint * psize)
-{
-	guint8 erf_exhdr[8];
-	guint64 erf_exhdr_sw;
-	int i = 0, max = sizeof(pseudo_header->erf.ehdr_list)/sizeof(struct erf_ehdr);
-	guint8 type;
-	*psize = 0;
-	if (pseudo_header->erf.phdr.type & 0x80){
-		do{
-			if (!wtap_read_bytes(fh, erf_exhdr, 8, err, err_info))
-				return FALSE;
-			type = erf_exhdr[0];
-			erf_exhdr_sw = pntoh64(erf_exhdr);
-			if (i < max)
-				memcpy(&pseudo_header->erf.ehdr_list[i].ehdr, &erf_exhdr_sw, sizeof(erf_exhdr_sw));
-			*psize += 8;
-			i++;
-		} while (type & 0x80);
-	}
-	return TRUE;
-}
-
-/*
- * If the type of record given in the pseudo header indicate the precense of a subheader
- * then, read this optional subheader
- */
-static gboolean
-pcap_read_erf_subheader(FILE_T fh, union wtap_pseudo_header *pseudo_header,
-			int *err, gchar **err_info, guint * psize)
-{
-	guint8 erf_subhdr[sizeof(union erf_subhdr)];
-
-	*psize=0;
-	switch(pseudo_header->erf.phdr.type & 0x7F) {
-	case ERF_TYPE_MC_HDLC:
-	case ERF_TYPE_MC_RAW:
-	case ERF_TYPE_MC_ATM:
-	case ERF_TYPE_MC_RAW_CHANNEL:
-	case ERF_TYPE_MC_AAL5:
-	case ERF_TYPE_MC_AAL2:
-	case ERF_TYPE_COLOR_MC_HDLC_POS:
-		/* Extract the Multi Channel header to include it in the pseudo header part */
-		if (!wtap_read_bytes(fh, erf_subhdr, sizeof(erf_mc_header_t), err, err_info))
-			return FALSE;
-		pseudo_header->erf.subhdr.mc_hdr = pntoh32(&erf_subhdr[0]);
-		*psize = sizeof(erf_mc_header_t);
-		break;
-	case ERF_TYPE_AAL2:
-		/* Extract the AAL2 header to include it in the pseudo header part */
-		if (!wtap_read_bytes(fh, erf_subhdr, sizeof(erf_aal2_header_t), err, err_info))
-			return FALSE;
-		pseudo_header->erf.subhdr.aal2_hdr = pntoh32(&erf_subhdr[0]);
-		*psize = sizeof(erf_aal2_header_t);
-		break;
-	case ERF_TYPE_ETH:
-	case ERF_TYPE_COLOR_ETH:
-	case ERF_TYPE_DSM_COLOR_ETH:
-	case ERF_TYPE_COLOR_HASH_ETH:
-		/* Extract the Ethernet additional header to include it in the pseudo header part */
-		if (!wtap_read_bytes(fh, erf_subhdr, sizeof(erf_eth_header_t), err, err_info))
-			return FALSE;
-		memcpy(&pseudo_header->erf.subhdr.eth_hdr, erf_subhdr, sizeof pseudo_header->erf.subhdr.eth_hdr);
-		*psize = sizeof(erf_eth_header_t);
-		break;
-	default:
-		/* No optional pseudo header for this ERF type */
-		break;
-	}
-	return TRUE;
-}
-
-static gboolean
-pcap_read_i2c_pseudoheader(FILE_T fh, union wtap_pseudo_header *pseudo_header, int *err, gchar **err_info)
-{
-	struct i2c_file_hdr i2c_hdr;
-
-	if (!wtap_read_bytes(fh, &i2c_hdr, sizeof (i2c_hdr), err, err_info))
-		return FALSE;
-
-	pseudo_header->i2c.is_event = i2c_hdr.bus & 0x80 ? 1 : 0;
-	pseudo_header->i2c.bus = i2c_hdr.bus & 0x7f;
-	pseudo_header->i2c.flags = pntoh32(&i2c_hdr.flags);
-
-	return TRUE;
-}
-
 int
 pcap_process_pseudo_header(FILE_T fh, int file_type, int wtap_encap,
     guint packet_size, wtap_rec *rec, int *err, gchar **err_info)
 {
 	int phdr_len = 0;
-	guint size;
 
 	switch (wtap_encap) {
 
@@ -1636,40 +2105,20 @@ pcap_process_pseudo_header(FILE_T fh, int file_type, int wtap_encap,
 			/*
 			 * Nokia IPSO ATM.
 			 */
-			if (packet_size < NOKIAATM_LEN) {
-				/*
-				 * Uh-oh, the packet isn't big enough to even
-				 * have a pseudo-header.
-				 */
-				*err = WTAP_ERR_BAD_FILE;
-				*err_info = g_strdup_printf("pcap/pcapng: Nokia IPSO ATM file has a %u-byte packet, too small to have even an ATM pseudo-header",
-				    packet_size);
-				return -1;
-			}
-			if (!pcap_read_nokiaatm_pseudoheader(fh,
-			    &rec->rec_header.packet_header.pseudo_header, err, err_info))
+			phdr_len = pcap_read_nokiaatm_pseudoheader(fh,
+			    &rec->rec_header.packet_header.pseudo_header,
+			    packet_size, err, err_info);
+			if (phdr_len == -1)
 				return -1;	/* Read error */
-
-			phdr_len = NOKIAATM_LEN;
 		} else {
 			/*
 			 * SunATM.
 			 */
-			if (packet_size < SUNATM_LEN) {
-				/*
-				 * Uh-oh, the packet isn't big enough to even
-				 * have a pseudo-header.
-				 */
-				*err = WTAP_ERR_BAD_FILE;
-				*err_info = g_strdup_printf("pcap/pcapng: SunATM file has a %u-byte packet, too small to have even an ATM pseudo-header",
-				    packet_size);
-				return -1;
-			}
-			if (!pcap_read_sunatm_pseudoheader(fh,
-			    &rec->rec_header.packet_header.pseudo_header, err, err_info))
+			phdr_len = pcap_read_sunatm_pseudoheader(fh,
+			    &rec->rec_header.packet_header.pseudo_header,
+			    packet_size, err, err_info);
+			if (phdr_len == -1)
 				return -1;	/* Read error */
-
-			phdr_len = SUNATM_LEN;
 		}
 		break;
 
@@ -1708,75 +2157,35 @@ pcap_process_pseudo_header(FILE_T fh, int file_type, int wtap_encap,
 		break;
 
 	case WTAP_ENCAP_IRDA:
-		if (packet_size < IRDA_SLL_LEN) {
-			/*
-			 * Uh-oh, the packet isn't big enough to even
-			 * have a pseudo-header.
-			 */
-			*err = WTAP_ERR_BAD_FILE;
-			*err_info = g_strdup_printf("pcap/pcapng: IrDA file has a %u-byte packet, too small to have even an IrDA pseudo-header",
-			    packet_size);
-			return -1;
-		}
-		if (!pcap_read_irda_pseudoheader(fh, &rec->rec_header.packet_header.pseudo_header,
-		    err, err_info))
+		phdr_len = pcap_read_irda_pseudoheader(fh,
+		    &rec->rec_header.packet_header.pseudo_header,
+		    packet_size, err, err_info);
+		if (phdr_len == -1)
 			return -1;	/* Read error */
-
-		phdr_len = IRDA_SLL_LEN;
 		break;
 
 	case WTAP_ENCAP_MTP2_WITH_PHDR:
-		if (packet_size < MTP2_HDR_LEN) {
-			/*
-			 * Uh-oh, the packet isn't big enough to even
-			 * have a pseudo-header.
-			 */
-			*err = WTAP_ERR_BAD_FILE;
-			*err_info = g_strdup_printf("pcap/pcapng: MTP2 file has a %u-byte packet, too small to have even an MTP2 pseudo-header",
-			    packet_size);
-			return -1;
-		}
-		if (!pcap_read_mtp2_pseudoheader(fh, &rec->rec_header.packet_header.pseudo_header,
-		    err, err_info))
+		phdr_len = pcap_read_mtp2_pseudoheader(fh,
+		    &rec->rec_header.packet_header.pseudo_header,
+		    packet_size, err, err_info);
+		if (phdr_len == -1)
 			return -1;	/* Read error */
-
-		phdr_len = MTP2_HDR_LEN;
 		break;
 
 	case WTAP_ENCAP_LINUX_LAPD:
-		if (packet_size < LAPD_SLL_LEN) {
-			/*
-			 * Uh-oh, the packet isn't big enough to even
-			 * have a pseudo-header.
-			 */
-			*err = WTAP_ERR_BAD_FILE;
-			*err_info = g_strdup_printf("pcap/pcapng: LAPD file has a %u-byte packet, too small to have even a LAPD pseudo-header",
-			    packet_size);
-			return -1;
-		}
-		if (!pcap_read_lapd_pseudoheader(fh, &rec->rec_header.packet_header.pseudo_header,
-		    err, err_info))
+		phdr_len = pcap_read_lapd_pseudoheader(fh,
+		    &rec->rec_header.packet_header.pseudo_header,
+		    packet_size, err, err_info);
+		if (phdr_len == -1)
 			return -1;	/* Read error */
-
-		phdr_len = LAPD_SLL_LEN;
 		break;
 
 	case WTAP_ENCAP_SITA:
-		if (packet_size < SITA_HDR_LEN) {
-			/*
-			 * Uh-oh, the packet isn't big enough to even
-			 * have a pseudo-header.
-			 */
-			*err = WTAP_ERR_BAD_FILE;
-			*err_info = g_strdup_printf("pcap/pcapng: SITA file has a %u-byte packet, too small to have even a SITA pseudo-header",
-			    packet_size);
-			return -1;
-		}
-		if (!pcap_read_sita_pseudoheader(fh, &rec->rec_header.packet_header.pseudo_header,
-		    err, err_info))
+		phdr_len = pcap_read_sita_pseudoheader(fh,
+		    &rec->rec_header.packet_header.pseudo_header,
+		    packet_size, err, err_info);
+		if (phdr_len == -1)
 			return -1;	/* Read error */
-
-		phdr_len = SITA_HDR_LEN;
 		break;
 
 	case WTAP_ENCAP_BLUETOOTH_H4:
@@ -1785,134 +2194,51 @@ pcap_process_pseudo_header(FILE_T fh, int file_type, int wtap_encap,
 		break;
 
 	case WTAP_ENCAP_BLUETOOTH_H4_WITH_PHDR:
-		if (packet_size < sizeof (struct pcap_bt_phdr)) {
-			/*
-			 * Uh-oh, the packet isn't big enough to even
-			 * have a pseudo-header.
-			 */
-			*err = WTAP_ERR_BAD_FILE;
-			*err_info = g_strdup_printf("pcap/pcapng: Bluetooth file has a %u-byte packet, too small to have even a pseudo-header",
-			    packet_size);
-			return -1;
-		}
-		if (!pcap_read_bt_pseudoheader(fh,
-		    &rec->rec_header.packet_header.pseudo_header, err, err_info))
+		phdr_len = pcap_read_bt_pseudoheader(fh,
+		    &rec->rec_header.packet_header.pseudo_header,
+		    packet_size, err, err_info);
+		if (phdr_len == -1)
 			return -1;	/* Read error */
-
-		phdr_len = (int)sizeof (struct pcap_bt_phdr);
 		break;
 
 	case WTAP_ENCAP_BLUETOOTH_LINUX_MONITOR:
-		if (packet_size < sizeof (struct pcap_bt_monitor_phdr)) {
-			/*
-			 * Uh-oh, the packet isn't big enough to even
-			 * have a pseudo-header.
-			 */
-			*err = WTAP_ERR_BAD_FILE;
-			*err_info = g_strdup_printf("pcap/pcapng: Bluetooth monitor file has a %u-byte packet, too small to have even a pseudo-header",
-			    packet_size);
-			return -1;
-		}
-		if (!pcap_read_bt_monitor_pseudoheader(fh,
-		    &rec->rec_header.packet_header.pseudo_header, err, err_info))
+		phdr_len = pcap_read_bt_monitor_pseudoheader(fh,
+		    &rec->rec_header.packet_header.pseudo_header,
+		    packet_size, err, err_info);
+		if (phdr_len == -1)
 			return -1;	/* Read error */
-
-		phdr_len = (int)sizeof (struct pcap_bt_monitor_phdr);
 		break;
 
 	case WTAP_ENCAP_NFC_LLCP:
-		if (packet_size < LLCP_HEADER_LEN) {
-			*err = WTAP_ERR_BAD_FILE;
-			*err_info = g_strdup_printf("pcap/pcapng: NFC LLCP file has a %u-byte packet, too small to have even a pseudo-header",
-			    packet_size);
-			return -1;
-		}
-		if (!pcap_read_llcp_pseudoheader(fh, &rec->rec_header.packet_header.pseudo_header, err, err_info))
+		phdr_len = pcap_read_llcp_pseudoheader(fh,
+		    &rec->rec_header.packet_header.pseudo_header,
+		    packet_size, err, err_info);
+		if (phdr_len == -1)
 			return -1;	/* Read error */
-		phdr_len = LLCP_HEADER_LEN;
 		break;
 
 	case WTAP_ENCAP_PPP_WITH_PHDR:
-		if (packet_size < sizeof (struct pcap_ppp_phdr)) {
-			/*
-			 * Uh-oh, the packet isn't big enough to even
-			 * have a pseudo-header.
-			 */
-			*err = WTAP_ERR_BAD_FILE;
-			*err_info = g_strdup_printf("pcap/pcapng: PPP file has a %u-byte packet, too small to have even a pseudo-header",
-			    packet_size);
-			return -1;
-		}
-		if (!pcap_read_ppp_pseudoheader(fh,
-		    &rec->rec_header.packet_header.pseudo_header, err, err_info))
+		phdr_len = pcap_read_ppp_pseudoheader(fh,
+		    &rec->rec_header.packet_header.pseudo_header,
+		    packet_size, err, err_info);
+		if (phdr_len == -1)
 			return -1;	/* Read error */
-
-		phdr_len = (int)sizeof (struct pcap_ppp_phdr);
 		break;
 
 	case WTAP_ENCAP_ERF:
-		if (packet_size < sizeof(struct erf_phdr) ) {
-			/*
-			 * Uh-oh, the packet isn't big enough to even
-			 * have a pseudo-header.
-			 */
-			*err = WTAP_ERR_BAD_FILE;
-			*err_info = g_strdup_printf("pcap/pcapng: ERF file has a %u-byte packet, too small to have even an ERF pseudo-header",
-			    packet_size);
-			return -1;
-		}
-
-		if (!pcap_read_erf_pseudoheader(fh, rec, &rec->rec_header.packet_header.pseudo_header,
-		    err, err_info))
+		phdr_len = pcap_read_erf_pseudoheader(fh, rec,
+		    &rec->rec_header.packet_header.pseudo_header,
+		    packet_size, err, err_info);
+		if (phdr_len == -1)
 			return -1;	/* Read error */
-
-		phdr_len = (int)sizeof(struct erf_phdr);
-
-		/* check the optional Extension header */
-		if (!pcap_read_erf_exheader(fh, &rec->rec_header.packet_header.pseudo_header, err, err_info,
-		    &size))
-			return -1;	/* Read error */
-
-		phdr_len += size;
-
-		/* check the optional Multi Channel header */
-		if (!pcap_read_erf_subheader(fh, &rec->rec_header.packet_header.pseudo_header, err, err_info,
-		    &size))
-			return -1;	/* Read error */
-
-		phdr_len += size;
-
-		if (packet_size < (guint)phdr_len) {
-			/*
-			 * Uh-oh, the packet isn't big enough for the pseudo-
-			 * header.
-			 */
-			*err = WTAP_ERR_BAD_FILE;
-			*err_info = g_strdup_printf("pcap/pcapng: ERF file has a %u-byte packet, too small for a pseudo-header with ex- and sub-headers (%d)",
-			    packet_size, phdr_len);
-			return -1;
-		}
 		break;
 
 	case WTAP_ENCAP_I2C:
-		if (packet_size < sizeof (struct i2c_file_hdr)) {
-			/*
-			 * Uh-oh, the packet isn't big enough to even
-			 * have a pseudo-header.
-			 */
-			*err = WTAP_ERR_BAD_FILE;
-			*err_info = g_strdup_printf("pcap/pcapng: I2C file has a %u-byte packet, too small to have even a I2C pseudo-header",
-			    packet_size);
-			return -1;
-		}
-		if (!pcap_read_i2c_pseudoheader(fh, &rec->rec_header.packet_header.pseudo_header,
-		    err, err_info))
+		phdr_len = pcap_read_i2c_pseudoheader(fh,
+		    &rec->rec_header.packet_header.pseudo_header,
+		    packet_size, err, err_info);
+		if (phdr_len == -1)
 			return -1;	/* Read error */
-
-		/*
-		 * Don't count the pseudo-header as part of the packet.
-		 */
-		phdr_len = (int)sizeof (struct i2c_file_hdr);
 		break;
 	}
 
@@ -2061,6 +2387,28 @@ pcap_get_phdr_size(int encap, const union wtap_pseudo_header *pseudo_header)
 
 	case WTAP_ENCAP_ERF:
 		hdrsize = (int)sizeof (struct erf_phdr);
+
+		/*
+		 * If the type of record given in the pseudo header
+		 * indicates the presence of an extension header, then
+		 * add in the lengths of the extension headers.
+		 */
+		if (pseudo_header->erf.phdr.type & 0x80) {
+			int i = 0, max = sizeof(pseudo_header->erf.ehdr_list)/sizeof(struct erf_ehdr);
+			guint8 erf_exhdr[8];
+			guint8 type;
+
+			do {
+				phtonll(erf_exhdr, pseudo_header->erf.ehdr_list[i].ehdr);
+				type = erf_exhdr[0];
+				hdrsize += 8;
+				i++;
+			} while (type & 0x80 && i < max);
+		}
+
+		/*
+		 * Now add in the length of the subheader, if any.
+		 */
 		switch (pseudo_header->erf.phdr.type & 0x7F) {
 
 		case ERF_TYPE_MC_HDLC:
@@ -2086,22 +2434,6 @@ pcap_get_phdr_size(int encap, const union wtap_pseudo_header *pseudo_header)
 		default:
 			break;
 		}
-
-		/*
-		 * Add in the lengths of the extension headers.
-		 */
-		if (pseudo_header->erf.phdr.type & 0x80) {
-			int i = 0, max = sizeof(pseudo_header->erf.ehdr_list)/sizeof(struct erf_ehdr);
-			guint8 erf_exhdr[8];
-			guint8 type;
-
-			do {
-				phtonll(erf_exhdr, pseudo_header->erf.ehdr_list[i].ehdr);
-				type = erf_exhdr[0];
-				hdrsize += 8;
-				i++;
-			} while (type & 0x80 && i < max);
-		}
 		break;
 
 	case WTAP_ENCAP_I2C:
@@ -2120,245 +2452,61 @@ gboolean
 pcap_write_phdr(wtap_dumper *wdh, int encap, const union wtap_pseudo_header *pseudo_header,
     int *err)
 {
-	guint8 atm_hdr[SUNATM_LEN];
-	guint8 irda_hdr[IRDA_SLL_LEN];
-	guint8 lapd_hdr[LAPD_SLL_LEN];
-	guint8 mtp2_hdr[MTP2_HDR_LEN];
-	guint8 sita_hdr[SITA_HDR_LEN];
-	guint8 erf_hdr[ sizeof(struct erf_mc_phdr)];
-	guint8 erf_subhdr[sizeof(union erf_subhdr)];
-	struct i2c_file_hdr i2c_hdr;
-	struct pcap_bt_phdr bt_hdr;
-	struct pcap_bt_monitor_phdr bt_monitor_hdr;
-	struct pcap_ppp_phdr ppp_hdr;
-	guint8 llcp_phdr[LLCP_HEADER_LEN];
-	size_t size;
-	size_t subhdr_size = 0;
-
 	switch (encap) {
 
 	case WTAP_ENCAP_ATM_PDUS:
-		/*
-		 * Write the ATM header.
-		 */
-		atm_hdr[SUNATM_FLAGS] =
-		    (pseudo_header->atm.channel == 0) ? 0x80 : 0x00;
-		switch (pseudo_header->atm.aal) {
-
-		case AAL_SIGNALLING:
-			/* Q.2931 */
-			atm_hdr[SUNATM_FLAGS] |= 0x06;
-			break;
-
-		case AAL_5:
-			switch (pseudo_header->atm.type) {
-
-			case TRAF_LANE:
-				/* LANE */
-				atm_hdr[SUNATM_FLAGS] |= 0x01;
-				break;
-
-			case TRAF_LLCMX:
-				/* RFC 1483 LLC multiplexed traffic */
-				atm_hdr[SUNATM_FLAGS] |= 0x02;
-				break;
-
-			case TRAF_ILMI:
-				/* ILMI */
-				atm_hdr[SUNATM_FLAGS] |= 0x05;
-				break;
-			}
-			break;
-		}
-		atm_hdr[SUNATM_VPI] = (guint8)pseudo_header->atm.vpi;
-		phtons(&atm_hdr[SUNATM_VCI], pseudo_header->atm.vci);
-		if (!wtap_dump_file_write(wdh, atm_hdr, sizeof(atm_hdr), err))
+		if (!pcap_write_sunatm_pseudoheader(wdh, pseudo_header, err))
 			return FALSE;
-		wdh->bytes_dumped += sizeof(atm_hdr);
 		break;
 
 	case WTAP_ENCAP_IRDA:
-		/*
-		 * Write the IrDA header.
-		 */
-		memset(irda_hdr, 0, sizeof(irda_hdr));
-		phtons(&irda_hdr[IRDA_SLL_PKTTYPE_OFFSET],
-		    pseudo_header->irda.pkttype);
-		phtons(&irda_hdr[IRDA_SLL_PROTOCOL_OFFSET], 0x0017);
-		if (!wtap_dump_file_write(wdh, irda_hdr, sizeof(irda_hdr), err))
+		if (!pcap_write_irda_pseudoheader(wdh, pseudo_header, err))
 			return FALSE;
-		wdh->bytes_dumped += sizeof(irda_hdr);
 		break;
 
 	case WTAP_ENCAP_MTP2_WITH_PHDR:
-		/*
-		 * Write the MTP2 header.
-		 */
-		memset(&mtp2_hdr, 0, sizeof(mtp2_hdr));
-		mtp2_hdr[MTP2_SENT_OFFSET] = pseudo_header->mtp2.sent;
-		mtp2_hdr[MTP2_ANNEX_A_USED_OFFSET] = pseudo_header->mtp2.annex_a_used;
-		phtons(&mtp2_hdr[MTP2_LINK_NUMBER_OFFSET],
-		    pseudo_header->mtp2.link_number);
-		if (!wtap_dump_file_write(wdh, mtp2_hdr, sizeof(mtp2_hdr), err))
+		if (!pcap_write_mtp2_pseudoheader(wdh, pseudo_header, err))
 			return FALSE;
-		wdh->bytes_dumped += sizeof(mtp2_hdr);
 		break;
 
 	case WTAP_ENCAP_LINUX_LAPD:
-		/*
-		 * Write the LAPD header.
-		 */
-		memset(&lapd_hdr, 0, sizeof(lapd_hdr));
-		phtons(&lapd_hdr[LAPD_SLL_PKTTYPE_OFFSET],
-		    pseudo_header->lapd.pkttype);
-		phtons(&lapd_hdr[LAPD_SLL_PROTOCOL_OFFSET], ETH_P_LAPD);
-		lapd_hdr[LAPD_SLL_ADDR_OFFSET + 0] =
-		    pseudo_header->lapd.we_network?0x01:0x00;
-		if (!wtap_dump_file_write(wdh, lapd_hdr, sizeof(lapd_hdr), err))
+		if (!pcap_write_lapd_pseudoheader(wdh, pseudo_header, err))
 			return FALSE;
-		wdh->bytes_dumped += sizeof(lapd_hdr);
 		break;
 
 	case WTAP_ENCAP_SITA:
-		/*
-		 * Write the SITA header.
-		 */
-		memset(&sita_hdr, 0, sizeof(sita_hdr));
-		sita_hdr[SITA_FLAGS_OFFSET]   = pseudo_header->sita.sita_flags;
-		sita_hdr[SITA_SIGNALS_OFFSET] = pseudo_header->sita.sita_signals;
-		sita_hdr[SITA_ERRORS1_OFFSET] = pseudo_header->sita.sita_errors1;
-		sita_hdr[SITA_ERRORS2_OFFSET] = pseudo_header->sita.sita_errors2;
-		sita_hdr[SITA_PROTO_OFFSET]   = pseudo_header->sita.sita_proto;
-		if (!wtap_dump_file_write(wdh, sita_hdr, sizeof(sita_hdr), err))
+		if (!pcap_write_sita_pseudoheader(wdh, pseudo_header, err))
 			return FALSE;
-		wdh->bytes_dumped += sizeof(sita_hdr);
-		break;
-
-	case WTAP_ENCAP_ERF:
-		/*
-		 * Write the ERF header.
-		 */
-		memset(&erf_hdr, 0, sizeof(erf_hdr));
-		phtolell(&erf_hdr[0], pseudo_header->erf.phdr.ts);
-		erf_hdr[8] = pseudo_header->erf.phdr.type;
-		erf_hdr[9] = pseudo_header->erf.phdr.flags;
-
-		/*
-		 * Recalculate rlen as padding (and maybe extension headers)
-		 * have been stripped from caplen.
-		 *
-		 * XXX: Since we don't have rec->rec_header.packet_header.caplen
-		 * here, assume caplen was calculated correctly and
-		 * recalculate from wlen.
-		 */
-		phtons(&erf_hdr[10],
-		    MIN(pseudo_header->erf.phdr.rlen, pseudo_header->erf.phdr.wlen + pcap_get_phdr_size(WTAP_ENCAP_ERF, pseudo_header)));
-
-		phtons(&erf_hdr[12], pseudo_header->erf.phdr.lctr);
-		phtons(&erf_hdr[14], pseudo_header->erf.phdr.wlen);
-		size = sizeof(struct erf_phdr);
-
-		switch(pseudo_header->erf.phdr.type & 0x7F) {
-		case ERF_TYPE_MC_HDLC:
-		case ERF_TYPE_MC_RAW:
-		case ERF_TYPE_MC_ATM:
-		case ERF_TYPE_MC_RAW_CHANNEL:
-		case ERF_TYPE_MC_AAL5:
-		case ERF_TYPE_MC_AAL2:
-		case ERF_TYPE_COLOR_MC_HDLC_POS:
-			phtonl(&erf_subhdr[0], pseudo_header->erf.subhdr.mc_hdr);
-			subhdr_size += (int)sizeof(struct erf_mc_hdr);
-			break;
-		case ERF_TYPE_AAL2:
-			phtonl(&erf_subhdr[0], pseudo_header->erf.subhdr.aal2_hdr);
-			subhdr_size += (int)sizeof(struct erf_aal2_hdr);
-			break;
-		case ERF_TYPE_ETH:
-		case ERF_TYPE_COLOR_ETH:
-		case ERF_TYPE_DSM_COLOR_ETH:
-		case ERF_TYPE_COLOR_HASH_ETH:
-			memcpy(&erf_subhdr[0], &pseudo_header->erf.subhdr.eth_hdr, sizeof pseudo_header->erf.subhdr.eth_hdr);
-			subhdr_size += (int)sizeof(struct erf_eth_hdr);
-			break;
-		default:
-			break;
-		}
-		if (!wtap_dump_file_write(wdh, erf_hdr, size, err))
-			return FALSE;
-		wdh->bytes_dumped += size;
-
-		/*
-		 * Now write out the extension headers.
-		 */
-		if (pseudo_header->erf.phdr.type & 0x80) {
-			int i = 0, max = sizeof(pseudo_header->erf.ehdr_list)/sizeof(struct erf_ehdr);
-			guint8 erf_exhdr[8];
-			guint8 type;
-
-			do {
-				phtonll(erf_exhdr, pseudo_header->erf.ehdr_list[i].ehdr);
-				type = erf_exhdr[0];
-				/* Clear more extension headers bit if > 8 */
-				if(i == max-1)
-					erf_exhdr[0] = erf_exhdr[0] & 0x7F;
-
-				if (!wtap_dump_file_write(wdh, erf_exhdr, 8, err))
-					return FALSE;
-				wdh->bytes_dumped += 8;
-				i++;
-			} while (type & 0x80 && i < max);
-		}
-
-		/*
-		 * Now write out the subheader.
-		 */
-		if(!wtap_dump_file_write(wdh, erf_subhdr, subhdr_size, err))
-			return FALSE;
-		wdh->bytes_dumped += subhdr_size;
-		break;
-
-	case WTAP_ENCAP_I2C:
-		/*
-		 * Write the I2C header.
-		 */
-		memset(&i2c_hdr, 0, sizeof(i2c_hdr));
-		i2c_hdr.bus = pseudo_header->i2c.bus |
-			(pseudo_header->i2c.is_event ? 0x80 : 0x00);
-		phtonl((guint8 *)&i2c_hdr.flags, pseudo_header->i2c.flags);
-		if (!wtap_dump_file_write(wdh, &i2c_hdr, sizeof(i2c_hdr), err))
-			return FALSE;
-		wdh->bytes_dumped += sizeof(i2c_hdr);
 		break;
 
 	case WTAP_ENCAP_BLUETOOTH_H4_WITH_PHDR:
-		bt_hdr.direction = GUINT32_TO_BE(pseudo_header->p2p.sent ? LIBPCAP_BT_PHDR_SENT : LIBPCAP_BT_PHDR_RECV);
-		if (!wtap_dump_file_write(wdh, &bt_hdr, sizeof bt_hdr, err))
+		if (!pcap_write_bt_pseudoheader(wdh, pseudo_header, err))
 			return FALSE;
-		wdh->bytes_dumped += sizeof bt_hdr;
 		break;
 
 	case WTAP_ENCAP_BLUETOOTH_LINUX_MONITOR:
-		bt_monitor_hdr.adapter_id = GUINT16_TO_BE(pseudo_header->btmon.adapter_id);
-		bt_monitor_hdr.opcode = GUINT16_TO_BE(pseudo_header->btmon.opcode);
-
-		if (!wtap_dump_file_write(wdh, &bt_monitor_hdr, sizeof bt_monitor_hdr, err))
+		if (!pcap_write_bt_monitor_pseudoheader(wdh, pseudo_header, err))
 			return FALSE;
-		wdh->bytes_dumped += sizeof bt_monitor_hdr;
 		break;
 
 	case WTAP_ENCAP_NFC_LLCP:
-		llcp_phdr[LLCP_ADAPTER_OFFSET] = pseudo_header->llcp.adapter;
-		llcp_phdr[LLCP_FLAGS_OFFSET] = pseudo_header->llcp.flags;
-		if (!wtap_dump_file_write(wdh, &llcp_phdr, sizeof llcp_phdr, err))
+		if (!pcap_write_llcp_pseudoheader(wdh, pseudo_header, err))
 			return FALSE;
-		wdh->bytes_dumped += sizeof llcp_phdr;
 		break;
 
 	case WTAP_ENCAP_PPP_WITH_PHDR:
-		ppp_hdr.direction = (pseudo_header->p2p.sent ? LIBPCAP_PPP_PHDR_SENT : LIBPCAP_PPP_PHDR_RECV);
-		if (!wtap_dump_file_write(wdh, &ppp_hdr, sizeof ppp_hdr, err))
+		if (!pcap_write_ppp_pseudoheader(wdh, pseudo_header, err))
 			return FALSE;
-		wdh->bytes_dumped += sizeof ppp_hdr;
+		break;
+
+	case WTAP_ENCAP_ERF:
+		if (!pcap_write_erf_pseudoheader(wdh, pseudo_header, err))
+			return FALSE;
+		break;
+
+	case WTAP_ENCAP_I2C:
+		if (!pcap_write_i2c_pseudoheader(wdh, pseudo_header, err))
+			return FALSE;
 		break;
 	}
 	return TRUE;

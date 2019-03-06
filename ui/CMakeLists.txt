@@ -11,6 +11,8 @@ set(NONGENERATED_UI_SRC
 	alert_box.c
 	capture.c
 	capture_ui_utils.c
+	clopts_common.c
+	cmdarg_err.c
 	commandline.c
 	console.c
 	decode_as_utils.c
@@ -36,12 +38,14 @@ set(NONGENERATED_UI_SRC
 	recent.c
 	rtp_media.c
 	rtp_stream.c
+	rtp_stream_id.c
 	service_response_time.c
 	software_update.c
 	ssl_key_export.c
 	summary.c
 	tap_export_pdu.c
 	tap-iax2-analysis.c
+	tap-rtp-analysis.c
 	tap-rtp-common.c
 	tap-sctp-analysis.c
 	tap-rlc-graph.c
@@ -57,6 +61,7 @@ set(NONGENERATED_UI_SRC
 file(GLOB EXTRA_UI_HEADERS
 	rtp_media.h
 	rtp_stream.h
+	rtp_stream_id.h
 	tap-iax2-analysis.h
 	tap-rtp-analysis.h
 )
@@ -81,10 +86,17 @@ set_target_properties(ui PROPERTIES
 	FOLDER "UI"
 )
 
+target_link_libraries(ui wsutil)
+
 if (HTML_HELP_COMPILER)
 	add_definitions(-DHHC_DIR)
 	target_link_libraries(ui Htmlhelp.lib)
 endif()
+
+target_include_directories(ui SYSTEM
+	PRIVATE
+		${WINSPARKLE_INCLUDE_DIRS}
+)
 
 add_definitions(-DDOC_DIR="${CMAKE_INSTALL_FULL_DOCDIR}")
 

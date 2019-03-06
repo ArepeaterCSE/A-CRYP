@@ -10,6 +10,7 @@ FIND_PROGRAM(ASCIIDOCTOR_EXECUTABLE
     NAMES
         asciidoctorj
         asciidoctor
+        asciidoctor.ruby2.1
     PATHS
         /bin
         /usr/bin
@@ -35,20 +36,15 @@ if(ASCIIDOCTOR_EXECUTABLE)
 
     set (_asciidoctor_common_args
         --attribute build_dir=${CMAKE_CURRENT_BINARY_DIR}
+        --require ${CMAKE_CURRENT_SOURCE_DIR}/asciidoctor-macros/ws_utils.rb
         --require ${CMAKE_CURRENT_SOURCE_DIR}/asciidoctor-macros/commaize-block.rb
         --require ${CMAKE_CURRENT_SOURCE_DIR}/asciidoctor-macros/cveidlink-inline-macro.rb
         --require ${CMAKE_CURRENT_SOURCE_DIR}/asciidoctor-macros/wsbuglink-inline-macro.rb
         --require ${CMAKE_CURRENT_SOURCE_DIR}/asciidoctor-macros/wssalink-inline-macro.rb
     )
 
-    if(CMAKE_VERSION VERSION_LESS 3.1)
-        set(_env_command ${CMAKE_COMMAND} -P ${CMAKE_SOURCE_DIR}/cmake/env.cmake)
-    else()
-        set(_env_command ${CMAKE_COMMAND} -E env)
-    endif()
-
-    set(_asciidoctor_common_command ${_env_command}
-        TZ=UTC ASCIIDOCTORJ_OPTS="${_asciidoctorj_opts}"
+    set(_asciidoctor_common_command
+        ${CMAKE_COMMAND} -E env TZ=UTC ASCIIDOCTORJ_OPTS="${_asciidoctorj_opts}"
         ${ASCIIDOCTOR_EXECUTABLE}
         ${_asciidoctor_common_args}
     )
@@ -131,8 +127,8 @@ if(ASCIIDOCTOR_EXECUTABLE)
 
     if(ASCIIDOCTOR_PDF_EXECUTABLE)
 
-        set(_asciidoctor_pdf_common_command ${_env_command}
-            TZ=UTC ASCIIDOCTORJ_OPTS="${_asciidoctorj_opts}"
+        set(_asciidoctor_pdf_common_command
+            ${CMAKE_COMMAND} -E env TZ=UTC ASCIIDOCTORJ_OPTS="${_asciidoctorj_opts}"
             ${ASCIIDOCTOR_PDF_EXECUTABLE}
             --require asciidoctor-pdf
             --backend pdf
@@ -144,14 +140,12 @@ if(ASCIIDOCTOR_EXECUTABLE)
             set( _output_pdf ${_source_base_name}.pdf )
 
             ADD_CUSTOM_COMMAND(
-                OUTPUT
+            OUTPUT
                     ${_output_pdf}
-                COMMAND ${_asciidoctor_common_command}
-                    --backend pdf
-                    ${_asciidoctor_common_args}
+            COMMAND ${_asciidoctor_pdf_common_command}
                     --out-file ${_output_pdf}
                     ${CMAKE_CURRENT_SOURCE_DIR}/${_asciidocsource}
-                DEPENDS
+            DEPENDS
                     ${CMAKE_CURRENT_SOURCE_DIR}/${_asciidocsource}
                     ${ARGN}
             )

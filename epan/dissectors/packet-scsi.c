@@ -949,7 +949,7 @@ typedef struct scsistat_tap_data
 } scsistat_tap_data_t;
 
 static void
-scsistat_init(struct register_srt* srt, GArray* srt_array, srt_gui_init_cb gui_callback, void* gui_data)
+scsistat_init(struct register_srt* srt, GArray* srt_array)
 {
     scsistat_tap_data_t* tap_data = (scsistat_tap_data_t*)get_srt_table_param_data(srt);
     srt_stat_table *scsi_srt_table;
@@ -957,14 +957,14 @@ scsistat_init(struct register_srt* srt, GArray* srt_array, srt_gui_init_cb gui_c
 
     DISSECTOR_ASSERT(tap_data);
 
-    scsi_srt_table = init_srt_table(tap_data->prog, NULL, srt_array, SCSI_NUM_PROCEDURES, NULL, tap_data->hf_name, gui_callback, gui_data, tap_data);
+    scsi_srt_table = init_srt_table(tap_data->prog, NULL, srt_array, SCSI_NUM_PROCEDURES, NULL, tap_data->hf_name, tap_data);
     for (i = 0; i < SCSI_NUM_PROCEDURES; i++)
     {
         init_srt_table_row(scsi_srt_table, i, val_to_str_ext_const(i, tap_data->cdbnames_ext, "Unknown-0x%02x"));
     }
 }
 
-static int
+static tap_packet_status
 scsistat_packet(void *pss, packet_info *pinfo, epan_dissect_t *edt _U_, const void *prv)
 {
     guint i = 0;
@@ -978,19 +978,19 @@ scsistat_packet(void *pss, packet_info *pinfo, epan_dissect_t *edt _U_, const vo
 
     /* we are only interested in response packets */
     if (ri->type != SCSI_PDU_TYPE_RSP) {
-        return 0;
+        return TAP_PACKET_DONT_REDRAW;
     }
     /* we are only interested in a specific commandset */
     if ( (!ri->itl) || ((ri->itl->cmdset&SCSI_CMDSET_MASK) != tap_data->cmdset) ) {
-        return 0;
+        return TAP_PACKET_DONT_REDRAW;
     }
     /* check that the opcode looks sane */
     if ( (!ri->itlq) || (ri->itlq->scsi_opcode > 255) ) {
-        return 0;
+        return TAP_PACKET_DONT_REDRAW;
     }
 
     add_srt_table_data(scsi_srt_table, ri->itlq->scsi_opcode, &ri->itlq->fc_time, pinfo);
-    return 1;
+    return TAP_PACKET_REDRAW;
 }
 
 guint

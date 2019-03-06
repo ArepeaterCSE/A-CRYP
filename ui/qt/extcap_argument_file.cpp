@@ -4,7 +4,8 @@
  * By Gerald Combs <gerald@wireshark.org>
  * Copyright 1998 Gerald Combs
  *
- * SPDX-License-Identifier: GPL-2.0-or-later*/
+ * SPDX-License-Identifier: GPL-2.0-or-later
+ */
 
 #include <extcap_argument.h>
 #include <extcap_argument_file.h>
@@ -30,8 +31,8 @@
 
 #include <extcap_parser.h>
 
-ExtcapArgumentFileSelection::ExtcapArgumentFileSelection (extcap_arg * argument) :
-    ExtcapArgument(argument), textBox(0)
+ExtcapArgumentFileSelection::ExtcapArgumentFileSelection (extcap_arg * argument, QObject *parent) :
+    ExtcapArgument(argument, parent), textBox(0)
 {
 }
 

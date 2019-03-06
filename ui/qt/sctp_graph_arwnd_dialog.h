@@ -4,7 +4,8 @@
  * By Gerald Combs <gerald@wireshark.org>
  * Copyright 1998 Gerald Combs
  *
- * SPDX-License-Identifier: GPL-2.0-or-later*/
+ * SPDX-License-Identifier: GPL-2.0-or-later
+ */
 
 #ifndef SCTP_GRAPH_ARWND_DIALOG_H
 #define SCTP_GRAPH_ARWND_DIALOG_H
@@ -49,7 +50,7 @@ private:
     capture_file *cap_file_;
     int frame_num;
     int direction;
-    int startArwnd;
+    guint32 startArwnd;
     QVector<double> xa, ya;
     QVector<guint32> fa;
  //   QVector<QString> typeStrings;

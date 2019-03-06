@@ -12,7 +12,6 @@
 #include <stdarg.h>
 
 #include <wsutil/wsgcrypt.h>
-#include <wsutil/ws_printf.h> /* ws_g_warning */
 
 #ifdef HAVE_LIBGNUTLS
 #include <gnutls/gnutls.h>
@@ -22,7 +21,6 @@
 
 #include <version_info.h>
 #include <wsutil/report_message.h>
-#include <wsutil/glib-compat.h>
 
 #include <epan/exceptions.h>
 
@@ -57,6 +55,8 @@
 #include "reassemble.h"
 #include "srt_table.h"
 #include "stats_tree.h"
+#include "secrets.h"
+#include "funnel.h"
 #include <dtd.h>
 
 #ifdef HAVE_PLUGINS
@@ -89,8 +89,8 @@
 #include <signal.h>
 #endif
 
-static GSList *epan_register_all_procotols = NULL;
-static GSList *epan_register_all_handoffs = NULL;
+static GSList *epan_plugin_register_all_procotols = NULL;
+static GSList *epan_plugin_register_all_handoffs = NULL;
 
 static wmem_allocator_t *pinfo_pool_cache = NULL;
 
@@ -170,17 +170,14 @@ void epan_register_plugin(const epan_plugin *plug)
 {
 	epan_plugins = g_slist_prepend(epan_plugins, (epan_plugin *)plug);
 	if (plug->register_all_protocols)
-		epan_register_all_procotols = g_slist_prepend(epan_register_all_procotols, plug->register_all_protocols);
+		epan_plugin_register_all_procotols = g_slist_prepend(epan_plugin_register_all_procotols, plug->register_all_protocols);
 	if (plug->register_all_handoffs)
-		epan_register_all_handoffs = g_slist_prepend(epan_register_all_handoffs, plug->register_all_handoffs);
+		epan_plugin_register_all_handoffs = g_slist_prepend(epan_plugin_register_all_handoffs, plug->register_all_handoffs);
 }
 #endif
 
 gboolean
-epan_init(void (*register_all_protocols_func)(register_cb cb, gpointer client_data),
-	  void (*register_all_handoffs_func)(register_cb cb, gpointer client_data),
-	  register_cb cb,
-	  gpointer client_data)
+epan_init(register_cb cb, gpointer client_data, gboolean load_plugins)
 {
 	volatile gboolean status = TRUE;
 
@@ -191,13 +188,6 @@ epan_init(void (*register_all_protocols_func)(register_cb cb, gpointer client_da
 	 * GLib 2.24, multiple invocations are allowed. Check for an earlier
 	 * invocation just in case.
 	 */
-#if !GLIB_CHECK_VERSION(2,31,0)
-#   if !GLIB_CHECK_VERSION(2,24,0)
-	if (!g_thread_get_initialized())
-#   endif
-		g_thread_init(NULL);
-#endif
-
 	/* initialize memory allocation subsystem */
 	wmem_init();
 
@@ -209,9 +199,11 @@ epan_init(void (*register_all_protocols_func)(register_cb cb, gpointer client_da
 
 	except_init();
 
+	if (load_plugins) {
 #ifdef HAVE_PLUGINS
-	libwireshark_plugins = plugins_init(WS_PLUGIN_EPAN);
+		libwireshark_plugins = plugins_init(WS_PLUGIN_EPAN);
 #endif
+	}
 
 	/* initialize libgcrypt (beware, it won't be thread-safe) */
 	gcry_check_version(NULL);
@@ -238,15 +230,14 @@ epan_init(void (*register_all_protocols_func)(register_cb cb, gpointer client_da
 		prefs_init();
 		expert_init();
 		packet_init();
+		secrets_init();
 		conversation_init();
 		capture_dissector_init();
 		reassembly_tables_init();
 #ifdef HAVE_PLUGINS
 		g_slist_foreach(epan_plugins, epan_plugin_init, NULL);
 #endif
-		epan_register_all_procotols = g_slist_prepend(epan_register_all_procotols, register_all_protocols_func);
-		epan_register_all_handoffs = g_slist_prepend(epan_register_all_handoffs, register_all_handoffs_func);
-		proto_init(epan_register_all_procotols, epan_register_all_handoffs, cb, client_data);
+		proto_init(epan_plugin_register_all_procotols, epan_plugin_register_all_handoffs, cb, client_data);
 		packet_cache_proto_handles();
 		dfilter_init();
 		final_registration_all_protocols();
@@ -306,27 +297,49 @@ epan_cleanup(void)
 {
 #ifdef HAVE_PLUGINS
 	g_slist_foreach(epan_plugins, epan_plugin_cleanup, NULL);
-	g_slist_free_full(epan_plugins, g_free);
+	g_slist_free(epan_plugins);
 	epan_plugins = NULL;
 #endif
-	g_slist_free(epan_register_all_procotols);
-	epan_register_all_procotols = NULL;
-	g_slist_free(epan_register_all_handoffs);
-	epan_register_all_handoffs = NULL;
+	g_slist_free(epan_plugin_register_all_procotols);
+	epan_plugin_register_all_procotols = NULL;
+	g_slist_free(epan_plugin_register_all_handoffs);
+	epan_plugin_register_all_handoffs = NULL;
 
 	dfilter_cleanup();
-	proto_cleanup();
-	prefs_cleanup();
 	decode_clear_all();
+
+#ifdef HAVE_LUA
+	/*
+	 * Must deregister Proto objects in Lua before destroying dissector
+	 * tables in packet_cleanup(). Doing so will also deregister and free
+	 * preferences, this must happen before prefs_cleanup(). That will
+	 * update the list of deregistered fields which must be followed by
+	 * proto_cleanup() to complete deallocation.
+	 */
+	wslua_early_cleanup();
+#endif
+
+	/*
+	 * Note: packet_cleanup() will call registered shutdown routines which
+	 * may be used to deregister dynamically registered protocol fields,
+	 * and prefs_cleanup() will call uat_clear() which also may be used to
+	 * deregister dynamically registered protocol fields. This must be done
+	 * before proto_cleanup() to avoid inconsistency and memory leaks.
+	 */
+	packet_cleanup();
+	prefs_cleanup();
+	proto_cleanup();
+
+	secrets_cleanup();
 	conversation_filters_cleanup();
 	reassembly_table_cleanup();
 	tap_cleanup();
-	packet_cleanup();
 	expert_cleanup();
 	capture_dissector_cleanup();
 	export_pdu_cleanup();
 	cleanup_enabled_and_disabled_lists();
 	stats_tree_cleanup();
+	funnel_cleanup();
 	dtd_location(NULL);
 #ifdef HAVE_LUA
 	wslua_cleanup();
@@ -409,7 +422,7 @@ epan_get_frame_ts(const epan_t *session, guint32 frame_num)
 		abs_ts = session->funcs.get_frame_ts(session->prov, frame_num);
 
 	if (!abs_ts)
-		ws_g_warning("!!! couldn't get frame ts for %u !!!\n", frame_num);
+		g_warning("!!! couldn't get frame ts for %u !!!\n", frame_num);
 
 	return abs_ts;
 }
@@ -715,6 +728,9 @@ epan_get_compiled_version_info(GString *str)
 	g_string_append(str, ", ");
 #ifdef HAVE_LIBGNUTLS
 	g_string_append(str, "with GnuTLS " LIBGNUTLS_VERSION);
+#ifdef HAVE_GNUTLS_PKCS11
+	g_string_append(str, " and PKCS #11 support");
+#endif /* HAVE_GNUTLS_PKCS11 */
 #else
 	g_string_append(str, "without GnuTLS");
 #endif /* HAVE_LIBGNUTLS */

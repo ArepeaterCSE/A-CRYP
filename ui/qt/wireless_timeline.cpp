@@ -8,7 +8,8 @@
  * Copyright 2012 Parc Inc and Samsung Electronics
  * Copyright 2015, 2016 & 2017 Cisco Inc
  *
- * SPDX-License-Identifier: GPL-2.0-or-later*/
+ * SPDX-License-Identifier: GPL-2.0-or-later
+ */
 
 #include "wireless_timeline.h"
 
@@ -111,11 +112,7 @@ static void accumulate_rgb(float rgb[TIMELINE_HEIGHT][3], int height, int dfilte
 
 void WirelessTimeline::mousePressEvent(QMouseEvent *event)
 {
-#if (QT_VERSION >= QT_VERSION_CHECK(5, 0, 0))
     start_x = last_x = event->localPos().x();
-#else
-    start_x = last_x = event->posF().x();
-#endif
 }
 
 
@@ -124,13 +121,8 @@ void WirelessTimeline::mouseMoveEvent(QMouseEvent *event)
     if (event->buttons() == Qt::NoButton)
         return;
 
-#if (QT_VERSION >= QT_VERSION_CHECK(5, 0, 0))
     qreal offset = event->localPos().x() - last_x;
     last_x = event->localPos().x();
-#else
-    qreal offset = event->posF().x() - last_x;
-    last_x = event->posF().x();
-#endif
 
     qreal shift = ((qreal) (end_tsf - start_tsf))/width() * offset;
     start_tsf -= shift;
@@ -146,11 +138,7 @@ void WirelessTimeline::mouseMoveEvent(QMouseEvent *event)
 
 void WirelessTimeline::mouseReleaseEvent(QMouseEvent *event)
 {
-#if (QT_VERSION >= QT_VERSION_CHECK(5, 0, 0))
     QPointF localPos = event->localPos();
-#else
-    QPointF localPos = event->posF();
-#endif
     qreal offset = localPos.x() - start_x;
 
     /* if this was a drag, ignore it */
@@ -163,7 +151,7 @@ void WirelessTimeline::mouseReleaseEvent(QMouseEvent *event)
         return;
 
     frame_data *fdata = frame_data_sequence_find(cfile.provider.frames, num);
-    if (!fdata->flags.passed_dfilter && fdata->prev_dis_num > 0)
+    if (!fdata->passed_dfilter && fdata->prev_dis_num > 0)
         num = fdata->prev_dis_num;
 
     cf_goto_frame(&cfile, num);
@@ -187,10 +175,8 @@ void WirelessTimeline::clip_tsf()
 }
 
 
-void WirelessTimeline::selectedFrameChanged(int frameNum)
+void WirelessTimeline::selectedFrameChanged(int)
 {
-    Q_UNUSED(frameNum);
-
     if (isHidden())
         return;
 
@@ -300,7 +286,7 @@ void WirelessTimeline::captureFileReadFinished()
 void WirelessTimeline::appInitialized()
 {
     GString *error_string;
-    error_string = register_tap_listener("wlan_radio_timeline", this, NULL, TL_REQUIRES_NOTHING, tap_timeline_reset, tap_timeline_packet, NULL/*tap_draw_cb tap_draw*/);
+    error_string = register_tap_listener("wlan_radio_timeline", this, NULL, TL_REQUIRES_NOTHING, tap_timeline_reset, tap_timeline_packet, NULL/*tap_draw_cb tap_draw*/, NULL);
     if (error_string) {
         report_failure("Wireless Timeline - tap registration failed: %s", error_string->str);
         g_string_free(error_string, TRUE);
@@ -363,14 +349,14 @@ void WirelessTimeline::tap_timeline_reset(void* tapdata)
     timeline->radio_packet_list = g_hash_table_new(g_direct_hash, g_direct_equal);
 }
 
-gboolean WirelessTimeline::tap_timeline_packet(void *tapdata, packet_info* pinfo, epan_dissect_t* edt _U_, const void *data)
+tap_packet_status WirelessTimeline::tap_timeline_packet(void *tapdata, packet_info* pinfo, epan_dissect_t* edt _U_, const void *data)
 {
     WirelessTimeline* timeline = (WirelessTimeline*)tapdata;
     const struct wlan_radio *wlan_radio_info = (const struct wlan_radio *)data;
 
     /* Save the radio information in our own (GUI) hashtable */
     g_hash_table_insert(timeline->radio_packet_list, GUINT_TO_POINTER(pinfo->num), (gpointer)wlan_radio_info);
-    return FALSE;
+    return TAP_PACKET_DONT_REDRAW;
 }
 
 struct wlan_radio* WirelessTimeline::get_wlan_radio(guint32 packet_num)
@@ -491,10 +477,7 @@ WirelessTimeline::paintEvent(QPaintEvent *qpe)
     QPainter p(this);
 
     // painting is done in device pixels in the x axis, get the ratio here
-    float ratio = 1.0;
-#if QT_VERSION >= QT_VERSION_CHECK(5, 1, 0)
-    ratio = p.device()->devicePixelRatio();
-#endif
+    float ratio = p.device()->devicePixelRatio();
 
     unsigned int packet;
     double zoom;
@@ -601,12 +584,12 @@ WirelessTimeline::paintEvent(QPaintEvent *qpe)
              * with all other sub pixels that fall within this
              * pixel */
             last_x = x;
-            accumulate_rgb(rgb, height, fdata->flags.passed_dfilter, width, red, green, blue);
+            accumulate_rgb(rgb, height, fdata->passed_dfilter, width, red, green, blue);
         } else {
             /* it spans more than 1 pixel.
              * first accumulate the part that does fit */
             float partial = ((int) x) + 1 - x;
-            accumulate_rgb(rgb, height, fdata->flags.passed_dfilter, partial, red, green, blue);
+            accumulate_rgb(rgb, height, fdata->passed_dfilter, partial, red, green, blue);
             /* and render it */
             render_pixels(p, (int) x, 1, rgb, ratio);
             last_x = -1;
@@ -614,14 +597,14 @@ WirelessTimeline::paintEvent(QPaintEvent *qpe)
             width -= partial;
             /* are there any whole pixels of width left to draw? */
             if (width > 1.0) {
-                render_rectangle(p, x, width, height, fdata->flags.passed_dfilter, red, green, blue, ratio);
+                render_rectangle(p, x, width, height, fdata->passed_dfilter, red, green, blue, ratio);
                 x += (int) width;
                 width -= (int) width;
             }
             /* is there a partial pixel left */
             if (width > 0.0) {
                 last_x = x;
-                accumulate_rgb(rgb, height, fdata->flags.passed_dfilter, width, red, green, blue);
+                accumulate_rgb(rgb, height, fdata->passed_dfilter, width, red, green, blue);
             }
         }
     }

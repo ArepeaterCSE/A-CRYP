@@ -170,10 +170,10 @@
 
 /* Vendor OUIs */
 
-/*  Bit-masks for CC24xx style FCS */
-#define IEEE802154_CC24xx_CORRELATION       0x7F00
-#define IEEE802154_CC24xx_CRC_OK            0x8000
-#define IEEE802154_CC24xx_RSSI              0x00FF
+/*  Bit-masks for TI CC24xx end-of-packet metadata */
+#define IEEE802154_CC24xx_CRC_OK            0x8000 /* 1 if CRC OK, 0 if not */
+#define IEEE802154_CC24xx_CORRELATION       0x7F00 /* Some LQI stuff */
+#define IEEE802154_CC24xx_RSSI              0x00FF /* Raw RSSI */
 
 /*  Special IEEE802.15.4 Addresses */
 #define IEEE802154_NO_ADDR16                0xFFFE
@@ -570,5 +570,7 @@ extern gboolean ieee802154_long_addr_invalidate(guint64, guint);
 extern ieee802154_map_tab_t ieee802154_map;
 
 extern const value_string ieee802154_mpx_kmp_id_vals[];
+
+extern guint ieee802154_fcs_len;
 
 #endif /* PACKET_IEEE802154_H */

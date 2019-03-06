@@ -14,6 +14,7 @@ set(WIRETAP_PUBLIC_HEADERS
 	merge.h
 	pcap-encap.h
 	pcapng_module.h
+	secrets-types.h
 	wtap.h
 	wtap_opttypes.h
 )
@@ -33,6 +34,7 @@ set(WIRETAP_NONGENERATED_FILES
 	csids.c
 	daintree-sna.c
 	dbs-etherwatch.c
+	dpa400.c
 	dct3trace.c
 	erf.c
 	eyesdn.c
@@ -67,10 +69,13 @@ set(WIRETAP_NONGENERATED_FILES
 	pcapng.c
 	peekclassic.c
 	peektagged.c
+	rfc7468.c
 	pppdump.c
 	radcom.c
+	ruby_marshal.c
 	snoop.c
 	stanag4607.c
+	systemd_journal.c
 	tnef.c
 	toshiba.c
 	visual.c
@@ -78,7 +83,6 @@ set(WIRETAP_NONGENERATED_FILES
 	vwr.c
 	wtap.c
 	wtap_opttypes.c
-	${CMAKE_SOURCE_DIR}/version_info.c
 )
 
 set(WIRETAP_FILES ${WIRETAP_NONGENERATED_FILES})
@@ -101,28 +105,18 @@ set_source_files_properties(
 	COMPILE_FLAGS "${WERROR_COMMON_FLAGS}"
 )
 
-set(wiretap_LIBS
-	${GLIB2_LIBRARIES}
-	${GMODULE2_LIBRARIES}
-	${ZLIB_LIBRARIES}
-	wsutil
-)
-
 add_library(wiretap
 	${WIRETAP_FILES}
 	${CMAKE_BINARY_DIR}/image/wiretap.rc
 )
 
-add_dependencies(wiretap version)
-
-set(FULL_SO_VERSION "8.0.7")
-
 set_target_properties(wiretap PROPERTIES
 	PREFIX "lib"
 	COMPILE_DEFINITIONS "WS_BUILD_DLL"
 	LINK_FLAGS "${WS_LINK_FLAGS}"
-	VERSION ${FULL_SO_VERSION} SOVERSION 8
+	VERSION "9.0.0" SOVERSION 9
 	FOLDER "DLLs"
+	INSTALL_RPATH "${LIBRARY_INSTALL_RPATH}"
 )
 
 ABICHECK(libwiretap)
@@ -137,27 +131,37 @@ add_custom_command(OUTPUT libwiretap.abi.tar.gz
 	COMMAND rm -rf ${ABICHECK_TMPDIR} ${CMAKE_CURRENT_BINARY_DIR}/abi_dumps
 	DEPENDS ${HEADERS} wiretap)
 
-target_link_libraries(wiretap ${wiretap_LIBS})
+target_link_libraries(wiretap
+	PUBLIC
+		wsutil
+		${GLIB2_LIBRARIES}
+	PRIVATE
+		${ZLIB_LIBRARIES}
+)
+
+target_include_directories(wiretap SYSTEM
+	PRIVATE
+		${ZLIB_INCLUDE_DIRS}
+)
 
 install(TARGETS wiretap
+	EXPORT WiresharkTargets
+	RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
 	LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
-	RUNTIME DESTINATION ${CMAKE_INSTALL_LIBDIR}
 	ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
 )
 
-if(NOT WIN32)
-	install(FILES ${WIRETAP_PUBLIC_HEADERS}
-		DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/${CPACK_PACKAGE_NAME}/wiretap"
-	)
-endif()
+install(FILES ${WIRETAP_PUBLIC_HEADERS}
+	DESTINATION "${PROJECT_INSTALL_INCLUDEDIR}/wiretap"
+)
 
 CHECKAPI(
 	NAME
 	  wiretap
 	SWITCHES
-## 'abort' checking disabled for now pending resolution of existing use of g_assert & g_error
-##	  -g abort -g termoutput
-	  -g termoutput -build
+	  --group abort:10 --summary-group abort
+	  --group termoutput:1 --summary-group termoutput
+	  --build
 	SOURCES
 	  ${WIRETAP_NONGENERATED_FILES}
 # LEX files commented out due to use of malloc, free etc.
