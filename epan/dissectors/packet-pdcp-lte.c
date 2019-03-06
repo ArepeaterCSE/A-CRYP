@@ -47,6 +47,8 @@ void proto_reg_handoff_pdcp_lte(void);
      CTR will need to be applied before each frame.
    - Add Relay Node user plane data PDU dissection
    - Add SLRB user data plane data PDU dissection
+   - Break out security and sequence analysis into a separate common file to be
+     shared with pdcp-nr
 */
 
 
@@ -145,6 +147,9 @@ static expert_field ei_pdcp_lte_reserved_bits_not_zero = EI_INIT;
 static expert_field ei_pdcp_lte_sequence_analysis_sn_repeated = EI_INIT;
 static expert_field ei_pdcp_lte_sequence_analysis_sn_missing = EI_INIT;
 static expert_field ei_pdcp_lte_digest_wrong = EI_INIT;
+static expert_field ei_pdcp_lte_unknown_udp_framing_tag = EI_INIT;
+static expert_field ei_pdcp_lte_missing_udp_framing_tag = EI_INIT;
+
 
 /*-------------------------------------
  * UAT for UE Keys
@@ -152,7 +157,7 @@ static expert_field ei_pdcp_lte_digest_wrong = EI_INIT;
  */
 /* UAT entry structure. */
 typedef struct {
-   guint16 ueid;
+   guint32 ueid;
    gchar   *rrcCipherKeyString;
    gchar   *upCipherKeyString;
    gchar   *rrcIntegrityKeyString;
@@ -390,27 +395,26 @@ static const value_string rohc_mode_vals[] = {
 static const value_string rohc_profile_vals[] = {
     { 0x0000,   "ROHC uncompressed" },      /* [RFC5795] */
     { 0x0001,   "ROHC RTP" },               /* [RFC3095] */
-    { 0x0101,   "ROHCv2 RTP" },             /* [RFC5225] */
     { 0x0002,   "ROHC UDP" },               /* [RFC3095] */
-    { 0x0102,   "ROHCv2 UDP" },             /* [RFC5225] */
     { 0x0003,   "ROHC ESP" },               /* [RFC3095] */
-    { 0x0103,   "ROHCv2 ESP" },             /* [RFC5225] */
     { 0x0004,   "ROHC IP" },                /* [RFC3843] */
-    { 0x0104,   "ROHCv2 IP" },              /* [RFC5225] */
     { 0x0005,   "ROHC LLA" },               /* [RFC4362] */
-    { 0x0105,   "ROHC LLA with R-mode" },   /* [RFC3408] */
     { 0x0006,   "ROHC TCP" },               /* [RFC4996] */
     { 0x0007,   "ROHC RTP/UDP-Lite" },      /* [RFC4019] */
-    { 0x0107,   "ROHCv2 RTP/UDP-Lite" },    /* [RFC5225] */
     { 0x0008,   "ROHC UDP-Lite" },          /* [RFC4019] */
+    { 0x0101,   "ROHCv2 RTP" },             /* [RFC5225] */
+    { 0x0102,   "ROHCv2 UDP" },             /* [RFC5225] */
+    { 0x0103,   "ROHCv2 ESP" },             /* [RFC5225] */
+    { 0x0104,   "ROHCv2 IP" },              /* [RFC5225] */
+    { 0x0105,   "ROHC LLA with R-mode" },   /* [RFC3408] */
+    { 0x0107,   "ROHCv2 RTP/UDP-Lite" },    /* [RFC5225] */
     { 0x0108,   "ROHCv2 UDP-Lite" },        /* [RFC5225] */
     { 0,   NULL }
 };
 
-static const value_string pdu_type_vals[] = {
-    { 0,   "Control PDU" },
-    { 1,   "Data PDU" },
-    { 0,   NULL }
+static const true_false_string pdu_type_bit = {
+    "Data PDU",
+    "Control PDU"
 };
 
 static const value_string control_pdu_type_vals[] = {
@@ -863,7 +867,7 @@ static void checkChannelSequenceInfo(packet_info *pinfo, tvbuff_t *tvb,
     guint32                        snLimit                = 0;
 
     /* If find stat_report_in_frame already, use that and get out */
-    if (pinfo->fd->flags.visited) {
+    if (pinfo->fd->visited) {
         p_report_in_frame =
             (pdcp_sequence_report_in_frame*)wmem_map_lookup(pdcp_lte_sequence_analysis_report_hash,
                                                             get_report_hash_key(sequenceNumber,
@@ -1295,6 +1299,19 @@ static dissector_handle_t lookup_rrc_dissector_handle(struct pdcp_lte_info  *p_p
 /* Forwad declarations */
 static int dissect_pdcp_lte(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data);
 
+static void report_heur_error(proto_tree *tree, packet_info *pinfo, expert_field *eiindex,
+                              tvbuff_t *tvb, gint start, gint length)
+{
+    proto_item *ti;
+    proto_tree *subtree;
+
+    col_set_str(pinfo->cinfo, COL_PROTOCOL, "PDCP-LTE");
+    col_clear(pinfo->cinfo, COL_INFO);
+    ti = proto_tree_add_item(tree, proto_pdcp_lte, tvb, 0, -1, ENC_NA);
+    subtree = proto_item_add_subtree(ti, ett_pdcp);
+    proto_tree_add_expert(subtree, pinfo, eiindex, tvb, start, length);
+}
+
 /* Heuristic dissector looks for supported framing protocol (see wiki page)  */
 static gboolean dissect_pdcp_lte_heur(tvbuff_t *tvb, packet_info *pinfo,
                                      proto_tree *tree, void *data _U_)
@@ -1303,10 +1320,7 @@ static gboolean dissect_pdcp_lte_heur(tvbuff_t *tvb, packet_info *pinfo,
     struct pdcp_lte_info *p_pdcp_lte_info;
     tvbuff_t             *pdcp_tvb;
     guint8                tag                    = 0;
-    gboolean              infoAlreadySet         = FALSE;
     gboolean              seqnumLengthTagPresent = FALSE;
-
-    /* Do this again on re-dissection to re-discover offset of actual PDU */
 
     /* Needs to be at least as long as:
        - the signature string
@@ -1329,99 +1343,103 @@ static gboolean dissect_pdcp_lte_heur(tvbuff_t *tvb, packet_info *pinfo,
     if (p_pdcp_lte_info == NULL) {
         /* Allocate new info struct for this frame */
         p_pdcp_lte_info = wmem_new0(wmem_file_scope(), pdcp_lte_info);
-        infoAlreadySet = FALSE;
-    }
-    else {
-        infoAlreadySet = TRUE;
-    }
 
-
-    /* Read fixed fields */
-    p_pdcp_lte_info->no_header_pdu = (gboolean)tvb_get_guint8(tvb, offset++);
-    p_pdcp_lte_info->plane = (enum pdcp_plane)tvb_get_guint8(tvb, offset++);
-    if (p_pdcp_lte_info->plane == SIGNALING_PLANE) {
-        p_pdcp_lte_info->seqnum_length = PDCP_SN_LENGTH_5_BITS;
-    }
-    p_pdcp_lte_info->rohc.rohc_compression = (gboolean)tvb_get_guint8(tvb, offset++);
-
-    /* Read optional fields */
-    while (tag != PDCP_LTE_PAYLOAD_TAG) {
-        /* Process next tag */
-        tag = tvb_get_guint8(tvb, offset++);
-        switch (tag) {
-            case PDCP_LTE_SEQNUM_LENGTH_TAG:
-                p_pdcp_lte_info->seqnum_length = tvb_get_guint8(tvb, offset);
-                offset++;
-                seqnumLengthTagPresent = TRUE;
-                break;
-            case PDCP_LTE_DIRECTION_TAG:
-                p_pdcp_lte_info->direction = tvb_get_guint8(tvb, offset);
-                offset++;
-                break;
-            case PDCP_LTE_LOG_CHAN_TYPE_TAG:
-                p_pdcp_lte_info->channelType = (LogicalChannelType)tvb_get_guint8(tvb, offset);
-                offset++;
-                break;
-            case PDCP_LTE_BCCH_TRANSPORT_TYPE_TAG:
-                p_pdcp_lte_info->BCCHTransport = (BCCHTransportType)tvb_get_guint8(tvb, offset);
-                offset++;
-                break;
-            case PDCP_LTE_ROHC_IP_VERSION_TAG:
-                p_pdcp_lte_info->rohc.rohc_ip_version = tvb_get_ntohs(tvb, offset);
-                offset += 2;
-                break;
-            case PDCP_LTE_ROHC_CID_INC_INFO_TAG:
-                p_pdcp_lte_info->rohc.cid_inclusion_info = tvb_get_guint8(tvb, offset);
-                offset++;
-                break;
-            case PDCP_LTE_ROHC_LARGE_CID_PRES_TAG:
-                p_pdcp_lte_info->rohc.large_cid_present = tvb_get_guint8(tvb, offset);
-                offset++;
-                break;
-            case PDCP_LTE_ROHC_MODE_TAG:
-                p_pdcp_lte_info->rohc.mode = (enum rohc_mode)tvb_get_guint8(tvb, offset);
-                offset++;
-                break;
-            case PDCP_LTE_ROHC_RND_TAG:
-                p_pdcp_lte_info->rohc.rnd = tvb_get_guint8(tvb, offset);
-                offset++;
-                break;
-            case PDCP_LTE_ROHC_UDP_CHECKSUM_PRES_TAG:
-                p_pdcp_lte_info->rohc.udp_checksum_present = tvb_get_guint8(tvb, offset);
-                offset++;
-                break;
-            case PDCP_LTE_ROHC_PROFILE_TAG:
-                p_pdcp_lte_info->rohc.profile = tvb_get_ntohs(tvb, offset);
-                offset += 2;
-                break;
-            case PDCP_LTE_CHANNEL_ID_TAG:
-                p_pdcp_lte_info->channelId = tvb_get_ntohs(tvb, offset);
-                offset += 2;
-                break;
-            case PDCP_LTE_UEID_TAG:
-                p_pdcp_lte_info->ueid = tvb_get_ntohs(tvb, offset);
-                offset += 2;
-                break;
-
-            case PDCP_LTE_PAYLOAD_TAG:
-                /* Have reached data, so get out of loop */
-                continue;
-
-            default:
-                /* It must be a recognised tag */
-                return FALSE;
+        /* Read fixed fields */
+        p_pdcp_lte_info->no_header_pdu = (gboolean)tvb_get_guint8(tvb, offset++);
+        p_pdcp_lte_info->plane = (enum pdcp_plane)tvb_get_guint8(tvb, offset++);
+        if (p_pdcp_lte_info->plane == SIGNALING_PLANE) {
+            p_pdcp_lte_info->seqnum_length = PDCP_SN_LENGTH_5_BITS;
         }
-    }
+        p_pdcp_lte_info->rohc.rohc_compression = (gboolean)tvb_get_guint8(tvb, offset++);
 
-    if ((p_pdcp_lte_info->plane == USER_PLANE) && (seqnumLengthTagPresent == FALSE)) {
-        /* Conditional field is not present */
-        return FALSE;
-    }
+        /* Read optional fields */
+        while (tag != PDCP_LTE_PAYLOAD_TAG) {
+            /* Process next tag */
+            tag = tvb_get_guint8(tvb, offset++);
+            switch (tag) {
+                case PDCP_LTE_SEQNUM_LENGTH_TAG:
+                    p_pdcp_lte_info->seqnum_length = tvb_get_guint8(tvb, offset);
+                    offset++;
+                    seqnumLengthTagPresent = TRUE;
+                    break;
+                case PDCP_LTE_DIRECTION_TAG:
+                    p_pdcp_lte_info->direction = tvb_get_guint8(tvb, offset);
+                    offset++;
+                    break;
+                case PDCP_LTE_LOG_CHAN_TYPE_TAG:
+                    p_pdcp_lte_info->channelType = (LogicalChannelType)tvb_get_guint8(tvb, offset);
+                    offset++;
+                    break;
+                case PDCP_LTE_BCCH_TRANSPORT_TYPE_TAG:
+                    p_pdcp_lte_info->BCCHTransport = (BCCHTransportType)tvb_get_guint8(tvb, offset);
+                    offset++;
+                    break;
+                case PDCP_LTE_ROHC_IP_VERSION_TAG:
+                    /* RoHC IP version field is now 1 byte only; let's skip most significant byte
+                       to keep backward compatibility with existing UDP framing protocol */
+                    p_pdcp_lte_info->rohc.rohc_ip_version = tvb_get_guint8(tvb, offset+1);
+                    offset += 2;
+                    break;
+                case PDCP_LTE_ROHC_CID_INC_INFO_TAG:
+                    p_pdcp_lte_info->rohc.cid_inclusion_info = tvb_get_guint8(tvb, offset);
+                    offset++;
+                    break;
+                case PDCP_LTE_ROHC_LARGE_CID_PRES_TAG:
+                    p_pdcp_lte_info->rohc.large_cid_present = tvb_get_guint8(tvb, offset);
+                    offset++;
+                    break;
+                case PDCP_LTE_ROHC_MODE_TAG:
+                    p_pdcp_lte_info->rohc.mode = (enum rohc_mode)tvb_get_guint8(tvb, offset);
+                    offset++;
+                    break;
+                case PDCP_LTE_ROHC_RND_TAG:
+                    p_pdcp_lte_info->rohc.rnd = tvb_get_guint8(tvb, offset);
+                    offset++;
+                    break;
+                case PDCP_LTE_ROHC_UDP_CHECKSUM_PRES_TAG:
+                    p_pdcp_lte_info->rohc.udp_checksum_present = tvb_get_guint8(tvb, offset);
+                    offset++;
+                    break;
+                case PDCP_LTE_ROHC_PROFILE_TAG:
+                    p_pdcp_lte_info->rohc.profile = tvb_get_ntohs(tvb, offset);
+                    offset += 2;
+                    break;
+                case PDCP_LTE_CHANNEL_ID_TAG:
+                    p_pdcp_lte_info->channelId = tvb_get_ntohs(tvb, offset);
+                    offset += 2;
+                    break;
+                case PDCP_LTE_UEID_TAG:
+                    p_pdcp_lte_info->ueid = tvb_get_ntohs(tvb, offset);
+                    offset += 2;
+                    break;
 
-    if (!infoAlreadySet) {
+                case PDCP_LTE_PAYLOAD_TAG:
+                    /* Have reached data, so get out of loop */
+                    p_pdcp_lte_info->pdu_length = tvb_reported_length_remaining(tvb, offset);
+                    continue;
+
+                default:
+                    /* It must be a recognised tag */
+                    report_heur_error(tree, pinfo, &ei_pdcp_lte_unknown_udp_framing_tag, tvb, offset-1, 1);
+                    wmem_free(wmem_file_scope(), p_pdcp_lte_info);
+                    return TRUE;
+            }
+        }
+
+        if ((p_pdcp_lte_info->plane == USER_PLANE) && (seqnumLengthTagPresent == FALSE)) {
+            /* Conditional field is not present */
+            report_heur_error(tree, pinfo, &ei_pdcp_lte_missing_udp_framing_tag, tvb, 0, offset);
+            wmem_free(wmem_file_scope(), p_pdcp_lte_info);
+            return TRUE;
+        }
+
         /* Store info in packet */
         p_add_proto_data(wmem_file_scope(), pinfo, proto_pdcp_lte, 0, p_pdcp_lte_info);
     }
+    else {
+        offset = tvb_reported_length(tvb) - p_pdcp_lte_info->pdu_length;
+    }
+
 
     /**************************************/
     /* OK, now dissect as PDCP LTE        */
@@ -1749,9 +1767,12 @@ static int dissect_pdcp_lte(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree,
     const char           *mode;
     proto_tree           *pdcp_tree           = NULL;
     proto_item           *root_ti             = NULL;
+    proto_item           *ti                  = NULL;
     gint                  offset              = 0;
     struct pdcp_lte_info *p_pdcp_info;
     tvbuff_t             *rohc_tvb            = NULL;
+    guint32               reserved_value;
+    guint32               seqnum = 0;
 
     pdcp_security_info_t *current_security = NULL;   /* current security for this UE */
     pdcp_security_info_t *pdu_security;              /* security in place for this PDU */
@@ -1808,7 +1829,7 @@ static int dissect_pdcp_lte(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree,
 
     /***************************************/
     /* UE security algorithms              */
-    if (!pinfo->fd->flags.visited) {
+    if (!pinfo->fd->visited) {
         /* Look up current state by UEID */
         current_security = (pdcp_security_info_t*)wmem_map_lookup(pdcp_security_hash,
                                                                   GUINT_TO_POINTER((guint)p_pdcp_info->ueid));
@@ -1841,8 +1862,6 @@ static int dissect_pdcp_lte(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree,
     pdu_security = (pdcp_security_info_t*)wmem_map_lookup(pdcp_security_result_hash,
                                                           get_ueid_frame_hash_key(p_pdcp_info->ueid, pinfo->num, FALSE));
     if (pdu_security != NULL) {
-        proto_item *ti;
-
         /* Create subtree */
         security_ti = proto_tree_add_string_format(pdcp_tree,
                                                    hf_pdcp_lte_security,
@@ -1881,8 +1900,7 @@ static int dissect_pdcp_lte(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree,
     /* Handle PDCP header (if present) */
     if (!p_pdcp_info->no_header_pdu) {
 
-        /* TODO: shouldn't need to initialise this one!! */
-        guint32  seqnum = 0;
+        seqnum = 0;
         gboolean seqnum_set = FALSE;
 
         guint8  first_byte = tvb_get_guint8(tvb, offset);
@@ -1892,17 +1910,16 @@ static int dissect_pdcp_lte(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree,
         if (p_pdcp_info->plane == SIGNALING_PLANE) {
             /* Verify 3 reserved bits are 0 */
             guint8 reserved = (first_byte & 0xe0) >> 5;
-            proto_item *ti = proto_tree_add_item(pdcp_tree, hf_pdcp_lte_control_plane_reserved,
-                                                 tvb, offset, 1, ENC_BIG_ENDIAN);
+            ti = proto_tree_add_item(pdcp_tree, hf_pdcp_lte_control_plane_reserved,
+                                     tvb, offset, 1, ENC_BIG_ENDIAN);
             if (reserved != 0) {
                 expert_add_info_format(pinfo, ti, &ei_pdcp_lte_reserved_bits_not_zero,
                                        "PDCP signalling header reserved bits not zero");
             }
 
             /* 5-bit sequence number */
-            seqnum = first_byte & 0x1f;
+            proto_tree_add_item_ret_uint(pdcp_tree, hf_pdcp_lte_seq_num_5, tvb, offset, 1, ENC_BIG_ENDIAN, &seqnum);
             seqnum_set = TRUE;
-            proto_tree_add_item(pdcp_tree, hf_pdcp_lte_seq_num_5, tvb, offset, 1, ENC_BIG_ENDIAN);
             write_pdu_label_and_info(root_ti, pinfo, " sn=%-2u ", seqnum);
             offset++;
 
@@ -1922,70 +1939,54 @@ static int dissect_pdcp_lte(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree,
 
             if (pdu_type == 1) {
                 /*****************************/
-                /* Use-plane Data            */
+                /* User-plane Data            */
 
                 /* Number of sequence number bits depends upon config */
                 switch (p_pdcp_info->seqnum_length) {
                     case PDCP_SN_LENGTH_7_BITS:
-                        seqnum = first_byte & 0x7f;
+                        proto_tree_add_item_ret_uint(pdcp_tree, hf_pdcp_lte_seq_num_7, tvb, offset, 1, ENC_BIG_ENDIAN, &seqnum);
                         seqnum_set = TRUE;
-                        proto_tree_add_item(pdcp_tree, hf_pdcp_lte_seq_num_7, tvb, offset, 1, ENC_BIG_ENDIAN);
                         offset++;
                         break;
                     case PDCP_SN_LENGTH_12_BITS:
-                        {
-                            proto_item *ti;
-                            guint8 reserved_value;
+                        /* 3 reserved bits */
+                        ti = proto_tree_add_item_ret_uint(pdcp_tree, hf_pdcp_lte_reserved3, tvb, offset, 1, ENC_BIG_ENDIAN, &reserved_value);
 
-                            /* 3 reserved bits */
-                            ti = proto_tree_add_item(pdcp_tree, hf_pdcp_lte_reserved3, tvb, offset, 1, ENC_BIG_ENDIAN);
-                            reserved_value = (first_byte & 0x70) >> 4;
-
-                            /* Complain if not 0 */
-                            if (reserved_value != 0) {
-                                expert_add_info_format(pinfo, ti, &ei_pdcp_lte_reserved_bits_not_zero,
-                                                       "Reserved bits have value 0x%x - should be 0x0",
-                                                       reserved_value);
-                            }
-
-                            /* 12-bit sequence number */
-                            seqnum = tvb_get_ntohs(tvb, offset) & 0x0fff;
-                            seqnum_set = TRUE;
-                            proto_tree_add_item(pdcp_tree, hf_pdcp_lte_seq_num_12, tvb, offset, 2, ENC_BIG_ENDIAN);
-                            offset += 2;
+                        /* Complain if not 0 */
+                        if (reserved_value != 0) {
+                            expert_add_info_format(pinfo, ti, &ei_pdcp_lte_reserved_bits_not_zero,
+                                                   "Reserved bits have value 0x%x - should be 0x0",
+                                                   reserved_value);
                         }
+
+                        /* 12-bit sequence number */
+                        proto_tree_add_item_ret_uint(pdcp_tree, hf_pdcp_lte_seq_num_12, tvb, offset, 2, ENC_BIG_ENDIAN, &seqnum);
+                        seqnum_set = TRUE;
+                        offset += 2;
                         break;
                     case PDCP_SN_LENGTH_15_BITS:
-                        seqnum = tvb_get_ntohs(tvb, offset) & 0x7fff;
+                        proto_tree_add_item_ret_uint(pdcp_tree, hf_pdcp_lte_seq_num_15, tvb, offset, 2, ENC_BIG_ENDIAN, &seqnum);
                         seqnum_set = TRUE;
-                        proto_tree_add_item(pdcp_tree, hf_pdcp_lte_seq_num_15, tvb, offset, 2, ENC_BIG_ENDIAN);
                         offset += 2;
                         break;
                     case PDCP_SN_LENGTH_18_BITS:
-                        {
-                            proto_item *ti;
-                            guint8 reserved_value;
+                        /* Polling bit */
+                        proto_tree_add_item(pdcp_tree, hf_pdcp_lte_polling, tvb, offset, 1, ENC_BIG_ENDIAN);
 
-                            /* Polling bit */
-                            proto_tree_add_item(pdcp_tree, hf_pdcp_lte_polling, tvb, offset, 1, ENC_BIG_ENDIAN);
+                        /* 4 reserved bits */
+                        ti = proto_tree_add_item_ret_uint(pdcp_tree, hf_pdcp_lte_reserved5, tvb, offset, 1, ENC_BIG_ENDIAN, &reserved_value);
 
-                            /* 4 reserved bits */
-                            ti = proto_tree_add_item(pdcp_tree, hf_pdcp_lte_reserved5, tvb, offset, 1, ENC_BIG_ENDIAN);
-                            reserved_value = (first_byte & 0x3c) >> 2;
-
-                            /* Complain if not 0 */
-                            if (reserved_value != 0) {
-                                expert_add_info_format(pinfo, ti, &ei_pdcp_lte_reserved_bits_not_zero,
-                                                       "Reserved bits have value 0x%x - should be 0x0",
-                                                       reserved_value);
-                            }
-
-                            /* 18-bit sequence number */
-                            seqnum = tvb_get_ntoh24(tvb, offset) & 0x03ffff;
-                            seqnum_set = TRUE;
-                            proto_tree_add_item(pdcp_tree, hf_pdcp_lte_seq_num_18, tvb, offset, 3, ENC_BIG_ENDIAN);
-                            offset += 3;
+                        /* Complain if not 0 */
+                        if (reserved_value != 0) {
+                            expert_add_info_format(pinfo, ti, &ei_pdcp_lte_reserved_bits_not_zero,
+                                                   "Reserved bits have value 0x%x - should be 0x0",
+                                                   reserved_value);
                         }
+
+                        /* 18-bit sequence number */
+                        proto_tree_add_item_ret_uint(pdcp_tree, hf_pdcp_lte_seq_num_18, tvb, offset, 3, ENC_BIG_ENDIAN, &seqnum);
+                        seqnum_set = TRUE;
+                        offset += 3;
                         break;
                     default:
                         /* Not a recognised data format!!!!! */
@@ -1997,8 +1998,9 @@ static int dissect_pdcp_lte(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree,
             else {
                 /*******************************/
                 /* User-plane Control messages */
-                guint8 control_pdu_type = (first_byte & 0x70) >> 4;
-                proto_tree_add_item(pdcp_tree, hf_pdcp_lte_control_pdu_type, tvb, offset, 1, ENC_BIG_ENDIAN);
+                guint32 control_pdu_type;
+                proto_tree_add_item_ret_uint(pdcp_tree, hf_pdcp_lte_control_pdu_type, tvb,
+                                             offset, 1, ENC_BIG_ENDIAN, &control_pdu_type);
 
                 switch (control_pdu_type) {
                     case 0:    /* PDCP status report */
@@ -2015,19 +2017,15 @@ static int dissect_pdcp_lte(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree,
 
                             if (p_pdcp_info->seqnum_length == PDCP_SN_LENGTH_12_BITS) {
                                 /* First-Missing-Sequence SN */
-                                fms = tvb_get_ntohs(tvb, offset) & 0x0fff;
+                                proto_tree_add_item_ret_uint(pdcp_tree, hf_pdcp_lte_fms, tvb,
+                                                             offset, 2, ENC_BIG_ENDIAN, &fms);
                                 sn = (fms + 1) % 4096;
-                                proto_tree_add_item(pdcp_tree, hf_pdcp_lte_fms, tvb,
-                                                    offset, 2, ENC_BIG_ENDIAN);
                                 offset += 2;
                                 modulo = 4096;
                             } else if (p_pdcp_info->seqnum_length == PDCP_SN_LENGTH_15_BITS) {
-                                proto_item *ti;
-                                guint8 reserved_value;
 
                                 /* 5 reserved bits */
-                                ti = proto_tree_add_item(pdcp_tree, hf_pdcp_lte_reserved4, tvb, offset, 2, ENC_BIG_ENDIAN);
-                                reserved_value = (tvb_get_ntohs(tvb, offset) & 0x0f80)>>7;
+                                ti = proto_tree_add_item_ret_uint(pdcp_tree, hf_pdcp_lte_reserved4, tvb, offset, 2, ENC_BIG_ENDIAN, &reserved_value);
                                 offset++;
 
                                 /* Complain if not 0 */
@@ -2038,19 +2036,14 @@ static int dissect_pdcp_lte(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree,
                                 }
 
                                 /* First-Missing-Sequence SN */
-                                fms = tvb_get_ntohs(tvb, offset) & 0x7fff;
+                                proto_tree_add_item_ret_uint(pdcp_tree, hf_pdcp_lte_fms2, tvb,
+                                                             offset, 2, ENC_BIG_ENDIAN, &fms);
                                 sn = (fms + 1) % 32768;
-                                proto_tree_add_item(pdcp_tree, hf_pdcp_lte_fms2, tvb,
-                                                    offset, 2, ENC_BIG_ENDIAN);
                                 offset += 2;
                                 modulo = 32768;
                             } else {
-                                proto_item *ti;
-                                guint8 reserved_value;
-
                                 /* 2 reserved bits */
-                                ti = proto_tree_add_item(pdcp_tree, hf_pdcp_lte_reserved6, tvb, offset, 1, ENC_BIG_ENDIAN);
-                                reserved_value = (tvb_get_guint8(tvb, offset) & 0x0c)>>2;
+                                ti = proto_tree_add_item_ret_uint(pdcp_tree, hf_pdcp_lte_reserved6, tvb, offset, 1, ENC_BIG_ENDIAN, &reserved_value);
 
                                 /* Complain if not 0 */
                                 if (reserved_value != 0) {
@@ -2060,10 +2053,9 @@ static int dissect_pdcp_lte(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree,
                                 }
 
                                 /* First-Missing-Sequence SN */
-                                fms = tvb_get_ntoh24(tvb, offset) & 0x3ffff;
+                                proto_tree_add_item_ret_uint(pdcp_tree, hf_pdcp_lte_fms3, tvb,
+                                                             offset, 3, ENC_BIG_ENDIAN, &fms);
                                 sn = (fms + 1) % 262144;
-                                proto_tree_add_item(pdcp_tree, hf_pdcp_lte_fms3, tvb,
-                                                    offset, 3, ENC_BIG_ENDIAN);
                                 offset += 3;
                                 modulo = 262144;
                             }
@@ -2134,9 +2126,6 @@ static int dissect_pdcp_lte(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree,
                                                              offset, 2, ENC_BIG_ENDIAN, &nmp);
                                 offset += 2;
                             } else if (p_pdcp_info->seqnum_length == PDCP_SN_LENGTH_15_BITS) {
-                                proto_item *ti;
-                                guint32 reserved_value;
-
                                 /* 5 reserved bits */
                                 ti = proto_tree_add_item_ret_uint(pdcp_tree, hf_pdcp_lte_reserved4, tvb,
                                                                   offset, 2, ENC_BIG_ENDIAN, &reserved_value);
@@ -2181,9 +2170,6 @@ static int dissect_pdcp_lte(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree,
                                                     offset, 2, ENC_BIG_ENDIAN, &nmp);
                                 offset += 2;
                             } else {
-                                proto_item *ti;
-                                guint32 reserved_value;
-
                                 /* 2 reserved bits */
                                 ti = proto_tree_add_item_ret_uint(pdcp_tree, hf_pdcp_lte_reserved6,
                                                                   tvb, offset, 1, ENC_BIG_ENDIAN, &reserved_value);
@@ -2234,9 +2220,6 @@ static int dissect_pdcp_lte(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree,
                                                              offset, 2, ENC_BIG_ENDIAN, &lsn);
                                 offset += 2;
                             } else if (p_pdcp_info->seqnum_length == PDCP_SN_LENGTH_15_BITS) {
-                                proto_item *ti;
-                                guint32 reserved_value;
-
                                 /* 5 reserved bits */
                                 ti = proto_tree_add_item_ret_uint(pdcp_tree, hf_pdcp_lte_reserved4, tvb,
                                                                   offset, 2, ENC_BIG_ENDIAN, &reserved_value);
@@ -2252,9 +2235,6 @@ static int dissect_pdcp_lte(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree,
                                                              offset, 2, ENC_BIG_ENDIAN, &lsn);
                                 offset += 2;
                             } else {
-                                proto_item *ti;
-                                guint32 reserved_value;
-
                                 /* 2 reserved bits */
                                 ti = proto_tree_add_item_ret_uint(pdcp_tree, hf_pdcp_lte_reserved6,
                                                                   tvb, offset, 1, ENC_BIG_ENDIAN, &reserved_value);
@@ -2368,7 +2348,7 @@ static int dissect_pdcp_lte(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree,
                                         data_length, ENC_NA);
             }
 
-            if (!pinfo->fd->flags.visited &&
+            if (!pinfo->fd->visited &&
                 (current_security != NULL) && !current_security->seen_next_ul_pdu &&
                 p_pdcp_info->direction == DIRECTION_UPLINK)
             {
@@ -2665,7 +2645,7 @@ void proto_register_pdcp(void)
         },
         { &hf_pdcp_lte_data_control,
             { "PDU Type",
-              "pdcp-lte.pdu-type", FT_UINT8, BASE_HEX, VALS(pdu_type_vals), 0x80,
+              "pdcp-lte.pdu-type", FT_BOOLEAN, 8, TFS(& pdu_type_bit), 0x80,
               NULL, HFILL
             }
         },
@@ -2904,7 +2884,9 @@ void proto_register_pdcp(void)
         { &ei_pdcp_lte_sequence_analysis_sn_repeated, { "pdcp-lte.sequence-analysis.sn-repeated", PI_SEQUENCE, PI_WARN, "PDCP SN repeated", EXPFILL }},
         { &ei_pdcp_lte_sequence_analysis_wrong_sequence_number, { "pdcp-lte.sequence-analysis.wrong-sequence-number", PI_SEQUENCE, PI_WARN, "Wrong Sequence Number", EXPFILL }},
         { &ei_pdcp_lte_reserved_bits_not_zero, { "pdcp-lte.reserved-bits-not-zero", PI_MALFORMED, PI_ERROR, "Reserved bits not zero", EXPFILL }},
-        { &ei_pdcp_lte_digest_wrong, { "pdcp-lte.maci-wrong", PI_SEQUENCE, PI_ERROR, "MAC-I doesn't match expected value", EXPFILL }}
+        { &ei_pdcp_lte_digest_wrong, { "pdcp-lte.maci-wrong", PI_SEQUENCE, PI_ERROR, "MAC-I doesn't match expected value", EXPFILL }},
+        { &ei_pdcp_lte_unknown_udp_framing_tag, { "pdcp-lte.unknown-udp-framing-tag", PI_UNDECODED, PI_WARN, "Unknown UDP framing tag, aborting dissection", EXPFILL }},
+        { &ei_pdcp_lte_missing_udp_framing_tag, { "pdcp-lte.missing-udp-framing-tag", PI_UNDECODED, PI_WARN, "Missing UDP framing conditional tag, aborting dissection", EXPFILL }}
     };
 
     static const enum_val_t sequence_analysis_vals[] = {

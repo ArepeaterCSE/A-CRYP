@@ -4,7 +4,8 @@
  * By Gerald Combs <gerald@wireshark.org>
  * Copyright 1998 Gerald Combs
  *
- * SPDX-License-Identifier: GPL-2.0-or-later*/
+ * SPDX-License-Identifier: GPL-2.0-or-later
+ */
 
 #include "io_graph_dialog.h"
 #include <ui_io_graph_dialog.h>
@@ -28,6 +29,7 @@
 #include <wsutil/report_message.h>
 
 #include <ui/qt/utils/tango_colors.h> //provides some default colors
+#include <ui/qt/widgets/copy_from_profile_menu.h>
 #include "ui/qt/widgets/wireshark_file_dialog.h"
 
 #include <QClipboard>
@@ -312,6 +314,13 @@ IOGraphDialog::IOGraphDialog(QWidget &parent, CaptureFile &cf) :
     QPushButton *copy_bt = ui->buttonBox->addButton(tr("Copy"), QDialogButtonBox::ActionRole);
     connect (copy_bt, SIGNAL(clicked()), this, SLOT(copyAsCsvClicked()));
 
+    QPushButton *copy_from_bt = ui->buttonBox->addButton(tr("Copy from"), QDialogButtonBox::ActionRole);
+    CopyFromProfileMenu *copy_from_menu = new CopyFromProfileMenu("io_graphs", copy_from_bt);
+    copy_from_bt->setMenu(copy_from_menu);
+    copy_from_bt->setToolTip(tr("Copy graphs from another profile."));
+    copy_from_bt->setEnabled(copy_from_menu->haveProfiles());
+    connect(copy_from_menu, SIGNAL(triggered(QAction *)), this, SLOT(copyFromProfile(QAction *)));
+
     QPushButton *close_bt = ui->buttonBox->button(QDialogButtonBox::Close);
     if (close_bt) {
         close_bt->setDefault(true);
@@ -386,6 +395,8 @@ IOGraphDialog::IOGraphDialog(QWidget &parent, CaptureFile &cf) :
 
     iop->rescaleAxes();
 
+    ui->clearToolButton->setEnabled(uat_model_->rowCount() != 0);
+
     //XXX - resize columns?
 
     ProgressFrame::addToButtonBox(ui->buttonBox, &parent);
@@ -404,6 +415,24 @@ IOGraphDialog::~IOGraphDialog()
     }
     delete ui;
     ui = NULL;
+}
+
+void IOGraphDialog::copyFromProfile(QAction *action)
+{
+    QString filename = action->data().toString();
+    guint orig_data_len = iog_uat_->raw_data->len;
+
+    gchar *err = NULL;
+    if (uat_load(iog_uat_, filename.toUtf8().constData(), &err)) {
+        iog_uat_->changed = TRUE;
+        uat_model_->reloadUat();
+        for (guint i = orig_data_len; i < iog_uat_->raw_data->len; i++) {
+            createIOGraph(i);
+        }
+    } else {
+        report_failure("Error while loading %s: %s", iog_uat_->name, err);
+        g_free(err);
+    }
 }
 
 void IOGraphDialog::addGraph(bool checked, QString name, QString dfilter, int color_idx, IOGraph::PlotStyles style, io_graph_item_unit_t value_units, QString yfield, int moving_average)
@@ -654,20 +683,15 @@ void IOGraphDialog::keyPressEvent(QKeyEvent *event)
 
 void IOGraphDialog::reject()
 {
-    if (!iog_uat_)
+    if (!uat_model_)
         return;
 
-    //There is no "rejection" of the UAT created.  Just save what we have
-    if (iog_uat_->changed) {
-        gchar *err = NULL;
-
-        if (!uat_save(iog_uat_, &err)) {
-            report_failure("Error while saving %s: %s", iog_uat_->name, err);
-            g_free(err);
-        }
-
-        if (iog_uat_->post_update_cb) {
-            iog_uat_->post_update_cb();
+    // Changes to the I/O Graph settings are always saved,
+    // there is no possibility for "rejection".
+    QString error;
+    if (uat_model_->applyChanges(error)) {
+        if (!error.isEmpty()) {
+            report_failure("%s", qPrintable(error));
         }
     }
 
@@ -1132,7 +1156,7 @@ void IOGraphDialog::loadProfileGraphs()
                            io_graph_fields);
 
         char* err = NULL;
-        if (!uat_load(iog_uat_, &err)) {
+        if (!uat_load(iog_uat_, NULL, &err)) {
             report_failure("Error while loading %s: %s.  Default graph values will be used", iog_uat_->name, err);
             g_free(err);
             uat_clear(iog_uat_);
@@ -1146,6 +1170,7 @@ void IOGraphDialog::loadProfileGraphs()
 
     connect(uat_model_, SIGNAL(dataChanged(QModelIndex,QModelIndex)),
             this, SLOT(modelDataChanged(QModelIndex)));
+    connect(uat_model_, SIGNAL(modelReset()), this, SLOT(modelRowsReset()));
 }
 
 // Slots
@@ -1188,14 +1213,23 @@ void IOGraphDialog::on_todCheckBox_toggled(bool checked)
     mouseMoved(NULL); // Update hint
 }
 
+void IOGraphDialog::modelRowsReset()
+{
+    ui->deleteToolButton->setEnabled(false);
+    ui->copyToolButton->setEnabled(false);
+    ui->clearToolButton->setEnabled(uat_model_->rowCount() != 0);
+}
+
 void IOGraphDialog::on_graphUat_currentItemChanged(const QModelIndex &current, const QModelIndex&)
 {
     if (current.isValid()) {
         ui->deleteToolButton->setEnabled(true);
         ui->copyToolButton->setEnabled(true);
+        ui->clearToolButton->setEnabled(true);
     } else {
         ui->deleteToolButton->setEnabled(false);
         ui->copyToolButton->setEnabled(false);
+        ui->clearToolButton->setEnabled(false);
     }
 }
 
@@ -1249,6 +1283,20 @@ void IOGraphDialog::on_deleteToolButton_clicked()
 void IOGraphDialog::on_copyToolButton_clicked()
 {
     addGraph(true);
+}
+
+void IOGraphDialog::on_clearToolButton_clicked()
+{
+    if (uat_model_) {
+        foreach(IOGraph* iog, ioGraphs_) {
+            delete iog;
+        }
+        ioGraphs_.clear();
+        uat_model_->clearAll();
+    }
+
+    hint_err_.clear();
+    mouseMoved(NULL);
 }
 
 void IOGraphDialog::on_dragRadioButton_toggled(bool checked)
@@ -1504,7 +1552,8 @@ IOGraph::IOGraph(QCustomPlot *parent) :
                           TL_REQUIRES_PROTO_TREE,
                           tapReset,
                           tapPacket,
-                          tapDraw);
+                          tapDraw,
+                          NULL);
     if (error_string) {
 //        QMessageBox::critical(this, tr("%1 failed to register tap listener").arg(name_),
 //                             error_string->str);
@@ -1981,156 +2030,11 @@ void IOGraph::setInterval(int interval)
 }
 
 // Get the value at the given interval (idx) for the current value unit.
-// Adapted from get_it_value in gtk/io_stat.c.
 double IOGraph::getItemValue(int idx, const capture_file *cap_file) const
 {
-    double     value = 0;          /* FIXME: loss of precision, visible on the graph for small values */
-    int        adv_type;
-    const io_graph_item_t *item;
-    guint32    interval;
-
     g_assert(idx < max_io_items_);
 
-    item = &items_[idx];
-
-    // Basic units
-    switch (val_units_) {
-    case IOG_ITEM_UNIT_PACKETS:
-        return item->frames;
-    case IOG_ITEM_UNIT_BYTES:
-        return item->bytes;
-    case IOG_ITEM_UNIT_BITS:
-        return (item->bytes * 8);
-    case IOG_ITEM_UNIT_CALC_FRAMES:
-        return item->frames;
-    case IOG_ITEM_UNIT_CALC_FIELDS:
-        return item->fields;
-    default:
-        /* If it's COUNT_TYPE_ADVANCED but not one of the
-         * generic ones we'll get it when we switch on the
-         * adv_type below. */
-        break;
-    }
-
-    if (hf_index_ < 0) {
-        return 0;
-    }
-    // Advanced units
-    adv_type = proto_registrar_get_ftype(hf_index_);
-    switch (adv_type) {
-    case FT_UINT8:
-    case FT_UINT16:
-    case FT_UINT24:
-    case FT_UINT32:
-    case FT_UINT64:
-    case FT_INT8:
-    case FT_INT16:
-    case FT_INT24:
-    case FT_INT32:
-    case FT_INT64:
-        switch (val_units_) {
-        case IOG_ITEM_UNIT_CALC_SUM:
-            value = item->int_tot;
-            break;
-        case IOG_ITEM_UNIT_CALC_MAX:
-            value = item->int_max;
-            break;
-        case IOG_ITEM_UNIT_CALC_MIN:
-            value = item->int_min;
-            break;
-        case IOG_ITEM_UNIT_CALC_AVERAGE:
-            if (item->fields) {
-                value = (double)item->int_tot / item->fields;
-            } else {
-                value = 0;
-            }
-            break;
-        default:
-            break;
-        }
-        break;
-    case FT_FLOAT:
-        switch (val_units_) {
-        case IOG_ITEM_UNIT_CALC_SUM:
-            value = item->float_tot;
-            break;
-        case IOG_ITEM_UNIT_CALC_MAX:
-            value = item->float_max;
-            break;
-        case IOG_ITEM_UNIT_CALC_MIN:
-            value = item->float_min;
-            break;
-        case IOG_ITEM_UNIT_CALC_AVERAGE:
-            if (item->fields) {
-                value = item->float_tot / item->fields;
-            } else {
-                value = 0;
-            }
-            break;
-        default:
-            break;
-        }
-        break;
-    case FT_DOUBLE:
-        switch (val_units_) {
-        case IOG_ITEM_UNIT_CALC_SUM:
-            value = item->double_tot;
-            break;
-        case IOG_ITEM_UNIT_CALC_MAX:
-            value = item->double_max;
-            break;
-        case IOG_ITEM_UNIT_CALC_MIN:
-            value = item->double_min;
-            break;
-        case IOG_ITEM_UNIT_CALC_AVERAGE:
-            if (item->fields) {
-                value = item->double_tot / item->fields;
-            } else {
-                value = 0;
-            }
-            break;
-        default:
-            break;
-        }
-        break;
-    case FT_RELATIVE_TIME:
-        switch (val_units_) {
-        case IOG_ITEM_UNIT_CALC_MAX:
-            value = nstime_to_sec(&item->time_max);
-            break;
-        case IOG_ITEM_UNIT_CALC_MIN:
-            value = nstime_to_sec(&item->time_min);
-            break;
-        case IOG_ITEM_UNIT_CALC_SUM:
-            value = nstime_to_sec(&item->time_tot);
-            break;
-        case IOG_ITEM_UNIT_CALC_AVERAGE:
-            if (item->fields) {
-                value = nstime_to_sec(&item->time_tot) / item->fields;
-            } else {
-                value = 0;
-            }
-            break;
-        case IOG_ITEM_UNIT_CALC_LOAD:
-            // "LOAD graphs plot the QUEUE-depth of the connection over time"
-            // (for response time fields such as smb.time, rpc.time, etc.)
-            // This interval is expressed in milliseconds.
-            if (idx == cur_idx_ && cap_file) {
-                interval = (guint32)(nstime_to_msec(&cap_file->elapsed_time) + 0.5);
-                interval -= (interval_ * idx);
-            } else {
-                interval = interval_;
-            }
-            value = nstime_to_msec(&item->time_tot) / interval;
-            break;
-        default:
-            break;
-        }
-        break;
-    default:
-        break;
-    }
-    return value;
+    return get_io_graph_item(items_, val_units_, idx, hf_index_, cap_file, interval_, cur_idx_);
 }
 
 // "tap_reset" callback for register_tap_listener
@@ -2144,11 +2048,11 @@ void IOGraph::tapReset(void *iog_ptr)
 }
 
 // "tap_packet" callback for register_tap_listener
-gboolean IOGraph::tapPacket(void *iog_ptr, packet_info *pinfo, epan_dissect_t *edt, const void *)
+tap_packet_status IOGraph::tapPacket(void *iog_ptr, packet_info *pinfo, epan_dissect_t *edt, const void *)
 {
     IOGraph *iog = static_cast<IOGraph *>(iog_ptr);
     if (!pinfo || !iog) {
-        return FALSE;
+        return TAP_PACKET_DONT_REDRAW;
     }
 
     int idx = get_io_graph_index(pinfo, iog->interval_);
@@ -2157,7 +2061,7 @@ gboolean IOGraph::tapPacket(void *iog_ptr, packet_info *pinfo, epan_dissect_t *e
     /* some sanity checks */
     if ((idx < 0) || (idx >= max_io_items_)) {
         iog->cur_idx_ = max_io_items_ - 1;
-        return FALSE;
+        return TAP_PACKET_DONT_REDRAW;
     }
 
     /* update num_items */
@@ -2181,7 +2085,7 @@ gboolean IOGraph::tapPacket(void *iog_ptr, packet_info *pinfo, epan_dissect_t *e
     }
 
     if (!update_io_graph_item(iog->items_, idx, pinfo, adv_edt, iog->hf_index_, iog->val_units_, iog->interval_)) {
-        return FALSE;
+        return TAP_PACKET_DONT_REDRAW;
     }
 
 //    qDebug() << "=tapPacket" << iog->name_ << idx << iog->hf_index_ << iog->val_units_ << iog->num_items_;
@@ -2189,7 +2093,7 @@ gboolean IOGraph::tapPacket(void *iog_ptr, packet_info *pinfo, epan_dissect_t *e
     if (recalc) {
         emit iog->requestRecalc();
     }
-    return TRUE;
+    return TAP_PACKET_REDRAW;
 }
 
 // "tap_draw" callback for register_tap_listener

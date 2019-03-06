@@ -1513,7 +1513,7 @@ c_pkt_data_init(c_pkt_data *d, packet_info *pinfo, guint off)
 	d->conv = find_or_create_conversation(pinfo);
 	DISSECTOR_ASSERT_HINT(d->conv, "find_or_create_conversation() returned NULL");
 
-	if (pinfo->fd->flags.visited)
+	if (pinfo->fd->visited)
 	{
 		/* Retrieve the saved state. */
 		d->convd = (c_conv_data*)p_get_proto_data(wmem_file_scope(), pinfo,
@@ -1573,7 +1573,7 @@ c_pkt_data_init(c_pkt_data *d, packet_info *pinfo, guint off)
 static
 void c_pkt_data_save(c_pkt_data *d, packet_info *pinfo, guint off)
 {
-	if (!pinfo->fd->flags.visited)
+	if (!pinfo->fd->visited)
 	{
 		/*
 			Save a copy of the state for next time we dissect this packet.
@@ -2355,7 +2355,7 @@ guint c_dissect_object_locator(proto_tree *root, gint hf,
 	off = c_dissect_encoded(tree, &enchdr, 3, 6, tvb, off, data);
 
 	proto_item_append_text(ti, ", Pool: %"G_GINT64_MODIFIER"d",
-			       (gint64)tvb_get_letoh64(tvb, off));
+			       tvb_get_letohi64(tvb, off));
 	proto_tree_add_item(tree, hf_pool, tvb, off, 8, ENC_LITTLE_ENDIAN);
 	off += 8;
 
@@ -5105,7 +5105,7 @@ guint c_dissect_msg_osd_op(proto_tree *root,
 	off = c_dissect_osd_flags(tree, tvb, off, data);
 
 	proto_tree_add_item(tree, hf_msg_osd_op_mtime,
-			    tvb, off, 8, ENC_TIME_TIMESPEC|ENC_LITTLE_ENDIAN);
+			    tvb, off, 8, ENC_TIME_SECS_NSECS|ENC_LITTLE_ENDIAN);
 	off += 8;
 
 	off = c_dissect_eversion(tree, hf_msg_osd_op_reassert_version,

@@ -361,6 +361,255 @@ static gint hf_009_090_WO = -1;
 static gint hf_009_090_RS = -1;
 static gint hf_009_100 = -1;
 static gint hf_009_100_VC = -1;
+/* Category 019 */
+static gint hf_019_000 = -1;
+static gint hf_019_000_MT = -1;
+static gint hf_019_010 = -1;
+static gint hf_019_140 = -1;
+static gint hf_019_550 = -1;
+static gint hf_019_550_NOGO = -1;
+static gint hf_019_550_OVL = -1;
+static gint hf_019_550_TSV = -1;
+static gint hf_019_550_TTF = -1;
+static gint hf_019_551 = -1;
+static gint hf_019_551_TP1_EXEC = -1;
+static gint hf_019_551_TP1_GOOD = -1;
+static gint hf_019_551_TP2_EXEC = -1;
+static gint hf_019_551_TP2_GOOD = -1;
+static gint hf_019_551_TP3_EXEC = -1;
+static gint hf_019_551_TP3_GOOD = -1;
+static gint hf_019_551_TP4_EXEC = -1;
+static gint hf_019_551_TP4_GOOD = -1;
+static gint hf_019_552 = -1;
+static gint hf_019_552_RS_Identification = -1;
+static gint hf_019_552_Receiver_1090_MHz = -1;
+static gint hf_019_552_Transmitter_1030_MHz = -1;
+static gint hf_019_552_Transmitter_1090_MHz = -1;
+static gint hf_019_552_RS_Status = -1;
+static gint hf_019_552_RS_Operational = -1;
+static gint hf_019_553 = -1;
+static gint hf_019_553_Ref_Trans_1_Status = -1;
+static gint hf_019_553_Ref_Trans_2_Status = -1;
+static gint hf_019_553_Ref_Trans_3_Status = -1;
+static gint hf_019_553_Ref_Trans_4_Status = -1;
+static gint hf_019_553_Ref_Trans_5_Status = -1;
+static gint hf_019_553_Ref_Trans_6_Status = -1;
+static gint hf_019_553_Ref_Trans_7_Status = -1;
+static gint hf_019_553_Ref_Trans_8_Status = -1;
+static gint hf_019_553_Ref_Trans_9_Status = -1;
+static gint hf_019_553_Ref_Trans_10_Status = -1;
+static gint hf_019_553_Ref_Trans_11_Status = -1;
+static gint hf_019_553_Ref_Trans_12_Status = -1;
+static gint hf_019_553_Ref_Trans_13_Status = -1;
+static gint hf_019_553_Ref_Trans_14_Status = -1;
+static gint hf_019_553_Ref_Trans_15_Status = -1;
+static gint hf_019_553_Ref_Trans_16_Status = -1;
+static gint hf_019_553_Ref_Trans_17_Status = -1;
+static gint hf_019_553_Ref_Trans_18_Status = -1;
+static gint hf_019_553_Ref_Trans_19_Status = -1;
+static gint hf_019_553_Ref_Trans_20_Status = -1;
+static gint hf_019_600 = -1;
+static gint hf_019_600_Latitude = -1;
+static gint hf_019_600_Longitude = -1;
+static gint hf_019_610 = -1;
+static gint hf_019_610_Height = -1;
+static gint hf_019_620 = -1;
+static gint hf_019_620_Undulation = -1;
+static gint hf_019_RE = -1;
+static gint hf_019_SP = -1;
+/* Category 020 */
+static gint hf_020_010 = -1;
+static gint hf_020_020 = -1;
+static gint hf_020_020_SSR = -1;
+static gint hf_020_020_MS = -1;
+static gint hf_020_020_HF = -1;
+static gint hf_020_020_VDL4 = -1;
+static gint hf_020_020_UAT = -1;
+static gint hf_020_020_DME = -1;
+static gint hf_020_020_OT = -1;
+static gint hf_020_020_RAB = -1;
+static gint hf_020_020_SPI = -1;
+static gint hf_020_020_CHN = -1;
+static gint hf_020_020_GBS = -1;
+static gint hf_020_020_CRT = -1;
+static gint hf_020_020_SIM = -1;
+static gint hf_020_020_TST = -1;
+static gint hf_020_030 = -1;
+static gint hf_020_030_WE = -1;
+static gint hf_020_041 = -1;
+static gint hf_020_041_LAT = -1;
+static gint hf_020_041_LON = -1;
+static gint hf_020_042 = -1;
+static gint hf_020_042_X = -1;
+static gint hf_020_042_Y = -1;
+static gint hf_020_050 = -1;
+static gint hf_020_050_V = -1;
+static gint hf_020_050_G = -1;
+static gint hf_020_050_L = -1;
+static gint hf_020_050_SQUAWK = -1;
+static gint hf_020_055 = -1;
+static gint hf_020_055_V = -1;
+static gint hf_020_055_G = -1;
+static gint hf_020_055_L = -1;
+static gint hf_020_055_A = -1;
+static gint hf_020_055_B = -1;
+static gint hf_020_070 = -1;
+static gint hf_020_070_V = -1;
+static gint hf_020_070_G = -1;
+static gint hf_020_070_L = -1;
+static gint hf_020_070_SQUAWK = -1;
+static gint hf_020_090 = -1;
+static gint hf_020_090_V = -1;
+static gint hf_020_090_G = -1;
+static gint hf_020_090_FL = -1;
+static gint hf_020_100 = -1;
+static gint hf_020_100_V = -1;
+static gint hf_020_100_G = -1;
+static gint hf_020_100_C1 = -1;
+static gint hf_020_100_A1 = -1;
+static gint hf_020_100_C2 = -1;
+static gint hf_020_100_A2 = -1;
+static gint hf_020_100_C4 = -1;
+static gint hf_020_100_A4 = -1;
+static gint hf_020_100_B1 = -1;
+static gint hf_020_100_D1 = -1;
+static gint hf_020_100_B2 = -1;
+static gint hf_020_100_D2 = -1;
+static gint hf_020_100_B4 = -1;
+static gint hf_020_100_D4 = -1;
+static gint hf_020_100_QC1 = -1;
+static gint hf_020_100_QA1 = -1;
+static gint hf_020_100_QC2 = -1;
+static gint hf_020_100_QA2 = -1;
+static gint hf_020_100_QC4 = -1;
+static gint hf_020_100_QA4 = -1;
+static gint hf_020_100_QB1 = -1;
+static gint hf_020_100_QD1 = -1;
+static gint hf_020_100_QB2 = -1;
+static gint hf_020_100_QD2 = -1;
+static gint hf_020_100_QB4 = -1;
+static gint hf_020_100_QD4 = -1;
+static gint hf_020_105 = -1;
+static gint hf_020_105_GH = -1;
+static gint hf_020_110 = -1;
+static gint hf_020_110_MH = -1;
+static gint hf_020_140 = -1;
+static gint hf_020_161 = -1;
+static gint hf_020_161_TN = -1;
+static gint hf_020_170 = -1;
+static gint hf_020_170_CNF = -1;
+static gint hf_020_170_TRE = -1;
+static gint hf_020_170_CST = -1;
+static gint hf_020_170_CDM = -1;
+static gint hf_020_170_MAH = -1;
+static gint hf_020_170_STH = -1;
+static gint hf_020_170_GHO = -1;
+static gint hf_020_202 = -1;
+static gint hf_020_202_VX = -1;
+static gint hf_020_202_VY = -1;
+static gint hf_020_210 = -1;
+static gint hf_020_210_AX = -1;
+static gint hf_020_210_AY = -1;
+static gint hf_020_220 = -1;
+static gint hf_020_230 = -1;
+static gint hf_020_230_COM = -1;
+static gint hf_020_230_STAT = -1;
+static gint hf_020_230_MSSC = -1;
+static gint hf_020_230_ARC = -1;
+static gint hf_020_230_AIC = -1;
+static gint hf_020_230_B1A = -1;
+static gint hf_020_230_B1B = -1;
+static gint hf_020_245 = -1;
+static gint hf_020_245_STI = -1;
+static gint hf_020_250 = -1;
+static gint hf_020_260 = -1;
+static gint hf_020_300 = -1;
+static gint hf_020_300_VFI = -1;
+static gint hf_020_310 = -1;
+static gint hf_020_310_TRB = -1;
+static gint hf_020_310_MSG = -1;
+static gint hf_020_400 = -1;
+static gint hf_020_400_TU8RU8 = -1;
+static gint hf_020_400_TU7RU7 = -1;
+static gint hf_020_400_TU6RU6 = -1;
+static gint hf_020_400_TU5RU5 = -1;
+static gint hf_020_400_TU4RU4 = -1;
+static gint hf_020_400_TU3RU3 = -1;
+static gint hf_020_400_TU2RU2 = -1;
+static gint hf_020_400_TU1RU1 = -1;
+static gint hf_020_500 = -1;
+static gint hf_020_500_01 = -1;
+static gint hf_020_500_01_DOPx = -1;
+static gint hf_020_500_01_DOPy = -1;
+static gint hf_020_500_01_DOPxy = -1;
+static gint hf_020_500_02 = -1;
+static gint hf_020_500_02_SDPx = -1;
+static gint hf_020_500_02_SDPy = -1;
+static gint hf_020_500_02_SDPxy = -1;
+static gint hf_020_500_03 = -1;
+static gint hf_020_500_03_SDH = -1;
+static gint hf_020_RE = -1;
+static gint hf_020_RE_01_PA = -1;
+static gint hf_020_RE_01_PA_01_DOP = -1;
+static gint hf_020_RE_01_PA_01_DOPx = -1;
+static gint hf_020_RE_01_PA_01_DOPy = -1;
+static gint hf_020_RE_01_PA_01_DOPxy = -1;
+static gint hf_020_RE_01_PA_02_SDC = -1;
+static gint hf_020_RE_01_PA_02_SDCx = -1;
+static gint hf_020_RE_01_PA_02_SDCy = -1;
+static gint hf_020_RE_01_PA_02_SDCxy = -1;
+static gint hf_020_RE_01_PA_03_SDH = -1;
+static gint hf_020_RE_01_PA_03_SDH_SDH = -1;
+static gint hf_020_RE_01_PA_04_SDW = -1;
+static gint hf_020_RE_01_PA_04_LAT = -1;
+static gint hf_020_RE_01_PA_04_LON = -1;
+static gint hf_020_RE_01_PA_04_COV = -1;
+static gint hf_020_RE_02_GVV = -1;
+static gint hf_020_RE_02_GVV_RE = -1;
+static gint hf_020_RE_02_GVV_GS = -1;
+static gint hf_020_RE_02_GVV_TA = -1;
+static gint hf_020_RE_03_GVA = -1;
+static gint hf_020_RE_03_GVA_GSSD = -1;
+static gint hf_020_RE_03_GVA_TASD = -1;
+static gint hf_020_RE_04_TRT = -1;
+static gint hf_020_RE_05_DA = -1;
+static gint hf_020_RE_05_DA_01 = -1;
+static gint hf_020_RE_05_DA_01_SPI = -1;
+static gint hf_020_RE_05_DA_02 = -1;
+static gint hf_020_RE_05_DA_02_TI = -1;
+static gint hf_020_RE_05_DA_03 = -1;
+static gint hf_020_RE_05_DA_03_BDS1 = -1;
+static gint hf_020_RE_05_DA_03_BDS2 = -1;
+static gint hf_020_RE_05_DA_03_MBA = -1;
+static gint hf_020_RE_05_DA_04 = -1;
+static gint hf_020_RE_05_DA_04_M3A = -1;
+static gint hf_020_RE_05_DA_05 = -1;
+static gint hf_020_RE_05_DA_05_FL = -1;
+static gint hf_020_RE_05_DA_06 = -1;
+static gint hf_020_RE_05_DA_06_STAT = -1;
+static gint hf_020_RE_05_DA_07 = -1;
+static gint hf_020_RE_05_DA_07_GH = -1;
+static gint hf_020_RE_05_DA_08 = -1;
+static gint hf_020_RE_05_DA_08_TA = -1;
+static gint hf_020_RE_05_DA_09 = -1;
+static gint hf_020_RE_05_DA_09_MC = -1;
+static gint hf_020_RE_05_DA_10 = -1;
+static gint hf_020_RE_05_DA_10_MSSC = -1;
+static gint hf_020_RE_05_DA_11 = -1;
+static gint hf_020_RE_05_DA_11_ARC = -1;
+static gint hf_020_RE_05_DA_12 = -1;
+static gint hf_020_RE_05_DA_12_AIC = -1;
+static gint hf_020_RE_05_DA_13 = -1;
+static gint hf_020_RE_05_DA_13_M2 = -1;
+static gint hf_020_RE_05_DA_14 = -1;
+static gint hf_020_RE_05_DA_14_M1 = -1;
+static gint hf_020_RE_05_DA_15 = -1;
+static gint hf_020_RE_05_DA_15_ARA = -1;
+static gint hf_020_RE_05_DA_16 = -1;
+static gint hf_020_RE_05_DA_16_VI = -1;
+static gint hf_020_RE_05_DA_17 = -1;
+static gint hf_020_RE_05_DA_17_MSG = -1;
+static gint hf_020_SP = -1;
 /* Category 021 */
 static gint hf_021_008 = -1;
 static gint hf_021_008_RA = -1;
@@ -414,7 +663,7 @@ static gint hf_021_090_NUCP_NIC = -1;
 static gint hf_021_090_NIC_BARO = -1;
 static gint hf_021_090_SIL = -1;
 static gint hf_021_090_NACP = -1;
-static gint hf_021_090_SIL_SUP = -1;
+static gint hf_021_090_SILS = -1;
 static gint hf_021_090_SDA = -1;
 static gint hf_021_090_GVA = -1;
 static gint hf_021_090_PIC = -1;
@@ -517,6 +766,7 @@ static gint hf_021_271_B2low = -1;
 static gint hf_021_271_RAS = -1;
 static gint hf_021_271_IDENT = -1;
 static gint hf_021_271_LW = -1;
+static gint hf_021_271_LW_v2_1 = -1;
 static gint hf_021_295 = -1;
 static gint hf_021_295_01 = -1;
 static gint hf_021_295_01_AOS = -1;
@@ -567,6 +817,61 @@ static gint hf_021_295_23_SCC = -1;
 static gint hf_021_400 = -1;
 static gint hf_021_400_RID = -1;
 static gint hf_021_RE = -1;
+static gint hf_021_RE_BPS = -1;
+static gint hf_021_RE_BPS_BPS = -1;
+static gint hf_021_RE_SelH = -1;
+static gint hf_021_RE_SelH_HRD = -1;
+static gint hf_021_RE_SelH_Stat = -1;
+static gint hf_021_RE_SelH_SelH = -1;
+static gint hf_021_RE_NAV = -1;
+static gint hf_021_RE_NAV_AP = -1;
+static gint hf_021_RE_NAV_VN = -1;
+static gint hf_021_RE_NAV_AH = -1;
+static gint hf_021_RE_NAV_AM = -1;
+static gint hf_021_RE_GAO = -1;
+static gint hf_021_RE_GAO_GAO = -1;
+static gint hf_021_RE_SGV = -1;
+static gint hf_021_RE_SGV_STP = -1;
+static gint hf_021_RE_SGV_HTS = -1;
+static gint hf_021_RE_SGV_HTT = -1;
+static gint hf_021_RE_SGV_HRD = -1;
+static gint hf_021_RE_SGV_GSS = -1;
+static gint hf_021_RE_SGV_HGT = -1;
+static gint hf_021_RE_STA = -1;
+static gint hf_021_RE_STA_ES = -1;
+static gint hf_021_RE_STA_UAT = -1;
+static gint hf_021_RE_TNH = -1;
+static gint hf_021_RE_TNH_TNH = -1;
+static gint hf_021_RE_MES = -1;
+static gint hf_021_RE_MES_01 = -1;
+static gint hf_021_RE_MES_01_M5 = -1;
+static gint hf_021_RE_MES_01_ID = -1;
+static gint hf_021_RE_MES_01_DA = -1;
+static gint hf_021_RE_MES_01_M1 = -1;
+static gint hf_021_RE_MES_01_M2 = -1;
+static gint hf_021_RE_MES_01_M3 = -1;
+static gint hf_021_RE_MES_01_MC = -1;
+static gint hf_021_RE_MES_01_PO = -1;
+static gint hf_021_RE_MES_02 = -1;
+static gint hf_021_RE_MES_02_PIN = -1;
+static gint hf_021_RE_MES_02_NO = -1;
+static gint hf_021_RE_MES_03 = -1;
+static gint hf_021_RE_MES_03_V = -1;
+static gint hf_021_RE_MES_03_L = -1;
+static gint hf_021_RE_MES_03_SQUAWK = -1;
+static gint hf_021_RE_MES_04 = -1;
+static gint hf_021_RE_MES_04_XP = -1;
+static gint hf_021_RE_MES_04_X5 = -1;
+static gint hf_021_RE_MES_04_XC = -1;
+static gint hf_021_RE_MES_04_X3 = -1;
+static gint hf_021_RE_MES_04_X2 = -1;
+static gint hf_021_RE_MES_04_X1 = -1;
+static gint hf_021_RE_MES_05 = -1;
+static gint hf_021_RE_MES_05_FOM = -1;
+static gint hf_021_RE_MES_06 = -1;
+static gint hf_021_RE_MES_06_V = -1;
+static gint hf_021_RE_MES_06_L = -1;
+static gint hf_021_RE_MES_06_SQUAWK = -1;
 static gint hf_021_SP = -1;
 /* Category 023 */
 static gint hf_023_000 = -1;
@@ -626,6 +931,73 @@ static gint hf_025_140_COUNTER = -1;
 static gint hf_025_200 = -1;
 static gint hf_025_200_MID = -1;
 static gint hf_025_SP = -1;
+/* Category 032 */
+static gint hf_032_010 = -1;
+static gint hf_032_015 = -1;
+static gint hf_032_015_UN = -1;
+static gint hf_032_018 = -1;
+static gint hf_032_020 = -1;
+static gint hf_032_035 = -1;
+static gint hf_032_035_FAM = -1;
+static gint hf_032_035_NAT = -1;
+static gint hf_032_040 = -1;
+static gint hf_032_040_TRK = -1;
+static gint hf_032_050 = -1;
+static gint hf_032_050_SUI = -1;
+static gint hf_032_050_STN = -1;
+static gint hf_032_060 = -1;
+static gint hf_032_060_M3 = -1;
+static gint hf_032_400 = -1;
+static gint hf_032_400_CALL = -1;
+static gint hf_032_410 = -1;
+static gint hf_032_410_PLN = -1;
+static gint hf_032_420 = -1;
+static gint hf_032_420_GAT = -1;
+static gint hf_032_420_FR = -1;
+static gint hf_032_420_SP = -1;
+static gint hf_032_430 = -1;
+static gint hf_032_430_TYP = -1;
+static gint hf_032_435 = -1;
+static gint hf_032_435_TUR = -1;
+static gint hf_032_440 = -1;
+static gint hf_032_440_DEP = -1;
+static gint hf_032_450 = -1;
+static gint hf_032_450_DEST = -1;
+static gint hf_032_460 = -1;
+static gint hf_032_460_SSR = -1;
+static gint hf_032_480 = -1;
+static gint hf_032_480_CFL = -1;
+static gint hf_032_490 = -1;
+static gint hf_032_490_CEN = -1;
+static gint hf_032_490_POS = -1;
+static gint hf_032_500 = -1;
+static gint hf_032_500_01 = -1;
+static gint hf_032_500_IFI_TYP = -1;
+static gint hf_032_500_IFI_NBR = -1;
+static gint hf_032_500_02 = -1;
+static gint hf_032_500_RVSM_RVSM = -1;
+static gint hf_032_500_RVSM_HPR = -1;
+static gint hf_032_500_03 = -1;
+static gint hf_032_500_RUNWAY_NU1 = -1;
+static gint hf_032_500_RUNWAY_NU2 = -1;
+static gint hf_032_500_RUNWAY_LTR = -1;
+static gint hf_032_500_04 = -1;
+static gint hf_032_500_TIME_TYP = -1;
+static gint hf_032_500_TIME_DAY = -1;
+static gint hf_032_500_TIME_HOR = -1;
+static gint hf_032_500_TIME_MIN = -1;
+static gint hf_032_500_TIME_AVS = -1;
+static gint hf_032_500_TIME_SEC = -1;
+static gint hf_032_500_05 = -1;
+static gint hf_032_500_AIR_STD = -1;
+static gint hf_032_500_06 = -1;
+static gint hf_032_500_STS_EMP = -1;
+static gint hf_032_500_STS_AVL = -1;
+static gint hf_032_500_07 = -1;
+static gint hf_032_500_SID = -1;
+static gint hf_032_500_08 = -1;
+static gint hf_032_500_SIA = -1;
+static gint hf_032_RE = -1;
 /* Category 034 */
 static gint hf_034_000 = -1;
 static gint hf_034_000_MT = -1;
@@ -683,10 +1055,10 @@ static gint hf_034_090 = -1;
 static gint hf_034_090_RE = -1;
 static gint hf_034_090_AE = -1;
 static gint hf_034_100 = -1;
-static gint hf_035_100_RHOS = -1;
-static gint hf_035_100_RHOE = -1;
-static gint hf_035_100_THETAS = -1;
-static gint hf_035_100_THETAE = -1;
+static gint hf_034_100_RHOS = -1;
+static gint hf_034_100_RHOE = -1;
+static gint hf_034_100_THETAS = -1;
+static gint hf_034_100_THETAE = -1;
 static gint hf_034_110 = -1;
 static gint hf_034_110_TYP = -1;
 static gint hf_034_120 = -1;
@@ -704,11 +1076,22 @@ static gint hf_048_020_RDP = -1;
 static gint hf_048_020_SPI = -1;
 static gint hf_048_020_RAB = -1;
 static gint hf_048_020_TST = -1;
+static gint hf_048_020_ERR = -1;
+static gint hf_048_020_XPP = -1;
 static gint hf_048_020_ME = -1;
 static gint hf_048_020_MI = -1;
 static gint hf_048_020_FOE = -1;
 static gint hf_048_030 = -1;
 static gint hf_048_030_WE = -1;
+static gint hf_048_030_1_WE = -1;
+static gint hf_048_030_2_WE = -1;
+static gint hf_048_030_3_WE = -1;
+static gint hf_048_030_4_WE = -1;
+static gint hf_048_030_5_WE = -1;
+static gint hf_048_030_6_WE = -1;
+static gint hf_048_030_7_WE = -1;
+static gint hf_048_030_8_WE = -1;
+static gint hf_048_030_9_WE = -1;
 static gint hf_048_040 = -1;
 static gint hf_048_040_RHO = -1;
 static gint hf_048_040_THETA = -1;
@@ -827,6 +1210,7 @@ static gint hf_048_170_RAD = -1;
 static gint hf_048_170_DOU = -1;
 static gint hf_048_170_MAH = -1;
 static gint hf_048_170_CDM = -1;
+static gint hf_048_170_CDM_v1_21 = -1;
 static gint hf_048_170_TRE = -1;
 static gint hf_048_170_GHO = -1;
 static gint hf_048_170_SUP = -1;
@@ -854,6 +1238,88 @@ static gint hf_048_250 = -1;
 static gint hf_048_260 = -1;
 static gint hf_048_260_ACAS = -1;
 static gint hf_048_RE = -1;
+static gint hf_048_RE_MD5 = -1;
+static gint hf_048_RE_MD5_01 = -1;
+static gint hf_048_RE_MD5_01_M5 = -1;
+static gint hf_048_RE_MD5_01_ID = -1;
+static gint hf_048_RE_MD5_01_DA = -1;
+static gint hf_048_RE_MD5_01_M1 = -1;
+static gint hf_048_RE_MD5_01_M2 = -1;
+static gint hf_048_RE_MD5_01_M3 = -1;
+static gint hf_048_RE_MD5_01_MC = -1;
+static gint hf_048_RE_MD5_02 = -1;
+static gint hf_048_RE_MD5_02_PIN = -1;
+static gint hf_048_RE_MD5_02_NAV = -1;
+static gint hf_048_RE_MD5_02_NAT = -1;
+static gint hf_048_RE_MD5_02_MIS = -1;
+static gint hf_048_RE_MD5_03 = -1;
+static gint hf_048_RE_MD5_03_LAT = -1;
+static gint hf_048_RE_MD5_03_LON = -1;
+static gint hf_048_RE_MD5_04 = -1;
+static gint hf_048_RE_MD5_04_RES = -1;
+static gint hf_048_RE_MD5_04_GA = -1;
+static gint hf_048_RE_MD5_05 = -1;
+static gint hf_048_RE_MD5_05_V = -1;
+static gint hf_048_RE_MD5_05_G = -1;
+static gint hf_048_RE_MD5_05_L = -1;
+static gint hf_048_RE_MD5_05_SQUAWK = -1;
+static gint hf_048_RE_MD5_06 = -1;
+static gint hf_048_RE_MD5_06_TOS = -1;
+static gint hf_048_RE_MD5_07 = -1;
+static gint hf_048_RE_MD5_07_XP = -1;
+static gint hf_048_RE_MD5_07_X5 = -1;
+static gint hf_048_RE_MD5_07_XC = -1;
+static gint hf_048_RE_MD5_07_X3 = -1;
+static gint hf_048_RE_MD5_07_X2 = -1;
+static gint hf_048_RE_MD5_07_X1 = -1;
+static gint hf_048_RE_M5N = -1;
+static gint hf_048_RE_M5N_01 = -1;
+static gint hf_048_RE_M5N_01_M5 = -1;
+static gint hf_048_RE_M5N_01_ID = -1;
+static gint hf_048_RE_M5N_01_DA = -1;
+static gint hf_048_RE_M5N_01_M1 = -1;
+static gint hf_048_RE_M5N_01_M2 = -1;
+static gint hf_048_RE_M5N_01_M3 = -1;
+static gint hf_048_RE_M5N_01_MC = -1;
+static gint hf_048_RE_M5N_02 = -1;
+static gint hf_048_RE_M5N_02_PIN = -1;
+static gint hf_048_RE_M5N_02_NOV = -1;
+static gint hf_048_RE_M5N_02_NO = -1;
+static gint hf_048_RE_M5N_03 = -1;
+static gint hf_048_RE_M5N_03_LAT = -1;
+static gint hf_048_RE_M5N_03_LON = -1;
+static gint hf_048_RE_M5N_04 = -1;
+static gint hf_048_RE_M5N_04_RES = -1;
+static gint hf_048_RE_M5N_04_GA = -1;
+static gint hf_048_RE_M5N_05 = -1;
+static gint hf_048_RE_M5N_05_V = -1;
+static gint hf_048_RE_M5N_05_G = -1;
+static gint hf_048_RE_M5N_05_L = -1;
+static gint hf_048_RE_M5N_05_SQUAWK = -1;
+static gint hf_048_RE_M5N_06 = -1;
+static gint hf_048_RE_M5N_06_TOS = -1;
+static gint hf_048_RE_M5N_07 = -1;
+static gint hf_048_RE_M5N_07_XP = -1;
+static gint hf_048_RE_M5N_07_X5 = -1;
+static gint hf_048_RE_M5N_07_XC = -1;
+static gint hf_048_RE_M5N_07_X3 = -1;
+static gint hf_048_RE_M5N_07_X2 = -1;
+static gint hf_048_RE_M5N_07_X1 = -1;
+static gint hf_048_RE_M5N_08 = -1;
+static gint hf_048_RE_M5N_08_FOM = -1;
+static gint hf_048_RE_M4E = -1;
+static gint hf_048_RE_M4E_FOE_FRI = -1;
+static gint hf_048_RE_RPC = -1;
+static gint hf_048_RE_RPC_01 = -1;
+static gint hf_048_RE_RPC_01_SCO = -1;
+static gint hf_048_RE_RPC_02 = -1;
+static gint hf_048_RE_RPC_02_SCR = -1;
+static gint hf_048_RE_RPC_03 = -1;
+static gint hf_048_RE_RPC_03_RW = -1;
+static gint hf_048_RE_RPC_04 = -1;
+static gint hf_048_RE_RPC_04_AR = -1;
+static gint hf_048_RE_ERR = -1;
+static gint hf_048_RE_ERR_RHO = -1;
 static gint hf_048_SP = -1;
 /* Category 062*/
 static gint hf_062_010 = -1;
@@ -861,6 +1327,8 @@ static gint hf_062_015 = -1;
 static gint hf_062_015_SI = -1;
 static gint hf_062_040 = -1;
 static gint hf_062_060 = -1;
+static gint hf_062_060_V = -1;
+static gint hf_062_060_G = -1;
 static gint hf_062_060_CH = -1;
 static gint hf_062_060_SQUAWK = -1;
 static gint hf_062_070 = -1;
@@ -896,6 +1364,9 @@ static gint hf_062_080_FPLT = -1;
 static gint hf_062_080_DUPT = -1;
 static gint hf_062_080_DUPF = -1;
 static gint hf_062_080_DUPM = -1;
+static gint hf_062_080_SFC = -1;
+static gint hf_062_080_IDD = -1;
+static gint hf_062_080_IEC = -1;
 static gint hf_062_080_FRIFOE = -1;
 static gint hf_062_080_COA = -1;
 static gint hf_062_100 = -1;
@@ -951,7 +1422,7 @@ static gint hf_062_135 = -1;
 static gint hf_062_135_QNH = -1;
 static gint hf_062_135_ALT = -1;
 static gint hf_062_136 = -1;
-static gint hf_062_136_ALT = -1;
+static gint hf_062_136_MFL = -1;
 static gint hf_062_180 = -1;
 static gint hf_062_180_SPEED = -1;
 static gint hf_062_180_HEADING = -1;
@@ -973,6 +1444,7 @@ static gint hf_062_220_ROCD = -1;
 static gint hf_062_240 = -1;
 static gint hf_062_240_ROT = -1;
 static gint hf_062_245 = -1;
+static gint hf_062_245_STI = -1;
 static gint hf_062_270 = -1;
 static gint hf_062_270_LENGTH = -1;
 static gint hf_062_270_ORIENTATION = -1;
@@ -1031,7 +1503,7 @@ static gint hf_062_295_05_MD4 = -1;
 static gint hf_062_295_06 = -1;
 static gint hf_062_295_06_MD5 = -1;
 static gint hf_062_295_07 = -1;
-static gint hf_062_295_07_MHD = -1;
+static gint hf_062_295_07_MHG = -1;
 static gint hf_062_295_08 = -1;
 static gint hf_062_295_08_IAS = -1;
 static gint hf_062_295_09 = -1;
@@ -1298,17 +1770,21 @@ static gint hf_062_500_06_ART = -1;
 static gint hf_062_500_07_v0_17 = -1;
 static gint hf_062_500_07_ALA = -1;
 static gint hf_062_510 = -1;
-static gint hf_062_510_SID = -1;
+static gint hf_062_510_SUD = -1;
 static gint hf_062_510_STN = -1;
+static gint hf_062_510_SLV_01_SUD = -1;
+static gint hf_062_510_SLV_01_STN = -1;
+static gint hf_062_510_SLV_02_SUD = -1;
+static gint hf_062_510_SLV_02_STN = -1;
+static gint hf_062_510_SLV_03_SUD = -1;
+static gint hf_062_510_SLV_03_STN = -1;
+static gint hf_062_510_SLV_04_SUD = -1;
+static gint hf_062_510_SLV_04_STN = -1;
 static gint hf_062_RE = -1;
 static gint hf_062_RE_CST = -1;
-static gint hf_062_RE_CST_SAC = -1;
-static gint hf_062_RE_CST_SIC = -1;
 static gint hf_062_RE_CST_TYP = -1;
 static gint hf_062_RE_CST_TRK_NUM = -1;
 static gint hf_062_RE_CSNT = -1;
-static gint hf_062_RE_CSNT_SAC = -1;
-static gint hf_062_RE_CSNT_SIC = -1;
 static gint hf_062_RE_CSNT_TYP = -1;
 static gint hf_062_RE_TVS = -1;
 static gint hf_062_RE_TVS_VX = -1;
@@ -1365,9 +1841,15 @@ static gint hf_065_040_NOGO = -1;
 static gint hf_065_040_OVL = -1;
 static gint hf_065_040_TSV = -1;
 static gint hf_065_040_PSS = -1;
+static gint hf_065_040_STTN = -1;
 static gint hf_065_050 = -1;
 static gint hf_065_050_REP = -1;
 static gint hf_065_RE = -1;
+static gint hf_065_RE_SRP = -1;
+static gint hf_065_RE_SRP_Latitude = -1;
+static gint hf_065_RE_SRP_Longitude = -1;
+static gint hf_065_RE_ARL = -1;
+static gint hf_065_RE_ARL_ARL = -1;
 static gint hf_065_SP = -1;
 
 
@@ -1698,6 +2180,255 @@ static gint ett_009_090_WO = -1;
 static gint ett_009_090_RS = -1;
 static gint ett_009_100 = -1;
 static gint ett_009_100_VC = -1;
+/* Category 019 */
+static gint ett_019_000 = -1;
+static gint ett_019_000_MT = -1;
+static gint ett_019_010 = -1;
+static gint ett_019_140 = -1;
+static gint ett_019_550 = -1;
+static gint ett_019_550_NOGO = -1;
+static gint ett_019_550_OVL = -1;
+static gint ett_019_550_TSV = -1;
+static gint ett_019_550_TTF = -1;
+static gint ett_019_551 = -1;
+static gint ett_019_551_TP1_EXEC = -1;
+static gint ett_019_551_TP1_GOOD = -1;
+static gint ett_019_551_TP2_EXEC = -1;
+static gint ett_019_551_TP2_GOOD = -1;
+static gint ett_019_551_TP3_EXEC = -1;
+static gint ett_019_551_TP3_GOOD = -1;
+static gint ett_019_551_TP4_EXEC = -1;
+static gint ett_019_551_TP4_GOOD = -1;
+static gint ett_019_552 = -1;
+static gint ett_019_552_RS_Identification = -1;
+static gint ett_019_552_Receiver_1090_MHz = -1;
+static gint ett_019_552_Transmitter_1030_MHz = -1;
+static gint ett_019_552_Transmitter_1090_MHz = -1;
+static gint ett_019_552_RS_Status = -1;
+static gint ett_019_552_RS_Operational = -1;
+static gint ett_019_553 = -1;
+static gint ett_019_553_Ref_Trans_1_Status = -1;
+static gint ett_019_553_Ref_Trans_2_Status = -1;
+static gint ett_019_553_Ref_Trans_3_Status = -1;
+static gint ett_019_553_Ref_Trans_4_Status = -1;
+static gint ett_019_553_Ref_Trans_5_Status = -1;
+static gint ett_019_553_Ref_Trans_6_Status = -1;
+static gint ett_019_553_Ref_Trans_7_Status = -1;
+static gint ett_019_553_Ref_Trans_8_Status = -1;
+static gint ett_019_553_Ref_Trans_9_Status = -1;
+static gint ett_019_553_Ref_Trans_10_Status = -1;
+static gint ett_019_553_Ref_Trans_11_Status = -1;
+static gint ett_019_553_Ref_Trans_12_Status = -1;
+static gint ett_019_553_Ref_Trans_13_Status = -1;
+static gint ett_019_553_Ref_Trans_14_Status = -1;
+static gint ett_019_553_Ref_Trans_15_Status = -1;
+static gint ett_019_553_Ref_Trans_16_Status = -1;
+static gint ett_019_553_Ref_Trans_17_Status = -1;
+static gint ett_019_553_Ref_Trans_18_Status = -1;
+static gint ett_019_553_Ref_Trans_19_Status = -1;
+static gint ett_019_553_Ref_Trans_20_Status = -1;
+static gint ett_019_600 = -1;
+static gint ett_019_600_Latitude = -1;
+static gint ett_019_600_Longitude = -1;
+static gint ett_019_610 = -1;
+static gint ett_019_610_Height = -1;
+static gint ett_019_620 = -1;
+static gint ett_019_620_Undulation = -1;
+static gint ett_019_RE = -1;
+static gint ett_019_SP = -1;
+/* Category 020 */
+static gint ett_020_010 = -1;
+static gint ett_020_020 = -1;
+static gint ett_020_020_SSR = -1;
+static gint ett_020_020_MS = -1;
+static gint ett_020_020_HF = -1;
+static gint ett_020_020_VDL4 = -1;
+static gint ett_020_020_UAT = -1;
+static gint ett_020_020_DME = -1;
+static gint ett_020_020_OT = -1;
+static gint ett_020_020_RAB = -1;
+static gint ett_020_020_SPI = -1;
+static gint ett_020_020_CHN = -1;
+static gint ett_020_020_GBS = -1;
+static gint ett_020_020_CRT = -1;
+static gint ett_020_020_SIM = -1;
+static gint ett_020_020_TST = -1;
+static gint ett_020_030 = -1;
+static gint ett_020_030_WE = -1;
+static gint ett_020_041 = -1;
+static gint ett_020_041_LAT = -1;
+static gint ett_020_041_LON = -1;
+static gint ett_020_042 = -1;
+static gint ett_020_042_X = -1;
+static gint ett_020_042_Y = -1;
+static gint ett_020_050 = -1;
+static gint ett_020_050_V = -1;
+static gint ett_020_050_G = -1;
+static gint ett_020_050_L = -1;
+static gint ett_020_050_SQUAWK = -1;
+static gint ett_020_055 = -1;
+static gint ett_020_055_V = -1;
+static gint ett_020_055_G = -1;
+static gint ett_020_055_L = -1;
+static gint ett_020_055_A = -1;
+static gint ett_020_055_B = -1;
+static gint ett_020_070 = -1;
+static gint ett_020_070_V = -1;
+static gint ett_020_070_G = -1;
+static gint ett_020_070_L = -1;
+static gint ett_020_070_SQUAWK = -1;
+static gint ett_020_090 = -1;
+static gint ett_020_090_V = -1;
+static gint ett_020_090_G = -1;
+static gint ett_020_090_FL = -1;
+static gint ett_020_100 = -1;
+static gint ett_020_100_V = -1;
+static gint ett_020_100_G = -1;
+static gint ett_020_100_C1 = -1;
+static gint ett_020_100_A1 = -1;
+static gint ett_020_100_C2 = -1;
+static gint ett_020_100_A2 = -1;
+static gint ett_020_100_C4 = -1;
+static gint ett_020_100_A4 = -1;
+static gint ett_020_100_B1 = -1;
+static gint ett_020_100_D1 = -1;
+static gint ett_020_100_B2 = -1;
+static gint ett_020_100_D2 = -1;
+static gint ett_020_100_B4 = -1;
+static gint ett_020_100_D4 = -1;
+static gint ett_020_100_QC1 = -1;
+static gint ett_020_100_QA1 = -1;
+static gint ett_020_100_QC2 = -1;
+static gint ett_020_100_QA2 = -1;
+static gint ett_020_100_QC4 = -1;
+static gint ett_020_100_QA4 = -1;
+static gint ett_020_100_QB1 = -1;
+static gint ett_020_100_QD1 = -1;
+static gint ett_020_100_QB2 = -1;
+static gint ett_020_100_QD2 = -1;
+static gint ett_020_100_QB4 = -1;
+static gint ett_020_100_QD4 = -1;
+static gint ett_020_105 = -1;
+static gint ett_020_105_GH = -1;
+static gint ett_020_110 = -1;
+static gint ett_020_110_MH = -1;
+static gint ett_020_140 = -1;
+static gint ett_020_161 = -1;
+static gint ett_020_161_TN = -1;
+static gint ett_020_170 = -1;
+static gint ett_020_170_CNF = -1;
+static gint ett_020_170_TRE = -1;
+static gint ett_020_170_CST = -1;
+static gint ett_020_170_CDM = -1;
+static gint ett_020_170_MAH = -1;
+static gint ett_020_170_STH = -1;
+static gint ett_020_170_GHO = -1;
+static gint ett_020_202 = -1;
+static gint ett_020_202_VX = -1;
+static gint ett_020_202_VY = -1;
+static gint ett_020_210 = -1;
+static gint ett_020_210_AX = -1;
+static gint ett_020_210_AY = -1;
+static gint ett_020_220 = -1;
+static gint ett_020_230 = -1;
+static gint ett_020_230_COM = -1;
+static gint ett_020_230_STAT = -1;
+static gint ett_020_230_MSSC = -1;
+static gint ett_020_230_ARC = -1;
+static gint ett_020_230_AIC = -1;
+static gint ett_020_230_B1A = -1;
+static gint ett_020_230_B1B = -1;
+static gint ett_020_245 = -1;
+static gint ett_020_245_STI = -1;
+static gint ett_020_250 = -1;
+static gint ett_020_260 = -1;
+static gint ett_020_300 = -1;
+static gint ett_020_300_VFI = -1;
+static gint ett_020_310 = -1;
+static gint ett_020_310_TRB = -1;
+static gint ett_020_310_MSG = -1;
+static gint ett_020_400 = -1;
+static gint ett_020_400_TU8RU8 = -1;
+static gint ett_020_400_TU7RU7 = -1;
+static gint ett_020_400_TU6RU6 = -1;
+static gint ett_020_400_TU5RU5 = -1;
+static gint ett_020_400_TU4RU4 = -1;
+static gint ett_020_400_TU3RU3 = -1;
+static gint ett_020_400_TU2RU2 = -1;
+static gint ett_020_400_TU1RU1 = -1;
+static gint ett_020_500 = -1;
+static gint ett_020_500_01 = -1;
+static gint ett_020_500_01_DOPx = -1;
+static gint ett_020_500_01_DOPy = -1;
+static gint ett_020_500_01_DOPxy = -1;
+static gint ett_020_500_02 = -1;
+static gint ett_020_500_02_SDPx = -1;
+static gint ett_020_500_02_SDPy = -1;
+static gint ett_020_500_02_SDPxy = -1;
+static gint ett_020_500_03 = -1;
+static gint ett_020_500_03_SDH = -1;
+static gint ett_020_RE = -1;
+static gint ett_020_RE_01_PA = -1;
+static gint ett_020_RE_01_PA_01_DOP = -1;
+static gint ett_020_RE_01_PA_01_DOPx = -1;
+static gint ett_020_RE_01_PA_01_DOPy = -1;
+static gint ett_020_RE_01_PA_01_DOPxy = -1;
+static gint ett_020_RE_01_PA_02_SDC = -1;
+static gint ett_020_RE_01_PA_02_SDCx = -1;
+static gint ett_020_RE_01_PA_02_SDCy = -1;
+static gint ett_020_RE_01_PA_02_SDCxy = -1;
+static gint ett_020_RE_01_PA_03_SDH = -1;
+static gint ett_020_RE_01_PA_03_SDH_SDH = -1;
+static gint ett_020_RE_01_PA_04_SDW = -1;
+static gint ett_020_RE_01_PA_04_LAT = -1;
+static gint ett_020_RE_01_PA_04_LON = -1;
+static gint ett_020_RE_01_PA_04_COV = -1;
+static gint ett_020_RE_02_GVV = -1;
+static gint ett_020_RE_02_GVV_RE = -1;
+static gint ett_020_RE_02_GVV_GS = -1;
+static gint ett_020_RE_02_GVV_TA = -1;
+static gint ett_020_RE_03_GVA = -1;
+static gint ett_020_RE_03_GVA_GSSD = -1;
+static gint ett_020_RE_03_GVA_TASD = -1;
+static gint ett_020_RE_04_TRT = -1;
+static gint ett_020_RE_05_DA = -1;
+static gint ett_020_RE_05_DA_01 = -1;
+static gint ett_020_RE_05_DA_01_SPI = -1;
+static gint ett_020_RE_05_DA_02 = -1;
+static gint ett_020_RE_05_DA_02_TI = -1;
+static gint ett_020_RE_05_DA_03 = -1;
+static gint ett_020_RE_05_DA_03_BDS1 = -1;
+static gint ett_020_RE_05_DA_03_BDS2 = -1;
+static gint ett_020_RE_05_DA_03_MBA = -1;
+static gint ett_020_RE_05_DA_04 = -1;
+static gint ett_020_RE_05_DA_04_M3A = -1;
+static gint ett_020_RE_05_DA_05 = -1;
+static gint ett_020_RE_05_DA_05_FL = -1;
+static gint ett_020_RE_05_DA_06 = -1;
+static gint ett_020_RE_05_DA_06_STAT = -1;
+static gint ett_020_RE_05_DA_07 = -1;
+static gint ett_020_RE_05_DA_07_GH = -1;
+static gint ett_020_RE_05_DA_08 = -1;
+static gint ett_020_RE_05_DA_08_TA = -1;
+static gint ett_020_RE_05_DA_09 = -1;
+static gint ett_020_RE_05_DA_09_MC = -1;
+static gint ett_020_RE_05_DA_10 = -1;
+static gint ett_020_RE_05_DA_10_MSSC = -1;
+static gint ett_020_RE_05_DA_11 = -1;
+static gint ett_020_RE_05_DA_11_ARC = -1;
+static gint ett_020_RE_05_DA_12 = -1;
+static gint ett_020_RE_05_DA_12_AIC = -1;
+static gint ett_020_RE_05_DA_13 = -1;
+static gint ett_020_RE_05_DA_13_M2 = -1;
+static gint ett_020_RE_05_DA_14 = -1;
+static gint ett_020_RE_05_DA_14_M1 = -1;
+static gint ett_020_RE_05_DA_15 = -1;
+static gint ett_020_RE_05_DA_15_ARA = -1;
+static gint ett_020_RE_05_DA_16 = -1;
+static gint ett_020_RE_05_DA_16_VI = -1;
+static gint ett_020_RE_05_DA_17 = -1;
+static gint ett_020_RE_05_DA_17_MSG = -1;
+static gint ett_020_SP = -1;
 /* Category 021 */
 static gint ett_021_008 = -1;
 static gint ett_021_008_RA = -1;
@@ -1751,7 +2482,7 @@ static gint ett_021_090_NUCP_NIC = -1;
 static gint ett_021_090_NIC_BARO = -1;
 static gint ett_021_090_SIL = -1;
 static gint ett_021_090_NACP = -1;
-static gint ett_021_090_SIL_SUP = -1;
+static gint ett_021_090_SILS = -1;
 static gint ett_021_090_SDA = -1;
 static gint ett_021_090_GVA = -1;
 static gint ett_021_090_PIC = -1;
@@ -1905,6 +2636,61 @@ static gint ett_021_295_23_SCC = -1;
 static gint ett_021_400 = -1;
 static gint ett_021_400_RID = -1;
 static gint ett_021_RE = -1;
+static gint ett_021_RE_BPS = -1;
+static gint ett_021_RE_BPS_BPS = -1;
+static gint ett_021_RE_SelH = -1;
+static gint ett_021_RE_SelH_HRD = -1;
+static gint ett_021_RE_SelH_Stat = -1;
+static gint ett_021_RE_SelH_SelH = -1;
+static gint ett_021_RE_NAV = -1;
+static gint ett_021_RE_NAV_AP = -1;
+static gint ett_021_RE_NAV_VN = -1;
+static gint ett_021_RE_NAV_AH = -1;
+static gint ett_021_RE_NAV_AM = -1;
+static gint ett_021_RE_GAO = -1;
+static gint ett_021_RE_GAO_GAO = -1;
+static gint ett_021_RE_SGV = -1;
+static gint ett_021_RE_SGV_STP = -1;
+static gint ett_021_RE_SGV_HTS = -1;
+static gint ett_021_RE_SGV_HTT = -1;
+static gint ett_021_RE_SGV_HRD = -1;
+static gint ett_021_RE_SGV_GSS = -1;
+static gint ett_021_RE_SGV_HGT = -1;
+static gint ett_021_RE_STA = -1;
+static gint ett_021_RE_STA_ES = -1;
+static gint ett_021_RE_STA_UAT = -1;
+static gint ett_021_RE_TNH = -1;
+static gint ett_021_RE_TNH_TNH = -1;
+static gint ett_021_RE_MES = -1;
+static gint ett_021_RE_MES_01 = -1;
+static gint ett_021_RE_MES_01_M5 = -1;
+static gint ett_021_RE_MES_01_ID = -1;
+static gint ett_021_RE_MES_01_DA = -1;
+static gint ett_021_RE_MES_01_M1 = -1;
+static gint ett_021_RE_MES_01_M2 = -1;
+static gint ett_021_RE_MES_01_M3 = -1;
+static gint ett_021_RE_MES_01_MC = -1;
+static gint ett_021_RE_MES_01_PO = -1;
+static gint ett_021_RE_MES_02 = -1;
+static gint ett_021_RE_MES_02_PIN = -1;
+static gint ett_021_RE_MES_02_NO = -1;
+static gint ett_021_RE_MES_03 = -1;
+static gint ett_021_RE_MES_03_V = -1;
+static gint ett_021_RE_MES_03_L = -1;
+static gint ett_021_RE_MES_03_SQUAWK = -1;
+static gint ett_021_RE_MES_04 = -1;
+static gint ett_021_RE_MES_04_XP = -1;
+static gint ett_021_RE_MES_04_X5 = -1;
+static gint ett_021_RE_MES_04_XC = -1;
+static gint ett_021_RE_MES_04_X3 = -1;
+static gint ett_021_RE_MES_04_X2 = -1;
+static gint ett_021_RE_MES_04_X1 = -1;
+static gint ett_021_RE_MES_05 = -1;
+static gint ett_021_RE_MES_05_FOM = -1;
+static gint ett_021_RE_MES_06 = -1;
+static gint ett_021_RE_MES_06_V = -1;
+static gint ett_021_RE_MES_06_L = -1;
+static gint ett_021_RE_MES_06_SQUAWK = -1;
 static gint ett_021_SP = -1;
 /* Category 023 */
 static gint ett_023_000 = -1;
@@ -1963,6 +2749,35 @@ static gint ett_025_140_COUNTER = -1;
 static gint ett_025_200 = -1;
 static gint ett_025_200_MID = -1;
 static gint ett_025_SP = -1;
+/* Category 032 */
+static gint ett_032_010 = -1;
+static gint ett_032_015 = -1;
+static gint ett_032_018 = -1;
+static gint ett_032_020 = -1;
+static gint ett_032_035 = -1;
+static gint ett_032_040 = -1;
+static gint ett_032_050 = -1;
+static gint ett_032_060 = -1;
+static gint ett_032_400 = -1;
+static gint ett_032_410 = -1;
+static gint ett_032_420 = -1;
+static gint ett_032_430 = -1;
+static gint ett_032_435 = -1;
+static gint ett_032_440 = -1;
+static gint ett_032_450 = -1;
+static gint ett_032_460 = -1;
+static gint ett_032_480 = -1;
+static gint ett_032_490 = -1;
+static gint ett_032_500 = -1;
+static gint ett_032_500_1 = -1;
+static gint ett_032_500_2 = -1;
+static gint ett_032_500_3 = -1;
+static gint ett_032_500_4 = -1;
+static gint ett_032_500_5 = -1;
+static gint ett_032_500_6 = -1;
+static gint ett_032_500_7 = -1;
+static gint ett_032_500_8 = -1;
+static gint ett_032_RE = -1;
 /* Category 034 */
 static gint ett_034_000 = -1;
 static gint ett_034_000_MT = -1;
@@ -2020,10 +2835,10 @@ static gint ett_034_090 = -1;
 static gint ett_034_090_RE = -1;
 static gint ett_034_090_AE = -1;
 static gint ett_034_100 = -1;
-static gint ett_035_100_RHOS = -1;
-static gint ett_035_100_RHOE = -1;
-static gint ett_035_100_THETAS = -1;
-static gint ett_035_100_THETAE = -1;
+static gint ett_034_100_RHOS = -1;
+static gint ett_034_100_RHOE = -1;
+static gint ett_034_100_THETAS = -1;
+static gint ett_034_100_THETAE = -1;
 static gint ett_034_110 = -1;
 static gint ett_034_110_TYP = -1;
 static gint ett_034_120 = -1;
@@ -2041,11 +2856,22 @@ static gint ett_048_020_RDP = -1;
 static gint ett_048_020_SPI = -1;
 static gint ett_048_020_RAB = -1;
 static gint ett_048_020_TST = -1;
+static gint ett_048_020_ERR = -1;
+static gint ett_048_020_XPP = -1;
 static gint ett_048_020_ME = -1;
 static gint ett_048_020_MI = -1;
 static gint ett_048_020_FOE = -1;
 static gint ett_048_030 = -1;
 static gint ett_048_030_WE = -1;
+static gint ett_048_030_1_WE = -1;
+static gint ett_048_030_2_WE = -1;
+static gint ett_048_030_3_WE = -1;
+static gint ett_048_030_4_WE = -1;
+static gint ett_048_030_5_WE = -1;
+static gint ett_048_030_6_WE = -1;
+static gint ett_048_030_7_WE = -1;
+static gint ett_048_030_8_WE = -1;
+static gint ett_048_030_9_WE = -1;
 static gint ett_048_040 = -1;
 static gint ett_048_040_RHO = -1;
 static gint ett_048_040_THETA = -1;
@@ -2164,6 +2990,7 @@ static gint ett_048_170_RAD = -1;
 static gint ett_048_170_DOU = -1;
 static gint ett_048_170_MAH = -1;
 static gint ett_048_170_CDM = -1;
+static gint ett_048_170_CDM_v1_21 = -1;
 static gint ett_048_170_TRE = -1;
 static gint ett_048_170_GHO = -1;
 static gint ett_048_170_SUP = -1;
@@ -2191,6 +3018,88 @@ static gint ett_048_250 = -1;
 static gint ett_048_260 = -1;
 static gint ett_048_260_ACAS = -1;
 static gint ett_048_RE = -1;
+static gint ett_048_RE_MD5 = -1;
+static gint ett_048_RE_MD5_01 = -1;
+static gint ett_048_RE_MD5_01_M5 = -1;
+static gint ett_048_RE_MD5_01_ID = -1;
+static gint ett_048_RE_MD5_01_DA = -1;
+static gint ett_048_RE_MD5_01_M1 = -1;
+static gint ett_048_RE_MD5_01_M2 = -1;
+static gint ett_048_RE_MD5_01_M3 = -1;
+static gint ett_048_RE_MD5_01_MC = -1;
+static gint ett_048_RE_MD5_02 = -1;
+static gint ett_048_RE_MD5_02_PIN = -1;
+static gint ett_048_RE_MD5_02_NAV = -1;
+static gint ett_048_RE_MD5_02_NAT = -1;
+static gint ett_048_RE_MD5_02_MIS = -1;
+static gint ett_048_RE_MD5_03 = -1;
+static gint ett_048_RE_MD5_03_LAT = -1;
+static gint ett_048_RE_MD5_03_LON = -1;
+static gint ett_048_RE_MD5_04 = -1;
+static gint ett_048_RE_MD5_04_RES = -1;
+static gint ett_048_RE_MD5_04_GA = -1;
+static gint ett_048_RE_MD5_05 = -1;
+static gint ett_048_RE_MD5_05_V = -1;
+static gint ett_048_RE_MD5_05_G = -1;
+static gint ett_048_RE_MD5_05_L = -1;
+static gint ett_048_RE_MD5_05_SQUAWK = -1;
+static gint ett_048_RE_MD5_06 = -1;
+static gint ett_048_RE_MD5_06_TOS = -1;
+static gint ett_048_RE_MD5_07 = -1;
+static gint ett_048_RE_MD5_07_XP = -1;
+static gint ett_048_RE_MD5_07_X5 = -1;
+static gint ett_048_RE_MD5_07_XC = -1;
+static gint ett_048_RE_MD5_07_X3 = -1;
+static gint ett_048_RE_MD5_07_X2 = -1;
+static gint ett_048_RE_MD5_07_X1 = -1;
+static gint ett_048_RE_M5N = -1;
+static gint ett_048_RE_M5N_01 = -1;
+static gint ett_048_RE_M5N_01_M5 = -1;
+static gint ett_048_RE_M5N_01_ID = -1;
+static gint ett_048_RE_M5N_01_DA = -1;
+static gint ett_048_RE_M5N_01_M1 = -1;
+static gint ett_048_RE_M5N_01_M2 = -1;
+static gint ett_048_RE_M5N_01_M3 = -1;
+static gint ett_048_RE_M5N_01_MC = -1;
+static gint ett_048_RE_M5N_02 = -1;
+static gint ett_048_RE_M5N_02_PIN = -1;
+static gint ett_048_RE_M5N_02_NOV = -1;
+static gint ett_048_RE_M5N_02_NO = -1;
+static gint ett_048_RE_M5N_03 = -1;
+static gint ett_048_RE_M5N_03_LAT = -1;
+static gint ett_048_RE_M5N_03_LON = -1;
+static gint ett_048_RE_M5N_04 = -1;
+static gint ett_048_RE_M5N_04_RES = -1;
+static gint ett_048_RE_M5N_04_GA = -1;
+static gint ett_048_RE_M5N_05 = -1;
+static gint ett_048_RE_M5N_05_V = -1;
+static gint ett_048_RE_M5N_05_G = -1;
+static gint ett_048_RE_M5N_05_L = -1;
+static gint ett_048_RE_M5N_05_SQUAWK = -1;
+static gint ett_048_RE_M5N_06 = -1;
+static gint ett_048_RE_M5N_06_TOS = -1;
+static gint ett_048_RE_M5N_07 = -1;
+static gint ett_048_RE_M5N_07_XP = -1;
+static gint ett_048_RE_M5N_07_X5 = -1;
+static gint ett_048_RE_M5N_07_XC = -1;
+static gint ett_048_RE_M5N_07_X3 = -1;
+static gint ett_048_RE_M5N_07_X2 = -1;
+static gint ett_048_RE_M5N_07_X1 = -1;
+static gint ett_048_RE_M5N_08 = -1;
+static gint ett_048_RE_M5N_08_FOM = -1;
+static gint ett_048_RE_M4E = -1;
+static gint ett_048_RE_M4E_FOE_FRI = -1;
+static gint ett_048_RE_RPC = -1;
+static gint ett_048_RE_RPC_01 = -1;
+static gint ett_048_RE_RPC_01_SCO = -1;
+static gint ett_048_RE_RPC_02 = -1;
+static gint ett_048_RE_RPC_02_SCR = -1;
+static gint ett_048_RE_RPC_03 = -1;
+static gint ett_048_RE_RPC_03_RW = -1;
+static gint ett_048_RE_RPC_04 = -1;
+static gint ett_048_RE_RPC_04_AR = -1;
+static gint ett_048_RE_ERR = -1;
+static gint ett_048_RE_ERR_RHO = -1;
 static gint ett_048_SP = -1;
 /* Category 062*/
 static gint ett_062_010 = -1;
@@ -2198,6 +3107,8 @@ static gint ett_062_015 = -1;
 static gint ett_062_015_SI = -1;
 static gint ett_062_040 = -1;
 static gint ett_062_060 = -1;
+static gint ett_062_060_V = -1;
+static gint ett_062_060_G = -1;
 static gint ett_062_060_CH = -1;
 static gint ett_062_060_SQUAWK = -1;
 static gint ett_062_070 = -1;
@@ -2233,6 +3144,9 @@ static gint ett_062_080_FPLT = -1;
 static gint ett_062_080_DUPT = -1;
 static gint ett_062_080_DUPF = -1;
 static gint ett_062_080_DUPM = -1;
+static gint ett_062_080_SFC = -1;
+static gint ett_062_080_IDD = -1;
+static gint ett_062_080_IEC = -1;
 static gint ett_062_080_FRIFOE = -1;
 static gint ett_062_080_COA = -1;
 static gint ett_062_100 = -1;
@@ -2288,7 +3202,7 @@ static gint ett_062_135 = -1;
 static gint ett_062_135_QNH = -1;
 static gint ett_062_135_ALT = -1;
 static gint ett_062_136 = -1;
-static gint ett_062_136_ALT = -1;
+static gint ett_062_136_MFL = -1;
 static gint ett_062_180 = -1;
 static gint ett_062_180_SPEED = -1;
 static gint ett_062_180_HEADING = -1;
@@ -2310,6 +3224,7 @@ static gint ett_062_220_ROCD = -1;
 static gint ett_062_240 = -1;
 static gint ett_062_240_ROT = -1;
 static gint ett_062_245 = -1;
+static gint ett_062_245_STI = -1;
 static gint ett_062_270 = -1;
 static gint ett_062_270_LENGTH = -1;
 static gint ett_062_270_ORIENTATION = -1;
@@ -2368,7 +3283,7 @@ static gint ett_062_295_05_MD4 = -1;
 static gint ett_062_295_06 = -1;
 static gint ett_062_295_06_MD5 = -1;
 static gint ett_062_295_07 = -1;
-static gint ett_062_295_07_MHD = -1;
+static gint ett_062_295_07_MHG = -1;
 static gint ett_062_295_08 = -1;
 static gint ett_062_295_08_IAS = -1;
 static gint ett_062_295_09 = -1;
@@ -2635,17 +3550,21 @@ static gint ett_062_500_06_ART = -1;
 static gint ett_062_500_07_v0_17 = -1;
 static gint ett_062_500_07_ALA = -1;
 static gint ett_062_510 = -1;
-static gint ett_062_510_SID = -1;
+static gint ett_062_510_SUD = -1;
 static gint ett_062_510_STN = -1;
+static gint ett_062_510_SLV_01_SUD = -1;
+static gint ett_062_510_SLV_01_STN = -1;
+static gint ett_062_510_SLV_02_SUD = -1;
+static gint ett_062_510_SLV_02_STN = -1;
+static gint ett_062_510_SLV_03_SUD = -1;
+static gint ett_062_510_SLV_03_STN = -1;
+static gint ett_062_510_SLV_04_SUD = -1;
+static gint ett_062_510_SLV_04_STN = -1;
 static gint ett_062_RE = -1;
 static gint ett_062_RE_CST = -1;
-static gint ett_062_RE_CST_SAC = -1;
-static gint ett_062_RE_CST_SIC = -1;
 static gint ett_062_RE_CST_TYP = -1;
 static gint ett_062_RE_CST_TRK_NUM = -1;
 static gint ett_062_RE_CSNT = -1;
-static gint ett_062_RE_CSNT_SAC = -1;
-static gint ett_062_RE_CSNT_SIC = -1;
 static gint ett_062_RE_CSNT_TYP = -1;
 static gint ett_062_RE_TVS = -1;
 static gint ett_062_RE_TVS_VX = -1;
@@ -2702,21 +3621,35 @@ static gint ett_065_040_NOGO = -1;
 static gint ett_065_040_OVL = -1;
 static gint ett_065_040_TSV = -1;
 static gint ett_065_040_PSS = -1;
+static gint ett_065_040_STTN = -1;
 static gint ett_065_050 = -1;
 static gint ett_065_050_REP = -1;
 static gint ett_065_RE = -1;
+static gint ett_065_RE_SRP = -1;
+static gint ett_065_RE_SRP_Latitude = -1;
+static gint ett_065_RE_SRP_Longitude = -1;
+static gint ett_065_RE_ARL = -1;
+static gint ett_065_RE_ARL_ARL = -1;
 static gint ett_065_SP = -1;
 
 static dissector_handle_t asterix_handle;
 
-#define FIXED       0x01
-#define REPETITIVE  0x02
-#define FX          0x04
-#define RE          0x08
-#define COMPOUND    0x10
-#define UAP         0x20
-#define SP          0x40
+/* The following defines tell us how to decode the length of
+ * fields and how to construct their display structure */
+#define FIXED          1
+#define REPETITIVE     2
+#define FX             3
+#define FX_1           4
+#define RE             5
+#define COMPOUND       6
+#define SP             7
+#define FX_UAP         8    /* The FX_UAP field type is a hack. Currently it *
+                             * is only used in:                              *
+                             *   - I001_020                                  *
+                             *   - asterix_get_active_uap()                  */
 
+/* The following defines tell us how to
+ * decode and display individual fields. */
 #define FIELD_PART_INT        0
 #define FIELD_PART_UINT       1
 #define FIELD_PART_FLOAT      2
@@ -2726,6 +3659,8 @@ static dissector_handle_t asterix_handle;
 #define FIELD_PART_ASCII      6
 #define FIELD_PART_FX         7
 #define FIELD_PART_HEX        8
+#define FIELD_PART_IAS_IM     9
+#define FIELD_PART_IAS_ASPD   10
 
 typedef struct FieldPart_s FieldPart;
 struct FieldPart_s {
@@ -2736,7 +3671,7 @@ struct FieldPart_s {
     const char *format_string;  /* format string for showing float values */
 };
 
-DIAG_OFF(pedantic)
+DIAG_OFF_PEDANTIC
 typedef struct AsterixField_s AsterixField;
 struct AsterixField_s {
     guint8               type;                    /* type of field */
@@ -2747,7 +3682,7 @@ struct AsterixField_s {
     const FieldPart    **part;                    /* Look declaration and description of FieldPart above. */
     const AsterixField  *field[];                 /* subfields */
 };
-DIAG_ON(pedantic)
+DIAG_ON_PEDANTIC
 
 static void dissect_asterix_packet (tvbuff_t *, packet_info *pinfo, proto_tree *);
 static void dissect_asterix_data_block (tvbuff_t *tvb, packet_info *pinfo, guint, proto_tree *, guint8, gint);
@@ -2755,7 +3690,6 @@ static gint dissect_asterix_fields (tvbuff_t *, packet_info *pinfo, guint, proto
 
 static void asterix_build_subtree (tvbuff_t *, packet_info *pinfo, guint, proto_tree *, const AsterixField *);
 static void twos_complement (gint64 *, guint8);
-static guint8 byte_length (guint8);
 static guint8 asterix_bit (guint8, guint8);
 static guint asterix_fspec_len (tvbuff_t *, guint);
 static guint8 asterix_field_exists (tvbuff_t *, guint, int);
@@ -2813,9 +3747,9 @@ static const FieldPart IXXX_BDS2 = { 4, 1.0, FIELD_PART_UINT, &hf_XXX_BDS2, NULL
 static const FieldPart *IXXX_MB[] = { &IXXX_MB_DATA, &IXXX_BDS1, &IXXX_BDS2, NULL };
 
 /* Spare Item */
-DIAG_OFF(pedantic)
+DIAG_OFF_PEDANTIC
 static const AsterixField IX_SPARE = { FIXED, 0, 0, 0, &hf_spare, NULL, { NULL } };
-DIAG_ON(pedantic)
+DIAG_ON_PEDANTIC
 
 /* *********************** */
 /*      Category 001       */
@@ -3038,9 +3972,9 @@ static const FieldPart *I001_170_PARTS[] = { &I001_170_CON, &I001_170_RAD, &I001
                                               &I001_170_TRE, &IXXX_6bit_spare, &IXXX_FX, NULL };
 
 /* Items */
-DIAG_OFF(pedantic)
+DIAG_OFF_PEDANTIC
 static const AsterixField I001_010 = { FIXED, 2, 0, 0, &hf_001_010, IXXX_SAC_SIC, { NULL } };
-static const AsterixField I001_020 = { FX + UAP, 1, 0, 0, &hf_001_020, I001_020_PARTS, { NULL } };
+static const AsterixField I001_020 = { FX_UAP, 1, 0, 0, &hf_001_020, I001_020_PARTS, { NULL } };
 static const AsterixField I001_030 = { FX, 1, 0, 0, &hf_001_030, I001_030_PARTS, { NULL } };
 static const AsterixField I001_040 = { FIXED, 4, 0, 0, &hf_001_040, I001_040_PARTS, { NULL } };
 static const AsterixField I001_042 = { FIXED, 4, 0, 0, &hf_001_042, I001_042_PARTS, { NULL } };
@@ -3073,7 +4007,7 @@ static const AsterixField *I001_TRACK_v1_2_uap[] = { &I001_010, &I001_020, &I001
 /* array of two (PLOT, TRACK) is for two different user application profiles (UAPs) */
 static const AsterixField **I001_v1_2[] = { I001_PLOT_v1_2_uap, I001_TRACK_v1_2_uap, NULL };
 static const AsterixField ***I001[] = { I001_v1_2 };
-DIAG_ON(pedantic)
+DIAG_ON_PEDANTIC
 
 static const enum_val_t I001_versions[] = {
     { "I001_v1_2", "Version 1.2", 0 },
@@ -3139,7 +4073,7 @@ static const FieldPart I002_100_THETAE = { 16, 360.0/65536.0, FIELD_PART_UFLOAT,
 static const FieldPart *I002_100_PARTS[] = { &I002_100_RHOS, &I002_100_RHOE, &I002_100_THETAS, &I002_100_THETAE, NULL };
 
 /* Items */
-DIAG_OFF(pedantic)
+DIAG_OFF_PEDANTIC
 static const AsterixField I002_000 = { FIXED, 1, 0, 0, &hf_002_000, I002_000_PARTS, { NULL } };
 static const AsterixField I002_010 = { FIXED, 2, 0, 0, &hf_002_010, IXXX_SAC_SIC, { NULL } };
 static const AsterixField I002_020 = { FIXED, 1, 0, 0, &hf_002_020, I002_020_PARTS, { NULL } };
@@ -3158,7 +4092,7 @@ static const AsterixField *I002_v1_0_uap[] = { &I002_010, &I002_000, &I002_020, 
                                                &I002_070, &I002_100, &I002_090, &I002_080, &IX_SPARE, &I002_SP,  &I002_RE, NULL };
 static const AsterixField **I002_v1_0[] = { I002_v1_0_uap, NULL };
 static const AsterixField ***I002[] = { I002_v1_0 };
-DIAG_ON(pedantic)
+DIAG_ON_PEDANTIC
 
 static const enum_val_t I002_versions[] = {
     { "I002_v1_0", "Version 1.0", 0 },
@@ -3683,7 +4617,7 @@ static const FieldPart I004_171_10_CF2 = { 16, 0.25, FIELD_PART_FLOAT, &hf_004_1
 static const FieldPart *I004_171_10_PARTS[] = { &I004_171_10_CF2, NULL };
 
 /* Items */
-DIAG_OFF(pedantic)
+DIAG_OFF_PEDANTIC
 static const AsterixField I004_000 = { FIXED, 1, 0, 0, &hf_004_000, I004_000_PARTS, { NULL } };
 static const AsterixField I004_010 = { FIXED, 2, 0, 0, &hf_004_010, IXXX_SAC_SIC, { NULL } };
 static const AsterixField I004_015 = { REPETITIVE, 2, 1, 0, &hf_004_015, IXXX_SAC_SIC, { NULL } };
@@ -3782,7 +4716,7 @@ static const AsterixField *I004_v1_7_uap[] = { &I004_010, &I004_000, &I004_015, 
                                                &I004_100, &I004_035, &I004_171, &I004_110, &IX_SPARE, &I004_RE,  &I004_SP, NULL };
 static const AsterixField **I004_v1_7[] = { I004_v1_7_uap, NULL };
 static const AsterixField ***I004[] = { I004_v1_7 };
-DIAG_ON(pedantic)
+DIAG_ON_PEDANTIC
 
 static const enum_val_t I004_versions[] = {
     { "I004_v1_7", "Version 1.7", 0 },
@@ -3902,7 +4836,7 @@ static const FieldPart I008_120_COUNT = { 16, 1.0, FIELD_PART_UINT, &hf_008_120_
 static const FieldPart *I008_120_PARTS[] = { &I008_120_COUNT, NULL };
 
 /* Items */
-DIAG_OFF(pedantic)
+DIAG_OFF_PEDANTIC
 static const AsterixField I008_000 = { FIXED, 1, 0, 0, &hf_008_000, I008_000_PARTS, { NULL } };
 static const AsterixField I008_010 = { FIXED, 2, 0, 0, &hf_008_010, IXXX_SAC_SIC, { NULL } };
 static const AsterixField I008_020 = { FX, 1, 0, 0, &hf_008_020, I008_020_PARTS, { NULL } };
@@ -3922,7 +4856,7 @@ static const AsterixField *I008_v1_1_uap[] = { &I008_010, &I008_000, &I008_020, 
                                                &I008_090, &I008_100, &I008_110, &I008_120, &I008_038, &I008_SP,  &I008_RFS, NULL };
 static const AsterixField **I008_v1_1[] = { I008_v1_1_uap, NULL };
 static const AsterixField ***I008[] = { I008_v1_1 };
-DIAG_ON(pedantic)
+DIAG_ON_PEDANTIC
 
 static const enum_val_t I008_versions[] = {
     { "I008_v1_1", "Version 1.1", 0 },
@@ -4000,7 +4934,7 @@ static const FieldPart I009_100_VC = { 16, 1.0, FIELD_PART_UINT, &hf_009_100_VC,
 static const FieldPart *I009_100_PARTS[] = { &I009_100_VC, NULL };
 
 /* Items */
-DIAG_OFF(pedantic)
+DIAG_OFF_PEDANTIC
 static const AsterixField I009_000 = { FIXED, 1, 0, 0, &hf_009_000, I009_000_PARTS, { NULL } };
 static const AsterixField I009_010 = { FIXED, 2, 0, 0, &hf_009_010, IXXX_SAC_SIC, { NULL } };
 static const AsterixField I009_020 = { FX, 1, 0, 0, &hf_009_020, I009_020_PARTS, { NULL } };
@@ -4015,10 +4949,905 @@ static const AsterixField *I009_v2_0_uap[] = { &I009_010, &I009_000, &I009_020, 
                                                &I009_090, &I009_100, NULL };
 static const AsterixField **I009_v2_0[] = { I009_v2_0_uap, NULL };
 static const AsterixField ***I009[] = { I009_v2_0 };
-DIAG_ON(pedantic)
+DIAG_ON_PEDANTIC
 
 static const enum_val_t I009_versions[] = {
     { "I009_v2_0", "Version 2.0", 0 },
+    { NULL, NULL, 0 }
+};
+
+/* *********************** */
+/*      Category 019       */
+/* *********************** */
+
+/*
+ * Online specification:
+ * https://www.eurocontrol.int/publications/cat019-multilateration-system-status-messages-part-18
+ */
+
+/* Fields */
+
+/* Message Type */
+static const value_string valstr_019_000_MT[] = {
+    { 1, "Start of Update Cycle" },
+    { 2, "Periodic Status Message" },
+    { 3, "Event Status Message" },
+    { 0, NULL }
+};
+
+/* System Status */
+static const value_string valstr_019_550_NOGO[] = {
+    { 0, "Operational" },
+    { 1, "Degraded" },
+    { 2, "NOGO" },
+    { 3, "Undefined" },
+    { 0, NULL }
+};
+
+static const value_string valstr_019_550_OVL[] = {
+    { 0, "No overload" },
+    { 1, "Overload" },
+    { 0, NULL }
+};
+
+static const value_string valstr_019_550_TSV[] = {
+    { 0, "Valid" },
+    { 1, "Invalid" },
+    { 0, NULL }
+};
+
+static const value_string valstr_019_550_TTF[] = {
+    { 0, "Test Target Operative" },
+    { 1, "Test Target Failure" },
+    { 0, NULL }
+};
+
+/* Tracking Processor Detailed Status */
+static const value_string valstr_019_551_TPX_EXEC[] = {
+    { 0, "Standby" },
+    { 1, "Exec" },
+    { 0, NULL }
+};
+
+static const value_string valstr_019_551_TPX_GOOD[] = {
+    { 0, "Faulted" },
+    { 1, "Good" },
+    { 0, NULL }
+};
+
+/* Remote Sensor Detailed Status */
+static const value_string valstr_019_552_present[] = {
+    { 0, "Absent" },
+    { 1, "Present" },
+    { 0, NULL }
+};
+
+static const value_string valstr_019_552_RS_Status[] = {
+    { 0, "Faulted" },
+    { 1, "Good" },
+    { 0, NULL }
+};
+
+static const value_string valstr_019_552_RS_Operational[] = {
+    { 0, "Offline" },
+    { 1, "Online" },
+    { 0, NULL }
+};
+
+/* Reference Transponder Detailed Status */
+static const value_string valstr_019_553_Ref_Trans_Status[] = {
+    { 0, "Not present" },
+    { 1, "Warning" },
+    { 2, "Faulted" },
+    { 3, "Good" },
+    { 0, NULL },
+};
+
+static const FieldPart I019_000_MT = { 8, 1.0, FIELD_PART_UINT, &hf_019_000_MT, NULL };
+static const FieldPart *I019_000_PARTS[] = { &I019_000_MT, NULL };
+
+static const FieldPart I019_550_NOGO = { 2, 1.0, FIELD_PART_UINT, &hf_019_550_NOGO, NULL };
+static const FieldPart I019_550_OVL = { 1, 1.0, FIELD_PART_UINT, &hf_019_550_OVL, NULL };
+static const FieldPart I019_550_TSV = { 1, 1.0, FIELD_PART_UINT, &hf_019_550_TSV, NULL };
+static const FieldPart I019_550_TTF = { 1, 1.0, FIELD_PART_UINT, &hf_019_550_TTF, NULL };
+static const FieldPart *I019_550_PARTS[] = { &I019_550_NOGO, &I019_550_OVL, &I019_550_TSV, &I019_550_TTF, &IXXX_3bit_spare, NULL };
+
+static const FieldPart I019_551_TP1_EXEC = { 1, 1.0, FIELD_PART_UINT, &hf_019_551_TP1_EXEC, NULL };
+static const FieldPart I019_551_TP1_GOOD = { 1, 1.0, FIELD_PART_UINT, &hf_019_551_TP1_GOOD, NULL };
+static const FieldPart I019_551_TP2_EXEC = { 1, 1.0, FIELD_PART_UINT, &hf_019_551_TP2_EXEC, NULL };
+static const FieldPart I019_551_TP2_GOOD = { 1, 1.0, FIELD_PART_UINT, &hf_019_551_TP2_GOOD, NULL };
+static const FieldPart I019_551_TP3_EXEC = { 1, 1.0, FIELD_PART_UINT, &hf_019_551_TP3_EXEC, NULL };
+static const FieldPart I019_551_TP3_GOOD = { 1, 1.0, FIELD_PART_UINT, &hf_019_551_TP3_GOOD, NULL };
+static const FieldPart I019_551_TP4_EXEC = { 1, 1.0, FIELD_PART_UINT, &hf_019_551_TP4_EXEC, NULL };
+static const FieldPart I019_551_TP4_GOOD = { 1, 1.0, FIELD_PART_UINT, &hf_019_551_TP4_GOOD, NULL };
+
+static const FieldPart *I019_551_PARTS[] = { &I019_551_TP1_EXEC, &I019_551_TP1_GOOD,
+                                             &I019_551_TP2_EXEC, &I019_551_TP2_GOOD,
+                                             &I019_551_TP3_EXEC, &I019_551_TP3_GOOD,
+                                             &I019_551_TP4_EXEC, &I019_551_TP4_GOOD,
+                                             NULL };
+
+static const FieldPart I019_552_RS_Identification = { 8, 1.0, FIELD_PART_UINT, &hf_019_552_RS_Identification, NULL };
+static const FieldPart I019_552_Receiver_1090_MHz = { 1, 1.0, FIELD_PART_UINT, &hf_019_552_Receiver_1090_MHz, NULL };
+static const FieldPart I019_552_Transmitter_1030_MHz = { 1, 1.0, FIELD_PART_UINT, &hf_019_552_Transmitter_1030_MHz, NULL };
+static const FieldPart I019_552_Transmitter_1090_MHz = { 1, 1.0, FIELD_PART_UINT, &hf_019_552_Transmitter_1090_MHz, NULL };
+static const FieldPart I019_552_RS_Status = { 1, 1.0, FIELD_PART_UINT, &hf_019_552_RS_Status, NULL };
+static const FieldPart I019_552_RS_Operational = { 1, 1.0, FIELD_PART_UINT, &hf_019_552_RS_Operational, NULL };
+static const FieldPart *I019_552_PARTS[] = { &I019_552_RS_Identification,
+                                             &IXXX_1bit_spare,
+                                             &I019_552_Receiver_1090_MHz,
+                                             &I019_552_Transmitter_1030_MHz,
+                                             &I019_552_Transmitter_1090_MHz,
+                                             &I019_552_RS_Status,
+                                             &I019_552_RS_Operational,
+                                             &IXXX_2bit_spare,
+                                             NULL };
+
+/* Note: I019/553 is an FX field that has no limit on the number of extensions.
+ * There is currently no function available for us to deal dynamically with that so we
+ * will just hardcode support for a maximum of 10 extensions.
+ **/
+
+static const FieldPart I019_553_Ref_Trans_1_Status = { 2, 1.0, FIELD_PART_UINT, &hf_019_553_Ref_Trans_1_Status, NULL };
+static const FieldPart I019_553_Ref_Trans_2_Status = { 2, 1.0, FIELD_PART_UINT, &hf_019_553_Ref_Trans_2_Status, NULL };
+static const FieldPart I019_553_Ref_Trans_3_Status = { 2, 1.0, FIELD_PART_UINT, &hf_019_553_Ref_Trans_3_Status, NULL };
+static const FieldPart I019_553_Ref_Trans_4_Status = { 2, 1.0, FIELD_PART_UINT, &hf_019_553_Ref_Trans_4_Status, NULL };
+static const FieldPart I019_553_Ref_Trans_5_Status = { 2, 1.0, FIELD_PART_UINT, &hf_019_553_Ref_Trans_5_Status, NULL };
+static const FieldPart I019_553_Ref_Trans_6_Status = { 2, 1.0, FIELD_PART_UINT, &hf_019_553_Ref_Trans_6_Status, NULL };
+static const FieldPart I019_553_Ref_Trans_7_Status = { 2, 1.0, FIELD_PART_UINT, &hf_019_553_Ref_Trans_7_Status, NULL };
+static const FieldPart I019_553_Ref_Trans_8_Status = { 2, 1.0, FIELD_PART_UINT, &hf_019_553_Ref_Trans_8_Status, NULL };
+static const FieldPart I019_553_Ref_Trans_9_Status = { 2, 1.0, FIELD_PART_UINT, &hf_019_553_Ref_Trans_9_Status, NULL };
+static const FieldPart I019_553_Ref_Trans_10_Status = { 2, 1.0, FIELD_PART_UINT, &hf_019_553_Ref_Trans_10_Status, NULL };
+static const FieldPart I019_553_Ref_Trans_11_Status = { 2, 1.0, FIELD_PART_UINT, &hf_019_553_Ref_Trans_11_Status, NULL };
+static const FieldPart I019_553_Ref_Trans_12_Status = { 2, 1.0, FIELD_PART_UINT, &hf_019_553_Ref_Trans_12_Status, NULL };
+static const FieldPart I019_553_Ref_Trans_13_Status = { 2, 1.0, FIELD_PART_UINT, &hf_019_553_Ref_Trans_13_Status, NULL };
+static const FieldPart I019_553_Ref_Trans_14_Status = { 2, 1.0, FIELD_PART_UINT, &hf_019_553_Ref_Trans_14_Status, NULL };
+static const FieldPart I019_553_Ref_Trans_15_Status = { 2, 1.0, FIELD_PART_UINT, &hf_019_553_Ref_Trans_15_Status, NULL };
+static const FieldPart I019_553_Ref_Trans_16_Status = { 2, 1.0, FIELD_PART_UINT, &hf_019_553_Ref_Trans_16_Status, NULL };
+static const FieldPart I019_553_Ref_Trans_17_Status = { 2, 1.0, FIELD_PART_UINT, &hf_019_553_Ref_Trans_17_Status, NULL };
+static const FieldPart I019_553_Ref_Trans_18_Status = { 2, 1.0, FIELD_PART_UINT, &hf_019_553_Ref_Trans_18_Status, NULL };
+static const FieldPart I019_553_Ref_Trans_19_Status = { 2, 1.0, FIELD_PART_UINT, &hf_019_553_Ref_Trans_19_Status, NULL };
+static const FieldPart I019_553_Ref_Trans_20_Status = { 2, 1.0, FIELD_PART_UINT, &hf_019_553_Ref_Trans_20_Status, NULL };
+
+static const FieldPart *I019_553_PARTS[] = { &I019_553_Ref_Trans_1_Status,
+                                             &IXXX_2bit_spare,
+                                             &I019_553_Ref_Trans_2_Status,
+                                             &IXXX_1bit_spare,
+                                             &IXXX_FX,
+                                             &I019_553_Ref_Trans_3_Status,
+                                             &IXXX_2bit_spare,
+                                             &I019_553_Ref_Trans_4_Status,
+                                             &IXXX_1bit_spare,
+                                             &IXXX_FX,
+                                             &I019_553_Ref_Trans_5_Status,
+                                             &IXXX_2bit_spare,
+                                             &I019_553_Ref_Trans_6_Status,
+                                             &IXXX_1bit_spare,
+                                             &IXXX_FX,
+                                             &I019_553_Ref_Trans_7_Status,
+                                             &IXXX_2bit_spare,
+                                             &I019_553_Ref_Trans_8_Status,
+                                             &IXXX_1bit_spare,
+                                             &IXXX_FX,
+                                             &I019_553_Ref_Trans_9_Status,
+                                             &IXXX_2bit_spare,
+                                             &I019_553_Ref_Trans_10_Status,
+                                             &IXXX_1bit_spare,
+                                             &IXXX_FX,
+                                             &I019_553_Ref_Trans_11_Status,
+                                             &IXXX_2bit_spare,
+                                             &I019_553_Ref_Trans_12_Status,
+                                             &IXXX_1bit_spare,
+                                             &IXXX_FX,
+                                             &I019_553_Ref_Trans_13_Status,
+                                             &IXXX_2bit_spare,
+                                             &I019_553_Ref_Trans_14_Status,
+                                             &IXXX_1bit_spare,
+                                             &IXXX_FX,
+                                             &I019_553_Ref_Trans_15_Status,
+                                             &IXXX_2bit_spare,
+                                             &I019_553_Ref_Trans_16_Status,
+                                             &IXXX_1bit_spare,
+                                             &IXXX_FX,
+                                             &I019_553_Ref_Trans_17_Status,
+                                             &IXXX_2bit_spare,
+                                             &I019_553_Ref_Trans_18_Status,
+                                             &IXXX_1bit_spare,
+                                             &IXXX_FX,
+                                             &I019_553_Ref_Trans_19_Status,
+                                             &IXXX_2bit_spare,
+                                             &I019_553_Ref_Trans_20_Status,
+                                             &IXXX_1bit_spare,
+                                             &IXXX_FX,
+                                             NULL };
+
+static const FieldPart I019_600_Latitude = { 32, 180.0/1073741824.0, FIELD_PART_FLOAT, &hf_019_600_Latitude, NULL };
+static const FieldPart I019_600_Longitude = { 32, 180.0/1073741824.0, FIELD_PART_FLOAT, &hf_019_600_Longitude, NULL };
+
+static const FieldPart *I019_600_PARTS[] = { &I019_600_Latitude, &I019_600_Longitude, NULL };
+
+
+static const FieldPart I019_610_Height = { 16, 16384.0/65536.0, FIELD_PART_FLOAT, &hf_019_610_Height, NULL };
+
+static const FieldPart *I019_610_PARTS[] = { &I019_610_Height, NULL };
+
+static const FieldPart I019_620_Undulation = { 8, 1.0, FIELD_PART_INT, &hf_019_620_Undulation, NULL };
+
+static const FieldPart *I019_620_PARTS[] = { &I019_620_Undulation, NULL };
+
+/* Items */
+DIAG_OFF(pedantic)
+static const AsterixField I019_000 = { FIXED, 1, 0, 0, &hf_019_000, I019_000_PARTS, { NULL } };
+static const AsterixField I019_010 = { FIXED, 2, 0, 0, &hf_019_010, IXXX_SAC_SIC, { NULL } };
+static const AsterixField I019_140 = { FIXED, 3, 0, 0, &hf_019_140, IXXX_TOD, { NULL } };
+static const AsterixField I019_550 = { FIXED, 1, 0, 0, &hf_019_550, I019_550_PARTS, { NULL } };
+static const AsterixField I019_551 = { FIXED, 1, 0, 0, &hf_019_551, I019_551_PARTS, { NULL } };
+static const AsterixField I019_552 = { REPETITIVE, 2, 1, 0, &hf_019_552, I019_552_PARTS, { NULL } };
+static const AsterixField I019_553 = { FX, 1, 0, 0, &hf_019_553, I019_553_PARTS, { NULL } };
+static const AsterixField I019_600 = { FIXED, 8, 0, 0, &hf_019_600, I019_600_PARTS, { NULL } };
+static const AsterixField I019_610 = { FIXED, 2, 0, 0, &hf_019_610, I019_610_PARTS, { NULL } };
+static const AsterixField I019_620 = { FIXED, 1, 0, 0, &hf_019_620, I019_620_PARTS, { NULL } };
+static const AsterixField I019_RE = { RE, 0, 0, 1, &hf_019_RE, NULL, { NULL } };
+static const AsterixField I019_SP = { SP, 0, 0, 1, &hf_019_SP, NULL, { NULL } };
+
+static const AsterixField *I019_v1_3_uap[] = { &I019_010, &I019_000, &I019_140, &I019_550, &I019_551, &I019_552, &I019_553,
+                                               &I019_600, &I019_610, &I019_620, &IX_SPARE, &IX_SPARE, &I019_RE, &I019_SP, NULL };
+static const AsterixField **I019_v1_3[] = { I019_v1_3_uap, NULL };
+static const AsterixField ***I019[] = { I019_v1_3 };
+DIAG_ON(pedantic)
+
+static const enum_val_t I019_versions[] = {
+    { "I019_v1_3", "Version 1.3", 0 },
+    { NULL, NULL, 0 }
+};
+
+/* *********************** */
+/*      Category 020       */
+/* *********************** */
+/*
+ * Online specification:
+ * https://www.eurocontrol.int/publications/cat020-multilateration-mlt-messages-part-14
+ * https://www.eurocontrol.int/publications/cat020-coding-rule-reserved-expansion-field-part14-appendix
+ */
+
+/* Fields */
+/* Target Report Descriptor */
+static const value_string valstr_020_020_SSR[] = {
+    { 0, "no Non-Mode S 1090MHz multilat" },
+    { 1, "Non-Mode S 1090MHz multilateration" },
+    { 0, NULL }
+};
+static const value_string valstr_020_020_MS[] = {
+    { 0, "no Mode-S 1090 MHz multilateration" },
+    { 1, "Mode-S 1090 MHz multilateration" },
+    { 0, NULL }
+};
+static const value_string valstr_020_020_HF[] = {
+    { 0, "no HF multilateration" },
+    { 1, "HF multilateration" },
+    { 0, NULL }
+};
+static const value_string valstr_020_020_VDL4[] = {
+    { 0, "no VDL Mode 4 multilateration" },
+    { 1, "VDL Mode 4 multilateration" },
+    { 0, NULL }
+};
+static const value_string valstr_020_020_UAT[] = {
+    { 0, "no UAT multilateration" },
+    { 1, "UAT multilateration" },
+    { 0, NULL }
+};
+static const value_string valstr_020_020_DME[] = {
+    { 0, "no DME/TACAN multilateration" },
+    { 1, "DME/TACAN multilateration" },
+    { 0, NULL }
+};
+static const value_string valstr_020_020_OT[] = {
+    { 0, "No Other Technology Multilateration" },
+    { 1, "Other Technology Multilateration" },
+    { 0, NULL }
+};
+static const value_string valstr_020_020_RAB[] = {
+    { 0, "Report from target transponder" },
+    { 1, "Report from field monitor (fixed transponder)" },
+    { 0, NULL }
+};
+static const value_string valstr_020_020_SPI[] = {
+    { 0, "Absence of SPI" },
+    { 1, "Special Position Identification" },
+    { 0, NULL }
+};
+static const value_string valstr_020_020_CHN[] = {
+    { 0, "Chain 1" },
+    { 1, "Chain 2" },
+    { 0, NULL }
+};
+static const value_string valstr_020_020_GBS[] = {
+    { 0, "Transponder Ground bit not set" },
+    { 1, "Transponder Ground bit set" },
+    { 0, NULL }
+};
+static const value_string valstr_020_020_CRT[] = {
+    { 0, "No Corrupted reply in multilateration" },
+    { 1, "Corrupted replies in multilateration" },
+    { 0, NULL }
+};
+static const value_string valstr_020_020_SIM[] = {
+    { 0, "Actual target report" },
+    { 1, "Simulated target report" },
+    { 0, NULL }
+};
+static const value_string valstr_020_020_TST[] = {
+    { 0, "Default" },
+    { 1, "Test Target" },
+    { 0, NULL }
+};
+static const FieldPart I020_020_SSR = { 1, 1.0, FIELD_PART_UINT, &hf_020_020_SSR, NULL };
+static const FieldPart I020_020_MS = { 1, 1.0, FIELD_PART_UINT, &hf_020_020_MS, NULL };
+static const FieldPart I020_020_HF = { 1, 1.0, FIELD_PART_UINT, &hf_020_020_HF, NULL };
+static const FieldPart I020_020_VDL4 = { 1, 1.0, FIELD_PART_UINT, &hf_020_020_VDL4, NULL };
+static const FieldPart I020_020_UAT = { 1, 1.0, FIELD_PART_UINT, &hf_020_020_UAT, NULL };
+static const FieldPart I020_020_DME = { 1, 1.0, FIELD_PART_UINT, &hf_020_020_DME, NULL };
+static const FieldPart I020_020_OT = { 1, 1.0, FIELD_PART_UINT, &hf_020_020_OT, NULL };
+static const FieldPart I020_020_RAB = { 1, 1.0, FIELD_PART_UINT, &hf_020_020_RAB, NULL };
+static const FieldPart I020_020_SPI = { 1, 1.0, FIELD_PART_UINT, &hf_020_020_SPI, NULL };
+static const FieldPart I020_020_CHN = { 1, 1.0, FIELD_PART_UINT, &hf_020_020_CHN, NULL };
+static const FieldPart I020_020_GBS = { 1, 1.0, FIELD_PART_UINT, &hf_020_020_GBS, NULL };
+static const FieldPart I020_020_CRT = { 1, 1.0, FIELD_PART_UINT, &hf_020_020_CRT, NULL };
+static const FieldPart I020_020_SIM = { 1, 1.0, FIELD_PART_UINT, &hf_020_020_SIM, NULL };
+static const FieldPart I020_020_TST = { 1, 1.0, FIELD_PART_UINT, &hf_020_020_TST, NULL };
+static const FieldPart *I020_020_PARTS[] = { &I020_020_SSR, &I020_020_MS, &I020_020_HF, &I020_020_VDL4, &I020_020_UAT, &I020_020_DME, &I020_020_OT, &IXXX_FX,
+                                             &I020_020_RAB, &I020_020_SPI, &I020_020_CHN, &I020_020_GBS, &I020_020_CRT, &I020_020_SIM, &I020_020_TST, &IXXX_FX, NULL };
+
+/* Warning/Error Conditions */
+static const value_string valstr_020_030_WE[] = {
+    {  0, "Not defined; never used" },
+    {  1, "Multipath Reply (Reflection)" },
+    {  3, "Split plot" },
+    { 10, "Phantom SSR plot" },
+    { 11, "Non-Matching Mode-3/A Code" },
+    { 12, "Mode C code / Mode S altitude code abnormal value compared to the track" },
+    { 15, "Transponder anomaly detected" },
+    { 16, "Duplicated or Illegal Mode S Aircraft Address" },
+    { 17, "Mode S error correction applied" },
+    { 18, "Undecodable Mode C code / Mode S altitude code" },
+    {  0, NULL }
+};
+static const FieldPart I020_030_WE = { 7, 1.0, FIELD_PART_UINT, &hf_020_030_WE, NULL };
+/* It is not specified how many W/E conditions may be present. Since FX fields are not made that way, MAX 10 for now.
+ * For such field, repetitive field should be used, but it is not. */
+static const FieldPart *I020_030_PARTS[] = { &I020_030_WE, &IXXX_FX,
+                                             &I020_030_WE, &IXXX_FX,
+                                             &I020_030_WE, &IXXX_FX,
+                                             &I020_030_WE, &IXXX_FX,
+                                             &I020_030_WE, &IXXX_FX,
+                                             &I020_030_WE, &IXXX_FX,
+                                             &I020_030_WE, &IXXX_FX,
+                                             &I020_030_WE, &IXXX_FX,
+                                             &I020_030_WE, &IXXX_FX,
+                                             &I020_030_WE, &IXXX_FX, NULL };
+
+/* Position in WGS-84 Coordinates */
+static const FieldPart I020_041_LAT = { 32, 180.0/33554432.0, FIELD_PART_FLOAT, &hf_020_041_LAT, NULL };
+static const FieldPart I020_041_LON = { 32, 180.0/33554432.0, FIELD_PART_FLOAT, &hf_020_041_LON, NULL };
+static const FieldPart *I020_041_PARTS[] = { &I020_041_LAT, &I020_041_LON, NULL };
+
+/* Position in Cartesian Coordinates */
+static const FieldPart I020_042_X = { 24, 0.5, FIELD_PART_FLOAT, &hf_020_042_X, NULL };
+static const FieldPart I020_042_Y = { 24, 0.5, FIELD_PART_FLOAT, &hf_020_042_Y, NULL };
+static const FieldPart *I020_042_PARTS[] = { &I020_042_X, &I020_042_Y, NULL };
+
+/* Mode-2 Code in Octal Representation */
+static const value_string valstr_020_050_V[] = {
+    { 0, "Code validated" },
+    { 1, "Code not validated" },
+    { 0, NULL }
+};
+static const value_string valstr_020_050_G[] = {
+    { 0, "Default" },
+    { 1, "Garbled code" },
+    { 0, NULL }
+};
+static const value_string valstr_020_050_L[] = {
+    { 0, "Mode-2 code derived from the reply of the transponder" },
+    { 1, "Smoothed Mode-2 code as provided by a local tracker n" },
+    { 0, NULL }
+};
+static const FieldPart I020_050_V = { 1, 1.0, FIELD_PART_UINT, &hf_020_050_V, NULL };
+static const FieldPart I020_050_G = { 1, 1.0, FIELD_PART_UINT, &hf_020_050_G, NULL };
+static const FieldPart I020_050_L = { 1, 1.0, FIELD_PART_UINT, &hf_020_050_L, NULL };
+static const FieldPart I020_050_CODE = { 12, 1.0, FIELD_PART_SQUAWK, &hf_020_050_SQUAWK, NULL };
+static const FieldPart *I020_050_PARTS[] = { &I020_050_V, &I020_050_G, &I020_050_L, &IXXX_1bit_spare, &I020_050_CODE, NULL };
+
+/* Mode-1 Code in Octal Representation */
+static const value_string valstr_020_055_V[] = {
+    { 0, "Code validated" },
+    { 1, "Code not validated" },
+    { 0, NULL }
+};
+static const value_string valstr_020_055_G[] = {
+    { 0, "Default" },
+    { 1, "Garbled code" },
+    { 0, NULL }
+};
+static const value_string valstr_020_055_L[] = {
+    { 0, "Mode-1 code derived from the reply of the transponder" },
+    { 1, "Smoothed Mode-1 code as provided by a local tracker" },
+    { 0, NULL }
+};
+static const FieldPart I020_055_V = { 1, 1.0, FIELD_PART_UINT, &hf_020_055_V, NULL };
+static const FieldPart I020_055_G = { 1, 1.0, FIELD_PART_UINT, &hf_020_055_G, NULL };
+static const FieldPart I020_055_L = { 1, 1.0, FIELD_PART_UINT, &hf_020_055_L, NULL };
+static const FieldPart I020_055_A = { 3, 1.0, FIELD_PART_UINT, &hf_020_055_A, NULL };
+static const FieldPart I020_055_B = { 2, 1.0, FIELD_PART_UINT, &hf_020_055_B, NULL };
+static const FieldPart *I020_055_PARTS[] = { &I020_055_V, &I020_055_G, &I020_055_L, &I020_055_A, &I020_055_B, NULL };
+
+/* Mode-3/A Code in Octal Representation */
+static const value_string valstr_020_070_V[] = {
+    { 0, "Code validated" },
+    { 1, "Code not validated" },
+    { 0, NULL }
+};
+static const value_string valstr_020_070_G[] = {
+    { 0, "Default" },
+    { 1, "Garbled code" },
+    { 0, NULL }
+};
+static const value_string valstr_020_070_L[] = {
+    { 0, "Mode-3/A code derived from the reply of the transponder" },
+    { 1, "Mode-3/A code not extracted during the last update period" },
+    { 0, NULL }
+};
+static const FieldPart I020_070_V = { 1, 1.0, FIELD_PART_UINT, &hf_020_070_V, NULL };
+static const FieldPart I020_070_G = { 1, 1.0, FIELD_PART_UINT, &hf_020_070_G, NULL };
+static const FieldPart I020_070_L = { 1, 1.0, FIELD_PART_UINT, &hf_020_070_L, NULL };
+static const FieldPart I020_070_SQUAWK = { 12, 1.0, FIELD_PART_SQUAWK, &hf_020_070_SQUAWK, NULL };
+static const FieldPart *I020_070_PARTS[] = { &I020_070_V, &I020_070_G, &I020_070_L, &IXXX_1bit_spare, &I020_070_SQUAWK, NULL };
+
+/* Flight Level in Binary Representation */
+static const value_string valstr_020_090_V[] = {
+    { 0, "Code validated" },
+    { 1, "Code not validated" },
+    { 0, NULL }
+};
+static const value_string valstr_020_090_G[] = {
+    { 0, "Default" },
+    { 1, "Garbled code" },
+    { 0, NULL }
+};
+static const FieldPart I020_090_V = { 1, 1.0, FIELD_PART_UINT, &hf_020_090_V, NULL };
+static const FieldPart I020_090_G = { 1, 1.0, FIELD_PART_UINT, &hf_020_090_G, NULL };
+static const FieldPart I020_090_FL = { 14, 0.25, FIELD_PART_FLOAT, &hf_020_090_FL, NULL };
+static const FieldPart *I020_090_PARTS[] = { &I020_090_V, &I020_090_G, &I020_090_FL, NULL };
+
+/* Mode-C Code */
+static const value_string valstr_020_100_V[] = {
+    { 0, "Code validated" },
+    { 1, "Code not validated" },
+    { 0, NULL }
+};
+static const value_string valstr_020_100_G[] = {
+    { 0, "Default" },
+    { 1, "Garbled code" },
+    { 0, NULL }
+};
+static const value_string valstr_020_100_QA[] = {
+    { 0, "High quality pulse" },
+    { 1, "Low quality pulse" },
+    { 0, NULL }
+};
+static const FieldPart I020_100_V = { 1, 1.0, FIELD_PART_UINT, &hf_020_100_V, NULL };
+static const FieldPart I020_100_G = { 1, 1.0, FIELD_PART_UINT, &hf_020_100_G, NULL };
+static const FieldPart I020_100_C1 = { 1, 1.0, FIELD_PART_UINT, &hf_020_100_C1, NULL };
+static const FieldPart I020_100_A1 = { 1, 1.0, FIELD_PART_UINT, &hf_020_100_A1, NULL };
+static const FieldPart I020_100_C2 = { 1, 1.0, FIELD_PART_UINT, &hf_020_100_C2, NULL };
+static const FieldPart I020_100_A2 = { 1, 1.0, FIELD_PART_UINT, &hf_020_100_A2, NULL };
+static const FieldPart I020_100_C4 = { 1, 1.0, FIELD_PART_UINT, &hf_020_100_C4, NULL };
+static const FieldPart I020_100_A4 = { 1, 1.0, FIELD_PART_UINT, &hf_020_100_A4, NULL };
+static const FieldPart I020_100_B1 = { 1, 1.0, FIELD_PART_UINT, &hf_020_100_B1, NULL };
+static const FieldPart I020_100_D1 = { 1, 1.0, FIELD_PART_UINT, &hf_020_100_D1, NULL };
+static const FieldPart I020_100_B2 = { 1, 1.0, FIELD_PART_UINT, &hf_020_100_B2, NULL };
+static const FieldPart I020_100_D2 = { 1, 1.0, FIELD_PART_UINT, &hf_020_100_D2, NULL };
+static const FieldPart I020_100_B4 = { 1, 1.0, FIELD_PART_UINT, &hf_020_100_B4, NULL };
+static const FieldPart I020_100_D4 = { 1, 1.0, FIELD_PART_UINT, &hf_020_100_D4, NULL };
+static const FieldPart I020_100_QC1 = { 1, 1.0, FIELD_PART_UINT, &hf_020_100_QC1, NULL };
+static const FieldPart I020_100_QA1 = { 1, 1.0, FIELD_PART_UINT, &hf_020_100_QA1, NULL };
+static const FieldPart I020_100_QC2 = { 1, 1.0, FIELD_PART_UINT, &hf_020_100_QC2, NULL };
+static const FieldPart I020_100_QA2 = { 1, 1.0, FIELD_PART_UINT, &hf_020_100_QA2, NULL };
+static const FieldPart I020_100_QC4 = { 1, 1.0, FIELD_PART_UINT, &hf_020_100_QC4, NULL };
+static const FieldPart I020_100_QA4 = { 1, 1.0, FIELD_PART_UINT, &hf_020_100_QA4, NULL };
+static const FieldPart I020_100_QB1 = { 1, 1.0, FIELD_PART_UINT, &hf_020_100_QB1, NULL };
+static const FieldPart I020_100_QD1 = { 1, 1.0, FIELD_PART_UINT, &hf_020_100_QD1, NULL };
+static const FieldPart I020_100_QB2 = { 1, 1.0, FIELD_PART_UINT, &hf_020_100_QB2, NULL };
+static const FieldPart I020_100_QD2 = { 1, 1.0, FIELD_PART_UINT, &hf_020_100_QD2, NULL };
+static const FieldPart I020_100_QB4 = { 1, 1.0, FIELD_PART_UINT, &hf_020_100_QB4, NULL };
+static const FieldPart I020_100_QD4 = { 1, 1.0, FIELD_PART_UINT, &hf_020_100_QD4, NULL };
+static const FieldPart *I020_100_PARTS[] = { &I020_100_V, &I020_100_G, &IXXX_2bit_spare,
+                                             &I020_100_C1, &I020_100_A1, &I020_100_C2, &I020_100_A2,
+                                             &I020_100_C4, &I020_100_A4, &I020_100_B1, &I020_100_D1,
+                                             &I020_100_B2, &I020_100_D2, &I020_100_B4, &I020_100_D4,
+                                             &IXXX_4bit_spare,
+                                             &I020_100_QC1, &I020_100_QA1, &I020_100_QC2, &I020_100_QA2,
+                                             &I020_100_QC4, &I020_100_QA4, &I020_100_QB1, &I020_100_QD1,
+                                             &I020_100_QB2, &I020_100_QD2, &I020_100_QB4, &I020_100_QD4, NULL };
+
+/* Geometric Height (WGS-84) */
+static const FieldPart I020_105_GH = { 16, 6.25, FIELD_PART_FLOAT, &hf_020_105_GH, NULL };
+static const FieldPart *I020_105_PARTS[] = { &I020_105_GH, NULL };
+
+/* Measured Height (Local Cartesian Coordinates) */
+static const FieldPart I020_110_MH = { 16, 6.25, FIELD_PART_FLOAT, &hf_020_110_MH, NULL };
+static const FieldPart *I020_110_PARTS[] = { &I020_110_MH, NULL };
+
+/* Time of Day */
+/* IXXX_TOD */
+
+/* Track Number */
+static const FieldPart I020_161_TN = { 12, 1.0, FIELD_PART_UINT, &hf_020_161_TN, NULL };
+static const FieldPart *I020_161_PARTS[] = { &IXXX_4bit_spare, &I020_161_TN, NULL };
+
+/* Track Status */
+static const value_string valstr_020_170_CNF[] = {
+    { 0, "Confirmed track" },
+    { 1, "Track in initiation phase" },
+    { 0, NULL }
+};
+static const value_string valstr_020_170_TRE[] = {
+    { 0, "Default" },
+    { 1, "Last report for a track" },
+    { 0, NULL }
+};
+static const value_string valstr_020_170_CST[] = {
+    { 0, "Not extrapolated" },
+    { 1, "Extrapolated" },
+    { 0, NULL }
+};
+static const value_string valstr_020_170_CDM[] = {
+    { 0, "Maintaining" },
+    { 1, "Climbing" },
+    { 2, "Descending" },
+    { 3, "Invalid" },
+    { 0, NULL }
+};
+static const value_string valstr_020_170_MAH[] = {
+    { 0, "Default" },
+    { 1, "Horizontal manoeuvre" },
+    { 0, NULL }
+};
+static const value_string valstr_020_170_STH[] = {
+    { 0, "Measured position" },
+    { 1, "Smoothed position" },
+    { 0, NULL }
+};
+static const value_string valstr_020_170_GHO[] = {
+    { 0, "Default" },
+    { 1, "Ghost track" },
+    { 0, NULL }
+};
+static const FieldPart I020_170_CNF = { 1, 1.0, FIELD_PART_UINT, &hf_020_170_CNF, NULL };
+static const FieldPart I020_170_TRE = { 1, 1.0, FIELD_PART_UINT, &hf_020_170_TRE, NULL };
+static const FieldPart I020_170_CST = { 1, 1.0, FIELD_PART_UINT, &hf_020_170_CST, NULL };
+static const FieldPart I020_170_CDM = { 2, 1.0, FIELD_PART_UINT, &hf_020_170_CDM, NULL };
+static const FieldPart I020_170_MAH = { 1, 1.0, FIELD_PART_UINT, &hf_020_170_MAH, NULL };
+static const FieldPart I020_170_STH = { 1, 1.0, FIELD_PART_UINT, &hf_020_170_STH, NULL };
+static const FieldPart I020_170_GHO = { 1, 1.0, FIELD_PART_UINT, &hf_020_170_GHO, NULL };
+static const FieldPart *I020_170_PARTS[] = { &I020_170_CNF, &I020_170_TRE, &I020_170_CST, &I020_170_CDM, &I020_170_MAH, &I020_170_STH, &IXXX_FX,
+                                             &I020_170_GHO, &IXXX_7bit_spare, &IXXX_FX, NULL };
+
+/* Calculated Track Velocity in Cartesian Coordinates */
+static const FieldPart I020_202_VX = { 16, 0.25, FIELD_PART_FLOAT, &hf_020_202_VX, NULL };
+static const FieldPart I020_202_VY = { 16, 0.25, FIELD_PART_FLOAT, &hf_020_202_VY, NULL };
+static const FieldPart *I020_202_PARTS[] = { &I020_202_VX, &I020_202_VY, NULL };
+
+/* Calculated Acceleration */
+static const FieldPart I020_210_AX = { 8, 0.25, FIELD_PART_FLOAT, &hf_020_210_AX, NULL };
+static const FieldPart I020_210_AY = { 8, 0.25, FIELD_PART_FLOAT, &hf_020_210_AY, NULL };
+static const FieldPart *I020_210_PARTS[] = { &I020_210_AX, &I020_210_AY, NULL };
+
+/* Target Address */
+/* IXXX_AA */
+
+/* Communications/ACAS Capability and Flight Status */
+static const value_string valstr_020_230_COM[] = {
+    { 0, "No communications capability (surveillance only)" },
+    { 1, "Comm. A and Comm. B capability" },
+    { 2, "Comm. A, Comm. B and Uplink ELM" },
+    { 3, "Comm. A, Comm. B, Uplink ELM and Downlink ELM" },
+    { 4, "Level 5 Transponder capability" },
+    { 5, "Not assigned" },
+    { 6, "Not assigned" },
+    { 7, "Not assigned" },
+    { 0, NULL }
+};
+static const value_string valstr_020_230_STAT[] = {
+    { 0, "No alert, no SPI, aircraft airborne" },
+    { 1, "No alert, no SPI, aircraft on ground" },
+    { 2, "Alert, no SPI, aircraft airborne" },
+    { 3, "Alert, no SPI, aircraft on ground" },
+    { 4, "Alert, SPI, aircraft airborne or on ground" },
+    { 5, "No alert, SPI, aircraft airborne or on ground" },
+    { 6, "Not assigned" },
+    { 7, "Information not yet extracted" },
+    { 0, NULL }
+};
+static const value_string valstr_020_230_MSSC[] = {
+    { 0, "No" },
+    { 1, "Yes" },
+    { 0, NULL }
+};
+static const value_string valstr_020_230_ARC[] = {
+    { 0, "100 ft resolution" },
+    { 1, "25 ft resolution" },
+    { 0, NULL }
+};
+static const value_string valstr_020_230_AIC[] = {
+    { 0, "No" },
+    { 1, "Yes" },
+    { 0, NULL }
+};
+static const FieldPart I020_230_COM = { 3, 1.0, FIELD_PART_UINT, &hf_020_230_COM, NULL };
+static const FieldPart I020_230_STAT = { 3, 1.0, FIELD_PART_UINT, &hf_020_230_STAT, NULL };
+static const FieldPart I020_230_MSSC = { 1, 1.0, FIELD_PART_UINT, &hf_020_230_MSSC, NULL };
+static const FieldPart I020_230_ARC = { 1, 1.0, FIELD_PART_UINT, &hf_020_230_ARC, NULL };
+static const FieldPart I020_230_AIC = { 1, 1.0, FIELD_PART_UINT, &hf_020_230_AIC, NULL };
+static const FieldPart I020_230_B1A = { 1, 1.0, FIELD_PART_UINT, &hf_020_230_B1A, NULL };
+static const FieldPart I020_230_B1B = { 4, 1.0, FIELD_PART_HEX, &hf_020_230_B1B, NULL };
+static const FieldPart *I020_230_PARTS[] = { &I020_230_COM, &I020_230_STAT, &IXXX_2bit_spare,
+                                             &I020_230_MSSC, &I020_230_ARC, &I020_230_AIC, &I020_230_B1A, &I020_230_B1B, NULL };
+
+/* Target Identification */
+static const value_string valstr_020_245_STI[] = {
+    { 0, "Callsign or registration not downlinked from transponder" },
+    { 1, "Registration downlinked from transponder" },
+    { 2, "Callsign downlinked from transponder" },
+    { 3, "Not defined" },
+    { 0, NULL }
+};
+static const FieldPart I020_245_STI = { 2, 1.0, FIELD_PART_UINT, &hf_020_245_STI, NULL };
+static const FieldPart *I020_245_PARTS[] = { &I020_245_STI, &IXXX_6bit_spare, &IXXX_AI, NULL };
+
+/* Mode S MB Data */
+/* IXXX_MB */
+
+/* ACAS Resolution Advisory Report */
+static const FieldPart *I020_260_PARTS[] = { &IXXX_MB_DATA, NULL };
+
+/* Vehicle Fleet Identification */
+static const value_string valstr_020_300_VFI[] = {
+    {  0, "Unknown" },
+    {  1, "ATC equipment maintenance" },
+    {  2, "Airport maintenance" },
+    {  3, "Fire" },
+    {  4, "Bird scarer" },
+    {  5, "Snow plough" },
+    {  6, "Runway sweeper" },
+    {  7, "Emergency" },
+    {  8, "Police" },
+    {  9, "Bus" },
+    { 10, "Tug (push/tow)" },
+    { 11, "Grass cutter" },
+    { 12, "Fuel" },
+    { 13, "Baggage" },
+    { 14, "Catering" },
+    { 15, "Aircraft maintenance" },
+    { 16, "Flyco (follow me)" },
+    {  0, NULL }
+};
+static const FieldPart I020_300_VFI = { 8, 1.0, FIELD_PART_UINT, &hf_020_300_VFI, NULL };
+static const FieldPart *I020_300_PARTS[] = { &I020_300_VFI, NULL };
+
+/* Pre-programmed Message */
+static const value_string valstr_020_310_TRB[] = {
+    { 0, "Default" },
+    { 1, "In Trouble" },
+    { 0, NULL }
+};
+static const value_string valstr_020_310_MSG[] = {
+    { 1, "Towing aircraft" },
+    { 2, "\"Follow me\" operation" },
+    { 3, "Runway check" },
+    { 4, "Emergency operation (fire, medical...)" },
+    { 5, "Work in progress (maintenance, birds scarer, sweepers...)" },
+    { 0, NULL }
+};
+static const FieldPart I020_310_TRB = { 1, 1.0, FIELD_PART_UINT, &hf_020_310_TRB, NULL };
+static const FieldPart I020_310_MSG = { 7, 1.0, FIELD_PART_UINT, &hf_020_310_MSG, NULL };
+static const FieldPart *I020_310_PARTS[] = { &I020_310_TRB, &I020_310_MSG, NULL };
+
+/* Contributing Devices */
+static const value_string valstr_020_400_TUxRUx[] = {
+    { 0, "TUx/RUx has NOT contributed to the target detection" },
+    { 1, "TUx/RUx has contributed to the target detection" },
+    { 0, NULL }
+};
+static const FieldPart I020_400_TU8RU8 = { 1, 1.0, FIELD_PART_UINT, &hf_020_400_TU8RU8, NULL };
+static const FieldPart I020_400_TU7RU7 = { 1, 1.0, FIELD_PART_UINT, &hf_020_400_TU7RU7, NULL };
+static const FieldPart I020_400_TU6RU6 = { 1, 1.0, FIELD_PART_UINT, &hf_020_400_TU6RU6, NULL };
+static const FieldPart I020_400_TU5RU5 = { 1, 1.0, FIELD_PART_UINT, &hf_020_400_TU5RU5, NULL };
+static const FieldPart I020_400_TU4RU4 = { 1, 1.0, FIELD_PART_UINT, &hf_020_400_TU4RU4, NULL };
+static const FieldPart I020_400_TU3RU3 = { 1, 1.0, FIELD_PART_UINT, &hf_020_400_TU3RU3, NULL };
+static const FieldPart I020_400_TU2RU2 = { 1, 1.0, FIELD_PART_UINT, &hf_020_400_TU2RU2, NULL };
+static const FieldPart I020_400_TU1RU1 = { 1, 1.0, FIELD_PART_UINT, &hf_020_400_TU1RU1, NULL };
+static const FieldPart *I020_400_PARTS[] = { &I020_400_TU8RU8, &I020_400_TU7RU7, &I020_400_TU6RU6, &I020_400_TU5RU5, &I020_400_TU4RU4, &I020_400_TU3RU3, &I020_400_TU2RU2, &I020_400_TU1RU1, NULL };
+
+/* Position Accuracy */
+static const FieldPart I020_500_01_DOPx = { 16, 0.25, FIELD_PART_UFLOAT, &hf_020_500_01_DOPx, NULL };
+static const FieldPart I020_500_01_DOPy = { 16, 0.25, FIELD_PART_UFLOAT, &hf_020_500_01_DOPy, NULL };
+static const FieldPart I020_500_01_DOPxy = { 16, 0.25, FIELD_PART_FLOAT, &hf_020_500_01_DOPxy, NULL };
+static const FieldPart *I020_500_01_PARTS[] = { &I020_500_01_DOPx, &I020_500_01_DOPy, &I020_500_01_DOPxy, NULL };
+static const FieldPart I020_500_02_SDPx = { 16, 0.25, FIELD_PART_UFLOAT, &hf_020_500_02_SDPx, NULL };
+static const FieldPart I020_500_02_SDPy = { 16, 0.25, FIELD_PART_UFLOAT, &hf_020_500_02_SDPy, NULL };
+static const FieldPart I020_500_02_SDPxy = { 16, 0.25, FIELD_PART_FLOAT, &hf_020_500_02_SDPxy, NULL };
+static const FieldPart *I020_500_02_PARTS[] = { &I020_500_02_SDPx, &I020_500_02_SDPy, &I020_500_02_SDPxy, NULL };
+static const FieldPart I020_500_03_SDH = { 16, 0.5, FIELD_PART_UFLOAT, &hf_020_500_03_SDH, NULL };
+static const FieldPart *I020_500_03_PARTS[] = { &I020_500_03_SDH, NULL };
+
+/* Reserved expansion field */
+/* Range exceeded indicator */
+static const value_string valstr_020_RE_02_GVV_RE[] = {
+    { 0, "Value in defined range" },
+    { 1, "Value exceeds defined range" },
+    { 0, NULL }
+};
+
+static const FieldPart I020_RE_01_PA_01_DOPx = { 16, 0.25, FIELD_PART_UFLOAT, &hf_020_RE_01_PA_01_DOPx, NULL };
+static const FieldPart I020_RE_01_PA_01_DOPy = { 16, 0.25, FIELD_PART_UFLOAT, &hf_020_RE_01_PA_01_DOPy, NULL };
+static const FieldPart I020_RE_01_PA_01_DOPxy = { 16, 0.25, FIELD_PART_FLOAT, &hf_020_RE_01_PA_01_DOPxy, NULL };
+static const FieldPart *I020_RE_01_PA_01_DOP_PARTS[] = { &I020_RE_01_PA_01_DOPx, &I020_RE_01_PA_01_DOPy, &I020_RE_01_PA_01_DOPxy, NULL };
+static const FieldPart I020_RE_01_PA_02_SDCx = { 16, 0.25, FIELD_PART_UFLOAT, &hf_020_RE_01_PA_02_SDCx, NULL };
+static const FieldPart I020_RE_01_PA_02_SDCy = { 16, 0.25, FIELD_PART_UFLOAT, &hf_020_RE_01_PA_02_SDCy, NULL };
+static const FieldPart I020_RE_01_PA_02_SDCxy = { 16, 0.25, FIELD_PART_FLOAT, &hf_020_RE_01_PA_02_SDCxy, NULL };
+static const FieldPart *I020_RE_01_PA_02_SDC_PARTS[] = { &I020_RE_01_PA_02_SDCx, &I020_RE_01_PA_02_SDCy, &I020_RE_01_PA_02_SDCxy, NULL };
+static const FieldPart I020_RE_01_PA_03_SDH_SDH = { 16, 1, FIELD_PART_UFLOAT, &hf_020_RE_01_PA_03_SDH_SDH, NULL };
+static const FieldPart *I020_RE_01_PA_03_SDH_PARTS[] = { &I020_RE_01_PA_03_SDH_SDH, NULL };
+static const FieldPart I020_RE_01_PA_04_LAT = { 16, 180.0/33554432.0, FIELD_PART_UFLOAT, &hf_020_RE_01_PA_04_LAT, NULL };
+static const FieldPart I020_RE_01_PA_04_LON = { 16, 180.0/33554432.0, FIELD_PART_UFLOAT, &hf_020_RE_01_PA_04_LON, NULL };
+static const FieldPart I020_RE_01_PA_04_COV = { 16, 180.0/33554432.0, FIELD_PART_FLOAT, &hf_020_RE_01_PA_04_COV, NULL };
+static const FieldPart *I020_RE_01_PA_04_SDW_PARTS[] = { &I020_RE_01_PA_04_LAT, &I020_RE_01_PA_04_LON, &I020_RE_01_PA_04_COV, NULL };
+static const FieldPart I020_RE_02_GVV_RE = { 1, 1.0, FIELD_PART_UINT, &hf_020_RE_02_GVV_RE, NULL };
+static const FieldPart I020_RE_02_GVV_GS = { 15, 1.0/16384.0, FIELD_PART_UFLOAT, &hf_020_RE_02_GVV_GS, NULL };
+static const FieldPart I020_RE_02_GVV_TA = { 16, 360.0/65536.0, FIELD_PART_FLOAT, &hf_020_RE_02_GVV_TA, NULL };
+static const FieldPart *I020_RE_02_GVV_PARTS[] = { &I020_RE_02_GVV_RE, &I020_RE_02_GVV_GS, &I020_RE_02_GVV_TA, NULL };
+static const FieldPart I020_RE_03_GVA_GSSD = { 8, 1.0/16384.0, FIELD_PART_UFLOAT, &hf_020_RE_03_GVA_GSSD, NULL };
+static const FieldPart I020_RE_03_GVA_TASD = { 8, 360.0/4096.0, FIELD_PART_FLOAT, &hf_020_RE_03_GVA_TASD, NULL };
+static const FieldPart *I020_RE_03_GVA_PARTS[] = { &I020_RE_03_GVA_GSSD, &I020_RE_03_GVA_TASD, NULL };
+/* 04 - Time of day */
+static const FieldPart I020_RE_05_DA_01_SPI = { 8, 0.1, FIELD_PART_UFLOAT, &hf_020_RE_05_DA_01_SPI, NULL };
+static const FieldPart *I020_RE_05_DA_01_PARTS[] = { &I020_RE_05_DA_01_SPI, NULL };
+static const FieldPart I020_RE_05_DA_02_TI = { 8, 0.1, FIELD_PART_UFLOAT, &hf_020_RE_05_DA_02_TI, NULL };
+static const FieldPart *I020_RE_05_DA_02_PARTS[] = { &I020_RE_05_DA_02_TI, NULL };
+static const FieldPart I020_RE_05_DA_03_BDS1 = { 4, 1.0, FIELD_PART_UINT, &hf_020_RE_05_DA_03_BDS1, NULL };
+static const FieldPart I020_RE_05_DA_03_BDS2 = { 4, 1.0, FIELD_PART_UINT, &hf_020_RE_05_DA_03_BDS2, NULL };
+static const FieldPart I020_RE_05_DA_03_MBA = { 8, 0.1, FIELD_PART_UFLOAT, &hf_020_RE_05_DA_03_MBA, NULL };
+static const FieldPart *I020_RE_05_DA_03_PARTS[] = { &I020_RE_05_DA_03_BDS1, &I020_RE_05_DA_03_BDS2, &I020_RE_05_DA_03_MBA, NULL };
+static const FieldPart I020_RE_05_DA_04_M3A = { 8, 0.1, FIELD_PART_UFLOAT, &hf_020_RE_05_DA_04_M3A, NULL };
+static const FieldPart *I020_RE_05_DA_04_PARTS[] = { &I020_RE_05_DA_04_M3A, NULL };
+static const FieldPart I020_RE_05_DA_05_FL = { 8, 0.1, FIELD_PART_UFLOAT, &hf_020_RE_05_DA_05_FL, NULL };
+static const FieldPart *I020_RE_05_DA_05_PARTS[] = { &I020_RE_05_DA_05_FL, NULL };
+static const FieldPart I020_RE_05_DA_06_STAT = { 8, 0.1, FIELD_PART_UFLOAT, &hf_020_RE_05_DA_06_STAT, NULL };
+static const FieldPart *I020_RE_05_DA_06_PARTS[] = { &I020_RE_05_DA_06_STAT, NULL };
+static const FieldPart I020_RE_05_DA_07_GH = { 8, 0.1, FIELD_PART_UFLOAT, &hf_020_RE_05_DA_07_GH, NULL };
+static const FieldPart *I020_RE_05_DA_07_PARTS[] = { &I020_RE_05_DA_07_GH, NULL };
+static const FieldPart I020_RE_05_DA_08_TA = { 8, 0.1, FIELD_PART_UFLOAT, &hf_020_RE_05_DA_08_TA, NULL };
+static const FieldPart *I020_RE_05_DA_08_PARTS[] = { &I020_RE_05_DA_08_TA, NULL };
+static const FieldPart I020_RE_05_DA_09_MC = { 8, 0.1, FIELD_PART_UFLOAT, &hf_020_RE_05_DA_09_MC, NULL };
+static const FieldPart *I020_RE_05_DA_09_PARTS[] = { &I020_RE_05_DA_09_MC, NULL };
+static const FieldPart I020_RE_05_DA_10_MSSC = { 8, 0.1, FIELD_PART_UFLOAT, &hf_020_RE_05_DA_10_MSSC, NULL };
+static const FieldPart *I020_RE_05_DA_10_PARTS[] = { &I020_RE_05_DA_10_MSSC, NULL };
+static const FieldPart I020_RE_05_DA_11_ARC = { 8, 0.1, FIELD_PART_UFLOAT, &hf_020_RE_05_DA_11_ARC, NULL };
+static const FieldPart *I020_RE_05_DA_11_PARTS[] = { &I020_RE_05_DA_11_ARC, NULL };
+static const FieldPart I020_RE_05_DA_12_AIC = { 8, 0.1, FIELD_PART_UFLOAT, &hf_020_RE_05_DA_12_AIC, NULL };
+static const FieldPart *I020_RE_05_DA_12_PARTS[] = { &I020_RE_05_DA_12_AIC, NULL };
+static const FieldPart I020_RE_05_DA_13_M2 = { 8, 0.1, FIELD_PART_UFLOAT, &hf_020_RE_05_DA_13_M2, NULL };
+static const FieldPart *I020_RE_05_DA_13_PARTS[] = { &I020_RE_05_DA_13_M2, NULL };
+static const FieldPart I020_RE_05_DA_14_M1 = { 8, 0.1, FIELD_PART_UFLOAT, &hf_020_RE_05_DA_14_M1, NULL };
+static const FieldPart *I020_RE_05_DA_14_PARTS[] = { &I020_RE_05_DA_14_M1, NULL };
+static const FieldPart I020_RE_05_DA_15_ARA = { 8, 0.1, FIELD_PART_UFLOAT, &hf_020_RE_05_DA_15_ARA, NULL };
+static const FieldPart *I020_RE_05_DA_15_PARTS[] = { &I020_RE_05_DA_15_ARA, NULL };
+static const FieldPart I020_RE_05_DA_16_VI = { 8, 0.1, FIELD_PART_UFLOAT, &hf_020_RE_05_DA_16_VI, NULL };
+static const FieldPart *I020_RE_05_DA_16_PARTS[] = { &I020_RE_05_DA_16_VI, NULL };
+static const FieldPart I020_RE_05_DA_17_MSG = { 8, 0.1, FIELD_PART_UFLOAT, &hf_020_RE_05_DA_17_MSG, NULL };
+static const FieldPart *I020_RE_05_DA_17_PARTS[] = { &I020_RE_05_DA_17_MSG, NULL };
+
+/* Items */
+DIAG_OFF(pedantic)
+static const AsterixField I020_010 = { FIXED, 2, 0, 0, &hf_020_010, IXXX_SAC_SIC, { NULL } };
+static const AsterixField I020_020 = { FX, 1, 0, 0, &hf_020_020, I020_020_PARTS, { NULL } };
+static const AsterixField I020_030 = { FX, 1, 0, 0, &hf_020_030, I020_030_PARTS, { NULL } };
+static const AsterixField I020_041 = { FIXED, 8, 0, 0, &hf_020_041, I020_041_PARTS, { NULL } };
+static const AsterixField I020_042 = { FIXED, 6, 0, 0, &hf_020_042, I020_042_PARTS, { NULL } };
+static const AsterixField I020_050 = { FIXED, 2, 0, 0, &hf_020_050, I020_050_PARTS, { NULL } };
+static const AsterixField I020_055 = { FIXED, 1, 0, 0, &hf_020_055, I020_055_PARTS, { NULL } };
+static const AsterixField I020_070 = { FIXED, 2, 0, 0, &hf_020_070, I020_070_PARTS, { NULL } };
+static const AsterixField I020_090 = { FIXED, 2, 0, 0, &hf_020_090, I020_090_PARTS, { NULL } };
+static const AsterixField I020_100 = { FIXED, 4, 0, 0, &hf_020_100, I020_100_PARTS, { NULL } };
+static const AsterixField I020_105 = { FIXED, 2, 0, 0, &hf_020_105, I020_105_PARTS, { NULL } };
+static const AsterixField I020_110 = { FIXED, 2, 0, 0, &hf_020_110, I020_110_PARTS, { NULL } };
+static const AsterixField I020_140 = { FIXED, 3, 0, 0, &hf_020_140, IXXX_TOD, { NULL } };
+static const AsterixField I020_161 = { FIXED, 2, 0, 0, &hf_020_161, I020_161_PARTS, { NULL } };
+static const AsterixField I020_170 = { FX, 1, 0, 0, &hf_020_170, I020_170_PARTS, { NULL } };
+static const AsterixField I020_202 = { FIXED, 4, 0, 0, &hf_020_202, I020_202_PARTS, { NULL } };
+static const AsterixField I020_210 = { FIXED, 2, 0, 0, &hf_020_210, I020_210_PARTS, { NULL } };
+static const AsterixField I020_220 = { FIXED, 3, 0, 0, &hf_020_220, IXXX_AA_PARTS, { NULL } };
+static const AsterixField I020_230 = { FIXED, 2, 0, 0, &hf_020_230, I020_230_PARTS, { NULL } };
+static const AsterixField I020_245 = { FIXED, 7, 0, 0, &hf_020_245, I020_245_PARTS, { NULL } };
+static const AsterixField I020_250 = { REPETITIVE, 8, 1, 0, &hf_020_250, IXXX_MB, { NULL } };
+static const AsterixField I020_260 = { FIXED, 7, 0, 0, &hf_020_260, I020_260_PARTS, { NULL } };
+static const AsterixField I020_300 = { FIXED, 1, 0, 0, &hf_020_300, I020_300_PARTS, { NULL } };
+static const AsterixField I020_310 = { FIXED, 1, 0, 0, &hf_020_310, I020_310_PARTS, { NULL } };
+static const AsterixField I020_400 = { REPETITIVE, 1, 1, 0, &hf_020_400, I020_400_PARTS, { NULL } };
+static const AsterixField I020_500_01 = { FIXED, 6, 0, 0, &hf_020_500_01, I020_500_01_PARTS, { NULL } };
+static const AsterixField I020_500_02 = { FIXED, 6, 0, 0, &hf_020_500_02, I020_500_02_PARTS, { NULL } };
+static const AsterixField I020_500_03 = { FIXED, 2, 0, 0, &hf_020_500_03, I020_500_03_PARTS, { NULL } };
+static const AsterixField I020_500 = { COMPOUND, 0, 0, 0, &hf_020_500, NULL, { &I020_500_01,
+                                                                               &I020_500_02,
+                                                                               &I020_500_03,
+                                                                               NULL } };
+static const AsterixField I020_RE_01_PA_01_DOP = { FIXED, 6, 0, 0, &hf_020_RE_01_PA_01_DOP, I020_RE_01_PA_01_DOP_PARTS, { NULL } };
+static const AsterixField I020_RE_01_PA_02_SDC = { FIXED, 6, 0, 0, &hf_020_RE_01_PA_02_SDC, I020_RE_01_PA_02_SDC_PARTS, { NULL } };
+static const AsterixField I020_RE_01_PA_03_SDH = { FIXED, 2, 0, 0, &hf_020_RE_01_PA_03_SDH, I020_RE_01_PA_03_SDH_PARTS, { NULL } };
+static const AsterixField I020_RE_01_PA_04_SDW = { FIXED, 6, 0, 0, &hf_020_RE_01_PA_04_SDW, I020_RE_01_PA_04_SDW_PARTS, { NULL } };
+static const AsterixField I020_RE_01_PA = { COMPOUND, 0, 0, 0, &hf_020_RE_01_PA, NULL, { &I020_RE_01_PA_01_DOP,
+                                                                                         &I020_RE_01_PA_02_SDC,
+                                                                                         &I020_RE_01_PA_03_SDH,
+                                                                                         &I020_RE_01_PA_04_SDW,
+                                                                                         NULL } };
+static const AsterixField I020_RE_02_GVV = { FIXED, 4, 0, 0, &hf_020_RE_02_GVV, I020_RE_02_GVV_PARTS, { NULL } };
+static const AsterixField I020_RE_03_GVA = { FIXED, 2, 0, 0, &hf_020_RE_03_GVA, I020_RE_03_GVA_PARTS, { NULL } };
+static const AsterixField I020_RE_04_TRT = { FIXED, 3, 0, 0, &hf_020_RE_04_TRT, IXXX_TOD, { NULL } };
+static const AsterixField I020_RE_05_DA_01 = { FIXED, 1, 0, 0, &hf_020_RE_05_DA_01, I020_RE_05_DA_01_PARTS, { NULL } };
+static const AsterixField I020_RE_05_DA_02 = { FIXED, 1, 0, 0, &hf_020_RE_05_DA_02, I020_RE_05_DA_02_PARTS, { NULL } };
+static const AsterixField I020_RE_05_DA_03 = { REPETITIVE, 2, 1, 0, &hf_020_RE_05_DA_03, I020_RE_05_DA_03_PARTS, { NULL } };
+static const AsterixField I020_RE_05_DA_04 = { FIXED, 1, 0, 0, &hf_020_RE_05_DA_04, I020_RE_05_DA_04_PARTS, { NULL } };
+static const AsterixField I020_RE_05_DA_05 = { FIXED, 1, 0, 0, &hf_020_RE_05_DA_05, I020_RE_05_DA_05_PARTS, { NULL } };
+static const AsterixField I020_RE_05_DA_06 = { FIXED, 1, 0, 0, &hf_020_RE_05_DA_06, I020_RE_05_DA_06_PARTS, { NULL } };
+static const AsterixField I020_RE_05_DA_07 = { FIXED, 1, 0, 0, &hf_020_RE_05_DA_07, I020_RE_05_DA_07_PARTS, { NULL } };
+static const AsterixField I020_RE_05_DA_08 = { FIXED, 1, 0, 0, &hf_020_RE_05_DA_08, I020_RE_05_DA_08_PARTS, { NULL } };
+static const AsterixField I020_RE_05_DA_09 = { FIXED, 1, 0, 0, &hf_020_RE_05_DA_09, I020_RE_05_DA_09_PARTS, { NULL } };
+static const AsterixField I020_RE_05_DA_10 = { FIXED, 1, 0, 0, &hf_020_RE_05_DA_10, I020_RE_05_DA_10_PARTS, { NULL } };
+static const AsterixField I020_RE_05_DA_11 = { FIXED, 1, 0, 0, &hf_020_RE_05_DA_11, I020_RE_05_DA_11_PARTS, { NULL } };
+static const AsterixField I020_RE_05_DA_12 = { FIXED, 1, 0, 0, &hf_020_RE_05_DA_12, I020_RE_05_DA_12_PARTS, { NULL } };
+static const AsterixField I020_RE_05_DA_13 = { FIXED, 1, 0, 0, &hf_020_RE_05_DA_13, I020_RE_05_DA_13_PARTS, { NULL } };
+static const AsterixField I020_RE_05_DA_14 = { FIXED, 1, 0, 0, &hf_020_RE_05_DA_14, I020_RE_05_DA_14_PARTS, { NULL } };
+static const AsterixField I020_RE_05_DA_15 = { FIXED, 1, 0, 0, &hf_020_RE_05_DA_15, I020_RE_05_DA_15_PARTS, { NULL } };
+static const AsterixField I020_RE_05_DA_16 = { FIXED, 1, 0, 0, &hf_020_RE_05_DA_16, I020_RE_05_DA_16_PARTS, { NULL } };
+static const AsterixField I020_RE_05_DA_17 = { FIXED, 1, 0, 0, &hf_020_RE_05_DA_17, I020_RE_05_DA_17_PARTS, { NULL } };
+static const AsterixField I020_RE_05_DA = { COMPOUND, 0, 0, 0, &hf_020_RE_05_DA, NULL, { &I020_RE_05_DA_01,
+                                                                                         &I020_RE_05_DA_02,
+                                                                                         &I020_RE_05_DA_03,
+                                                                                         &I020_RE_05_DA_04,
+                                                                                         &I020_RE_05_DA_05,
+                                                                                         &I020_RE_05_DA_06,
+                                                                                         &I020_RE_05_DA_07,
+                                                                                         &I020_RE_05_DA_08,
+                                                                                         &I020_RE_05_DA_09,
+                                                                                         &I020_RE_05_DA_10,
+                                                                                         &I020_RE_05_DA_11,
+                                                                                         &I020_RE_05_DA_12,
+                                                                                         &I020_RE_05_DA_13,
+                                                                                         &I020_RE_05_DA_14,
+                                                                                         &I020_RE_05_DA_15,
+                                                                                         &I020_RE_05_DA_16,
+                                                                                         &I020_RE_05_DA_17,
+                                                                                         NULL } };
+static const AsterixField I020_RE = { RE, 0, 0, 1, &hf_020_RE, NULL, { &I020_RE_01_PA,
+                                                                       &I020_RE_02_GVV,
+                                                                       &I020_RE_03_GVA,
+                                                                       &I020_RE_04_TRT,
+                                                                       &I020_RE_05_DA,
+                                                                       NULL } };
+static const AsterixField I020_SP = { SP, 0, 0, 1, &hf_020_SP, NULL, { NULL } };
+
+static const AsterixField *I020_v1_9_uap[] = { &I020_010, &I020_020, &I020_140, &I020_041, &I020_042, &I020_161, &I020_170,
+                                               &I020_070, &I020_202, &I020_090, &I020_100, &I020_220, &I020_245, &I020_110,
+                                               &I020_105, &I020_210, &I020_300, &I020_310, &I020_500, &I020_400, &I020_250,
+                                               &I020_230, &I020_260, &I020_030, &I020_055, &I020_050, &I020_RE,  &I020_SP,  NULL };
+static const AsterixField **I020_v1_9[] = { I020_v1_9_uap, NULL };
+static const AsterixField ***I020[] = { I020_v1_9 };
+DIAG_ON(pedantic)
+
+static const enum_val_t I020_versions[] = {
+    { "I020_v1_9", "Version 1.9", 0 },
     { NULL, NULL, 0 }
 };
 
@@ -4034,20 +5863,20 @@ static const value_string valstr_021_008_RA[] = {
     { 0, NULL }
 };
 static const value_string valstr_021_008_TC[] = {
-    { 0, "no capability for Trajectory Change Reports" },
-    { 1, "support for TC+0 reports only" },
-    { 2, "support for multiple TC reports" },
-    { 3, "reserved" },
+    { 0, "No capability for Trajectory Change Reports" },
+    { 1, "Support for TC+0 reports only" },
+    { 2, "Support for multiple TC reports" },
+    { 3, "Reserved" },
     { 0, NULL }
 };
 static const value_string valstr_021_008_TS[] = {
-    { 0, "no capability to support Target State Reports" },
-    { 1, "capable of supporting target State Reports" },
+    { 0, "No capability to support Target State Reports" },
+    { 1, "Capable of supporting target State Reports" },
     { 0, NULL }
 };
 static const value_string valstr_021_008_ARV[] = {
-    { 0, "no capability to generate ARV-reports" },
-    { 1, "capable of generate ARV-reports" },
+    { 0, "No capability to generate ARV-reports" },
+    { 1, "Capable of generate ARV-reports" },
     { 0, NULL }
 };
 static const value_string valstr_021_008_CDTIA[] = {
@@ -4085,30 +5914,30 @@ static const FieldPart *I021_016_PARTS[] = { &I021_016_RP, NULL };
 /* Emitter Category */
 static const value_string valstr_021_020_ECAT[] = {
     { 0, "No ADS-B Emitter Category Information" },
-    { 1, "light aircraft <= 15500 lbs" },
+    { 1, "Light aircraft <= 15500 lbs" },
     { 2, "15500 lbs < small aircraft <75000 lbs" },
     { 3, "75000 lbs < medium a/c < 300000 lbs" },
     { 4, "High Vortex Large" },
     { 5, "300000 lbs <= heavy aircraft" },
-    { 6, "highly manoeuvrable (5g acceleration capability) and high speed (>400 knots cruise)" },
-    { 7, "reserved" },
-    { 8, "reserved" },
-    { 9, "reserved" },
-    { 10, "rotocraft" },
-    { 11, "glider / sailplane" },
-    { 12, "lighter-than-air" },
-    { 13, "unmanned aerial vehicle" },
-    { 14, "space / transatmospheric vehicle" },
-    { 15, "ultralight / handglider / paraglider" },
-    { 16, "parachutist / skydiver" },
-    { 17, "reserved" },
-    { 18, "reserved" },
-    { 19, "reserved" },
-    { 20, "surface emergency vehicle" },
-    { 21, "surface service vehicle" },
-    { 22, "fixed ground or tethered obstruction" },
-    { 23, "cluster obstacle" },
-    { 24, "line obstacle" },
+    { 6, "Highly manoeuvrable (5g acceleration capability) and high speed (>400 knots cruise)" },
+    { 7, "Reserved" },
+    { 8, "Reserved" },
+    { 9, "Reserved" },
+    { 10, "Rotocraft" },
+    { 11, "Glider / sailplane" },
+    { 12, "Lighter-than-air" },
+    { 13, "Unmanned aerial vehicle" },
+    { 14, "Space / transatmospheric vehicle" },
+    { 15, "Ultralight / handglider / paraglider" },
+    { 16, "Parachutist / skydiver" },
+    { 17, "Reserved" },
+    { 18, "Reserved" },
+    { 19, "Reserved" },
+    { 20, "Surface emergency vehicle" },
+    { 21, "Surface service vehicle" },
+    { 22, "Fixed ground or tethered obstruction" },
+    { 23, "Cluster obstacle" },
+    { 24, "Line obstacle" },
     { 0, NULL }
 };
 static const FieldPart I021_020_ECAT = { 8, 1.0, FIELD_PART_UINT, &hf_021_020_ECAT, NULL };
@@ -4176,12 +6005,12 @@ static const value_string valstr_021_040_CL[] = {
     { 0, NULL }
 };
 static const value_string valstr_021_040_LLC[] = {
-    { 0, "default" },
+    { 0, "Default" },
     { 1, "List Lookup failed" },
     { 0, NULL }
 };
 static const value_string valstr_021_040_IPC[] = {
-    { 0, "default" },
+    { 0, "Default" },
     { 1, "Independent Position Check failed" },
     { 0, NULL }
 };
@@ -4201,7 +6030,7 @@ static const value_string valstr_021_040_LDPJ[] = {
     { 0, NULL }
 };
 static const value_string valstr_021_040_RCF[] = {
-    { 0, "default" },
+    { 0, "Default" },
     { 1, "Range Check failed" },
     { 0, NULL }
 };
@@ -4223,10 +6052,10 @@ static const FieldPart I021_040_LDPJ = { 1, 1.0, FIELD_PART_UINT, &hf_021_040_LD
 static const FieldPart I021_040_RCF = { 1, 1.0, FIELD_PART_UINT, &hf_021_040_RCF, NULL };
 static const FieldPart *I021_040_PARTS[] = { &I021_040_ATP, &I021_040_ARC, &I021_040_RC, &I021_040_RAB, &IXXX_FX,
                                              &I021_040_DCR, &I021_040_GBS, &I021_040_SIM, &I021_040_TST, &I021_040_SAA, &I021_040_CL, &IXXX_FX,
-                                             &I021_040_LLC, &I021_040_IPC, &I021_040_NOGO, &I021_040_CPR, &I021_040_LDPJ, &I021_040_RCF, &IXXX_FX, NULL };
+                                             &IXXX_1bit_spare, &I021_040_LLC, &I021_040_IPC, &I021_040_NOGO, &I021_040_CPR, &I021_040_LDPJ, &I021_040_RCF, &IXXX_FX, NULL };
 static const FieldPart *I021_040_PARTS_v2_1[] = { &I021_040_ATP, &I021_040_ARC, &I021_040_RC, &I021_040_RAB, &IXXX_FX,
                                              &I021_040_DCR, &I021_040_GBS, &I021_040_SIM, &I021_040_TST, &I021_040_SAA, &I021_040_CL, &IXXX_FX,
-                                             &I021_040_IPC, &I021_040_NOGO, &I021_040_CPR, &I021_040_LDPJ, &I021_040_RCF, &IXXX_FX, NULL };
+                                             &IXXX_2bit_spare, &I021_040_IPC, &I021_040_NOGO, &I021_040_CPR, &I021_040_LDPJ, &I021_040_RCF, &IXXX_FX, NULL };
 
 /* Mode 3/A Code in Octal Representation */
 static const FieldPart I021_070_SQUAWK = { 12, 1.0, FIELD_PART_SQUAWK, &hf_021_070_SQUAWK, NULL };
@@ -4241,7 +6070,7 @@ static const value_string valstr_021_074_FSI[] = {
     { 0, NULL }
 };
 static const FieldPart I021_074_FSI = { 2, 1.0, FIELD_PART_UINT, &hf_021_074_FSI, NULL };
-static const FieldPart I021_074_TOMRP = { 30, 1.0/1073741824.0, FIELD_PART_FLOAT, &hf_021_074_TOMRP, NULL };
+static const FieldPart I021_074_TOMRP = { 30, 1.0/1073741824.0, FIELD_PART_UFLOAT, &hf_021_074_TOMRP, NULL };
 static const FieldPart *I021_074_PARTS[] = { &I021_074_FSI, &I021_074_TOMRP, NULL };
 
 /* Time of Message Reception of Position-High Precision */
@@ -4253,13 +6082,13 @@ static const value_string valstr_021_076_FSI[] = {
     { 0, NULL }
 };
 static const FieldPart I021_076_FSI = { 2, 1.0, FIELD_PART_UINT, &hf_021_076_FSI, NULL };
-static const FieldPart I021_076_TOMRV = { 30, 1.0/1073741824.0, FIELD_PART_FLOAT, &hf_021_076_TOMRV, NULL };
+static const FieldPart I021_076_TOMRV = { 30, 1.0/1073741824.0, FIELD_PART_UFLOAT, &hf_021_076_TOMRV, NULL };
 static const FieldPart *I021_076_PARTS[] = { &I021_076_FSI, &I021_076_TOMRV, NULL };
 
 /* Quality Indicators */
-static const value_string valstr_021_090_SIL_SUP[] = {
-    { 0, "measured per flight-hour" },
-    { 1, "measured per sample" },
+static const value_string valstr_021_090_SILS[] = {
+    { 0, "Measured per flight-hour" },
+    { 1, "Measured per sample" },
     { 0, NULL }
 };
 static const FieldPart I021_090_NUCR_NACV = { 3, 1.0, FIELD_PART_UINT, &hf_021_090_NUCR_NACV, NULL };
@@ -4267,13 +6096,13 @@ static const FieldPart I021_090_NUCP_NIC = { 4, 1.0, FIELD_PART_UINT, &hf_021_09
 static const FieldPart I021_090_NIC_BARO = { 1, 1.0, FIELD_PART_UINT, &hf_021_090_NIC_BARO, NULL };
 static const FieldPart I021_090_SIL = { 2, 1.0, FIELD_PART_UINT, &hf_021_090_SIL, NULL };
 static const FieldPart I021_090_NACP = { 4, 1.0, FIELD_PART_UINT, &hf_021_090_NACP, NULL };
-static const FieldPart I021_090_SIL_SUP = { 1, 1.0, FIELD_PART_UINT, &hf_021_090_SIL_SUP, NULL };
+static const FieldPart I021_090_SILS = { 1, 1.0, FIELD_PART_UINT, &hf_021_090_SILS, NULL };
 static const FieldPart I021_090_SDA = { 2, 1.0, FIELD_PART_UINT, &hf_021_090_SDA, NULL };
 static const FieldPart I021_090_GVA = { 2, 1.0, FIELD_PART_UINT, &hf_021_090_GVA, NULL };
 static const FieldPart I021_090_PIC = { 4, 1.0, FIELD_PART_UINT, &hf_021_090_PIC, NULL };
 static const FieldPart *I021_090_PARTS[] = { &I021_090_NUCR_NACV, &I021_090_NUCP_NIC, &IXXX_FX,
                                              &I021_090_NIC_BARO, &I021_090_SIL, &I021_090_NACP, &IXXX_FX,
-                                             &I021_090_SIL_SUP, &I021_090_SDA, &I021_090_GVA, &IXXX_FX,
+                                             &IXXX_2bit_spare, &I021_090_SILS, &I021_090_SDA, &I021_090_GVA, &IXXX_FX,
                                              &I021_090_PIC, &IXXX_3bit_spare, &IXXX_FX, NULL };
 
 /* Trajectory Intent */
@@ -4417,8 +6246,8 @@ static const value_string valstr_021_150_IM[] = {
     { 1, "Air Speed = Mach" },
     { 0, NULL }
 };
-static const FieldPart I021_150_IM = { 1, 1.0, FIELD_PART_UINT, &hf_021_150_IM, NULL };
-static const FieldPart I021_150_ASPD = { 15, 1.0, FIELD_PART_UFLOAT, &hf_021_150_ASPD, NULL };
+static const FieldPart I021_150_IM = { 1, 1.0, FIELD_PART_IAS_IM, &hf_021_150_IM, NULL };
+static const FieldPart I021_150_ASPD = { 15, 1.0, FIELD_PART_IAS_ASPD, &hf_021_150_ASPD, NULL };
 static const FieldPart *I021_150_PARTS[] = { &I021_150_IM, &I021_150_ASPD, NULL };
 
 /* True Airspeed */
@@ -4462,8 +6291,8 @@ static const value_string valstr_021_160_RE[] = {
     { 0, NULL }
 };
 static const FieldPart I021_160_RE = { 1, 1.0, FIELD_PART_UINT, &hf_021_160_RE, NULL };
-static const FieldPart I021_160_GSPD = { 15, 1.0/16384.0, FIELD_PART_FLOAT, &hf_021_160_GSPD, NULL };
-static const FieldPart I021_160_TA = { 16, 360.0/65536.0, FIELD_PART_FLOAT, &hf_021_160_TA, NULL };
+static const FieldPart I021_160_GSPD = { 15, 1.0/16384.0, FIELD_PART_UFLOAT, &hf_021_160_GSPD, NULL };
+static const FieldPart I021_160_TA = { 16, 360.0/65536.0, FIELD_PART_UFLOAT, &hf_021_160_TA, NULL };
 static const FieldPart *I021_160_PARTS[] = { &I021_160_RE, &I021_160_GSPD, &I021_160_TA, NULL };
 
 /* Track Number */
@@ -4471,7 +6300,7 @@ static const FieldPart I021_161_TN = { 12, 1.0, FIELD_PART_UINT, &hf_021_161_TN,
 static const FieldPart *I021_161_PARTS[] = { &IXXX_4bit_spare, &I021_161_TN, NULL };
 
 /* Track Angle Rate */
-static const FieldPart I021_165_TAR = { 19, 1.0/32.0, FIELD_PART_FLOAT, &hf_021_165_TAR, NULL };
+static const FieldPart I021_165_TAR = { 10, 1.0/32.0, FIELD_PART_FLOAT, &hf_021_165_TAR, NULL };
 static const FieldPart *I021_165_PARTS[] = { &IXXX_6bit_spare, &I021_165_TAR, NULL };
 
 /* Target Status */
@@ -4602,10 +6431,11 @@ static const FieldPart I021_271_B2low = { 1, 1.0, FIELD_PART_UINT, &hf_021_271_B
 static const FieldPart I021_271_RAS = { 1, 1.0, FIELD_PART_UINT, &hf_021_271_RAS, NULL };
 static const FieldPart I021_271_IDENT = { 1, 1.0, FIELD_PART_UINT, &hf_021_271_IDENT, NULL };
 static const FieldPart I021_271_LW = { 4, 1.0, FIELD_PART_UINT, &hf_021_271_LW, NULL };
-static const FieldPart *I021_271_PARTS[] = { &I021_271_POA, &I021_271_CDTIS, &I021_271_B2low, &I021_271_RAS, &I021_271_IDENT, &IXXX_FX,
+static const FieldPart I021_271_LW_v2_1 = { 4, 1.0, FIELD_PART_UINT, &hf_021_271_LW_v2_1, NULL };
+static const FieldPart *I021_271_PARTS[] = { &IXXX_2bit_spare, &I021_271_POA, &I021_271_CDTIS, &I021_271_B2low, &I021_271_RAS, &I021_271_IDENT, &IXXX_FX,
                                              &I021_271_LW, &IXXX_3bit_spare, &IXXX_FX, NULL };
-static const FieldPart *I021_271_PARTS_v2_1[] = { &I021_271_POA, &I021_271_CDTIS, &I021_271_B2low, &I021_271_RAS, &I021_271_IDENT, &IXXX_FX,
-                                                  &IXXX_4bit_spare, &I021_271_LW, NULL };
+static const FieldPart *I021_271_PARTS_v2_1[] = { &IXXX_2bit_spare, &I021_271_POA, &I021_271_CDTIS, &I021_271_B2low, &I021_271_RAS, &I021_271_IDENT, &IXXX_FX,
+                                                  &IXXX_4bit_spare, &I021_271_LW_v2_1, NULL };
 
 /* Data Ages */
 static const FieldPart I021_295_01_AOS = { 8, 0.1, FIELD_PART_UFLOAT, &hf_021_295_01_AOS, NULL };
@@ -4659,8 +6489,274 @@ static const FieldPart *I021_295_23_PARTS[] = { &I021_295_23_SCC, NULL };
 static const FieldPart I021_400_RID = { 8, 1.0, FIELD_PART_UINT, &hf_021_400_RID, NULL };
 static const FieldPart *I021_400_PARTS[] = { &I021_400_RID, NULL };
 
+/* Barometric Pressure Setting 'BPS' */
+static const FieldPart I021_RE_BPS_BPS = { 12, 0.1, FIELD_PART_UFLOAT, &hf_021_RE_BPS_BPS, NULL };
+static const FieldPart *I021_RE_BPS_PARTS[] = { &IXXX_4bit_spare, &I021_RE_BPS_BPS, NULL };
+
+/* Selected Heading 'SelH' */
+static const value_string valstr_021_RE_SelH_HRD[] = {
+    { 0, "True North" },
+    { 1, "Magnetic North" },
+    { 0, NULL }
+};
+static const value_string valstr_021_RE_SelH_Stat[] = {
+    { 0, "Data is either unavailable or invalid" },
+    { 1, "Data is available and valid" },
+    { 0, NULL }
+};
+static const FieldPart I021_RE_SelH_HRD = { 1, 1.0, FIELD_PART_UINT, &hf_021_RE_SelH_HRD, NULL };
+static const FieldPart I021_RE_SelH_Stat = { 1, 1.0, FIELD_PART_UINT, &hf_021_RE_SelH_Stat, NULL };
+static const FieldPart I021_RE_SelH_SelH = { 10, 360.0/512.0, FIELD_PART_UFLOAT, &hf_021_RE_SelH_SelH, NULL };
+static const FieldPart *I021_RE_SelH_PARTS[] = { &IXXX_4bit_spare, &I021_RE_SelH_HRD, &I021_RE_SelH_Stat, &I021_RE_SelH_SelH, NULL };
+
+/* Navigation Mode 'NAV' */
+static const value_string valstr_021_RE_NAV_AP[] = {
+    { 0, "Autopilot disengaged" },
+    { 1, "Autopilot engaged" },
+    { 0, NULL }
+};
+static const value_string valstr_021_RE_NAV_VN[] = {
+    { 0, "VNAV Inactive" },
+    { 1, "VNAV Active (Vertical Navigation)" },
+    { 0, NULL }
+};
+static const value_string valstr_021_RE_NAV_AH[] = {
+    { 0, "Altitude Hold disengaged" },
+    { 1, "Altitude Hold engaged" },
+    { 0, NULL }
+};
+static const value_string valstr_021_RE_NAV_AM[] = {
+    { 0, "Approach Mode inactive" },
+    { 1, "Approach Mode active" },
+    { 0, NULL }
+};
+static const FieldPart I021_RE_NAV_AP = { 1, 1.0, FIELD_PART_UINT, &hf_021_RE_NAV_AP, NULL };
+static const FieldPart I021_RE_NAV_VN = { 1, 1.0, FIELD_PART_UINT, &hf_021_RE_NAV_VN, NULL };
+static const FieldPart I021_RE_NAV_AH = { 1, 1.0, FIELD_PART_UINT, &hf_021_RE_NAV_AH, NULL };
+static const FieldPart I021_RE_NAV_AM = { 1, 1.0, FIELD_PART_UINT, &hf_021_RE_NAV_AM, NULL };
+static const FieldPart *I021_RE_NAV_PARTS[] = { &I021_RE_NAV_AP, &I021_RE_NAV_VN, &I021_RE_NAV_AH, &I021_RE_NAV_AM, &IXXX_4bit_spare, NULL };
+
+/* GPS Antenna Offset 'GAO' */
+static const FieldPart I021_RE_GAO_GAO = { 8, 1.0, FIELD_PART_UINT, &hf_021_RE_GAO_GAO, NULL };
+static const FieldPart *I021_RE_GAO_PARTS[] = { &I021_RE_GAO_GAO, NULL };
+
+/* Surface Ground Vector 'SGV' */
+static const value_string valstr_021_RE_SGV_STP[] = {
+    { 0, "Aircraft has not stopped" },
+    { 1, "Aircraft has stopped" },
+    { 0, NULL }
+};
+static const value_string valstr_021_RE_SGV_HTS[] = {
+    { 0, "Heading/Ground Track data is not valid" },
+    { 1, "Heading/Ground Track data is valid" },
+    { 0, NULL }
+};
+static const value_string valstr_021_RE_SGV_HTT[] = {
+    { 0, "Heading data provided" },
+    { 1, "Ground Track provided" },
+    { 0, NULL }
+};
+static const value_string valstr_021_RE_SGV_HRD[] = {
+    { 0, "True North" },
+    { 1, "Magnetic North" },
+    { 0, NULL }
+};
+static const FieldPart I021_RE_SGV_STP = { 1, 1.0, FIELD_PART_UINT, &hf_021_RE_SGV_STP, NULL };
+static const FieldPart I021_RE_SGV_HTS = { 1, 1.0, FIELD_PART_UINT, &hf_021_RE_SGV_HTS, NULL };
+static const FieldPart I021_RE_SGV_HTT = { 1, 1.0, FIELD_PART_UINT, &hf_021_RE_SGV_HTT, NULL };
+static const FieldPart I021_RE_SGV_HRD = { 1, 1.0, FIELD_PART_UINT, &hf_021_RE_SGV_HRD, NULL };
+static const FieldPart I021_RE_SGV_GSS = { 11, 1.0/8.0, FIELD_PART_UFLOAT, &hf_021_RE_SGV_GSS, NULL };
+static const FieldPart I021_RE_SGV_HGT = { 7, 360.0/128.0, FIELD_PART_UFLOAT, &hf_021_RE_SGV_HGT, NULL };
+static const FieldPart *I021_RE_SGV_PARTS[] = { &I021_RE_SGV_STP, &I021_RE_SGV_HTS, &I021_RE_SGV_HTT,
+                                                &I021_RE_SGV_HRD, &I021_RE_SGV_GSS, &IXXX_FX,
+                                                &I021_RE_SGV_HGT, &IXXX_FX, NULL };
+
+/* Aircraft Status 'STA' */
+static const value_string valstr_021_RE_STA_ES[] = {
+    { 0, "Target is not 1090 ES IN capable" },
+    { 1, "Target is 1090 ES IN capable" },
+    { 0, NULL }
+};
+static const value_string valstr_021_RE_STA_UAT[] = {
+    { 0, "Target is not UAT IN capable" },
+    { 1, "Target is UAT IN capable" },
+    { 0, NULL }
+};
+static const FieldPart I021_RE_STA_ES = { 1, 1.0, FIELD_PART_UINT, &hf_021_RE_STA_ES, NULL };
+static const FieldPart I021_RE_STA_UAT = { 1, 1.0, FIELD_PART_UINT, &hf_021_RE_STA_UAT, NULL };
+static const FieldPart *I021_RE_STA_PARTS[] = { &I021_RE_STA_ES, &I021_RE_STA_UAT, &IXXX_5bit_spare, &IXXX_FX, NULL };
+
+/* True North Heading 'TNH' */
+static const FieldPart I021_RE_TNH_TNH = { 16, 360.0/65536.0, FIELD_PART_UFLOAT, &hf_021_RE_TNH_TNH, NULL };
+static const FieldPart *I021_RE_TNH_PARTS[] = { &I021_RE_TNH_TNH, NULL };
+
+/* Military Extended Squitter 'MES' */
+
+/* Mode 5 Summary */
+static const value_string valstr_021_RE_MES_01_M5[] = {
+    { 0, "No Mode 5 interrogation" },
+    { 1, "Mode 5 interrogation" },
+    { 0, NULL }
+};
+static const value_string valstr_021_RE_MES_01_ID[] = {
+    { 0, "No authenticated Mode 5 ID reply/report" },
+    { 1, "Authenticated Mode 5 ID reply/report" },
+    { 0, NULL }
+};
+static const value_string valstr_021_RE_MES_01_DA[] = {
+    { 0, "No authenticated Mode 5 Data reply/report" },
+    { 1, "Authenticated Mode 5 Data reply/report (i.e any valid Mode 5 reply type other than ID)" },
+    { 0, NULL }
+};
+static const value_string valstr_021_RE_MES_01_M1[] = {
+    { 0, "Mode 1 code not present or not from Mode 5 reply/report" },
+    { 1, "Mode 1 code from Mode 5 reply/report" },
+    { 0, NULL }
+};
+static const value_string valstr_021_RE_MES_01_M2[] = {
+    { 0, "Mode 2 code not present or not from Mode 5 reply/report" },
+    { 1, "Mode 2 code from Mode 5 reply/report" },
+    { 0, NULL }
+};
+static const value_string valstr_021_RE_MES_01_M3[] = {
+    { 0, "Mode 3 code not present or not from Mode 5 reply/report" },
+    { 1, "Mode 3 code from Mode 5 reply/report" },
+    { 0, NULL }
+};
+static const value_string valstr_021_RE_MES_01_MC[] = {
+    { 0, "Flightlevel not present or not from Mode 5 reply/report" },
+    { 1, "Flightlevel from Mode 5 reply/report" },
+    { 0, NULL }
+};
+static const value_string valstr_021_RE_MES_01_PO[] = {
+    { 0, "Position not from Mode 5 report (ADS-B report)" },
+    { 1, "Position from Mode 5 report" },
+    { 0, NULL }
+};
+static const FieldPart I021_RE_MES_01_M5 = { 1, 1.0, FIELD_PART_UINT, &hf_021_RE_MES_01_M5, NULL };
+static const FieldPart I021_RE_MES_01_ID = { 1, 1.0, FIELD_PART_UINT, &hf_021_RE_MES_01_ID, NULL };
+static const FieldPart I021_RE_MES_01_DA = { 1, 1.0, FIELD_PART_UINT, &hf_021_RE_MES_01_DA, NULL };
+static const FieldPart I021_RE_MES_01_M1 = { 1, 1.0, FIELD_PART_UINT, &hf_021_RE_MES_01_M1, NULL };
+static const FieldPart I021_RE_MES_01_M2 = { 1, 1.0, FIELD_PART_UINT, &hf_021_RE_MES_01_M2, NULL };
+static const FieldPart I021_RE_MES_01_M3 = { 1, 1.0, FIELD_PART_UINT, &hf_021_RE_MES_01_M3, NULL };
+static const FieldPart I021_RE_MES_01_MC = { 1, 1.0, FIELD_PART_UINT, &hf_021_RE_MES_01_MC, NULL };
+static const FieldPart I021_RE_MES_01_PO = { 1, 1.0, FIELD_PART_UINT, &hf_021_RE_MES_01_PO, NULL };
+static const FieldPart *I021_RE_MES_01_PARTS[] = { &I021_RE_MES_01_M5,
+                                                    &I021_RE_MES_01_ID,
+                                                    &I021_RE_MES_01_DA,
+                                                    &I021_RE_MES_01_M1,
+                                                    &I021_RE_MES_01_M2,
+                                                    &I021_RE_MES_01_M3,
+                                                    &I021_RE_MES_01_MC,
+                                                    &I021_RE_MES_01_PO,
+                                                    NULL };
+
+/* Mode 5 PIN /National Origin */
+static const FieldPart I021_RE_MES_02_PIN = { 14, 1.0, FIELD_PART_UINT, &hf_021_RE_MES_02_PIN, NULL };
+static const FieldPart I021_RE_MES_02_NO = { 11, 1.0, FIELD_PART_UINT, &hf_021_RE_MES_02_NO, NULL };
+static const FieldPart *I021_RE_MES_02_PARTS[] = { &IXXX_2bit_spare,
+                                                    &I021_RE_MES_02_PIN,
+                                                    &IXXX_5bit_spare,
+                                                    &I021_RE_MES_02_NO,
+                                                    NULL };
+
+/* Extended Mode 1 Code in Octal Representation */
+static const value_string valstr_021_RE_MES_03_V[] = {
+    { 0, "Code validated" },
+    { 1, "Code not validated" },
+    { 0, NULL }
+};
+static const value_string valstr_021_RE_MES_03_L[] = {
+    { 0, "Mode 1 code as derived from the report of the transponder" },
+    { 1, "Smoothed Mode 1 code as provided by a local tracker" },
+    { 0, NULL }
+};
+static const FieldPart I021_RE_MES_03_V = { 1, 1.0, FIELD_PART_UINT, &hf_021_RE_MES_03_V, NULL };
+static const FieldPart I021_RE_MES_03_L = { 1, 1.0, FIELD_PART_UINT, &hf_021_RE_MES_03_L, NULL };
+static const FieldPart I021_RE_MES_03_SQUAWK = { 12, 1.0, FIELD_PART_UINT, &hf_021_RE_MES_03_SQUAWK, NULL };
+static const FieldPart *I021_RE_MES_03_PARTS[] = { &I021_RE_MES_03_V,
+                                                    &IXXX_1bit_spare,
+                                                    &I021_RE_MES_03_L,
+                                                    &IXXX_1bit_spare,
+                                                    &I021_RE_MES_03_SQUAWK,
+                                                    NULL };
+
+/* X Pulse Presence */
+static const value_string valstr_021_RE_MES_04_XP[] = {
+    { 0, "X-Pulse not present" },
+    { 1, "X-pulse present" },
+    { 0, NULL }
+};
+static const value_string valstr_021_RE_MES_04_X5[] = {
+    { 0, "X-pulse set to zero or no authenticated Data reply or Report received" },
+    { 1, "X-pulse set to one (present)" },
+    { 0, NULL }
+};
+static const value_string valstr_021_RE_MES_04_XC[] = {
+    { 0, "X-pulse set to zero or no Mode C reply" },
+    { 1, "X-pulse set to one (present)" },
+    { 0, NULL }
+};
+static const value_string valstr_021_RE_MES_04_X3[] = {
+    { 0, "X-pulse set to zero or no Mode 3/A reply" },
+    { 1, "X-pulse set to one (present)" },
+    { 0, NULL }
+};
+static const value_string valstr_021_RE_MES_04_X2[] = {
+    { 0, "X-pulse set to zero or no Mode 2 reply" },
+    { 1, "X-pulse set to one (present)" },
+    { 0, NULL }
+};
+static const value_string valstr_021_RE_MES_04_X1[] = {
+    { 0, "X-pulse set to zero or no Mode 1 reply" },
+    { 1, "X-pulse set to one (present)" },
+    { 0, NULL }
+};
+static const FieldPart I021_RE_MES_04_XP = { 1, 1.0, FIELD_PART_UINT, &hf_021_RE_MES_04_XP, NULL };
+static const FieldPart I021_RE_MES_04_X5 = { 1, 1.0, FIELD_PART_UINT, &hf_021_RE_MES_04_X5, NULL };
+static const FieldPart I021_RE_MES_04_XC = { 1, 1.0, FIELD_PART_UINT, &hf_021_RE_MES_04_XC, NULL };
+static const FieldPart I021_RE_MES_04_X3 = { 1, 1.0, FIELD_PART_UINT, &hf_021_RE_MES_04_X3, NULL };
+static const FieldPart I021_RE_MES_04_X2 = { 1, 1.0, FIELD_PART_UINT, &hf_021_RE_MES_04_X2, NULL };
+static const FieldPart I021_RE_MES_04_X1 = { 1, 1.0, FIELD_PART_UINT, &hf_021_RE_MES_04_X1, NULL };
+static const FieldPart *I021_RE_MES_04_PARTS[] = { &IXXX_2bit_spare,
+                                                   &I021_RE_MES_04_XP,
+                                                   &I021_RE_MES_04_X5,
+                                                   &I021_RE_MES_04_XC,
+                                                   &I021_RE_MES_04_X3,
+                                                   &I021_RE_MES_04_X2,
+                                                   &I021_RE_MES_04_X1,
+                                                   NULL };
+
+/* Figure of Merit */
+static const FieldPart I021_RE_MES_05_FOM = { 5, 1.0, FIELD_PART_UINT, &hf_021_RE_MES_05_FOM, NULL };
+static const FieldPart *I021_RE_MES_05_PARTS[] = { &IXXX_3bit_spare,
+                                                    &I021_RE_MES_05_FOM,
+                                                    NULL };
+
+/* Mode 2 Code in Octal Representation */
+static const value_string valstr_021_RE_MES_06_V[] = {
+    { 0, "Code validated" },
+    { 1, "Code not validated" },
+    { 0, NULL }
+};
+static const value_string valstr_021_RE_MES_06_L[] = {
+    { 0, "Mode-2 code as derived from the reply of the transponder" },
+    { 1, "Smoothed Mode-2 code as provided by a local tracker" },
+    { 0, NULL }
+};
+static const FieldPart I021_RE_MES_06_V = { 1, 1.0, FIELD_PART_UINT, &hf_021_RE_MES_06_V, NULL };
+static const FieldPart I021_RE_MES_06_L = { 1, 1.0, FIELD_PART_UINT, &hf_021_RE_MES_06_L, NULL };
+static const FieldPart I021_RE_MES_06_SQUAWK = { 12, 1.0, FIELD_PART_UINT, &hf_021_RE_MES_06_SQUAWK, NULL };
+static const FieldPart *I021_RE_MES_06_PARTS[] = { &I021_RE_MES_06_V,
+                                                    &IXXX_1bit_spare,
+                                                    &I021_RE_MES_06_L,
+                                                    &IXXX_1bit_spare,
+                                                    &I021_RE_MES_06_SQUAWK,
+                                                    NULL };
+
+
 /* Items */
-DIAG_OFF(pedantic)
+DIAG_OFF_PEDANTIC
 static const AsterixField I021_008 = { FIXED, 1, 0, 0, &hf_021_008, I021_008_PARTS, { NULL } };
 static const AsterixField I021_010 = { FIXED, 2, 0, 0, &hf_021_010, IXXX_SAC_SIC, { NULL } };
 static const AsterixField I021_015 = { FIXED, 1, 0, 0, &hf_021_015, I021_015_PARTS, { NULL } };
@@ -4715,7 +6811,7 @@ static const AsterixField I021_230 = { FIXED, 2, 0, 0, &hf_021_230, I021_230_PAR
 static const AsterixField I021_250 = { REPETITIVE, 8, 1, 0, &hf_021_250, IXXX_MB, { NULL } };
 static const AsterixField I021_260 = { FIXED, 7, 0, 0, &hf_021_260, I021_260_PARTS, { NULL } };
 static const AsterixField I021_271 = { FX, 1, 0, 0, &hf_021_271, I021_271_PARTS, { NULL } };
-static const AsterixField I021_271_v2_1 = { FX, 1, 0, 0, &hf_021_271, I021_271_PARTS_v2_1, { NULL } };
+static const AsterixField I021_271_v2_1 = { FX_1, 1, 0, 0, &hf_021_271, I021_271_PARTS_v2_1, { NULL } };
 static const AsterixField I021_295_01 = { FIXED, 1, 0, 0, &hf_021_295_01, I021_295_01_PARTS, { NULL } };
 static const AsterixField I021_295_02 = { FIXED, 1, 0, 0, &hf_021_295_02, I021_295_02_PARTS, { NULL } };
 static const AsterixField I021_295_03 = { FIXED, 1, 0, 0, &hf_021_295_03, I021_295_03_PARTS, { NULL } };
@@ -4764,7 +6860,35 @@ static const AsterixField I021_295 = { COMPOUND, 0, 0, 0, &hf_021_295, NULL, { &
                                                                                &I021_295_23,
                                                                                NULL} };
 static const AsterixField I021_400 = { FIXED, 1, 0, 0, &hf_021_400, I021_400_PARTS, { NULL } };
-static const AsterixField I021_RE = { RE, 0, 0, 1, &hf_021_RE, NULL, { NULL } };
+static const AsterixField I021_RE_BPS = { FIXED, 2, 0, 0, &hf_021_RE_BPS, I021_RE_BPS_PARTS, { NULL } };
+static const AsterixField I021_RE_SelH = { FIXED, 2, 0, 0, &hf_021_RE_SelH, I021_RE_SelH_PARTS, { NULL } };
+static const AsterixField I021_RE_NAV = { FIXED, 1, 0, 0, &hf_021_RE_NAV, I021_RE_NAV_PARTS, { NULL } };
+static const AsterixField I021_RE_GAO = { FIXED, 1, 0, 0, &hf_021_RE_GAO, I021_RE_GAO_PARTS, { NULL } };
+static const AsterixField I021_RE_SGV = { FX, 1, 0, 1, &hf_021_RE_SGV, I021_RE_SGV_PARTS, { NULL } };
+static const AsterixField I021_RE_STA = { FX, 1, 0, 0, &hf_021_RE_STA, I021_RE_STA_PARTS, { NULL } };
+static const AsterixField I021_RE_TNH = { FIXED, 2, 0, 0, &hf_021_RE_TNH, I021_RE_TNH_PARTS, { NULL } };
+static const AsterixField I021_RE_MES_01 = { FX, 1, 0, 0, &hf_021_RE_MES_01, I021_RE_MES_01_PARTS, { NULL } };
+static const AsterixField I021_RE_MES_02 = { FIXED, 4, 0, 0, &hf_021_RE_MES_02, I021_RE_MES_02_PARTS, { NULL } };
+static const AsterixField I021_RE_MES_03 = { FIXED, 2, 0, 0, &hf_021_RE_MES_03, I021_RE_MES_03_PARTS, { NULL } };
+static const AsterixField I021_RE_MES_04 = { FIXED, 1, 0, 0, &hf_021_RE_MES_04, I021_RE_MES_04_PARTS, { NULL } };
+static const AsterixField I021_RE_MES_05 = { FIXED, 1, 0, 0, &hf_021_RE_MES_05, I021_RE_MES_05_PARTS, { NULL } };
+static const AsterixField I021_RE_MES_06 = { FIXED, 2, 0, 0, &hf_021_RE_MES_06, I021_RE_MES_06_PARTS, { NULL } };
+static const AsterixField I021_RE_MES = { COMPOUND, 0, 0, 0, &hf_021_RE_MES, NULL, { &I021_RE_MES_01,
+                                                                                     &I021_RE_MES_02,
+                                                                                     &I021_RE_MES_03,
+                                                                                     &I021_RE_MES_04,
+                                                                                     &I021_RE_MES_05,
+                                                                                     &I021_RE_MES_06,
+                                                                                     NULL } };
+static const AsterixField I021_RE = { RE, 0, 0, 1, &hf_021_RE, NULL, { &I021_RE_BPS,
+                                                                       &I021_RE_SelH,
+                                                                       &I021_RE_NAV,
+                                                                       &I021_RE_GAO,
+                                                                       &I021_RE_SGV,
+                                                                       &I021_RE_STA,
+                                                                       &I021_RE_TNH,
+                                                                       &I021_RE_MES,
+                                                                       NULL } };
 static const AsterixField I021_SP = { SP, 0, 0, 1, &hf_021_SP, NULL, { NULL } };
 
 static const AsterixField *I021_v2_3_uap[] = { &I021_010, &I021_040, &I021_161, &I021_015, &I021_071, &I021_130, &I021_131,
@@ -4784,7 +6908,7 @@ static const AsterixField *I021_v2_1_uap[] = { &I021_010, &I021_040_v2_1, &I021_
 static const AsterixField **I021_v2_3[] = { I021_v2_3_uap, NULL };
 static const AsterixField **I021_v2_1[] = { I021_v2_1_uap, NULL };
 static const AsterixField ***I021[] = { I021_v2_3, I021_v2_1 };
-DIAG_ON(pedantic)
+DIAG_ON_PEDANTIC
 
 static const enum_val_t I021_versions[] = {
     { "I021_v2_3", "Version 2.3", 0 },
@@ -4846,18 +6970,18 @@ static const value_string valstr_023_100_MSC[] = {
     { 0, NULL }
 };
 static const value_string valstr_023_100_TSV[] = {
-    { 0, "valid" },
-    { 1, "invalid" },
+    { 0, "Valid" },
+    { 1, "Invalid" },
     { 0, NULL }
 };
 static const value_string valstr_023_100_SPO[] = {
-    { 0, "no spoofing detected" },
-    { 1, "potential spoofing attack" },
+    { 0, "No spoofing detected" },
+    { 1, "Potential spoofing attack" },
     { 0, NULL }
 };
 static const value_string valstr_023_100_RN[] = {
-    { 0, "default" },
-    { 1, "track numbering has restarted" },
+    { 0, "Default" },
+    { 1, "Track numbering has restarted" },
     { 0, NULL }
 };
 static const FieldPart I023_100_NOGO = { 1, 1.0, FIELD_PART_UINT, &hf_023_100_NOGO, NULL };
@@ -4875,12 +6999,12 @@ static const FieldPart *I023_100_PARTS[] = { &I023_100_NOGO, &I023_100_ODP, &I02
 static const value_string valstr_023_101_SC[] = {
     { 0, "No information" },
     { 1, "NRA class" },
-    { 2, "reserved for future use" },
-    { 3, "reserved for future use" },
-    { 4, "reserved for future use" },
-    { 5, "reserved for future use" },
-    { 6, "reserved for future use" },
-    { 7, "reserved for future use" },
+    { 2, "Reserved for future use" },
+    { 3, "Reserved for future use" },
+    { 4, "Reserved for future use" },
+    { 5, "Reserved for future use" },
+    { 6, "Reserved for future use" },
+    { 7, "Reserved for future use" },
     { 0, NULL }
 };
 static const FieldPart I023_101_RP = { 8, 0.5, FIELD_PART_UFLOAT, &hf_023_101_RP, NULL };
@@ -4939,7 +7063,7 @@ static const FieldPart I023_200_RANGE = { 8, 1.0, FIELD_PART_UFLOAT, &hf_023_200
 static const FieldPart *I023_200_PARTS[] = { &I023_200_RANGE, NULL };
 
 /* Items */
-DIAG_OFF(pedantic)
+DIAG_OFF_PEDANTIC
 static const AsterixField I023_000 = { FIXED, 1, 0, 0, &hf_023_000, I023_000_PARTS, { NULL } };
 static const AsterixField I023_010 = { FIXED, 2, 0, 0, &hf_023_010, IXXX_SAC_SIC, { NULL } };
 static const AsterixField I023_015 = { FIXED, 1, 0, 0, &hf_023_015, I023_015_PARTS, { NULL } };
@@ -4956,7 +7080,7 @@ static const AsterixField *I023_v1_2_uap[] = { &I023_010, &I023_000, &I023_015, 
                                                &I023_110, &I023_120, &IX_SPARE, &IX_SPARE, &IX_SPARE, &I023_RE,  &I023_SP, NULL };
 static const AsterixField **I023_v1_2[] = { I023_v1_2_uap, NULL };
 static const AsterixField ***I023[] = { I023_v1_2 };
-DIAG_ON(pedantic)
+DIAG_ON_PEDANTIC
 
 static const enum_val_t I023_versions[] = {
     { "I023_v1_2", "Version 1.2", 0 },
@@ -5076,7 +7200,7 @@ static const FieldPart I025_200_MID = { 24, 1.0, FIELD_PART_UINT, &hf_025_200_MI
 static const FieldPart *I025_200_PARTS[] = { &I025_200_MID, NULL };
 
 /* Items */
-DIAG_OFF(pedantic)
+DIAG_OFF_PEDANTIC
 static const AsterixField I025_000 = { FIXED, 1, 0, 0, &hf_025_000, I025_000_PARTS, { NULL } };
 static const AsterixField I025_010 = { FIXED, 2, 0, 0, &hf_025_010, IXXX_SAC_SIC, { NULL } };
 static const AsterixField I025_015 = { FIXED, 1, 0, 0, &hf_025_015, I025_015_PARTS, { NULL } };
@@ -5093,11 +7217,279 @@ static const AsterixField *I025_v1_1_uap[] = { &I025_010, &I025_000, &I025_200, 
                                                &I025_105, &I025_120, &I025_140, &I025_SP, NULL };
 static const AsterixField **I025_v1_1[] = { I025_v1_1_uap, NULL };
 static const AsterixField ***I025[] = { I025_v1_1 };
-DIAG_ON(pedantic)
+DIAG_ON_PEDANTIC
 
 static const enum_val_t I025_versions[] = {
     { "I025_v1_1", "Version 1.1", 0 },
     { NULL, NULL, 0 }
+};
+
+/* *********************** */
+/*      Category 032       */
+/* *********************** */
+static const value_string valstr_032_035_NAT[] = {
+    { 1, "Flight Plan to Track Initial Correlation" },
+    { 2, "Miniplan Update" },
+    { 3, "End of Correlation" },
+    { 4, "Miniplan Cancellation" },
+    { 5, "Retained Miniplan" },
+    { 0, NULL }
+};
+
+static const value_string valstr_032_420_GAT[] = {
+    { 0, "Unknown" },
+    { 1, "General Air Traffic" },
+    { 2, "Operational Air Traffic" },
+    { 3, "Not Applicable" },
+    { 0, NULL }
+};
+
+static const value_string valstr_032_420_FR[] = {
+    { 0, "Instrument Flight Rules"},
+    { 1, "Visual Flight Rules"},
+    { 2, "Not Applicable"},
+    { 3, "Controlled Visual Flight Rules"},
+    { 0, NULL}
+};
+
+static const value_string valstr_032_435_CAT[] = {
+    { 76, "L: Light" },
+    { 77, "M: Medium" },
+    { 78, "H: Heavy" },
+    { 79, "J: Super" },
+    { 0, NULL }
+};
+
+static const value_string valstr_032_500_PLN[] = {
+    { 0, "Plan Number" },
+    { 1, "Unit 1 Internal Flight Number" },
+    { 2, "Unit 2 Internal Flight Number" },
+    { 3, "Unit 3 Internal Flight Number" },
+    { 0, NULL }
+};
+
+static const value_string valstr_032_500_RVSM[] = {
+    { 0, "Unknown" },
+    { 1, "Approved" },
+    { 2, "Exempt" },
+    { 3, "Not Approved" },
+    { 0, NULL }
+};
+
+static const value_string valstr_032_500_HPR[] = {
+    { 0, "Normal Priority Flight" },
+    { 1, "High Priority Flight" },
+    { 0, NULL }
+};
+
+static const value_string valstr_032_500_TYP[] = {
+    { 0, "Scheduled Off-Block Time" },
+    { 1, "Estimated Off-Block Time" },
+    { 2, "Estimated Take-Off Time" },
+    { 3, "Actual Off-Block Time" },
+    { 4, "Predicted Time At Runway Hold" },
+    { 5, "Actual Time at Runway Hold" },
+    { 6, "Actual Line-up Time" },
+    { 7, "Actual Take-Off Time" },
+    { 8, "Estimated Time of Arrival" },
+    { 9, "Predicted Landing Time" },
+    { 10, "Actual Landing Time" },
+    { 11, "Actual Time Off Runway" },
+    { 12, "Predicted Time To Gate" },
+    { 13, "Actual On Block Time" },
+    { 0, NULL }
+};
+
+static const value_string valstr_032_500_DAY[] = {
+    { 0, "Today" },
+    { 1, "Yesterday" },
+    { 2, "Tomorrow" },
+    { 3, "Invalid" },
+    { 0, NULL }
+};
+
+static const value_string valstr_032_500_STS_EMP[] = {
+    { 0, "Empty" },
+    { 1, "Occupied" },
+    { 2, "Unknown" },
+    { 3, "Invalid" },
+    { 0, NULL }
+};
+
+static const value_string valstr_032_500_STS_AVL[] = {
+    { 0, "Available" },
+    { 1, "Not Available" },
+    { 2, "Unknown" },
+    { 3, "Invalid" },
+    { 0, NULL }
+};
+
+static const value_string valstr_032_500_AVS[] = {
+    { 0, "Seconds Available" },
+    { 1, "Seconds Not Available" },
+    { 0, NULL }
+};
+
+/* Fields */
+/* I032/015 - User Number */
+static const FieldPart I032_015_USR = { 16, 1.0, FIELD_PART_UINT, &hf_032_015_UN, NULL };
+static const FieldPart *I032_015_PARTS[] = { &I032_015_USR, NULL };
+
+/* I032/035 - Type of Message */
+static const FieldPart I032_035_FAM = { 4, 1.0, FIELD_PART_UINT, &hf_032_035_FAM, NULL };
+static const FieldPart I032_035_NAT = { 4, 1.0, FIELD_PART_UINT, &hf_032_035_NAT, NULL };
+static const FieldPart *I032_035_PARTS[] = { &I032_035_FAM, &I032_035_NAT, NULL };
+
+/* I032/040 - Track Number */
+static const FieldPart I032_040_TRK = { 12, 1.0, FIELD_PART_UINT, &hf_032_040_TRK, NULL };
+static const FieldPart *I032_040_PARTS[] = { &I032_040_TRK, NULL };
+
+/* I032/050 - Composed Track Number */
+static const FieldPart I032_050_SUI = { 8, 1.0, FIELD_PART_UINT, &hf_032_050_SUI, NULL };
+static const FieldPart I032_050_STN = { 11, 1.0, FIELD_PART_UINT, &hf_032_050_STN, NULL };
+static const FieldPart *I032_050_PARTS[] = { &I032_050_SUI, &I032_050_STN, &IXXX_FX, NULL };
+
+/* I032/060 - Track Mode 3A */
+static const FieldPart I032_060_MD3 = { 12, 1.0, FIELD_PART_SQUAWK, &hf_032_060_M3, NULL };
+static const FieldPart *I032_060_PARTS[] = { &I032_060_MD3, NULL };
+
+/* I032/400 - Callsign */
+static const FieldPart I032_400_CAL = { 56, 1.0, FIELD_PART_ASCII, &hf_032_400_CALL, NULL };
+static const FieldPart *I032_400_PARTS[] = { &I032_400_CAL, NULL };
+
+/* I032/410 - Plan Number */
+static const FieldPart I032_410_PLN = { 16, 1.0, FIELD_PART_UINT, &hf_032_410_PLN, NULL };
+static const FieldPart *I032_410_PARTS[] = { &I032_410_PLN, NULL };
+
+/* I032/420 - Flight Category */
+static const FieldPart I032_420_GAT = { 2, 1.0, FIELD_PART_UINT, &hf_032_420_GAT, NULL };
+static const FieldPart I032_420_FR = { 2, 1.0, FIELD_PART_UINT, &hf_032_420_FR, NULL };
+static const FieldPart I032_420_SP = { 3, 1.0, FIELD_PART_UINT, &hf_032_420_SP, NULL };
+static const FieldPart *I032_420_PARTS[] = { &I032_420_GAT, &I032_420_FR, &I032_420_SP, NULL };
+
+/* I032/430 - Type of Aircraft */
+static const FieldPart I032_430_TYP = { 32, 1.0, FIELD_PART_ASCII, &hf_032_430_TYP, NULL };
+static const FieldPart *I032_430_PARTS[] = { &I032_430_TYP, NULL };
+
+/* I032/435 - Category of Turbulance */
+static const FieldPart I032_435_TURB = { 8, 1.0, FIELD_PART_UINT, &hf_032_435_TUR, NULL };
+static const FieldPart *I032_435_PARTS[] = { &I032_435_TURB, NULL };
+
+/* I032/440 - Departure Airport */
+static const FieldPart I032_440_DEP = { 32, 1.0, FIELD_PART_ASCII, &hf_032_440_DEP, NULL };
+static const FieldPart *I032_440_PARTS[] = { &I032_440_DEP, NULL };
+
+/* I032/450 - Destination Airport */
+static const FieldPart I032_450_DEST = { 32, 1.0, FIELD_PART_ASCII, &hf_032_450_DEST, NULL };
+static const FieldPart *I032_450_PARTS[] = { &I032_450_DEST, NULL };
+
+/* I032/460 - Allocated SSR Codes */
+static const FieldPart I032_460_SSR = { 12, 1.0, FIELD_PART_SQUAWK, &hf_032_460_SSR, NULL };
+static const FieldPart *I032_460_PARTS[] = { &IXXX_4bit_spare, &I032_460_SSR, NULL };
+
+/* I032/480 - Current Cleared Flight Level */
+static const FieldPart I032_480_CCFL = { 16, 25, FIELD_PART_UINT, &hf_032_480_CFL, NULL };
+static const FieldPart *I032_480_PARTS[] = { &I032_480_CCFL, NULL };
+
+/* I032/490 - Current Control Position */
+static const FieldPart I032_490_CEN = { 4, 1.0, FIELD_PART_UINT, &hf_032_490_CEN, NULL };
+static const FieldPart I032_490_POS = { 4, 1.0, FIELD_PART_UINT, &hf_032_490_POS, NULL };
+static const FieldPart *I032_490_PARTS[] = { &I032_490_CEN, &I032_490_POS, NULL };
+
+/* I032/500/1 - IFPS Flight ID */
+static const FieldPart I032_500_IFI_TYP = { 2, 1.0, FIELD_PART_UINT, &hf_032_500_IFI_TYP, NULL };
+static const FieldPart I032_500_IFI_NBR = { 30, 1.0, FIELD_PART_UINT, &hf_032_500_IFI_NBR, NULL };
+static const FieldPart *I032_500_IFI_PARTS[] = { &I032_500_IFI_TYP, &I032_500_IFI_NBR, NULL };
+
+/* I032/500/2 - RVSM & Flight Priority */
+static const FieldPart I032_500_RVSM_RVSM = { 2, 1.0, FIELD_PART_UINT, &hf_032_500_RVSM_RVSM, NULL };
+static const FieldPart I032_500_RVSM_HPR = { 1, 1.0, FIELD_PART_UINT, &hf_032_500_RVSM_HPR, NULL };
+static const FieldPart *I032_500_RVSM_PARTS[] = { &I032_500_RVSM_RVSM, &I032_500_RVSM_HPR, NULL };
+
+/* I032/500/3 - Runway Desigination */
+static const FieldPart I032_500_RUNWAY_NU1 = { 8, 1.0, FIELD_PART_ASCII, &hf_032_500_RUNWAY_NU1, NULL };
+static const FieldPart I032_500_RUNWAY_NU2 = { 8, 1.0, FIELD_PART_ASCII, &hf_032_500_RUNWAY_NU2, NULL };
+static const FieldPart I032_500_RUNWAY_LTR = { 8, 1.0, FIELD_PART_ASCII, &hf_032_500_RUNWAY_LTR, NULL };
+static const FieldPart *I032_500_RUNWAY_PARTS[] = { &I032_500_RUNWAY_NU1, &I032_500_RUNWAY_NU2, &I032_500_RUNWAY_LTR, NULL };
+
+/* I032/500/4 - Time of Departure Arrival */
+static const FieldPart I032_500_TIME_TYP = { 5, 1.0, FIELD_PART_UINT, &hf_032_500_TIME_TYP, NULL };
+static const FieldPart I032_500_TIME_DAY = { 2, 1.0, FIELD_PART_UINT, &hf_032_500_TIME_DAY, NULL };
+static const FieldPart I032_500_TIME_HOR = { 4, 1.0, FIELD_PART_UINT, &hf_032_500_TIME_HOR, NULL };
+static const FieldPart I032_500_TIME_MIN = { 6, 1.0, FIELD_PART_UINT, &hf_032_500_TIME_MIN, NULL };
+static const FieldPart I032_500_TIME_AVS = { 1, 1.0, FIELD_PART_UINT, &hf_032_500_TIME_AVS, NULL };
+static const FieldPart I032_500_TIME_SECS = { 5, 1.0, FIELD_PART_UINT, &hf_032_500_TIME_SEC, NULL };
+static const FieldPart *I032_500_TIME_PARTS[] = { &I032_500_TIME_TYP, &I032_500_TIME_DAY, &I032_500_TIME_HOR, &I032_500_TIME_MIN, &I032_500_TIME_AVS, &I032_500_TIME_SECS, NULL };
+
+/* I032/500/5 - Aircraft Stand */
+static const FieldPart I032_500_AIR_STD = { 48, 1.0, FIELD_PART_ASCII, &hf_032_500_AIR_STD, NULL };
+static const FieldPart *I032_500_AIR_STD_PARTS[] = { &I032_500_AIR_STD, NULL };
+
+/* I032/500/6 - Stand Status */
+static const FieldPart I032_500_STS_EMP = { 2, 1.0, FIELD_PART_UINT, &hf_032_500_STS_EMP, NULL };
+static const FieldPart I032_500_STS_AVL = { 2, 1.0, FIELD_PART_UINT, &hf_032_500_STS_AVL, NULL };
+static const FieldPart *I032_500_STS_PARTS[] = { &I032_500_STS_EMP, &I032_500_STS_AVL, NULL };
+
+/* I032/500/7 - Standard Instrument Departure */
+static const FieldPart I032_500_SID = { 56, 1.0, FIELD_PART_ASCII, &hf_032_500_SID, NULL };
+static const FieldPart *I032_500_SID_PARTS[] = { &I032_500_SID, NULL };
+
+/* I032/500/8 - Standard Instrument Arrival */
+static const FieldPart I032_500_SIA = { 56, 1.0, FIELD_PART_ASCII, &hf_032_500_SIA, NULL };
+static const FieldPart *I032_500_SIA_PARTS[] = { &I032_500_SIA, NULL };
+
+DIAG_OFF_PEDANTIC
+/*AsterixField Definitions*/
+static const AsterixField I032_010 = { FIXED, 2, 0, 0, &hf_032_010, IXXX_SAC_SIC, { NULL } };
+static const AsterixField I032_015 = { FIXED, 2, 0, 0, &hf_032_015, I032_015_PARTS, { NULL } };
+static const AsterixField I032_018 = { FIXED, 2, 0, 0, &hf_032_018, IXXX_SAC_SIC, { NULL } };
+static const AsterixField I032_035 = { FIXED, 1, 0, 0, &hf_032_035, I032_035_PARTS, { NULL } };
+static const AsterixField I032_020 = { FIXED, 3, 0, 0, &hf_032_020, IXXX_TOD, { NULL } };
+static const AsterixField I032_040 = { FIXED, 2, 0, 0, &hf_032_040, I032_040_PARTS, { NULL } };
+static const AsterixField I032_050 = { FX, 3, 0, 0, &hf_032_050, I032_050_PARTS, { NULL } };
+static const AsterixField I032_060 = { FIXED, 2, 0, 0, &hf_032_060, I032_060_PARTS, { NULL } };
+static const AsterixField I032_400 = { FIXED, 7, 0, 0, &hf_032_400, I032_400_PARTS, { NULL } };
+static const AsterixField I032_410 = { FIXED, 2, 0, 0, &hf_032_410, I032_410_PARTS, { NULL } };
+static const AsterixField I032_420 = { FIXED, 1, 0, 0, &hf_032_420, I032_420_PARTS, { NULL } };
+static const AsterixField I032_440 = { FIXED, 4, 0, 0, &hf_032_440, I032_440_PARTS, { NULL } };
+static const AsterixField I032_450 = { FIXED, 4, 0, 0, &hf_032_450, I032_450_PARTS, { NULL } };
+static const AsterixField I032_480 = { FIXED, 2, 0, 0, &hf_032_480, I032_480_PARTS, { NULL } };
+static const AsterixField I032_490 = { FIXED, 2, 0, 0, &hf_032_490, I032_490_PARTS, { NULL } };
+static const AsterixField I032_430 = { FIXED, 4, 0, 0, &hf_032_430, I032_430_PARTS, { NULL } };
+static const AsterixField I032_435 = { FIXED, 1, 0, 0, &hf_032_435, I032_435_PARTS, { NULL } };
+static const AsterixField I032_460 = { REPETITIVE, 2, 1, 0, &hf_032_460, I032_460_PARTS, { NULL } };
+static const AsterixField I032_500_01 = { FIXED, 4, 0, 0, &hf_032_500_01, I032_500_IFI_PARTS, { NULL } };
+static const AsterixField I032_500_02 = { FIXED, 1, 0, 0, &hf_032_500_02, I032_500_RVSM_PARTS, { NULL } };
+static const AsterixField I032_500_03 = { FIXED, 3, 0, 0, &hf_032_500_03, I032_500_RUNWAY_PARTS, { NULL } };
+static const AsterixField I032_500_04 = { REPETITIVE, 4, 1, 0, &hf_032_500_04, I032_500_TIME_PARTS, { NULL } };
+static const AsterixField I032_500_05 = { FIXED, 6, 0, 0, &hf_032_500_05, I032_500_AIR_STD_PARTS, { NULL } };
+static const AsterixField I032_500_06 = { FIXED, 1, 0, 0, &hf_032_500_06, I032_500_STS_PARTS, { NULL } };
+static const AsterixField I032_500_07 = { FIXED, 7, 0, 0, &hf_032_500_07, I032_500_SID_PARTS, { NULL } };
+static const AsterixField I032_500_08 = { FIXED, 7, 0, 0, &hf_032_500_08, I032_500_SIA_PARTS, { NULL } };
+static const AsterixField I032_500 = { COMPOUND, 0, 0, 0, &hf_032_500, NULL, {  &I032_500_01,
+                                                                                &I032_500_02,
+                                                                                &I032_500_03,
+                                                                                &I032_500_04,
+                                                                                &I032_500_05,
+                                                                                &I032_500_06,
+                                                                                &I032_500_07,
+                                                                                &I032_500_08,
+                                                                                NULL } };
+static const AsterixField I032_RE = { RE, 0, 0, 1, &hf_032_RE, NULL, { NULL } };
+
+/* Define the UAP */
+static const AsterixField *I032_v1_0_uap[] = {  &I032_010, &I032_015, &I032_018, &I032_035, &I032_020, &I032_040,
+                                                &I032_050, &I032_060, &I032_400, &I032_410, &I032_420, &I032_440,
+                                                &I032_450, &I032_480, &I032_490, &I032_430, &I032_435, &I032_460,
+                                                &I032_500, &IX_SPARE, &I032_RE,  NULL };
+static const AsterixField **I032_v1_0[] = { I032_v1_0_uap, NULL };
+static const AsterixField ***I032[] = { I032_v1_0 };
+
+DIAG_ON_PEDANTIC
+
+static const enum_val_t I032_versions[] = {
+                { "I032_v1_0", "Version 1.0", 0 },
+                { NULL, NULL, 0 }
 };
 
 /* *********************** */
@@ -5156,13 +7548,13 @@ static const value_string valstr_034_050_01_MSC[] = {
     { 0, NULL }
 };
 static const value_string valstr_034_050_01_TSV[] = {
-    { 0, "valid" },
-    { 1, "invalid" },
+    { 0, "Valid" },
+    { 1, "Invalid" },
     { 0, NULL }
 };
 static const value_string valstr_034_050_02_ANT[] = {
-    { 0, "antenna 1" },
-    { 1, "antenna 2" },
+    { 0, "Antenna 1" },
+    { 1, "Antenna 2" },
     { 0, NULL }
 };
 static const value_string valstr_034_050_02_CHAB[] = {
@@ -5183,8 +7575,8 @@ static const value_string valstr_034_050_02_MSC[] = {
     { 0, NULL }
 };
 static const value_string valstr_034_050_03_ANT[] = {
-    { 0, "antenna 1" },
-    { 1, "antenna 2" },
+    { 0, "Antenna 1" },
+    { 1, "Antenna 2" },
     { 0, NULL }
 };
 static const value_string valstr_034_050_03_CHAB[] = {
@@ -5205,8 +7597,8 @@ static const value_string valstr_034_050_03_MSC[] = {
     { 0, NULL }
 };
 static const value_string valstr_034_050_04_ANT[] = {
-    { 0, "antenna 1" },
-    { 1, "antenna 2" },
+    { 0, "Antenna 1" },
+    { 1, "Antenna 2" },
     { 0, NULL }
 };
 static const value_string valstr_034_050_04_CHAB[] = {
@@ -5348,15 +7740,15 @@ static const FieldPart I034_090_AE = { 8, 360.0/16384.0, FIELD_PART_FLOAT, &hf_0
 static const FieldPart *I034_090_PARTS[] = { &I034_090_RE, &I034_090_AE, NULL };
 
 /* Dynamic Window - Type 1 */
-static const FieldPart I034_100_RHOS = { 16, 1.0/256.0, FIELD_PART_UFLOAT, &hf_035_100_RHOS, NULL };
-static const FieldPart I034_100_RHOE = { 16, 1.0/256.0, FIELD_PART_UFLOAT, &hf_035_100_RHOE, NULL };
-static const FieldPart I034_100_THETAS = { 16, 360.0/65536.0, FIELD_PART_UFLOAT, &hf_035_100_THETAS, NULL };
-static const FieldPart I034_100_THETAE = { 16, 360.0/65536.0, FIELD_PART_UFLOAT, &hf_035_100_THETAE, NULL };
+static const FieldPart I034_100_RHOS = { 16, 1.0/256.0, FIELD_PART_UFLOAT, &hf_034_100_RHOS, NULL };
+static const FieldPart I034_100_RHOE = { 16, 1.0/256.0, FIELD_PART_UFLOAT, &hf_034_100_RHOE, NULL };
+static const FieldPart I034_100_THETAS = { 16, 360.0/65536.0, FIELD_PART_UFLOAT, &hf_034_100_THETAS, NULL };
+static const FieldPart I034_100_THETAE = { 16, 360.0/65536.0, FIELD_PART_UFLOAT, &hf_034_100_THETAE, NULL };
 static const FieldPart *I034_100_PARTS[] = { &I034_100_RHOS, &I034_100_RHOE, &I034_100_THETAS, &I034_100_THETAE, NULL };
 
 /* Data Filter */
 static const value_string valstr_034_110_TYP[] = {
-    { 0, "invalid value" },
+    { 0, "Invalid value" },
     { 1, "Filter for Weather data" },
     { 2, "Filter for Jamming Strobe" },
     { 3, "Filter for PSR data" },
@@ -5378,7 +7770,7 @@ static const FieldPart I034_120_LON = { 24, 180.0/8388608.0, FIELD_PART_FLOAT, &
 static const FieldPart *I034_120_PARTS[] = { &I034_120_H, &I034_120_LAT, &I034_120_LON, NULL };
 
 /* Items */
-DIAG_OFF(pedantic)
+DIAG_OFF_PEDANTIC
 static const AsterixField I034_000 = { FIXED, 1, 0, 0, &hf_034_000, I034_000_PARTS, { NULL } };
 static const AsterixField I034_010 = { FIXED, 2, 0, 0, &hf_034_010, IXXX_SAC_SIC, { NULL } };
 static const AsterixField I034_020 = { FIXED, 1, 0, 0, &hf_034_020, I034_020_PARTS, { NULL } };
@@ -5418,7 +7810,7 @@ static const AsterixField *I034_v1_27_uap[] = { &I034_010, &I034_000, &I034_030,
                                                 &I034_070, &I034_100, &I034_110, &I034_120, &I034_090, &I034_RE,  &I034_SP, NULL };
 static const AsterixField **I034_v1_27[] = { I034_v1_27_uap, NULL };
 static const AsterixField ***I034[] = { I034_v1_27 };
-DIAG_ON(pedantic)
+DIAG_ON_PEDANTIC
 
 static const enum_val_t I034_versions[] = {
     { "I034_v1_27", "Version 1.27", 0 },
@@ -5467,6 +7859,16 @@ static const value_string valstr_048_020_TST[] = {
     { 1, "Test target report" },
     { 0, NULL }
 };
+static const value_string valstr_048_020_ERR[] = {
+    { 0, "No extended range" },
+    { 1, "Extended range present" },
+    { 0, NULL }
+};
+static const value_string valstr_048_020_XPP[] = {
+    { 0, "No X-Pulse present" },
+    { 1, "X-Pulse present" },
+    { 0, NULL }
+};
 static const value_string valstr_048_020_ME[] = {
     { 0, "No military emergency" },
     { 1, "Military emergency" },
@@ -5490,11 +7892,17 @@ static const FieldPart I048_020_RDP = { 1, 1.0, FIELD_PART_UINT, &hf_048_020_RDP
 static const FieldPart I048_020_SPI = { 1, 1.0, FIELD_PART_UINT, &hf_048_020_SPI, NULL };
 static const FieldPart I048_020_RAB = { 1, 1.0, FIELD_PART_UINT, &hf_048_020_RAB, NULL };
 static const FieldPart I048_020_TST = { 1, 1.0, FIELD_PART_UINT, &hf_048_020_TST, NULL };
+static const FieldPart I048_020_ERR = { 1, 1.0, FIELD_PART_UINT, &hf_048_020_ERR, NULL }; /* v1.23 */
+static const FieldPart I048_020_XPP = { 1, 1.0, FIELD_PART_UINT, &hf_048_020_XPP, NULL }; /* v1.21 */
 static const FieldPart I048_020_ME = { 1, 1.0, FIELD_PART_UINT, &hf_048_020_ME, NULL };
 static const FieldPart I048_020_MI = { 1, 1.0, FIELD_PART_UINT, &hf_048_020_MI, NULL };
 static const FieldPart I048_020_FOE = { 2, 1.0, FIELD_PART_UINT, &hf_048_020_FOE, NULL };
 static const FieldPart *I048_020_PARTS[] = { &I048_020_TYP, &I048_020_SIM, &I048_020_RDP, &I048_020_SPI, &I048_020_RAB, &IXXX_FX,
-                                              &I048_020_TST, &IXXX_2bit_spare, &I048_020_ME, &I048_020_MI, &I048_020_FOE, &IXXX_FX, NULL };
+                                             &I048_020_TST, &I048_020_ERR, &I048_020_XPP, &I048_020_ME, &I048_020_MI, &I048_020_FOE, &IXXX_FX, NULL };
+static const FieldPart *I048_020_PARTS_v1_21[] = { &I048_020_TYP, &I048_020_SIM, &I048_020_RDP, &I048_020_SPI, &I048_020_RAB, &IXXX_FX,
+                                                   &I048_020_TST, &IXXX_1bit_spare, &I048_020_XPP, &I048_020_ME, &I048_020_MI, &I048_020_FOE, &IXXX_FX, NULL };
+static const FieldPart *I048_020_PARTS_v1_17[] = { &I048_020_TYP, &I048_020_SIM, &I048_020_RDP, &I048_020_SPI, &I048_020_RAB, &IXXX_FX,
+                                                   &I048_020_TST, &IXXX_2bit_spare, &I048_020_ME, &I048_020_MI, &I048_020_FOE, &IXXX_FX, NULL };
 
 /* Warning/Error Conditions */
 static const value_string valstr_048_030_WE[] = {
@@ -5519,10 +7927,37 @@ static const value_string valstr_048_030_WE[] = {
     { 18, "Undecodable Mode C code / Mode S altitude code" },
     { 19, "Birds" },
     { 20, "Flock of Birds" },
+    { 21, "Mode 1 was present in original reply" },
+    { 22, "Mode 2 was present in original reply" },
+    { 23, "Plot potentially caused by Wind Turbine" },
     { 0, NULL }
 };
+/* Note: I048/030 is an FX field that has no limit on the number of extensions.
+ * There is currently no function available for us to deal dynamically with that so we
+ * will just hardcode support for a maximum of 10 extensions.
+ **/
 static const FieldPart I048_030_WE = { 7, 1.0, FIELD_PART_UINT, &hf_048_030_WE, NULL };
-static const FieldPart *I048_030_PARTS[] = { &I048_030_WE, &IXXX_FX, NULL };
+static const FieldPart I048_030_1_WE = { 7, 1.0, FIELD_PART_UINT, &hf_048_030_1_WE, NULL };
+static const FieldPart I048_030_2_WE = { 7, 1.0, FIELD_PART_UINT, &hf_048_030_2_WE, NULL };
+static const FieldPart I048_030_3_WE = { 7, 1.0, FIELD_PART_UINT, &hf_048_030_3_WE, NULL };
+static const FieldPart I048_030_4_WE = { 7, 1.0, FIELD_PART_UINT, &hf_048_030_4_WE, NULL };
+static const FieldPart I048_030_5_WE = { 7, 1.0, FIELD_PART_UINT, &hf_048_030_5_WE, NULL };
+static const FieldPart I048_030_6_WE = { 7, 1.0, FIELD_PART_UINT, &hf_048_030_6_WE, NULL };
+static const FieldPart I048_030_7_WE = { 7, 1.0, FIELD_PART_UINT, &hf_048_030_7_WE, NULL };
+static const FieldPart I048_030_8_WE = { 7, 1.0, FIELD_PART_UINT, &hf_048_030_8_WE, NULL };
+static const FieldPart I048_030_9_WE = { 7, 1.0, FIELD_PART_UINT, &hf_048_030_9_WE, NULL };
+static const FieldPart *I048_030_PARTS[] = {
+    &I048_030_WE, &IXXX_FX,
+    &I048_030_1_WE, &IXXX_FX,
+    &I048_030_2_WE, &IXXX_FX,
+    &I048_030_3_WE, &IXXX_FX,
+    &I048_030_4_WE, &IXXX_FX,
+    &I048_030_5_WE, &IXXX_FX,
+    &I048_030_6_WE, &IXXX_FX,
+    &I048_030_7_WE, &IXXX_FX,
+    &I048_030_8_WE, &IXXX_FX,
+    &I048_030_9_WE, &IXXX_FX,
+    NULL };
 
 /* Measured Position in Polar Co-ordinates */
 static const FieldPart I048_040_RHO = { 16, 1.0/256.0, FIELD_PART_UFLOAT, &hf_048_040_RHO, NULL };
@@ -5741,10 +8176,10 @@ static const value_string valstr_048_120_01_D[] = {
     { 0, NULL }
 };
 static const FieldPart I048_120_01_D = { 1, 1.0, FIELD_PART_UINT, &hf_048_120_01_D, NULL };
-static const FieldPart I048_120_01_CAL = { 10, 1.0, FIELD_PART_FLOAT, &hf_048_120_01_CAL, NULL };
+static const FieldPart I048_120_01_CAL = { 10, 1.0, FIELD_PART_INT, &hf_048_120_01_CAL, NULL };
 static const FieldPart *I048_120_01_PARTS[] = { &I048_120_01_D, &IXXX_5bit_spare, &I048_120_01_CAL, NULL };
 
-static const FieldPart I048_120_02_DOP = { 16, 1.0, FIELD_PART_UINT, &hf_048_120_02_DOP, NULL };
+static const FieldPart I048_120_02_DOP = { 16, 1.0, FIELD_PART_INT, &hf_048_120_02_DOP, NULL };
 static const FieldPart I048_120_02_AMB = { 16, 1.0, FIELD_PART_UINT, &hf_048_120_02_AMB, NULL };
 static const FieldPart I048_120_02_FRQ = { 16, 1.0, FIELD_PART_UINT, &hf_048_120_02_FRQ, NULL };
 static const FieldPart *I048_120_02_PARTS[] = { &I048_120_02_DOP, &I048_120_02_AMB, &I048_120_02_FRQ, NULL };
@@ -5796,6 +8231,13 @@ static const value_string valstr_048_170_CDM[] = {
     { 0, "Maintaining" } ,
     { 1, "Climbing" } ,
     { 2, "Descending" } ,
+    { 3, "Unknown" } ,
+    { 0, NULL }
+};
+static const value_string valstr_048_170_CDM_v1_21[] = {
+    { 0, "Maintaining" } ,
+    { 1, "Climbing" } ,
+    { 2, "Descending" } ,
     { 3, "Invalid" } ,
     { 0, NULL }
 };
@@ -5810,12 +8252,12 @@ static const value_string valstr_048_170_GHO[] = {
     { 0, NULL }
 };
 static const value_string valstr_048_170_SUP[] = {
-    { 0, "no" } ,
-    { 1, " yes" } ,
+    { 0, "No" } ,
+    { 1, "Yes" } ,
     { 0, NULL }
 };
 static const value_string valstr_048_170_TCC[] = {
-    { 0, "Tracking performed in socalled 'Radar Plane', i.e. neither slant range correction nor stereographical projection was applied." } ,
+    { 0, "Tracking performed in so-called 'Radar Plane', i.e. neither slant range correction nor stereographical projection was applied." } ,
     { 1, "Slant range correction and a suitable projection technique are used to track in a 2D.reference plane, tangential to the earth model at the Radar Site co-ordinates." } ,
     { 0, NULL }
 };
@@ -5824,12 +8266,15 @@ static const FieldPart I048_170_RAD = { 2, 1.0, FIELD_PART_UINT, &hf_048_170_RAD
 static const FieldPart I048_170_DOU = { 1, 1.0, FIELD_PART_UINT, &hf_048_170_DOU, NULL };
 static const FieldPart I048_170_MAH = { 1, 1.0, FIELD_PART_UINT, &hf_048_170_MAH, NULL };
 static const FieldPart I048_170_CDM = { 2, 1.0, FIELD_PART_UINT, &hf_048_170_CDM, NULL };
+static const FieldPart I048_170_CDM_v1_21 = { 2, 1.0, FIELD_PART_UINT, &hf_048_170_CDM_v1_21, NULL };
 static const FieldPart I048_170_TRE = { 1, 1.0, FIELD_PART_UINT, &hf_048_170_TRE, NULL };
 static const FieldPart I048_170_GHO = { 1, 1.0, FIELD_PART_UINT, &hf_048_170_GHO, NULL };
 static const FieldPart I048_170_SUP = { 1, 1.0, FIELD_PART_UINT, &hf_048_170_SUP, NULL };
 static const FieldPart I048_170_TCC = { 1, 1.0, FIELD_PART_UINT, &hf_048_170_TCC, NULL };
 static const FieldPart *I048_170_PARTS[] = { &I048_170_CNF, &I048_170_RAD, &I048_170_DOU, &I048_170_MAH, &I048_170_CDM, &IXXX_FX,
-                                              &I048_170_TRE, &I048_170_GHO, &I048_170_SUP, &I048_170_TCC, &IXXX_3bit_spare, &IXXX_FX, NULL };
+                                             &I048_170_TRE, &I048_170_GHO, &I048_170_SUP, &I048_170_TCC, &IXXX_3bit_spare, &IXXX_FX, NULL };
+static const FieldPart *I048_170_PARTS_v1_21[] = { &I048_170_CNF, &I048_170_RAD, &I048_170_DOU, &I048_170_MAH, &I048_170_CDM_v1_21, &IXXX_FX,
+                                                   &I048_170_TRE, &I048_170_GHO, &I048_170_SUP, &I048_170_TCC, &IXXX_3bit_spare, &IXXX_FX, NULL };
 
 /* Calculated Track Velocity in Polar Co-ordinates */
 static const FieldPart I048_200_GS = { 16, 1.0/16384.0, FIELD_PART_UFLOAT, &hf_048_200_GS, NULL };
@@ -5896,10 +8341,393 @@ static const FieldPart *I048_230_PARTS[] = { &I048_230_COM, &I048_230_STAT, &I04
 static const FieldPart I048_260_ACAS = { 56, 1.0, FIELD_PART_HEX, &hf_048_260_ACAS, NULL };
 static const FieldPart *I048_260_PARTS[] = { &I048_260_ACAS, NULL };
 
+/* Reserved Expansion Field */
+
+/* MD5 - Mode 5 Reports */
+
+/* Mode 5 Summary */
+static const value_string valstr_048_RE_MD5_01_M5[] = {
+    { 0, "No Mode 5 interrogation" },
+    { 1, "Mode 5 interrogation" },
+    { 0, NULL }
+};
+static const value_string valstr_048_RE_MD5_01_ID[] = {
+    { 0, "No authenticated Mode 5 ID reply/report" },
+    { 1, "Authenticated Mode 5 ID reply/report" },
+    { 0, NULL }
+};
+static const value_string valstr_048_RE_MD5_01_DA[] = {
+    { 0, "No authenticated Mode 5 Data reply/report" },
+    { 1, "Authenticated Mode 5 Data reply/report (i.e any valid Mode 5 reply type other than ID)" },
+    { 0, NULL }
+};
+static const value_string valstr_048_RE_MD5_01_M1[] = {
+    { 0, "Mode 1 code not present or not from Mode 5 reply/report" },
+    { 1, "Mode 1 code from Mode 5 reply/report" },
+    { 0, NULL }
+};
+static const value_string valstr_048_RE_MD5_01_M2[] = {
+    { 0, "Mode 2 code not present or not from Mode 5 reply/report" },
+    { 1, "Mode 2 code from Mode 5 reply/report." },
+    { 0, NULL }
+};
+static const value_string valstr_048_RE_MD5_01_M3[] = {
+    { 0, "Mode 3 code not present or not from Mode 5 reply/report" },
+    { 1, "Mode 3 code from Mode 5 reply/report." },
+    { 0, NULL }
+};
+static const value_string valstr_048_RE_MD5_01_MC[] = {
+    { 0, "Mode C altitude not present or not from Mode 5 reply/report" },
+    { 1, "Mode C altitude from Mode 5 reply/report" },
+    { 0, NULL }
+};
+static const FieldPart I048_RE_MD5_01_M5 = { 1, 1.0, FIELD_PART_UINT, &hf_048_RE_MD5_01_M5, NULL };
+static const FieldPart I048_RE_MD5_01_ID = { 1, 1.0, FIELD_PART_UINT, &hf_048_RE_MD5_01_ID, NULL };
+static const FieldPart I048_RE_MD5_01_DA = { 1, 1.0, FIELD_PART_UINT, &hf_048_RE_MD5_01_DA, NULL };
+static const FieldPart I048_RE_MD5_01_M1 = { 1, 1.0, FIELD_PART_UINT, &hf_048_RE_MD5_01_M1, NULL };
+static const FieldPart I048_RE_MD5_01_M2 = { 1, 1.0, FIELD_PART_UINT, &hf_048_RE_MD5_01_M2, NULL };
+static const FieldPart I048_RE_MD5_01_M3 = { 1, 1.0, FIELD_PART_UINT, &hf_048_RE_MD5_01_M3, NULL };
+static const FieldPart I048_RE_MD5_01_MC = { 1, 1.0, FIELD_PART_UINT, &hf_048_RE_MD5_01_MC, NULL };
+static const FieldPart *I048_RE_MD5_01_PARTS[] = { &I048_RE_MD5_01_M5,
+                                                    &I048_RE_MD5_01_ID,
+                                                    &I048_RE_MD5_01_DA,
+                                                    &I048_RE_MD5_01_M1,
+                                                    &I048_RE_MD5_01_M2,
+                                                    &I048_RE_MD5_01_M3,
+                                                    &I048_RE_MD5_01_MC,
+                                                    NULL };
+
+/* Mode 5 PIN /National Origin/ Mission Code */
+static const value_string valstr_048_RE_MD5_02_NAV[] = {
+    { 0, "National Origin is valid" },
+    { 1, "National Origin is invalid" },
+    { 0, NULL }
+};
+static const FieldPart I048_RE_MD5_02_PIN = { 14, 1.0, FIELD_PART_UINT, &hf_048_RE_MD5_02_PIN, NULL };
+static const FieldPart I048_RE_MD5_02_NAV = { 1, 1.0, FIELD_PART_UINT, &hf_048_RE_MD5_02_NAV, NULL };
+static const FieldPart I048_RE_MD5_02_NAT = { 5, 1.0, FIELD_PART_UINT, &hf_048_RE_MD5_02_NAT, NULL };
+static const FieldPart I048_RE_MD5_02_MIS = { 6, 1.0, FIELD_PART_UINT, &hf_048_RE_MD5_02_MIS, NULL };
+static const FieldPart *I048_RE_MD5_02_PARTS[] = { &IXXX_2bit_spare,
+                                                    &I048_RE_MD5_02_PIN,
+                                                    &IXXX_2bit_spare,
+                                                    &I048_RE_MD5_02_NAV,
+                                                    &I048_RE_MD5_02_NAT,
+                                                    &IXXX_2bit_spare,
+                                                    &I048_RE_MD5_02_MIS,
+                                                    NULL };
+
+/* Mode 5 Reported Position */
+static const FieldPart I048_RE_MD5_03_LAT = { 24, 180.0/8388608.0, FIELD_PART_FLOAT, &hf_048_RE_MD5_03_LAT, NULL };
+static const FieldPart I048_RE_MD5_03_LON = { 24, 180.0/8388608.0, FIELD_PART_FLOAT, &hf_048_RE_MD5_03_LON, NULL };
+static const FieldPart *I048_RE_MD5_03_PARTS[] = { &I048_RE_MD5_03_LAT,
+                                                    &I048_RE_MD5_03_LON,
+                                                    NULL };
+
+/* Mode 5 GNSS-derived Altitude */
+static const value_string valstr_048_RE_MD5_04_RES[] = {
+    { 0, "GA reported in 100 ft increments" },
+    { 1, "GA reported in 25 ft increments" },
+    { 0, NULL }
+};
+static const FieldPart I048_RE_MD5_04_RES = { 1, 1.0, FIELD_PART_UINT, &hf_048_RE_MD5_04_RES, NULL };
+static const FieldPart I048_RE_MD5_04_GA = { 14, 25.0, FIELD_PART_FLOAT, &hf_048_RE_MD5_04_GA, NULL };
+static const FieldPart *I048_RE_MD5_04_PARTS[] = { &IXXX_1bit_spare,
+                                                   &I048_RE_MD5_04_RES,
+                                                   &I048_RE_MD5_04_GA,
+                                                   NULL };
+
+/* Extended Mode 1 Code in Octal Representation */
+static const value_string valstr_048_RE_MD5_05_V[] = {
+    { 0, "Code not validated (see note 2)" },
+    { 1, "Code validated (see note 2)" },
+    { 0, NULL }
+};
+static const value_string valstr_048_RE_MD5_05_G[] = {
+    { 0, "Default" },
+    { 1, "Garbled code" },
+    { 0, NULL }
+};
+static const value_string valstr_048_RE_MD5_05_L[] = {
+    { 0, "Mode-1 code derived from the reply of the transponder" },
+    { 1, "Mode-1 code not extracted during the last scan" },
+    { 0, NULL }
+};
+static const FieldPart I048_RE_MD5_05_V = { 1, 1.0, FIELD_PART_UINT, &hf_048_RE_MD5_05_V, NULL };
+static const FieldPart I048_RE_MD5_05_G = { 1, 1.0, FIELD_PART_UINT, &hf_048_RE_MD5_05_G, NULL };
+static const FieldPart I048_RE_MD5_05_L = { 1, 1.0, FIELD_PART_UINT, &hf_048_RE_MD5_05_L, NULL };
+static const FieldPart I048_RE_MD5_05_SQUAWK = { 12, 1.0, FIELD_PART_UINT, &hf_048_RE_MD5_05_SQUAWK, NULL };
+static const FieldPart *I048_RE_MD5_05_PARTS[] = { &I048_RE_MD5_05_V,
+                                                    &I048_RE_MD5_05_G,
+                                                    &I048_RE_MD5_05_L,
+                                                    &IXXX_1bit_spare,
+                                                    &I048_RE_MD5_05_SQUAWK,
+                                                    NULL };
+
+/* Time Offset for POS and GA */
+static const FieldPart I048_RE_MD5_06_TOS = { 8, 1.0/128.0, FIELD_PART_FLOAT, &hf_048_RE_MD5_06_TOS, NULL };
+static const FieldPart *I048_RE_MD5_06_PARTS[] = { &I048_RE_MD5_06_TOS, NULL };
+
+/* X Pulse Presence */
+static const value_string valstr_048_RE_MD5_07_XP[] = {
+    { 0, "X-Pulse not present" },
+    { 1, "X-pulse present" },
+    { 0, NULL }
+};
+static const value_string valstr_048_RE_MD5_07_X5[] = {
+    { 0, "X-pulse set to zero or no authenticated Data reply or Report received" },
+    { 1, "X-pulse set to one (present)" },
+    { 0, NULL }
+};
+static const value_string valstr_048_RE_MD5_07_XC[] = {
+    { 0, "X-pulse set to zero or no Mode C reply" },
+    { 1, "X-pulse set to one (present)" },
+    { 0, NULL }
+};
+static const value_string valstr_048_RE_MD5_07_X3[] = {
+    { 0, "X-pulse set to zero or no Mode 3/A reply" },
+    { 1, "X-pulse set to one (present)" },
+    { 0, NULL }
+};
+static const value_string valstr_048_RE_MD5_07_X2[] = {
+    { 0, "X-pulse set to zero or no Mode 2 reply" },
+    { 1, "X-pulse set to one (present)" },
+    { 0, NULL }
+};
+static const value_string valstr_048_RE_MD5_07_X1[] = {
+    { 0, "X-pulse set to zero or no Mode 1 reply" },
+    { 1, "X-pulse set to one (present)" },
+    { 0, NULL }
+};
+static const FieldPart I048_RE_MD5_07_XP = { 1, 1.0, FIELD_PART_UINT, &hf_048_RE_MD5_07_XP, NULL };
+static const FieldPart I048_RE_MD5_07_X5 = { 1, 1.0, FIELD_PART_UINT, &hf_048_RE_MD5_07_X5, NULL };
+static const FieldPart I048_RE_MD5_07_XC = { 1, 1.0, FIELD_PART_UINT, &hf_048_RE_MD5_07_XC, NULL };
+static const FieldPart I048_RE_MD5_07_X3 = { 1, 1.0, FIELD_PART_UINT, &hf_048_RE_MD5_07_X3, NULL };
+static const FieldPart I048_RE_MD5_07_X2 = { 1, 1.0, FIELD_PART_UINT, &hf_048_RE_MD5_07_X2, NULL };
+static const FieldPart I048_RE_MD5_07_X1 = { 1, 1.0, FIELD_PART_UINT, &hf_048_RE_MD5_07_X1, NULL };
+static const FieldPart *I048_RE_MD5_07_PARTS[] = { &IXXX_2bit_spare,
+                                                   &I048_RE_MD5_07_XP,
+                                                   &I048_RE_MD5_07_X5,
+                                                   &I048_RE_MD5_07_XC,
+                                                   &I048_RE_MD5_07_X3,
+                                                   &I048_RE_MD5_07_X2,
+                                                   &I048_RE_MD5_07_X1,
+                                                   NULL };
+
+/* M5N - Mode 5 Reports, New Format */
+
+/* Mode 5 Summary */
+static const value_string valstr_048_RE_M5N_01_M5[] = {
+    { 0, "No Mode 5 interrogation" },
+    { 1, "Mode 5 interrogation" },
+    { 0, NULL }
+};
+static const value_string valstr_048_RE_M5N_01_ID[] = {
+    { 0, "No authenticated Mode 5 ID reply/report" },
+    { 1, "Authenticated Mode 5 ID reply/report" },
+    { 0, NULL }
+};
+static const value_string valstr_048_RE_M5N_01_DA[] = {
+    { 0, "No authenticated Mode 5 Data reply/report" },
+    { 1, "Authenticated Mode 5 Data reply/report (i.e any valid Mode 5 reply type other than ID)" },
+    { 0, NULL }
+};
+static const value_string valstr_048_RE_M5N_01_M1[] = {
+    { 0, "Mode 1 code not present or not from Mode 5 reply/report" },
+    { 1, "Mode 1 code from Mode 5 reply/report" },
+    { 0, NULL }
+};
+static const value_string valstr_048_RE_M5N_01_M2[] = {
+    { 0, "Mode 2 code not present or not from Mode 5 reply/report" },
+    { 1, "Mode 2 code from Mode 5 reply/report." },
+    { 0, NULL }
+};
+static const value_string valstr_048_RE_M5N_01_M3[] = {
+    { 0, "Mode 3 code not present or not from Mode 5 reply/report" },
+    { 1, "Mode 3 code from Mode 5 reply/report." },
+    { 0, NULL }
+};
+static const value_string valstr_048_RE_M5N_01_MC[] = {
+    { 0, "Mode C altitude not present or not from Mode 5 reply/report" },
+    { 1, "Mode C altitude from Mode 5 reply/report" },
+    { 0, NULL }
+};
+static const FieldPart I048_RE_M5N_01_M5 = { 1, 1.0, FIELD_PART_UINT, &hf_048_RE_M5N_01_M5, NULL };
+static const FieldPart I048_RE_M5N_01_ID = { 1, 1.0, FIELD_PART_UINT, &hf_048_RE_M5N_01_ID, NULL };
+static const FieldPart I048_RE_M5N_01_DA = { 1, 1.0, FIELD_PART_UINT, &hf_048_RE_M5N_01_DA, NULL };
+static const FieldPart I048_RE_M5N_01_M1 = { 1, 1.0, FIELD_PART_UINT, &hf_048_RE_M5N_01_M1, NULL };
+static const FieldPart I048_RE_M5N_01_M2 = { 1, 1.0, FIELD_PART_UINT, &hf_048_RE_M5N_01_M2, NULL };
+static const FieldPart I048_RE_M5N_01_M3 = { 1, 1.0, FIELD_PART_UINT, &hf_048_RE_M5N_01_M3, NULL };
+static const FieldPart I048_RE_M5N_01_MC = { 1, 1.0, FIELD_PART_UINT, &hf_048_RE_M5N_01_MC, NULL };
+static const FieldPart *I048_RE_M5N_01_PARTS[] = { &I048_RE_M5N_01_M5,
+                                                    &I048_RE_M5N_01_ID,
+                                                    &I048_RE_M5N_01_DA,
+                                                    &I048_RE_M5N_01_M1,
+                                                    &I048_RE_M5N_01_M2,
+                                                    &I048_RE_M5N_01_M3,
+                                                    &I048_RE_M5N_01_MC,
+                                                    NULL };
+
+/* Mode 5 PIN /National Origin/ Mission Code */
+static const value_string valstr_048_RE_M5N_02_NOV[] = {
+    { 0, "National Origin is valid" },
+    { 1, "National Origin is invalid" },
+    { 0, NULL }
+};
+static const FieldPart I048_RE_M5N_02_PIN = { 14, 1.0, FIELD_PART_UINT, &hf_048_RE_M5N_02_PIN, NULL };
+static const FieldPart I048_RE_M5N_02_NOV = { 1, 1.0, FIELD_PART_UINT, &hf_048_RE_M5N_02_NOV, NULL };
+static const FieldPart I048_RE_M5N_02_NO = { 11, 1.0, FIELD_PART_UINT, &hf_048_RE_M5N_02_NO, NULL };
+static const FieldPart *I048_RE_M5N_02_PARTS[] = { &IXXX_2bit_spare,
+                                                    &I048_RE_M5N_02_PIN,
+                                                    &IXXX_4bit_spare,
+                                                    &I048_RE_M5N_02_NOV,
+                                                    &I048_RE_M5N_02_NO,
+                                                    NULL };
+
+/* Mode 5 Reported Position */
+static const FieldPart I048_RE_M5N_03_LAT = { 24, 180.0/8388608.0, FIELD_PART_FLOAT, &hf_048_RE_M5N_03_LAT, NULL };
+static const FieldPart I048_RE_M5N_03_LON = { 24, 180.0/8388608.0, FIELD_PART_FLOAT, &hf_048_RE_M5N_03_LON, NULL };
+static const FieldPart *I048_RE_M5N_03_PARTS[] = { &I048_RE_M5N_03_LAT,
+                                                    &I048_RE_M5N_03_LON,
+                                                    NULL };
+
+/* Mode 5 GNSS-derived Altitude */
+static const value_string valstr_048_RE_M5N_04_RES[] = {
+    { 0, "GA reported in 100 ft increments" },
+    { 1, "GA reported in 25 ft increments" },
+    { 0, NULL }
+};
+static const FieldPart I048_RE_M5N_04_RES = { 1, 1.0, FIELD_PART_UINT, &hf_048_RE_M5N_04_RES, NULL };
+static const FieldPart I048_RE_M5N_04_GA = { 14, 25.0, FIELD_PART_FLOAT, &hf_048_RE_M5N_04_GA, NULL };
+static const FieldPart *I048_RE_M5N_04_PARTS[] = { &IXXX_1bit_spare,
+                                                   &I048_RE_M5N_04_RES,
+                                                   &I048_RE_M5N_04_GA,
+                                                   NULL };
+
+/* Extended Mode 1 Code in Octal Representation */
+static const value_string valstr_048_RE_M5N_05_V[] = {
+    { 0, "Code not validated (see note 2)" },
+    { 1, "Code validated (see note 2)" },
+    { 0, NULL }
+};
+static const value_string valstr_048_RE_M5N_05_G[] = {
+    { 0, "Default" },
+    { 1, "Garbled code" },
+    { 0, NULL }
+};
+static const value_string valstr_048_RE_M5N_05_L[] = {
+    { 0, "Mode-1 code derived from the reply of the transponder" },
+    { 1, "Mode-1 code not extracted during the last scan" },
+    { 0, NULL }
+};
+static const FieldPart I048_RE_M5N_05_V = { 1, 1.0, FIELD_PART_UINT, &hf_048_RE_M5N_05_V, NULL };
+static const FieldPart I048_RE_M5N_05_G = { 1, 1.0, FIELD_PART_UINT, &hf_048_RE_M5N_05_G, NULL };
+static const FieldPart I048_RE_M5N_05_L = { 1, 1.0, FIELD_PART_UINT, &hf_048_RE_M5N_05_L, NULL };
+static const FieldPart I048_RE_M5N_05_SQUAWK = { 12, 1.0, FIELD_PART_UINT, &hf_048_RE_M5N_05_SQUAWK, NULL };
+static const FieldPart *I048_RE_M5N_05_PARTS[] = { &I048_RE_M5N_05_V,
+                                                    &I048_RE_M5N_05_G,
+                                                    &I048_RE_M5N_05_L,
+                                                    &IXXX_1bit_spare,
+                                                    &I048_RE_M5N_05_SQUAWK,
+                                                    NULL };
+
+/* Time Offset for POS and GA */
+static const FieldPart I048_RE_M5N_06_TOS = { 8, 1.0/128.0, FIELD_PART_FLOAT, &hf_048_RE_M5N_06_TOS, NULL };
+static const FieldPart *I048_RE_M5N_06_PARTS[] = { &I048_RE_M5N_06_TOS, NULL };
+
+/* X Pulse Presence */
+static const value_string valstr_048_RE_M5N_07_XP[] = {
+    { 0, "X-Pulse not present" },
+    { 1, "X-pulse present" },
+    { 0, NULL }
+};
+static const value_string valstr_048_RE_M5N_07_X5[] = {
+    { 0, "X-pulse set to zero or no authenticated Data reply or Report received" },
+    { 1, "X-pulse set to one (present)" },
+    { 0, NULL }
+};
+static const value_string valstr_048_RE_M5N_07_XC[] = {
+    { 0, "X-pulse set to zero or no Mode C reply" },
+    { 1, "X-pulse set to one (present)" },
+    { 0, NULL }
+};
+static const value_string valstr_048_RE_M5N_07_X3[] = {
+    { 0, "X-pulse set to zero or no Mode 3/A reply" },
+    { 1, "X-pulse set to one (present)" },
+    { 0, NULL }
+};
+static const value_string valstr_048_RE_M5N_07_X2[] = {
+    { 0, "X-pulse set to zero or no Mode 2 reply" },
+    { 1, "X-pulse set to one (present)" },
+    { 0, NULL }
+};
+static const value_string valstr_048_RE_M5N_07_X1[] = {
+    { 0, "X-pulse set to zero or no Mode 1 reply" },
+    { 1, "X-pulse set to one (present)" },
+    { 0, NULL }
+};
+static const FieldPart I048_RE_M5N_07_XP = { 1, 1.0, FIELD_PART_UINT, &hf_048_RE_M5N_07_XP, NULL };
+static const FieldPart I048_RE_M5N_07_X5 = { 1, 1.0, FIELD_PART_UINT, &hf_048_RE_M5N_07_X5, NULL };
+static const FieldPart I048_RE_M5N_07_XC = { 1, 1.0, FIELD_PART_UINT, &hf_048_RE_M5N_07_XC, NULL };
+static const FieldPart I048_RE_M5N_07_X3 = { 1, 1.0, FIELD_PART_UINT, &hf_048_RE_M5N_07_X3, NULL };
+static const FieldPart I048_RE_M5N_07_X2 = { 1, 1.0, FIELD_PART_UINT, &hf_048_RE_M5N_07_X2, NULL };
+static const FieldPart I048_RE_M5N_07_X1 = { 1, 1.0, FIELD_PART_UINT, &hf_048_RE_M5N_07_X1, NULL };
+static const FieldPart *I048_RE_M5N_07_PARTS[] = { &IXXX_2bit_spare,
+                                                   &I048_RE_M5N_07_XP,
+                                                   &I048_RE_M5N_07_X5,
+                                                   &I048_RE_M5N_07_XC,
+                                                   &I048_RE_M5N_07_X3,
+                                                   &I048_RE_M5N_07_X2,
+                                                   &I048_RE_M5N_07_X1,
+                                                   NULL };
+
+/* Figure of Merit */
+static const FieldPart I048_RE_M5N_08_FOM = { 5, 1.0, FIELD_PART_UINT, &hf_048_RE_M5N_08_FOM, NULL };
+static const FieldPart *I048_RE_M5N_08_PARTS[] = { &IXXX_3bit_spare,
+                                                    &I048_RE_M5N_08_FOM,
+                                                    NULL };
+
+/* M4E - Extended Mode 4 Report */
+static const value_string valstr_048_RE_M4E_FOE_FRI[] = {
+    { 0, "No Mode 4 identification" },
+    { 1, "Possibly friendly target" },
+    { 2, "Probably friendly target" },
+    { 3, "Friendly target" },
+    { 0, NULL }
+};
+static const FieldPart I048_RE_M4E_FOE_FRI = { 2, 1.0, FIELD_PART_UINT, &hf_048_RE_M4E_FOE_FRI, NULL };
+static const FieldPart *I048_RE_M4E_PARTS[] = { &IXXX_5bit_spare,
+                                                &I048_RE_M4E_FOE_FRI,
+                                                &IXXX_FX,
+                                                NULL };
+
+/* Radar Plot Characteristics */
+
+/* Score */
+static const FieldPart I048_RE_RPC_01_SCO = { 8, 1.0, FIELD_PART_UINT, &hf_048_RE_RPC_01_SCO, NULL };
+static const FieldPart *I048_RE_RPC_01_PARTS[] = { &I048_RE_RPC_01_SCO, NULL };
+
+/* Signal / Clutter Ratio */
+static const FieldPart I048_RE_RPC_02_SCR = { 16, 0.1, FIELD_PART_UFLOAT, &hf_048_RE_RPC_02_SCR, NULL };
+static const FieldPart *I048_RE_RPC_02_PARTS[] = { &I048_RE_RPC_02_SCR, NULL };
+
+/* Range Width */
+static const FieldPart I048_RE_RPC_03_RW = { 16, 1.0/256.0, FIELD_PART_UFLOAT, &hf_048_RE_RPC_03_RW, NULL };
+static const FieldPart *I048_RE_RPC_03_PARTS[] = { &I048_RE_RPC_03_RW, NULL };
+
+/* Ambiguous Range */
+static const FieldPart I048_RE_RPC_04_AR = { 16, 1.0/256.0, FIELD_PART_UFLOAT, &hf_048_RE_RPC_04_AR, NULL };
+static const FieldPart *I048_RE_RPC_04_PARTS[] = { &I048_RE_RPC_04_AR, NULL };
+
+/* Extended Range Report */
+static const FieldPart I048_RE_ERR_RHO = { 24, 1.0/256.0, FIELD_PART_UFLOAT, &hf_048_RE_ERR_RHO, NULL };
+static const FieldPart *I048_RE_ERR_PARTS[] = { &I048_RE_ERR_RHO, NULL };
+
 /* Items */
-DIAG_OFF(pedantic)
+DIAG_OFF_PEDANTIC
 static const AsterixField I048_010 = { FIXED, 2, 0, 0, &hf_048_010, IXXX_SAC_SIC, { NULL } };
 static const AsterixField I048_020 = { FX, 1, 0, 0, &hf_048_020, I048_020_PARTS, { NULL } };
+static const AsterixField I048_020_v1_21 = { FX, 1, 0, 0, &hf_048_020, I048_020_PARTS_v1_21, { NULL } };
+static const AsterixField I048_020_v1_17 = { FX, 1, 0, 0, &hf_048_020, I048_020_PARTS_v1_17, { NULL } };
 static const AsterixField I048_030 = { FX, 1, 0, 0, &hf_048_030, I048_030_PARTS, { NULL } };
 static const AsterixField I048_040 = { FIXED, 4, 0, 0, &hf_048_040, I048_040_PARTS, { NULL } };
 static const AsterixField I048_042 = { FIXED, 4, 0, 0, &hf_048_042, I048_042_PARTS, { NULL } };
@@ -5935,6 +8763,7 @@ static const AsterixField I048_130 = { COMPOUND, 0, 0, 0, &hf_048_130, NULL, { &
 static const AsterixField I048_140 = { FIXED, 3, 0, 0, &hf_048_140, IXXX_TOD, { NULL } };
 static const AsterixField I048_161 = { FIXED, 2, 0, 0, &hf_048_161, I048_161_PARTS, { NULL } };
 static const AsterixField I048_170 = { FX, 1, 0, 0, &hf_048_170, I048_170_PARTS, { NULL } };
+static const AsterixField I048_170_v1_21 = { FX, 1, 0, 0, &hf_048_170, I048_170_PARTS_v1_21, { NULL } };
 static const AsterixField I048_200 = { FIXED, 4, 0, 0, &hf_048_200, I048_200_PARTS, { NULL } };
 static const AsterixField I048_210 = { FIXED, 4, 0, 0, &hf_048_210, I048_210_PARTS, { NULL } };
 static const AsterixField I048_220 = { FIXED, 3, 0, 0, &hf_048_220, IXXX_AA_PARTS, { NULL } };
@@ -5942,19 +8771,74 @@ static const AsterixField I048_230 = { FIXED, 2, 0, 0, &hf_048_230, I048_230_PAR
 static const AsterixField I048_240 = { FIXED, 6, 0, 0, &hf_048_240, IXXX_AI_PARTS, { NULL } };
 static const AsterixField I048_250 = { REPETITIVE, 8, 1, 0, &hf_048_250, IXXX_MB, { NULL } };
 static const AsterixField I048_260 = { FIXED, 7, 0, 0, &hf_048_260, I048_260_PARTS, { NULL } };
-static const AsterixField I048_RE = { RE, 0, 0, 1, &hf_048_RE, NULL, { NULL } };
+static const AsterixField I048_RE_MD5_01 = { FX, 1, 0, 0, &hf_048_RE_MD5_01, I048_RE_MD5_01_PARTS, { NULL } };
+static const AsterixField I048_RE_MD5_02 = { FIXED, 4, 0, 0, &hf_048_RE_MD5_02, I048_RE_MD5_02_PARTS, { NULL } };
+static const AsterixField I048_RE_MD5_03 = { FIXED, 6, 0, 0, &hf_048_RE_MD5_03, I048_RE_MD5_03_PARTS, { NULL } };
+static const AsterixField I048_RE_MD5_04 = { FIXED, 2, 0, 0, &hf_048_RE_MD5_04, I048_RE_MD5_04_PARTS, { NULL } };
+static const AsterixField I048_RE_MD5_05 = { FIXED, 2, 0, 0, &hf_048_RE_MD5_05, I048_RE_MD5_05_PARTS, { NULL } };
+static const AsterixField I048_RE_MD5_06 = { FIXED, 1, 0, 0, &hf_048_RE_MD5_06, I048_RE_MD5_06_PARTS, { NULL } };
+static const AsterixField I048_RE_MD5_07 = { FIXED, 1, 0, 0, &hf_048_RE_MD5_07, I048_RE_MD5_07_PARTS, { NULL } };
+static const AsterixField I048_RE_MD5 = { COMPOUND, 0, 0, 0, &hf_048_RE_MD5, NULL, { &I048_RE_MD5_01,
+                                                                                     &I048_RE_MD5_02,
+                                                                                     &I048_RE_MD5_03,
+                                                                                     &I048_RE_MD5_04,
+                                                                                     &I048_RE_MD5_05,
+                                                                                     &I048_RE_MD5_06,
+                                                                                     &I048_RE_MD5_07,
+                                                                                     NULL } };
+static const AsterixField I048_RE_M5N_01 = { FX, 1, 0, 0, &hf_048_RE_M5N_01, I048_RE_M5N_01_PARTS, { NULL } };
+static const AsterixField I048_RE_M5N_02 = { FIXED, 4, 0, 0, &hf_048_RE_M5N_02, I048_RE_M5N_02_PARTS, { NULL } };
+static const AsterixField I048_RE_M5N_03 = { FIXED, 6, 0, 0, &hf_048_RE_M5N_03, I048_RE_M5N_03_PARTS, { NULL } };
+static const AsterixField I048_RE_M5N_04 = { FIXED, 2, 0, 0, &hf_048_RE_M5N_04, I048_RE_M5N_04_PARTS, { NULL } };
+static const AsterixField I048_RE_M5N_05 = { FIXED, 2, 0, 0, &hf_048_RE_M5N_05, I048_RE_M5N_05_PARTS, { NULL } };
+static const AsterixField I048_RE_M5N_06 = { FIXED, 1, 0, 0, &hf_048_RE_M5N_06, I048_RE_M5N_06_PARTS, { NULL } };
+static const AsterixField I048_RE_M5N_07 = { FIXED, 1, 0, 0, &hf_048_RE_M5N_07, I048_RE_M5N_07_PARTS, { NULL } };
+static const AsterixField I048_RE_M5N_08 = { FIXED, 1, 0, 0, &hf_048_RE_M5N_08, I048_RE_M5N_08_PARTS, { NULL } };
+static const AsterixField I048_RE_M5N = { COMPOUND, 0, 0, 0, &hf_048_RE_M5N, NULL, { &I048_RE_M5N_01,
+                                                                                     &I048_RE_M5N_02,
+                                                                                     &I048_RE_M5N_03,
+                                                                                     &I048_RE_M5N_04,
+                                                                                     &I048_RE_M5N_05,
+                                                                                     &I048_RE_M5N_06,
+                                                                                     &I048_RE_M5N_07,
+                                                                                     &I048_RE_M5N_08,
+                                                                                     NULL } };
+static const AsterixField I048_RE_M4E = { FX, 1, 0, 0, &hf_048_RE_M4E, I048_RE_M4E_PARTS, { NULL } };
+static const AsterixField I048_RE_RPC_01 = { FIXED, 1, 0, 0, &hf_048_RE_RPC_01, I048_RE_RPC_01_PARTS, { NULL } };
+static const AsterixField I048_RE_RPC_02 = { FIXED, 2, 0, 0, &hf_048_RE_RPC_02, I048_RE_RPC_02_PARTS, { NULL } };
+static const AsterixField I048_RE_RPC_03 = { FIXED, 2, 0, 0, &hf_048_RE_RPC_03, I048_RE_RPC_03_PARTS, { NULL } };
+static const AsterixField I048_RE_RPC_04 = { FIXED, 2, 0, 0, &hf_048_RE_RPC_04, I048_RE_RPC_04_PARTS, { NULL } };
+static const AsterixField I048_RE_RPC = { COMPOUND, 0, 0, 0, &hf_048_RE_RPC, NULL, { &I048_RE_RPC_01,
+                                                                                     &I048_RE_RPC_02,
+                                                                                     &I048_RE_RPC_03,
+                                                                                     &I048_RE_RPC_04,
+                                                                                     NULL } };
+static const AsterixField I048_RE_ERR = { FIXED, 3, 0, 0, &hf_048_RE_ERR, I048_RE_ERR_PARTS, { NULL } };
+static const AsterixField I048_RE = { RE, 0, 0, 1, &hf_048_RE, NULL, { &I048_RE_MD5, &I048_RE_M5N, &I048_RE_M4E, &I048_RE_RPC, &I048_RE_ERR, NULL } };
 static const AsterixField I048_SP = { SP, 0, 0, 1, &hf_048_SP, NULL, { NULL } };
 
-static const AsterixField *I048_v1_17_uap[] = { &I048_010, &I048_140, &I048_020, &I048_040, &I048_070, &I048_090, &I048_130,
+static const AsterixField *I048_v1_23_uap[] = { &I048_010, &I048_140, &I048_020, &I048_040, &I048_070, &I048_090, &I048_130,
                                                 &I048_220, &I048_240, &I048_250, &I048_161, &I048_042, &I048_200, &I048_170,
                                                 &I048_210, &I048_030, &I048_080, &I048_100, &I048_110, &I048_120, &I048_230,
                                                 &I048_260, &I048_055, &I048_050, &I048_065, &I048_060, &I048_SP,  &I048_RE, NULL };
+static const AsterixField *I048_v1_21_uap[] = { &I048_010, &I048_140, &I048_020_v1_21, &I048_040, &I048_070, &I048_090, &I048_130,
+                                                &I048_220, &I048_240, &I048_250, &I048_161, &I048_042, &I048_200, &I048_170_v1_21,
+                                                &I048_210, &I048_030, &I048_080, &I048_100, &I048_110, &I048_120, &I048_230,
+                                                &I048_260, &I048_055, &I048_050, &I048_065, &I048_060, &I048_SP,  &I048_RE, NULL };
+static const AsterixField *I048_v1_17_uap[] = { &I048_010, &I048_140, &I048_020_v1_17, &I048_040, &I048_070, &I048_090, &I048_130,
+                                                &I048_220, &I048_240, &I048_250, &I048_161, &I048_042, &I048_200, &I048_170_v1_21,
+                                                &I048_210, &I048_030, &I048_080, &I048_100, &I048_110, &I048_120, &I048_230,
+                                                &I048_260, &I048_055, &I048_050, &I048_065, &I048_060, &I048_SP,  &I048_RE, NULL };
+static const AsterixField **I048_v1_23[] = { I048_v1_23_uap, NULL };
+static const AsterixField **I048_v1_21[] = { I048_v1_21_uap, NULL };
 static const AsterixField **I048_v1_17[] = { I048_v1_17_uap, NULL };
-static const AsterixField ***I048[] = { I048_v1_17 };
-DIAG_ON(pedantic)
+static const AsterixField ***I048[] = { I048_v1_23, I048_v1_21, I048_v1_17 };
+DIAG_ON_PEDANTIC
 
 static const enum_val_t I048_versions[] = {
-    { "I048_v1_17", "Version 1.17", 0 },
+    { "I048_v1_23", "Version 1.23", 0 },
+    { "I048_v1_21", "Version 1.21", 1 },
+    { "I048_v1_17", "Version 1.17", 2 },
     { NULL, NULL, 0 }
 };
 
@@ -5968,14 +8852,28 @@ static const FieldPart I062_015_SI = { 8, 1.0, FIELD_PART_UINT, &hf_062_015_SI, 
 static const FieldPart *I062_015_PARTS[] = { &I062_015_SI, NULL };
 
 /* Track Mode 3/A Code */
+static const value_string valstr_062_060_V[] = {
+    { 0, "Code validated" },
+    { 1, "Code not validated" },
+    { 0, NULL }
+};
+static const value_string valstr_062_060_G[] = {
+    { 0, "Default" },
+    { 1, "Garbled code" },
+    { 0, NULL }
+};
 static const value_string valstr_062_060_CH[] = {
-    { 0, "No Change" },
+    { 0, "No change" },
     { 1, "Mode 3/A has changed" },
     { 0, NULL }
 };
+
+static const FieldPart I062_060_V = { 1, 1.0, FIELD_PART_UINT, &hf_062_060_V, NULL };
+static const FieldPart I062_060_G = { 1, 1.0, FIELD_PART_UINT, &hf_062_060_G, NULL };
 static const FieldPart I062_060_CH = { 1, 1.0, FIELD_PART_UINT, &hf_062_060_CH, NULL };
 static const FieldPart I062_060_SQUAWK = { 12, 1.0, FIELD_PART_SQUAWK, &hf_062_060_SQUAWK, NULL };
-static const FieldPart *I062_060_PARTS[] = { &IXXX_2bit_spare, &I062_060_CH, &IXXX_1bit_spare, &I062_060_SQUAWK, NULL };
+static const FieldPart *I062_060_PARTS[] = { &I062_060_V, &I062_060_G, &I062_060_CH, &IXXX_1bit_spare, &I062_060_SQUAWK, NULL };
+static const FieldPart *I062_060_PARTS_v1_16[] = { &IXXX_2bit_spare, &I062_060_CH, &IXXX_1bit_spare, &I062_060_SQUAWK, NULL };
 static const FieldPart *I062_060_PARTS_v0_17[] = { &IXXX_4bit_spare, &I062_060_SQUAWK, NULL };
 
 /* Track Status */
@@ -5985,7 +8883,7 @@ static const value_string valstr_062_080_MON[] = {
     { 0, NULL }
 };
 static const value_string valstr_062_080_SPI[] = {
-    { 0, "default value" },
+    { 0, "Default value" },
     { 1, "SPI present in the last report received from a sensor capable of decoding this data" },
     { 0, NULL }
 };
@@ -5995,14 +8893,14 @@ static const value_string valstr_062_080_MRH[] = {
     { 0, NULL }
 };
 static const value_string valstr_062_080_SRC[] = {
-    { 0, "no source" },
+    { 0, "No source" },
     { 1, "GNSS" },
     { 2, "3D radar" },
-    { 3, "triangulation" },
-    { 4, "height from coverage" },
-    { 5, "speed look-up table" },
-    { 6, "default height" },
-    { 7, "multilateration" },
+    { 3, "Triangulation" },
+    { 4, "Height from coverage" },
+    { 5, "Speed look-up table" },
+    { 6, "Default height" },
+    { 7, "Multilateration" },
     { 0, NULL }
 };
 static const value_string valstr_062_080_CNF[] = {
@@ -6016,13 +8914,13 @@ static const value_string valstr_062_080_SIM[] = {
     { 0, NULL }
 };
 static const value_string valstr_062_080_TSE[] = {
-    { 0, "default value" },
-    { 1, "last message transmitted to the user for the track" },
+    { 0, "Default value" },
+    { 1, "Last message transmitted to the user for the track" },
     { 0, NULL }
 };
 static const value_string valstr_062_080_TSB[] = {
-    { 0, "default value" },
-    { 1, "first message transmitted to the user for the track" },
+    { 0, "Default value" },
+    { 1, "First message transmitted to the user for the track" },
     { 0, NULL }
 };
 static const value_string valstr_062_080_FPC[] = {
@@ -6031,12 +8929,12 @@ static const value_string valstr_062_080_FPC[] = {
     { 0, NULL }
 };
 static const value_string valstr_062_080_AFF[] = {
-    { 0, "default value" },
+    { 0, "Default value" },
     { 1, "ADS-B data inconsistent with other surveillance information" },
     { 0, NULL }
 };
 static const value_string valstr_062_080_STP[] = {
-    { 0, "default value" },
+    { 0, "Default value" },
     { 1, "Slave Track Promotion" },
     { 0, NULL }
 };
@@ -6046,8 +8944,8 @@ static const value_string valstr_062_080_KOS[] = {
     { 0, NULL }
 };
 static const value_string valstr_062_080_AMA[] = {
-    { 0, "track not resulting from amalgamation process" },
-    { 1, "track resulting from amalgamation process" },
+    { 0, "Track not resulting from amalgamation process" },
+    { 1, "Track resulting from amalgamation process" },
     { 0, NULL }
 };
 static const value_string valstr_062_080_MD4[] = {
@@ -6058,12 +8956,12 @@ static const value_string valstr_062_080_MD4[] = {
     { 0, NULL }
 };
 static const value_string valstr_062_080_ME[] = {
-    { 0, "default value" },
+    { 0, "Default value" },
     { 1, "Military Emergency present in the last report received from a sensor capable of decoding this data" },
     { 0, NULL }
 };
 static const value_string valstr_062_080_MI[] = {
-    { 0, "default value" },
+    { 0, "Default value" },
     { 1, "Military Identification present in the last report received from a sensor capable of decoding this data" },
     { 0, NULL }
 };
@@ -6152,6 +9050,21 @@ static const value_string valstr_062_080_DUPM[] = {
     { 1, "Duplicate Flight Plan due to manual correlation" },
     { 0, NULL }
 };
+static const value_string valstr_062_080_SFC[] = {
+    { 0, "Default value" },
+    { 1, "Surface target" },
+    { 0, NULL }
+};
+static const value_string valstr_062_080_IDD[] = {
+    { 0, "Default value" },
+    { 1, "Duplicate Flight-ID" },
+    { 0, NULL }
+};
+static const value_string valstr_062_080_IEC[] = {
+    { 0, "Default value" },
+    { 1, "Inconsistent Emergency Code" },
+    { 0, NULL }
+};
 static const value_string valstr_062_080_FRIFOE[] = {
     { 0, "No Mode 4 interrogation" },
     { 1, "Friendly target" },
@@ -6192,13 +9105,22 @@ static const FieldPart I062_080_AAC = { 1, 1.0, FIELD_PART_UINT, &hf_062_080_AAC
 static const FieldPart I062_080_SDS = { 2, 1.0, FIELD_PART_UINT, &hf_062_080_SDS, NULL };
 static const FieldPart I062_080_EMS = { 3, 1.0, FIELD_PART_UINT, &hf_062_080_EMS, NULL };
 static const FieldPart I062_080_PFT = { 1, 1.0, FIELD_PART_UINT, &hf_062_080_PFT, NULL };
-static const FieldPart I062_080_FPLT = { 2, 1.0, FIELD_PART_UINT, &hf_062_080_FPLT, NULL };
+static const FieldPart I062_080_FPLT = { 1, 1.0, FIELD_PART_UINT, &hf_062_080_FPLT, NULL };
 static const FieldPart I062_080_DUPT = { 1, 1.0, FIELD_PART_UINT, &hf_062_080_DUPT, NULL };
 static const FieldPart I062_080_DUPF = { 1, 1.0, FIELD_PART_UINT, &hf_062_080_DUPF, NULL };
 static const FieldPart I062_080_DUPM = { 1, 1.0, FIELD_PART_UINT, &hf_062_080_DUPM, NULL };
+static const FieldPart I062_080_SFC = { 1, 1.0, FIELD_PART_UINT, &hf_062_080_SFC, NULL };
+static const FieldPart I062_080_IDD = { 1, 1.0, FIELD_PART_UINT, &hf_062_080_IDD, NULL };
+static const FieldPart I062_080_IEC = { 1, 1.0, FIELD_PART_UINT, &hf_062_080_IEC, NULL };
 static const FieldPart I062_080_FRIFOE = { 2, 1.0, FIELD_PART_UINT, &hf_062_080_FRIFOE, NULL };
 static const FieldPart I062_080_COA = { 2, 1.0, FIELD_PART_UINT, &hf_062_080_COA, NULL };
 static const FieldPart *I062_080_PARTS[] = { &I062_080_MON, &I062_080_SPI, &I062_080_MRH, &I062_080_SRC, &I062_080_CNF, &IXXX_FX,
+                                             &I062_080_SIM, &I062_080_TSE, &I062_080_TSB, &I062_080_FPC, &I062_080_AFF, &I062_080_STP, &I062_080_KOS, &IXXX_FX,
+                                             &I062_080_AMA, &I062_080_MD4, &I062_080_ME, &I062_080_MI, &I062_080_MD5, &IXXX_FX,
+                                             &I062_080_CST, &I062_080_PSR, &I062_080_SSR, &I062_080_MDS, &I062_080_ADS, &I062_080_SUC, &I062_080_AAC, &IXXX_FX,
+                                             &I062_080_SDS, &I062_080_EMS, &I062_080_PFT, &I062_080_FPLT, &IXXX_FX,
+                                             &I062_080_DUPT, &I062_080_DUPF, &I062_080_DUPM, &I062_080_SFC, &I062_080_IDD, &I062_080_IEC, &IXXX_1bit_spare, &IXXX_FX, NULL };
+static const FieldPart *I062_080_PARTS_v1_17[] = { &I062_080_MON, &I062_080_SPI, &I062_080_MRH, &I062_080_SRC, &I062_080_CNF, &IXXX_FX,
                                              &I062_080_SIM, &I062_080_TSE, &I062_080_TSB, &I062_080_FPC, &I062_080_AFF, &I062_080_STP, &I062_080_KOS, &IXXX_FX,
                                              &I062_080_AMA, &I062_080_MD4, &I062_080_ME, &I062_080_MI, &I062_080_MD5, &IXXX_FX,
                                              &I062_080_CST, &I062_080_PSR, &I062_080_SSR, &I062_080_MDS, &I062_080_ADS, &I062_080_SUC, &I062_080_AAC, &IXXX_FX,
@@ -6292,7 +9214,7 @@ static const value_string valstr_062_110_04_RES[] = {
 };
 static const FieldPart I062_110_04_RES = { 1, 1.0, FIELD_PART_UINT, &hf_062_110_04_RES, NULL };
 static const FieldPart I062_110_04_GA = { 14, 25.0, FIELD_PART_FLOAT, &hf_062_110_04_GA, NULL };
-static const FieldPart *I062_110_04_PARTS[] = { &I062_110_04_RES, &I062_110_04_GA, NULL };
+static const FieldPart *I062_110_04_PARTS[] = { &IXXX_1bit_spare, &I062_110_04_RES, &I062_110_04_GA, NULL };
 
 static const FieldPart I062_110_05_SQUAWK = { 12, 1.0, FIELD_PART_SQUAWK, &hf_062_110_05_SQUAWK, NULL };
 static const FieldPart *I062_110_05_PARTS[] = { &IXXX_4bit_spare, &I062_110_05_SQUAWK, NULL };
@@ -6358,8 +9280,8 @@ static const FieldPart I062_135_ALT = { 15, 1.0/4.0, FIELD_PART_FLOAT, &hf_062_1
 static const FieldPart *I062_135_PARTS[] = { &I062_135_QNH, &I062_135_ALT, NULL };
 
 /* Measured Flight Level */
-static const FieldPart I062_136_ALT = { 16, 1.0/4.0, FIELD_PART_FLOAT, &hf_062_136_ALT, NULL };
-static const FieldPart *I062_136_PARTS[] = { &I062_136_ALT, NULL };
+static const FieldPart I062_136_MFL = { 16, 1.0/4.0, FIELD_PART_FLOAT, &hf_062_136_MFL, NULL };
+static const FieldPart *I062_136_PARTS[] = { &I062_136_MFL, NULL };
 
 /* Calculated Track Velocity (Polar) */
 static const FieldPart I062_180_SPEED = { 16, 1.0/16384.0, FIELD_PART_FLOAT, &hf_062_180_SPEED, NULL };
@@ -6419,6 +9341,17 @@ static const FieldPart *I062_220_PARTS[] = { &I062_220_ROCD, NULL };
 /* Calculated Rate of Turn */
 static const FieldPart I062_240_ROT = { 8, 1.0/4.0, FIELD_PART_FLOAT, &hf_062_240_ROT, NULL };
 static const FieldPart *I062_240_PARTS[] = { &I062_240_ROT, NULL };
+
+/* Target Identification */
+static const value_string valstr_062_245_STI[] = {
+    { 0, "Callsign or registration downlinked from target" },
+    { 1, "Callsign not downlinked from target" },
+    { 2, "Registration not downlinked from target" },
+    { 3, "Invalid" },
+    { 0, NULL }
+};
+static const FieldPart I062_245_STI = { 2, 1.0, FIELD_PART_UINT, &hf_062_245_STI, NULL };
+static const FieldPart *I062_245_PARTS[] = { &I062_245_STI, &IXXX_6bit_spare, &IXXX_AI, NULL };
 
 /* Target Size & Orientation */
 static const FieldPart I062_270_LENGTH = { 7, 1.0, FIELD_PART_UFLOAT, &hf_062_270_LENGTH, NULL };
@@ -6482,8 +9415,8 @@ static const FieldPart I062_295_05_MD4 = { 8, 0.25, FIELD_PART_UFLOAT, &hf_062_2
 static const FieldPart *I062_295_05_PARTS[] = { &I062_295_05_MD4, NULL };
 static const FieldPart I062_295_06_MD5 = { 8, 0.25, FIELD_PART_UFLOAT, &hf_062_295_06_MD5, NULL };
 static const FieldPart *I062_295_06_PARTS[] = { &I062_295_06_MD5, NULL };
-static const FieldPart I062_295_07_MHD = { 8, 0.25, FIELD_PART_UFLOAT, &hf_062_295_07_MHD, NULL };
-static const FieldPart *I062_295_07_PARTS[] = { &I062_295_07_MHD, NULL };
+static const FieldPart I062_295_07_MHG = { 8, 0.25, FIELD_PART_UFLOAT, &hf_062_295_07_MHG, NULL };
+static const FieldPart *I062_295_07_PARTS[] = { &I062_295_07_MHG, NULL };
 static const FieldPart I062_295_08_IAS = { 8, 0.25, FIELD_PART_UFLOAT, &hf_062_295_08_IAS, NULL };
 static const FieldPart *I062_295_08_PARTS[] = { &I062_295_08_IAS, NULL };
 static const FieldPart I062_295_09_TAS = { 8, 0.25, FIELD_PART_UFLOAT, &hf_062_295_09_TAS, NULL };
@@ -6641,10 +9574,8 @@ static const FieldPart *I062_380_03_PARTS[] = { &I062_380_03_MH, NULL };
 
 /* Indicated Airspeed/Mach Number */
 /* The scaling factor of this field depends on IM field */
-/* Various scaling factors not supported. */
-/* Since field not used for compatibility purposes, it is OK. */
-static const FieldPart I062_380_04_IM = { 1, 1.0, FIELD_PART_UINT, &hf_062_380_04_IM, NULL };
-static const FieldPart I062_380_04_IAS = { 15, 1.0, FIELD_PART_UFLOAT, &hf_062_380_04_IAS, NULL };
+static const FieldPart I062_380_04_IM = { 1, 1.0, FIELD_PART_IAS_IM, &hf_062_380_04_IM, NULL };
+static const FieldPart I062_380_04_IAS = { 15, 1.0, FIELD_PART_IAS_ASPD, &hf_062_380_04_IAS, NULL };
 static const FieldPart *I062_380_04_PARTS[] = { &I062_380_04_IM, &I062_380_04_IAS, NULL };
 
 /* v.0.17 */
@@ -6714,7 +9645,7 @@ static const value_string valstr_062_380_06_SOURCE[] = {
 };
 static const FieldPart I062_380_06_SAS = { 1, 1.0, FIELD_PART_UINT, &hf_062_380_06_SAS, NULL };
 static const FieldPart I062_380_06_SOURCE = { 2, 1.0, FIELD_PART_UINT, &hf_062_380_06_SOURCE, NULL };
-static const FieldPart I062_380_06_ALT = { 13, 25.0, FIELD_PART_UFLOAT, &hf_062_380_06_ALT, NULL };
+static const FieldPart I062_380_06_ALT = { 13, 25.0, FIELD_PART_FLOAT, &hf_062_380_06_ALT, NULL };
 static const FieldPart *I062_380_06_PARTS[] = { &I062_380_06_SAS, &I062_380_06_SOURCE, &I062_380_06_ALT, NULL };
 
 /* Final State Selected Altitude */
@@ -6726,7 +9657,7 @@ static const value_string valstr_062_380_07[] = {
 static const FieldPart I062_380_07_MV = { 1, 1.0, FIELD_PART_UINT, &hf_062_380_07_MV, NULL };
 static const FieldPart I062_380_07_AH = { 1, 1.0, FIELD_PART_UINT, &hf_062_380_07_AH, NULL };
 static const FieldPart I062_380_07_AM = { 1, 1.0, FIELD_PART_UINT, &hf_062_380_07_AM, NULL };
-static const FieldPart I062_380_07_ALT = { 13, 25.0, FIELD_PART_UFLOAT, &hf_062_380_07_ALT, NULL };
+static const FieldPart I062_380_07_ALT = { 13, 25.0, FIELD_PART_FLOAT, &hf_062_380_07_ALT, NULL };
 static const FieldPart *I062_380_07_PARTS[] = { &I062_380_07_MV, &I062_380_07_AH, &I062_380_07_AM, &I062_380_07_ALT, NULL };
 
 /* Trajectory Intent Status */
@@ -6794,11 +9725,11 @@ static const FieldPart I062_380_09_ALT = { 16, 10.0, FIELD_PART_FLOAT, &hf_062_3
 static const FieldPart I062_380_09_LAT = { 24, 180.0/8388608.0, FIELD_PART_FLOAT, &hf_062_380_09_LAT, NULL };
 static const FieldPart I062_380_09_LON = { 24, 180.0/8388608.0, FIELD_PART_FLOAT, &hf_062_380_09_LON, NULL };
 static const FieldPart I062_380_09_PTYP = { 4, 1.0, FIELD_PART_UINT, &hf_062_380_09_PTYP, NULL };
-static const FieldPart I062_380_09_TD = { 1, 1.0, FIELD_PART_UINT, &hf_062_380_09_TD, NULL };
+static const FieldPart I062_380_09_TD = { 2, 1.0, FIELD_PART_UINT, &hf_062_380_09_TD, NULL };
 static const FieldPart I062_380_09_TRA = { 1, 1.0, FIELD_PART_UINT, &hf_062_380_09_TRA, NULL };
 static const FieldPart I062_380_09_TOA = { 1, 1.0, FIELD_PART_UINT, &hf_062_380_09_TOA, NULL };
 static const FieldPart I062_380_09_TOV = { 24, 1.0, FIELD_PART_UFLOAT, &hf_062_380_09_TOV, NULL };
-static const FieldPart I062_380_09_TTR = { 16, 0.01, FIELD_PART_UINT, &hf_062_380_09_TTR, NULL };
+static const FieldPart I062_380_09_TTR = { 16, 0.01, FIELD_PART_UFLOAT, &hf_062_380_09_TTR, NULL };
 static const FieldPart *I062_380_09_PARTS[] = { &I062_380_09_TCA, &I062_380_09_NC, &I062_380_09_TCP, &I062_380_09_ALT, &I062_380_09_LAT, &I062_380_09_LON,
                                                  &I062_380_09_PTYP, &I062_380_09_TD, &I062_380_09_TRA, &I062_380_09_TOA, &I062_380_09_TOV, &I062_380_09_TTR, NULL };
 
@@ -6818,6 +9749,8 @@ static const value_string valstr_062_380_10_STAT[] = {
     { 3, "Alert, no SPI, aircraft on ground" },
     { 4, "Alert, SPI, aircraft airborne or on ground" },
     { 5, "No alert, SPI, aircraft airborne or on ground" },
+    { 6, "Not defined" },
+    { 7, "Unknown or not yet extracted" },
     { 0, NULL }
 };
 static const value_string valstr_062_380_10_SSC[] = {
@@ -6846,24 +9779,24 @@ static const FieldPart *I062_380_10_PARTS[] = { &I062_380_10_COM, &I062_380_10_S
 
 /* Status reported by ADS-B */
 static const value_string valstr_062_380_11_AC[] = {
-    { 0, "unknown" },
+    { 0, "Unknown" },
     { 1, "ACAS not operational" },
     { 2, "ACAS operational" },
-    { 3, "invalid" },
+    { 3, "Invalid" },
     { 0, NULL }
 };
 static const value_string valstr_062_380_11_MN[] = {
-    { 0, "unknown" },
+    { 0, "Unknown" },
     { 1, "Multiple navigational aids not operating" },
     { 2, "Multiple navigational aids operating" },
-    { 3, "invalid" },
+    { 3, "Invalid" },
     { 0, NULL }
 };
 static const value_string valstr_062_380_11_DC[] = {
-    { 0, "unknown" },
+    { 0, "Unknown" },
     { 1, "Differential correction" },
     { 2, "No differential correction" },
-    { 3, "invalid" },
+    { 3, "Invalid" },
     { 0, NULL }
 };
 static const value_string valstr_062_380_11_GBS[] = {
@@ -6918,7 +9851,7 @@ static const FieldPart I062_380_16_RATE = { 7, 1.0/4.0, FIELD_PART_FLOAT, &hf_06
 static const FieldPart *I062_380_16_PARTS[] = { &I062_380_16_TI, &IXXX_6bit_spare, &I062_380_16_RATE, NULL };
 
 /* Track Angle */
-static const FieldPart I062_380_17_TA = { 16, 360.0/65536.0, FIELD_PART_FLOAT, &hf_062_380_17_TA, NULL };
+static const FieldPart I062_380_17_TA = { 16, 360.0/65536.0, FIELD_PART_UFLOAT, &hf_062_380_17_TA, NULL };
 static const FieldPart *I062_380_17_PARTS[] = { &I062_380_17_TA, NULL };
 
 /* Ground Speed */
@@ -6926,7 +9859,7 @@ static const FieldPart I062_380_18_GS = { 16, 1.0/16384.0, FIELD_PART_FLOAT, &hf
 static const FieldPart *I062_380_18_PARTS[] = { &I062_380_18_GS, NULL };
 
 /* Velocity Uncertainty */
-static const FieldPart I062_380_19_VUC = { 16, 1.0, FIELD_PART_UINT, &hf_062_380_19_VUC, NULL };
+static const FieldPart I062_380_19_VUC = { 8, 1.0, FIELD_PART_UINT, &hf_062_380_19_VUC, NULL };
 static const FieldPart *I062_380_19_PARTS[] = { &I062_380_19_VUC, NULL };
 
 /* Meteorological Data */
@@ -6964,29 +9897,29 @@ static const FieldPart *I062_380_20_PARTS[] = { &I062_380_20_WS, &I062_380_20_WD
 /* Emitter Category */
 static const value_string valstr_062_380_21_ECAT[] = {
     {  1, "light aircraft <= 7000 kg" },
-    {  2, "reserved" },
+    {  2, "Reserved" },
     {  3, "7000 kg < medium aircraft < 136000 kg" },
-    {  4, "reserved" },
+    {  4, "Reserved" },
     {  5, "136000 kg <= heavy aircraft" },
-    {  6, "highly manoeuvrable (5g acceleration capability) and high speed (>400 knots cruise)" },
-    {  7, "reserved" },
-    {  8, "reserved" },
-    {  9, "reserved" },
-    { 10, "rotocraft" },
-    { 11, "glider / sailplane" },
-    { 12, "lighter-than-air" },
-    { 13, "unmanned aerial vehicle" },
-    { 14, "space / transatmospheric vehicle" },
-    { 15, "ultralight / handglider / paraglider" },
-    { 16, "parachutist / skydiver" },
-    { 17, "reserved" },
-    { 18, "reserved" },
-    { 19, "reserved" },
-    { 20, "surface emergency vehicle" },
-    { 21, "surface service vehicle" },
-    { 22, "fixed ground or tethered obstruction" },
-    { 23, "reserved" },
-    { 24, "reserved" },
+    {  6, "Highly manoeuvrable (5g acceleration capability) and high speed (>400 knots cruise)" },
+    {  7, "Reserved" },
+    {  8, "Reserved" },
+    {  9, "Reserved" },
+    { 10, "Rotocraft" },
+    { 11, "Glider / sailplane" },
+    { 12, "Lighter-than-air" },
+    { 13, "Unmanned aerial vehicle" },
+    { 14, "Space / transatmospheric vehicle" },
+    { 15, "Ultralight / handglider / paraglider" },
+    { 16, "Parachutist / skydiver" },
+    { 17, "Reserved" },
+    { 18, "Reserved" },
+    { 19, "Reserved" },
+    { 20, "Surface emergency vehicle" },
+    { 21, "Surface service vehicle" },
+    { 22, "Fixed ground or tethered obstruction" },
+    { 23, "Reserved" },
+    { 24, "Reserved" },
     { 0, NULL }
 };
 static const FieldPart I062_380_21_ECAT = { 8, 1.0, FIELD_PART_UINT, &hf_062_380_21_ECAT, NULL };
@@ -7204,8 +10137,8 @@ static const FieldPart I062_500_02_APWLON = { 16, 180.0/8388608.0, FIELD_PART_FL
 static const FieldPart *I062_500_02_PARTS_v0_17[] = { &I062_500_02_APWLAT, &I062_500_02_APWLON, NULL };
 
 /* Estimated Accuracy Of Track Position (WGS-84) */
-static const FieldPart I062_500_03_APWLAT = { 16, 180.0/33554432.0, FIELD_PART_FLOAT, &hf_062_500_03_APWLAT, NULL };
-static const FieldPart I062_500_03_APWLON = { 16, 180.0/33554432.0, FIELD_PART_FLOAT, &hf_062_500_03_APWLON, NULL };
+static const FieldPart I062_500_03_APWLAT = { 16, 180.0/33554432.0, FIELD_PART_UFLOAT, &hf_062_500_03_APWLAT, NULL };
+static const FieldPart I062_500_03_APWLON = { 16, 180.0/33554432.0, FIELD_PART_UFLOAT, &hf_062_500_03_APWLON, NULL };
 static const FieldPart *I062_500_03_PARTS[] = { &I062_500_03_APWLAT, &I062_500_03_APWLON, NULL };
 /* v.0.17 */
 /* Estimated Accuracy Of Calculated Track Altitude */
@@ -7251,10 +10184,29 @@ static const FieldPart *I062_500_07_PARTS_v0_17[] = { &I062_500_07_ALA, NULL };
 static const FieldPart I062_500_08_ARC = { 8, 6.25, FIELD_PART_UFLOAT, &hf_062_500_08_ARC, NULL };
 static const FieldPart *I062_500_08_PARTS[] = { &I062_500_08_ARC, NULL };
 
+/* Note: I062/510 is an FX field that has no limit on the number of extensions.
+ * There is currently no function available for us to deal dynamically with that so we
+ * will just hardcode support for a maximum of 5 extensions (4 slaves).
+ **/
+
 /* Composed Track Number */
-static const FieldPart I062_510_SID = { 8, 1.0, FIELD_PART_UINT, &hf_062_510_SID, NULL };
+static const FieldPart I062_510_SUD = { 8, 1.0, FIELD_PART_UINT, &hf_062_510_SUD, NULL };
 static const FieldPart I062_510_STN = { 15, 1.0, FIELD_PART_UINT, &hf_062_510_STN, NULL };
-static const FieldPart *I062_510_PARTS[] = { &I062_510_SID, &I062_510_STN, &IXXX_3FX, NULL };
+static const FieldPart I062_510_SLV_01_SUD = { 8, 1.0, FIELD_PART_UINT, &hf_062_510_SLV_01_SUD, NULL };
+static const FieldPart I062_510_SLV_01_STN = { 15, 1.0, FIELD_PART_UINT, &hf_062_510_SLV_01_STN, NULL };
+static const FieldPart I062_510_SLV_02_SUD = { 8, 1.0, FIELD_PART_UINT, &hf_062_510_SLV_02_SUD, NULL };
+static const FieldPart I062_510_SLV_02_STN = { 15, 1.0, FIELD_PART_UINT, &hf_062_510_SLV_02_STN, NULL };
+static const FieldPart I062_510_SLV_03_SUD = { 8, 1.0, FIELD_PART_UINT, &hf_062_510_SLV_03_SUD, NULL };
+static const FieldPart I062_510_SLV_03_STN = { 15, 1.0, FIELD_PART_UINT, &hf_062_510_SLV_03_STN, NULL };
+static const FieldPart I062_510_SLV_04_SUD = { 8, 1.0, FIELD_PART_UINT, &hf_062_510_SLV_04_SUD, NULL };
+static const FieldPart I062_510_SLV_04_STN = { 15, 1.0, FIELD_PART_UINT, &hf_062_510_SLV_04_STN, NULL };
+static const FieldPart *I062_510_PARTS[] = {
+    &I062_510_SUD, &I062_510_STN, &IXXX_3FX,
+    &I062_510_SLV_01_SUD, &I062_510_SLV_01_STN, &IXXX_3FX,
+    &I062_510_SLV_02_SUD, &I062_510_SLV_02_STN, &IXXX_3FX,
+    &I062_510_SLV_03_SUD, &I062_510_SLV_03_STN, &IXXX_3FX,
+    &I062_510_SLV_04_SUD, &I062_510_SLV_04_STN, &IXXX_3FX,
+    NULL };
 
 /*Reserved Expansion*/
 static const value_string valstr_062_RE_CST_TYPE[] = {
@@ -7278,17 +10230,13 @@ static const value_string valstr_062_RE_STS_FDR[] = {
 };
 
 /*Contributing Sensors with Local Track Numbers*/
-static const FieldPart I062_RE_CST_SAC = { 8, 1.0, FIELD_PART_UINT, &hf_062_RE_CST_SAC, NULL };
-static const FieldPart I062_RE_CST_SIC = { 8, 1.0, FIELD_PART_UINT, &hf_062_RE_CST_SIC, NULL };
 static const FieldPart I062_RE_CST_TYPE = { 8, 1.0, FIELD_PART_UINT, &hf_062_RE_CST_TYP, NULL };
 static const FieldPart I062_RE_CST_TRK_NUM = { 16, 1.0, FIELD_PART_UINT, &hf_062_RE_CST_TRK_NUM, NULL };
-static const FieldPart *I062_RE_CST_PARTS[] = { &I062_RE_CST_SAC, &I062_RE_CST_SIC, &I062_RE_CST_TYPE, &I062_RE_CST_TRK_NUM, NULL };
+static const FieldPart *I062_RE_CST_PARTS[] = { &IXXX_SAC, &IXXX_SIC, &I062_RE_CST_TYPE, &I062_RE_CST_TRK_NUM, NULL };
 
 /*Contributing Sensors with No Local Track Numbers*/
-static const FieldPart I062_RE_CSNT_SAC = { 8, 1.0, FIELD_PART_UINT, &hf_062_RE_CSNT_SAC, NULL };
-static const FieldPart I062_RE_CSNT_SIC = { 8, 1.0, FIELD_PART_UINT, &hf_062_RE_CSNT_SIC, NULL };
 static const FieldPart I062_RE_CSNT_TYPE = { 8, 1.0, FIELD_PART_UINT, &hf_062_RE_CSNT_TYP, NULL };
-static const FieldPart *I062_RE_CSNT_PARTS[] = { &I062_RE_CSNT_SAC, &I062_RE_CSNT_SIC, &I062_RE_CSNT_TYPE, NULL };
+static const FieldPart *I062_RE_CSNT_PARTS[] = { &IXXX_SAC, &IXXX_SIC, &I062_RE_CSNT_TYPE, NULL };
 
 /*Calculated Track Velocity Relative to System Reference Point*/
 static const FieldPart I062_RE_TVS_VX = { 16, 0.25, FIELD_PART_FLOAT, &hf_062_RE_TVS_VX, NULL };
@@ -7297,18 +10245,20 @@ static const FieldPart *I062_RE_TVS_PARTS[] = { &I062_RE_TVS_VX, &I062_RE_TVS_VY
 
 /*Supplementary Track Status*/
 static const FieldPart I062_RE_STS_FDR = { 1, 1.0, FIELD_PART_UINT, &hf_062_RE_STS_FDR, NULL };
-static const FieldPart *I062_RE_STS_PARTS[] = { &I062_RE_STS_FDR, NULL };
+static const FieldPart *I062_RE_STS_PARTS[] = { &I062_RE_STS_FDR, &IXXX_6bit_spare, &IXXX_FX, NULL };
 
 
 /* Items */
-DIAG_OFF(pedantic)
+DIAG_OFF_PEDANTIC
 static const AsterixField I062_010 = { FIXED, 2, 0, 0, &hf_062_010, IXXX_SAC_SIC, { NULL } };
 static const AsterixField I062_015 = { FIXED, 1, 0, 0, &hf_062_015, I062_015_PARTS, { NULL } };
 static const AsterixField I062_040 = { FIXED, 2, 0, 0, &hf_062_040, IXXX_TN_16_PARTS, { NULL } };
 static const AsterixField I062_060 = { FIXED, 2, 0, 0, &hf_062_060, I062_060_PARTS, { NULL } };
+static const AsterixField I062_060_v1_16 = { FIXED, 2, 0, 0, &hf_062_060, I062_060_PARTS_v1_16, { NULL } };
 static const AsterixField I062_060_v0_17 = { FIXED, 2, 0, 0, &hf_062_060, I062_060_PARTS_v0_17, { NULL } };
 static const AsterixField I062_070 = { FIXED, 3, 0, 0, &hf_062_070, IXXX_TOD, { NULL } };
 static const AsterixField I062_080 = { FX, 1, 0, 0, &hf_062_080, I062_080_PARTS, { NULL } };
+static const AsterixField I062_080_v1_17 = { FX, 1, 0, 0, &hf_062_080, I062_080_PARTS_v1_17, { NULL } };
 static const AsterixField I062_080_v0_17 = { FX, 1, 0, 0, &hf_062_080, I062_080_PARTS_v0_17, { NULL } };
 static const AsterixField I062_100 = { FIXED, 6, 0, 0, &hf_062_100, I062_100_PARTS, { NULL } };
 static const AsterixField I062_100_v0_17 = { FIXED, 4, 0, 0, &hf_062_100, I062_100_PARTS_v0_17, { NULL } };
@@ -7342,7 +10292,7 @@ static const AsterixField I062_210 = { FIXED, 2, 0, 0, &hf_062_210, I062_210_PAR
 static const AsterixField I062_210_v0_17 = { FIXED, 2, 0, 0, &hf_062_210_v0_17, I062_210_PARTS_v0_17, { NULL } };
 static const AsterixField I062_220 = { FIXED, 2, 0, 0, &hf_062_220, I062_220_PARTS, { NULL } };
 static const AsterixField I062_240 = { FIXED, 1, 0, 0, &hf_062_240, I062_240_PARTS, { NULL } };
-static const AsterixField I062_245 = { FIXED, 7, 0, 0, &hf_062_245, NULL, { NULL } };
+static const AsterixField I062_245 = { FIXED, 7, 0, 0, &hf_062_245, I062_245_PARTS, { NULL } };
 static const AsterixField I062_270 = { FX, 1, 0, 0, &hf_062_270, I062_270_PARTS, { NULL } };
 static const AsterixField I062_290_01 = { FIXED, 1, 0, 0, &hf_062_290_01, I062_290_01_PARTS, { NULL } };
 static const AsterixField I062_290_02 = { FIXED, 1, 0, 0, &hf_062_290_02, I062_290_02_PARTS, { NULL } };
@@ -7609,8 +10559,18 @@ static const AsterixField I062_RE_STS = { FX, 1, 0, 0, &hf_062_RE_STS, I062_RE_S
 static const AsterixField I062_RE = { RE, 0, 0, 1, &hf_062_RE, NULL, { &I062_RE_CST, &I062_RE_CSNT, &I062_RE_TVS, &I062_RE_STS, NULL } };
 static const AsterixField I062_SP = { SP, 0, 0, 1, &hf_062_SP, NULL, { NULL } };
 
-static const AsterixField *I062_v1_16_uap[] = { &I062_010, &IX_SPARE, &I062_015, &I062_070, &I062_105, &I062_100, &I062_185,
+static const AsterixField *I062_v1_18_uap[] = { &I062_010, &IX_SPARE, &I062_015, &I062_070, &I062_105, &I062_100, &I062_185,
                                                 &I062_210, &I062_060, &I062_245, &I062_380, &I062_040, &I062_080, &I062_290,
+                                                &I062_200, &I062_295, &I062_136, &I062_130, &I062_135, &I062_220, &I062_390,
+                                                &I062_270, &I062_300, &I062_110, &I062_120, &I062_510, &I062_500, &I062_340,
+                                                &IX_SPARE, &IX_SPARE, &IX_SPARE, &IX_SPARE, &IX_SPARE, &I062_RE,  &I062_SP, NULL };
+static const AsterixField *I062_v1_17_uap[] = { &I062_010, &IX_SPARE, &I062_015, &I062_070, &I062_105, &I062_100, &I062_185,
+                                                &I062_210, &I062_060, &I062_245, &I062_380, &I062_040, &I062_080_v1_17, &I062_290,
+                                                &I062_200, &I062_295, &I062_136, &I062_130, &I062_135, &I062_220, &I062_390,
+                                                &I062_270, &I062_300, &I062_110, &I062_120, &I062_510, &I062_500, &I062_340,
+                                                &IX_SPARE, &IX_SPARE, &IX_SPARE, &IX_SPARE, &IX_SPARE, &I062_RE,  &I062_SP, NULL };
+static const AsterixField *I062_v1_16_uap[] = { &I062_010, &IX_SPARE, &I062_015, &I062_070, &I062_105, &I062_100, &I062_185,
+                                                &I062_210, &I062_060_v1_16, &I062_245, &I062_380, &I062_040, &I062_080, &I062_290,
                                                 &I062_200, &I062_295, &I062_136, &I062_130, &I062_135, &I062_220, &I062_390,
                                                 &I062_270, &I062_300, &I062_110, &I062_120, &I062_510, &I062_500, &I062_340,
                                                 &IX_SPARE, &IX_SPARE, &IX_SPARE, &IX_SPARE, &IX_SPARE, &I062_RE,  &I062_SP, NULL };
@@ -7618,14 +10578,18 @@ static const AsterixField *I062_v0_17_uap[] = { &I062_010, &I062_015, &I062_070,
                                                 &I062_130, &I062_135, &I062_136, &I062_180, &I062_200_v0_17, &I062_220, &I062_240,
                                                 &I062_210_v0_17, &I062_080_v0_17, &I062_290_v0_17, &I062_340, &I062_380_v0_17, &I062_500_v0_17, &I062_390,
                                                 &I062_110_v0_17, &I062_120, &I062_510, &IX_SPARE, &IX_SPARE, &I062_RE,  &I062_SP, NULL };
+static const AsterixField **I062_v1_18[] = { I062_v1_18_uap, NULL };
+static const AsterixField **I062_v1_17[] = { I062_v1_17_uap, NULL };
 static const AsterixField **I062_v1_16[] = { I062_v1_16_uap, NULL };
 static const AsterixField **I062_v0_17[] = { I062_v0_17_uap, NULL };
-static const AsterixField ***I062[] = { I062_v1_16, I062_v0_17 };
-DIAG_ON(pedantic)
+static const AsterixField ***I062[] = { I062_v1_18, I062_v1_17, I062_v1_16, I062_v0_17 };
+DIAG_ON_PEDANTIC
 
 static const enum_val_t I062_versions[] = {
-    { "I062_v1_16", "Version 1.16", 0 },
-    { "I062_v0_17", "Version 0.17", 1 },
+    { "I062_v1_18", "Version 1.18", 0 },
+    { "I062_v1_17", "Version 1.17", 1 },
+    { "I062_v1_16", "Version 1.16", 2 },
+    { "I062_v0_17", "Version 0.17", 3 },
     { NULL, NULL, 0 }
 };
 
@@ -7640,10 +10604,10 @@ static const FieldPart *I063_015_PARTS[] = { &I063_015_SI, NULL };
 
 /* Sensor Configuration and Status */
 static const value_string valstr_063_060_CON[] = {
-    { 0, "operational"},
-    { 1, "degraded"},
-    { 2, "initialization"},
-    { 3, "not currently connected"},
+    { 0, "Operational"},
+    { 1, "Degraded"},
+    { 2, "Initialization"},
+    { 3, "Not currently connected"},
     { 0, NULL}
 };
 
@@ -7702,8 +10666,8 @@ static const value_string valstr_063_060_MSC[] = {
 };
 
 static const value_string valstr_063_060_TSV[] = {
-    { 0, "valid"},
-    { 1, "invalid"},
+    { 0, "Valid"},
+    { 1, "Invalid"},
     { 0, NULL}
 };
 
@@ -7755,7 +10719,7 @@ static const FieldPart I063_092_PEB = { 16, 360.0 / 65536.0, FIELD_PART_FLOAT, &
 static const FieldPart *I063_092_PARTS[] = { &I063_092_PEB, NULL };
 
 /* Items */
-DIAG_OFF(pedantic)
+DIAG_OFF_PEDANTIC
 static const AsterixField I063_010 = { FIXED, 2, 0, 0, &hf_063_010, IXXX_SAC_SIC, { NULL } };
 static const AsterixField I063_015 = { FIXED, 1, 0, 0, &hf_063_015, I063_015_PARTS, { NULL } };
 static const AsterixField I063_030 = { FIXED, 3, 0, 0, &hf_063_030, IXXX_TOD, { NULL } };
@@ -7770,14 +10734,14 @@ static const AsterixField I063_092 = { FIXED, 2, 0, 0, &hf_063_092, I063_092_PAR
 static const AsterixField I063_RE = { RE, 0, 0, 1, &hf_063_RE, NULL, { NULL } };
 static const AsterixField I063_SP = { SP, 0, 0, 1, &hf_063_SP, NULL, { NULL } };
 
-static const AsterixField *I063_v1_3_uap[] = { &I063_010, &I063_015, &I063_030, &I063_050, &I063_060, &I063_070, &I063_080,
+static const AsterixField *I063_v1_4_uap[] = { &I063_010, &I063_015, &I063_030, &I063_050, &I063_060, &I063_070, &I063_080,
                                                &I063_081, &I063_090, &I063_091, &I063_092, &IX_SPARE, &I063_RE,  &I063_SP, NULL };
-static const AsterixField **I063_v1_3[] = { I063_v1_3_uap, NULL };
-static const AsterixField ***I063[] = { I063_v1_3 };
-DIAG_ON(pedantic)
+static const AsterixField **I063_v1_4[] = { I063_v1_4_uap, NULL };
+static const AsterixField ***I063[] = { I063_v1_4 };
+DIAG_ON_PEDANTIC
 
 static const enum_val_t I063_versions[] = {
-    { "I063_v1_3", "Version 1.3", 0 },
+    { "I063_v1_4", "Version 1.4", 0 },
     { NULL, NULL, 0 }
 };
 
@@ -7788,9 +10752,10 @@ static const enum_val_t I063_versions[] = {
 
 /* Message Type */
 static const value_string valstr_065_000_MT[] = {
-    { 0, "SDPS Status" },
-    { 1, "End of Batch" },
-    { 2, "Service Status Report" },
+    { 0, "Undefined" },
+    { 1, "SDPS Status" },
+    { 2, "End of Batch" },
+    { 3, "Service Status Report" },
     { 0, NULL }
 };
 
@@ -7807,10 +10772,10 @@ static const FieldPart *I065_020_PARTS[] = { &I065_020_BTN, NULL };
 
 /* SDPS Configuration and Status */
 static const value_string valstr_065_040_NOGO[] = {
-    { 0, "operational" },
-    { 1, "degraded" },
-    { 2, "not currently connected" },
-    { 3, "unknown" },
+    { 0, "Operational" },
+    { 1, "Degraded" },
+    { 2, "Not currently connected" },
+    { 3, "Unknown" },
     { 0, NULL }
 };
 
@@ -7822,15 +10787,21 @@ static const value_string valstr_065_040_OVL[] = {
 
 static const value_string valstr_065_040_TSV[] = {
     { 0, "Default" },
-    { 1, "Invalid Time Source" },
+    { 1, "Invalid time source" },
     { 0, NULL }
 };
 
 static const value_string valstr_065_040_PSS[] = {
-    { 0, "not applicable" },
+    { 0, "Not applicable" },
     { 1, "SDPS-1 selected" },
     { 2, "SDPS-2 selected" },
     { 3, "SDPS-3 selected" },
+    { 0, NULL }
+};
+
+static const value_string valstr_065_040_STTN[] = {
+    { 0, "Toggle OFF" },
+    { 1, "Toggle ON" },
     { 0, NULL }
 };
 
@@ -7838,7 +10809,9 @@ static const FieldPart I065_040_NOGO = { 2, 1.0, FIELD_PART_UINT, &hf_065_040_NO
 static const FieldPart I065_040_OVL = { 1, 1.0, FIELD_PART_UINT, &hf_065_040_OVL, NULL };
 static const FieldPart I065_040_TSV = { 1, 1.0, FIELD_PART_UINT, &hf_065_040_TSV, NULL };
 static const FieldPart I065_040_PSS = { 2, 1.0, FIELD_PART_UINT, &hf_065_040_PSS, NULL };
-static const FieldPart *I065_040_PARTS[] = { &I065_040_NOGO, &I065_040_OVL, &I065_040_TSV, &I065_040_PSS, &IXXX_2bit_spare, NULL };
+static const FieldPart I065_040_STTN = { 1, 1.0, FIELD_PART_UINT, &hf_065_040_STTN, NULL };
+static const FieldPart *I065_040_PARTS_v1_3[] = { &I065_040_NOGO, &I065_040_OVL, &I065_040_TSV, &I065_040_PSS, &IXXX_2bit_spare, NULL };
+static const FieldPart *I065_040_PARTS_v1_4[] = { &I065_040_NOGO, &I065_040_OVL, &I065_040_TSV, &I065_040_PSS, &I065_040_STTN, &IXXX_1bit_spare, NULL };
 
 /* Service Status Report */
 static const value_string valstr_065_050_REP[] = {
@@ -7864,26 +10837,43 @@ static const value_string valstr_065_050_REP[] = {
 static const FieldPart I065_050_REP = { 8, 1.0, FIELD_PART_UINT, &hf_065_050_REP, NULL };
 static const FieldPart *I065_050_PARTS[] = { &I065_050_REP, NULL };
 
+/* Position of the System Reference Point */
+static const FieldPart I065_RE_SRP_Latitude = { 32, 180.0/1073741824.0, FIELD_PART_FLOAT, &hf_065_RE_SRP_Latitude, NULL };
+static const FieldPart I065_RE_SRP_Longitude = { 32, 180.0/1073741824.0, FIELD_PART_FLOAT, &hf_065_RE_SRP_Longitude, NULL };
+
+static const FieldPart *I065_RE_SRP_PARTS[] = { &I065_RE_SRP_Latitude, &I065_RE_SRP_Longitude, NULL };
+
+/* ASTERIX Record Length */
+static const FieldPart I065_RE_ARL_ARL = { 16, 1.0, FIELD_PART_UINT, &hf_065_RE_ARL_ARL, NULL };
+static const FieldPart *I065_RE_ARL_PARTS[] = { &I065_RE_ARL_ARL, NULL };
+
 /* Items */
-DIAG_OFF(pedantic)
+DIAG_OFF_PEDANTIC
 static const AsterixField I065_000 = { FIXED, 1, 0, 0, &hf_065_000, I065_000_PARTS, { NULL } };
 static const AsterixField I065_010 = { FIXED, 2, 0, 0, &hf_065_010, IXXX_SAC_SIC, { NULL } };
 static const AsterixField I065_015 = { FIXED, 1, 0, 0, &hf_065_015, I065_015_PARTS, { NULL } };
 static const AsterixField I065_020 = { FIXED, 1, 0, 0, &hf_065_020, I065_020_PARTS, { NULL } };
 static const AsterixField I065_030 = { FIXED, 3, 0, 0, &hf_065_030, IXXX_TOD, { NULL } };
-static const AsterixField I065_040 = { FIXED, 1, 0, 0, &hf_065_040, I065_040_PARTS, { NULL } };
+static const AsterixField I065_040_v1_3 = { FIXED, 1, 0, 0, &hf_065_040, I065_040_PARTS_v1_3, { NULL } };
+static const AsterixField I065_040_v1_4 = { FIXED, 1, 0, 0, &hf_065_040, I065_040_PARTS_v1_4, { NULL } };
 static const AsterixField I065_050 = { FIXED, 1, 0, 0, &hf_065_050, I065_050_PARTS, { NULL } };
-static const AsterixField I065_RE = { RE, 0, 0, 1, &hf_065_RE, NULL, { NULL } };
+static const AsterixField I065_RE_SRP = { FIXED, 4, 0, 0, &hf_065_RE_SRP, I065_RE_SRP_PARTS, { NULL } };
+static const AsterixField I065_RE_ARL = { FIXED, 2, 0, 0, &hf_065_RE_ARL, I065_RE_ARL_PARTS, { NULL } };
+static const AsterixField I065_RE = { RE, 0, 0, 1, &hf_065_RE, NULL, { &I065_RE_SRP, &I065_RE_ARL, NULL } };
 static const AsterixField I065_SP = { SP, 0, 0, 1, &hf_065_SP, NULL, { NULL } };
 
-static const AsterixField *I065_v1_3_uap[] = { &I065_010, &I065_000, &I065_015, &I065_030, &I065_020, &I065_040, &I065_050,
+static const AsterixField *I065_v1_3_uap[] = { &I065_010, &I065_000, &I065_015, &I065_030, &I065_020, &I065_040_v1_3, &I065_050,
+                                               &IX_SPARE, &IX_SPARE, &IX_SPARE, &IX_SPARE, &IX_SPARE, &I065_RE,  &I065_SP, NULL };
+static const AsterixField *I065_v1_4_uap[] = { &I065_010, &I065_000, &I065_015, &I065_030, &I065_020, &I065_040_v1_4, &I065_050,
                                                &IX_SPARE, &IX_SPARE, &IX_SPARE, &IX_SPARE, &IX_SPARE, &I065_RE,  &I065_SP, NULL };
 static const AsterixField **I065_v1_3[] = { I065_v1_3_uap, NULL };
-static const AsterixField ***I065[] = { I065_v1_3 };
-DIAG_ON(pedantic)
+static const AsterixField **I065_v1_4[] = { I065_v1_4_uap, NULL };
+static const AsterixField ***I065[] = { I065_v1_4, I065_v1_3 };
+DIAG_ON_PEDANTIC
 
 static const enum_val_t I065_versions[] = {
-    { "I065_v1_3", "Version 1.3", 0 },
+    { "I065_v1_4", "Version 1.4", 0 },
+    { "I065_v1_3", "Version 1.3", 1 },
     { NULL, NULL, 0 }
 };
 
@@ -8168,8 +11158,8 @@ static const AsterixField ****categories[] = {
     NULL, /* 016 */
     NULL, /* 017 */
     NULL, /* 018 */
-    NULL, /* 019 */
-    NULL, /* 020 */
+    I019, /* 019 */
+    I020, /* 020 */
     I021, /* 021 */
     NULL, /* 022 */
     I023, /* 023 */
@@ -8181,7 +11171,7 @@ static const AsterixField ****categories[] = {
     NULL, /* 029 */
     NULL, /* 030 */
     NULL, /* 031 */
-    NULL, /* 032 */
+    I032, /* 032 */
     NULL, /* 033 */
     I034, /* 034 */
     NULL, /* 035 */
@@ -8429,6 +11419,38 @@ static void dissect_asterix_packet (tvbuff_t *tvb, packet_info *pinfo, proto_tre
     proto_tree *asterix_packet_tree;
 
     for (i = 0; i < tvb_reported_length (tvb); i += length + 3) {
+        /* all ASTERIX messages have the same structure:
+         *
+         * header:
+         *
+         *   1 byte   category  even though a category is referenced as I019,
+         *                      this is just stored as decimal 19 (i.e. 0x13)
+         *   2 bytes  length    the total length of this ASTERIX message, the
+         *                      length includes the size of the header.
+         *
+         *                      Note that the there was a structural change at
+         *                      one point that changes whether multiple
+         *                      records can occur after the header or not
+         *                      (each category specifies this explicitly. All
+         *                      of the currently supported categories can have
+         *                      multiple records so this implementation just
+         *                      assumes that is always the case)
+         *
+         * record (multiple records can exists):
+         *
+         *   n bytes  FSPEC     the field specifier is a bit mask where the
+         *                      lowest bit of each byte is called the FX bit.
+         *                      When the FX bit is set this indicates that
+         *                      the FSPEC extends into the next byte.
+         *                      Any other bit indicates the presence of the
+         *                      field that owns that bit (as per the User
+         *                      Application Profile (UAP)).
+         *   X bytes  Field Y   X is as per the specification for field Y.
+         *   etc.
+         *
+         * The User Application Profile (UAP) is simply a mapping from the
+         * FSPEC to fields. Each category has its own UAP.
+         */
         category = tvb_get_guint8 (tvb, i);
         length = (tvb_get_guint8 (tvb, i + 1) << 8) + tvb_get_guint8 (tvb, i + 2) - 3; /* -3 for category and length */
 
@@ -8450,6 +11472,9 @@ static void dissect_asterix_data_block (tvbuff_t *tvb, packet_info *pinfo, guint
     proto_tree *asterix_message_tree = NULL;
 
     for (counter = 1, inner_offset = 0; inner_offset < length; counter++) {
+
+        /* This loop handles parsing of each ASTERIX record */
+
         active_uap = asterix_get_active_uap (tvb, offset + inner_offset, category);
         size = asterix_message_length (tvb, offset + inner_offset, category, active_uap);
         if (size > 0) {
@@ -8487,39 +11512,41 @@ static gint dissect_asterix_fields (tvbuff_t *tvb, packet_info *pinfo, guint off
         if (start > 0) {
             len = asterix_field_length (tvb, offset + start, current_uap[i]);
             size += len;
-            if (current_uap[i]->type & COMPOUND) {
-                asterix_field_item = proto_tree_add_item (tree, *current_uap[i]->hf, tvb, offset + start, len, ENC_NA);
-                asterix_field_tree = proto_item_add_subtree (asterix_field_item, ett_asterix_subtree);
-                fspec_len = asterix_fspec_len (tvb, offset + start);
-                proto_tree_add_item (asterix_field_tree, hf_asterix_fspec, tvb, offset + start, fspec_len, ENC_NA);
-                dissect_asterix_fields (tvb, pinfo, offset + start, asterix_field_tree, category, (const AsterixField **)current_uap[i]->field);
-            }
-            else if (current_uap[i]->type & REPETITIVE) {
-                asterix_field_item = proto_tree_add_item (tree, *current_uap[i]->hf, tvb, offset + start, len, ENC_NA);
-                asterix_field_tree = proto_item_add_subtree (asterix_field_item, ett_asterix_subtree);
-                for (j = 0, counter = 0; j < current_uap[i]->repetition_counter_size; j++) {
-                    counter = (counter << 8) + tvb_get_guint8 (tvb, offset + start + j);
-                }
-                proto_tree_add_item (asterix_field_tree, hf_counter, tvb, offset + start, current_uap[i]->repetition_counter_size, ENC_BIG_ENDIAN);
-                for (j = 0, inner_offset = 0; j < counter; j++, inner_offset += current_uap[i]->length) {
-                    asterix_field_item2 = proto_tree_add_item (asterix_field_tree, *current_uap[i]->hf, tvb, offset + start + current_uap[i]->repetition_counter_size + inner_offset, current_uap[i]->length, ENC_NA);
-                    asterix_field_tree2 = proto_item_add_subtree (asterix_field_item2, ett_asterix_subtree);
-                    asterix_build_subtree (tvb, pinfo, offset + start + current_uap[i]->repetition_counter_size + inner_offset, asterix_field_tree2, current_uap[i]);
-                }
-            }
-            else if (current_uap[i]->type & RE) {
-                asterix_field_item = proto_tree_add_item (tree, *current_uap[i]->hf, tvb, offset + start, len, ENC_NA);
-                asterix_field_tree = proto_item_add_subtree (asterix_field_item, ett_asterix_subtree);
-                proto_tree_add_item (asterix_field_tree, hf_re_field_len, tvb, offset + start, 1, ENC_BIG_ENDIAN);
-                start++;
-                fspec_len = asterix_fspec_len (tvb, offset + start);
-                proto_tree_add_item (asterix_field_tree, hf_asterix_fspec, tvb, offset + start, fspec_len, ENC_NA);
-                dissect_asterix_fields (tvb, pinfo, offset + start, asterix_field_tree, category, (const AsterixField **)current_uap[i]->field);
-            }
-            else {
-                asterix_field_item = proto_tree_add_item (tree, *current_uap[i]->hf, tvb, offset + start, len, ENC_NA);
-                asterix_field_tree = proto_item_add_subtree (asterix_field_item, ett_asterix_subtree);
-                asterix_build_subtree (tvb, pinfo, offset + start, asterix_field_tree, current_uap[i]);
+            switch(current_uap[i]->type) {
+                case COMPOUND:
+                    asterix_field_item = proto_tree_add_item (tree, *current_uap[i]->hf, tvb, offset + start, len, ENC_NA);
+                    asterix_field_tree = proto_item_add_subtree (asterix_field_item, ett_asterix_subtree);
+                    fspec_len = asterix_fspec_len (tvb, offset + start);
+                    proto_tree_add_item (asterix_field_tree, hf_asterix_fspec, tvb, offset + start, fspec_len, ENC_NA);
+                    dissect_asterix_fields (tvb, pinfo, offset + start, asterix_field_tree, category, (const AsterixField **)current_uap[i]->field);
+                    break;
+                case REPETITIVE:
+                    asterix_field_item = proto_tree_add_item (tree, *current_uap[i]->hf, tvb, offset + start, len, ENC_NA);
+                    asterix_field_tree = proto_item_add_subtree (asterix_field_item, ett_asterix_subtree);
+                    for (j = 0, counter = 0; j < current_uap[i]->repetition_counter_size; j++) {
+                        counter = (counter << 8) + tvb_get_guint8 (tvb, offset + start + j);
+                    }
+                    proto_tree_add_item (asterix_field_tree, hf_counter, tvb, offset + start, current_uap[i]->repetition_counter_size, ENC_BIG_ENDIAN);
+                    for (j = 0, inner_offset = 0; j < counter; j++, inner_offset += current_uap[i]->length) {
+                        asterix_field_item2 = proto_tree_add_item (asterix_field_tree, *current_uap[i]->hf, tvb, offset + start + current_uap[i]->repetition_counter_size + inner_offset, current_uap[i]->length, ENC_NA);
+                        asterix_field_tree2 = proto_item_add_subtree (asterix_field_item2, ett_asterix_subtree);
+                        asterix_build_subtree (tvb, pinfo, offset + start + current_uap[i]->repetition_counter_size + inner_offset, asterix_field_tree2, current_uap[i]);
+                    }
+                    break;
+                case RE:
+                    asterix_field_item = proto_tree_add_item (tree, *current_uap[i]->hf, tvb, offset + start, len, ENC_NA);
+                    asterix_field_tree = proto_item_add_subtree (asterix_field_item, ett_asterix_subtree);
+                    proto_tree_add_item (asterix_field_tree, hf_re_field_len, tvb, offset + start, 1, ENC_BIG_ENDIAN);
+                    start++;
+                    fspec_len = asterix_fspec_len (tvb, offset + start);
+                    proto_tree_add_item (asterix_field_tree, hf_asterix_fspec, tvb, offset + start, fspec_len, ENC_NA);
+                    dissect_asterix_fields (tvb, pinfo, offset + start, asterix_field_tree, category, (const AsterixField **)current_uap[i]->field);
+                    break;
+                default: /* FIXED, FX, FX_1, SP, FX_UAP */
+                    asterix_field_item = proto_tree_add_item (tree, *current_uap[i]->hf, tvb, offset + start, len, ENC_NA);
+                    asterix_field_tree = proto_item_add_subtree (asterix_field_item, ett_asterix_subtree);
+                    asterix_build_subtree (tvb, pinfo, offset + start, asterix_field_tree, current_uap[i]);
+                    break;
             }
         }
     }
@@ -8528,79 +11555,75 @@ static gint dissect_asterix_fields (tvbuff_t *tvb, packet_info *pinfo, guint off
 
 static void asterix_build_subtree (tvbuff_t *tvb, packet_info *pinfo, guint offset, proto_tree *parent, const AsterixField *field)
 {
-    gint i, inner_offset;
+    gint i, inner_offset, offset_in_tvb, length_in_tvb;
     guint8 go_on;
     gint64 value;
     char *str_buffer = NULL;
     double scaling_factor = 1.0;
-    guint8 *set_im_021_150, *get_im_021_150;
-
+    guint8 *air_speed_im_bit;
     if (field->part != NULL) {
         for (i = 0, inner_offset = 0, go_on = 1; go_on && field->part[i] != NULL; i++) {
             value = tvb_get_bits64 (tvb, offset * 8 + inner_offset, field->part[i]->bit_length, ENC_BIG_ENDIAN);
             if (field->part[i]->hf != NULL) {
+                offset_in_tvb = offset + inner_offset / 8;
+                length_in_tvb = (inner_offset % 8 + field->part[i]->bit_length + 7) / 8;
                 switch (field->part[i]->type) {
                     case FIELD_PART_FX:
                         if (!value) go_on = 0;
                         /* Fall through */
                     case FIELD_PART_INT:
                     case FIELD_PART_UINT:
-                        /* special processing for I021/150 because ASPD depends on IM subfield */
-                        if (field->part[i] == &I021_150_IM) {
-                            set_im_021_150 = wmem_new (wmem_packet_scope (), guint8);
-                            *set_im_021_150 = (tvb_get_guint8 (tvb, offset + inner_offset / 8) & 0x80) >> 7;
-                            /* Save IAS info for the packet. Cat 21 and field number 150 used for key = 21150. */
-                            p_add_proto_data (pinfo->pool, pinfo, proto_asterix, 21150, set_im_021_150);
-                        }
-                        /* Fall through */
                     case FIELD_PART_HEX:
                     case FIELD_PART_ASCII:
                     case FIELD_PART_SQUAWK:
-                        proto_tree_add_item (parent, *field->part[i]->hf, tvb, offset + inner_offset / 8, byte_length (field->part[i]->bit_length), ENC_BIG_ENDIAN);
+                        proto_tree_add_item (parent, *field->part[i]->hf, tvb, offset_in_tvb, length_in_tvb, ENC_BIG_ENDIAN);
                         break;
                     case FIELD_PART_FLOAT:
                         twos_complement (&value, field->part[i]->bit_length);
                         /* Fall through */
                     case FIELD_PART_UFLOAT:
-                        /* Special processing for I021/150 depends on another field, which stores the value in static variable im_021_150 */
-                        if (field->part[i] == &I021_150_ASPD) {
-                            get_im_021_150 = (guint8 *)p_get_proto_data (pinfo->pool, pinfo, proto_asterix, 21150);
-                            if (*get_im_021_150 == 0)
-                                scaling_factor = 1.0/16384.0;
-                            else
-                                scaling_factor = 0.001;
-                        }
-                        else
-                            scaling_factor = field->part[i]->scaling_factor;
-
+                        scaling_factor = field->part[i]->scaling_factor;
                         if (field->part[i]->format_string != NULL)
-                            proto_tree_add_double_format_value (parent, *field->part[i]->hf, tvb, offset + inner_offset / 8, byte_length (field->part[i]->bit_length), value * scaling_factor, field->part[i]->format_string, value * scaling_factor);
+                            proto_tree_add_double_format_value (parent, *field->part[i]->hf, tvb, offset_in_tvb, length_in_tvb, value * scaling_factor, field->part[i]->format_string, value * scaling_factor);
                         else
-                            proto_tree_add_double (parent, *field->part[i]->hf, tvb, offset + inner_offset / 8, byte_length (field->part[i]->bit_length), value * scaling_factor);
+                            proto_tree_add_double (parent, *field->part[i]->hf, tvb, offset_in_tvb, length_in_tvb, value * scaling_factor);
                         break;
                     case FIELD_PART_CALLSIGN:
-                        str_buffer = (char *)wmem_alloc (wmem_packet_scope (), 9);
-                        str_buffer[0] = '\0';
-                        g_snprintf (str_buffer, 8, "%c%c%c%c%c%c%c%c, ", AISCode[(value >> 42) & 63],
-                                                                         AISCode[(value >> 36) & 63],
-                                                                         AISCode[(value >> 30) & 63],
-                                                                         AISCode[(value >> 24) & 63],
-                                                                         AISCode[(value >> 18) & 63],
-                                                                         AISCode[(value >> 12) & 63],
-                                                                         AISCode[(value >> 6) & 63],
-                                                                         AISCode[value & 63]);
-                        proto_tree_add_string (parent, *field->part[i]->hf, tvb, offset + inner_offset / 8, byte_length (field->part[i]->bit_length), str_buffer);
+                        str_buffer = wmem_strdup_printf(
+                            wmem_packet_scope (),
+                            "%c%c%c%c%c%c%c%c",
+                            AISCode[(value >> 42) & 63],
+                            AISCode[(value >> 36) & 63],
+                            AISCode[(value >> 30) & 63],
+                            AISCode[(value >> 24) & 63],
+                            AISCode[(value >> 18) & 63],
+                            AISCode[(value >> 12) & 63],
+                            AISCode[(value >> 6) & 63],
+                            AISCode[value & 63]);
+                        proto_tree_add_string (parent, *field->part[i]->hf, tvb, offset_in_tvb, length_in_tvb, str_buffer);
+                        break;
+                    case FIELD_PART_IAS_IM:
+                        /* special processing for I021/150 and I062/380#4 because Air Speed depends on IM subfield */
+                        air_speed_im_bit = wmem_new (wmem_packet_scope (), guint8);
+                        *air_speed_im_bit = (tvb_get_guint8 (tvb, offset_in_tvb) & 0x80) >> 7;
+                        /* Save IM info for the packet. key = 21150. */
+                        p_add_proto_data (pinfo->pool, pinfo, proto_asterix, 21150, air_speed_im_bit);
+                        proto_tree_add_item (parent, *field->part[i]->hf, tvb, offset_in_tvb, length_in_tvb, ENC_BIG_ENDIAN);
+                        break;
+                    case FIELD_PART_IAS_ASPD:
+                        /* special processing for I021/150 and I062/380#4 because Air Speed depends on IM subfield */
+                        air_speed_im_bit = (guint8 *)p_get_proto_data (pinfo->pool, pinfo, proto_asterix, 21150);
+                        if (!air_speed_im_bit || *air_speed_im_bit == 0)
+                            scaling_factor = 1.0/16384.0;
+                        else
+                            scaling_factor = 0.001;
+                        proto_tree_add_double (parent, *field->part[i]->hf, tvb, offset_in_tvb, length_in_tvb, value * scaling_factor);
                         break;
                 }
             }
             inner_offset += field->part[i]->bit_length;
         }
     } /* if not null */
-}
-
-static guint8 byte_length (guint8 bits)
-{
-    return (bits + 7) / 8;
 }
 
 static guint8 asterix_bit (guint8 b, guint8 bitNo)
@@ -8645,36 +11668,42 @@ static int asterix_field_length (tvbuff_t *tvb, guint offset, const AsterixField
     guint8 i;
 
     size = 0;
-    if (field->type & FIXED) {
-        size = field->length;
-    }
-    else if (field->type & REPETITIVE) {
-        for (i = 0, count = 0; i < field->repetition_counter_size && i < sizeof (count); i++)
-            count = (count << 8) + tvb_get_guint8 (tvb, offset + i);
-        size = (guint)(field->repetition_counter_size + count * field->length);
-    }
-    else if (field->type & FX) {
-        for (size = field->length + field->header_length; tvb_get_guint8 (tvb, offset + size - 1) & 1; size += field->length);
-    }
-    else if (field->type & RE) {
-        for (i = 0, size = 0; i < field->header_length; i++) {
-            size = (size << 8) + tvb_get_guint8 (tvb, offset + i);
-        }
-    }
-    else if (field->type & SP) {
-        for (i = 0, size = 0; i < field->header_length; i++) {
-            size = (size << 8) + tvb_get_guint8 (tvb, offset + i);
-        }
-    }
-    else if (field->type & COMPOUND) {
-        /* FSPEC */
-        for (size = 0; tvb_get_guint8 (tvb, offset + size) & 1; size++);
-        size++;
+    switch(field->type) {
+        case FIXED:
+            size = field->length;
+            break;
+        case REPETITIVE:
+            for (i = 0, count = 0; i < field->repetition_counter_size && i < sizeof (count); i++)
+                count = (count << 8) + tvb_get_guint8 (tvb, offset + i);
+            size = (guint)(field->repetition_counter_size + count * field->length);
+            break;
+        case FX_UAP:
+        case FX:
+            for (size = field->length + field->header_length; tvb_get_guint8 (tvb, offset + size - 1) & 1; size += field->length);
+            break;
+        case FX_1:
+            size = field->length + field->header_length + ( ( tvb_get_guint8 (tvb, offset + size - 1) & 1 ) ? field->length : 0 );
+            break;
+        case RE:
+            for (i = 0, size = 0; i < field->header_length; i++) {
+                size = (size << 8) + tvb_get_guint8 (tvb, offset + i);
+            }
+            break;
+        case SP:
+            for (i = 0, size = 0; i < field->header_length; i++) {
+                size = (size << 8) + tvb_get_guint8 (tvb, offset + i);
+            }
+            break;
+        case COMPOUND:
+            /* FSPEC */
+            for (size = 0; tvb_get_guint8 (tvb, offset + size) & 1; size++);
+            size++;
 
-        for (i = 0; field->field[i] != NULL; i++) {
-            if (asterix_field_exists (tvb, offset, i))
-                size += asterix_field_length (tvb, offset + size, field->field[i]);
-        }
+            for (i = 0; field->field[i] != NULL; i++) {
+                if (asterix_field_exists (tvb, offset, i))
+                    size += asterix_field_length (tvb, offset + size, field->field[i]);
+            }
+            break;
     }
     return size;
 }
@@ -8685,14 +11714,14 @@ static guint8 asterix_get_active_uap (tvbuff_t *tvb, guint offset, guint8 catego
     int i, inner_offset;
     AsterixField **current_uap;
 
-    if (categories[category] != NULL) { /* if category is supported */
+    if ((category == 1) && (categories[category] != NULL)) { /* if category is supported */
         if (categories[category][global_categories_version[category]][1] != NULL) { /* if exists another uap */
             current_uap = (AsterixField **)categories[category][global_categories_version[category]][0];
             if (current_uap != NULL) {
                 inner_offset = asterix_fspec_len (tvb, offset);
                 for (i = 0; current_uap[i] != NULL; i++) {
                     if (asterix_field_exists (tvb, offset, i)) {
-                        if (current_uap[i]->type & UAP) {
+                        if (current_uap[i]->type == FX_UAP) {
                             return tvb_get_guint8 (tvb, offset + inner_offset) >> 7;
                         }
                         inner_offset += asterix_field_length (tvb, offset + inner_offset, current_uap[i]);
@@ -9068,10 +12097,259 @@ void proto_register_asterix (void)
         { &hf_009_090_RS, { "RS", "asterix.009_090_RS", FT_UINT8, BASE_DEC, NULL, 0x07, NULL, HFILL } },
         { &hf_009_100, { "100, Vector Count", "asterix.009_100", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_009_100_VC, { "VC", "asterix.009_030_VC", FT_UINT16, BASE_DEC, NULL, 0x0, NULL, HFILL } },
+        /* Category 019 */
+        { &hf_019_000, { "000, Message Type", "asterix.019_000", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_019_000_MT, { "MT", "asterix.019_000_MT", FT_UINT8, BASE_DEC, VALS(valstr_019_000_MT), 0x0, NULL, HFILL } },
+        { &hf_019_010, { "010, Data Source Identification", "asterix.019_010", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_019_140, { "140, Time of Day", "asterix.019_140", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_019_550, { "550, System Status", "asterix.019_550", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_019_550_NOGO, { "NOGO", "asterix.019_550_NOGO", FT_UINT8, BASE_DEC, VALS(valstr_019_550_NOGO), 0xc0, NULL, HFILL } },
+        { &hf_019_550_OVL, { "OVL", "asterix.019_550_OVL", FT_UINT8, BASE_DEC, VALS(valstr_019_550_OVL), 0x20, NULL, HFILL } },
+        { &hf_019_550_TSV, { "TSV", "asterix.019_550_TSV", FT_UINT8, BASE_DEC, VALS(valstr_019_550_TSV), 0x10, NULL, HFILL } },
+        { &hf_019_550_TTF, { "TTF", "asterix.019_550_TTF", FT_UINT8, BASE_DEC, VALS(valstr_019_550_TTF), 0x08, NULL, HFILL } },
+        { &hf_019_551, { "551, Tracking Processor Detailed Status", "asterix.019_551", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_019_551_TP1_EXEC, { "SP1", "asterix.019_551_SP1_EXEC", FT_UINT8, BASE_DEC, VALS(valstr_019_551_TPX_EXEC), 0x80, NULL, HFILL } },
+        { &hf_019_551_TP1_GOOD, { "SP1", "asterix.019_551_SP1_GOOD", FT_UINT8, BASE_DEC, VALS(valstr_019_551_TPX_GOOD), 0x40, NULL, HFILL } },
+        { &hf_019_551_TP2_EXEC, { "SP2", "asterix.019_551_SP2_EXEC", FT_UINT8, BASE_DEC, VALS(valstr_019_551_TPX_EXEC), 0x20, NULL, HFILL } },
+        { &hf_019_551_TP2_GOOD, { "SP2", "asterix.019_551_SP2_GOOD", FT_UINT8, BASE_DEC, VALS(valstr_019_551_TPX_GOOD), 0x10, NULL, HFILL } },
+        { &hf_019_551_TP3_EXEC, { "SP3", "asterix.019_551_SP3_EXEC", FT_UINT8, BASE_DEC, VALS(valstr_019_551_TPX_EXEC), 0x08, NULL, HFILL } },
+        { &hf_019_551_TP3_GOOD, { "SP3", "asterix.019_551_SP3_GOOD", FT_UINT8, BASE_DEC, VALS(valstr_019_551_TPX_GOOD), 0x04, NULL, HFILL } },
+        { &hf_019_551_TP4_EXEC, { "SP4", "asterix.019_551_SP4_EXEC", FT_UINT8, BASE_DEC, VALS(valstr_019_551_TPX_EXEC), 0x02, NULL, HFILL } },
+        { &hf_019_551_TP4_GOOD, { "SP4", "asterix.019_551_SP4_GOOD", FT_UINT8, BASE_DEC, VALS(valstr_019_551_TPX_GOOD), 0x01, NULL, HFILL } },
+        { &hf_019_552, { "552, Remote Sensor Detailed Status", "asterix.019_552", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_019_552_RS_Identification, { "RS Identification", "asterix.019_552_RS_Identification", FT_UINT8, BASE_DEC, NULL, 0xff, NULL, HFILL } },
+        { &hf_019_552_Receiver_1090_MHz, { "Receiver 1090 MHz", "asterix.019_552_Receiver_1090_MHz", FT_UINT8, BASE_DEC, VALS(valstr_019_552_present), 0x40, NULL, HFILL } },
+        { &hf_019_552_Transmitter_1030_MHz, { "Transmitter 1030 MHz", "asterix.019_552_Transmitter_1030_MHz", FT_UINT8, BASE_DEC, VALS(valstr_019_552_present), 0x20, NULL, HFILL } },
+        { &hf_019_552_Transmitter_1090_MHz, { "Transmitter 1090 MHz", "asterix.019_552_Transmitter_1090_MHz", FT_UINT8, BASE_DEC, VALS(valstr_019_552_present), 0x10, NULL, HFILL } },
+        { &hf_019_552_RS_Status, { "RS Status", "asterix.019_552_RS_Status", FT_UINT8, BASE_DEC, VALS(valstr_019_552_RS_Status), 0x08, NULL, HFILL } },
+        { &hf_019_552_RS_Operational, { "RS Operational", "asterix.019_552_RS_Operational", FT_UINT8, BASE_DEC, VALS(valstr_019_552_RS_Operational), 0x04, NULL, HFILL } },
+        { &hf_019_553, { "553, Reference Transponder Detailed Status", "asterix.019_553", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_019_553_Ref_Trans_1_Status, { "RT1", "asterix.019_553_Ref_Trans_1_Status", FT_UINT8, BASE_DEC, VALS (valstr_019_553_Ref_Trans_Status), 0xc0, NULL, HFILL } },
+        { &hf_019_553_Ref_Trans_2_Status, { "RT2", "asterix.019_553_Ref_Trans_2_Status", FT_UINT8, BASE_DEC, VALS (valstr_019_553_Ref_Trans_Status), 0x0c, NULL, HFILL } },
+        { &hf_019_553_Ref_Trans_3_Status, { "RT3", "asterix.019_553_Ref_Trans_3_Status", FT_UINT8, BASE_DEC, VALS (valstr_019_553_Ref_Trans_Status), 0xc0, NULL, HFILL } },
+        { &hf_019_553_Ref_Trans_4_Status, { "RT4", "asterix.019_553_Ref_Trans_4_Status", FT_UINT8, BASE_DEC, VALS (valstr_019_553_Ref_Trans_Status), 0x0c, NULL, HFILL } },
+        { &hf_019_553_Ref_Trans_5_Status, { "RT5", "asterix.019_553_Ref_Trans_5_Status", FT_UINT8, BASE_DEC, VALS (valstr_019_553_Ref_Trans_Status), 0xc0, NULL, HFILL } },
+        { &hf_019_553_Ref_Trans_6_Status, { "RT6", "asterix.019_553_Ref_Trans_6_Status", FT_UINT8, BASE_DEC, VALS (valstr_019_553_Ref_Trans_Status), 0x0c, NULL, HFILL } },
+        { &hf_019_553_Ref_Trans_7_Status, { "RT7", "asterix.019_553_Ref_Trans_7_Status", FT_UINT8, BASE_DEC, VALS (valstr_019_553_Ref_Trans_Status), 0xc0, NULL, HFILL } },
+        { &hf_019_553_Ref_Trans_8_Status, { "RT8", "asterix.019_553_Ref_Trans_8_Status", FT_UINT8, BASE_DEC, VALS (valstr_019_553_Ref_Trans_Status), 0x0c, NULL, HFILL } },
+        { &hf_019_553_Ref_Trans_9_Status, { "RT9", "asterix.019_553_Ref_Trans_9_Status", FT_UINT8, BASE_DEC, VALS (valstr_019_553_Ref_Trans_Status), 0xc0, NULL, HFILL } },
+        { &hf_019_553_Ref_Trans_10_Status, { "RT10", "asterix.019_553_Ref_Trans_10_Status", FT_UINT8, BASE_DEC, VALS (valstr_019_553_Ref_Trans_Status), 0x0c, NULL, HFILL } },
+        { &hf_019_553_Ref_Trans_11_Status, { "RT11", "asterix.019_553_Ref_Trans_11_Status", FT_UINT8, BASE_DEC, VALS (valstr_019_553_Ref_Trans_Status), 0xc0, NULL, HFILL } },
+        { &hf_019_553_Ref_Trans_12_Status, { "RT12", "asterix.019_553_Ref_Trans_12_Status", FT_UINT8, BASE_DEC, VALS (valstr_019_553_Ref_Trans_Status), 0x0c, NULL, HFILL } },
+        { &hf_019_553_Ref_Trans_13_Status, { "RT13", "asterix.019_553_Ref_Trans_13_Status", FT_UINT8, BASE_DEC, VALS (valstr_019_553_Ref_Trans_Status), 0xc0, NULL, HFILL } },
+        { &hf_019_553_Ref_Trans_14_Status, { "RT14", "asterix.019_553_Ref_Trans_14_Status", FT_UINT8, BASE_DEC, VALS (valstr_019_553_Ref_Trans_Status), 0x0c, NULL, HFILL } },
+        { &hf_019_553_Ref_Trans_15_Status, { "RT15", "asterix.019_553_Ref_Trans_15_Status", FT_UINT8, BASE_DEC, VALS (valstr_019_553_Ref_Trans_Status), 0xc0, NULL, HFILL } },
+        { &hf_019_553_Ref_Trans_16_Status, { "RT16", "asterix.019_553_Ref_Trans_16_Status", FT_UINT8, BASE_DEC, VALS (valstr_019_553_Ref_Trans_Status), 0x0c, NULL, HFILL } },
+        { &hf_019_553_Ref_Trans_17_Status, { "RT17", "asterix.019_553_Ref_Trans_17_Status", FT_UINT8, BASE_DEC, VALS (valstr_019_553_Ref_Trans_Status), 0xc0, NULL, HFILL } },
+        { &hf_019_553_Ref_Trans_18_Status, { "RT18", "asterix.019_553_Ref_Trans_18_Status", FT_UINT8, BASE_DEC, VALS (valstr_019_553_Ref_Trans_Status), 0x0c, NULL, HFILL } },
+        { &hf_019_553_Ref_Trans_19_Status, { "RT19", "asterix.019_553_Ref_Trans_19_Status", FT_UINT8, BASE_DEC, VALS (valstr_019_553_Ref_Trans_Status), 0xc0, NULL, HFILL } },
+        { &hf_019_553_Ref_Trans_20_Status, { "RT20", "asterix.019_553_Ref_Trans_20_Status", FT_UINT8, BASE_DEC, VALS (valstr_019_553_Ref_Trans_Status), 0x0c, NULL, HFILL } },
+        { &hf_019_600, { "600, Position of the MLT System Reference Point (WGS-84)", "asterix.019_600", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_019_600_Latitude, { "Latitude [deg]", "asterix.019_600_Latitude", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_019_600_Longitude, { "Longitude [deg]", "asterix.019_600_Longitude", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_019_610, { "610, Height of the MLT System Reference Point (WGS-84)", "asterix.019_610", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_019_610_Height, { "Height [m]", "asterix.019_610_Height", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_019_620, { "620, WGS-84 Undulation", "asterix.019_620", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_019_620_Undulation, { "Undulation [m]", "asterix.019_620_Undulation", FT_INT8, BASE_DEC, NULL, 0x0, NULL, HFILL } },
+        { &hf_019_RE, { "Reserved Field", "asterix.019_RE", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_019_SP, { "Special Field", "asterix.019_SP", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        /* Category 020 */
+        { &hf_020_010, { "010, Data Source Identifier", "asterix.020_010", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_020, { "020, Target Report Descriptor", "asterix.020_020", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_020_SSR, { "SSR", "asterix.020_020_SSR", FT_UINT8, BASE_DEC, VALS (valstr_020_020_SSR), 0x80, NULL, HFILL } },
+        { &hf_020_020_MS, { "MS", "asterix.020_020_MS", FT_UINT8, BASE_DEC, VALS (valstr_020_020_MS), 0x40, NULL, HFILL } },
+        { &hf_020_020_HF, { "HF", "asterix.020_020_HF", FT_UINT8, BASE_DEC, VALS (valstr_020_020_HF), 0x20, NULL, HFILL } },
+        { &hf_020_020_VDL4, { "VDL4", "asterix.020_020_VDL4", FT_UINT8, BASE_DEC, VALS (valstr_020_020_VDL4), 0x10, NULL, HFILL } },
+        { &hf_020_020_UAT, { "UAT", "asterix.020_020_UAT", FT_UINT8, BASE_DEC, VALS (valstr_020_020_UAT), 0x08, NULL, HFILL } },
+        { &hf_020_020_DME, { "DME", "asterix.020_020_DME", FT_UINT8, BASE_DEC, VALS (valstr_020_020_DME), 0x04, NULL, HFILL } },
+        { &hf_020_020_OT, { "OT", "asterix.020_020_OT", FT_UINT8, BASE_DEC, VALS (valstr_020_020_OT), 0x02, NULL, HFILL } },
+        { &hf_020_020_RAB, { "RAB", "asterix.020_020_RAB", FT_UINT8, BASE_DEC, VALS (valstr_020_020_RAB), 0x80, NULL, HFILL } },
+        { &hf_020_020_SPI, { "SPI", "asterix.020_020_SPI", FT_UINT8, BASE_DEC, VALS (valstr_020_020_SPI), 0x40, NULL, HFILL } },
+        { &hf_020_020_CHN, { "CHN", "asterix.020_020_CHN", FT_UINT8, BASE_DEC, VALS (valstr_020_020_CHN), 0x20, NULL, HFILL } },
+        { &hf_020_020_GBS, { "GBS", "asterix.020_020_GBS", FT_UINT8, BASE_DEC, VALS (valstr_020_020_GBS), 0x10, NULL, HFILL } },
+        { &hf_020_020_CRT, { "CRT", "asterix.020_020_CRT", FT_UINT8, BASE_DEC, VALS (valstr_020_020_CRT), 0x08, NULL, HFILL } },
+        { &hf_020_020_SIM, { "SIM", "asterix.020_020_SIM", FT_UINT8, BASE_DEC, VALS (valstr_020_020_SIM), 0x04, NULL, HFILL } },
+        { &hf_020_020_TST, { "TST", "asterix.020_020_TST", FT_UINT8, BASE_DEC, VALS (valstr_020_020_TST), 0x02, NULL, HFILL } },
+        { &hf_020_030, { "030, Warning/Error Conditions", "asterix.020_030", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_030_WE, { "WE", "asterix.020_030_WE", FT_UINT8, BASE_DEC, VALS (valstr_020_030_WE), 0xfe, NULL, HFILL } },
+        { &hf_020_041, { "041, Position in WGS-84 Coordinates", "asterix.020_041", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_041_LAT, { "Latitude in WGS-84 [deg]", "asterix.020_041_LAT", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_041_LON, { "Longitude in WGS-84 [deg]", "asterix.020_041_LON", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_042, { "042, Position in Cartesian Coordinates", "asterix.020_042", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_042_X, { "X [m]", "asterix.020_041_X", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_042_Y, { "Y [m]", "asterix.020_041_Y", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_050, { "050, Mode-2 Code in Octal Representation", "asterix.020_050", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_050_V, { "V", "asterix.020_050_V", FT_UINT16, BASE_DEC, VALS (valstr_020_050_V), 0x8000, NULL, HFILL } },
+        { &hf_020_050_G, { "G", "asterix.020_050_G", FT_UINT16, BASE_DEC, VALS (valstr_020_050_G), 0x4000, NULL, HFILL } },
+        { &hf_020_050_L, { "L", "asterix.020_050_L", FT_UINT16, BASE_DEC, VALS (valstr_020_050_L), 0x2000, NULL, HFILL } },
+        { &hf_020_050_SQUAWK, { "SQUAWK", "asterix.020_050_SQUAWK", FT_UINT16, BASE_OCT, NULL, 0x0fff, NULL, HFILL } },
+        { &hf_020_055, { "055, Mode-1 Code in Octal Representation", "asterix.020_055", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_055_V, { "V", "asterix.020_055_V", FT_UINT8, BASE_DEC, VALS (valstr_020_055_V), 0x80, NULL, HFILL } },
+        { &hf_020_055_G, { "G", "asterix.020_055_G", FT_UINT8, BASE_DEC, VALS (valstr_020_055_G), 0x40, NULL, HFILL } },
+        { &hf_020_055_L, { "L", "asterix.020_055_L", FT_UINT8, BASE_DEC, VALS (valstr_020_055_L), 0x20, NULL, HFILL } },
+        { &hf_020_055_A, { "A", "asterix.020_055_A", FT_UINT8, BASE_OCT, NULL, 0x1c, NULL, HFILL } },
+        { &hf_020_055_B, { "B", "asterix.020_055_B", FT_UINT8, BASE_OCT, NULL, 0x03, NULL, HFILL } },
+        { &hf_020_070, { "070, Mode-3/A Code in Octal Representation", "asterix.020_070", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_070_V, { "V", "asterix.020_070_V", FT_UINT16, BASE_DEC, VALS (valstr_020_070_V), 0x8000, NULL, HFILL } },
+        { &hf_020_070_G, { "G", "asterix.020_070_G", FT_UINT16, BASE_DEC, VALS (valstr_020_070_G), 0x4000, NULL, HFILL } },
+        { &hf_020_070_L, { "L", "asterix.020_070_L", FT_UINT16, BASE_DEC, VALS (valstr_020_070_L), 0x2000, NULL, HFILL } },
+        { &hf_020_070_SQUAWK, { "SQUAWK", "asterix.020_070_SQUAWK", FT_UINT16, BASE_OCT, NULL, 0x0fff, NULL, HFILL } },
+        { &hf_020_090, { "090, Flight Level in Binary Representation", "asterix.020_090", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_090_V, { "V", "asterix.020_090_V", FT_UINT16, BASE_DEC, VALS (valstr_020_090_V), 0x8000, NULL, HFILL } },
+        { &hf_020_090_G, { "G", "asterix.020_090_G", FT_UINT16, BASE_DEC, VALS (valstr_020_090_G), 0x4000, NULL, HFILL } },
+        { &hf_020_090_FL, { "FL", "asterix.020_090_FL", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_100, { "100, Mode-C Code", "asterix.020_100", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_100_V, { "V", "asterix.020_100_V", FT_UINT32, BASE_DEC, VALS (valstr_020_100_V), 0x80000000, NULL, HFILL } },
+        { &hf_020_100_G, { "G", "asterix.020_100_G", FT_UINT32, BASE_DEC, VALS (valstr_020_100_G), 0x40000000, NULL, HFILL } },
+        { &hf_020_100_C1, { "C1", "asterix.020_100_C1", FT_UINT32, BASE_DEC, NULL, 0x08000000, NULL, HFILL } },
+        { &hf_020_100_A1, { "A1", "asterix.020_100_A1", FT_UINT32, BASE_DEC, NULL, 0x04000000, NULL, HFILL } },
+        { &hf_020_100_C2, { "C2", "asterix.020_100_C2", FT_UINT32, BASE_DEC, NULL, 0x02000000, NULL, HFILL } },
+        { &hf_020_100_A2, { "A2", "asterix.020_100_A2", FT_UINT32, BASE_DEC, NULL, 0x01000000, NULL, HFILL } },
+        { &hf_020_100_C4, { "C4", "asterix.020_100_C4", FT_UINT32, BASE_DEC, NULL, 0x00800000, NULL, HFILL } },
+        { &hf_020_100_A4, { "A4", "asterix.020_100_A4", FT_UINT32, BASE_DEC, NULL, 0x00400000, NULL, HFILL } },
+        { &hf_020_100_B1, { "B1", "asterix.020_100_B1", FT_UINT32, BASE_DEC, NULL, 0x00200000, NULL, HFILL } },
+        { &hf_020_100_D1, { "D1", "asterix.020_100_D1", FT_UINT32, BASE_DEC, NULL, 0x00100000, NULL, HFILL } },
+        { &hf_020_100_B2, { "B2", "asterix.020_100_B2", FT_UINT32, BASE_DEC, NULL, 0x00080000, NULL, HFILL } },
+        { &hf_020_100_D2, { "D2", "asterix.020_100_D2", FT_UINT32, BASE_DEC, NULL, 0x00040000, NULL, HFILL } },
+        { &hf_020_100_B4, { "B4", "asterix.020_100_B4", FT_UINT32, BASE_DEC, NULL, 0x00020000, NULL, HFILL } },
+        { &hf_020_100_D4, { "D4", "asterix.020_100_D4", FT_UINT32, BASE_DEC, NULL, 0x00010000, NULL, HFILL } },
+        { &hf_020_100_QC1, { "QC1", "asterix.020_100_QC1", FT_UINT32, BASE_DEC, VALS (valstr_020_100_QA), 0x00000800, NULL, HFILL } },
+        { &hf_020_100_QA1, { "QA1", "asterix.020_100_QA1", FT_UINT32, BASE_DEC, VALS (valstr_020_100_QA), 0x00000400, NULL, HFILL } },
+        { &hf_020_100_QC2, { "QC2", "asterix.020_100_QC2", FT_UINT32, BASE_DEC, VALS (valstr_020_100_QA), 0x00000200, NULL, HFILL } },
+        { &hf_020_100_QA2, { "QA2", "asterix.020_100_QA2", FT_UINT32, BASE_DEC, VALS (valstr_020_100_QA), 0x00000100, NULL, HFILL } },
+        { &hf_020_100_QC4, { "QC4", "asterix.020_100_QC4", FT_UINT32, BASE_DEC, VALS (valstr_020_100_QA), 0x00000080, NULL, HFILL } },
+        { &hf_020_100_QA4, { "QA4", "asterix.020_100_QA4", FT_UINT32, BASE_DEC, VALS (valstr_020_100_QA), 0x00000040, NULL, HFILL } },
+        { &hf_020_100_QB1, { "QB1", "asterix.020_100_QB1", FT_UINT32, BASE_DEC, VALS (valstr_020_100_QA), 0x00000020, NULL, HFILL } },
+        { &hf_020_100_QD1, { "QD1", "asterix.020_100_QD1", FT_UINT32, BASE_DEC, VALS (valstr_020_100_QA), 0x00000010, NULL, HFILL } },
+        { &hf_020_100_QB2, { "QB2", "asterix.020_100_QB2", FT_UINT32, BASE_DEC, VALS (valstr_020_100_QA), 0x00000008, NULL, HFILL } },
+        { &hf_020_100_QD2, { "2D2", "asterix.020_100_QD2", FT_UINT32, BASE_DEC, VALS (valstr_020_100_QA), 0x00000004, NULL, HFILL } },
+        { &hf_020_100_QB4, { "QB4", "asterix.020_100_QB4", FT_UINT32, BASE_DEC, VALS (valstr_020_100_QA), 0x00000002, NULL, HFILL } },
+        { &hf_020_100_QD4, { "QD4", "asterix.020_100_QD4", FT_UINT32, BASE_DEC, VALS (valstr_020_100_QA), 0x00000001, NULL, HFILL } },
+        { &hf_020_105, { "105, Geometric Height (WGS-84)", "asterix.020_105", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_105_GH, { "GH [ft]", "asterix.020_105_GH", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_110, { "110, Measured Height (Local Cartesian Coordinates)", "asterix.020_110", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_110_MH, { "MH [ft]", "asterix.020_110_MH", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_140, { "140, Time of Day", "asterix.020_140", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_161, { "161, Track Number", "asterix.020_161", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_161_TN, { "TN", "asterix.020_161_TN", FT_UINT16, BASE_DEC, NULL, 0x0fff, NULL, HFILL } },
+        { &hf_020_170, { "170, Track Status", "asterix.020_170", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_170_CNF, { "CNF", "asterix.020_170_CNF", FT_UINT8, BASE_DEC, VALS (valstr_020_170_CNF), 0x80, NULL, HFILL } },
+        { &hf_020_170_TRE, { "TRE", "asterix.020_170_TRF", FT_UINT8, BASE_DEC, VALS (valstr_020_170_TRE), 0x40, NULL, HFILL } },
+        { &hf_020_170_CST, { "CST", "asterix.020_170_CST", FT_UINT8, BASE_DEC, VALS (valstr_020_170_CST), 0x20, NULL, HFILL } },
+        { &hf_020_170_CDM, { "CDM", "asterix.020_170_CDM", FT_UINT8, BASE_DEC, VALS (valstr_020_170_CDM), 0x18, NULL, HFILL } },
+        { &hf_020_170_MAH, { "MAH", "asterix.020_170_MAH", FT_UINT8, BASE_DEC, VALS (valstr_020_170_MAH), 0x04, NULL, HFILL } },
+        { &hf_020_170_STH, { "STH", "asterix.020_170_STH", FT_UINT8, BASE_DEC, VALS (valstr_020_170_STH), 0x02, NULL, HFILL } },
+        { &hf_020_170_GHO, { "GHO", "asterix.020_170_GHO", FT_UINT8, BASE_DEC, VALS (valstr_020_170_GHO), 0x80, NULL, HFILL } },
+        { &hf_020_202, { "202, Calculated Track Velocity in Cartesian Coordinates", "asterix.020_202", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_202_VX, { "VX [m/s]", "asterix.020_202_VX", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_202_VY, { "VX [m/s]", "asterix.020_202_VY", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_210, { "210, Calculated Acceleration", "asterix.020_210", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_210_AX, { "AX [m/s^2]", "asterix.020_210_AX", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_210_AY, { "AY [m/s^2]", "asterix.020_210_AY", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_220, { "220, Target Address", "asterix.020_220", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_230, { "230, Communications/ACAS Capability and Flight Status", "asterix.020_210", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_230_COM, { "COM", "asterix.020_230_COM", FT_UINT16, BASE_DEC, VALS (valstr_020_230_COM), 0xe000, NULL, HFILL } },
+        { &hf_020_230_STAT, { "STAT", "asterix.020_230_STAT", FT_UINT16, BASE_DEC, VALS (valstr_020_230_STAT), 0x1c00, NULL, HFILL } },
+        { &hf_020_230_MSSC, { "MSSC", "asterix.020_230_MSSC", FT_UINT16, BASE_DEC, VALS (valstr_020_230_MSSC), 0x0080, NULL, HFILL } },
+        { &hf_020_230_ARC, { "ARC", "asterix.020_230_ARC", FT_UINT16, BASE_DEC, VALS (valstr_020_230_ARC), 0x0040, NULL, HFILL } },
+        { &hf_020_230_AIC, { "AIC", "asterix.020_230_AIC", FT_UINT16, BASE_DEC, VALS (valstr_020_230_AIC), 0x0020, NULL, HFILL } },
+        { &hf_020_230_B1A, { "B1A", "asterix.020_230_B1A", FT_UINT16, BASE_DEC, NULL, 0x0010, NULL, HFILL } },
+        { &hf_020_230_B1B, { "B1B", "asterix.020_230_B1B", FT_UINT16, BASE_DEC, NULL, 0x000f, NULL, HFILL } },
+        { &hf_020_245, { "245, Target Identification", "asterix.020_245", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_245_STI, { "STI", "asterix.020_245_STI", FT_UINT8, BASE_DEC, VALS (valstr_020_245_STI), 0xc0, NULL, HFILL } },
+        { &hf_020_250, { "250, Mode S MB Data", "asterix.020_250", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_260, { "260, ACAS Resolution Advisory Report", "asterix.020_260", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_300, { "300, Vehicle Fleet Identification", "asterix.020_300", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_300_VFI, { "VFI", "asterix.020_300_VFI", FT_UINT8, BASE_DEC, VALS (valstr_020_300_VFI), 0x0, NULL, HFILL } },
+        { &hf_020_310, { "310, Pre-programmed Message", "asterix.020_310", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_310_TRB, { "TRB", "asterix.020_310_TRB", FT_UINT8, BASE_DEC, VALS (valstr_020_310_TRB), 0x80, NULL, HFILL } },
+        { &hf_020_310_MSG, { "MSG", "asterix.020_310_MSG", FT_UINT8, BASE_DEC, VALS (valstr_020_310_MSG), 0x7f, NULL, HFILL } },
+        { &hf_020_400, { "400, Contributing Devices", "asterix.020_400", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_400_TU8RU8, { "TU8RU8", "asterix.020_400_TU8RU8", FT_UINT8, BASE_DEC, VALS (valstr_020_400_TUxRUx), 0x80, NULL, HFILL } },
+        { &hf_020_400_TU7RU7, { "TU7RU7", "asterix.020_400_TU7RU7", FT_UINT8, BASE_DEC, VALS (valstr_020_400_TUxRUx), 0x40, NULL, HFILL } },
+        { &hf_020_400_TU6RU6, { "TU6RU6", "asterix.020_400_TU6RU6", FT_UINT8, BASE_DEC, VALS (valstr_020_400_TUxRUx), 0x20, NULL, HFILL } },
+        { &hf_020_400_TU5RU5, { "TU5RU5", "asterix.020_400_TU5RU5", FT_UINT8, BASE_DEC, VALS (valstr_020_400_TUxRUx), 0x10, NULL, HFILL } },
+        { &hf_020_400_TU4RU4, { "TU4RU4", "asterix.020_400_TU4RU4", FT_UINT8, BASE_DEC, VALS (valstr_020_400_TUxRUx), 0x08, NULL, HFILL } },
+        { &hf_020_400_TU3RU3, { "TU3RU3", "asterix.020_400_TU3RU3", FT_UINT8, BASE_DEC, VALS (valstr_020_400_TUxRUx), 0x04, NULL, HFILL } },
+        { &hf_020_400_TU2RU2, { "TU2RU2", "asterix.020_400_TU2RU2", FT_UINT8, BASE_DEC, VALS (valstr_020_400_TUxRUx), 0x02, NULL, HFILL } },
+        { &hf_020_400_TU1RU1, { "TU1RU1", "asterix.020_400_TU1RU1", FT_UINT8, BASE_DEC, VALS (valstr_020_400_TUxRUx), 0x01, NULL, HFILL } },
+        { &hf_020_500, { "500, Position Accuracy", "asterix.020_500", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_500_01, { "#01: DOP of Position", "asterix.020_500_01", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_500_01_DOPx, { "DOPx", "asterix.020_500_01_DOPx", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_500_01_DOPy, { "DOPy", "asterix.020_500_01_DOPY", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_500_01_DOPxy, { "DOPxy", "asterix.020_500_01_DOPxy", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_500_02, { "#02: Standard Deviation of Position", "asterix.020_500_02", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_500_02_SDPx, { "SDPx [m]", "asterix.020_500_02_SDPx", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_500_02_SDPy, { "SDPy [m]", "asterix.020_500_02_SDPy", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_500_02_SDPxy, { "SDPxy", "asterix.020_500_02_SDPxy", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_500_03, { "#03: Standard Deviation of Geometric Height", "asterix.020_500_02", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_500_03_SDH, { "SDH [m]", "asterix.020_500_03_SDH", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_RE, { "Reserved Field", "asterix.020_RE", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_RE_01_PA, { "Position Accuracy", "asterix.020_RE_01_PA", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_RE_01_PA_01_DOP, { "#1: DOP of Position", "asterix.020_RE_01_PA_01_DOP", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_RE_01_PA_01_DOPx, { "DOPx", "asterix.020_RE_01_PA_01_DOPx", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_RE_01_PA_01_DOPy, { "DOPy", "asterix.020_RE_01_PA_01_DOPy", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_RE_01_PA_01_DOPxy, { "DOPxy", "asterix.020_RE_01_PA_01_DOPxy", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_RE_01_PA_02_SDC, { "#2: Standard Deviation of Position (Cartesian)", "asterix.020_RE_01_PA_02_SDC", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_RE_01_PA_02_SDCx, { "SDCx [m]", "asterix.020_RE_01_PA_01_SDCx", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_RE_01_PA_02_SDCy, { "SDCy [m]", "asterix.020_RE_01_PA_01_SDCy", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_RE_01_PA_02_SDCxy, { "SDCxy", "asterix.020_RE_01_PA_01_SDCxy", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_RE_01_PA_03_SDH, { "#3: Standard Deviation of Geometric Height", "asterix.020_RE_01_PA_03_SDH", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_RE_01_PA_03_SDH_SDH, { "SDH [ft]", "asterix.020_RE_01_PA_03_SDH_SDH", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_RE_01_PA_04_SDW, { "#4: Standard Deviation of Position (WGS-84)", "asterix.020_RE_01_PA_04_SDW", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_RE_01_PA_04_LAT, { "LAT [deg]", "asterix.020_RE_01_PA_04_LAT", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_RE_01_PA_04_LON, { "LON [deg]", "asterix.020_RE_01_PA_04_LON", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_RE_01_PA_04_COV, { "COV", "asterix.020_RE_01_PA_04_COV", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_RE_02_GVV, { "Ground Velocity Vector", "asterix.020_RE_02_GVV", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_RE_02_GVV_RE, { "RE", "asterix.020_RE_02_GVV_RE", FT_UINT16, BASE_DEC, VALS (valstr_020_RE_02_GVV_RE), 0x8000, NULL, HFILL } },
+        { &hf_020_RE_02_GVV_GS, { "GS [NM/s]", "asterix.020_RE_02_GVV_GS", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_RE_02_GVV_TA, { "TA [deg]", "asterix.020_RE_02_GVV_TA", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_RE_03_GVA, { "Ground Velocity Accuracy", "asterix.020_RE_03_GVA", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_RE_03_GVA_GSSD, { "GSSD [NM/s]", "asterix.020_RE_02_GVA_GSSD", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_RE_03_GVA_TASD, { "TASD [deg]", "asterix.020_RE_02_GVA_TASD", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_RE_04_TRT, { "Time of ASTERIX Report Transmission", "asterix.020_RE_04_TRT", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_RE_05_DA, { "Data-Ages", "asterix.020_RE_05_DA", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_RE_05_DA_01, { "#1:Special Position Identification age", "asterix.020_RE_05_DA_01", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_RE_05_DA_01_SPI, { "SPI [s]", "asterix.020_RE_05_DA_01_SPI", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_RE_05_DA_02, { "#2: Target Identification age", "asterix.020_RE_05_DA_02", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_RE_05_DA_02_TI, { "TI [s]", "asterix.020_RE_05_DA_02_TI", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_RE_05_DA_03, { "#3: Mode S MB age", "asterix.020_RE_05_DA_03", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_RE_05_DA_03_BDS1, { "BDS1", "asterix.020_RE_05_DA_03_BDS1", FT_UINT16, BASE_DEC, NULL, 0xf000, NULL, HFILL } },
+        { &hf_020_RE_05_DA_03_BDS2, { "BDS2", "asterix.020_RE_05_DA_03_BDS2", FT_UINT16, BASE_DEC, NULL, 0x0f00, NULL, HFILL } },
+        { &hf_020_RE_05_DA_03_MBA, { "MBA [s]", "asterix.020_RE_05_DA_03_MBA", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_RE_05_DA_04, { "#4: Mode 3/A Code age", "asterix.020_RE_05_DA_04", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_RE_05_DA_04_M3A, { "M3A [s]", "asterix.020_RE_05_DA_03_M3A", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_RE_05_DA_05, { "#5: Flight Level age", "asterix.020_RE_05_DA_05", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_RE_05_DA_05_FL, { "FL [s]", "asterix.020_RE_05_DA_05_FL", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_RE_05_DA_06, { "#6: Flight Status age", "asterix.020_RE_05_DA_06", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_RE_05_DA_06_STAT, { "STAT [s]", "asterix.020_RE_05_DA_06_STAT", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_RE_05_DA_07, { "#7: Geometric / Measured Height age", "asterix.020_RE_05_DA_07", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_RE_05_DA_07_GH, { "GH [s]", "asterix.020_RE_05_DA_07_GH", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_RE_05_DA_08, { "#8: Target Address age", "asterix.020_RE_05_DA_08", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_RE_05_DA_08_TA, { "TA [s]", "asterix.020_RE_05_DA_08_TA", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_RE_05_DA_09, { "#9: Mode C code age", "asterix.020_RE_05_DA_09", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_RE_05_DA_09_MC, { "MC [s]", "asterix.020_RE_05_DA_09_MC", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_RE_05_DA_10, { "#10: Mode-S Specific Service Capability age", "asterix.020_RE_05_DA_10", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_RE_05_DA_10_MSSC, { "10 [s]", "asterix.020_RE_05_DA_10_MSSC", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_RE_05_DA_11, { "#11: Altitude reporting capability age", "asterix.020_RE_05_DA_11", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_RE_05_DA_11_ARC, { "ARC [s]", "asterix.020_RE_05_DA_11_ARC", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_RE_05_DA_12, { "#12: Aircraft identification capability age", "asterix.020_RE_05_DA_12", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_RE_05_DA_12_AIC, { "AIC [s]", "asterix.020_RE_05_DA_12_AIC", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_RE_05_DA_13, { "#13: Mode-2 Code age", "asterix.020_RE_05_DA_13", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_RE_05_DA_13_M2, { "M2 [s]", "asterix.020_RE_05_DA_13_M2", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_RE_05_DA_14, { "#14: Mode-1 Code age", "asterix.020_RE_05_DA_14", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_RE_05_DA_14_M1, { "M1 [s]", "asterix.020_RE_05_DA_14_M1", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_RE_05_DA_15, { "#15: ACAS Resolution Advisory age", "asterix.020_RE_05_DA_15", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_RE_05_DA_15_ARA, { "ARA [s]", "asterix.020_RE_05_DA_15_ARA", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_RE_05_DA_16, { "#16: Vehicle Fleet Identification age", "asterix.020_RE_05_DA_16", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_RE_05_DA_16_VI, { "VI [s]", "asterix.020_RE_05_DA_16_VI", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_RE_05_DA_17, { "#17: Pre-programmed message age", "asterix.020_RE_05_DA_17", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_RE_05_DA_17_MSG, { "MSG [s]", "asterix.020_RE_05_DA_17_MSG", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_020_SP, { "Special Field", "asterix.020_SP", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         /* Category 021 */
         { &hf_021_008, { "008, Aircraft Operational Status", "asterix.021_008", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_021_008_RA, { "RA", "asterix.021_008_RA", FT_UINT8, BASE_DEC, VALS (valstr_021_008_RA), 0x80, NULL, HFILL } },
-        { &hf_021_008_TC, { "TC", "asterix.021_008_TC", FT_UINT8, BASE_DEC, VALS (valstr_021_008_TC), 0x40, NULL, HFILL } },
+        { &hf_021_008_TC, { "TC", "asterix.021_008_TC", FT_UINT8, BASE_DEC, VALS (valstr_021_008_TC), 0x60, NULL, HFILL } },
         { &hf_021_008_TS, { "TS", "asterix.021_008_TS", FT_UINT8, BASE_DEC, VALS (valstr_021_008_TS), 0x10, NULL, HFILL } },
         { &hf_021_008_ARV, { "ARV", "asterix.021_008_ARV", FT_UINT8, BASE_DEC, VALS (valstr_021_008_ARV), 0x08, NULL, HFILL } },
         { &hf_021_008_CDTIA, { "CDTI/A", "asterix.021_008_CDTIA", FT_UINT8, BASE_DEC, VALS (valstr_021_008_CDTIA), 0x04, NULL, HFILL } },
@@ -9121,7 +12399,7 @@ void proto_register_asterix (void)
         { &hf_021_090_NIC_BARO, { "NIC BARO", "asterix.021_090_NIC_BARO", FT_UINT8, BASE_DEC, NULL, 0x80, NULL, HFILL } },
         { &hf_021_090_SIL, { "SIL", "asterix.021_090_SIL", FT_UINT8, BASE_DEC, NULL, 0x60, NULL, HFILL } },
         { &hf_021_090_NACP, { "NACP", "asterix.021_090_NACP", FT_UINT8, BASE_DEC, NULL, 0x1e, NULL, HFILL } },
-        { &hf_021_090_SIL_SUP, { "SIL-supplement", "asterix.021_090_SIL_SUP", FT_UINT8, BASE_DEC, VALS (valstr_021_090_SIL_SUP), 0x20, NULL, HFILL } },
+        { &hf_021_090_SILS, { "SILS", "asterix.021_090_SILS", FT_UINT8, BASE_DEC, VALS (valstr_021_090_SILS), 0x20, NULL, HFILL } },
         { &hf_021_090_SDA, { "SDA", "asterix.021_090_SDA", FT_UINT8, BASE_DEC, NULL, 0x18, NULL, HFILL } },
         { &hf_021_090_GVA, { "GVA", "asterix.021_090_GVA", FT_UINT8, BASE_DEC, NULL, 0x06, NULL, HFILL } },
         { &hf_021_090_PIC, { "PIC", "asterix.021_090_PIC", FT_UINT8, BASE_DEC, NULL, 0xf0, NULL, HFILL } },
@@ -9132,12 +12410,12 @@ void proto_register_asterix (void)
         { &hf_021_110_02, { "#02: Trajectory Intent Data", "asterix.021_110_02", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_021_110_02_TCA, { "TCA", "asterix.021_110_02_TCA", FT_UINT8, BASE_DEC, VALS (valstr_021_110_02_TCA), 0x80, NULL, HFILL } },
         { &hf_021_110_02_NC, { "NC", "asterix.021_110_02_NC", FT_UINT8, BASE_DEC, VALS (valstr_021_110_02_NC), 0x40, NULL, HFILL } },
-        { &hf_021_110_02_TCPNo, { "TCP number", "asterix.021_110_TCPNo", FT_UINT8, BASE_DEC, NULL, 0x3f, NULL, HFILL } },
+        { &hf_021_110_02_TCPNo, { "TCP number", "asterix.021_110_02_TCPNo", FT_UINT8, BASE_DEC, NULL, 0x3f, NULL, HFILL } },
         { &hf_021_110_02_ALT, { "Altitude [ft]", "asterix.021_110_02_ALT", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_021_110_02_LAT, { "Latitude [deg]", "asterix.021_110_02_LAT", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_021_110_02_LON, { "Longitude [deg]", "asterix.021_110_02_LON", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_021_110_02_PT, { "PT", "asterix.021_110_02_PT", FT_UINT8, BASE_DEC, VALS (valstr_021_110_02_PT), 0xf0, NULL, HFILL } },
-        { &hf_021_110_02_TD, { "TD", "asterix.021_110_02_TD", FT_UINT8, BASE_DEC, VALS (valstr_021_110_02_TD), 0x0e, NULL, HFILL } },
+        { &hf_021_110_02_TD, { "TD", "asterix.021_110_02_TD", FT_UINT8, BASE_DEC, VALS (valstr_021_110_02_TD), 0x0c, NULL, HFILL } },
         { &hf_021_110_02_TRA, { "TRA", "asterix.021_110_02_TRA", FT_UINT8, BASE_DEC, VALS (valstr_021_110_02_TRA), 0x02, NULL, HFILL } },
         { &hf_021_110_02_TOA, { "TOA", "asterix.021_110_02_TOA", FT_UINT8, BASE_DEC, VALS (valstr_021_110_02_TOA), 0x01, NULL, HFILL } },
         { &hf_021_110_02_TOV, { "Time Over Point [s]", "asterix.021_110_02_TOV", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
@@ -9156,7 +12434,7 @@ void proto_register_asterix (void)
         { &hf_021_145_FL, { "FL", "asterix.021_145_FL", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_021_146, { "146, Selected Altitude", "asterix.021_146", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_021_146_SAS, { "SAS", "asterix.021_146_SAS", FT_UINT8, BASE_DEC, VALS (valstr_021_146_SAS), 0x80, NULL, HFILL } },
-        { &hf_021_146_Source, { "Source", "asterix.021_146_Source", FT_UINT8, BASE_DEC, VALS (valstr_021_146_Source), 0x40, NULL, HFILL } },
+        { &hf_021_146_Source, { "Source", "asterix.021_146_Source", FT_UINT8, BASE_DEC, VALS (valstr_021_146_Source), 0x60, NULL, HFILL } },
         { &hf_021_146_ALT, { "Altitude [ft]", "asterix.021_146_ALT", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_021_148, { "148, Final State Selected Altitude", "asterix.021_148", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_021_148_MV, { "MV", "asterix.021_148_MV", FT_UINT8, BASE_DEC, VALS (valstr_021_148_MV), 0x80, NULL, HFILL } },
@@ -9224,6 +12502,7 @@ void proto_register_asterix (void)
         { &hf_021_271_RAS, { "RAS", "asterix.021_271_RAS", FT_UINT8, BASE_DEC, VALS (valstr_021_271_RAS), 0x04, NULL, HFILL } },
         { &hf_021_271_IDENT, { "IDENT", "asterix.021_271_IDENT", FT_UINT8, BASE_DEC, VALS (valstr_021_271_IDENT), 0x02, NULL, HFILL } },
         { &hf_021_271_LW, { "L+W", "asterix.021_271_LW", FT_UINT8, BASE_DEC, NULL, 0xf0, NULL, HFILL } },
+        { &hf_021_271_LW_v2_1, { "L+W", "asterix.021_271_LW", FT_UINT8, BASE_DEC, NULL, 0x0f, NULL, HFILL } },
         { &hf_021_295, { "295, Data Ages", "asterix.021_295", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_021_295_01, { "#01: Aircraft Operational Status age", "asterix.021_295_01", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_021_295_01_AOS, { "AOS [s]", "asterix.021_295_01_AOS", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
@@ -9274,6 +12553,61 @@ void proto_register_asterix (void)
         { &hf_021_400, { "400, Receiver ID", "asterix.021_400", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_021_400_RID, { "RID", "asterix.021_400_RID", FT_UINT8, BASE_DEC, NULL, 0x0, NULL, HFILL } },
         { &hf_021_RE, { "Reserved Field", "asterix.021_RE", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_021_RE_BPS, { "BPS, Barometric Pressure Setting", "asterix.021_RE_BPS", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_021_RE_BPS_BPS, { "BPS[hPa]", "asterix.021_RE_BPS_BPS", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_021_RE_SelH, { "SelH, Selected Heading", "asterix.021_RE_SelH", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_021_RE_SelH_HRD, { "HRD", "asterix.021_RE_SelH_HRD", FT_UINT8, BASE_DEC, VALS (valstr_021_RE_SelH_HRD), 0x08, NULL, HFILL } },
+        { &hf_021_RE_SelH_Stat, { "Stat", "asterix.021_RE_SelH_Stat", FT_UINT8, BASE_DEC, VALS (valstr_021_RE_SelH_Stat), 0x04, NULL, HFILL } },
+        { &hf_021_RE_SelH_SelH, { "SelH[deg]", "asterix.021_RE_SelH_SelH", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_021_RE_NAV, { "NAV, Navigation Mode", "asterix.021_RE_NAV", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_021_RE_NAV_AP, { "AP", "asterix.021_RE_NAV_AP", FT_UINT8, BASE_DEC, VALS (valstr_021_RE_NAV_AP), 0x80, NULL, HFILL } },
+        { &hf_021_RE_NAV_VN, { "VN", "asterix.021_RE_NAV_VN", FT_UINT8, BASE_DEC, VALS (valstr_021_RE_NAV_VN), 0x40, NULL, HFILL } },
+        { &hf_021_RE_NAV_AH, { "AH", "asterix.021_RE_NAV_AH", FT_UINT8, BASE_DEC, VALS (valstr_021_RE_NAV_AH), 0x20, NULL, HFILL } },
+        { &hf_021_RE_NAV_AM, { "AM", "asterix.021_RE_NAV_AM", FT_UINT8, BASE_DEC, VALS (valstr_021_RE_NAV_AM), 0x10, NULL, HFILL } },
+        { &hf_021_RE_GAO, { "GAO, GPS Antenna Offset", "asterix.021_RE_GAO", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_021_RE_GAO_GAO, { "GAO", "asterix.021_RE_GAO_GAO", FT_UINT8, BASE_DEC, NULL, 0x0, NULL, HFILL } },
+        { &hf_021_RE_SGV, { "SGV, Surface Ground Vector", "asterix.021_RE_SGV", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_021_RE_SGV_STP, { "STP", "asterix.021_RE_SGV_STP", FT_UINT8, BASE_DEC, VALS (valstr_021_RE_SGV_STP), 0x80, NULL, HFILL } },
+        { &hf_021_RE_SGV_HTS, { "HTS", "asterix.021_RE_SGV_HTS", FT_UINT8, BASE_DEC, VALS (valstr_021_RE_SGV_HTS), 0x40, NULL, HFILL } },
+        { &hf_021_RE_SGV_HTT, { "HTT", "asterix.021_RE_SGV_HTT", FT_UINT8, BASE_DEC, VALS (valstr_021_RE_SGV_HTT), 0x20, NULL, HFILL } },
+        { &hf_021_RE_SGV_HRD, { "HRD", "asterix.021_RE_SGV_HRD", FT_UINT8, BASE_DEC, VALS (valstr_021_RE_SGV_HRD), 0x10, NULL, HFILL } },
+        { &hf_021_RE_SGV_GSS, { "GSS", "asterix.021_RE_SGV_GSS", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_021_RE_SGV_HGT, { "HGT", "asterix.021_RE_SGV_HGT", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_021_RE_STA, { "STA, Aircraft Status", "asterix.021_RE_STA", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_021_RE_STA_ES, { "ES", "asterix.021_RE_STA_ES", FT_UINT8, BASE_DEC, VALS (valstr_021_RE_STA_ES), 0x80, NULL, HFILL } },
+        { &hf_021_RE_STA_UAT, { "UAT", "asterix.021_RE_STA_UAT", FT_UINT8, BASE_DEC, VALS (valstr_021_RE_STA_UAT), 0x40, NULL, HFILL } },
+        { &hf_021_RE_TNH, { "TNH, True North Heading", "asterix.021_RE_TNH", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_021_RE_TNH_TNH, { "TNH[deg]", "asterix.021_RE_TNH_TNH", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_021_RE_MES, { "M5N, Mode 5 Reports, New Format", "asterix.021_RE_MES", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_021_RE_MES_01, { "#1, Mode 5 Summary", "asterix.021_RE_MES_01", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_021_RE_MES_01_M5, { "M5", "asterix.021_RE_MES_01_M5", FT_UINT8, BASE_DEC, VALS (valstr_021_RE_MES_01_M5), 0x80, NULL, HFILL } },
+        { &hf_021_RE_MES_01_ID, { "ID", "asterix.021_RE_MES_01_ID", FT_UINT8, BASE_DEC, VALS (valstr_021_RE_MES_01_ID), 0x40, NULL, HFILL } },
+        { &hf_021_RE_MES_01_DA, { "DA", "asterix.021_RE_MES_01_DA", FT_UINT8, BASE_DEC, VALS (valstr_021_RE_MES_01_DA), 0x20, NULL, HFILL } },
+        { &hf_021_RE_MES_01_M1, { "M1", "asterix.021_RE_MES_01_M1", FT_UINT8, BASE_DEC, VALS (valstr_021_RE_MES_01_M1), 0x10, NULL, HFILL } },
+        { &hf_021_RE_MES_01_M2, { "M2", "asterix.021_RE_MES_01_M2", FT_UINT8, BASE_DEC, VALS (valstr_021_RE_MES_01_M2), 0x08, NULL, HFILL } },
+        { &hf_021_RE_MES_01_M3, { "M3", "asterix.021_RE_MES_01_M3", FT_UINT8, BASE_DEC, VALS (valstr_021_RE_MES_01_M3), 0x04, NULL, HFILL } },
+        { &hf_021_RE_MES_01_MC, { "MC", "asterix.021_RE_MES_01_MC", FT_UINT8, BASE_DEC, VALS (valstr_021_RE_MES_01_MC), 0x02, NULL, HFILL } },
+        { &hf_021_RE_MES_01_PO, { "PO", "asterix.021_RE_MES_01_PO", FT_UINT8, BASE_DEC, VALS (valstr_021_RE_MES_01_PO), 0x01, NULL, HFILL } },
+        { &hf_021_RE_MES_02, { "#2, Mode 5 PIN /National Origin/ Mission Code", "asterix.021_RE_MES_02", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_021_RE_MES_02_PIN, { "PIN", "asterix.021_RE_MES_02_PIN", FT_UINT16, BASE_DEC, NULL, 0x3fff, NULL, HFILL } },
+        { &hf_021_RE_MES_02_NO, { "NO", "asterix.021_RE_MES_02_NO", FT_UINT16, BASE_DEC, NULL, 0x07ff, NULL, HFILL } },
+        { &hf_021_RE_MES_03, { "#3, Extended Mode 1 Code in Octal Representation", "asterix.021_RE_MES_03", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_021_RE_MES_03_V, { "V", "asterix.021_RE_MES_03_V", FT_UINT8, BASE_DEC, VALS (valstr_021_RE_MES_03_V), 0x80, NULL, HFILL } },
+        { &hf_021_RE_MES_03_L, { "L", "asterix.021_RE_MES_03_L", FT_UINT8, BASE_DEC, VALS (valstr_021_RE_MES_03_L), 0x20, NULL, HFILL } },
+        { &hf_021_RE_MES_03_SQUAWK, { "SQUAWK", "asterix.021_RE_MES_03_SQUAWK", FT_UINT16, BASE_OCT, NULL, 0x0fff, NULL, HFILL } },
+        { &hf_021_RE_MES_04, { "#4, X Pulse Presence", "asterix.021_RE_MES_04", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_021_RE_MES_04_XP, { "XP", "asterix.021_RE_MES_04_XP", FT_UINT8, BASE_DEC, VALS (valstr_021_RE_MES_04_XP), 0x20, NULL, HFILL } },
+        { &hf_021_RE_MES_04_X5, { "X5", "asterix.021_RE_MES_04_X5", FT_UINT8, BASE_DEC, VALS (valstr_021_RE_MES_04_X5), 0x10, NULL, HFILL } },
+        { &hf_021_RE_MES_04_XC, { "XC", "asterix.021_RE_MES_04_XC", FT_UINT8, BASE_DEC, VALS (valstr_021_RE_MES_04_XC), 0x08, NULL, HFILL } },
+        { &hf_021_RE_MES_04_X3, { "X3", "asterix.021_RE_MES_04_X3", FT_UINT8, BASE_DEC, VALS (valstr_021_RE_MES_04_X3), 0x04, NULL, HFILL } },
+        { &hf_021_RE_MES_04_X2, { "X2", "asterix.021_RE_MES_04_X2", FT_UINT8, BASE_DEC, VALS (valstr_021_RE_MES_04_X2), 0x02, NULL, HFILL } },
+        { &hf_021_RE_MES_04_X1, { "X1", "asterix.021_RE_MES_04_X1", FT_UINT8, BASE_DEC, VALS (valstr_021_RE_MES_04_X1), 0x01, NULL, HFILL } },
+        { &hf_021_RE_MES_05, { "#5, Figure of Merit", "asterix.021_RE_MES_05", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_021_RE_MES_05_FOM, { "FOM", "asterix.021_RE_MES_05_FOM", FT_UINT8, BASE_DEC, NULL, 0x1f, NULL, HFILL } },
+        { &hf_021_RE_MES_06, { "#6, Mode 2 Code in Octal Representation", "asterix.021_RE_MES_06", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_021_RE_MES_06_V, { "V", "asterix.021_RE_MES_06_V", FT_UINT8, BASE_DEC, VALS (valstr_021_RE_MES_06_V), 0x80, NULL, HFILL } },
+        { &hf_021_RE_MES_06_L, { "L", "asterix.021_RE_MES_06_L", FT_UINT8, BASE_DEC, VALS (valstr_021_RE_MES_06_L), 0x20, NULL, HFILL } },
+        { &hf_021_RE_MES_06_SQUAWK, { "SQUAWK", "asterix.021_RE_MES_06_SQUAWK", FT_UINT16, BASE_OCT, NULL, 0x0fff, NULL, HFILL } },
         { &hf_021_SP, { "Special Field", "asterix.021_SP", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         /* Category 023 */
         { &hf_023_000, { "000, Report Type", "asterix.023_000", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
@@ -9333,6 +12667,73 @@ void proto_register_asterix (void)
         { &hf_025_200, { "200, Message Identification", "asterix.025_200", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_025_200_MID, { "MID", "asterix.025_200_MID", FT_UINT24, BASE_DEC, NULL, 0x0, NULL, HFILL } },
         { &hf_025_SP, { "Special Field", "asterix.025_SP", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        /* Category 032 */
+        { &hf_032_010, { "010, Data Source Identifier", "asterix.032_010", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_032_015, { "015, User Number", "asterix.032_015", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_032_015_UN, { "User Number", "asterix.032_015_UN", FT_UINT16, BASE_DEC, NULL, 0x0, NULL, HFILL } },
+        { &hf_032_018, { "018, Data Source Identification Tag", "asterix.032_018", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_032_020, { "020, Time Of Message", "asterix.032_020", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_032_035, { "035, Type Of Message", "asterix.032_035", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_032_035_FAM, { "Family", "asterix.032_035_FAM", FT_UINT8, BASE_DEC, NULL, 0xF0, NULL, HFILL } },
+        { &hf_032_035_NAT, { "Nature", "asterix.032_035_NAT", FT_UINT8, BASE_DEC, VALS(valstr_032_035_NAT), 0x0F, NULL, HFILL } },
+        { &hf_032_040, { "040, Track Number", "asterix.032_040", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_032_040_TRK, { "TN", "asterix.032_040_TN", FT_UINT16, BASE_DEC, NULL, 0xFFFF, NULL, HFILL } },
+        { &hf_032_050, { "050, Composed Track Number", "asterix.032_050", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_032_050_SUI, { "SUI", "asterix.032_050_SUI", FT_UINT8, BASE_DEC, NULL, 0x0, NULL, HFILL } },
+        { &hf_032_050_STN, { "STN", "asterix.032_050_STN", FT_UINT16, BASE_DEC, NULL, 0x1FFE, NULL, HFILL } },
+        { &hf_032_060, { "060, Track Mode 3/A", "asterix.032_060", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_032_060_M3, { "M3A", "asterix.032_060_M3", FT_UINT16, BASE_OCT, NULL, 0x0FFF, NULL, HFILL } },
+        { &hf_032_400, { "400, Callsign", "asterix.032_400", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_032_400_CALL, { "CS", "asterix.032_400_CALL", FT_STRING, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_032_410, { "410, Plan Number", "asterix.032_410", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_032_410_PLN, { "PLN", "asterix.032_410_PLN", FT_UINT16, BASE_DEC, NULL, 0x0, NULL, HFILL } },
+        { &hf_032_420, { "420, Flight Category", "asterix.032_420", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_032_420_GAT, { "GAT", "asterix.032_420_GAT", FT_UINT8, BASE_DEC, VALS(valstr_032_420_GAT), 0xC0, NULL, HFILL } },
+        { &hf_032_420_FR, { "FR", "asterix.032_420_FR", FT_UINT8, BASE_DEC, VALS(valstr_032_420_FR), 0x30, NULL, HFILL } },
+        { &hf_032_420_SP, { "SP", "asterix.032_420_SP", FT_UINT8, BASE_HEX, NULL, 0x0E, NULL, HFILL } },
+        { &hf_032_430, { "430, Type of Aircraft", "asterix.032_430", FT_NONE, BASE_NONE, NULL, 0x00, NULL, HFILL } },
+        { &hf_032_430_TYP, { "TYP", "asterix.032_430_TYP", FT_STRING, BASE_NONE, NULL, 0x00, NULL, HFILL } },
+        { &hf_032_435, { "435, Category of Turbulance", "asterix.032_435", FT_NONE, BASE_NONE, NULL, 0x00, NULL, HFILL } },
+        { &hf_032_435_TUR, { "TURB", "asterix.032_435_TUR", FT_UINT8, BASE_DEC, VALS(valstr_032_435_CAT), 0x00, NULL, HFILL } },
+        { &hf_032_440, { "440, Departure Airport", "asterix.032_440", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_032_440_DEP, { "DEP", "asterix.032_440_DEP", FT_STRING, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_032_450, { "450, Destination Airport", "asterix.032_450", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_032_450_DEST, { "DEST", "asterix.032_450_DEST", FT_STRING, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_032_460, { "460, Allocated SSR Codes", "asterix.032_460", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_032_460_SSR, { "SSR", "asterix.032_460_SSR", FT_UINT16, BASE_OCT, NULL, 0x0FFF, NULL, HFILL } },
+        { &hf_032_480, { "480, Current Cleared Flight Level", "asterix.032_480", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_032_480_CFL, { "CFL [ft]", "asterix.032_480_CFL", FT_UINT16, BASE_DEC, NULL, 0x0, NULL, HFILL } },
+        { &hf_032_490, { "490, Current Control Position", "asterix.032_490", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_032_490_CEN, { "CEN", "asterix.032_490_CEN", FT_UINT8, BASE_DEC, NULL, 0x0, NULL, HFILL } },
+        { &hf_032_490_POS, { "POS", "asterix.032_490_POS", FT_UINT8, BASE_DEC, NULL, 0x0, NULL, HFILL } },
+        { &hf_032_500, { "500, Supplementary Flight Data", "asterix.032_500", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_032_500_01, { "IFPS Flight ID", "asterix.032_500_01", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_032_500_IFI_TYP, { "TYP", "asterix.032_500_01_TYP", FT_UINT32, BASE_DEC, VALS(valstr_032_500_PLN), 0x90000000, NULL, HFILL } },
+        { &hf_032_500_IFI_NBR, { "NBR", "asterix.032_500_01_NBR", FT_UINT32, BASE_DEC, NULL, 0x07FFFFFF, NULL, HFILL } },
+        { &hf_032_500_02, { "RVSM & Flight Priority", "asterix.032_500_02", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_032_500_RVSM_RVSM, { "RVSM", "asterix.032_500_02_RVSM", FT_UINT8, BASE_DEC, VALS(valstr_032_500_RVSM), 0x06, NULL, HFILL } },
+        { &hf_032_500_RVSM_HPR, { "HPR", "asterix.032_500_02_HPR", FT_UINT8, BASE_DEC, VALS(valstr_032_500_HPR), 0x01, NULL, HFILL } },
+        { &hf_032_500_03, { "Runway Designation", "asterix.032_500_03", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_032_500_RUNWAY_NU1, { "NU1", "asterix.032_500_03_NU1", FT_STRING, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_032_500_RUNWAY_NU2, { "NU2", "asterix.032_500_03_NU2", FT_STRING, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_032_500_RUNWAY_LTR, { "LTR", "asterix.032_500_03_LTR", FT_STRING, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_032_500_04, { "Time of Departure / Arrival", "asterix.032_500_04", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_032_500_TIME_TYP, { "TYP", "asterix.032_500_04_TYP", FT_UINT8, BASE_DEC, VALS(valstr_032_500_TYP), 0xFE, NULL, HFILL } },
+        { &hf_032_500_TIME_DAY, { "DAY", "asterix.032_500_04_DAY", FT_UINT8, BASE_DEC, VALS(valstr_032_500_DAY), 0x06, NULL, HFILL } },
+        { &hf_032_500_TIME_HOR, { "HOR", "asterix.032_500_04_HOR", FT_UINT8, BASE_DEC, NULL, 0x01E, NULL, HFILL } },
+        { &hf_032_500_TIME_MIN, { "MIN", "asterix.032_500_04_MIN", FT_UINT8, BASE_DEC, NULL, 0x3F, NULL, HFILL } },
+        { &hf_032_500_TIME_AVS, { "AVS", "asterix.032_500_04_AVS", FT_UINT8, BASE_DEC, VALS(valstr_032_500_AVS), 0x80, NULL, HFILL } },
+        { &hf_032_500_TIME_SEC, { "SEC", "asterix.032_500_04_SEC", FT_UINT8, BASE_DEC, NULL, 0x3E, NULL, HFILL } },
+        { &hf_032_500_05, { "Aircraft Stand", "asterix.032_500_05", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_032_500_AIR_STD, { "STND", "asterix.032_500_05_STND", FT_STRING, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_032_500_06, { "Stand Status", "asterix.032_500_06", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_032_500_STS_EMP, { "EMP", "asterix.032_500_06_EMP", FT_UINT8, BASE_DEC, VALS(valstr_032_500_STS_EMP), 0xC0, NULL, HFILL } },
+        { &hf_032_500_STS_AVL, { "AVL", "asterix.032_500_06_AVL", FT_UINT8, BASE_DEC, VALS(valstr_032_500_STS_AVL), 0x30, NULL, HFILL } },
+        { &hf_032_500_07, { "Standard Instrument Departure", "asterix.032_500_07", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_032_500_SID, { "SID", "asterix.032_500_07_SID", FT_STRING, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_032_500_08, { "Standard Instrument Arrival", "asterix.032_500_08", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_032_500_SIA, { "SIA", "asterix.032_500_08_SIA", FT_STRING, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_032_RE, { "Reserved Expansion Field", "asterix.032_RE", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         /* Category 034 */
         { &hf_034_000, { "000, Message Type", "asterix.034_000", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_034_000_MT, { "MT", "asterix.034_000_MT", FT_UINT8, BASE_DEC, VALS (valstr_034_000_MT), 0x0, NULL, HFILL } },
@@ -9341,7 +12742,7 @@ void proto_register_asterix (void)
         { &hf_034_020_SN, { "Sector number", "asterix.034_020_SN", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_034_030, { "030, Time of Day", "asterix.034_030", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_034_041, { "041, Antenna Rotation Speed", "asterix.034_041", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
-        { &hf_034_041_ARS, { "Antenna Rotation Speed", "asterix.034_041_ARN", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_034_041_ARS, { "Antenna Rotation Speed", "asterix.034_041_ARS", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_034_050, { "050, System Configuration and Status", "asterix.034_050", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_034_050_01, { "COM", "asterix.034_050_01", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_034_050_01_NOGO, { "Operational Release Status of the System", "asterix.034_050_01_NOGO", FT_UINT8, BASE_DEC, VALS (valstr_034_050_01_NOGO), 0x80, NULL, HFILL } },
@@ -9376,12 +12777,12 @@ void proto_register_asterix (void)
         { &hf_034_060_01_RED_XMT, { "Reduction Steps in use for an overload of the Transmission subsystem", "asterix.034_060_01_RED_XMT", FT_UINT8, BASE_DEC, VALS (valstr_034_060_RED), 0x0e, NULL, HFILL } },
         { &hf_034_060_02, { "Specific Processing Mode information for a PSR sensor", "asterix.034_060_02", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_034_060_02_POL, { "Polarization in use by PSR", "asterix.034_060_02_POL", FT_UINT8, BASE_DEC, VALS (valstr_034_060_02_POL), 0x80, NULL, HFILL } },
-        { &hf_034_060_02_RED_RAD, { "Reduction Steps in use as result of an overload within the PSR subsystem", "asterix.034_060_02_RED_RDP", FT_UINT8, BASE_DEC, VALS (valstr_034_060_RED), 0x70, NULL, HFILL } },
-        { &hf_034_060_02_STC, { "Sensitivity Time Control Map in use", "asterix.034_060_02_STC", FT_UINT8, BASE_DEC, VALS (valstr_034_060_02_STC), 0x70, NULL, HFILL } },
+        { &hf_034_060_02_RED_RAD, { "Reduction Steps in use as result of an overload within the PSR subsystem", "asterix.034_060_02_RED_RAD", FT_UINT8, BASE_DEC, VALS (valstr_034_060_RED), 0x70, NULL, HFILL } },
+        { &hf_034_060_02_STC, { "Sensitivity Time Control Map in use", "asterix.034_060_02_STC", FT_UINT8, BASE_DEC, VALS (valstr_034_060_02_STC), 0x0c, NULL, HFILL } },
         { &hf_034_060_03, { "Specific Processing Mode information for a SSR sensor", "asterix.034_060_03", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
-        { &hf_034_060_03_RED_RAD, { "Reduction Steps in use as result of an overload within the SSR subsystem", "asterix.034_060_03_RED_RDP", FT_UINT8, BASE_DEC, VALS (valstr_034_060_RED), 0xe0, NULL, HFILL } },
+        { &hf_034_060_03_RED_RAD, { "Reduction Steps in use as result of an overload within the SSR subsystem", "asterix.034_060_03_RED_RAD", FT_UINT8, BASE_DEC, VALS (valstr_034_060_RED), 0xe0, NULL, HFILL } },
         { &hf_034_060_04, { "Specific Processing Mode information for a Mode S Sensor", "asterix.034_060_04", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
-        { &hf_034_060_04_RED_RAD, { "Reduction Steps in use as result of an overload within the Mode S subsystem", "asterix.034_060_04_RED_RDP", FT_UINT8, BASE_DEC, VALS (valstr_034_060_RED), 0xe0, NULL, HFILL } },
+        { &hf_034_060_04_RED_RAD, { "Reduction Steps in use as result of an overload within the Mode S subsystem", "asterix.034_060_04_RED_RAD", FT_UINT8, BASE_DEC, VALS (valstr_034_060_RED), 0xe0, NULL, HFILL } },
         { &hf_034_060_04_CLU, { "Cluster State", "asterix.034_060_04_CLU", FT_UINT8, BASE_DEC, VALS (valstr_034_060_04_CLU), 0x10, NULL, HFILL } },
         { &hf_034_070, { "070, Message Count Values", "asterix.034_070", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_034_070_TYP, { "Type of message counter", "asterix.034_070_TYP", FT_UINT8, BASE_DEC, VALS (valstr_034_070_TYP), 0xf8, NULL, HFILL } },
@@ -9390,12 +12791,12 @@ void proto_register_asterix (void)
         { &hf_034_090_RE, { "Range error[NM]", "asterix.034_090_RE", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_034_090_AE, { "Azimuth error[deg]", "asterix.034_090_AE", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_034_100, { "100, Generic Polar Window", "asterix.034_100", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
-        { &hf_035_100_RHOS, { "Rho start[NM]", "asterix.034_100_RHOS", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
-        { &hf_035_100_RHOE, { "Rho end[NM]", "asterix.034_100_RHOE", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
-        { &hf_035_100_THETAS, { "Theta start[deg]", "asterix.034_100_THETAS", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
-        { &hf_035_100_THETAE, { "Theta end[deg]", "asterix.034_100_THETAE", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_034_100_RHOS, { "Rho start[NM]", "asterix.034_100_RHOS", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_034_100_RHOE, { "Rho end[NM]", "asterix.034_100_RHOE", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_034_100_THETAS, { "Theta start[deg]", "asterix.034_100_THETAS", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_034_100_THETAE, { "Theta end[deg]", "asterix.034_100_THETAE", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_034_110, { "110, Data Filter", "asterix.034_110", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
-        { &hf_034_110_TYP, { "TYP", "asterix.034_100_TYP", FT_UINT8, BASE_DEC, VALS (valstr_034_110_TYP), 0x0, NULL, HFILL } },
+        { &hf_034_110_TYP, { "TYP", "asterix.034_110_TYP", FT_UINT8, BASE_DEC, VALS (valstr_034_110_TYP), 0x0, NULL, HFILL } },
         { &hf_034_120, { "120, 3D-Position Of Data Source", "asterix.034_120", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_034_120_H, { "Height in WGS 84[m]", "asterix.034_120_H", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_034_120_LAT, { "Latitude in WGS 84[deg]", "asterix.034_120_LAT", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
@@ -9406,16 +12807,27 @@ void proto_register_asterix (void)
         { &hf_048_010, { "010, Data Source Identifier", "asterix.048_010", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_048_020, { "020, Target Report Descriptor", "asterix.048_020", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_048_020_TYP, { "TYP", "asterix.048_020_TYP", FT_UINT8, BASE_DEC, VALS (valstr_048_020_TYP), 0xe0, "Type of detection", HFILL } },
-        { &hf_048_020_SIM, { "SIM", "asterix.048_020_SIM", FT_UINT8, BASE_DEC, VALS (valstr_048_020_SIM), 0x10, "Simulated od Actual target", HFILL } },
-        { &hf_048_020_RDP, { "RDP", "asterix.048_020_RDP", FT_UINT8, BASE_DEC, VALS (valstr_048_020_RDP), 0x08, "RDP CHain", HFILL } },
+        { &hf_048_020_SIM, { "SIM", "asterix.048_020_SIM", FT_UINT8, BASE_DEC, VALS (valstr_048_020_SIM), 0x10, "Simulated or Actual target", HFILL } },
+        { &hf_048_020_RDP, { "RDP", "asterix.048_020_RDP", FT_UINT8, BASE_DEC, VALS (valstr_048_020_RDP), 0x08, "RDP Chain", HFILL } },
         { &hf_048_020_SPI, { "SPI", "asterix.048_020_SPI", FT_UINT8, BASE_DEC, VALS (valstr_048_020_SPI), 0x04, "Special Position Identification", HFILL } },
         { &hf_048_020_RAB, { "RAB", "asterix.048_020_RAB", FT_UINT8, BASE_DEC, VALS (valstr_048_020_RAB), 0x02, "Report from aircraft or field monitor", HFILL } },
         { &hf_048_020_TST, { "TST", "asterix.048_020_TST", FT_UINT8, BASE_DEC, VALS (valstr_048_020_TST), 0x80, "Real or test target", HFILL } },
+        { &hf_048_020_ERR, { "ERR", "asterix.048_020_ERR", FT_UINT8, BASE_DEC, VALS (valstr_048_020_ERR), 0x40, "Extended range present or not", HFILL } },
+        { &hf_048_020_XPP, { "XPP", "asterix.048_020_XPP", FT_UINT8, BASE_DEC, VALS (valstr_048_020_XPP), 0x20, "X-Pulse present or not", HFILL } },
         { &hf_048_020_ME, { "ME", "asterix.048_020_ME", FT_UINT8, BASE_DEC, VALS (valstr_048_020_ME), 0x10, "Military emergency", HFILL } },
         { &hf_048_020_MI, { "MI", "asterix.048_020_MI", FT_UINT8, BASE_DEC, VALS (valstr_048_020_MI), 0x08, "Military identification", HFILL } },
-        { &hf_048_020_FOE, { "FOE/FRI", "asterix.048_020_FOE", FT_UINT8, BASE_DEC, VALS (valstr_048_020_FOE), 0x06, "Foe of friend", HFILL } },
+        { &hf_048_020_FOE, { "FOE/FRI", "asterix.048_020_FOE", FT_UINT8, BASE_DEC, VALS (valstr_048_020_FOE), 0x06, "Foe or friend", HFILL } },
         { &hf_048_030, { "030, Warning/Error Conditions", "asterix.048_030", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_048_030_WE, { "W/E value", "asterix.048_030_WE", FT_UINT8, BASE_DEC, VALS (valstr_048_030_WE), 0xfe, NULL, HFILL } },
+        { &hf_048_030_1_WE, { "W/E value", "asterix.048_030_1_WE", FT_UINT8, BASE_DEC, VALS (valstr_048_030_WE), 0xfe, NULL, HFILL } },
+        { &hf_048_030_2_WE, { "W/E value", "asterix.048_030_2_WE", FT_UINT8, BASE_DEC, VALS (valstr_048_030_WE), 0xfe, NULL, HFILL } },
+        { &hf_048_030_3_WE, { "W/E value", "asterix.048_030_3_WE", FT_UINT8, BASE_DEC, VALS (valstr_048_030_WE), 0xfe, NULL, HFILL } },
+        { &hf_048_030_4_WE, { "W/E value", "asterix.048_030_4_WE", FT_UINT8, BASE_DEC, VALS (valstr_048_030_WE), 0xfe, NULL, HFILL } },
+        { &hf_048_030_5_WE, { "W/E value", "asterix.048_030_5_WE", FT_UINT8, BASE_DEC, VALS (valstr_048_030_WE), 0xfe, NULL, HFILL } },
+        { &hf_048_030_6_WE, { "W/E value", "asterix.048_030_6_WE", FT_UINT8, BASE_DEC, VALS (valstr_048_030_WE), 0xfe, NULL, HFILL } },
+        { &hf_048_030_7_WE, { "W/E value", "asterix.048_030_7_WE", FT_UINT8, BASE_DEC, VALS (valstr_048_030_WE), 0xfe, NULL, HFILL } },
+        { &hf_048_030_8_WE, { "W/E value", "asterix.048_030_8_WE", FT_UINT8, BASE_DEC, VALS (valstr_048_030_WE), 0xfe, NULL, HFILL } },
+        { &hf_048_030_9_WE, { "W/E value", "asterix.048_030_9_WE", FT_UINT8, BASE_DEC, VALS (valstr_048_030_WE), 0xfe, NULL, HFILL } },
         { &hf_048_040, { "040, Measured Position in Polar Co-ordinates", "asterix.048_040", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_048_040_RHO, { "RHO[NM]", "asterix.048_040_RHO", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_048_040_THETA, { "THETA[deg]", "asterix.048_040_THETA", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
@@ -9476,40 +12888,40 @@ void proto_register_asterix (void)
         { &hf_048_100, { "100, Mode-C Code and Code Confidence Indicator", "asterix.048_100", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_048_100_V, { "V", "asterix.048_100_V", FT_UINT8, BASE_DEC, VALS (valstr_048_100_V), 0x80, NULL, HFILL } },
         { &hf_048_100_G, { "G", "asterix.048_100_G", FT_UINT8, BASE_DEC, VALS (valstr_048_100_G), 0x40, NULL, HFILL } },
-        { &hf_048_100_A4, { "A4", "asterix.048_100_A4", FT_UINT8, BASE_DEC, NULL, 0x08, NULL, HFILL } },
-        { &hf_048_100_A2, { "A2", "asterix.048_100_A2", FT_UINT8, BASE_DEC, NULL, 0x04, NULL, HFILL } },
-        { &hf_048_100_A1, { "A1", "asterix.048_100_A1", FT_UINT8, BASE_DEC, NULL, 0x02, NULL, HFILL } },
-        { &hf_048_100_B4, { "B4", "asterix.048_100_B4", FT_UINT8, BASE_DEC, NULL, 0x01, NULL, HFILL } },
-        { &hf_048_100_B2, { "B2", "asterix.048_100_B2", FT_UINT8, BASE_DEC, NULL, 0x80, NULL, HFILL } },
-        { &hf_048_100_B1, { "B1", "asterix.048_100_B1", FT_UINT8, BASE_DEC, NULL, 0x40, NULL, HFILL } },
-        { &hf_048_100_C4, { "C4", "asterix.048_100_C4", FT_UINT8, BASE_DEC, NULL, 0x20, NULL, HFILL } },
-        { &hf_048_100_C2, { "C2", "asterix.048_100_C2", FT_UINT8, BASE_DEC, NULL, 0x10, NULL, HFILL } },
         { &hf_048_100_C1, { "C1", "asterix.048_100_C1", FT_UINT8, BASE_DEC, NULL, 0x08, NULL, HFILL } },
-        { &hf_048_100_D4, { "D4", "asterix.048_100_D4", FT_UINT8, BASE_DEC, NULL, 0x04, NULL, HFILL } },
-        { &hf_048_100_D2, { "D2", "asterix.048_100_D2", FT_UINT8, BASE_DEC, NULL, 0x02, NULL, HFILL } },
-        { &hf_048_100_D1, { "D1", "asterix.048_100_D1", FT_UINT8, BASE_DEC, NULL, 0x01, NULL, HFILL } },
-        { &hf_048_100_QA4, { "QA4", "asterix.048_100_QA4", FT_UINT8, BASE_DEC, VALS (valstr_048_100_QA), 0x08, NULL, HFILL } },
-        { &hf_048_100_QA2, { "QA2", "asterix.048_100_QA2", FT_UINT8, BASE_DEC, VALS (valstr_048_100_QA), 0x04, NULL, HFILL } },
-        { &hf_048_100_QA1, { "QA1", "asterix.048_100_QA1", FT_UINT8, BASE_DEC, VALS (valstr_048_100_QA), 0x02, NULL, HFILL } },
-        { &hf_048_100_QB4, { "QB4", "asterix.048_100_QB4", FT_UINT8, BASE_DEC, VALS (valstr_048_100_QA), 0x01, NULL, HFILL } },
-        { &hf_048_100_QB2, { "QB2", "asterix.048_100_QB2", FT_UINT8, BASE_DEC, VALS (valstr_048_100_QA), 0x80, NULL, HFILL } },
-        { &hf_048_100_QB1, { "QB1", "asterix.048_100_QB1", FT_UINT8, BASE_DEC, VALS (valstr_048_100_QA), 0x40, NULL, HFILL } },
-        { &hf_048_100_QC4, { "QC4", "asterix.048_100_QC4", FT_UINT8, BASE_DEC, VALS (valstr_048_100_QA), 0x20, NULL, HFILL } },
-        { &hf_048_100_QC2, { "QC2", "asterix.048_100_QC2", FT_UINT8, BASE_DEC, VALS (valstr_048_100_QA), 0x10, NULL, HFILL } },
+        { &hf_048_100_A1, { "A1", "asterix.048_100_A1", FT_UINT8, BASE_DEC, NULL, 0x04, NULL, HFILL } },
+        { &hf_048_100_C2, { "C2", "asterix.048_100_C2", FT_UINT8, BASE_DEC, NULL, 0x02, NULL, HFILL } },
+        { &hf_048_100_A2, { "A2", "asterix.048_100_A2", FT_UINT8, BASE_DEC, NULL, 0x01, NULL, HFILL } },
+        { &hf_048_100_C4, { "C4", "asterix.048_100_C4", FT_UINT8, BASE_DEC, NULL, 0x80, NULL, HFILL } },
+        { &hf_048_100_A4, { "A4", "asterix.048_100_A4", FT_UINT8, BASE_DEC, NULL, 0x40, NULL, HFILL } },
+        { &hf_048_100_B1, { "B1", "asterix.048_100_B1", FT_UINT8, BASE_DEC, NULL, 0x20, NULL, HFILL } },
+        { &hf_048_100_D1, { "D1", "asterix.048_100_D1", FT_UINT8, BASE_DEC, NULL, 0x10, NULL, HFILL } },
+        { &hf_048_100_B2, { "B2", "asterix.048_100_B2", FT_UINT8, BASE_DEC, NULL, 0x08, NULL, HFILL } },
+        { &hf_048_100_D2, { "D2", "asterix.048_100_D2", FT_UINT8, BASE_DEC, NULL, 0x04, NULL, HFILL } },
+        { &hf_048_100_B4, { "B4", "asterix.048_100_B4", FT_UINT8, BASE_DEC, NULL, 0x02, NULL, HFILL } },
+        { &hf_048_100_D4, { "D4", "asterix.048_100_D4", FT_UINT8, BASE_DEC, NULL, 0x01, NULL, HFILL } },
         { &hf_048_100_QC1, { "QC1", "asterix.048_100_QC1", FT_UINT8, BASE_DEC, VALS (valstr_048_100_QA), 0x08, NULL, HFILL } },
-        { &hf_048_100_QD4, { "QD4", "asterix.048_100_QD4", FT_UINT8, BASE_DEC, VALS (valstr_048_100_QA), 0x04, NULL, HFILL } },
-        { &hf_048_100_QD2, { "QD2", "asterix.048_100_QD2", FT_UINT8, BASE_DEC, VALS (valstr_048_100_QA), 0x02, NULL, HFILL } },
-        { &hf_048_100_QD1, { "QD1", "asterix.048_100_QD1", FT_UINT8, BASE_DEC, VALS (valstr_048_100_QA), 0x01, NULL, HFILL } },
+        { &hf_048_100_QA1, { "QA1", "asterix.048_100_QA1", FT_UINT8, BASE_DEC, VALS (valstr_048_100_QA), 0x04, NULL, HFILL } },
+        { &hf_048_100_QC2, { "QC2", "asterix.048_100_QC2", FT_UINT8, BASE_DEC, VALS (valstr_048_100_QA), 0x02, NULL, HFILL } },
+        { &hf_048_100_QA2, { "QA2", "asterix.048_100_QA2", FT_UINT8, BASE_DEC, VALS (valstr_048_100_QA), 0x01, NULL, HFILL } },
+        { &hf_048_100_QC4, { "QC4", "asterix.048_100_QC4", FT_UINT8, BASE_DEC, VALS (valstr_048_100_QA), 0x80, NULL, HFILL } },
+        { &hf_048_100_QA4, { "QA4", "asterix.048_100_QA4", FT_UINT8, BASE_DEC, VALS (valstr_048_100_QA), 0x40, NULL, HFILL } },
+        { &hf_048_100_QB1, { "QB1", "asterix.048_100_QB1", FT_UINT8, BASE_DEC, VALS (valstr_048_100_QA), 0x20, NULL, HFILL } },
+        { &hf_048_100_QD1, { "QD1", "asterix.048_100_QD1", FT_UINT8, BASE_DEC, VALS (valstr_048_100_QA), 0x10, NULL, HFILL } },
+        { &hf_048_100_QB2, { "QB2", "asterix.048_100_QB2", FT_UINT8, BASE_DEC, VALS (valstr_048_100_QA), 0x08, NULL, HFILL } },
+        { &hf_048_100_QD2, { "QD2", "asterix.048_100_QD2", FT_UINT8, BASE_DEC, VALS (valstr_048_100_QA), 0x04, NULL, HFILL } },
+        { &hf_048_100_QB4, { "QB4", "asterix.048_100_QB4", FT_UINT8, BASE_DEC, VALS (valstr_048_100_QA), 0x02, NULL, HFILL } },
+        { &hf_048_100_QD4, { "QD4", "asterix.048_100_QD4", FT_UINT8, BASE_DEC, VALS (valstr_048_100_QA), 0x01, NULL, HFILL } },
         { &hf_048_110, { "110, Height Measured by a 3D Radar", "asterix.048_110", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_048_110_3DHEIGHT, { "3D-Height [feet]", "asterix.048_110_3DHEIGHT", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_048_120, { "120, Radial Doppler Speed", "asterix.048_120", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_048_120_01, { "Subfield #1: Calculated Doppler Speed", "asterix.048_120_01", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_048_120_01_D, { "D", "asterix.048_120_01_D", FT_UINT8, BASE_DEC, VALS (valstr_048_120_01_D), 0x80, NULL, HFILL } },
-        { &hf_048_120_01_CAL, { "CAL[m/s]", "asterix.048_120_01_CAL", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_048_120_01_CAL, { "CAL[m/s]", "asterix.048_120_01_CAL", FT_INT16, BASE_DEC, NULL, 0x3ff, NULL, HFILL } },
         { &hf_048_120_02, { "Subfield # 2: Raw Doppler Speed", "asterix.048_120_02", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
-        { &hf_048_120_02_DOP, { "DOP[m/s]", "asterix.048_120_02_DOP", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
-        { &hf_048_120_02_AMB, { "AMB[m/s]", "asterix.048_120_02_AMB", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
-        { &hf_048_120_02_FRQ, { "FRQ[MHz]", "asterix.048_120_02_FRQ", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_048_120_02_DOP, { "DOP[m/s]", "asterix.048_120_02_DOP", FT_INT16, BASE_DEC, NULL, 0x0, NULL, HFILL } },
+        { &hf_048_120_02_AMB, { "AMB[m/s]", "asterix.048_120_02_AMB", FT_UINT16, BASE_DEC, NULL, 0x0, NULL, HFILL } },
+        { &hf_048_120_02_FRQ, { "FRQ[MHz]", "asterix.048_120_02_FRQ", FT_UINT16, BASE_DEC, NULL, 0x0, NULL, HFILL } },
         { &hf_048_130, { "130, Radar Plot Characteristics", "asterix.048_130", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_048_130_01, { "#1: SSR Plot Runlength", "asterix.048_130_01", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_048_130_01_SRL, { "SRL[deg]", "asterix.048_130_01_SRL", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
@@ -9534,6 +12946,7 @@ void proto_register_asterix (void)
         { &hf_048_170_DOU, { "DOU", "asterix.048_170_DOU", FT_UINT8, BASE_DEC, VALS (valstr_048_170_DOU), 0x10, "Signals level of confidence in plot to track association process", HFILL } },
         { &hf_048_170_MAH, { "MAH", "asterix.048_170_MAH", FT_UINT8, BASE_DEC, VALS (valstr_048_170_MAH), 0x08, "Manoeuvre detection in Horizontal Sense", HFILL } },
         { &hf_048_170_CDM, { "CDM", "asterix.048_170_CDM", FT_UINT8, BASE_DEC, VALS (valstr_048_170_CDM), 0x06, "Climbing / Descending Mode", HFILL } },
+        { &hf_048_170_CDM_v1_21, { "CDM", "asterix.048_170_CDM", FT_UINT8, BASE_DEC, VALS (valstr_048_170_CDM_v1_21), 0x06, "Climbing / Descending Mode", HFILL } },
         { &hf_048_170_TRE, { "TRE", "asterix.048_170_TRE", FT_UINT8, BASE_DEC, VALS (valstr_048_170_TRE), 0x80, "Signal for End_of_Track", HFILL } },
         { &hf_048_170_GHO, { "GHO", "asterix.048_170_GHO", FT_UINT8, BASE_DEC, VALS (valstr_048_170_GHO), 0x40, "Ghost vs. true target", HFILL } },
         { &hf_048_170_SUP, { "SUP", "asterix.048_170_SUP", FT_UINT8, BASE_DEC, VALS (valstr_048_170_SUP), 0x20, "Track maintained with track information from neighbouring Node B on the cluster, or network", HFILL } },
@@ -9559,8 +12972,90 @@ void proto_register_asterix (void)
         { &hf_048_240, { "240, Aircraft Identification", "asterix.048_240", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_048_250, { "250, Mode S MB Data", "asterix.048_250", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_048_260, { "260, ACAS Resolution Advisory Report", "asterix.048_260", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
-        { &hf_048_260_ACAS, { "ACAS", "asterix.048_260_ACAS", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_048_260_ACAS, { "ACAS", "asterix.048_260_ACAS", FT_BYTES, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_048_RE, { "Reserved Expansion Field", "asterix.048_RE", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_048_RE_MD5, { "MD5, Mode 5 Reports", "asterix.048_RE_MD5", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_048_RE_MD5_01, { "#1, Mode 5 Summary", "asterix.048_RE_MD5_01", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_048_RE_MD5_01_M5, { "M5", "asterix.048_RE_MD5_01_M5", FT_UINT8, BASE_DEC, VALS (valstr_048_RE_MD5_01_M5), 0x80, NULL, HFILL } },
+        { &hf_048_RE_MD5_01_ID, { "ID", "asterix.048_RE_MD5_01_ID", FT_UINT8, BASE_DEC, VALS (valstr_048_RE_MD5_01_ID), 0x40, NULL, HFILL } },
+        { &hf_048_RE_MD5_01_DA, { "DA", "asterix.048_RE_MD5_01_DA", FT_UINT8, BASE_DEC, VALS (valstr_048_RE_MD5_01_DA), 0x20, NULL, HFILL } },
+        { &hf_048_RE_MD5_01_M1, { "M1", "asterix.048_RE_MD5_01_M1", FT_UINT8, BASE_DEC, VALS (valstr_048_RE_MD5_01_M1), 0x10, NULL, HFILL } },
+        { &hf_048_RE_MD5_01_M2, { "M2", "asterix.048_RE_MD5_01_M2", FT_UINT8, BASE_DEC, VALS (valstr_048_RE_MD5_01_M2), 0x08, NULL, HFILL } },
+        { &hf_048_RE_MD5_01_M3, { "M3", "asterix.048_RE_MD5_01_M3", FT_UINT8, BASE_DEC, VALS (valstr_048_RE_MD5_01_M3), 0x04, NULL, HFILL } },
+        { &hf_048_RE_MD5_01_MC, { "MC", "asterix.048_RE_MD5_01_MC", FT_UINT8, BASE_DEC, VALS (valstr_048_RE_MD5_01_MC), 0x02, NULL, HFILL } },
+        { &hf_048_RE_MD5_02, { "#2, Mode 5 PIN /National Origin/ Mission Code", "asterix.048_RE_MD5_02", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_048_RE_MD5_02_PIN, { "PIN", "asterix.048_RE_MD5_02_PIN", FT_UINT16, BASE_DEC, NULL, 0x3fff, NULL, HFILL } },
+        { &hf_048_RE_MD5_02_NAV, { "NAV", "asterix.048_RE_MD5_02_NAV", FT_UINT8, BASE_DEC, VALS (valstr_048_RE_MD5_02_NAV), 0x20, NULL, HFILL } },
+        { &hf_048_RE_MD5_02_NAT, { "NAT", "asterix.048_RE_MD5_02_NAT", FT_UINT8, BASE_DEC, NULL, 0x1f, NULL, HFILL } },
+        { &hf_048_RE_MD5_02_MIS, { "MIS", "asterix.048_RE_MD5_02_MIS", FT_UINT8, BASE_DEC, NULL, 0x3f, NULL, HFILL } },
+        { &hf_048_RE_MD5_03, { "#3, Mode 5 Reported Position", "asterix.048_RE_MD5_03", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_048_RE_MD5_03_LAT, { "LAT[deg]", "asterix.048_RE_MD5_03_LAT", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_048_RE_MD5_03_LON, { "LON[deg]", "asterix.048_RE_MD5_03_LON", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_048_RE_MD5_04, { "#4, Mode 5 GNSS-derived Altitude", "asterix.048_RE_MD5_04", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_048_RE_MD5_04_RES, { "RES", "asterix.048_RE_MD5_04_RES", FT_UINT8, BASE_DEC, VALS (valstr_048_RE_MD5_04_RES), 0x40, NULL, HFILL } },
+        { &hf_048_RE_MD5_04_GA, { "GA[ft]", "asterix.048_RE_MD5_04_GA", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_048_RE_MD5_05, { "#5, Extended Mode 1 Code in Octal Representation", "asterix.048_RE_MD5_05", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_048_RE_MD5_05_V, { "V", "asterix.048_RE_MD5_05_V", FT_UINT8, BASE_DEC, VALS (valstr_048_RE_MD5_05_V), 0x80, NULL, HFILL } },
+        { &hf_048_RE_MD5_05_G, { "G", "asterix.048_RE_MD5_05_G", FT_UINT8, BASE_DEC, VALS (valstr_048_RE_MD5_05_G), 0x40, NULL, HFILL } },
+        { &hf_048_RE_MD5_05_L, { "L", "asterix.048_RE_MD5_05_L", FT_UINT8, BASE_DEC, VALS (valstr_048_RE_MD5_05_L), 0x20, NULL, HFILL } },
+        { &hf_048_RE_MD5_05_SQUAWK, { "SQUAWK", "asterix.048_RE_MD5_05_SQUAWK", FT_UINT16, BASE_OCT, NULL, 0x0fff, NULL, HFILL } },
+        { &hf_048_RE_MD5_06, { "#6, Time Offset for POS and GA", "asterix.048_RE_MD5_06", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_048_RE_MD5_06_TOS, { "TOS[s]", "asterix.048_RE_MD5_06_TOS", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_048_RE_MD5_07, { "#7, X Pulse Presence,", "asterix.048_RE_MD5_07", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_048_RE_MD5_07_XP, { "XP", "asterix.048_RE_MD5_07_XP", FT_UINT8, BASE_DEC, VALS (valstr_048_RE_MD5_07_XP), 0x20, NULL, HFILL } },
+        { &hf_048_RE_MD5_07_X5, { "X5", "asterix.048_RE_MD5_07_X5", FT_UINT8, BASE_DEC, VALS (valstr_048_RE_MD5_07_X5), 0x10, NULL, HFILL } },
+        { &hf_048_RE_MD5_07_XC, { "XC", "asterix.048_RE_MD5_07_XC", FT_UINT8, BASE_DEC, VALS (valstr_048_RE_MD5_07_XC), 0x08, NULL, HFILL } },
+        { &hf_048_RE_MD5_07_X3, { "X3", "asterix.048_RE_MD5_07_X3", FT_UINT8, BASE_DEC, VALS (valstr_048_RE_MD5_07_X3), 0x04, NULL, HFILL } },
+        { &hf_048_RE_MD5_07_X2, { "X2", "asterix.048_RE_MD5_07_X2", FT_UINT8, BASE_DEC, VALS (valstr_048_RE_MD5_07_X2), 0x02, NULL, HFILL } },
+        { &hf_048_RE_MD5_07_X1, { "X1", "asterix.048_RE_MD5_07_X1", FT_UINT8, BASE_DEC, VALS (valstr_048_RE_MD5_07_X1), 0x01, NULL, HFILL } },
+        { &hf_048_RE_M5N, { "M5N, Mode 5 Reports, New Format", "asterix.048_RE_M5N", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_048_RE_M5N_01, { "#1, Mode 5 Summary", "asterix.048_RE_M5N_01", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_048_RE_M5N_01_M5, { "M5", "asterix.048_RE_M5N_01_M5", FT_UINT8, BASE_DEC, VALS (valstr_048_RE_M5N_01_M5), 0x80, NULL, HFILL } },
+        { &hf_048_RE_M5N_01_ID, { "ID", "asterix.048_RE_M5N_01_ID", FT_UINT8, BASE_DEC, VALS (valstr_048_RE_M5N_01_ID), 0x40, NULL, HFILL } },
+        { &hf_048_RE_M5N_01_DA, { "DA", "asterix.048_RE_M5N_01_DA", FT_UINT8, BASE_DEC, VALS (valstr_048_RE_M5N_01_DA), 0x20, NULL, HFILL } },
+        { &hf_048_RE_M5N_01_M1, { "M1", "asterix.048_RE_M5N_01_M1", FT_UINT8, BASE_DEC, VALS (valstr_048_RE_M5N_01_M1), 0x10, NULL, HFILL } },
+        { &hf_048_RE_M5N_01_M2, { "M2", "asterix.048_RE_M5N_01_M2", FT_UINT8, BASE_DEC, VALS (valstr_048_RE_M5N_01_M2), 0x08, NULL, HFILL } },
+        { &hf_048_RE_M5N_01_M3, { "M3", "asterix.048_RE_M5N_01_M3", FT_UINT8, BASE_DEC, VALS (valstr_048_RE_M5N_01_M3), 0x04, NULL, HFILL } },
+        { &hf_048_RE_M5N_01_MC, { "MC", "asterix.048_RE_M5N_01_MC", FT_UINT8, BASE_DEC, VALS (valstr_048_RE_M5N_01_MC), 0x02, NULL, HFILL } },
+        { &hf_048_RE_M5N_02, { "#2, Mode 5 PIN /National Origin/ Mission Code", "asterix.048_RE_M5N_02", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_048_RE_M5N_02_PIN, { "PIN", "asterix.048_RE_M5N_02_PIN", FT_UINT16, BASE_DEC, NULL, 0x3fff, NULL, HFILL } },
+        { &hf_048_RE_M5N_02_NOV, { "NOV", "asterix.048_RE_M5N_02_NOV", FT_UINT8, BASE_DEC, VALS (valstr_048_RE_M5N_02_NOV), 0x08, NULL, HFILL } },
+        { &hf_048_RE_M5N_02_NO, { "NO", "asterix.048_RE_M5N_02_NO", FT_UINT16, BASE_DEC, NULL, 0x07ff, NULL, HFILL } },
+        { &hf_048_RE_M5N_03, { "#3, Mode 5 Reported Position", "asterix.048_RE_M5N_03", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_048_RE_M5N_03_LAT, { "LAT[deg]", "asterix.048_RE_M5N_03_LAT", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_048_RE_M5N_03_LON, { "LON[deg]", "asterix.048_RE_M5N_03_LON", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_048_RE_M5N_04, { "#4, Mode 5 GNSS-derived Altitude", "asterix.048_RE_M5N_04", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_048_RE_M5N_04_RES, { "RES", "asterix.048_RE_M5N_04_RES", FT_UINT8, BASE_DEC, VALS (valstr_048_RE_M5N_04_RES), 0x40, NULL, HFILL } },
+        { &hf_048_RE_M5N_04_GA, { "GA[ft]", "asterix.048_RE_M5N_04_GA", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_048_RE_M5N_05, { "#5, Extended Mode 1 Code in Octal Representation", "asterix.048_RE_M5N_05", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_048_RE_M5N_05_V, { "V", "asterix.048_RE_M5N_05_V", FT_UINT8, BASE_DEC, VALS (valstr_048_RE_M5N_05_V), 0x80, NULL, HFILL } },
+        { &hf_048_RE_M5N_05_G, { "G", "asterix.048_RE_M5N_05_G", FT_UINT8, BASE_DEC, VALS (valstr_048_RE_M5N_05_G), 0x40, NULL, HFILL } },
+        { &hf_048_RE_M5N_05_L, { "L", "asterix.048_RE_M5N_05_L", FT_UINT8, BASE_DEC, VALS (valstr_048_RE_M5N_05_L), 0x20, NULL, HFILL } },
+        { &hf_048_RE_M5N_05_SQUAWK, { "SQUAWK", "asterix.048_RE_M5N_05_SQUAWK", FT_UINT16, BASE_OCT, NULL, 0x0fff, NULL, HFILL } },
+        { &hf_048_RE_M5N_06, { "#6, Time Offset for POS and GA", "asterix.048_RE_M5N_06", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_048_RE_M5N_06_TOS, { "TOS[s]", "asterix.048_RE_M5N_06_TOS", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_048_RE_M5N_07, { "#7, X Pulse Presence", "asterix.048_RE_M5N_07", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_048_RE_M5N_07_XP, { "XP", "asterix.048_RE_M5N_07_XP", FT_UINT8, BASE_DEC, VALS (valstr_048_RE_M5N_07_XP), 0x20, NULL, HFILL } },
+        { &hf_048_RE_M5N_07_X5, { "X5", "asterix.048_RE_M5N_07_X5", FT_UINT8, BASE_DEC, VALS (valstr_048_RE_M5N_07_X5), 0x10, NULL, HFILL } },
+        { &hf_048_RE_M5N_07_XC, { "XC", "asterix.048_RE_M5N_07_XC", FT_UINT8, BASE_DEC, VALS (valstr_048_RE_M5N_07_XC), 0x08, NULL, HFILL } },
+        { &hf_048_RE_M5N_07_X3, { "X3", "asterix.048_RE_M5N_07_X3", FT_UINT8, BASE_DEC, VALS (valstr_048_RE_M5N_07_X3), 0x04, NULL, HFILL } },
+        { &hf_048_RE_M5N_07_X2, { "X2", "asterix.048_RE_M5N_07_X2", FT_UINT8, BASE_DEC, VALS (valstr_048_RE_M5N_07_X2), 0x02, NULL, HFILL } },
+        { &hf_048_RE_M5N_07_X1, { "X1", "asterix.048_RE_M5N_07_X1", FT_UINT8, BASE_DEC, VALS (valstr_048_RE_M5N_07_X1), 0x01, NULL, HFILL } },
+        { &hf_048_RE_M5N_08, { "#8, Figure of Merit", "asterix.048_RE_M5N_08", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_048_RE_M5N_08_FOM, { "FOM", "asterix.048_RE_M5N_08_FOM", FT_UINT8, BASE_DEC, NULL, 0x1f, NULL, HFILL } },
+        { &hf_048_RE_M4E, { "M4E, Extended Mode 4 Report", "asterix.048_RE_M4E", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_048_RE_M4E_FOE_FRI, { "FOE/FRI", "asterix.048_RE_M4E_FOE_FRI", FT_UINT8, BASE_DEC, VALS (valstr_048_RE_M4E_FOE_FRI), 0x06, NULL, HFILL } },
+        { &hf_048_RE_RPC, { "RPC, Radar Plot Characteristics", "asterix.048_RE_RPC", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_048_RE_RPC_01, { "#1, Score", "asterix.048_RE_RPC_01", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_048_RE_RPC_01_SCO, { "SCO", "asterix.048_RE_RPC_01_SCO", FT_UINT8, BASE_DEC, NULL, 0x0, NULL, HFILL } },
+        { &hf_048_RE_RPC_02, { "#2, Signal / Clutter Ratio", "asterix.048_RE_RPC_02", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_048_RE_RPC_02_SCR, { "SCR[dB]", "asterix.048_RE_RPC_02_SCR", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_048_RE_RPC_03, { "#3, Range Width", "asterix.048_RE_RPC_03", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_048_RE_RPC_03_RW, { "RW[NM]", "asterix.048_RE_RPC_03_RW", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_048_RE_RPC_04, { "#4, Ambiguous Range", "asterix.048_RE_RPC_04", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_048_RE_RPC_04_AR, { "AR[NM]", "asterix.048_RE_RPC_04_AR", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_048_RE_ERR, { "ERR, Extended Range Report", "asterix.048_RE_ERR", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_048_RE_ERR_RHO, { "RHO[NM]", "asterix.048_RE_ERR_RHO", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_048_SP, { "Special Purpose Field", "asterix.048_SP", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         /* Category 062*/
         { &hf_062_010, { "010, Data Source Identifier", "asterix.062_010", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
@@ -9568,6 +13063,8 @@ void proto_register_asterix (void)
         { &hf_062_015_SI, { "SI", "asterix.062_015_SI", FT_UINT8, BASE_DEC, NULL, 0x0, NULL, HFILL } },
         { &hf_062_040, { "040, Track Number", "asterix.062_040", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_060, { "060, Track Mode 3/A Code", "asterix.062_060", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_062_060_V, { "V", "asterix.062_060_V", FT_UINT8, BASE_DEC, VALS (valstr_062_060_V), 0x80, "Validated", HFILL } },
+        { &hf_062_060_G, { "G", "asterix.062_060_G", FT_UINT8, BASE_DEC, VALS (valstr_062_060_G), 0x40, "Garbled", HFILL } },
         { &hf_062_060_CH, { "CH", "asterix.062_060_CH", FT_UINT8, BASE_DEC, VALS (valstr_062_060_CH), 0x20, "Change in Mode 3/A", HFILL } },
         { &hf_062_060_SQUAWK, { "SQUAWK", "asterix.062_060_SQUAWK", FT_UINT16, BASE_OCT, NULL, 0x0fff, NULL, HFILL } },
         { &hf_062_070, { "070, Time Of Track Information", "asterix.062_070", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
@@ -9596,13 +13093,16 @@ void proto_register_asterix (void)
         { &hf_062_080_ADS, { "ADS", "asterix.062_080_ADS", FT_UINT8, BASE_DEC, VALS (valstr_062_080_ADS), 0x08, NULL, HFILL } },
         { &hf_062_080_SUC, { "SUC", "asterix.062_080_SUC", FT_UINT8, BASE_DEC, VALS (valstr_062_080_SUC), 0x04, NULL, HFILL } },
         { &hf_062_080_AAC, { "AAC", "asterix.062_080_AAC", FT_UINT8, BASE_DEC, VALS (valstr_062_080_AAC), 0x02, NULL, HFILL } },
-        { &hf_062_080_SDS, { "SDS", "asterix.062_080_SDS", FT_UINT8, BASE_DEC, VALS (valstr_062_080_SDS), 0xe0, NULL, HFILL } },
+        { &hf_062_080_SDS, { "SDS", "asterix.062_080_SDS", FT_UINT8, BASE_DEC, VALS (valstr_062_080_SDS), 0xc0, NULL, HFILL } },
         { &hf_062_080_EMS, { "EMS", "asterix.062_080_EMS", FT_UINT8, BASE_DEC, VALS (valstr_062_080_EMS), 0x38, NULL, HFILL } },
         { &hf_062_080_PFT, { "PFT", "asterix.062_080_PFT", FT_UINT8, BASE_DEC, VALS (valstr_062_080_PFT), 0x04, NULL, HFILL } },
         { &hf_062_080_FPLT, { "FPLT", "asterix.062_080_FPLT", FT_UINT8, BASE_DEC, VALS (valstr_062_080_FPLT), 0x02, NULL, HFILL } },
         { &hf_062_080_DUPT, { "DUPT", "asterix.062_080_DUPT", FT_UINT8, BASE_DEC, VALS (valstr_062_080_DUPT), 0x80, NULL, HFILL } },
         { &hf_062_080_DUPF, { "DUPT", "asterix.062_080_DUPF", FT_UINT8, BASE_DEC, VALS (valstr_062_080_DUPF), 0x40, NULL, HFILL } },
         { &hf_062_080_DUPM, { "DUPM", "asterix.062_080_DUPM", FT_UINT8, BASE_DEC, VALS (valstr_062_080_DUPM), 0x20, NULL, HFILL } },
+        { &hf_062_080_SFC, { "SFC", "asterix.062_080_SFC", FT_UINT8, BASE_DEC, VALS (valstr_062_080_SFC), 0x10, NULL, HFILL } },
+        { &hf_062_080_IDD, { "IDD", "asterix.062_080_IDD", FT_UINT8, BASE_DEC, VALS (valstr_062_080_IDD), 0x08, NULL, HFILL } },
+        { &hf_062_080_IEC, { "IEC", "asterix.062_080_IEC", FT_UINT8, BASE_DEC, VALS (valstr_062_080_IEC), 0x04, NULL, HFILL } },
         { &hf_062_080_FRIFOE, { "FRI/FOE", "asterix.062_080_FRIFOE", FT_UINT8, BASE_DEC, VALS (valstr_062_080_FRIFOE), 0x60, NULL, HFILL } },
         { &hf_062_080_COA, { "COA", "asterix.062_080_COA", FT_UINT8, BASE_DEC, VALS (valstr_062_080_COA), 0x80, NULL, HFILL } },
         { &hf_062_100, { "100, Calculated Track Position (Cartesian)", "asterix.062_100", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
@@ -9615,7 +13115,7 @@ void proto_register_asterix (void)
         { &hf_062_105_LON, { "LON[deg]", "asterix.062_105_LON", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_110, { "110, Mode 5 Data reports & Extended Mode 1 Code", "asterix.062_110", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_110_01, { "#1: Mode 5 Summary", "asterix.062_110_01", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
-        { &hf_062_110_01_M5, { "MD5", "asterix.062_110_01_MD5", FT_UINT8, BASE_DEC, VALS (valstr_062_110_01_M5), 0x80, NULL, HFILL } },
+        { &hf_062_110_01_M5, { "M5", "asterix.062_110_01_M5", FT_UINT8, BASE_DEC, VALS (valstr_062_110_01_M5), 0x80, NULL, HFILL } },
         { &hf_062_110_01_ID, { "ID", "asterix.062_110_01_ID", FT_UINT8, BASE_DEC, VALS (valstr_062_110_01_ID), 0x40, NULL, HFILL } },
         { &hf_062_110_01_DA, { "DA", "asterix.062_110_01_DA", FT_UINT8, BASE_DEC, VALS (valstr_062_110_01_DA), 0x20, NULL, HFILL } },
         { &hf_062_110_01_M1, { "M1", "asterix.062_110_01_M1", FT_UINT8, BASE_DEC, VALS (valstr_062_110_01_M1), 0x10, NULL, HFILL } },
@@ -9627,15 +13127,15 @@ void proto_register_asterix (void)
         { &hf_062_110_02_PIN, { "PIN", "asterix.062_110_02_PIN", FT_UINT16, BASE_DEC, NULL, 0x3fff, NULL, HFILL } },
         { &hf_062_110_02_NAT, { "NAT", "asterix.062_110_02_NAT", FT_UINT8, BASE_DEC, NULL, 0x1f, NULL, HFILL } },
         { &hf_062_110_02_MIS, { "MIS", "asterix.062_110_02_MIS", FT_UINT8, BASE_DEC, NULL, 0x3f, NULL, HFILL } },
-        { &hf_062_110_03, { "#3: Mode 5 Reported Position", "asterix.062_", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_062_110_03, { "#3: Mode 5 Reported Position", "asterix.062_110_03", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_110_03_LAT, { "LAT[deg]", "asterix.062_110_03_LAT", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_110_03_LON, { "LON[deg]", "asterix.062_110_03_LON", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
-        { &hf_062_110_04, { "#4: Mode 5 GNSS-derived Altitude", "asterix.062_11_04", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
-        { &hf_062_110_04_RES, { "RES", "asterix.062_110_04_RES", FT_UINT8, BASE_DEC, VALS (valstr_062_110_04_RES), 0x60, NULL, HFILL } },
+        { &hf_062_110_04, { "#4: Mode 5 GNSS-derived Altitude", "asterix.062_110_04", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_062_110_04_RES, { "RES", "asterix.062_110_04_RES", FT_UINT8, BASE_DEC, VALS (valstr_062_110_04_RES), 0x40, NULL, HFILL } },
         { &hf_062_110_04_GA, { "GA[feet]", "asterix.062_110_04_GA", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_110_05, { "#5: Extended Mode 1 Code in Octal Representation", "asterix.062_110_05", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_110_05_SQUAWK, { "SQUAWK", "asterix.062_110_05_SQUAWK", FT_UINT16, BASE_OCT, NULL, 0x0fff, NULL, HFILL } },
-        { &hf_062_110_06, { "#6: Time Offset for POS and GA", "asterix.062_11_06", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_062_110_06, { "#6: Time Offset for POS and GA", "asterix.062_110_06", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_110_06_TOS, { "TOS[s]", "asterix.062_110_06_TOS", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_110_07, { "#7: X Pulse Presence", "asterix.062_110_07", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_110_07_X5, { "X5", "asterix.062_110_07_X5", FT_UINT8, BASE_DEC, VALS (valstr_062_110_07_X5), 0x10, NULL, HFILL } },
@@ -9658,7 +13158,7 @@ void proto_register_asterix (void)
         { &hf_062_135_QNH, { "QNH", "asterix.062_135_QNH", FT_UINT8, BASE_DEC, VALS (valstr_062_135_QNH), 0x80, NULL, HFILL } },
         { &hf_062_135_ALT, { "Altitude[FL]", "asterix.062_135_ALT", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_136, { "136, Measured Flight Level", "asterix.062_136", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
-        { &hf_062_136_ALT, { "Measured Flight Level[FL]", "asterix.062_136_ALT", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_062_136_MFL, { "Measured Flight Level[FL]", "asterix.062_136_MFL", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_180, { "180, Calculated Track Velocity (Polar)", "asterix.062_180", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_180_SPEED, { "Speed[NM/s]", "asterix.062_180_SPEED", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_180_HEADING, { "Heading[deg]", "asterix.062_180_HEADING", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
@@ -9681,11 +13181,12 @@ void proto_register_asterix (void)
         { &hf_062_240, { "240, Calculated Rate Of Turn", "asterix.062_240", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_240_ROT, { "TOR[deg/s]", "asterix.062_240_ROT", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_245, { "245, Target Identification", "asterix.062_245", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_062_245_STI, { "STI", "asterix.062_245_STI", FT_UINT8, BASE_DEC, VALS (valstr_062_245_STI), 0xc0, NULL, HFILL } },
         { &hf_062_270, { "270, Target Size & Orientation", "asterix.062_270", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_270_LENGTH, { "Length[m]", "asterix.062_270_LENGTH", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_270_ORIENTATION, { "Orientation[m]", "asterix.062_270_ORIENTATION", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_270_WIDTH, { "Width[m]", "asterix.062_270_WIDTH", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
-        { &hf_062_290, { "290, System Track Update Ages", "asterix.062_", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_062_290, { "290, System Track Update Ages", "asterix.062_290", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_290_01, { "#1: Track Age", "asterix.062_290_01", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_290_01_TRK, { "TRK[s]", "asterix.062_290_01_TRK", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_290_02, { "#2: PSR Age", "asterix.062_290_02", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
@@ -9739,7 +13240,7 @@ void proto_register_asterix (void)
         { &hf_062_295_06, { "#6: Mode 5 Age", "asterix.062_295_06", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_295_06_MD5, { "MD5[s]", "asterix.062_295_06_MD5", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_295_07, { "#7: Magnetic Heading Age", "asterix.062_295_07", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
-        { &hf_062_295_07_MHD, { "MHD[s]", "asterix.062_295_07_MHD", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_062_295_07_MHG, { "MHG[s]", "asterix.062_295_07_MHG", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_295_08, { "#8: Indicated Airspeed / Mach Nb age", "asterix.062_295_08", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_295_08_IAS, { "IAS[s]", "asterix.062_295_08_IAS", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_295_09, { "#9: True Airspeed Age", "asterix.062_295_09", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
@@ -9797,11 +13298,11 @@ void proto_register_asterix (void)
         { &hf_062_340_02_THETA, { "THETA[deg]", "asterix.062_340_02_THETA", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_340_03, { "#3: Measured 3-D Height", "asterix.062_340_03", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_340_03_H, { "HEIGHT[feet]", "asterix.062_340_03_H", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
-        { &hf_062_340_04, { "#4: Last Measured Mode C Code", "asterix.062_340_", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_062_340_04, { "#4: Last Measured Mode C Code", "asterix.062_340_04", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_340_04_V, { "V", "asterix.062_340_04_V", FT_UINT8, BASE_DEC, VALS (valstr_062_340_04_V), 0x80, NULL, HFILL } },
         { &hf_062_340_04_G, { "G", "asterix.062_340_04_G", FT_UINT8, BASE_DEC, VALS (valstr_062_340_04_G), 0x40, NULL, HFILL } },
         { &hf_062_340_04_FL, { "HEIGHT[FL]", "asterix.062_340_04_FL", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
-        { &hf_062_340_05, { "#5: Last Measured Mode 3/A Code", "asterix.062_340_", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_062_340_05, { "#5: Last Measured Mode 3/A Code", "asterix.062_340_05", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_340_05_V, { "V", "asterix.062_340_05_V", FT_UINT8, BASE_DEC, VALS (valstr_062_340_05_V), 0x80, NULL, HFILL } },
         { &hf_062_340_05_G, { "G", "asterix.062_340_05_G", FT_UINT8, BASE_DEC, VALS (valstr_062_340_05_G), 0x40, NULL, HFILL } },
         { &hf_062_340_05_L, { "L", "asterix.062_340_05_L", FT_UINT8, BASE_DEC, VALS (valstr_062_340_05_L), 0x20, NULL, HFILL } },
@@ -9816,7 +13317,7 @@ void proto_register_asterix (void)
         { &hf_062_380_02, { "#2: Target Identification", "asterix.062_380_02", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_380_03, { "#3: Magnetic Heading", "asterix.062_380_03", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_380_03_MH, { "MH[deg]", "asterix.062_380_03_MH", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
-        { &hf_062_380_04, { "#4: Indicated Airspeed / Mach No", "asterix.062_380_4", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_062_380_04, { "#4: Indicated Airspeed / Mach No", "asterix.062_380_04", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_380_04_IM, { "IM", "asterix.062_380_04_IM", FT_UINT8, BASE_DEC, NULL, 0x80, NULL, HFILL } },
         { &hf_062_380_04_IAS, { "IAS[NM/s or Mach]", "asterix.062_380_04_IAS", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_380_05, { "#5: True Airspeed", "asterix.062_380_05", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
@@ -9835,7 +13336,7 @@ void proto_register_asterix (void)
         { &hf_062_380_08_NVB, { "NVB", "asterix.062_380_08_NVB", FT_UINT8, BASE_DEC, VALS (valstr_062_380_08_NVB), 0x40, NULL, HFILL } },
         { &hf_062_380_09, { "#9: ", "asterix.062_380_09", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_380_09_TCA, { "TCA", "asterix.062_380_09_TCA", FT_UINT8, BASE_DEC, VALS (valstr_062_380_09_TCA), 0x80, NULL, HFILL } },
-        { &hf_062_380_09_NC, { "NC", "asterix.062_380_09_NC", FT_UINT8, BASE_DEC, VALS (valstr_062_380_09_NC), 0x80, NULL, HFILL } },
+        { &hf_062_380_09_NC, { "NC", "asterix.062_380_09_NC", FT_UINT8, BASE_DEC, VALS (valstr_062_380_09_NC), 0x40, NULL, HFILL } },
         { &hf_062_380_09_TCP, { "TCP", "asterix.062_380_09_TCP", FT_UINT8, BASE_DEC, NULL, 0x3f, NULL, HFILL } },
         { &hf_062_380_09_ALT, { "ALT[feet]", "asterix.062_380_09_ALT", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_380_09_LAT, { "LAT[deg]", "asterix.062_380_09_LAT", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
@@ -9918,75 +13419,75 @@ void proto_register_asterix (void)
         { &hf_062_380_05_v0_17, { "#5: ACAS Resolution Advisory Report", "asterix.062_380_05_v0_17", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_380_05_MB, { "#4: ACAS Resolution Advisory Report", "asterix.062_380_05_MB", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_390, { "390, Flight Plan Related Data", "asterix.062_390", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
-        { &hf_062_390_01, { "#1: FPPS Identification Tag", "asterix.062_01", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
-        { &hf_062_390_02, { "#2: Callsign", "asterix.062_02", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_062_390_01, { "#1: FPPS Identification Tag", "asterix.062_390_01", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_062_390_02, { "#2: Callsign", "asterix.062_390_02", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_390_02_CS, { "CS", "asterix.062_390_02_CS", FT_STRING, BASE_NONE, NULL, 0x0, NULL, HFILL } },
-        { &hf_062_390_03, { "#3: IFPS_FLIGHT_ID", "asterix.062_03", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
-        { &hf_062_390_03_TYP, { "TYP", "asterix.062_390_03_TYP", FT_UINT32, BASE_DEC, VALS (valstr_062_390_03_TYP), 0xc0000000, NULL, HFILL } },
+        { &hf_062_390_03, { "#3: IFPS_FLIGHT_ID", "asterix.062_390_03", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_062_390_03_TYP, { "TYP", "asterix.062_390_03_TYP", FT_UINT8, BASE_DEC, VALS (valstr_062_390_03_TYP), 0xc0, NULL, HFILL } },
         { &hf_062_390_03_NBR, { "NBR", "asterix.062_390_03_NBR", FT_UINT32, BASE_DEC, NULL, 0x07ffffff, NULL, HFILL } },
-        { &hf_062_390_04, { "#4: Flight Category", "asterix.062_04", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_062_390_04, { "#4: Flight Category", "asterix.062_390_04", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_390_04_GAT_OAT, { "GAT/OAT", "asterix.062_390_04_GAT_OAT", FT_UINT8, BASE_DEC, VALS (valstr_062_390_04_GAT_OAT), 0xc0, NULL, HFILL } },
         { &hf_062_390_04_FR12, { "FR1/FR2", "asterix.062_390_04_FR12", FT_UINT8, BASE_DEC, VALS (valstr_062_390_04_FR12), 0x30, NULL, HFILL } },
         { &hf_062_390_04_RVSM, { "RVSM", "asterix.062_390_04_RVSM", FT_UINT8, BASE_DEC, VALS (valstr_062_390_04_RVSM), 0x0c, NULL, HFILL } },
         { &hf_062_390_04_HPR, { "HPR", "asterix.062_390_04_HPR", FT_UINT8, BASE_DEC, VALS (valstr_062_390_04_HPR), 0x02, NULL, HFILL } },
-        { &hf_062_390_05, { "#5: Type of Aircraft", "asterix.062_05", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_062_390_05, { "#5: Type of Aircraft", "asterix.062_390_05", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_390_05_ACTYP, { "ACTYP", "asterix.062_390_05_ACTYP", FT_STRING, BASE_NONE, NULL, 0x0, NULL, HFILL } },
-        { &hf_062_390_06, { "#6: Wake Turbulence Category", "asterix.062_06", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_062_390_06, { "#6: Wake Turbulence Category", "asterix.062_390_06", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_390_06_WTC, { "WTC", "asterix.062_390_06_WTC", FT_STRING, BASE_NONE, NULL, 0x0, NULL, HFILL } },
-        { &hf_062_390_07, { "#7: Departure Airport", "asterix.062_07", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_062_390_07, { "#7: Departure Airport", "asterix.062_390_07", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_390_07_ADEP, { "ADEP", "asterix.062_390_07_ADEP", FT_STRING, BASE_NONE, NULL, 0x0, NULL, HFILL } },
-        { &hf_062_390_08, { "#8: Destination Airport", "asterix.062_08", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_062_390_08, { "#8: Destination Airport", "asterix.062_390_08", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_390_08_ADES, { "ADES", "asterix.062_390_08_ADES", FT_STRING, BASE_NONE, NULL, 0x0, NULL, HFILL } },
-        { &hf_062_390_09, { "#9: Runway Designation", "asterix.062_09", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_062_390_09, { "#9: Runway Designation", "asterix.062_390_09", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_390_09_NU1, { "NU1", "asterix.062_390_09_NU1", FT_STRING, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_390_09_NU2, { "NU2", "asterix.062_390_09_NU2", FT_STRING, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_390_09_LTR, { "LTR", "asterix.062_390_09_LTR", FT_STRING, BASE_NONE, NULL, 0x0, NULL, HFILL } },
-        { &hf_062_390_10, { "#10: Current Cleared Flight Level", "asterix.062_10", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_062_390_10, { "#10: Current Cleared Flight Level", "asterix.062_390_10", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_390_10_CFL, { "CFL[FL]", "asterix.062_390_10_CFL", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
-        { &hf_062_390_11, { "#11: Current Control Position", "asterix.062_11", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_062_390_11, { "#11: Current Control Position", "asterix.062_390_11", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_390_11_CNTR, { "CNTR", "asterix.062_390_11_CNTR", FT_UINT8, BASE_DEC, NULL, 0x0, NULL, HFILL } },
         { &hf_062_390_11_POS, { "POS", "asterix.062_390_11_POS", FT_UINT8, BASE_DEC, NULL, 0x0, NULL, HFILL } },
-        { &hf_062_390_12, { "#12: Time of Departure / Arrival", "asterix.062_12", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_062_390_12, { "#12: Time of Departure / Arrival", "asterix.062_390_12", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_390_12_TYP, { "TYP", "asterix.062_390_12_TYP", FT_UINT8, BASE_DEC, VALS (valstr_062_390_12_TYP), 0xf8, NULL, HFILL } },
         { &hf_062_390_12_DAY, { "DAY", "asterix.062_390_12_DAY", FT_UINT8, BASE_DEC, VALS (valstr_062_390_12_DAY), 0x06, NULL, HFILL } },
         { &hf_062_390_12_HOR, { "HOUR", "asterix.062_390_12_HOR", FT_UINT8, BASE_DEC, NULL, 0x1f, NULL, HFILL } },
         { &hf_062_390_12_MIN, { "MIN", "asterix.062_390_12_MIN", FT_UINT8, BASE_DEC, NULL, 0x3f, NULL, HFILL } },
         { &hf_062_390_12_AVS, { "AVS", "asterix.062_390_12_AVS", FT_UINT8, BASE_DEC, VALS (valstr_062_390_12_AVS), 0x80, NULL, HFILL } },
         { &hf_062_390_12_SEC, { "SEC", "asterix.062_390_12_SEC", FT_UINT8, BASE_DEC, NULL, 0x3f, NULL, HFILL } },
-        { &hf_062_390_13, { "#13: Aircraft Stand", "asterix.062_13", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_062_390_13, { "#13: Aircraft Stand", "asterix.062_390_13", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_390_13_STAND, { "STAND", "asterix.062_390_13_STAND", FT_STRING, BASE_NONE, NULL, 0x0, NULL, HFILL } },
-        { &hf_062_390_14, { "#14: Stand Status", "asterix.062_14", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_062_390_14, { "#14: Stand Status", "asterix.062_390_14", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_390_14_EMP, { "EMP", "asterix.062_390_14_EMP", FT_UINT8, BASE_DEC, VALS (valstr_062_390_14_EMP), 0xc0, NULL, HFILL } },
         { &hf_062_390_14_AVL, { "AVL", "asterix.062_390_14_AVL", FT_UINT8, BASE_DEC, VALS (valstr_062_390_14_AVL), 0x30, NULL, HFILL } },
-        { &hf_062_390_15, { "#15: Standard Instrument Departure", "asterix.062_15", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_062_390_15, { "#15: Standard Instrument Departure", "asterix.062_390_15", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_390_15_SID, { "SID", "asterix.062_390_15_SID", FT_STRING, BASE_NONE, NULL, 0x0, NULL, HFILL } },
-        { &hf_062_390_16, { "#16: Standard Instrument Arrival", "asterix.062_16", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_062_390_16, { "#16: Standard Instrument Arrival", "asterix.062_390_16", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_390_16_STAR, { "STAR", "asterix.062_390_16_STAR", FT_STRING, BASE_NONE, NULL, 0x0, NULL, HFILL } },
-        { &hf_062_390_17, { "#17: Pre-Emergency Mode 3/A", "asterix.062_17", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_062_390_17, { "#17: Pre-Emergency Mode 3/A", "asterix.062_390_17", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_390_17_VA, { "VA", "asterix.062_390_17_VA", FT_UINT8, BASE_DEC, VALS (valstr_062_390_17_VA), 0x10, NULL, HFILL } },
         { &hf_062_390_17_SQUAWK, { "SQUAWK", "asterix.062_390_17_SQUAWK", FT_UINT16, BASE_OCT, NULL, 0x0fff, NULL, HFILL } },
-        { &hf_062_390_18, { "#18: Pre-Emergency Callsign", "asterix.062_18", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_062_390_18, { "#18: Pre-Emergency Callsign", "asterix.062_390_18", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_390_18_CS, { "CS", "asterix.062_390_18_CS", FT_STRING, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_500, { "500, Estimated Accuracies", "asterix.062_500", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
-        { &hf_062_500_01, { "#1: Estimated Accuracy Of Track Position (Cartesian)", "asterix.062_01", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_062_500_01, { "#1: Estimated Accuracy Of Track Position (Cartesian)", "asterix.062_500_01", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_500_01_APCX, { "APC X[m]", "asterix.062_500_01_APCX", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_500_01_APCY, { "APC Y[m]", "asterix.062_500_01_APCY", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
-        { &hf_062_500_02, { "#2: XY covariance component", "asterix.062_02", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_062_500_02, { "#2: XY covariance component", "asterix.062_500_02", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_500_02_COV, { "COV[m]", "asterix.062_500_02_COV", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
-        { &hf_062_500_03, { "#3: Estimated Accuracy Of Track Position (WGS-84)", "asterix.062_03", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_062_500_03, { "#3: Estimated Accuracy Of Track Position (WGS-84)", "asterix.062_500_03", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_500_03_APWLAT, { "APW LAT[deg]", "asterix.062_500_03_APWLAT", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_500_03_APWLON, { "APW LON[deg]", "asterix.062_500_03_APWLON", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
-        { &hf_062_500_04, { "#4: Estimated Accuracy Of Calculated Track Geometric Altitude", "asterix.062_04", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_062_500_04, { "#4: Estimated Accuracy Of Calculated Track Geometric Altitude", "asterix.062_500_04", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_500_04_AGA, { "AGA[feet]", "asterix.062_500_04_AGA", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
-        { &hf_062_500_05, { "#5: Estimated Accuracy Of Calculated Track Barometric Altitude", "asterix.062_05", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_062_500_05, { "#5: Estimated Accuracy Of Calculated Track Barometric Altitude", "asterix.062_500_05", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_500_05_ABA, { "ABA[FL]", "asterix.062_500_05_ABA", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
-        { &hf_062_500_06, { "#6: ", "asterix.062_06", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_062_500_06, { "#6: ", "asterix.062_500_06", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_500_06_ATVX, { "ATV X[m/s]", "asterix.062_500_06_ATVX", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_500_06_ATVY, { "ATV Y[m/s]", "asterix.062_500_06_ATVY", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
-        { &hf_062_500_07, { "#7: Estimated Accuracy Of Acceleration (Cartesian)", "asterix.062_07", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_062_500_07, { "#7: Estimated Accuracy Of Acceleration (Cartesian)", "asterix.062_500_07", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_500_07_AAX, { "AA X[m/s^2]", "asterix.062_500_07_AAX", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_500_07_AAY, { "AA X[m/s^2]", "asterix.062_500_07_AAY", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
-        { &hf_062_500_08, { "#8: Estimated Accuracy Of Rate Of Climb/Descent", "asterix.062_08", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_062_500_08, { "#8: Estimated Accuracy Of Rate Of Climb/Descent", "asterix.062_500_08", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_500_08_ARC, { "ARC[feet/min]", "asterix.062_500_08_ARC", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         /* v.0.17 */
         { &hf_062_500_01_APCX_8bit, { "APC X[NM]", "asterix.062_500_01_APCX_8bit", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
@@ -10006,17 +13507,21 @@ void proto_register_asterix (void)
         { &hf_062_500_07_v0_17, { "#7: Estimated Accuracy Of Longitudinal Acceleration", "asterix.062_500_07_v0_17", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_500_07_ALA, { "ALA[NM/s^2]", "asterix.062_500_07_ALA", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_510, { "510, Composed Track Number", "asterix.062_510", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
-        { &hf_062_510_SID, { "SID", "asterix.062_510_SID", FT_UINT24, BASE_DEC, NULL, 0xfffffe, NULL, HFILL } },
-        { &hf_062_510_STN, { "STN", "asterix.062_510_STN", FT_UINT24, BASE_DEC, NULL, 0xfffffe, NULL, HFILL } },
+        { &hf_062_510_SUD, { "SUD", "asterix.062_510_SUD", FT_UINT8, BASE_DEC, NULL, 0x0, NULL, HFILL } },
+        { &hf_062_510_STN, { "STN", "asterix.062_510_STN", FT_UINT24, BASE_DEC, NULL, 0x00fffe, NULL, HFILL } },
+        { &hf_062_510_SLV_01_SUD, { "SLV1_SUD", "asterix.062_510_SLV_01_SUD", FT_UINT8, BASE_DEC, NULL, 0x0, NULL, HFILL } },
+        { &hf_062_510_SLV_01_STN, { "SLV1_STN", "asterix.062_510_SLV_01_STN", FT_UINT24, BASE_DEC, NULL, 0x00fffe, NULL, HFILL } },
+        { &hf_062_510_SLV_02_SUD, { "SLV2_SUD", "asterix.062_510_SLV_02_SUD", FT_UINT8, BASE_DEC, NULL, 0x0, NULL, HFILL } },
+        { &hf_062_510_SLV_02_STN, { "SLV2_STN", "asterix.062_510_SLV_02_STN", FT_UINT24, BASE_DEC, NULL, 0x00fffe, NULL, HFILL } },
+        { &hf_062_510_SLV_03_SUD, { "SLV3_SUD", "asterix.062_510_SLV_03_SUD", FT_UINT8, BASE_DEC, NULL, 0x0, NULL, HFILL } },
+        { &hf_062_510_SLV_03_STN, { "SLV3_STN", "asterix.062_510_SLV_03_STN", FT_UINT24, BASE_DEC, NULL, 0x00fffe, NULL, HFILL } },
+        { &hf_062_510_SLV_04_SUD, { "SLV4_SUD", "asterix.062_510_SLV_04_SUD", FT_UINT8, BASE_DEC, NULL, 0x0, NULL, HFILL } },
+        { &hf_062_510_SLV_04_STN, { "SLV4_STN", "asterix.062_510_SLV_04_STN", FT_UINT24, BASE_DEC, NULL, 0x00fffe, NULL, HFILL } },
         { &hf_062_RE, { "Reserved Expansion Field", "asterix.062_RE", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_RE_CST, {"CST", "asterix.062_RE_CST", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
-        { &hf_062_RE_CST_SAC, {"Sensor SAC", "asterix.062_RE_SAC", FT_UINT8, BASE_DEC, NULL, 0x0, NULL, HFILL } },
-        { &hf_062_RE_CST_SIC, {"Sensor SIC", "asterix.062_RE_SIC", FT_UINT8, BASE_DEC, NULL, 0x0, NULL, HFILL } },
         { &hf_062_RE_CST_TYP, {"TYP", "asterix.062_RE_CST_TYP", FT_UINT8, BASE_DEC, VALS(valstr_062_RE_CST_TYPE), 0x0F, NULL, HFILL } },
         { &hf_062_RE_CST_TRK_NUM, {"TRK NUM", "asterix.062_RE_CST_TRK_NUM", FT_UINT16, BASE_DEC, NULL, 0x0, NULL, HFILL } },
         { &hf_062_RE_CSNT, {"CSNT", "asterix.062_RE_CSNT", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
-        { &hf_062_RE_CSNT_SAC, {"Sensor SAC", "asterix.062_RE_CSNT_SAC", FT_UINT8, BASE_DEC, NULL, 0x0, NULL, HFILL } },
-        { &hf_062_RE_CSNT_SIC, {"Sensor SIC", "asterix.062_RE_CSNT_SIC", FT_UINT8, BASE_DEC, NULL, 0x0, NULL, HFILL } },
         { &hf_062_RE_CSNT_TYP, {"TYP", "asterix.062_RE_CSNT_TYP", FT_UINT8, BASE_DEC, VALS(valstr_062_RE_CST_TYPE), 0x0F, NULL, HFILL } },
         { &hf_062_RE_TVS, {"TVS", "asterix.062_RE_TVS", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_062_RE_TVS_VX, {"VX[m/s]", "asterix.062_RE_TVS_VX", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
@@ -10051,7 +13556,7 @@ void proto_register_asterix (void)
         { &hf_063_081, { "081, SSR / Mode S Azimuth Bias", "asterix.063_081", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_063_081_SAB, {"SAB", "asterix.063_081_SAB", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_063_090, { "090, PSR Range Gain and Bias", "asterix.063_090", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
-        { &hf_063_090_PRG, {"PRG", "asterix.063_090_SRG", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_063_090_PRG, {"PRG", "asterix.063_090_PRG", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_063_090_PRB, {"PRB", "asterix.063_090_PRB", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_063_091, { "091, PSR Azimuth Bias", "asterix.063_091", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_063_091_PAB, {"PAB", "asterix.063_091_PAB", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
@@ -10073,9 +13578,15 @@ void proto_register_asterix (void)
         { &hf_065_040_OVL, { "OVL", "asterix.065_040_OVL", FT_UINT8, BASE_DEC, VALS(valstr_065_040_OVL), 0x20, NULL, HFILL } },
         { &hf_065_040_TSV, { "TSV", "asterix.065_040_TSV", FT_UINT8, BASE_DEC, VALS(valstr_065_040_TSV), 0x10, NULL, HFILL } },
         { &hf_065_040_PSS, { "PSS", "asterix.065_040_PSS", FT_UINT8, BASE_DEC, VALS(valstr_065_040_PSS), 0x0c, NULL, HFILL } },
+        { &hf_065_040_STTN, { "STTN", "asterix.065_040_STTN", FT_UINT8, BASE_DEC, VALS(valstr_065_040_STTN), 0x02, NULL, HFILL } },
         { &hf_065_050, { "050, Service Status Report", "asterix.065_050", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
         { &hf_065_050_REP, { "REP", "asterix.065_050_REP", FT_UINT8, BASE_DEC, VALS(valstr_065_050_REP), 0x0, NULL, HFILL } },
         { &hf_065_RE, { "Reserved Expansion Field", "asterix.065_RE", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_065_RE_SRP, { "SRP, Position of the System Reference Point (WGS-84)", "asterix.065_RE_SRP", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_065_RE_SRP_Latitude, { "Latitude [deg]", "asterix.065_RE_SRP_Latitude", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_065_RE_SRP_Longitude, { "Longitude [deg]", "asterix.065_RE_SRP_Longitude", FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_065_RE_ARL, { "ARL, ASTERIX Record Length", "asterix.065_RE_ARL", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+        { &hf_065_RE_ARL_ARL, { "ARL", "asterix.065_RE_ARL_ARL", FT_UINT16, BASE_DEC, NULL, 0x0, NULL, HFILL } },
         { &hf_065_SP, { "Special Purpose Field", "asterix.065_SP", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
     };
 
@@ -10408,6 +13919,255 @@ void proto_register_asterix (void)
         &ett_009_090_RS,
         &ett_009_100,
         &ett_009_100_VC,
+        /* Category 019 */
+        &ett_019_000,
+        &ett_019_000_MT,
+        &ett_019_010,
+        &ett_019_140,
+        &ett_019_550,
+        &ett_019_550_NOGO,
+        &ett_019_550_OVL,
+        &ett_019_550_TSV,
+        &ett_019_550_TTF,
+        &ett_019_551,
+        &ett_019_551_TP1_EXEC,
+        &ett_019_551_TP1_GOOD,
+        &ett_019_551_TP2_EXEC,
+        &ett_019_551_TP2_GOOD,
+        &ett_019_551_TP3_EXEC,
+        &ett_019_551_TP3_GOOD,
+        &ett_019_551_TP4_EXEC,
+        &ett_019_551_TP4_GOOD,
+        &ett_019_552,
+        &ett_019_552_RS_Identification,
+        &ett_019_552_Receiver_1090_MHz,
+        &ett_019_552_Transmitter_1030_MHz,
+        &ett_019_552_Transmitter_1090_MHz,
+        &ett_019_552_RS_Status,
+        &ett_019_552_RS_Operational,
+        &ett_019_553,
+        &ett_019_553_Ref_Trans_1_Status,
+        &ett_019_553_Ref_Trans_2_Status,
+        &ett_019_553_Ref_Trans_3_Status,
+        &ett_019_553_Ref_Trans_4_Status,
+        &ett_019_553_Ref_Trans_5_Status,
+        &ett_019_553_Ref_Trans_6_Status,
+        &ett_019_553_Ref_Trans_7_Status,
+        &ett_019_553_Ref_Trans_8_Status,
+        &ett_019_553_Ref_Trans_9_Status,
+        &ett_019_553_Ref_Trans_10_Status,
+        &ett_019_553_Ref_Trans_11_Status,
+        &ett_019_553_Ref_Trans_12_Status,
+        &ett_019_553_Ref_Trans_13_Status,
+        &ett_019_553_Ref_Trans_14_Status,
+        &ett_019_553_Ref_Trans_15_Status,
+        &ett_019_553_Ref_Trans_16_Status,
+        &ett_019_553_Ref_Trans_17_Status,
+        &ett_019_553_Ref_Trans_18_Status,
+        &ett_019_553_Ref_Trans_19_Status,
+        &ett_019_553_Ref_Trans_20_Status,
+        &ett_019_600,
+        &ett_019_600_Latitude,
+        &ett_019_600_Longitude,
+        &ett_019_610,
+        &ett_019_610_Height,
+        &ett_019_620,
+        &ett_019_620_Undulation,
+        &ett_019_RE,
+        &ett_019_SP,
+        /* Category 020 */
+        &ett_020_010,
+        &ett_020_020,
+        &ett_020_020_SSR,
+        &ett_020_020_MS,
+        &ett_020_020_HF,
+        &ett_020_020_VDL4,
+        &ett_020_020_UAT,
+        &ett_020_020_DME,
+        &ett_020_020_OT,
+        &ett_020_020_RAB,
+        &ett_020_020_SPI,
+        &ett_020_020_CHN,
+        &ett_020_020_GBS,
+        &ett_020_020_CRT,
+        &ett_020_020_SIM,
+        &ett_020_020_TST,
+        &ett_020_030,
+        &ett_020_030_WE,
+        &ett_020_041,
+        &ett_020_041_LAT,
+        &ett_020_041_LON,
+        &ett_020_042,
+        &ett_020_042_X,
+        &ett_020_042_Y,
+        &ett_020_050,
+        &ett_020_050_V,
+        &ett_020_050_G,
+        &ett_020_050_L,
+        &ett_020_050_SQUAWK,
+        &ett_020_055,
+        &ett_020_055_V,
+        &ett_020_055_G,
+        &ett_020_055_L,
+        &ett_020_055_A,
+        &ett_020_055_B,
+        &ett_020_070,
+        &ett_020_070_V,
+        &ett_020_070_G,
+        &ett_020_070_L,
+        &ett_020_070_SQUAWK,
+        &ett_020_090,
+        &ett_020_090_V,
+        &ett_020_090_G,
+        &ett_020_090_FL,
+        &ett_020_100,
+        &ett_020_100_V,
+        &ett_020_100_G,
+        &ett_020_100_C1,
+        &ett_020_100_A1,
+        &ett_020_100_C2,
+        &ett_020_100_A2,
+        &ett_020_100_C4,
+        &ett_020_100_A4,
+        &ett_020_100_B1,
+        &ett_020_100_D1,
+        &ett_020_100_B2,
+        &ett_020_100_D2,
+        &ett_020_100_B4,
+        &ett_020_100_D4,
+        &ett_020_100_QC1,
+        &ett_020_100_QA1,
+        &ett_020_100_QC2,
+        &ett_020_100_QA2,
+        &ett_020_100_QC4,
+        &ett_020_100_QA4,
+        &ett_020_100_QB1,
+        &ett_020_100_QD1,
+        &ett_020_100_QB2,
+        &ett_020_100_QD2,
+        &ett_020_100_QB4,
+        &ett_020_100_QD4,
+        &ett_020_105,
+        &ett_020_105_GH,
+        &ett_020_110,
+        &ett_020_110_MH,
+        &ett_020_140,
+        &ett_020_161,
+        &ett_020_161_TN,
+        &ett_020_170,
+        &ett_020_170_CNF,
+        &ett_020_170_TRE,
+        &ett_020_170_CST,
+        &ett_020_170_CDM,
+        &ett_020_170_MAH,
+        &ett_020_170_STH,
+        &ett_020_170_GHO,
+        &ett_020_202,
+        &ett_020_202_VX,
+        &ett_020_202_VY,
+        &ett_020_210,
+        &ett_020_210_AX,
+        &ett_020_210_AY,
+        &ett_020_220,
+        &ett_020_230,
+        &ett_020_230_COM,
+        &ett_020_230_STAT,
+        &ett_020_230_MSSC,
+        &ett_020_230_ARC,
+        &ett_020_230_AIC,
+        &ett_020_230_B1A,
+        &ett_020_230_B1B,
+        &ett_020_245,
+        &ett_020_245_STI,
+        &ett_020_250,
+        &ett_020_260,
+        &ett_020_300,
+        &ett_020_300_VFI,
+        &ett_020_310,
+        &ett_020_310_TRB,
+        &ett_020_310_MSG,
+        &ett_020_400,
+        &ett_020_400_TU8RU8,
+        &ett_020_400_TU7RU7,
+        &ett_020_400_TU6RU6,
+        &ett_020_400_TU5RU5,
+        &ett_020_400_TU4RU4,
+        &ett_020_400_TU3RU3,
+        &ett_020_400_TU2RU2,
+        &ett_020_400_TU1RU1,
+        &ett_020_500,
+        &ett_020_500_01,
+        &ett_020_500_01_DOPx,
+        &ett_020_500_01_DOPy,
+        &ett_020_500_01_DOPxy,
+        &ett_020_500_02,
+        &ett_020_500_02_SDPx,
+        &ett_020_500_02_SDPy,
+        &ett_020_500_02_SDPxy,
+        &ett_020_500_03,
+        &ett_020_500_03_SDH,
+        &ett_020_RE,
+        &ett_020_RE_01_PA,
+        &ett_020_RE_01_PA_01_DOP,
+        &ett_020_RE_01_PA_01_DOPx,
+        &ett_020_RE_01_PA_01_DOPy,
+        &ett_020_RE_01_PA_01_DOPxy,
+        &ett_020_RE_01_PA_02_SDC,
+        &ett_020_RE_01_PA_02_SDCx,
+        &ett_020_RE_01_PA_02_SDCy,
+        &ett_020_RE_01_PA_02_SDCxy,
+        &ett_020_RE_01_PA_03_SDH,
+        &ett_020_RE_01_PA_03_SDH_SDH,
+        &ett_020_RE_01_PA_04_SDW,
+        &ett_020_RE_01_PA_04_LAT,
+        &ett_020_RE_01_PA_04_LON,
+        &ett_020_RE_01_PA_04_COV,
+        &ett_020_RE_02_GVV,
+        &ett_020_RE_02_GVV_RE,
+        &ett_020_RE_02_GVV_GS,
+        &ett_020_RE_02_GVV_TA,
+        &ett_020_RE_03_GVA,
+        &ett_020_RE_03_GVA_GSSD,
+        &ett_020_RE_03_GVA_TASD,
+        &ett_020_RE_04_TRT,
+        &ett_020_RE_05_DA,
+        &ett_020_RE_05_DA_01,
+        &ett_020_RE_05_DA_01_SPI,
+        &ett_020_RE_05_DA_02,
+        &ett_020_RE_05_DA_02_TI,
+        &ett_020_RE_05_DA_03,
+        &ett_020_RE_05_DA_03_BDS1,
+        &ett_020_RE_05_DA_03_BDS2,
+        &ett_020_RE_05_DA_03_MBA,
+        &ett_020_RE_05_DA_04,
+        &ett_020_RE_05_DA_04_M3A,
+        &ett_020_RE_05_DA_05,
+        &ett_020_RE_05_DA_05_FL,
+        &ett_020_RE_05_DA_06,
+        &ett_020_RE_05_DA_06_STAT,
+        &ett_020_RE_05_DA_07,
+        &ett_020_RE_05_DA_07_GH,
+        &ett_020_RE_05_DA_08,
+        &ett_020_RE_05_DA_08_TA,
+        &ett_020_RE_05_DA_09,
+        &ett_020_RE_05_DA_09_MC,
+        &ett_020_RE_05_DA_10,
+        &ett_020_RE_05_DA_10_MSSC,
+        &ett_020_RE_05_DA_11,
+        &ett_020_RE_05_DA_11_ARC,
+        &ett_020_RE_05_DA_12,
+        &ett_020_RE_05_DA_12_AIC,
+        &ett_020_RE_05_DA_13,
+        &ett_020_RE_05_DA_13_M2,
+        &ett_020_RE_05_DA_14,
+        &ett_020_RE_05_DA_14_M1,
+        &ett_020_RE_05_DA_15,
+        &ett_020_RE_05_DA_15_ARA,
+        &ett_020_RE_05_DA_16,
+        &ett_020_RE_05_DA_16_VI,
+        &ett_020_RE_05_DA_17,
+        &ett_020_RE_05_DA_17_MSG,
+        &ett_020_SP,
         /* Category 021 */
         &ett_021_008,
         &ett_021_008_RA,
@@ -10461,7 +14221,7 @@ void proto_register_asterix (void)
         &ett_021_090_NIC_BARO,
         &ett_021_090_SIL,
         &ett_021_090_NACP,
-        &ett_021_090_SIL_SUP,
+        &ett_021_090_SILS,
         &ett_021_090_SDA,
         &ett_021_090_GVA,
         &ett_021_090_PIC,
@@ -10615,6 +14375,61 @@ void proto_register_asterix (void)
         &ett_021_400,
         &ett_021_400_RID,
         &ett_021_RE,
+        &ett_021_RE_BPS,
+        &ett_021_RE_BPS_BPS,
+        &ett_021_RE_SelH,
+        &ett_021_RE_SelH_HRD,
+        &ett_021_RE_SelH_Stat,
+        &ett_021_RE_SelH_SelH,
+        &ett_021_RE_NAV,
+        &ett_021_RE_NAV_AP,
+        &ett_021_RE_NAV_VN,
+        &ett_021_RE_NAV_AH,
+        &ett_021_RE_NAV_AM,
+        &ett_021_RE_GAO,
+        &ett_021_RE_GAO_GAO,
+        &ett_021_RE_SGV,
+        &ett_021_RE_SGV_STP,
+        &ett_021_RE_SGV_HTS,
+        &ett_021_RE_SGV_HTT,
+        &ett_021_RE_SGV_HRD,
+        &ett_021_RE_SGV_GSS,
+        &ett_021_RE_SGV_HGT,
+        &ett_021_RE_STA,
+        &ett_021_RE_STA_ES,
+        &ett_021_RE_STA_UAT,
+        &ett_021_RE_TNH,
+        &ett_021_RE_TNH_TNH,
+        &ett_021_RE_MES,
+        &ett_021_RE_MES_01,
+        &ett_021_RE_MES_01_M5,
+        &ett_021_RE_MES_01_ID,
+        &ett_021_RE_MES_01_DA,
+        &ett_021_RE_MES_01_M1,
+        &ett_021_RE_MES_01_M2,
+        &ett_021_RE_MES_01_M3,
+        &ett_021_RE_MES_01_MC,
+        &ett_021_RE_MES_01_PO,
+        &ett_021_RE_MES_02,
+        &ett_021_RE_MES_02_PIN,
+        &ett_021_RE_MES_02_NO,
+        &ett_021_RE_MES_03,
+        &ett_021_RE_MES_03_V,
+        &ett_021_RE_MES_03_L,
+        &ett_021_RE_MES_03_SQUAWK,
+        &ett_021_RE_MES_04,
+        &ett_021_RE_MES_04_XP,
+        &ett_021_RE_MES_04_X5,
+        &ett_021_RE_MES_04_XC,
+        &ett_021_RE_MES_04_X3,
+        &ett_021_RE_MES_04_X2,
+        &ett_021_RE_MES_04_X1,
+        &ett_021_RE_MES_05,
+        &ett_021_RE_MES_05_FOM,
+        &ett_021_RE_MES_06,
+        &ett_021_RE_MES_06_V,
+        &ett_021_RE_MES_06_L,
+        &ett_021_RE_MES_06_SQUAWK,
         &ett_021_SP,
         /* Category 023 */
         &ett_023_000,
@@ -10673,6 +14488,35 @@ void proto_register_asterix (void)
         &ett_025_200,
         &ett_025_200_MID,
         &ett_025_SP,
+        /* Category 032*/
+        &ett_032_010,
+        &ett_032_015,
+        &ett_032_018,
+        &ett_032_020,
+        &ett_032_035,
+        &ett_032_040,
+        &ett_032_050,
+        &ett_032_060,
+        &ett_032_400,
+        &ett_032_410,
+        &ett_032_420,
+        &ett_032_430,
+        &ett_032_435,
+        &ett_032_440,
+        &ett_032_450,
+        &ett_032_460,
+        &ett_032_480,
+        &ett_032_490,
+        &ett_032_500,
+        &ett_032_500_1,
+        &ett_032_500_2,
+        &ett_032_500_3,
+        &ett_032_500_4,
+        &ett_032_500_5,
+        &ett_032_500_6,
+        &ett_032_500_7,
+        &ett_032_500_8,
+        &ett_032_RE,
         /* Category 034 */
         &ett_034_000,
         &ett_034_000_MT,
@@ -10730,10 +14574,10 @@ void proto_register_asterix (void)
         &ett_034_090_RE,
         &ett_034_090_AE,
         &ett_034_100,
-        &ett_035_100_RHOS,
-        &ett_035_100_RHOE,
-        &ett_035_100_THETAS,
-        &ett_035_100_THETAE,
+        &ett_034_100_RHOS,
+        &ett_034_100_RHOE,
+        &ett_034_100_THETAS,
+        &ett_034_100_THETAE,
         &ett_034_110,
         &ett_034_110_TYP,
         &ett_034_120,
@@ -10751,11 +14595,22 @@ void proto_register_asterix (void)
         &ett_048_020_SPI,
         &ett_048_020_RAB,
         &ett_048_020_TST,
+        &ett_048_020_ERR,
+        &ett_048_020_XPP,
         &ett_048_020_ME,
         &ett_048_020_MI,
         &ett_048_020_FOE,
         &ett_048_030,
         &ett_048_030_WE,
+        &ett_048_030_1_WE,
+        &ett_048_030_2_WE,
+        &ett_048_030_3_WE,
+        &ett_048_030_4_WE,
+        &ett_048_030_5_WE,
+        &ett_048_030_6_WE,
+        &ett_048_030_7_WE,
+        &ett_048_030_8_WE,
+        &ett_048_030_9_WE,
         &ett_048_040,
         &ett_048_040_RHO,
         &ett_048_040_THETA,
@@ -10874,6 +14729,7 @@ void proto_register_asterix (void)
         &ett_048_170_DOU,
         &ett_048_170_MAH,
         &ett_048_170_CDM,
+        &ett_048_170_CDM_v1_21,
         &ett_048_170_TRE,
         &ett_048_170_GHO,
         &ett_048_170_SUP,
@@ -10901,6 +14757,88 @@ void proto_register_asterix (void)
         &ett_048_260,
         &ett_048_260_ACAS,
         &ett_048_RE,
+        &ett_048_RE_MD5,
+        &ett_048_RE_MD5_01,
+        &ett_048_RE_MD5_01_M5,
+        &ett_048_RE_MD5_01_ID,
+        &ett_048_RE_MD5_01_DA,
+        &ett_048_RE_MD5_01_M1,
+        &ett_048_RE_MD5_01_M2,
+        &ett_048_RE_MD5_01_M3,
+        &ett_048_RE_MD5_01_MC,
+        &ett_048_RE_MD5_02,
+        &ett_048_RE_MD5_02_PIN,
+        &ett_048_RE_MD5_02_NAV,
+        &ett_048_RE_MD5_02_NAT,
+        &ett_048_RE_MD5_02_MIS,
+        &ett_048_RE_MD5_03,
+        &ett_048_RE_MD5_03_LAT,
+        &ett_048_RE_MD5_03_LON,
+        &ett_048_RE_MD5_04,
+        &ett_048_RE_MD5_04_RES,
+        &ett_048_RE_MD5_04_GA,
+        &ett_048_RE_MD5_05,
+        &ett_048_RE_MD5_05_V,
+        &ett_048_RE_MD5_05_G,
+        &ett_048_RE_MD5_05_L,
+        &ett_048_RE_MD5_05_SQUAWK,
+        &ett_048_RE_MD5_06,
+        &ett_048_RE_MD5_06_TOS,
+        &ett_048_RE_MD5_07,
+        &ett_048_RE_MD5_07_XP,
+        &ett_048_RE_MD5_07_X5,
+        &ett_048_RE_MD5_07_XC,
+        &ett_048_RE_MD5_07_X3,
+        &ett_048_RE_MD5_07_X2,
+        &ett_048_RE_MD5_07_X1,
+        &ett_048_RE_M5N,
+        &ett_048_RE_M5N_01,
+        &ett_048_RE_M5N_01_M5,
+        &ett_048_RE_M5N_01_ID,
+        &ett_048_RE_M5N_01_DA,
+        &ett_048_RE_M5N_01_M1,
+        &ett_048_RE_M5N_01_M2,
+        &ett_048_RE_M5N_01_M3,
+        &ett_048_RE_M5N_01_MC,
+        &ett_048_RE_M5N_02,
+        &ett_048_RE_M5N_02_PIN,
+        &ett_048_RE_M5N_02_NOV,
+        &ett_048_RE_M5N_02_NO,
+        &ett_048_RE_M5N_03,
+        &ett_048_RE_M5N_03_LAT,
+        &ett_048_RE_M5N_03_LON,
+        &ett_048_RE_M5N_04,
+        &ett_048_RE_M5N_04_RES,
+        &ett_048_RE_M5N_04_GA,
+        &ett_048_RE_M5N_05,
+        &ett_048_RE_M5N_05_V,
+        &ett_048_RE_M5N_05_G,
+        &ett_048_RE_M5N_05_L,
+        &ett_048_RE_M5N_05_SQUAWK,
+        &ett_048_RE_M5N_06,
+        &ett_048_RE_M5N_06_TOS,
+        &ett_048_RE_M5N_07,
+        &ett_048_RE_M5N_07_XP,
+        &ett_048_RE_M5N_07_X5,
+        &ett_048_RE_M5N_07_XC,
+        &ett_048_RE_M5N_07_X3,
+        &ett_048_RE_M5N_07_X2,
+        &ett_048_RE_M5N_07_X1,
+        &ett_048_RE_M5N_08,
+        &ett_048_RE_M5N_08_FOM,
+        &ett_048_RE_M4E,
+        &ett_048_RE_M4E_FOE_FRI,
+        &ett_048_RE_RPC,
+        &ett_048_RE_RPC_01,
+        &ett_048_RE_RPC_01_SCO,
+        &ett_048_RE_RPC_02,
+        &ett_048_RE_RPC_02_SCR,
+        &ett_048_RE_RPC_03,
+        &ett_048_RE_RPC_03_RW,
+        &ett_048_RE_RPC_04,
+        &ett_048_RE_RPC_04_AR,
+        &ett_048_RE_ERR,
+        &ett_048_RE_ERR_RHO,
         &ett_048_SP,
         /* Category 062*/
         &ett_062_010,
@@ -10908,6 +14846,8 @@ void proto_register_asterix (void)
         &ett_062_015_SI,
         &ett_062_040,
         &ett_062_060,
+        &ett_062_060_V,
+        &ett_062_060_G,
         &ett_062_060_CH,
         &ett_062_060_SQUAWK,
         &ett_062_070,
@@ -10943,6 +14883,9 @@ void proto_register_asterix (void)
         &ett_062_080_DUPT,
         &ett_062_080_DUPF,
         &ett_062_080_DUPM,
+        &ett_062_080_SFC,
+        &ett_062_080_IDD,
+        &ett_062_080_IEC,
         &ett_062_080_FRIFOE,
         &ett_062_080_COA,
         &ett_062_100,
@@ -10998,7 +14941,7 @@ void proto_register_asterix (void)
         &ett_062_135_QNH,
         &ett_062_135_ALT,
         &ett_062_136,
-        &ett_062_136_ALT,
+        &ett_062_136_MFL,
         &ett_062_180,
         &ett_062_180_SPEED,
         &ett_062_180_HEADING,
@@ -11020,6 +14963,7 @@ void proto_register_asterix (void)
         &ett_062_240,
         &ett_062_240_ROT,
         &ett_062_245,
+        &ett_062_245_STI,
         &ett_062_270,
         &ett_062_270_LENGTH,
         &ett_062_270_ORIENTATION,
@@ -11078,7 +15022,7 @@ void proto_register_asterix (void)
         &ett_062_295_06,
         &ett_062_295_06_MD5,
         &ett_062_295_07,
-        &ett_062_295_07_MHD,
+        &ett_062_295_07_MHG,
         &ett_062_295_08,
         &ett_062_295_08_IAS,
         &ett_062_295_09,
@@ -11345,17 +15289,21 @@ void proto_register_asterix (void)
         &ett_062_500_07_v0_17,
         &ett_062_500_07_ALA,
         &ett_062_510,
-        &ett_062_510_SID,
+        &ett_062_510_SUD,
         &ett_062_510_STN,
+        &ett_062_510_SLV_01_SUD,
+        &ett_062_510_SLV_01_STN,
+        &ett_062_510_SLV_02_SUD,
+        &ett_062_510_SLV_02_STN,
+        &ett_062_510_SLV_03_SUD,
+        &ett_062_510_SLV_03_STN,
+        &ett_062_510_SLV_04_SUD,
+        &ett_062_510_SLV_04_STN,
         &ett_062_RE,
         &ett_062_RE_CST,
-        &ett_062_RE_CST_SAC,
-        &ett_062_RE_CST_SIC,
         &ett_062_RE_CST_TYP,
         &ett_062_RE_CST_TRK_NUM,
         &ett_062_RE_CSNT,
-        &ett_062_RE_CSNT_SAC,
-        &ett_062_RE_CSNT_SIC,
         &ett_062_RE_CSNT_TYP,
         &ett_062_RE_TVS,
         &ett_062_RE_TVS_VX,
@@ -11412,9 +15360,15 @@ void proto_register_asterix (void)
         &ett_065_040_OVL,
         &ett_065_040_TSV,
         &ett_065_040_PSS,
+        &ett_065_040_STTN,
         &ett_065_050,
         &ett_065_050_REP,
         &ett_065_RE,
+        &ett_065_RE_SRP,
+        &ett_065_RE_SRP_Latitude,
+        &ett_065_RE_SRP_Longitude,
+        &ett_065_RE_ARL,
+        &ett_065_RE_ARL_ARL,
         &ett_065_SP
     };
 
@@ -11438,9 +15392,12 @@ void proto_register_asterix (void)
     prefs_register_enum_preference (asterix_prefs_module, "i004_version", "I004 version", "Select the CAT004 version", &global_categories_version[4],  I004_versions, FALSE);
     prefs_register_enum_preference (asterix_prefs_module, "i008_version", "I008 version", "Select the CAT008 version", &global_categories_version[8],  I008_versions, FALSE);
     prefs_register_enum_preference (asterix_prefs_module, "i009_version", "I009 version", "Select the CAT009 version", &global_categories_version[9],  I009_versions, FALSE);
+    prefs_register_enum_preference (asterix_prefs_module, "i019_version", "I019 version", "Select the CAT019 version", &global_categories_version[19], I019_versions, FALSE);
+    prefs_register_enum_preference (asterix_prefs_module, "i020_version", "I020 version", "Select the CAT020 version", &global_categories_version[20], I020_versions, FALSE);
     prefs_register_enum_preference (asterix_prefs_module, "i021_version", "I021 version", "Select the CAT021 version", &global_categories_version[21], I021_versions, FALSE);
     prefs_register_enum_preference (asterix_prefs_module, "i023_version", "I023 version", "Select the CAT023 version", &global_categories_version[23], I023_versions, FALSE);
     prefs_register_enum_preference (asterix_prefs_module, "i025_version", "I025 version", "Select the CAT025 version", &global_categories_version[25], I025_versions, FALSE);
+    prefs_register_enum_preference (asterix_prefs_module, "i032_version", "I032 version", "Select the CAT032 version", &global_categories_version[32], I032_versions, FALSE);
     prefs_register_enum_preference (asterix_prefs_module, "i034_version", "I034 version", "Select the CAT034 version", &global_categories_version[34], I034_versions, FALSE);
     prefs_register_enum_preference (asterix_prefs_module, "i048_version", "I048 version", "Select the CAT048 version", &global_categories_version[48], I048_versions, FALSE);
     prefs_register_enum_preference (asterix_prefs_module, "i062_version", "I062 version", "Select the CAT062 version", &global_categories_version[62], I062_versions, FALSE);

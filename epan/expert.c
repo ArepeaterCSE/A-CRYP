@@ -288,7 +288,7 @@ expert_cleanup(void)
 	}
 
 	if (deregistered_expertinfos) {
-		g_ptr_array_free(deregistered_expertinfos, FALSE);
+		g_ptr_array_free(deregistered_expertinfos, TRUE);
 		deregistered_expertinfos = NULL;
 	}
 }
@@ -446,7 +446,7 @@ const gchar* expert_get_summary(expert_field *eiindex)
 	/* Look up the item */
 	EXPERT_REGISTRAR_GET_NTH(eiindex->ei, eiinfo);
 
-    return eiinfo->summary;
+	return eiinfo->summary;
 }
 
 /** clear flags according to the mask and set new flag values */
@@ -641,9 +641,7 @@ proto_tree_add_expert_internal(proto_tree *tree, packet_info *pinfo, expert_fiel
 	va_end(unused);
 
 	/* But make sure it throws an exception *after* adding the item */
-	if (length == -1) {
-		length = tvb_captured_length(tvb) ? tvb_ensure_captured_length_remaining(tvb, start) : 0;
-	} else {
+	if (length != -1) {
 		tvb_ensure_bytes_exist(tvb, start, length);
 	}
 	return ti;
@@ -684,9 +682,7 @@ proto_tree_add_expert_format(proto_tree *tree, packet_info *pinfo, expert_field 
 	va_end(ap);
 
 	/* But make sure it throws an exception *after* adding the item */
-	if (length == -1) {
-		length = tvb_captured_length(tvb) ? tvb_ensure_captured_length_remaining(tvb, start) : 0;
-	} else {
+	if (length != -1) {
 		tvb_ensure_bytes_exist(tvb, start, length);
 	}
 	return ti;

@@ -305,7 +305,7 @@ static const value_string radius_message_code[] = {
 	{  0, NULL}
 };
 
-static int
+static tap_packet_status
 radiusstat_packet(void *prs, packet_info *pinfo, epan_dissect_t *edt _U_, const void *pri)
 {
 	rtd_data_t *rtd_data = (rtd_data_t *)prs;
@@ -313,7 +313,7 @@ radiusstat_packet(void *prs, packet_info *pinfo, epan_dissect_t *edt _U_, const 
 	const radius_info_t *ri = (const radius_info_t *)pri;
 	nstime_t delta;
 	radius_category radius_cat = RADIUS_CAT_OTHERS;
-	int ret = 0;
+	tap_packet_status ret = TAP_PACKET_DONT_REDRAW;
 
 	switch (ri->code) {
 		case RADIUS_PKT_TYPE_ACCESS_REQUEST:
@@ -403,7 +403,7 @@ radiusstat_packet(void *prs, packet_info *pinfo, epan_dissect_t *edt _U_, const 
 			time_stat_update(&(rs->time_stats[RADIUS_CAT_OVERALL].rtd[0]),&delta, pinfo);
 			time_stat_update(&(rs->time_stats[radius_cat].rtd[0]),&delta, pinfo);
 
-			ret = 1;
+			ret = TAP_PACKET_REDRAW;
 		}
 		break;
 
@@ -1369,11 +1369,19 @@ vsa_buffer_destroy(gpointer k _U_, gpointer v, gpointer p _U_)
 }
 
 static void
-vsa_buffer_table_destroy(void *table)
+eap_buffer_free_indirect(void *context)
 {
-	if (table) {
-		g_hash_table_foreach_remove((GHashTable *)table, vsa_buffer_destroy, NULL);
-		g_hash_table_destroy((GHashTable *)table);
+	guint8 *eap_buffer = *(guint8 **)context;
+	g_free(eap_buffer);
+}
+
+static void
+vsa_buffer_table_destroy_indirect(void *context)
+{
+	GHashTable *vsa_buffer_table = *(GHashTable **)context;
+	if (vsa_buffer_table) {
+		g_hash_table_foreach_remove(vsa_buffer_table, vsa_buffer_destroy, NULL);
+		g_hash_table_destroy(vsa_buffer_table);
 	}
 }
 
@@ -1397,8 +1405,8 @@ dissect_attribute_value_pairs(proto_tree *tree, packet_info *pinfo, tvbuff_t *tv
 	 * In case we throw an exception, clean up whatever stuff we've
 	 * allocated (if any).
 	 */
-	CLEANUP_PUSH_PFX(la, g_free, eap_buffer);
-	CLEANUP_PUSH_PFX(lb, vsa_buffer_table_destroy, (void *)vsa_buffer_table);
+	CLEANUP_PUSH_PFX(la, eap_buffer_free_indirect, &eap_buffer);
+	CLEANUP_PUSH_PFX(lb, vsa_buffer_table_destroy_indirect, &vsa_buffer_table);
 
 	while (length > 0) {
 		radius_attr_info_t *dictionary_entry = NULL;
@@ -1848,13 +1856,13 @@ dissect_attribute_value_pairs(proto_tree *tree, packet_info *pinfo, tvbuff_t *tv
 
 	}  /* while (length > 0) */
 
-	CLEANUP_CALL_AND_POP_PFX(lb); /* vsa_buffer_table_destroy(vsa_buffer_table) */
+	CLEANUP_CALL_AND_POP_PFX(lb); /* vsa_buffer_table_destroy_indirect(&vsa_buffer_table) */
 
 	/*
 	 * Call the cleanup handler to free any reassembled data we haven't
 	 * attached to a tvbuff, and pop the handler.
 	 */
-	CLEANUP_CALL_AND_POP_PFX(la);
+	CLEANUP_CALL_AND_POP_PFX(la); /* eap_buffer_free_indirect(&eap_buffer); */
 }
 
 /* This function tries to determine whether a packet is radius or not */
@@ -1957,8 +1965,6 @@ dissect_radius(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *data _
 
 	/* Initialise stat info for passing to tap */
 	rad_info = wmem_new(wmem_packet_scope(), radius_info_t);
-	rad_info->code = 0;
-	rad_info->ident = 0;
 	rad_info->req_time.secs = 0;
 	rad_info->req_time.nsecs = 0;
 	rad_info->is_duplicate = FALSE;

@@ -20,12 +20,7 @@ if( GLIB2_MAIN_INCLUDE_DIR AND GLIB2_LIBRARIES )
 endif()
 
 include( FindWSWinLibs )
-
-if( ENABLE_GTK3 )
-	FindWSWinLibs( "gtk3" "GLIB2_HINTS" )
-else()
-	FindWSWinLibs( "gtk2" "GLIB2_HINTS" )
-endif()
+FindWSWinLibs( "glib2-*" "GLIB2_HINTS" )
 
 if (NOT WIN32)
 	find_package(PkgConfig)
@@ -97,18 +92,27 @@ find_package_handle_standard_args( GLIB2
 
 if( GLIB2_FOUND )
 	set( GLIB2_LIBRARIES ${GLIB2_LIBRARY} )
+	# Include transitive dependencies for static linking.
+	if(UNIX AND CMAKE_FIND_LIBRARY_SUFFIXES STREQUAL ".a")
+		find_library(PCRE_LIBRARY pcre)
+		list(APPEND GLIB2_LIBRARIES -pthread ${PCRE_LIBRARY})
+	endif()
 	set( GLIB2_INCLUDE_DIRS ${GLIB2_MAIN_INCLUDE_DIR} ${GLIB2_INTERNAL_INCLUDE_DIR} )
 	if ( WIN32 AND GLIB2_FOUND )
 		set ( GLIB2_DLL_DIR "${GLIB2_HINTS}/bin"
 			CACHE PATH "Path to GLib 2 DLLs"
 		)
+		# XXX Are GIO and GObject really necessary?
+		# libglib and libgio in glib2-2.52.2-1.34-win32ws depend on
+		# libgcc_s_sjlj-1.dll, now included with gnutls-3.6.3-1-win32ws.
+		# (64-bit GLib does not depend on libgcc_s).
 		file( GLOB _glib2_dlls RELATIVE "${GLIB2_DLL_DIR}"
 			"${GLIB2_DLL_DIR}/libglib-*.dll"
 			"${GLIB2_DLL_DIR}/libgio-*.dll"
 			"${GLIB2_DLL_DIR}/libgmodule-*.dll"
 			"${GLIB2_DLL_DIR}/libgobject-*.dll"
 			"${GLIB2_DLL_DIR}/libintl-*.dll"
-			"${GLIB2_DLL_DIR}/libgcc_s_*.dll"
+			#"${GLIB2_DLL_DIR}/libgcc_s_*.dll"
 		)
 		set ( GLIB2_DLLS ${_glib2_dlls}
 			# We're storing filenames only. Should we use STRING instead?

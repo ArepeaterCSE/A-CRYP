@@ -9,14 +9,6 @@
 
 include(CMakePushCheckState)
 
-if(WIN32)
-	# Prepopulate some values. Compilation checks on Windows can be slow.
-	set(HAVE_FCNTL_H TRUE)
-	set(HAVE_SYS_STAT_H TRUE)
-	set(HAVE_FLOORL TRUE)
-	set(HAVE_LRINT TRUE)
-endif(WIN32)
-
 #check system for includes
 include(CheckIncludeFile)
 include(CheckIncludeFiles)
@@ -35,9 +27,7 @@ check_include_file("sys/ioctl.h"            HAVE_SYS_IOCTL_H)
 check_include_file("sys/select.h"           HAVE_SYS_SELECT_H)
 check_include_file("sys/socket.h"           HAVE_SYS_SOCKET_H)
 check_include_file("sys/sockio.h"           HAVE_SYS_SOCKIO_H)
-check_include_file("sys/stat.h"             HAVE_SYS_STAT_H)
 check_include_file("sys/time.h"             HAVE_SYS_TIME_H)
-check_include_file("sys/types.h"            HAVE_SYS_TYPES_H)
 check_include_file("sys/utsname.h"          HAVE_SYS_UTSNAME_H)
 check_include_file("sys/wait.h"             HAVE_SYS_WAIT_H)
 check_include_file("unistd.h"               HAVE_UNISTD_H)
@@ -79,7 +69,15 @@ include(CheckSymbolExists)
 # Platform-specific functions used in platform-specific code.
 # We check for them only on the platform on which we use them.
 #
-if(CMAKE_SYSTEM_NAME STREQUAL "SunOS" AND CMAKE_SYSTEM_VERSION MATCHES "5[.][0-9.]*")
+if(CMAKE_SYSTEM_NAME STREQUAL "HP-UX")
+	#
+	# HP-UX
+	#
+	cmake_push_check_state()
+	set(CMAKE_REQUIRED_LIBRARIES ${CMAKE_DL_LIBS})
+	check_function_exists("dlget"           HAVE_DLGET)
+	cmake_pop_check_state()
+elseif(CMAKE_SYSTEM_NAME STREQUAL "SunOS" AND CMAKE_SYSTEM_VERSION MATCHES "5[.][0-9.]*")
 	#
 	# Solaris
 	#
@@ -94,7 +92,6 @@ cmake_push_check_state()
 set(CMAKE_REQUIRED_INCLUDES ${M_INCLUDE_DIRS})
 set(CMAKE_REQUIRED_LIBRARIES ${M_LIBRARIES})
 check_symbol_exists("floorl" "math.h"    HAVE_FLOORL)
-check_symbol_exists("lrint"  "math.h"    HAVE_LRINT) # GTK+ only
 cmake_pop_check_state()
 
 check_function_exists("getopt_long"      HAVE_GETOPT_LONG)

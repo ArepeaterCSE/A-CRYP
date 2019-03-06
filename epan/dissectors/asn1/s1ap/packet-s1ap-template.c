@@ -10,7 +10,7 @@
  *
  * Based on the RANAP dissector
  *
- * References: 3GPP TS 36.413 V15.0.0 (2017-12)
+ * References: 3GPP TS 36.413 V15.4.0 (2018-12)
  */
 
 #include "config.h"
@@ -38,6 +38,7 @@
 #include "packet-cell_broadcast.h"
 #include "packet-gsm_a_common.h"
 #include "packet-ntp.h"
+#include "packet-ngap.h"
 
 #define PNAME  "S1 Application Protocol"
 #define PSNAME "S1AP"
@@ -49,6 +50,7 @@
 void proto_register_s1ap(void);
 void proto_reg_handoff_s1ap(void);
 
+static dissector_handle_t gcsna_handle;
 static dissector_handle_t nas_eps_handle;
 static dissector_handle_t lppa_handle;
 static dissector_handle_t bssgp_handle;
@@ -105,7 +107,8 @@ static int hf_s1ap_NRintegrityProtectionAlgorithms_NIA1 = -1;
 static int hf_s1ap_NRintegrityProtectionAlgorithms_NIA2 = -1;
 static int hf_s1ap_NRintegrityProtectionAlgorithms_NIA3 = -1;
 static int hf_s1ap_NRintegrityProtectionAlgorithms_Reserved = -1;
-static int hf_s1ap_UE_Application_Layer_Measurement_Capability_QoE_Measurement = -1;
+static int hf_s1ap_UE_Application_Layer_Measurement_Capability_QoE_Measurement_for_streaming_service = -1;
+static int hf_s1ap_UE_Application_Layer_Measurement_Capability_QoE_Measurement_for_MTSI_service = -1;
 static int hf_s1ap_UE_Application_Layer_Measurement_Capability_Reserved = -1;
 #include "packet-s1ap-hf.c"
 
@@ -129,6 +132,7 @@ static int ett_s1ap_E_UTRAN_Trace_ID = -1;
 static int ett_s1ap_InterfacesToTrace = -1;
 static int ett_s1ap_EncryptionAlgorithms = -1;
 static int ett_s1ap_IntegrityProtectionAlgorithms = -1;
+static int ett_s1ap_LastVisitedNGRANCellInformation = -1;
 static int ett_s1ap_LastVisitedUTRANCellInformation = -1;
 static int ett_s1ap_SerialNumber = -1;
 static int ett_s1ap_WarningType = -1;
@@ -199,7 +203,6 @@ static guint gbl_s1apSctpPort=SCTP_PORT_S1AP;
 static gboolean g_s1ap_dissect_container = TRUE;
 static gint g_s1ap_dissect_lte_container_as = S1AP_LTE_CONTAINER_AUTOMATIC;
 
-static dissector_handle_t gcsna_handle = NULL;
 static dissector_handle_t s1ap_handle;
 
 /* Dissector tables */
@@ -221,8 +224,6 @@ static int dissect_InitiatingMessageValue(tvbuff_t *tvb, packet_info *pinfo, pro
 static int dissect_SuccessfulOutcomeValue(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *);
 static int dissect_UnsuccessfulOutcomeValue(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *);
 
-static int dissect_SourceeNB_ToTargeteNB_TransparentContainer_PDU(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *);
-static int dissect_TargeteNB_ToSourceeNB_TransparentContainer_PDU(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *);
 static int dissect_InitialUEMessage_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data);
 #if 0
 static int dissect_SourceRNC_ToTargetRNC_TransparentContainer_PDU(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree);
@@ -310,6 +311,12 @@ static const true_false_string s1ap_tfs_activate_do_not_activate = {
   "Activate",
   "Do not activate"
 };
+
+static void
+s1ap_Packet_LossRate_fmt(gchar *s, guint32 v)
+{
+  g_snprintf(s, ITEM_LABEL_LENGTH, "%.1f %% (%u)", (float)v/10, v);
+}
 
 static struct s1ap_private_data*
 s1ap_get_private_data(packet_info *pinfo)
@@ -453,9 +460,8 @@ proto_reg_handoff_s1ap(void)
   static gboolean Initialized=FALSE;
   static guint SctpPort;
 
-  gcsna_handle = find_dissector_add_dependency("gcsna", proto_s1ap);
-
   if (!Initialized) {
+    gcsna_handle = find_dissector_add_dependency("gcsna", proto_s1ap);
     nas_eps_handle = find_dissector_add_dependency("nas-eps", proto_s1ap);
     lppa_handle = find_dissector_add_dependency("lppa", proto_s1ap);
     bssgp_handle = find_dissector_add_dependency("bssgp", proto_s1ap);
@@ -657,13 +663,17 @@ void proto_register_s1ap(void) {
       { "Reserved", "s1ap.NRintegrityProtectionAlgorithms.Reserved",
         FT_UINT16, BASE_HEX, NULL, 0x1fff,
         NULL, HFILL }},
-    { &hf_s1ap_UE_Application_Layer_Measurement_Capability_QoE_Measurement,
-      { "QoE Measurement", "s1ap.UE_Application_Layer_Measurement_Capability.QoE_Measurement",
+    { &hf_s1ap_UE_Application_Layer_Measurement_Capability_QoE_Measurement_for_streaming_service,
+      { "QoE Measurement for streaming service", "s1ap.UE_Application_Layer_Measurement_Capability.QoE_Measurement_for_streaming_service",
         FT_BOOLEAN, 8, TFS(&tfs_supported_not_supported), 0x80,
+        NULL, HFILL }},
+    { &hf_s1ap_UE_Application_Layer_Measurement_Capability_QoE_Measurement_for_MTSI_service,
+      { "QoE Measurement for MTSI service", "s1ap.UE_Application_Layer_Measurement_Capability.QoE_Measurement_for_MTSI_service",
+        FT_BOOLEAN, 8, TFS(&tfs_supported_not_supported), 0x40,
         NULL, HFILL }},
     { &hf_s1ap_UE_Application_Layer_Measurement_Capability_Reserved,
       { "Reserved", "s1ap.UE_Application_Layer_Measurement_Capability.Reserved",
-        FT_UINT8, BASE_HEX, NULL, 0x7f,
+        FT_UINT8, BASE_HEX, NULL, 0x3f,
         NULL, HFILL }},
 #include "packet-s1ap-hfarr.c"
   };
@@ -689,6 +699,7 @@ void proto_register_s1ap(void) {
     &ett_s1ap_InterfacesToTrace,
     &ett_s1ap_EncryptionAlgorithms,
     &ett_s1ap_IntegrityProtectionAlgorithms,
+    &ett_s1ap_LastVisitedNGRANCellInformation,
     &ett_s1ap_LastVisitedUTRANCellInformation,
     &ett_s1ap_SerialNumber,
     &ett_s1ap_WarningType,

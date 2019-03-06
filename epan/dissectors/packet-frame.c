@@ -167,14 +167,14 @@ ensure_tree_item(proto_tree *tree, gint count)
 /****************************************************************************/
 /* whenever a frame packet is seen by the tap listener */
 /* Add a new frame into the graph */
-static gboolean
+static tap_packet_status
 frame_seq_analysis_packet( void *ptr, packet_info *pinfo, epan_dissect_t *edt _U_, const void *dummy _U_)
 {
 	seq_analysis_info_t *sainfo = (seq_analysis_info_t *) ptr;
 	seq_analysis_item_t *sai = sequence_analysis_create_sai_with_addresses(pinfo, sainfo);
 
 	if (!sai)
-		return FALSE;
+		return TAP_PACKET_DONT_REDRAW;
 
 	sai->frame_number = pinfo->num;
 
@@ -191,7 +191,7 @@ frame_seq_analysis_packet( void *ptr, packet_info *pinfo, epan_dissect_t *edt _U
 
 	g_queue_push_tail(sainfo->items, sai);
 
-	return TRUE;
+	return TAP_PACKET_REDRAW;
 }
 
 /*
@@ -208,7 +208,7 @@ register_frame_end_routine(packet_info *pinfo, void (*func)(void))
 typedef void (*void_func_t)(void);
 
 static void
-call_frame_end_routine(gpointer routine, gpointer dummy _U_)
+call_frame_end_routine(gpointer routine)
 {
 	void_func_t func = (void_func_t)routine;
 	(*func)();
@@ -260,13 +260,14 @@ dissect_frame(tvbuff_t *tvb, packet_info *pinfo, proto_tree *parent_tree, void* 
 				break;
 
 			case WTAP_ENCAP_BLUETOOTH_HCI:
-				pinfo->p2p_dir = pinfo->pseudo_header->bthci.sent;
+				pinfo->p2p_dir = pinfo->pseudo_header->bthci.sent ?
+					P2P_DIR_SENT : P2P_DIR_RECV;
 				break;
 
 			case WTAP_ENCAP_LAPB:
 			case WTAP_ENCAP_FRELAY_WITH_PHDR:
 				pinfo->p2p_dir =
-				    (pinfo->pseudo_header->x25.flags & FROM_DCE) ?
+				    (pinfo->pseudo_header->dte_dce.flags & FROM_DCE) ?
 				    P2P_DIR_RECV : P2P_DIR_SENT;
 				break;
 
@@ -319,10 +320,10 @@ dissect_frame(tvbuff_t *tvb, packet_info *pinfo, proto_tree *parent_tree, void* 
 		item = proto_tree_add_item(tree, proto_pkt_comment, tvb, 0, 0, ENC_NA);
 		comments_tree = proto_item_add_subtree(item, ett_comments);
 		comment_item = proto_tree_add_string_format(comments_tree, hf_comments_text, tvb, 0, 0,
-							                   fr_data->pkt_comment, "%s",
-							                   fr_data->pkt_comment);
+									   fr_data->pkt_comment, "%s",
+									   fr_data->pkt_comment);
 		expert_add_info_format(pinfo, comment_item, &ei_comments_text,
-					                       "%s",  fr_data->pkt_comment);
+							       "%s",  fr_data->pkt_comment);
 
 
 	}
@@ -429,10 +430,10 @@ dissect_frame(tvbuff_t *tvb, packet_info *pinfo, proto_tree *parent_tree, void* 
 				if_item = proto_tree_add_uint(fh_tree, hf_frame_interface_id, tvb, 0, 0, pinfo->rec->rec_header.packet_header.interface_id);
 			}
 
-                        if (interface_description) {
+			if (interface_description) {
 				if_tree = proto_item_add_subtree(if_item, ett_ifname);
 				proto_tree_add_string(if_tree, hf_frame_interface_description, tvb, 0, 0, interface_description);
-                        }
+			}
 		}
 
 		if (pinfo->rec->presence_flags & WTAP_HAS_PACK_FLAGS) {
@@ -504,7 +505,7 @@ dissect_frame(tvbuff_t *tvb, packet_info *pinfo, proto_tree *parent_tree, void* 
 						   0, 0, &(pinfo->rel_ts));
 			PROTO_ITEM_SET_GENERATED(item);
 
-			if (pinfo->fd->flags.ref_time) {
+			if (pinfo->fd->ref_time) {
 				ti = proto_tree_add_item(fh_tree, hf_frame_time_reference, tvb, 0, 0, ENC_NA);
 				PROTO_ITEM_SET_GENERATED(ti);
 			}
@@ -534,10 +535,10 @@ dissect_frame(tvbuff_t *tvb, packet_info *pinfo, proto_tree *parent_tree, void* 
 			PROTO_ITEM_SET_GENERATED(ti);
 		}
 
-		ti = proto_tree_add_boolean(fh_tree, hf_frame_marked, tvb, 0, 0,pinfo->fd->flags.marked);
+		ti = proto_tree_add_boolean(fh_tree, hf_frame_marked, tvb, 0, 0,pinfo->fd->marked);
 		PROTO_ITEM_SET_GENERATED(ti);
 
-		ti = proto_tree_add_boolean(fh_tree, hf_frame_ignored, tvb, 0, 0,pinfo->fd->flags.ignored);
+		ti = proto_tree_add_boolean(fh_tree, hf_frame_ignored, tvb, 0, 0,pinfo->fd->ignored);
 		PROTO_ITEM_SET_GENERATED(ti);
 
 		if (pinfo->rec->rec_type == REC_TYPE_PACKET) {
@@ -563,7 +564,7 @@ dissect_frame(tvbuff_t *tvb, packet_info *pinfo, proto_tree *parent_tree, void* 
 		}
 	}
 
-	if (pinfo->fd->flags.ignored) {
+	if (pinfo->fd->ignored) {
 		/* Ignored package, stop handling here */
 		col_set_str(pinfo->cinfo, COL_INFO, "<Ignored>");
 		proto_tree_add_boolean_format(tree, hf_frame_ignored, tvb, 0, 0, TRUE, "This frame is marked as ignored");
@@ -613,7 +614,7 @@ dissect_frame(tvbuff_t *tvb, packet_info *pinfo, proto_tree *parent_tree, void* 
 					if (!dissector_try_uint(wtap_fts_rec_dissector_table, file_type_subtype,
 					    tvb, pinfo, parent_tree)) {
 						col_set_str(pinfo->cinfo, COL_PROTOCOL, "UNKNOWN");
-						col_add_fstr(pinfo->cinfo, COL_INFO, "WTAP_ENCAP = %d",
+						col_add_fstr(pinfo->cinfo, COL_INFO, "WTAP FT ST = %d",
 							     file_type_subtype);
 						call_data_dissector(tvb, pinfo, parent_tree);
 					}
@@ -731,10 +732,10 @@ dissect_frame(tvbuff_t *tvb, packet_info *pinfo, proto_tree *parent_tree, void* 
 	}
 
 	/* Attempt to (re-)calculate color filters (if any). */
-	if (pinfo->fd->flags.need_colorize) {
+	if (pinfo->fd->need_colorize) {
 		color_filter = color_filters_colorize_packet(fr_data->color_edt);
 		pinfo->fd->color_filter = color_filter;
-		pinfo->fd->flags.need_colorize = 0;
+		pinfo->fd->need_colorize = 0;
 	} else {
 		color_filter = pinfo->fd->color_filter;
 	}
@@ -753,8 +754,7 @@ dissect_frame(tvbuff_t *tvb, packet_info *pinfo, proto_tree *parent_tree, void* 
 
 
 	if (pinfo->frame_end_routines) {
-		g_slist_foreach(pinfo->frame_end_routines, &call_frame_end_routine, NULL);
-		g_slist_free(pinfo->frame_end_routines);
+		g_slist_free_full(pinfo->frame_end_routines, &call_frame_end_routine);
 		pinfo->frame_end_routines = NULL;
 	}
 
@@ -785,7 +785,7 @@ dissect_frame(tvbuff_t *tvb, packet_info *pinfo, proto_tree *parent_tree, void* 
 				}
 			}
 		}
-        }
+	}
 
 	return tvb_captured_length(tvb);
 }
@@ -1006,7 +1006,7 @@ proto_register_frame(void)
 
 		for (i = 0; i < encap_count; i++) {
 			arr[i].value = i;
-			arr[i].strptr = wtap_encap_string(i);
+			arr[i].strptr = wtap_encap_description(i);
 		}
 		arr[encap_count].value = 0;
 		arr[encap_count].strptr = NULL;

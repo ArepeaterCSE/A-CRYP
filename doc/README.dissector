@@ -67,8 +67,7 @@ Usually, you will put your newly created dissector file into the directory
 epan/dissectors/, just like all the other packet-*.c files already in there.
 
 Also, please add your dissector file to the corresponding makefiles,
-described in section "1.8 Editing Makefile.am and CMakeLists.txt
-to add your dissector" below.
+described in section "1.8 Editing CMakeLists.txt to add your dissector" below.
 
 Dissectors that use the dissector registration API to register with a lower
 level protocol (this is the vast majority) don't need to define a prototype in
@@ -294,7 +293,7 @@ ENC_LITTLE_ENDIAN for Little-Endian-to-host-order.
 Accessors for IPv4 and IPv6 addresses:
 
 guint32 tvb_get_ipv4(tvbuff_t *tvb, const gint offset);
-void tvb_get_ipv6(tvbuff_t *tvb, const gint offset, struct e_in6_addr *addr);
+void tvb_get_ipv6(tvbuff_t *tvb, const gint offset, ws_in6_addr *addr);
 
 NOTE: IPv4 addresses are not to be converted to host byte order before
 being passed to "proto_tree_add_ipv4()".  You should use "tvb_get_ipv4()"
@@ -314,7 +313,7 @@ Accessors for GUID:
 
 void tvb_get_ntohguid(tvbuff_t *tvb, const gint offset, e_guid_t *guid);
 void tvb_get_letohguid(tvbuff_t *tvb, const gint offset, e_guid_t *guid);
-void tvb_get_guid(tvbuff_t *tvb, const gint offset, e_guid_t *guid, const guint representation);
+void tvb_get_guid(tvbuff_t *tvb, const gint offset, e_guid_t *guid, const guint encoding);
 
 String accessors:
 
@@ -368,8 +367,8 @@ tvb_get_nstringz0() works like tvb_get_nstringz(), but never returns -1 since
 the string is guaranteed to have a terminating NULL. If the string was truncated
 when copied into buffer, a NULL is placed at the end of buffer to terminate it.
 
-gchar *tvb_get_ts_23_038_7bits_string(wmem_allocator_t *scope,
-    tvbuff_t *tvb, const gint bit_offset, gint no_of_chars);
+gchar *tvb_get_ts_23_038_7bits_string(wmem_allocator_t *scope, tvbuff_t *tvb,
+                                      const gint bit_offset, gint no_of_chars);
 
 tvb_get_ts_23_038_7bits_string() returns a string of a given number of
 characters and encoded according to 3GPP TS 23.038 7 bits alphabet.
@@ -379,7 +378,7 @@ information).
 
 Byte Array Accessors:
 
-gchar *tvb_bytes_to_str(wmem_allocator_t *scope, tvbuff_t *tvb, gint offset, gint len);
+gchar *tvb_bytes_to_str(wmem_allocator_t *scope, tvbuff_t *tvb, const gint offset, const gint len);
 
 Formats a bunch of data from a tvbuff as bytes, returning a pointer
 to the string with the data formatted as two hex digits for each byte.
@@ -388,7 +387,8 @@ depending on its scope (typically wmem_packet_scope which is freed after the fra
 The formatted string will contain the hex digits for at most the first 16 bytes of
 the data. If len is greater than 16 bytes, a trailing "..." will be added to the string.
 
-gchar *tvb_bytes_to_str_punct(wmem_allocator_t *scope, tvbuff_t *tvb, gint offset, gint len, gchar punct);
+gchar *tvb_bytes_to_str_punct(wmem_allocator_t *scope, tvbuff_t *tvb,
+                              const gint offset, const gint len, const gchar punct);
 
 This function is similar to tvb_bytes_to_str(...) except that 'punct' is inserted
 between the hex representation of each byte.
@@ -414,12 +414,12 @@ A pointer to the packet scope allocated string will be returned.
 Note: a tvbuff content of 0xf is considered a 'filler' and will end the conversion.
 
 Copying memory:
-guint8* tvb_memcpy(tvbuff_t *tvb, guint8* target, gint offset, gint length);
+void* tvb_memcpy(tvbuff_t *tvb, void* target, const gint offset, size_t length);
 
 Copies into the specified target the specified length's worth of data
 from the specified tvbuff, starting at the specified offset.
 
-guint8* tvb_memdup(wmem_allocator_t *scope, tvbuff_t *tvb, gint offset, gint length);
+void *tvb_memdup(wmem_allocator_t *scope, tvbuff_t *tvb, const gint offset, size_t length);
 
 Returns a buffer containing a copy of the given TVB bytes. The buffer is
 allocated in the given wmem scope (see README.wmem for more information).
@@ -430,7 +430,7 @@ Pointer-retrieval:
  * no guarantee that the user will honor the 'length' and not overstep the
  * boundaries of the buffer.  Also see the warning in the Portability section.
  */
-guint8* tvb_get_ptr(tvbuff_t *tvb, gint offset, gint length);
+const guint8* tvb_get_ptr(tvbuff_t *tvb, const gint offset, const gint length);
 
 Length query:
 Get amount of captured data in the buffer (which is *NOT* necessarily the
@@ -654,8 +654,7 @@ generated automatically; to arrange that a protocol's register routine
 be called at startup:
 
     the file containing a dissector's "register" routine must be
-    added to "DISSECTOR_SRC" in "epan/dissectors/Makefile.am"
-    (and in "epan/dissectors/CMakeLists.txt");
+    added to "DISSECTOR_SRC" in "epan/dissectors/CMakeLists.txt";
 
     the "register" routine must have a name of the form
     "proto_register_XXX";
@@ -1008,6 +1007,25 @@ macro for the 'strings' field in the header_field_info struct array,
 'VALS64()' is used.
 
 BASE_SPECIAL_VALS can also be used for val64_string.
+
+-- val64_string_ext
+
+val64_string_ext is like value_string_ext, except that the integer type
+used is a guint64 (instead of guint32).
+
+Use this macro to initialize the extended val64_string at compile time:
+
+static val64_string_ext val64stringname_ext = VAL64_STRING_EXT_INIT(val64stringname);
+
+Extended val64 strings can be created at run time by calling
+   val64_string_ext_new(<ptr to val64_string array>,
+                        <total number of entries in the val64_string_array>, /* include {0, NULL} entry */
+                        <val64_string_name>);
+
+For hf[] array FT_(U)INT* fields that need a 'val64stringname_ext' struct, the
+'strings' field would be set to '&val64stringname_ext'. Furthermore, the 'display'
+field must be ORed with both 'BASE_EXT_STRING' and 'BASE_VAL64_STRING'
+(e.g. BASE_DEC|BASE_EXT_STRING|BASE_VAL64_STRING).
 
 -- Unit string
 Some integer fields, of type FT_UINT* and float fields, of type FT_FLOAT
@@ -1631,10 +1649,14 @@ For FT_ABSOLUTE_TIME fields, the encoding specifies the form in which
 the time stamp is specified, as well as its byte order.  The time stamp
 encodings that are currently supported are:
 
-    ENC_TIME_TIMESPEC - 8 bytes; the first 4 bytes are seconds since
-        the UN*X epoch (1970-01-01 00:00:00 UTC) and the next 4 bytes
-        are nanoseconds since that second.  (I.e., a UN*X struct
-        timespec with a 4-byte time_t.)
+    ENC_TIME_SECS_NSECS - 8, 12, or 16 bytes.  For 8 bytes, the first 4
+        bytes are seconds and the next 4 bytes are nanoseconds; for 12
+        bytes, the first 8 bytes are seconds and the next 4 bytes are
+        nanoseconds; for 16 bytes, the first 8 bytes are seconds and
+        the next 8 bytes are nanoseconds.  The seconds are seconds
+        since the UN*X epoch (1970-01-01 00:00:00 UTC).  (I.e., a UN*X
+        struct timespec with a 4-byte or 8-byte time_t or a structure
+        with an 8-byte time_t and an 8-byte nanoseconds field.)
 
     ENC_TIME_NTP - 8 bytes; the first 4 bytes are seconds since the NTP
         epoch (1900-01-01 00:00:00 GMT) and the next 4 bytes are 1/2^32's of
@@ -1651,7 +1673,7 @@ encodings that are currently supported are:
         NTP time.)  It's used by the Object Management Group's Real-Time
         Publish-Subscribe Wire Protocol for the Data Distribution Service.
 
-    ENC_TIME_TIMEVAL - 8 bytes; the first 4 bytes are seconds since the
+    ENC_TIME_SECS_USECS - 8 bytes; the first 4 bytes are seconds since the
         UN*X epoch and the next 4 bytes are microseconds since that
         second.  (I.e., a UN*X struct timeval with a 4-byte time_t.)
 
@@ -1675,10 +1697,13 @@ For FT_RELATIVE_TIME fields, the encoding specifies the form in which
 the time stamp is specified, as well as its byte order.  The time stamp
 encodings that are currently supported are:
 
-    ENC_TIME_TIMESPEC - 8 bytes; the first 4 bytes are seconds and the
-        next 4 bytes are nanoseconds.
+    ENC_TIME_SECS_NSECS - 8, 12, or 16 bytes.  For 8 bytes, the first 4
+        bytes are seconds and the next 4 bytes are nanoseconds; for 12
+        bytes, the first 8 bytes are seconds and the next 4 bytes are
+        nanoseconds; for 16 bytes, the first 8 bytes are seconds and
+        the next 8 bytes are nanoseconds.
 
-    ENC_TIME_TIMEVAL - 8 bytes; the first 4 bytes are seconds and the
+    ENC_TIME_SECS_USECS - 8 bytes; the first 4 bytes are seconds and the
         next 4 bytes are microseconds.
 
     ENC_TIME_SECS - 4 to 8 bytes, representing a value in seconds.
@@ -2301,13 +2326,45 @@ is expected to create a new tvbuff of type TVBUFF_SUBSET which
 contains the payload portion of the protocol (that is, the bytes
 that are relevant to the next dissector).
 
-The syntax for creating a new TVBUFF_SUBSET is:
+To create a new TVBUFF_SUBSET that begins at a specified offset in a
+parent tvbuff, and runs to the end of the parent tvbuff, the routine
+tvbuff_new_subset_remaining() is used:
 
-next_tvb = tvb_new_subset_length_caplen(tvb, offset, length, reported_length)
+    next_tvb = tvb_new_subset_remaining(tvb, offset);
 
-or, in the common case where it should just run to the end of the packet,
+Where:
+    tvb is the tvbuff that the dissector has been working on. It
+    can be a tvbuff of any type.
 
-next_tvb = tvb_new_subset_remaining(tvb, offset)
+    next_tvb is the new TVBUFF_SUBSET.
+
+    offset is the byte offset of 'tvb' at which the new tvbuff
+    should start.  The first byte is the 0th byte.
+
+To create a new TVBUFF_SUBSET that begins at a specified offset in a
+parent tvbuff, with a specified number of bytes in the payload, the
+routine tvbuff_new_subset_length() is used:
+
+    next_tvb = tvb_new_subset_length(tvb, offset, reported_length);
+
+Where:
+    tvb is the tvbuff that the dissector has been working on. It
+    can be a tvbuff of any type.
+
+    next_tvb is the new TVBUFF_SUBSET.
+
+    offset is the byte offset of 'tvb' at which the new tvbuff
+    should start.  The first byte is the 0th byte.
+
+    reported_length is the number of bytes that the current protocol
+    says should be in the payload.
+
+In the few cases where the number of bytes available in the new subset
+must be explicitly specified, rather than being calculated based on the
+number of bytes in the payload, the routine tvb_new_subset_length_caplen()
+is used:
+
+    next_tvb = tvb_new_subset_length_caplen(tvb, offset, length, reported_length);
 
 Where:
     tvb is the tvbuff that the dissector has been working on. It
@@ -2374,23 +2431,11 @@ This allows dissection of a packet to be expanded outside of dissector without
 having to modify the dissector directly.
 
 
-1.8 Editing Makefile.am and CMakeLists.txt to add your dissector.
+1.8 Editing CMakeLists.txt to add your dissector.
 
 To arrange that your dissector will be built as part of Wireshark, you
-must add the name of the source file for your dissector to the
-'DISSECTOR_SRC' macro in the 'Makefile.am' file in the 'epan/dissectors'
-directory.  (Note that this is for modern versions of UNIX, so there
-is no 14-character limitation on file names, and for modern versions of
-Windows, so there is no 8.3-character limitation on file names.)
-
-If your dissector also has its own header file or files, you must add
-them to the 'DISSECTOR_INCLUDES' macro in the 'Makefile.am' file in
-the 'epan/dissectors' directory, so that it's included when release source
-tarballs are built (otherwise, the source in the release tarballs won't
-compile).
-
-In addition to the above, you should add your dissector source file name
-to the DISSECTOR_SRC section of epan/dissectors/CMakeLists.txt
+must add the name of the source file for your dissector to the DISSECTOR_SRC
+section of epan/dissectors/CMakeLists.txt
 
 
 1.9 Using the git source code tree.

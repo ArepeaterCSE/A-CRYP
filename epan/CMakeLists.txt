@@ -15,12 +15,34 @@ if (HAVE_HFI_SECTION_INIT)
 	)
 endif()
 
+include_directories(
+		${GLIB2_INCLUDE_DIRS}
+		${CARES_INCLUDE_DIRS}
+		${GCRYPT_INCLUDE_DIRS}
+		${GTHREAD2_INCLUDE_DIRS}
+		${GNUTLS_INCLUDE_DIRS}
+		${KERBEROS_INCLUDE_DIRS}
+		${LUA_INCLUDE_DIRS}
+		${LZ4_INCLUDE_DIRS}
+		${NGHTTP2_INCLUDE_DIRS}
+		${PCAP_INCLUDE_DIRS}
+		${SMI_INCLUDE_DIRS}
+		${SNAPPY_INCLUDE_DIRS}
+		${ZLIB_INCLUDE_DIRS}
+		${LIBXML2_INCLUDE_DIRS}
+)
+
+add_definitions(
+		${LIBXML2_DEFINITIONS}
+		${KERBEROS_DEFINITIONS}
+)
+
 add_subdirectory(crypt)
 add_subdirectory(dfilter)
 add_subdirectory(dissectors)
 add_subdirectory(ftypes)
 add_subdirectory(wmem)
-if (HAVE_LIBLUA)
+if(LUA_FOUND)
 	add_subdirectory(wslua)
 endif()
 
@@ -133,6 +155,7 @@ set(LIBWIRESHARK_PUBLIC_HEADERS
 	rtd_table.h
 	rtp_pt.h
 	sctpppids.h
+	secrets.h
 	show_exception.h
 	slow_protocol_subtypes.h
 	sminmpec.h
@@ -221,6 +244,7 @@ set(LIBWIRESHARK_NONGENERATED_FILES
 	register.c
 	req_resp_hdrs.c
 	rtd_table.c
+	secrets.c
 	sequence_analysis.c
 	show_exception.c
 	srt_table.c
@@ -246,7 +270,6 @@ set(LIBWIRESHARK_NONGENERATED_FILES
 	unit_strings.c
 	xdlc.c
 	${CMAKE_CURRENT_BINARY_DIR}/ps.c
-	${CMAKE_SOURCE_DIR}/version_info.c
 )
 
 set(LIBWIRESHARK_FILES ${LIBWIRESHARK_NONGENERATED_FILES})
@@ -263,41 +286,12 @@ add_lemon_files(LEMON_FILES LIBWIRESHARK_FILES
 	dtd_grammar.lemon
 )
 
-set(epan_LIBS
-	wiretap
-	wsutil
-	${CARES_LIBRARIES}
-	${GCRYPT_LIBRARIES}
-	#${GEOIP_LIBRARIES}
-	${GLIB2_LIBRARIES}
-	${GIO2_LIBRARIES}
-	${GTHREAD2_LIBRARIES}
-	${GNUTLS_LIBRARIES}
-	${KERBEROS_LIBRARIES}
-	${LUA_LIBRARIES}
-	${LZ4_LIBRARIES}
-	${M_LIBRARIES}
-	${NGHTTP2_LIBRARIES}
-	${PCAP_LIBRARIES}
-	${SMI_LIBRARIES}
-	${SNAPPY_LIBRARIES}
-	${WIN_PSAPI_LIBRARY}
-	${LIBXML2_LIBRARIES}
-)
-
 set_source_files_properties(
 	${LIBWIRESHARK_FILES}
 	PROPERTIES
 	COMPILE_FLAGS "${WERROR_COMMON_FLAGS}"
 )
 
-# Cannot use $<$<BOOL:${HAVE_LIBLUA}>:$<TARGET_OBJECTS:wslua>> as that breaks
-# with CMake 3.0 (CMake 3.1 is OK)
-if(HAVE_LIBLUA)
-	set(wslua_sources $<TARGET_OBJECTS:wslua>)
-else()
-	set(wslua_sources)
-endif()
 add_library(epan
 	${LIBWIRESHARK_FILES}
 	$<TARGET_OBJECTS:crypt>
@@ -305,19 +299,21 @@ add_library(epan
 	$<TARGET_OBJECTS:dissectors>
 	$<TARGET_OBJECTS:dissectors-corba>
 	$<TARGET_OBJECTS:ftypes>
+	$<TARGET_OBJECTS:version_info>
 	$<TARGET_OBJECTS:wmem>
-	${wslua_sources}
+	$<$<BOOL:${LUA_FOUND}>:$<TARGET_OBJECTS:wslua>>
 	${CMAKE_BINARY_DIR}/image/libwireshark.rc
 )
 
-add_dependencies(epan version)
-
-set(FULL_SO_VERSION "11.1.7")
+if(ENABLE_PLUGINS)
+	target_compile_definitions(epan PUBLIC HAVE_PLUGINS)
+endif()
 
 set_target_properties(epan PROPERTIES
 	COMPILE_DEFINITIONS "WS_BUILD_DLL"
 	LINK_FLAGS "${WS_LINK_FLAGS}"
-	VERSION ${FULL_SO_VERSION} SOVERSION 11
+	VERSION "12.0.0" SOVERSION 12
+	INSTALL_RPATH "${LIBRARY_INSTALL_RPATH}"
 )
 
 ABICHECK(libwireshark)
@@ -369,21 +365,50 @@ set_target_properties(epan PROPERTIES
 	FOLDER "DLLs"
 )
 
-target_link_libraries(epan ${epan_LIBS})
+target_link_libraries(epan
+	PUBLIC
+		wiretap
+		wsutil
+		${GLIB2_LIBRARIES}
+	PRIVATE
+		${CARES_LIBRARIES}
+		${GCRYPT_LIBRARIES}
+		${GIO2_LIBRARIES}
+		${GTHREAD2_LIBRARIES}
+		${GNUTLS_LIBRARIES}
+		${KERBEROS_LIBRARIES}
+		${LUA_LIBRARIES}
+		${LZ4_LIBRARIES}
+		${M_LIBRARIES}
+		${NGHTTP2_LIBRARIES}
+		${PCAP_LIBRARIES}
+		${SMI_LIBRARIES}
+		${SNAPPY_LIBRARIES}
+		${WIN_PSAPI_LIBRARY}
+		${LIBXML2_LIBRARIES}
+		${ZLIB_LIBRARIES}
+)
+
+target_include_directories(epan
+	INTERFACE
+	$<BUILD_INTERFACE:${CMAKE_SOURCE_DIR}>
+	$<INSTALL_INTERFACE:include/wireshark>
+)
+
+target_include_directories(epan SYSTEM PUBLIC ${GLIB2_INCLUDE_DIRS})
 
 add_dependencies(epan lemon)
 
 install(TARGETS epan
+	EXPORT WiresharkTargets
+	RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
 	LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
-	RUNTIME DESTINATION ${CMAKE_INSTALL_LIBDIR}
 	ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
 )
 
-if(NOT WIN32)
-	install(FILES ${LIBWIRESHARK_PUBLIC_HEADERS}
-		DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/${CPACK_PACKAGE_NAME}/epan"
-	)
-endif()
+install(FILES ${LIBWIRESHARK_PUBLIC_HEADERS}
+	DESTINATION "${PROJECT_INSTALL_INCLUDEDIR}/epan"
+)
 
 add_executable(exntest EXCLUDE_FROM_ALL exntest.c except.c)
 target_link_libraries(exntest ${GLIB2_LIBRARIES})
@@ -420,7 +445,7 @@ CHECKAPI(
 	NAME
 	  epan
 	SWITCHES
-	  -g termoutput -build
+	  --group termoutput:10 --summary-group termoutput --build
 	SOURCES
 	  ${LIBWIRESHARK_NONGENERATED_FILES}
 )

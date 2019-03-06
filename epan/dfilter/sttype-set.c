@@ -18,7 +18,7 @@
  */
 
 static void
-slist_stnode_free(gpointer data, gpointer user_data _U_)
+slist_stnode_free(gpointer data)
 {
 	if (data) {
 		stnode_free((stnode_t *)data);
@@ -28,8 +28,16 @@ slist_stnode_free(gpointer data, gpointer user_data _U_)
 void
 set_nodelist_free(GSList *params)
 {
-	g_slist_foreach(params, slist_stnode_free, NULL);
-	g_slist_free(params);
+	g_slist_free_full(params, slist_stnode_free);
+}
+
+static void
+sttype_set_free(gpointer value)
+{
+	/* If the data was not claimed with stnode_steal_data(), free it. */
+	if (value) {
+		set_nodelist_free((GSList *)value);
+	}
 }
 
 void
@@ -56,7 +64,7 @@ sttype_register_set(void)
 		STTYPE_SET,
 		"SET",
 		NULL,
-		NULL,
+		sttype_set_free,
 		NULL
 	};
 

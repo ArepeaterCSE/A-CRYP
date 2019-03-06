@@ -19,7 +19,7 @@ extern "C" {
 #include <epan/prefs.h>
 #include <epan/frame_data.h>
 #include <wsutil/plugins.h>
-#include "register.h"
+#include <epan/register.h>
 #include "ws_symbol_export.h"
 
 typedef struct epan_dissect epan_dissect_t;
@@ -51,9 +51,7 @@ extern plugins_t *libwireshark_plugins;
 #endif
 
 /**
-	@mainpage Wireshark EPAN the packet analyzing engine. Source code can be found in the epan directory
-
-	@section Introduction
+	@section Epan The Enhanced Packet ANalyzer
 
 	XXX
 
@@ -62,7 +60,7 @@ extern plugins_t *libwireshark_plugins;
 /*
 Ref 1
 Epan
-Ethereal Packet ANalyzer (XXX - is this correct?) the packet analyzing engine. Source code can be found in the epan directory.
+Enhanced Packet ANalyzer, aka the packet analyzing engine. Source code can be found in the epan directory.
 
 Protocol-Tree - Keep data of the capture file protocol information.
 
@@ -102,9 +100,7 @@ Ref2 for further edits - delete when done
  * Returns TRUE on success, FALSE on failure.
  */
 WS_DLL_PUBLIC
-gboolean epan_init(void (*register_all_protocols_func)(register_cb cb, gpointer client_data),
-	           void (*register_all_handoffs_func)(register_cb cb, gpointer client_data),
-	           register_cb cb, void *client_data);
+gboolean epan_init(register_cb cb, void *client_data, gboolean load_plugins);
 
 /**
  * Load all settings, from the current profile, that affect epan.

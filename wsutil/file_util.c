@@ -491,38 +491,16 @@ init_dll_load_paths()
 gboolean
 ws_init_dll_search_path()
 {
-    gboolean dll_dir_set = FALSE, npf_found = FALSE;
+    gboolean dll_dir_set = FALSE;
     wchar_t *program_path_w;
-    wchar_t npcap_path_w[MAX_PATH];
-    unsigned int retval;
-    SC_HANDLE h_scm, h_serv;
 
-    dll_dir_set = SetDllDirectory(_T(""));
-    if (dll_dir_set) {
-        /* Do not systematically add Npcap path as long as we favor WinPcap over Npcap. */
-        h_scm = OpenSCManager(NULL, NULL, 0);
-        if (h_scm) {
-            h_serv = OpenService(h_scm, _T("npf"), SC_MANAGER_CONNECT|SERVICE_QUERY_STATUS);
-            if (h_serv) {
-                CloseServiceHandle(h_serv);
-                npf_found = TRUE;
-            }
-            CloseServiceHandle(h_scm);
-        }
-        if (!npf_found) {
-            /* npf service was not found, so WinPcap is not (properly) installed.
-               Add Npcap folder to libraries search path. */
-            retval = GetSystemDirectoryW(npcap_path_w, MAX_PATH);
-            if (0 < retval && retval <= MAX_PATH) {
-                wcscat_s(npcap_path_w, MAX_PATH, L"\\Npcap");
-                dll_dir_set = SetDllDirectory(npcap_path_w);
-            }
-        }
-    }
+    /* Remove the current directory from the default DLL search path. */
+    SetDllDirectory(_T(""));
 
-    if (!dll_dir_set && init_dll_load_paths()) {
+    if (init_dll_load_paths()) {
+        /* Ensure that extcap executables can find wsutil, etc. */
         program_path_w = g_utf8_to_utf16(program_path, -1, NULL, NULL, NULL);
-        SetCurrentDirectory(program_path_w);
+        dll_dir_set = SetDllDirectory(program_path_w);
         g_free(program_path_w);
     }
 
@@ -575,6 +553,30 @@ ws_load_library(const gchar *library_name)
     return NULL;
 }
 
+static GModule *
+load_npcap_module(const gchar *full_path, GModuleFlags flags)
+{
+    /*
+     * Npcap's wpcap.dll requires packet.dll from the same directory. Either
+     * SetDllDirectory or SetCurrentDirectory could make this work, but it
+     * interferes with other uses of these settings. LoadLibraryEx is ideal as
+     * it can be configured to put the directory containing the DLL to the
+     * search path. Unfortunately g_module_open uses LoadLibrary internally, so
+     * as a workaround manually load the Npcap libraries first and then use
+     * g_module_open to obtain a GModule for the loaded library.
+     */
+
+    wchar_t *wpath = g_utf8_to_utf16(full_path, -1, NULL, NULL, NULL);
+    HMODULE module = LoadLibraryEx(wpath, NULL, LOAD_LIBRARY_SEARCH_DEFAULT_DIRS | LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR);
+    g_free(wpath);
+    if (!module) {
+        return NULL;
+    }
+    GModule *mod = g_module_open(full_path, flags);
+    FreeLibrary(module);
+    return mod;
+}
+
 GModule *
 ws_module_open(gchar *module_name, GModuleFlags flags)
 {
@@ -589,30 +591,30 @@ ws_module_open(gchar *module_name, GModuleFlags flags)
 
     if (full_path) {
         mod = g_module_open(full_path, flags);
+        g_free(full_path);
         if (mod) {
-            g_free(full_path);
             return mod;
         }
     }
 
-    /* Next try the system directory */
+    /* Next try the Npcap directory */
+    full_path = g_module_build_path(npcap_path, module_name);
+
+    if (full_path) {
+        mod = load_npcap_module(full_path, flags);
+        g_free(full_path);
+        if (mod) {
+            return mod;
+        }
+    }
+
+    /* At last try the system directory */
     full_path = g_module_build_path(system_path, module_name);
 
     if (full_path) {
         mod = g_module_open(full_path, flags);
+        g_free(full_path);
         if (mod) {
-            g_free(full_path);
-            return mod;
-        }
-    }
-
-    /* At last try the Npcap directory */
-    full_path = g_module_build_path(npcap_path, module_name);
-
-    if (full_path) {
-        mod = g_module_open(full_path, flags);
-        if (mod) {
-            g_free(full_path);
             return mod;
         }
     }

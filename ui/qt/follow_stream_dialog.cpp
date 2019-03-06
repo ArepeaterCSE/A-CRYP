@@ -4,7 +4,8 @@
  * By Gerald Combs <gerald@wireshark.org>
  * Copyright 1998 Gerald Combs
  *
- * SPDX-License-Identifier: GPL-2.0-or-later*/
+ * SPDX-License-Identifier: GPL-2.0-or-later
+ */
 
 #include "follow_stream_dialog.h"
 #include <ui_follow_stream_dialog.h>
@@ -84,8 +85,8 @@ FollowStreamDialog::FollowStreamDialog(QWidget &parent, CaptureFile &cf, follow_
     case FOLLOW_TCP:
         follower_ = get_follow_by_name("TCP");
         break;
-    case FOLLOW_SSL:
-        follower_ = get_follow_by_name("SSL");
+    case FOLLOW_TLS:
+        follower_ = get_follow_by_name("TLS");
         break;
     case FOLLOW_UDP:
         follower_ = get_follow_by_name("UDP");
@@ -242,6 +243,8 @@ void FollowStreamDialog::findText(bool go_back)
 {
     if (ui->leFind->text().isEmpty()) return;
 
+    /* Version check due to find on teStreamContent. Expects regex since 5.3
+     * http://doc.qt.io/qt-5/qplaintextedit.html#find-1 */
 #if (QT_VERSION >= QT_VERSION_CHECK(5, 3, 0))
     bool found;
     if (use_regex_find_) {
@@ -452,7 +455,7 @@ FollowStreamDialog::readStream()
     case FOLLOW_TCP :
     case FOLLOW_UDP :
     case FOLLOW_HTTP :
-    case FOLLOW_SSL :
+    case FOLLOW_TLS :
         ret = readFollowStream();
         break;
 
@@ -799,9 +802,9 @@ bool FollowStreamDialog::follow(QString previous_filter, bool use_stream_index, 
         return false;
     }
 
-    if (follow_type_ == FOLLOW_SSL || follow_type_ == FOLLOW_HTTP)
+    if (follow_type_ == FOLLOW_TLS || follow_type_ == FOLLOW_HTTP)
     {
-        /* we got ssl/http so we can follow */
+        /* we got tls/http so we can follow */
         removeStreamControls();
     }
 
@@ -865,7 +868,7 @@ bool FollowStreamDialog::follow(QString previous_filter, bool use_stream_index, 
 
         break;
     }
-    case FOLLOW_SSL:
+    case FOLLOW_TLS:
     case FOLLOW_HTTP:
         /* No extra handling */
         break;

@@ -7,7 +7,8 @@
  * By Gerald Combs <gerald@wireshark.org>
  * Copyright 2001 Gerald Combs
  *
- * SPDX-License-Identifier: GPL-2.0-or-later*/
+ * SPDX-License-Identifier: GPL-2.0-or-later
+ */
 
 #include "config.h"
 
@@ -244,23 +245,19 @@ load_wpcap(void)
 	has_wpcap = TRUE;
 }
 
-/*
- * The official list of WinPcap mirrors is at
- * https://www.winpcap.org/misc/mirrors.htm
- */
-char *
+static char *
 cant_load_winpcap_err(const char *app_name)
 {
 	return g_strdup_printf(
-"Unable to load WinPcap (wpcap.dll); %s will not be able to capture\n"
-"packets.\n"
+"Unable to load Npcap or WinPcap (wpcap.dll); %s will not be able to\n"
+"capture packets.\n"
 "\n"
-"In order to capture packets, WinPcap must be installed; see\n"
+"In order to capture packets Npcap or WinPcap must be installed. See\n"
 "\n"
-"        https://www.winpcap.org/\n"
+"        https://nmap.org/npcap/\n"
 "\n"
-"for a downloadable version of WinPcap and for instructions on how to install\n"
-"WinPcap.",
+"for a downloadable version of Npcap and for instructions on how to\n"
+"install it.",
 	    app_name);
 }
 
@@ -967,8 +964,8 @@ cant_get_if_list_error_message(const char *err_str)
 	if (strstr(err_str, "Not enough storage is available to process this command") != NULL ||
 	    strstr(err_str, "The operation completed successfully") != NULL) {
 		return g_strdup_printf("Can't get list of interfaces: %s\n"
-"This might be a problem with WinPcap 3.0; you should try updating to\n"
-"a later version of WinPcap - see the WinPcap site at www.winpcap.org",
+"This might be a problem with WinPcap 3.0. You should try updating to\n"
+"Npcap. See https://nmap.org/npcap/ for more information.",
 		    err_str);
 	}
 	return g_strdup_printf("Can't get list of interfaces: %s", err_str);
@@ -1011,16 +1008,22 @@ open_capture_device_local(capture_options *capture_opts,
 }
 
 /*
- * Append the version of WinPcap with which we were compiled to a GString.
+ * Neither WpdPack nor the Npcap SDK as of version 1.01 defines a version
+ * string anywhere. Hard-code one for now.
+ */
+#define WINPCAP_SDK_VERSION "4.1.2"
+
+/*
+ * Append the WinPcap or Npcap SDK version with which we were compiled to a GString.
  */
 void
 get_compiled_caplibs_version(GString *str)
 {
-	g_string_append(str, "with WinPcap (" G_STRINGIFY(WINPCAP_VERSION) ")");
+	g_string_append(str, "with WinPcap SDK (WpdPack) " WINPCAP_SDK_VERSION);
 }
 
 /*
- * Append the version of WinPcap with which we we're running to a GString.
+ * Append the version of Npcap with which we we're running to a GString.
  */
 void
 get_runtime_caplibs_version(GString *str)
@@ -1073,7 +1076,7 @@ get_runtime_caplibs_version(GString *str)
 			g_string_append_printf(str, "WinPcap (%s)", packetVer);
 		}
 	} else
-		g_string_append(str, "without WinPcap");
+		g_string_append(str, "without Npcap or WinPcap");
 }
 
 /*
@@ -1089,9 +1092,9 @@ npf_sys_is_running(void)
 	if (!h_scm)
 		return FALSE;
 
-	h_serv = OpenService(h_scm, _T("npf"), SC_MANAGER_CONNECT|SERVICE_QUERY_STATUS);
+	h_serv = OpenService(h_scm, _T("npcap"), SC_MANAGER_CONNECT|SERVICE_QUERY_STATUS);
 	if (!h_serv) {
-		h_serv = OpenService(h_scm, _T("npcap"), SC_MANAGER_CONNECT|SERVICE_QUERY_STATUS);
+		h_serv = OpenService(h_scm, _T("npf"), SC_MANAGER_CONNECT|SERVICE_QUERY_STATUS);
 		if (!h_serv) {
 			CloseServiceHandle(h_scm);
 			return FALSE;
