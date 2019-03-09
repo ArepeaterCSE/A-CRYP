@@ -88,6 +88,10 @@ override_dh_fixperms-arch:
 		debian/wireshark-dev/usr/share/pyshared/wireshark_be.py \
 		debian/wireshark-dev/usr/share/pyshared/wireshark_gen.py
 
+override_dh_auto_test:
+	$(MAKE) -C obj-* exntest oids_test reassemble_test tvbtest wmem_test
+	dh_auto_test
+
 override_dh_clean:
 	test ! -f version.conf.bak || mv version.conf.bak version.conf
 	dh_clean
