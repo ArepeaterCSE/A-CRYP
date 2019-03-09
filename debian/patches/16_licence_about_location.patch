@@ -2,17 +2,6 @@ Description: Change location of license file in about dialog
 Forwarded: not-needed
 Author: Frederic Peters <fpeters@debian.org>
 
---- a/ui/gtk/about_dlg.c
-+++ b/ui/gtk/about_dlg.c
-@@ -522,7 +522,7 @@
- #if defined(_WIN32)
-   absolute_path = get_datafile_path("COPYING.txt");
- #else
--  absolute_path = get_datafile_path("COPYING");
-+  absolute_path = get_datafile_path("ABOUT.GPL");
- #endif
-   page = text_page_new(absolute_path);
- 
 --- a/ui/qt/about_dialog.cpp
 +++ b/ui/qt/about_dialog.cpp
 @@ -394,7 +394,7 @@
