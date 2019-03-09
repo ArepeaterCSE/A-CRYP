@@ -1,3 +1,20 @@
+wireshark (3.0.0-1~exp0) UNRELEASED; urgency=medium
+
+  * New upstream version 3.0.0
+  * Stop shipping Wireshark's GTK+ GUI.
+    Make wireshark-gtk a transitional package to wireshark-qt.
+  * Drop dependencies on autotool packages
+  * Drop backport-releated build-dependency comments.
+  * Migrate to using Python3
+  * Drop portaudio19-dev from build-dependencies, qtmultimedia5-dev is enough
+  * Build-depend on libsystemd-dev to support journal entries
+  * Bump cmake build-depenency version to (>= 3.5)
+  * Install new header files in libwsutil-dev
+  * Update symbols files and SO versions
+  * Refresh patches
+
+ -- Balint Reczey <rbalint@ubuntu.com>  Sat, 09 Mar 2019 22:37:48 +0100
+
 wireshark (2.6.7-1) unstable; urgency=medium
 
   [ Balint Reczey ]
