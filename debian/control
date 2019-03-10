@@ -172,10 +172,12 @@ Multi-Arch: foreign
 Depends: ${misc:Depends},
 Conflicts: wireshark-common (<< 1.4.0~rc2-1)
 Replaces: wireshark-common (<< 1.4.0~rc2-1)
-Recommends: # geoip-database-contrib # Only includes legacy?
-            libjs-leaflet,
-            libjs-leaflet.markercluster
-Suggests: snmp-mibs-downloader
+Suggests: geoipupdate,
+          geoip-database,
+          geoip-database-extra,
+          libjs-leaflet,
+          libjs-leaflet.markercluster,
+          snmp-mibs-downloader
 Description: network packet dissection library -- data files
  The libwireshark library provides the network packet dissection services
  developed by the Wireshark project.
