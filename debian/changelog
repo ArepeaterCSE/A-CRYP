@@ -3,6 +3,7 @@ wireshark (3.0.0-1~exp0) UNRELEASED; urgency=medium
   * New upstream version 3.0.0
   * Stop shipping Wireshark's GTK+ GUI.
     Make wireshark-gtk a transitional package to wireshark-qt.
+    (Closes: #851338, #878726, #660870, #811327)
   * Drop dependencies on autotool packages
   * Drop backport-releated build-dependency comments.
   * Migrate to using Python3
@@ -12,8 +13,17 @@ wireshark (3.0.0-1~exp0) UNRELEASED; urgency=medium
   * Install new header files in libwsutil-dev
   * Update symbols files and SO versions
   * Refresh patches
+  * debian/rules: Stop mangling version.conf
+  * debian/rules: Drop backport-friendly comments about not building with Qt5
+  * debian/rules: Build test binaries
+  * wireshark-dev: Install .cmake files to their new location
+  * Add back misc:Depends for wireshark-gtk to keep Lintian happy
+  * Use packaged JS and CSS resources instead of pulling them from the Internet
+  * libwscodecs2.lintian-overrides: Use glob to cover other versions and arches
+  * Suggest GeoIP database packages
+  * debian/maxmind_db_paths: Add /var/lib/GeoIP to the paths
 
- -- Balint Reczey <rbalint@ubuntu.com>  Sat, 09 Mar 2019 22:37:48 +0100
+ -- Balint Reczey <rbalint@ubuntu.com>  Sun, 10 Mar 2019 21:54:28 +0100
 
 wireshark (2.6.7-1) unstable; urgency=medium
 
