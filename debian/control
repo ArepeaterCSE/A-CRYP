@@ -70,7 +70,8 @@ Description: network traffic analyzer - Qt version
 
 Package: wireshark-gtk
 Architecture: any
-Depends: wireshark-qt (>= 3.0.0~)
+Depends: ${misc:Depends},
+         wireshark-qt (>= 3.0.0~)
 Description: transitional dummy package
  This is a transitional dummy package. It can safely be removed.
 
