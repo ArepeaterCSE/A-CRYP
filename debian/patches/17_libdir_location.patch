@@ -5,7 +5,7 @@ Last-Update: 2017-03-27
 
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -1477,7 +1477,7 @@
+@@ -1473,7 +1473,7 @@
  
  set( prefix "${CMAKE_INSTALL_PREFIX}" )
  set( exec_prefix "\${prefix}" )
