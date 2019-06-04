@@ -45,15 +45,10 @@ else()
 endif()
 set (MMDBRESOLVE_EXE ${MAXMINDDB_FOUND})
 
-# Path to the Npcap installer.
-# XXX Come up with a better variable, e.g. cache WIRESHARK_LIB_DIR in FindWSWinLibs.
-file(TO_NATIVE_PATH "${GLIB2_DLL_DIR}/../.." _wireshark_lib_dir)
-set(WIRESHARK_LIB_DIR "${_wireshark_lib_dir}")
+# Must match ${EXTRA_INSTALLER_DIR}/Npcap-X.Y.Z.exe
+set(NPCAP_PACKAGE_VERSION "0.995")
 
-# Must match ${WIRESHARK_LIB_DIR}/Npcap-X.Y.Z.exe
-set(NPCAP_PACKAGE_VERSION "0.99-r9")
-
-set(USBPCAP_PACKAGE_VERSION "1.2.0.4")
+set(USBPCAP_PACKAGE_VERSION "1.3.0.0")
 
 set(PRODUCT_VERSION ${PROJECT_MAJOR_VERSION}.${PROJECT_MINOR_VERSION}.${PROJECT_PATCH_VERSION}.${PROJECT_BUILD_VERSION})
 
@@ -223,7 +218,10 @@ macro( ADD_NSIS_PACKAGE_TARGET )
 				user_guide_chm
 				${DATAFILE_DIR}/uninstall.exe
 		)
-		set_target_properties(nsis_package_prep PROPERTIES FOLDER "Packaging")
+		set_target_properties(nsis_package_prep PROPERTIES
+			FOLDER "Packaging"
+			EXCLUDE_FROM_DEFAULT_BUILD True
+		)
 
 		# Dump the installer into
 		# ${CMAKE_CURRENT_SOURCE_DIR}/packaging/nsis
@@ -233,7 +231,10 @@ macro( ADD_NSIS_PACKAGE_TARGET )
 				wireshark.nsi
 			WORKING_DIRECTORY ${_nsis_source_dir}
 		)
-		set_target_properties(nsis_package PROPERTIES FOLDER "Packaging")
+		set_target_properties(nsis_package PROPERTIES
+			FOLDER "Packaging"
+			EXCLUDE_FROM_DEFAULT_BUILD True
+		)
 	endif()
 endmacro( ADD_NSIS_PACKAGE_TARGET )
 

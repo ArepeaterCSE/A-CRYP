@@ -1103,7 +1103,11 @@ static gboolean
 ek_check_protocolfilter(gchar **protocolfilter, const char *str)
 {
     gchar *str_escaped = NULL;
+    gboolean check;
     int i;
+
+    if (check_protocolfilter(protocolfilter, str))
+        return TRUE;
 
     /* to to thread the '.' and '_' equally. The '.' is replace by print_escaped_ek for '_' */
     if (str != NULL && strlen(str) > 0) {
@@ -1118,8 +1122,9 @@ ek_check_protocolfilter(gchar **protocolfilter, const char *str)
         }
     }
 
-    return check_protocolfilter(protocolfilter, str)
-           || check_protocolfilter(protocolfilter, str_escaped);
+    check = check_protocolfilter(protocolfilter, str_escaped);
+    g_free(str_escaped);
+    return check;
 }
 
 /**
@@ -1278,7 +1283,8 @@ ek_write_field_value(field_info *fi, write_json_data* pdata)
     }
     else {
         /* show, value, and unmaskedvalue attributes */
-        if (fi->hfinfo->type == FT_PROTOCOL) {
+        switch(fi->hfinfo->type) {
+        case FT_PROTOCOL:
             if (fi->rep) {
                 json_dumper_value_string(pdata->dumper, fi->rep->representation);
             }
@@ -1286,13 +1292,17 @@ ek_write_field_value(field_info *fi, write_json_data* pdata)
                 proto_item_fill_label(fi, label_str);
                 json_dumper_value_string(pdata->dumper, label_str);
             }
-        }
-        else if (fi->hfinfo->type != FT_NONE) {
+            break;
+        case FT_NONE:
+            json_dumper_value_string(pdata->dumper, NULL);
+            break;
+        default:
             dfilter_string = fvalue_to_string_repr(NULL, &fi->value, FTREPR_DISPLAY, fi->hfinfo->display);
             if (dfilter_string != NULL) {
                 json_dumper_value_string(pdata->dumper, dfilter_string);
             }
             wmem_free(NULL, dfilter_string);
+            break;
         }
     }
 }

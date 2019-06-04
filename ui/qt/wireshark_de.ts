@@ -8490,6 +8490,10 @@ Achtung: Eine Option MUSS ausgewählt sein.</translation>
         <translation>(vom System vorgegeben)</translation>
     </message>
     <message>
+        <source>(deleted)</source>
+        <translation>(gelöscht)</translation>
+    </message>
+    <message>
         <source>Created from default settings</source>
         <translation>Erstellt aus den Standardeinstellungen</translation>
     </message>

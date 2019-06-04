@@ -1,5 +1,9 @@
 /* packet-ieee802154.c
  *
+ * IEEE 802.15.4-2015 CCM* nonce for TSCH mode
+ * By Maxime Brunelle <Maxime.Brunelle@trilliant.com>
+ * Copyright 2019 Trilliant Inc.
+ *
  * IEEE802154 TAP link type
  * By James Ko <jck@exegin.com>
  * Copyright 2019 Exegin Technologies Limited
@@ -43,9 +47,19 @@
  *  that because the least significan bits are transmitted first, this
  *  will require reversing the bit-order in each byte. Also, unlike
  *  most CRC algorithms, IEEE 802.15.4 uses an initial and final value
- *  of 0x0000, instead of 0xffff (which is used by the CCITT).
+ *  of 0x0000, instead of 0xffff (which is used by the ITU-T).
  *
- *  For a 4-byte FCS, CRC32 is calculated using the CCITT CRC32.
+ *  For a 4-byte FCS, CRC32 is calculated using the ITU-T CRC32.
+ *
+ *  (Fun fact: the reference to "a 32-bit CRC equivalent to ANSI X3.66-1979"
+ *  in IEEE Std 802.15.4-2015 nonwithstanding, ANSI X3.66-1979 does not
+ *  describe any 32-bit CRC, only a 16-bit CRC from ITU-T V.41.  ITU-T
+ *  V.42 describes both a 16-bit and 32-bit CRC; all the 16-bit CRCs
+ *  floating around seem to use the same generator polynomial,
+ *  x^16 + x^12 + x^5 + 1, but have different initial conditions and
+ *  no-error final remainder; the 32-bit CRC from V.42 and the one
+ *  described in IEEE Std 802.15.4-2015 also use the same generator
+ *  polynomial.)
  *------------------------------------------------------------
  *
  *  This dissector supports both link-layer IEEE 802.15.4 captures
@@ -93,17 +107,10 @@ void proto_reg_handoff_ieee802154(void);
 /* ethertype for 802.15.4 tag - encapsulating an Ethernet packet */
 static unsigned int ieee802154_ethertype = 0x809A;
 
-/* FCS Types used by both user configuration and TAP TLV
- * NONE is not user configurable, and
- * CC24XX_METADATA is not valid in TAP TLV.
- */
-typedef enum {
-    IEEE802154_FCS_UNDEFINED   = -1,
-    IEEE802154_FCS_NONE        = 0x00,
-    IEEE802154_CC24XX_METADATA = 0x00, /* Not an FCS, but TI CC24xx metadata */
-    IEEE802154_FCS_16_BIT      = 0x01, /* ITU-T CRC16 */
-    IEEE802154_FCS_32_BIT      = 0x02, /* ITU-T CRC32 */
-} ieee802154_fcs_type_t;
+/* FCS Types used by user configuration */
+#define IEEE802154_CC24XX_METADATA 0 /* Not an FCS, but TI CC24xx metadata */
+#define IEEE802154_FCS_16_BIT      1 /* ITU-T CRC16 */
+#define IEEE802154_FCS_32_BIT      2 /* ITU-T CRC32 */
 
 static gint ieee802154_fcs_type = IEEE802154_FCS_16_BIT;
 
@@ -120,7 +127,15 @@ typedef enum {
     IEEE802154_TAP_SLOT_START_TS        = 0x0008,
     IEEE802154_TAP_TIMESLOT_LENGTH      = 0x0009,
     IEEE802154_TAP_LQI                  = 0x000A,
+    IEEE802154_TAP_CHANNEL_FREQUENCY    = 0x000B,
+    IEEE802154_TAP_CHANNEL_PLAN         = 0x000C,
 } ieee802154_info_type_t;
+
+typedef enum {
+    IEEE802154_FCS_TYPE_NONE        = 0,
+    IEEE802154_FCS_TYPE_16_BIT      = 1, /* ITU-T CRC16 */
+    IEEE802154_FCS_TYPE_32_BIT      = 2, /* ITU-T CRC32 */
+} ieee802154_fcs_type_t;
 
 typedef enum {
     IEEE802154_SUN_TYPE_FSK_A       = 0x00,
@@ -133,12 +148,6 @@ typedef enum {
     IEEE802154_SUN_TYPE_OFDM_OPT3   = 0x07,
     IEEE802154_SUN_TYPE_OFDM_OPT4   = 0x08,
 } ieee802154_sun_type_t;
-
-/* The FCS type from the TAP packet */
-static gint ieee802154_tap_fcs_type = IEEE802154_FCS_UNDEFINED;
-
-/* This is the actual number of FCS bytes in the encapsulated IEEE 802.15.4 packet */
-guint ieee802154_fcs_len = IEEE802154_FCS_LEN;
 
 /* boolean value set if the FCS must be ok before payload is dissected */
 static gboolean ieee802154_fcs_ok = TRUE;
@@ -156,6 +165,7 @@ static wmem_tree_t* mac_key_hash_handlers;
 #ifndef ROUND_UP
 #define ROUND_UP(_offset_, _align_) (((_offset_) + (_align_) - 1) / (_align_) * (_align_))
 #endif
+
 /*
  * Address Hash Tables
  *
@@ -346,9 +356,10 @@ static int dissect_ieee802154_nofcs        (tvbuff_t *, packet_info *, proto_tre
 static int dissect_ieee802154_cc24xx       (tvbuff_t *, packet_info *, proto_tree *, void *);
 static int dissect_ieee802154_tap          (tvbuff_t *, packet_info *, proto_tree *, void *);
 static tvbuff_t *dissect_zboss_specific    (tvbuff_t *, packet_info *, proto_tree *);
-static void dissect_ieee802154_common      (tvbuff_t *, packet_info *, proto_tree *, guint);
-static void ieee802154_dissect_fcs(tvbuff_t *tvb, packet_info *pinfo, proto_tree *ieee802154_tree, gboolean is_cc24xx, gboolean fcs_ok);
-static void dissect_ieee802154_tap_tlvs    (tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree);
+static void dissect_ieee802154_common      (tvbuff_t *, packet_info *, proto_tree *, guint, guint);
+static void ieee802154_dissect_fcs(tvbuff_t *tvb, proto_tree *ieee802154_tree, guint fcs_len, gboolean fcs_ok);
+static void ieee802154_dissect_cc24xx_metadata(tvbuff_t *tvb, proto_tree *ieee802154_tree, gboolean fcs_ok);
+static ieee802154_fcs_type_t dissect_ieee802154_tap_tlvs(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree);
 
 /* Information Elements */
 static int dissect_ieee802154_header_ie        (tvbuff_t *, packet_info *, proto_tree *, guint, ieee802154_packet *);
@@ -371,6 +382,7 @@ static void dissect_ieee802154_gtsreq          (tvbuff_t *, packet_info *, proto
 static tvbuff_t *dissect_ieee802154_decrypt(tvbuff_t *, guint, packet_info *, ieee802154_packet *, ieee802154_decrypt_info_t*);
 
 static guint ieee802154_set_mac_key(ieee802154_packet *packet, unsigned char *key, unsigned char *alt_key, ieee802154_key_t *uat_key);
+static void tsch_ccm_init_nonce(guint64 addr, guint64 asn, gchar* generic_nonce);
 
 /* Initialize Protocol and Registered fields */
 static int proto_ieee802154_nonask_phy = -1;
@@ -437,7 +449,6 @@ static int hf_ieee802154_tsch_sync = -1;
 static int hf_ieee802154_tsch_asn = -1;
 static int hf_ieee802154_tsch_join_metric = -1;
 static int hf_ieee802154_tsch_slotframe = -1;
-static int hf_ieee802154_tsch_slotframe_list = -1;
 static int hf_ieee802154_tsch_link_info = -1;
 static int hf_ieee802154_tsch_slotf_link_nb_slotf = -1;
 static int hf_ieee802154_tsch_slotf_link_slotf_handle= -1;
@@ -600,8 +611,10 @@ static int hf_ieee802154_ack_in = -1;
 static int hf_ieee802154_ack_to = -1;
 static int hf_ieee802154_ack_time = -1;
 
-/* 802.15.4 info */
+/* 802.15.4 TAP */
 static int hf_ieee802154_tap_version = -1;
+static int hf_ieee802154_tap_reserved = -1;
+static int hf_ieee802154_tap_length = -1;
 static int hf_ieee802154_tap_tlv_type = -1;
 static int hf_ieee802154_tap_tlv_length = -1;
 static int hf_ieee802154_tap_tlv_unknown = -1;
@@ -625,6 +638,10 @@ static int hf_ieee802154_eof_ts = -1;
 static int hf_ieee802154_slot_start_ts = -1;
 static int hf_ieee802154_tap_timeslot_length = -1;
 static int hf_ieee802154_tap_lqi = -1;
+static int hf_ieee802154_chplan_start = -1;
+static int hf_ieee802154_chplan_spacing = -1;
+static int hf_ieee802154_chplan_channels = -1;
+static int hf_ieee802154_ch_freq = -1;
 static int hf_ieee802154_frame_start_offset = -1;
 static int hf_ieee802154_frame_duration = -1;
 static int hf_ieee802154_frame_end_offset = -1;
@@ -649,6 +666,7 @@ static ieee802154_transaction_t *transaction_end(packet_info *pinfo, proto_tree 
 static gint ett_ieee802154_nonask_phy = -1;
 static gint ett_ieee802154_nonask_phy_phr = -1;
 static gint ett_ieee802154_tap = -1;
+static gint ett_ieee802154_tap_header = -1;
 static gint ett_ieee802154_tap_tlv = -1;
 static gint ett_ieee802154 = -1;
 static gint ett_ieee802154_fcf = -1;
@@ -729,6 +747,7 @@ static expert_field ei_ieee802154_unknown_cmd = EI_INIT;
 static expert_field ei_ieee802154_tap_tlv_invalid_type = EI_INIT;
 static expert_field ei_ieee802154_tap_tlv_invalid_length = EI_INIT;
 static expert_field ei_ieee802154_tap_tlv_padding_not_zeros = EI_INIT;
+static expert_field ei_ieee802154_tap_tlv_invalid_fcs_type = EI_INIT;
 
 static int ieee802_15_4_short_address_type = -1;
 /*
@@ -966,7 +985,7 @@ static const value_string tap_tlv_types[] = {
     { IEEE802154_TAP_FCS_TYPE,  "FCS type"},
     { IEEE802154_TAP_RSS, "RSS"},
     { IEEE802154_TAP_BIT_RATE, "Bit rate"},
-    { IEEE802154_TAP_CHANNEL_ASSIGNMENT, "Channel Assignment"},
+    { IEEE802154_TAP_CHANNEL_ASSIGNMENT, "Channel assignment"},
     { IEEE802154_TAP_SUN_PHY_INFO, "SUN PHY Information"},
     { IEEE802154_TAP_START_OF_FRAME_TS, "Start of frame timestamp"},
     { IEEE802154_TAP_END_OF_FRAME_TS, "End of frame timestamp"},
@@ -974,13 +993,15 @@ static const value_string tap_tlv_types[] = {
     { IEEE802154_TAP_SLOT_START_TS, "Start of slot timestamp"},
     { IEEE802154_TAP_TIMESLOT_LENGTH, "Slot length"},
     { IEEE802154_TAP_LQI, "Link Quality Indicator"},
+    { IEEE802154_TAP_CHANNEL_FREQUENCY, "Channel center frequency"},
+    { IEEE802154_TAP_CHANNEL_PLAN, "Channel plan"},
     { 0, NULL }
 };
 
 static const value_string tap_fcs_type_names[] = {
-    { IEEE802154_FCS_NONE, "None" },
-    { IEEE802154_FCS_16_BIT, "ITU-T CRC16" },
-    { IEEE802154_FCS_32_BIT, "CCITT CRC32" },
+    { IEEE802154_FCS_TYPE_NONE, "None" },
+    { IEEE802154_FCS_TYPE_16_BIT, "ITU-T CRC16" },
+    { IEEE802154_FCS_TYPE_32_BIT, "ITU-T CRC32" },
     { 0, NULL }
 };
 
@@ -1106,7 +1127,17 @@ static const value_string channel_page_names[] = {
     { 0, "Default" },
     { 1, "ASK" },
     { 2, "O-QPSK" },
+    { 3, "CSS" },
+    { 4, "HRP UWB" },
+    { 5, "780 MHz" },
+    { 6, "GFSK" },
+    { 7, "MSK" },
+    { 8, "LRP_UWB" },
     { 9, "SUN" },
+    { 10, "SUN FSK" },
+    { 11, "2380 MHz" },
+    { 12, "LECIM" },
+    { 13, "RCC" },
     { 0, NULL }
 };
 
@@ -1201,15 +1232,15 @@ static gboolean ieee802154_extend_auth = TRUE;
                             "Invalid Addressing for %s",             \
                             val_to_str_const(_cmdid_, ieee802154_cmd_names, "Unknown Command"))
 
-/* CRC definitions. IEEE 802.15.4 CRCs vary from CCITT by using an initial value of
+/* CRC definitions. IEEE 802.15.4 CRCs vary from ITU-T by using an initial value of
  * 0x0000, and no XOR out. IEEE802154_CRC_XOR is defined as 0xFFFF in order to un-XOR
- * the output from the CCITT CRC routines in Wireshark.
+ * the output from the ITU-T (CCITT) CRC routines in Wireshark.
  */
 #define IEEE802154_CRC_SEED     0x0000
 #define IEEE802154_CRC_XOROUT   0xFFFF
 #define ieee802154_crc_tvb(tvb, offset)   (crc16_ccitt_tvb_seed(tvb, offset, IEEE802154_CRC_SEED) ^ IEEE802154_CRC_XOROUT)
 
-/* For the 32-bit CRC, IEEE 802.15.4 uses CCITT CRC-32. */
+/* For the 32-bit CRC, IEEE 802.15.4 uses ITU-T (CCITT) CRC-32. */
 #define ieee802154_crc32_tvb(tvb, offset) (crc32_ccitt_tvb(tvb, offset))
 
 static int ieee802_15_4_short_address_to_str(const address* addr, gchar *buf, int buf_len)
@@ -1524,6 +1555,9 @@ void dissect_ieee802154_aux_sec_header_and_key(tvbuff_t *tvb, packet_info *pinfo
         proto_tree_add_item_ret_uint(header_tree, hf_ieee802154_aux_sec_frame_counter, tvb, *offset, 4, ENC_LITTLE_ENDIAN, &packet->frame_counter);
         (*offset) += 4;
     }
+    else {
+        packet->asn = ieee802154_tsch_asn;
+    }
 
     /* Key identifier field(s). */
     if (packet->key_id_mode != KEY_ID_MODE_IMPLICIT) {
@@ -1596,14 +1630,14 @@ tvbuff_t *decrypt_ieee802154_payload(tvbuff_t * tvb, guint offset, packet_info *
 
 
 /**
- * Check if the CC24xx style CRC-OK flag is true
+ * Check if the CRC-OK flag in the CC24xx metadata trailer is true
  * @param tvb the IEEE 802.15.4 frame
- * @return if the CC24xx style CRC-OK flag is true
+ * @return if the flag is true
  */
 static gboolean
 is_cc24xx_crc_ok(tvbuff_t *tvb)
 {
-    return tvb_get_letohs(tvb, tvb_reported_length(tvb)-ieee802154_fcs_len) & IEEE802154_CC24xx_CRC_OK ? TRUE : FALSE;
+    return tvb_get_letohs(tvb, tvb_reported_length(tvb)-2) & IEEE802154_CC24xx_CRC_OK ? TRUE : FALSE;
 }
 
 /**
@@ -1612,24 +1646,35 @@ is_cc24xx_crc_ok(tvbuff_t *tvb)
  * @return if the computed FCS matches the transmitted FCS
  */
 static gboolean
-is_fcs_ok(tvbuff_t *tvb)
+is_fcs_ok(tvbuff_t *tvb, guint fcs_len)
 {
-    if (ieee802154_fcs_len == 2) {
+    if (fcs_len == 2) {
         /* The FCS is in the last two bytes of the packet. */
-        guint16 fcs = tvb_get_letohs(tvb, tvb_reported_length(tvb)-ieee802154_fcs_len);
-        guint16 fcs_calc = (guint16) ieee802154_crc_tvb(tvb, tvb_reported_length(tvb)-ieee802154_fcs_len);
+        guint16 fcs = tvb_get_letohs(tvb, tvb_reported_length(tvb)-2);
+        guint16 fcs_calc = (guint16) ieee802154_crc_tvb(tvb, tvb_reported_length(tvb)-2);
         return fcs == fcs_calc;
     }
     else {
         /* The FCS is in the last four bytes of the packet. */
-        guint32 fcs = tvb_get_letohl(tvb, tvb_reported_length(tvb)-ieee802154_fcs_len);
-        guint32 fcs_calc = ieee802154_crc32_tvb(tvb, tvb_reported_length(tvb)-ieee802154_fcs_len);
+        guint32 fcs = tvb_get_letohl(tvb, tvb_reported_length(tvb)-4);
+        guint32 fcs_calc = ieee802154_crc32_tvb(tvb, tvb_reported_length(tvb)-4);
         return fcs == fcs_calc;
     }
 }
 
 /**
- * Dissector for IEEE 802.15.4 non-ASK PHY packet with an FCS containing a 16-bit CRC value.
+ * Dissector for IEEE 802.15.4 packets with a PHY for which there's a
+ * 4-octet preamble, a 1-octet SFD, and a 1-octet PHY header
+ * with the uppermost bit reserved and the remaining 7 bits being
+ * the frame length, and a 16-bit CRC value at the end.
+ *
+ * Currently, those are the following PHYs:
+ *
+ *    O-QPSK
+ *    Binary phase-shift keying (BPSK)
+ *    GFSK
+ *    MSK
+ *    RCC DSSS BPSK
  *
  * @param tvb pointer to buffer containing raw packet.
  * @param pinfo pointer to packet information fields
@@ -1675,13 +1720,17 @@ dissect_ieee802154_nonask_phy(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tre
     offset += 4+2*1;
     mac = tvb_new_subset_length_caplen(tvb,offset,-1, phr & IEEE802154_PHY_LENGTH_MASK);
 
-    /* Call the common dissector. */
-    dissect_ieee802154(mac, pinfo, ieee802154_tree, NULL);
+    /* These always have the FCS at the end. */
+
+    /*
+     * Call the common dissector; FCS length is 2, and no flags.
+     */
+    dissect_ieee802154_common(mac, pinfo, ieee802154_tree, 2, 0);
     return tvb_captured_length(tvb);
 } /* dissect_ieee802154_nonask_phy */
 
 /* Return the length in octets for the user configured
- * ieee802154_fcs_type_t which follows the PHY Payload */
+ * FCS/metadata following the PHY Payload */
 static guint
 ieee802154_fcs_type_len(guint i)
 {
@@ -1692,21 +1741,9 @@ ieee802154_fcs_type_len(guint i)
     return 0;
 }
 
-/* Return the length in octets for the TAP defined
- * ieee802154_fcs_type_t which follows the PHY Payload */
-static guint
-ieee802154_tap_fcs_type_len(guint i)
-{
-    guint fcs_type_lengths[] = { 0, 2, 4 };
-    if (i < array_length(fcs_type_lengths)) {
-        return fcs_type_lengths[i];
-    }
-    return 0;
-}
-
 /**
- * Dissector for IEEE 802.15.4 packet with an FCS
- * The FCS may be a 16/32-bit CRC value or the TI 24xx status CRC_OK bit.
+ * Dissector for IEEE 802.15.4 packet with an FCS containing a 16/32-bit
+ * CRC value, or TI CC24xx metadata, at the end.
  *
  * @param tvb pointer to buffer containing raw packet.
  * @param pinfo pointer to packet information fields.
@@ -1717,28 +1754,23 @@ dissect_ieee802154(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* da
 {
     tvbuff_t *new_tvb = dissect_zboss_specific(tvb, pinfo, tree);
     guint options = 0;
+    guint fcs_len;
 
-    /* if TAP FCS type is not set then we're dissecting from DLT*WITHFCS */
-    if (ieee802154_tap_fcs_type == IEEE802154_FCS_UNDEFINED) {
-        ieee802154_fcs_len = ieee802154_fcs_type_len(ieee802154_fcs_type);
+    /* Set the default FCS length based on the FCS type in the configuration */
+    fcs_len = ieee802154_fcs_type_len(ieee802154_fcs_type);
 
-        if (ieee802154_fcs_type == IEEE802154_CC24XX_METADATA) {
-            options = DISSECT_IEEE802154_OPTION_CC24xx;
-        }
-    }
-    else {
-        /* Set the FCS length based on the FCS type */
-        ieee802154_fcs_len = ieee802154_tap_fcs_type_len(ieee802154_tap_fcs_type);
+    if (ieee802154_fcs_type == IEEE802154_CC24XX_METADATA) {
+        options = DISSECT_IEEE802154_OPTION_CC24xx;
     }
 
     if (new_tvb != tvb) {
-        /* ZBOSS traffic dump: always TI FCS, always ZigBee */
+        /* ZBOSS traffic dump: always TI metadata trailer, always ZigBee */
         options = DISSECT_IEEE802154_OPTION_CC24xx|DISSECT_IEEE802154_OPTION_ZBOSS;
-        ieee802154_fcs_len = 2;
+        fcs_len = 2;
     }
 
     /* Call the common dissector. */
-    dissect_ieee802154_common(new_tvb, pinfo, tree, options);
+    dissect_ieee802154_common(new_tvb, pinfo, tree, fcs_len, options);
     return tvb_captured_length(tvb);
 } /* dissect_ieee802154 */
 
@@ -1753,9 +1785,10 @@ dissect_ieee802154(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* da
 static int
 dissect_ieee802154_nofcs(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void * data _U_)
 {
-    ieee802154_fcs_len = 0;
-    /* Call the common dissector. */
-    dissect_ieee802154_common(tvb, pinfo, tree, 0);
+    /*
+     * Call the common dissector; FCS length is 0, and no flags.
+     */
+    dissect_ieee802154_common(tvb, pinfo, tree, 0, 0);
     return tvb_captured_length(tvb);
 } /* dissect_ieee802154_nofcs */
 
@@ -1801,7 +1834,7 @@ dissect_zboss_specific(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree)
             proto_tree_add_item(zboss_tree, hf_zboss_trace_number, tvb, off, 4, ENC_LITTLE_ENDIAN);
             off += 4;
 
-            return tvb_new_subset_length_caplen(tvb, off, tvb_captured_length(tvb) - off, tvb_captured_length(tvb) - off);
+            return tvb_new_subset_remaining(tvb, off);
         }
     }
     return tvb;
@@ -1819,9 +1852,11 @@ dissect_zboss_specific(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree)
 static int
 dissect_ieee802154_cc24xx(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void * data _U_)
 {
-    /* Call the common dissector. */
-    ieee802154_fcs_len = 2;
-    dissect_ieee802154_common(tvb, pinfo, tree, DISSECT_IEEE802154_OPTION_CC24xx);
+    /*
+     * Call the common dissector.
+     * 2 bytes of metadata at the end of the packet data.
+     */
+    dissect_ieee802154_common(tvb, pinfo, tree, 2, DISSECT_IEEE802154_OPTION_CC24xx);
     return tvb_captured_length(tvb);
 } /* dissect_ieee802154_cc24xx */
 
@@ -1838,14 +1873,17 @@ static int
 dissect_ieee802154_tap(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void * data _U_)
 {
     proto_tree *info_tree = NULL;
-    proto_item *proto_root      = NULL;
+    proto_tree *header_tree = NULL;
+    proto_item *proto_root = NULL;
     guint32     version = 0;
     guint32     length = 0;
     tvbuff_t*   tlv_tvb;
     tvbuff_t*   payload_tvb;
+    ieee802154_fcs_type_t tap_fcs_type;
+    guint       fcs_len;
 
     /* Check the version in the TAP header */
-    proto_tree_add_item_ret_uint(info_tree, hf_ieee802154_tap_version, tvb, 0, 1, ENC_LITTLE_ENDIAN, &version);
+    version = tvb_get_guint8(tvb, 0);
     if (version != 0) {
         /* Malformed packet. We do not understand any other version at this time */
         return 0;
@@ -1860,24 +1898,47 @@ dissect_ieee802154_tap(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void
     }
 
     /* Create the protocol tree */
-    if (tree) {
-        proto_root = proto_tree_add_protocol_format(tree, proto_ieee802154_tap, tvb, 0, length, "IEEE 802.15.4 TAP");
-        info_tree = proto_item_add_subtree(proto_root, ett_ieee802154_tap);
-    }
+    proto_root = proto_tree_add_protocol_format(tree, proto_ieee802154_tap, tvb, 0, length, "IEEE 802.15.4 TAP");
+    info_tree = proto_item_add_subtree(proto_root, ett_ieee802154_tap);
+
+    header_tree = proto_tree_add_subtree(info_tree, tvb, 0, 4, ett_ieee802154_tap_header, &proto_root, "Header");
+    proto_tree_add_item(header_tree, hf_ieee802154_tap_version, tvb, 0, 1, ENC_LITTLE_ENDIAN);
+    proto_tree_add_item(header_tree, hf_ieee802154_tap_reserved, tvb, 1, 1, ENC_LITTLE_ENDIAN);
+    proto_tree_add_item(header_tree, hf_ieee802154_tap_length, tvb, 2, 2, ENC_LITTLE_ENDIAN);
 
     /* Add the protocol name. */
     col_set_str(pinfo->cinfo, COL_PROTOCOL, "IEEE 802.15.4 TAP");
 
     /* Create a new tvb subset with only the TLVs to dissect */
-    tlv_tvb = tvb_new_subset_length_caplen(tvb, 4, length-4, length-4);
-    dissect_ieee802154_tap_tlvs(tlv_tvb, pinfo, info_tree);
+    tlv_tvb = tvb_new_subset_length(tvb, 4, length - 4);
+    tap_fcs_type = dissect_ieee802154_tap_tlvs(tlv_tvb, pinfo, info_tree);
 
-    /* Call the ieee802154 raw packet dissector. */
+    /* Set the FCS length based on the FCS type */
+    switch (tap_fcs_type) {
+
+    case IEEE802154_FCS_TYPE_NONE:
+        fcs_len = 0;
+        break;
+
+    case IEEE802154_FCS_TYPE_16_BIT:
+        fcs_len = 2;
+        break;
+
+    case IEEE802154_FCS_TYPE_32_BIT:
+        fcs_len = 4;
+        break;
+
+    default:
+        /* Not valid */
+        return tvb_captured_length(tvb);
+    }
+
+    /*
+     * Call the common dissector with the data after the TLV header.
+     * Specified FCS length, no flags.
+     */
     payload_tvb = tvb_new_subset_remaining(tvb, length);
-    dissect_ieee802154(payload_tvb, pinfo, tree, NULL);
-
-    /* Reset the default FCS type for every packet */
-    ieee802154_tap_fcs_type = IEEE802154_FCS_UNDEFINED;
+    dissect_ieee802154_common(payload_tvb, pinfo, tree, fcs_len, 0);
 
     return tvb_captured_length(tvb);
 } /* dissect_ieee802154_tap */
@@ -1898,7 +1959,7 @@ dissect_ieee802154_tap(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void
  * @param options bitwise or of dissector options (see DISSECT_IEEE802154_OPTION_xxx).
  */
 static void
-dissect_ieee802154_common(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, guint options)
+dissect_ieee802154_common(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, guint fcs_len, guint options)
 {
     proto_tree *ieee802154_tree;
     ieee802154_packet *packet;
@@ -1906,69 +1967,75 @@ dissect_ieee802154_common(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, g
     gboolean fcs_ok;
     tvbuff_t* no_fcs_tvb;
 
-    if (ieee802154_fcs_len != 0) {
+    if (fcs_len != 0) {
         /*
-         * Well, this packet should, in theory, have an FCS.
+         * Well, this packet should, in theory, have an FCS or CC24xx
+         * metadata.
          * Do we have the entire packet, and does it have enough data for
-         * the FCS?
+         * the FCS/metadata?
          */
         guint reported_len = tvb_reported_length(tvb);
 
-        if (reported_len < (guint)ieee802154_fcs_len) {
+        if (reported_len < fcs_len) {
             /*
              * The packet is claimed not to even have enough data
-             * for an FCS.  Pretend it doesn't have one.
+             * for the FCS/metadata.  Pretend it doesn't have one.
              */
             no_fcs_tvb = tvb;
             fcs_present = FALSE;
             fcs_ok = TRUE;  // assume OK if not present
         } else {
             /*
-             * The packet is claimed to have enough data for an FCS.
-             * Slice off the FCS from the reported length.
+             * The packet is claimed to have enough data for the
+             * FCS/metadata.
+             * Slice it off from the reported length.
              */
-            reported_len -= ieee802154_fcs_len;
+            reported_len -= fcs_len;
             no_fcs_tvb = tvb_new_subset_length(tvb, 0, reported_len);
 
             /*
-             * Is the FCS present in the captured data?
+             * Is the FCS/metadata present in the captured data?
              * reported_len is now the length of the packet without the
-             * FCS, so the FCS begins at an offset of reported_len.
+             * FCS/metadata, so the FCS/metadata begins at an offset of
+             * reported_len.
              */
-            if (tvb_bytes_exist(tvb, reported_len, ieee802154_fcs_len)) {
+            if (tvb_bytes_exist(tvb, reported_len, fcs_len)) {
                 /*
-                 * Yes.  Check it.
+                 * Yes.  Check whether the FCS was OK.
+                 *
+                 * If we have an FCS, check it.
+                 * If we have metadata, check its "FCS OK" flag.
                  */
                 fcs_present = TRUE;
-                fcs_ok = options & DISSECT_IEEE802154_OPTION_CC24xx ? is_cc24xx_crc_ok(tvb) : is_fcs_ok(tvb);
+                fcs_ok = options & DISSECT_IEEE802154_OPTION_CC24xx ? is_cc24xx_crc_ok(tvb) : is_fcs_ok(tvb, fcs_len);
             } else {
                 /*
                  * No.
                  *
                  * Either 1) this means that there was a snapshot length
                  * in effect when the capture was done, and that sliced
-                 * some or all of the FCS off or 2) this is a capture
-                 * with no FCS, using the same link-layer header type
-                 * value as captures with the FCS, and indicating the
-                 * lack of an FCS by having the captured length be the
-                 * length of the packet minus the length of the FCS
-                 * and the actual length being the length of the packet
-                 * including the FCS, rather than by using the "no FCS"
-                 * link-layer header type.
+                 * some or all of the FCS/metadata off or 2) this is a
+                 * capture with no FCS/metadata, using the same link-layer
+                 * header type value as captures with the FCS/metadata,
+                 * and indicating the lack of the FCS/metadata by having
+                 * the captured length be the length of the packet minus
+                 * the length of the FCS/metadata and the actual length
+                 * being the length of the packet including the FCS/metadata,
+                 * rather than by using the "no FCS" link-layer header type.
                  *
                  * We could try to distinguish between them by checking
-                 * for a captured length that's exactly ieee802154_fcs_len
-                 * bytes less than the actual length.  That would allow
-                 * us to report packets that are cut short just before,
-                 * or in the middle of, the FCS as having been cut short
-                 * by the snapshot length.
+                 * for a captured length that's exactly fcs_len bytes
+                 * less than the actual length.  That would allow us to
+                 * report packets that are cut short just before, or in
+                 * the middle of, the FCS as having been cut short by the
+                 * snapshot length.
                  *
                  * However, we can't distinguish between a packet that
-                 * happened to be cut ieee802154_fcs_len bytes short
-                 * due to a snapshot length being in effect when
-                 * the capture was done and a packet that *wasn't*
-                 * cut short by a snapshot length but that doesn't
-                 * include the FCS.  Let's hope that rarely happens.
+                 * happened to be cut fcs_len bytes short due to a
+                 * snapshot length being in effect when the capture was
+                 * done and a packet that *wasn't* cut short by a snapshot
+                 * length but that doesn't include the FCS/metadata.
+                 * Let's hope that rarely happens.
                  */
                 fcs_present = FALSE;
                 fcs_ok = TRUE;  // assume OK if not present
@@ -2000,8 +2067,29 @@ dissect_ieee802154_common(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, g
         }
     }
 
-    if (fcs_present)
-        ieee802154_dissect_fcs(tvb, pinfo, ieee802154_tree, options & DISSECT_IEEE802154_OPTION_CC24xx, fcs_ok);
+    if (fcs_present) {
+        if (options & DISSECT_IEEE802154_OPTION_CC24xx)
+            ieee802154_dissect_cc24xx_metadata(tvb, ieee802154_tree, fcs_ok);
+        else
+            ieee802154_dissect_fcs(tvb, ieee802154_tree, fcs_len, fcs_ok);
+
+        /* If the CRC is invalid, make a note of it in the info column. */
+        if (!fcs_ok) {
+            col_append_str(pinfo->cinfo, COL_INFO, ", Bad FCS");
+            proto_item_append_text(proto_tree_get_parent(ieee802154_tree), ", Bad FCS");
+
+            /* Flag packet as having a bad crc. */
+            expert_add_info(pinfo, proto_tree_get_parent(ieee802154_tree), &ei_ieee802154_fcs);
+        }
+    } else {
+        if (ieee802154_tree) {
+            /* Even if the FCS isn't present, add the fcs_ok field to the tree to
+             * help with filter. Be sure not to make it visible though.
+             */
+            proto_item *ti = proto_tree_add_boolean_format_value(ieee802154_tree, hf_ieee802154_fcs_ok, tvb, 0, 0, fcs_ok, "Unknown");
+            PROTO_ITEM_SET_HIDDEN(ti);
+        }
+    }
 
     if (ieee802154_ack_tracking && fcs_ok && (packet->ack_request || packet->frame_type == IEEE802154_FCF_ACK)) {
         address src_addr;
@@ -2548,6 +2636,9 @@ ieee802154_dissect_header(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, g
     return offset;
 }
 
+/*
+ * XXX - "mhr_len" is really a general offset; this is used elsewhere.
+ */
 tvbuff_t*
 ieee802154_decrypt_payload(tvbuff_t *tvb, guint mhr_len, packet_info *pinfo, proto_tree *ieee802154_tree, ieee802154_packet *packet)
 {
@@ -2730,53 +2821,39 @@ guint ieee802154_dissect_frame_payload(tvbuff_t *tvb, packet_info *pinfo, proto_
 }
 
 /**
- * Dissect the FCS, or TI CC24xx metadata, at the end of the frame.
+ * Dissect the FCS at the end of the frame.
  * That is only displayed if the included length of the tvb encompasses it.
  *
  * @param tvb the 802.15.4 frame tvb
- * @param pinfo pointer to packet information fields
  * @param ieee802154_tree the 802.15.4 protocol tree
- * @param is_cc24xx indicate if it's TI CC24xx-format metadata
+ * @param fcs_len length of the FCS field
  * @param fcs_ok set to FALSE to indicate FCS verification failed
  */
 static void
-ieee802154_dissect_fcs(tvbuff_t *tvb, packet_info *pinfo, proto_tree *ieee802154_tree, gboolean is_cc24xx, gboolean fcs_ok)
+ieee802154_dissect_fcs(tvbuff_t *tvb, proto_tree *ieee802154_tree, guint fcs_len, gboolean fcs_ok)
 {
     proto_item *ti;
     /* The FCS should be the last bytes of the reported packet. */
-    guint offset = tvb_reported_length(tvb)-ieee802154_fcs_len;
+    guint offset = tvb_reported_length(tvb)-fcs_len;
     /* Dissect the FCS only if it exists (captures which don't or can't get the
      * FCS will simply truncate the packet to omit it, but should still set the
      * reported length to cover the original packet length), so if the snapshot
      * is too short for an FCS don't make a fuss.
      */
-    if (ieee802154_fcs_len && tvb_bytes_exist(tvb, offset, ieee802154_fcs_len) && (ieee802154_tree)) {
-        proto_tree  *field_tree;
-        if (ieee802154_fcs_len == 2) {
+    if (ieee802154_tree) {
+        if (fcs_len == 2) {
             guint16     fcs = tvb_get_letohs(tvb, offset);
 
-            /* Display the FCS or metadata, depending on expected format */
-            if (is_cc24xx) {
-                /* Create a subtree for the FCS. */
-                field_tree = proto_tree_add_subtree_format(ieee802154_tree, tvb, offset, 2, ett_ieee802154_fcs, NULL,
-                            "TI CC24xx-format metadata: FCS %s", (fcs_ok) ? "OK" : "Bad");
-                /* Display metadata contents.  */
-                proto_tree_add_boolean(field_tree, hf_ieee802154_fcs_ok, tvb, offset, 1, (guint32) (fcs & IEEE802154_CC24xx_CRC_OK));
-                proto_tree_add_int(field_tree, hf_ieee802154_rssi, tvb, offset++, 1, (gint8) (fcs & IEEE802154_CC24xx_RSSI));
-                proto_tree_add_uint(field_tree, hf_ieee802154_correlation, tvb, offset, 1, (guint8) ((fcs & IEEE802154_CC24xx_CORRELATION) >> 8));
+            ti = proto_tree_add_uint(ieee802154_tree, hf_ieee802154_fcs, tvb, offset, 2, fcs);
+            if (fcs_ok) {
+                proto_item_append_text(ti, " (Correct)");
             }
             else {
-                ti = proto_tree_add_uint(ieee802154_tree, hf_ieee802154_fcs, tvb, offset, 2, fcs);
-                if (fcs_ok) {
-                    proto_item_append_text(ti, " (Correct)");
-                }
-                else {
-                    proto_item_append_text(ti, " (Incorrect, expected FCS=0x%04x)", ieee802154_crc_tvb(tvb, offset));
-                }
-                /* To Help with filtering, add the fcs_ok field to the tree.  */
-                ti = proto_tree_add_boolean(ieee802154_tree, hf_ieee802154_fcs_ok, tvb, offset, 2, (guint32) fcs_ok);
-                PROTO_ITEM_SET_HIDDEN(ti);
+                proto_item_append_text(ti, " (Incorrect, expected FCS=0x%04x)", ieee802154_crc_tvb(tvb, offset));
             }
+            /* To Help with filtering, add the fcs_ok field to the tree.  */
+            ti = proto_tree_add_boolean(ieee802154_tree, hf_ieee802154_fcs_ok, tvb, offset, 2, (guint32) fcs_ok);
+            PROTO_ITEM_SET_HIDDEN(ti);
         }
         else {
             guint32 fcs = tvb_get_letohl(tvb, offset);
@@ -2793,23 +2870,39 @@ ieee802154_dissect_fcs(tvbuff_t *tvb, packet_info *pinfo, proto_tree *ieee802154
             PROTO_ITEM_SET_HIDDEN(ti);
         }
     }
-    else if (ieee802154_tree) {
-        /* Even if the FCS isn't present, add the fcs_ok field to the tree to
-         * help with filter. Be sure not to make it visible though.
-         */
-        ti = proto_tree_add_boolean_format_value(ieee802154_tree, hf_ieee802154_fcs_ok, tvb, offset, 2, fcs_ok, "Unknown");
-        PROTO_ITEM_SET_HIDDEN(ti);
-    }
-
-    /* If the CRC is invalid, make a note of it in the info column. */
-    if (!fcs_ok) {
-        col_append_str(pinfo->cinfo, COL_INFO, ", Bad FCS");
-        proto_item_append_text(proto_tree_get_parent(ieee802154_tree), ", Bad FCS");
-
-        /* Flag packet as having a bad crc. */
-        expert_add_info(pinfo, proto_tree_get_parent(ieee802154_tree), &ei_ieee802154_fcs);
-    }
 } /* ieee802154_dissect_fcs */
+
+/**
+ * Dissect the TI CC24xx metadata at the end of the frame.
+ * That is only displayed if the included length of the tvb encompasses it.
+ *
+ * @param tvb the 802.15.4 frame tvb
+ * @param ieee802154_tree the 802.15.4 protocol tree
+ * @param fcs_ok set to FALSE to indicate FCS verification failed
+ */
+static void
+ieee802154_dissect_cc24xx_metadata(tvbuff_t *tvb, proto_tree *ieee802154_tree, gboolean fcs_ok)
+{
+    /* The metadata should be the last 2 bytes of the reported packet. */
+    guint offset = tvb_reported_length(tvb)-2;
+    /* Dissect the metadata only if it exists (captures which don't or can't get the
+     * metadata will simply truncate the packet to omit it, but should still set the
+     * reported length to cover the original packet length), so if the snapshot
+     * is too short for the metadata don't make a fuss.
+     */
+    if (ieee802154_tree) {
+        proto_tree  *field_tree;
+        guint16     metadata = tvb_get_letohs(tvb, offset);
+
+        /* Create a subtree for the metadata. */
+        field_tree = proto_tree_add_subtree_format(ieee802154_tree, tvb, offset, 2, ett_ieee802154_fcs, NULL,
+                     "TI CC24xx-format metadata: FCS %s", (fcs_ok) ? "OK" : "Bad");
+        /* Display metadata contents.  */
+        proto_tree_add_boolean(field_tree, hf_ieee802154_fcs_ok, tvb, offset, 1, (guint32) (metadata & IEEE802154_CC24xx_CRC_OK));
+        proto_tree_add_int(field_tree, hf_ieee802154_rssi, tvb, offset++, 1, (gint8) (metadata & IEEE802154_CC24xx_RSSI));
+        proto_tree_add_uint(field_tree, hf_ieee802154_correlation, tvb, offset, 1, (guint8) ((metadata & IEEE802154_CC24xx_CORRELATION) >> 8));
+    }
+} /* ieee802154_dissect_cc24xx_metadata */
 
 static void
 dissect_ieee802154_tap_sun_phy(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, guint offset, guint length)
@@ -2876,10 +2969,16 @@ ieee802154_create_tap_tlv_tree(proto_tree *tree, tvbuff_t *tvb, gint offset, gui
 {
     proto_tree *subtree = NULL;
     proto_item *ti = NULL;
+    guint32 subtree_length;
 
     *length = tvb_get_letohs(tvb, offset+2);
 
-    subtree = proto_tree_add_subtree(tree, tvb, offset, 4+*length, ett_ieee802154_tap_tlv, &ti, "");
+    subtree_length = 4 + *length;
+    if (*length % 4) {
+        subtree_length += (4 - *length % 4);
+    }
+
+    subtree = proto_tree_add_subtree(tree, tvb, offset, subtree_length, ett_ieee802154_tap_tlv, &ti, "");
 
     /* Check if we have a valid TLV */
     proto_tree_add_item_ret_uint(subtree, hf_ieee802154_tap_tlv_type, tvb, offset, 2, ENC_LITTLE_ENDIAN, type);
@@ -2897,7 +2996,7 @@ ieee802154_create_tap_tlv_tree(proto_tree *tree, tvbuff_t *tvb, gint offset, gui
     return subtree;
 } /* ieee802154_create_tap_tlv_tree */
 
-static void
+static ieee802154_fcs_type_t
 dissect_ieee802154_tap_tlvs(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree)
 {
     guint32 type;
@@ -2905,6 +3004,8 @@ dissect_ieee802154_tap_tlvs(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree)
     gint offset = 0;
     proto_item *ti;
     proto_tree *tlvtree;
+    guint32 tap_fcs_type;
+    const char *type_str;
     nstime_t nstime;
     guint64 frame_start_ts = 0;
     guint64 frame_end_ts = 0;
@@ -2913,7 +3014,7 @@ dissect_ieee802154_tap_tlvs(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree)
     guint32 timeslot_length = 0;
 
     /* Default the FCS type to NONE when parsing TAP packets */
-    ieee802154_tap_fcs_type = IEEE802154_FCS_NONE;
+    tap_fcs_type = IEEE802154_FCS_TYPE_NONE;
 
     while (tvb_bytes_exist(tvb, offset, 4)) {
         tlvtree = ieee802154_create_tap_tlv_tree(tree, tvb, offset, &type, &length);
@@ -2921,14 +3022,22 @@ dissect_ieee802154_tap_tlvs(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree)
 
         switch (type) {
             case IEEE802154_TAP_FCS_TYPE:
-                proto_tree_add_item_ret_uint(tlvtree, hf_ieee802154_tap_fcs_type, tvb, offset, 1,
-                                             ENC_LITTLE_ENDIAN, &ieee802154_tap_fcs_type);
-                proto_item_append_text(proto_tree_get_parent(tlvtree), ": %s (%d)",
-                                       val_to_str_const(ieee802154_tap_fcs_type, tap_fcs_type_names, "Unknown"), ieee802154_tap_fcs_type);
+                ti = proto_tree_add_item_ret_uint(tlvtree, hf_ieee802154_tap_fcs_type, tvb, offset, 1,
+                                                  ENC_LITTLE_ENDIAN, &tap_fcs_type);
+                type_str = try_val_to_str(tap_fcs_type, tap_fcs_type_names);
+                if (type_str == NULL) {
+                    /* Invalid - flag it as such */
+                    expert_add_info(NULL, ti, &ei_ieee802154_tap_tlv_invalid_fcs_type);
+
+                    /* Use "Unknown" for the parent */
+                    type_str = "Unknown";
+                }
+                proto_item_append_text(proto_tree_get_parent(tlvtree), ": %s (%u)",
+                                       type_str, tap_fcs_type);
                 break;
             case IEEE802154_TAP_RSS: {
                 gfloat rss = tvb_get_ieee_float(tvb, offset, ENC_LITTLE_ENDIAN);
-                proto_tree_add_float_format_value(tlvtree, hf_ieee802154_tap_rss, tvb, offset, 4, rss, "%.2f", rss);
+                proto_tree_add_float_format_value(tlvtree, hf_ieee802154_tap_rss, tvb, offset, 4, rss, "%.2f dBm", rss);
                 proto_item_append_text(proto_tree_get_parent(tlvtree), ": %.2f dBm", rss);
                 break;
             }
@@ -2952,14 +3061,14 @@ dissect_ieee802154_tap_tlvs(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree)
             case IEEE802154_TAP_START_OF_FRAME_TS:
                 proto_tree_add_item_ret_uint64(tlvtree, hf_ieee802154_sof_ts, tvb, offset, 8,
                                                ENC_LITTLE_ENDIAN, &frame_start_ts);
-                nstime.secs = frame_start_ts / 1000000000L;
+                nstime.secs = (time_t)frame_start_ts / 1000000000L;
                 nstime.nsecs = frame_start_ts % 1000000000UL;
                 proto_item_append_text(proto_tree_get_parent(tlvtree), ": %s s", rel_time_to_secs_str(wmem_packet_scope(), &nstime));
                 break;
             case IEEE802154_TAP_END_OF_FRAME_TS:
                 proto_tree_add_item_ret_uint64(tlvtree, hf_ieee802154_eof_ts, tvb, offset, 8,
                                     ENC_LITTLE_ENDIAN, &frame_end_ts);
-                nstime.secs = frame_end_ts / 1000000000L;
+                nstime.secs = (time_t)frame_end_ts / 1000000000L;
                 nstime.nsecs = frame_end_ts % 1000000000UL;
                 proto_item_append_text(proto_tree_get_parent(tlvtree), ": %s s", rel_time_to_secs_str(wmem_packet_scope(), &nstime));
                 break;
@@ -2970,7 +3079,7 @@ dissect_ieee802154_tap_tlvs(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree)
             case IEEE802154_TAP_SLOT_START_TS:
                 proto_tree_add_item_ret_uint64(tlvtree, hf_ieee802154_slot_start_ts, tvb, offset, 8,
                                     ENC_LITTLE_ENDIAN, &slot_start_ts);
-                nstime.secs = slot_start_ts / 1000000000L;
+                nstime.secs = (time_t)slot_start_ts / 1000000000L;
                 nstime.nsecs = slot_start_ts % 1000000000UL;
                 proto_item_append_text(proto_tree_get_parent(tlvtree), ": %s s", rel_time_to_secs_str(wmem_packet_scope(), &nstime));
                 break;
@@ -2985,8 +3094,27 @@ dissect_ieee802154_tap_tlvs(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree)
                 proto_item_append_text(proto_tree_get_parent(tlvtree), ": %u", lqi);
                 break;
             }
+            case IEEE802154_TAP_CHANNEL_FREQUENCY: {
+                gfloat freq = tvb_get_ieee_float(tvb, offset, ENC_LITTLE_ENDIAN);
+                proto_tree_add_float_format_value(tlvtree, hf_ieee802154_ch_freq, tvb, offset, 4, freq, "%.3f kHz", freq);
+                proto_item_append_text(proto_tree_get_parent(tlvtree), ": %.3f kHz", freq);
+                break;
+            }
+            case IEEE802154_TAP_CHANNEL_PLAN: {
+                guint32 count;
+                gfloat ch0_freq = tvb_get_ieee_float(tvb, offset, ENC_LITTLE_ENDIAN);
+                gfloat spacing = tvb_get_ieee_float(tvb, offset+4, ENC_LITTLE_ENDIAN);
+                proto_tree_add_float_format_value(tlvtree, hf_ieee802154_chplan_start, tvb, offset, 4, ch0_freq, "%.3f kHz", ch0_freq);
+                proto_item_append_text(proto_tree_get_parent(tlvtree), ": Start %.3f kHz", ch0_freq);
+                proto_tree_add_float_format_value(tlvtree, hf_ieee802154_chplan_spacing, tvb, offset+4, 4, spacing, "%.3f kHz", spacing);
+                proto_item_append_text(proto_tree_get_parent(tlvtree), ", Spacing %.3f kHz", spacing);
+                proto_tree_add_item_ret_uint(tlvtree, hf_ieee802154_chplan_channels, tvb, offset+8, 2, ENC_LITTLE_ENDIAN, &count);
+                proto_item_append_text(proto_tree_get_parent(tlvtree), ", Channels %u", count);
+                break;
+            }
             default:
                 proto_tree_add_bytes_item(tlvtree, hf_ieee802154_tap_tlv_unknown, tvb, offset, length, ENC_NA, NULL, NULL, NULL);
+                proto_item_append_text(proto_tree_get_parent(tlvtree), "Unknown TLV");
                 break;
         } /* switch (tlv_type) */
 
@@ -3024,6 +3152,8 @@ dissect_ieee802154_tap_tlvs(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree)
         ti = proto_tree_add_double_format_value(tree, hf_ieee802154_frame_end_offset, NULL, 0, 0, delta_us, "%.3f %s", delta_us, units_microseconds.singular);
         PROTO_ITEM_SET_GENERATED(ti);
     }
+
+    return (ieee802154_fcs_type_t)tap_fcs_type;
 } /* dissect_ieee802154_tap_tlvs */
 
 /*
@@ -3159,7 +3289,9 @@ dissect_802154_tsch_slotframe_link(tvbuff_t *tvb, packet_info *pinfo _U_, proto_
     for (slotframe_index = 1; slotframe_index <= nb_slotframes; slotframe_index++) {
         /* Create a tree for the slotframe. */
         guint8 nb_links = tvb_get_guint8(tvb, offset + 3);
-        proto_item *sf_item = proto_tree_add_none_format(subtree, hf_ieee802154_tsch_slotframe_list, tvb, offset, 4 + (5 * nb_links), "Slotframes [%u]", slotframe_index);
+        proto_item *sf_item = proto_tree_add_subtree_format(subtree, tvb, offset, 4 + (5 * nb_links),
+                                                            ett_ieee802154_tsch_slotframe, NULL,
+                                                            "Slotframes [%u]", slotframe_index);
         proto_tree *sf_tree = proto_item_add_subtree(sf_item, ett_ieee802154_tsch_slotframe_list);
         proto_tree_add_item(sf_tree, hf_ieee802154_tsch_slotf_link_slotf_handle, tvb, offset, 1, ENC_LITTLE_ENDIAN);
         proto_tree_add_item(sf_tree, hf_ieee802154_tsch_slotf_size, tvb, offset + 1, 2, ENC_LITTLE_ENDIAN);
@@ -3712,7 +3844,26 @@ dissect_ieee802154_header_ie(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree
     volatile guint offset = orig_offset;
     proto_item *ies_item = proto_tree_add_item(tree, hf_ieee802154_header_ies, tvb, offset, -1, ENC_NA);
     proto_tree *ies_tree = proto_item_add_subtree(ies_item, ett_ieee802154_header_ie);
+    volatile gint remaining = tvb_reported_length_remaining(tvb, offset) - IEEE802154_MIC_LENGTH(packet->security_level);
 
+    // Loop as long as we don't:
+    //
+    // 1) run out of data;
+    // 2) get a header termination IE.
+    //
+    // See Table 9-6 "Termination IE inclusion rules" of IEEE Std 802.15.4-2015;
+    // unless we have no payload IEs and no payload data, we *have* to have
+    // a header termination IE to end the list of header IEs, so the "run out
+    // of data" check needs only to check whether there's any data
+    // left in the tvbuff (which has already had the FCS removed from
+    // it), other than a MIC if present - if we have no payload IEs or
+    // payload data, there might still be a MIC to Check the Message
+    // Integrity.
+    //
+    // XXX - we should make sure we have enough data left for an IE header,
+    // and report a malformed frame if not, and if we do have enough data,
+    // make sure we have enough data for the full IE, and report a malformed
+    // frame if not.
     do {
         volatile int consumed = 0;
         guint16 ie_header = tvb_get_letohs(tvb, offset);
@@ -3752,12 +3903,13 @@ dissect_ieee802154_header_ie(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree
         }
 
         offset += 2 + length;
+        remaining -= 2 + length;
 
         if (id == IEEE802154_HEADER_IE_HT1 || id == IEEE802154_HEADER_IE_HT2) {
             packet->payload_ie_present = (id == IEEE802154_HEADER_IE_HT1);
             break;
         }
-    } while (tvb_reported_length_remaining(tvb, offset) > (gint) (IEEE802154_MIC_LENGTH(packet->security_level) + ieee802154_fcs_len + 1));
+    } while (remaining > 0);
 
     proto_item_set_len(ies_item, offset - orig_offset);
     return offset - orig_offset;
@@ -4510,7 +4662,7 @@ dissect_ieee802154_command(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, 
 
 /**
  * IEEE 802.15.4 decryption algorithm
- * @param tvb IEEE 802.15.4 packet.
+ * @param tvb IEEE 802.15.4 packet, not including the FCS or metadata trailer.
  * @param pinfo Packet info structure.
  * @param offset Offset where the ciphertext 'c' starts.
  * @param packet IEEE 802.15.4 packet information.
@@ -4525,18 +4677,14 @@ dissect_ieee802154_decrypt(tvbuff_t *tvb,
 {
     tvbuff_t           *ptext_tvb;
     gboolean            have_mic = FALSE;
-    guint64             srcAddr;
+    guint64             srcAddr = 0;
     unsigned char       tmp[IEEE802154_CIPHER_SIZE];
     guint               M;
     gint                captured_len;
     gint                reported_len;
     ieee802154_hints_t *ieee_hints;
-
-    /* 802.15.4-2015 TSCH mode with frame counter suppression is not supported yet */
-    if (packet->frame_counter_suppression) {
-        *decrypt_info->status = DECRYPT_FRAME_COUNTER_SUPPRESSION_UNSUPPORTED;
-        return NULL;
-    }
+    gchar              *generic_nonce_ptr = NULL;
+    gchar               generic_nonce[13];
 
     ieee_hints = (ieee802154_hints_t *)p_get_proto_data(wmem_file_scope(), pinfo, proto_ieee802154, 0);
 
@@ -4544,8 +4692,8 @@ dissect_ieee802154_decrypt(tvbuff_t *tvb,
     M = IEEE802154_MIC_LENGTH(packet->security_level);
     *decrypt_info->rx_mic_length = M;
 
-    /* Is the MIC & FCS larger than the total amount of data? */
-    reported_len = tvb_reported_length_remaining(tvb, offset) - ieee802154_fcs_len - M;
+    /* Is the MIC larger than the total amount of data? */
+    reported_len = tvb_reported_length_remaining(tvb, offset) - M;
     if (reported_len < 0) {
         /* Yes.  Give up. */
         *decrypt_info->status = DECRYPT_PACKET_TOO_SMALL;
@@ -4586,6 +4734,12 @@ dissect_ieee802154_decrypt(tvbuff_t *tvb,
             /* The source EUI-64 is included in the headers. */
             srcAddr = packet->src64;
         }
+        else if (packet->src_addr_mode == IEEE802154_FCF_ADDR_SHORT && packet->frame_counter_suppression) {
+            /* In TSCH mode, the source address is a combination of 802.15 CID, PAN ID and Short Address */
+            srcAddr = IEEE80215_CID << 40;
+            srcAddr |= ((guint64)packet->src_pan & 0xffff) << 16;
+            srcAddr |= packet->src16;
+        }
         else if (ieee_hints && ieee_hints->map_rec && ieee_hints->map_rec->addr64) {
             /* Use the hint */
             srcAddr = ieee_hints->map_rec->addr64;
@@ -4601,11 +4755,17 @@ dissect_ieee802154_decrypt(tvbuff_t *tvb,
      * CCM* - CTR mode payload encryption
      *
      */
+    /* 802.15.4-2015 TSCH mode */
+    if (packet->frame_counter_suppression) {
+        tsch_ccm_init_nonce(srcAddr, packet->asn, generic_nonce);
+        generic_nonce_ptr = generic_nonce;
+    }
+
     /* Create the CCM* initial block for decryption (Adata=0, M=0, counter=0). */
     if (packet->version == IEEE802154_VERSION_2003)
         ccm_init_block(tmp, FALSE, 0, srcAddr, packet->frame_counter, packet->key_sequence_counter, 0, NULL);
     else
-        ccm_init_block(tmp, FALSE, 0, srcAddr, packet->frame_counter, packet->security_level, 0, NULL);
+        ccm_init_block(tmp, FALSE, 0, srcAddr, packet->frame_counter, packet->security_level, 0, generic_nonce_ptr);
 
     /*
      * If the payload is encrypted, so that it's the ciphertext, and we
@@ -4673,7 +4833,7 @@ dissect_ieee802154_decrypt(tvbuff_t *tvb,
         if (packet->version == IEEE802154_VERSION_2003)
             ccm_init_block(tmp, TRUE, M, srcAddr, packet->frame_counter, packet->key_sequence_counter, l_m, NULL);
         else
-            ccm_init_block(tmp, TRUE, M, srcAddr, packet->frame_counter, packet->security_level, l_m, NULL);
+            ccm_init_block(tmp, TRUE, M, srcAddr, packet->frame_counter, packet->security_level, l_m, generic_nonce_ptr);
 
         /* Compute CBC-MAC authentication tag. */
         /*
@@ -4683,6 +4843,7 @@ dissect_ieee802154_decrypt(tvbuff_t *tvb,
          * already points to contiguous memory, since we just allocated it in
          * decryption phase.
          */
+        memset(dec_mic, 0, sizeof(dec_mic));
         if (!ccm_cbc_mac(decrypt_info->key, tmp, (const gchar *)tvb_memdup(wmem_packet_scope(), tvb, 0, l_a), l_a, tvb_get_ptr(ptext_tvb, 0, l_m), l_m, dec_mic)) {
             *decrypt_info->status = DECRYPT_PACKET_MIC_CHECK_FAILED;
         }
@@ -4742,6 +4903,34 @@ ccm_init_block(gchar *block, gboolean adata, gint M, guint64 addr, guint32 frame
     block[i++] = (guint8)((ctr_val >> 8) & 0xff);
     block[i] = (guint8)((ctr_val >> 0) & 0xff);
 } /* ccm_init_block */
+
+/**
+ * Creates the IEEE 802.15.4 TSCH nonce.
+ *
+ * @param addr Source extended address.
+ * @param asn TSCH Absolute Slot Number
+ * @param generic_nonce 13-byte nonce to returned by this function.
+ */
+static void
+tsch_ccm_init_nonce(guint64 addr, guint64 asn, gchar* generic_nonce)
+{
+    gint i = 0;
+
+    /* 2015 CCM* Nonce: Source Address || ASN */
+    generic_nonce[i++] = (guint8)((addr >> 56) & 0xff);
+    generic_nonce[i++] = (guint8)((addr >> 48) & 0xff);
+    generic_nonce[i++] = (guint8)((addr >> 40) & 0xff);
+    generic_nonce[i++] = (guint8)((addr >> 32) & 0xff);
+    generic_nonce[i++] = (guint8)((addr >> 24) & 0xff);
+    generic_nonce[i++] = (guint8)((addr >> 16) & 0xff);
+    generic_nonce[i++] = (guint8)((addr >> 8) & 0xff);
+    generic_nonce[i++] = (guint8)((addr >> 0) & 0xff);
+    generic_nonce[i++] = (guint8)((asn >> 32) & 0xff);
+    generic_nonce[i++] = (guint8)((asn >> 24) & 0xff);
+    generic_nonce[i++] = (guint8)((asn >> 16) & 0xff);
+    generic_nonce[i++] = (guint8)((asn >> 8) & 0xff);
+    generic_nonce[i++] = (guint8)((asn >> 0) & 0xff);
+} /* tsch_ccm_init_nonce */
 
 /**
  * Perform an in-place CTR-mode encryption/decryption.
@@ -4854,8 +5043,13 @@ ccm_cbc_mac(const gchar *key, const gchar *iv, const gchar *a, gint a_len, const
         block[i++] = (a_len >> 0) & 0xff;
     }
     /* Append a to get the first block of input (pad if we encounter the end of a). */
-    while ((i < sizeof(block)) && (a_len-- > 0)) block[i++] = *a++;
-    while (i < sizeof(block)) block[i++] = 0;
+    while ((i < sizeof(block)) && (a_len > 0)) {
+        block[i++] = *a++;
+        a_len--;
+    }
+    while (i < sizeof(block)) {
+        block[i++] = 0;
+    }
 
     /* Process the first block of AuthData. */
     if (gcry_cipher_encrypt(cipher_hd, mic, 16, block, 16)) {
@@ -4866,8 +5060,13 @@ ccm_cbc_mac(const gchar *key, const gchar *iv, const gchar *a, gint a_len, const
     /* Transform and process the remainder of a. */
     while (a_len > 0) {
         /* Copy and pad. */
-        if ((guint)a_len >= sizeof(block)) memcpy(block, a, sizeof(block));
-        else {memcpy(block, a, a_len); memset(block+a_len, 0, sizeof(block)-a_len);}
+        if ((guint)a_len >= sizeof(block)) {
+            memcpy(block, a, sizeof(block));
+        }
+        else {
+            memcpy(block, a, a_len);
+            memset(block+a_len, 0, sizeof(block)-a_len);
+        }
         /* Adjust pointers. */
         a += sizeof(block);
         a_len -= (int)sizeof(block);
@@ -4881,8 +5080,13 @@ ccm_cbc_mac(const gchar *key, const gchar *iv, const gchar *a, gint a_len, const
     /* Process the message, m. */
     while (m_len > 0) {
         /* Copy and pad. */
-        if ((guint)m_len >= sizeof(block)) memcpy(block, m, sizeof(block));
-        else {memcpy(block, m, m_len); memset(block+m_len, 0, sizeof(block)-m_len);}
+        if ((guint)m_len >= sizeof(block)) {
+            memcpy(block, m, sizeof(block));
+        }
+        else {
+            memcpy(block, m, m_len);
+            memset(block+m_len, 0, sizeof(block)-m_len);
+        }
         /* Adjust pointers. */
         m += sizeof(block);
         m_len -= (int)sizeof(block);
@@ -5512,9 +5716,6 @@ void proto_register_ieee802154(void)
         { &hf_ieee802154_tsch_slotframe,
         { "Slotframe IE", "wpan.tsch.slotframe", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL }},
 
-        { &hf_ieee802154_tsch_slotframe_list,
-        { "Slotframe info list", "wpan.tsch.slotframe_list", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL }},
-
         { &hf_ieee802154_tsch_link_info,
         { "Link Information", "wpan.tsch.link_info", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL }},
 
@@ -5982,6 +6183,14 @@ void proto_register_ieee802154(void)
         { "Version",        "wpan-tap.version", FT_UINT8, BASE_DEC, NULL, 0x0,
             "TAP Packet Version", HFILL }},
 
+        { &hf_ieee802154_tap_reserved,
+        { "Reserved",        "wpan-tap.reserved", FT_UINT8, BASE_DEC, NULL, 0x0,
+            "TAP Packet Reserved", HFILL }},
+
+        { &hf_ieee802154_tap_length,
+        { "Length",        "wpan-tap.length", FT_UINT16, BASE_DEC, NULL, 0x0,
+            "TAP Packet Length", HFILL }},
+
         { &hf_ieee802154_tap_tlv_type,
         { "TLV Type",       "wpan-tap.tlv.type", FT_UINT16, BASE_DEC, VALS(tap_tlv_types), 0x0,
             NULL, HFILL }},
@@ -6007,12 +6216,12 @@ void proto_register_ieee802154(void)
             NULL, HFILL }},
 
         { &hf_ieee802154_ch_num,
-        { "Channel Number", "wpan-tap.ch_num", FT_UINT16, BASE_DEC, NULL, 0x0,
-            NULL, HFILL }},
+        { "Channel",        "wpan-tap.ch_num", FT_UINT16, BASE_DEC, NULL, 0x0,
+            "Channel number", HFILL }},
 
         { &hf_ieee802154_ch_page,
-        { "Channel Page",   "wpan-tap.ch_page", FT_UINT8, BASE_DEC, VALS(channel_page_names), 0x0,
-            NULL, HFILL }},
+        { "Page",           "wpan-tap.ch_page", FT_UINT8, BASE_DEC, VALS(channel_page_names), 0x0,
+            "Channel page", HFILL }},
 
         { &hf_ieee802154_bit_rate,
         { "Bit Rate",       "wpan-tap.bit_rate", FT_UINT32, BASE_DEC|BASE_UNIT_STRING, &units_bit_sec, 0x0,
@@ -6074,6 +6283,22 @@ void proto_register_ieee802154(void)
         { "Link Quality Indicator",     "wpan-tap.lqi", FT_UINT8, BASE_DEC, NULL, 0x0,
             NULL, HFILL }},
 
+        { &hf_ieee802154_chplan_start,
+        { "Channel0 freq",              "wpan-tap.chplan.start", FT_FLOAT, BASE_FLOAT|BASE_UNIT_STRING, &units_khz, 0x0,
+            "Channel 0 center frequency", HFILL }},
+
+        { &hf_ieee802154_chplan_spacing,
+        { "Spacing",                    "wpan-tap.chplan.spacing", FT_FLOAT, BASE_FLOAT|BASE_UNIT_STRING, &units_khz, 0x0,
+            "Channel spacing", HFILL }},
+
+        { &hf_ieee802154_chplan_channels,
+        { "Channels",                   "wpan-tap.chplan.channels", FT_UINT16, BASE_DEC, NULL, 0x0,
+            "Number of channels", HFILL }},
+
+        { &hf_ieee802154_ch_freq,
+        { "Frequency",                  "wpan-tap.ch_freq", FT_FLOAT, BASE_FLOAT|BASE_UNIT_STRING, &units_khz, 0x0,
+            "Channel center frequency", HFILL }},
+
         { &hf_ieee802154_frame_start_offset,
         { "Frame start offset",       "wpan.tsch.frame_start_offset", FT_DOUBLE, BASE_NONE|BASE_UNIT_STRING, &units_microseconds, 0x0,
             "Start of frame timestamp - start of slot timestamp", HFILL }},
@@ -6087,8 +6312,8 @@ void proto_register_ieee802154(void)
             "End of frame timestamp - (start of slot timestamp + timeslot length)", HFILL }},
 
         { &hf_ieee802154_asn,
-        { "Absolute Slot Number (ASN)", "wpan-tap.asn", FT_UINT64, BASE_DEC, NULL, 0x0,
-            NULL, HFILL }},
+        { "ASN", "wpan-tap.asn", FT_UINT64, BASE_DEC, NULL, 0x0,
+            "Absolute Slot Number", HFILL }},
 
     };
 
@@ -6097,6 +6322,7 @@ void proto_register_ieee802154(void)
         &ett_ieee802154_nonask_phy,
         &ett_ieee802154_nonask_phy_phr,
         &ett_ieee802154_tap,
+        &ett_ieee802154_tap_header,
         &ett_ieee802154_tap_tlv,
         &ett_ieee802154,
         &ett_ieee802154_fcf,
@@ -6209,6 +6435,8 @@ void proto_register_ieee802154(void)
                 "Invalid TLV length", EXPFILL }},
         { &ei_ieee802154_tap_tlv_padding_not_zeros, { "wpan-tap.tlv.padding_not_zeros", PI_MALFORMED, PI_WARN,
                 "TLV padding not zero", EXPFILL }},
+        { &ei_ieee802154_tap_tlv_invalid_fcs_type, { "wpan-tap.tlv.invalid_fcs_type", PI_MALFORMED, PI_ERROR,
+                "Invalid FCS type", EXPFILL }},
     };
 
     /* Preferences. */
@@ -6237,7 +6465,7 @@ void proto_register_ieee802154(void)
     static const enum_val_t fcs_type_vals[] = {
         {"cc24xx", "TI CC24xx metadata",    IEEE802154_CC24XX_METADATA},
         {"16",     "ITU-T CRC-16",          IEEE802154_FCS_16_BIT},
-        {"32",     "CCITT CRC-32",          IEEE802154_FCS_32_BIT},
+        {"32",     "ITU-T CRC-32",          IEEE802154_FCS_32_BIT},
         {NULL, NULL, -1}
     };
 
