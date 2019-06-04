@@ -15,6 +15,36 @@ Copyright: 1998-2008 Frederic Peters <fpeters@debian.org>
            2017-     Balint Reczey <balint.reczey@canonical.com>
 License: GPL-2+
 
+Files: debian/po/*
+Copyright: 2009 Martin Sin <martin.sin@zshk.cz>
+           2010, 2019 Joe Hansen <joedalton2@yahoo.dk>
+           2009, 2010, 2017 Helge Kreutzmann <debian@helgefjell.de>
+           2009, 2010 Software in the Public Interest
+           2009, 2010 Francisco Javier Cuadrado <fcocuadrado@gmail.com>
+           2009 Piarres Beobide <pi@beobide.net>
+           2010 Iñaki Larrañaga Murgoitio <dooteo@euskalgnu.org>
+           2009 Esko Arajärvi <edu@iki.fi>
+           2009, 2018 Debian French l10n team <debian-l10n-french@lists.debian.org>
+           2009 Simon Paillard <spaillard@debian.org>
+           2018 Jean-Philippe MENGUAL <mengualjeanphi@free.fr>
+           2011 Balint Reczey <balint@balintreczey.hu>
+           2009-2010 Luca Monducci <luca.mo@tiscali.it>
+           2009-2010 Hideki Yamane <henrich@debian.org>
+           2011 Jeroen Schot <schot@a-eskwadraat.nl>
+           2017 Frans Spiesschaert <Frans.Spiesschaert@yucom.be>
+           2009 Rafael Henrique da Silva Correia <rafaelhenriqu@gmail.com>
+           2010 Adriano Rafael Gomes <adrianorg@gmail.com>
+           2010,2017 Pedro Ribeiro <p.m42.ribeiro@gmail.com>
+           2018 Gali Anikina <merilaga@yandex.ru>
+           2009, 2010, 2018 Yuri Kozlov <yuray@komyakino.ru>
+           2011 Slavko <linux@slavino.sk>
+           2009, 2010 Martin Ågren <martin.agren@gmail.com>
+           2019 Balint Reczey <balint.reczey@canonical.com>
+           2014 Mert Dirik
+           2010 Free Software Foundation, Inc
+           2009-2010 Clytie Siddall <clytie@riverland.net.au>
+License: GPL-2+
+
 Files: wsutil/g711.c:
 Copyright: Sun Microsystems, Inc.
 License: public-domain
