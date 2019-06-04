@@ -3922,6 +3922,7 @@ jaxer-manager	4328/tcp/udp	# Jaxer Manager Command Protocol
 publiqare-sync	4329/tcp	# PubliQare Distributed Environment Synchronisation Engine
 dey-sapi	4330/tcp	# DEY Storage Administration REST API
 ktickets-rest	4331/tcp	# ktickets REST API for event management and ticketing systems (embedded POS devices)
+getty-focus	4332/tcp	# Getty Images FOCUS service
 ahsp		4333/tcp/udp/sctp	# ArrowHead Service Protocol (AHSP)
 netconf-ch-ssh	4334/tcp	# NETCONF Call Home (SSH)
 netconf-ch-tls	4335/tcp	# NETCONF Call Home (TLS)
@@ -4426,7 +4427,7 @@ bsfserver-zn	5320/tcp	# Webservices-based Zn interface of BSF
 bsfsvr-zn-ssl	5321/tcp	# Webservices-based Zn interface of BSF over SSL
 kfserver	5343/tcp/udp	# Sculptor Database Server
 xkotodrcp	5344/tcp/udp	# xkoto DRCP
-stuns		5349/tcp/udp	# STUN over TLS
+stuns		5349/tcp/udp	# Session Traversal Utilities for NAT (STUN) port
 pcp-multicast	5350/udp	# Port Control Protocol Multicast
 pcp		5351/udp	# Port Control Protocol
 dns-llq		5352/tcp/udp	# DNS Long-Lived Queries
@@ -5147,6 +5148,7 @@ warppipe	8007/tcp/udp	# I/O oriented cluster computing software
 http-alt	8008/tcp/udp	# HTTP Alternate
 nvme-disc	8009/tcp	# NVMe over Fabrics Discovery Service
 cfg-cloud	8015/tcp	# Configuration Cloud Service
+ads-s		8016/tcp	# Beckhoff Automation Device Specification
 qbdb		8019/tcp/udp	# QB DB Dynamic Port
 intu-ec-svcdisc	8020/tcp/udp	# Intuit Entitlement Service and Discovery
 intu-ec-client	8021/tcp/udp	# Intuit Entitlement Client
@@ -5317,6 +5319,7 @@ truecm		8804/tcp/udp
 pfcp		8805/udp	# Destination Port number for PFCP
 hes-clip	8807/udp	# HES-CLIP Interoperability protocol
 ssports-bcast	8808/udp	# STATSports Broadcast Service
+3gpp-monp	8809/udp	# MCPTT Off-Network Protocol (MONP)
 dxspider	8873/tcp/udp	# dxspider linking protocol
 cddbp-alt	8880/tcp/udp	# CDDBP
 galaxy4d	8881/tcp	# Galaxy4D Online Game Engine
@@ -5447,6 +5450,7 @@ sphinxql	9306/tcp	# Sphinx search server (MySQL listener)
 sphinxapi	9312/tcp	# Sphinx search server
 secure-ts	9318/tcp/udp	# PKIX TimeStamp over TLS
 guibase		9321/tcp/udp
+gnmi-gnoi	9339/tcp	# gRPC Network Mgmt/Operations Interface
 mpidcmgr	9343/tcp/udp	# MpIdcMgr
 mphlpdmc	9344/tcp/udp	# Mphlpdmc
 rancher		9345/tcp	# Rancher Agent
@@ -5652,6 +5656,7 @@ lanschool-mpt	11796/udp	# Lanschool Multipoint
 xoraya		11876/tcp/udp	# X2E Xoraya Multichannel protocol
 x2e-disc	11877/udp	# X2E service discovery protocol
 sysinfo-sp	11967/tcp/udp	# SysInfo Service Protocol
+tibsd		11971/tcp	# TiBS Service
 wmereceiving	11997/sctp	# WorldMailExpress
 wmedistribution	11998/sctp	# WorldMailExpress
 wmereporting	11999/sctp	# WorldMailExpress
@@ -6144,7 +6149,7 @@ nimhub		48002/tcp/udp	# Nimbus Hub
 nimgtw		48003/tcp/udp	# Nimbus Gateway
 nimbusdb	48004/tcp	# NimbusDB Connector
 nimbusdbctrl	48005/tcp	# NimbusDB Control
-juliar		48048/tcp	# Juliar Programming Language Protocol
+juka		48048/tcp	# Juliar Programming Language Protocol
 3gpp-cbsp	48049/tcp	# 3GPP Cell Broadcast Service Protocol
 weandsf		48050/tcp	# WeFi Access Network Discovery and Selection Function
 isnetserv	48128/tcp/udp	# Image Systems Network Services

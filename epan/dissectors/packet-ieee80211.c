@@ -5554,7 +5554,7 @@ static int hf_he_multi_tid_aggregation_tx_support = -1;
 static int hf_he_subchannel_selective_trans_support = -1;
 static int hf_he_2_996_tone_ru_support = -1;
 static int hf_he_om_control_ul_mu_data_disable_rx_support = -1;
-static int hf_he_reserved = -1;
+static int hf_he_reserved_bits_45_47 = -1;
 static int hf_he_reserved_bit_18 = -1;
 static int hf_he_reserved_bit_19 = -1;
 static int hf_he_reserved_bit_25 = -1;
@@ -6053,6 +6053,7 @@ static expert_field ei_ieee80211_vs_routerboard_unexpected_len = EI_INIT;
 static expert_field ei_ieee80211_twt_tear_down_bad_neg_type = EI_INIT;
 static expert_field ei_ieee80211_twt_setup_not_supported_neg_type = EI_INIT;
 static expert_field ei_ieee80211_twt_setup_bad_command = EI_INIT;
+static expert_field ei_ieee80211_invalid_control_word = EI_INIT;
 
 /* 802.11ad trees */
 static gint ett_dynamic_alloc_tree = -1;
@@ -12305,7 +12306,7 @@ static const int *he_mimo_control_headers[] = {
  * Handle compressed beamforming matrices and CQI
  */
 static guint
-dissect_compressed_beamforming_and_cqi(proto_tree *tree, tvbuff_t *tvb, packet_info *pinfo _U_, int offset)
+dissect_compressed_beamforming_and_cqi(proto_tree *tree, tvbuff_t *tvb, packet_info *pinfo, int offset)
 {
   int byte_count = 0;
   guint64 mimo_cntl = tvb_get_letoh40(tvb, offset);
@@ -12383,8 +12384,14 @@ dissect_compressed_beamforming_and_cqi(proto_tree *tree, tvbuff_t *tvb, packet_i
   scidx = SCIDX_END_SENTINAL;
   while ((scidx = next_he_scidx(scidx, bw, grouping, feedback,
           ru_start_index, ru_end_index)) != (int)SCIDX_END_SENTINAL) {
+    int prev_bit_offset = bit_offset;
     bit_offset = dissect_he_feedback_matrix(feedback_tree, tvb, offset,
                         bit_offset, scidx, nr, nc, phi_bits, psi_bits);
+    if (bit_offset <= prev_bit_offset) {
+      expert_add_info(pinfo, tree, &ei_ieee80211_bad_length);
+      break;
+    }
+
     offset = bit_offset / 8;
   }
 
@@ -13664,7 +13671,7 @@ dissect_hs20_indication(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree,
 }
 
 static int
-dissect_owe_transition_mode(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, void* data _U_)
+dissect_owe_transition_mode(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U_)
 {
   guint8 ssid_len;
 
@@ -17230,7 +17237,7 @@ dissect_a_control_cci(proto_tree *tree, tvbuff_t *tvb, int offset,
 }
 
 static void
-dissect_ht_control(proto_tree *tree, tvbuff_t *tvb, int offset)
+dissect_ht_control(packet_info* pinfo, proto_tree *tree, tvbuff_t *tvb, int offset)
 {
   proto_item *ti;
   proto_tree *htc_tree, *lac_subtree, *mfb_subtree;
@@ -17267,6 +17274,10 @@ dissect_ht_control(proto_tree *tree, tvbuff_t *tvb, int offset)
           proto_item_append_text(pi, ": %s",
                         val_to_str(control_id, a_control_control_id_vals,
                                         "Reserved (%u)"));
+        }
+        if (start_bit_offset > 31) {
+          expert_add_info(pinfo, a_control_tree, &ei_ieee80211_invalid_control_word);
+          break;
         }
         switch (control_id) {
         case A_CONTROL_TRS:
@@ -19843,7 +19854,7 @@ static const int *he_mac_headers[] = {
   &hf_he_subchannel_selective_trans_support,       /* 31 */
   &hf_he_2_996_tone_ru_support,                    /* 32 */
   &hf_he_om_control_ul_mu_data_disable_rx_support, /* 33 */
-  &hf_he_reserved,                                 /* 34 */
+  &hf_he_reserved_bits_45_47,                      /* 34 */
   NULL
 };
 
@@ -21000,7 +21011,7 @@ ieee80211_tag_mesh_configuration(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tr
   subtree = proto_item_add_subtree(item, ett_mesh_formation_info_tree);
   proto_tree_add_item(subtree, hf_ieee80211_mesh_form_info_num_of_peerings, tvb, offset + 5, 1, ENC_LITTLE_ENDIAN);
 
-  proto_tree_add_bitmask_with_flags(tree, tvb, offset, hf_ieee80211_mesh_config_capability,
+  proto_tree_add_bitmask_with_flags(tree, tvb, offset + 6, hf_ieee80211_mesh_config_capability,
                                     ett_mesh_config_cap_tree, ieee80211_mesh_config_cap,
                                     ENC_LITTLE_ENDIAN, BMT_NO_APPEND);
   return tvb_captured_length(tvb);
@@ -23769,7 +23780,7 @@ dissect_ieee80211_common(tvbuff_t *tvb, packet_info *pinfo,
           cw_tree = proto_tree_add_subtree(hdr_tree, tvb, offset, 2,
                       ett_cntrl_wrapper_fc, NULL, "Contained Frame Control");
           dissect_frame_control(cw_tree, tvb, 0, offset, pinfo);
-          dissect_ht_control(hdr_tree, tvb, offset + 2);
+          dissect_ht_control(pinfo, hdr_tree, tvb, offset + 2);
           offset += 6;
           hdr_tree = proto_tree_add_subtree(hdr_tree, tvb, offset, 2,
                       ett_cntrl_wrapper_fc, &cw_item, "Carried Frame");
@@ -24236,7 +24247,7 @@ dissect_ieee80211_common(tvbuff_t *tvb, packet_info *pinfo,
 
     case MGT_FRAME:
       if (htc_len == 4) {
-        dissect_ht_control(hdr_tree, tvb, ohdr_len - 4);
+        dissect_ht_control(pinfo, hdr_tree, tvb, ohdr_len - 4);
       }
       break;
 
@@ -24359,7 +24370,7 @@ dissect_ieee80211_common(tvbuff_t *tvb, packet_info *pinfo,
 
         /* Do we have +HTC? */
         if (htc_len == 4) {
-          dissect_ht_control(hdr_tree, tvb, ohdr_len - 4);
+          dissect_ht_control(pinfo, hdr_tree, tvb, ohdr_len - 4);
         }
 
       } /* end of qos control field */
@@ -35432,7 +35443,7 @@ proto_register_ieee80211(void)
 
     {&hf_he_trigger_frame_mac_padding_dur,
      {"Trigger Frame MAC Padding Duration", "wlan.ext_tag.he_mac_cap.trig_frm_mac_padding_dur",
-      FT_UINT40, BASE_DEC, NULL, 0x0000000C00, NULL, HFILL }},
+      FT_UINT48, BASE_DEC, NULL, 0x000000000C00, NULL, HFILL }},
 
     {&hf_he_multi_tid_aggregation_support,
      {"Multi-TID Aggregation Support", "wlan.ext_tag.he_mac_cap.multi_tid_agg_support",
@@ -35568,9 +35579,9 @@ proto_register_ieee80211(void)
       FT_BOOLEAN, 48, TFS(&tfs_supported_not_supported),
       0x100000000000, NULL, HFILL }},
 
-    {&hf_he_reserved,
-     {"Reserved", "wlan.ext_tag.he_mac_cap.reserved_bit_39",
-      FT_UINT48, BASE_HEX, NULL, 0x008000000000, NULL, HFILL }},
+    {&hf_he_reserved_bits_45_47,
+     {"Reserved", "wlan.ext_tag.he_mac_cap.reserved_bit_45_47",
+      FT_UINT48, BASE_HEX, NULL, 0xE00000000000, NULL, HFILL }},
 
     {&hf_he_reserved_bits_5_7,
      {"Reserved", "wlan.ext_tag.he_mac_cap.reserved_bits_5_7",
@@ -36939,6 +36950,10 @@ proto_register_ieee80211(void)
     { &ei_ieee80211_twt_setup_bad_command,
       { "wlan.twt.setup_bad_command", PI_PROTOCOL, PI_ERROR,
         "This TWT Setup Command is not allowed, check the TWT Request field", EXPFILL }},
+
+    { &ei_ieee80211_invalid_control_word,
+      { "wlan.htc.he.a_control.invalid", PI_PROTOCOL, PI_MALFORMED,
+        "Invalid control word", EXPFILL }},
   };
 
   expert_module_t *expert_ieee80211;

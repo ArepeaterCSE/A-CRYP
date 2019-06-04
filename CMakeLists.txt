@@ -29,7 +29,7 @@ project(${_project_name} C CXX)
 set(GIT_REVISION 0)
 set(PROJECT_MAJOR_VERSION 3)
 set(PROJECT_MINOR_VERSION 0)
-set(PROJECT_PATCH_VERSION 0)
+set(PROJECT_PATCH_VERSION 2)
 set(PROJECT_BUILD_VERSION ${GIT_REVISION})
 set(PROJECT_VERSION_EXTENSION "")
 
@@ -109,6 +109,8 @@ if(WIN32)
 	if(_win_setup_failed)
 		message(FATAL_ERROR "Windows setup (win-setup.ps1) failed.")
 	endif()
+
+	set(EXTRA_INSTALLER_DIR ${_ws_lib_dir})
 
 	# XXX Add a dependency on ${_ws_lib_dir}/current_tag.txt?
 
@@ -992,9 +994,8 @@ endmacro()
 
 # The minimum package list
 find_package(Git)
-set(GLIB2_MIN_VERSION 2.32.0)
 reset_find_package(GLIB2 GLIB2_MAIN_INCLUDE_DIR GLIB2_INTERNAL_INCLUDE_DIR)
-find_package(GLIB2 REQUIRED)
+find_package(GLIB2 "2.32.0" REQUIRED)
 include_directories(SYSTEM ${GLIB2_INCLUDE_DIRS})
 reset_find_package(GMODULE2)
 find_package(GMODULE2)
@@ -2914,21 +2915,23 @@ set(CLEAN_C_FILES
 	${mmdbresolve_FILES}
 )
 
-# Make sure we don't pass /WX to rc.exe. Rc doesn't have a /WX flag,
-# but it does have /W (warn about invalid code pages) and /X (ignore
-# the INCLUDE environment variable).
-# This should apparently be handled for us via CMAKE_RC_FLAG_REGEX
-# in CMakeRCInformation.cmake but that doesn't appear to work.
-if (WIN32)
-	list(FILTER CLEAN_C_FILES EXCLUDE REGEX ".*\\.rc")
-endif (WIN32)
+if(CLEAN_C_FILES)
+	# Make sure we don't pass /WX to rc.exe. Rc doesn't have a /WX flag,
+	# but it does have /W (warn about invalid code pages) and /X (ignore
+	# the INCLUDE environment variable).
+	# This should apparently be handled for us via CMAKE_RC_FLAG_REGEX
+	# in CMakeRCInformation.cmake but that doesn't appear to work.
+	if(WIN32)
+		list(FILTER CLEAN_C_FILES EXCLUDE REGEX ".*\\.rc")
+	endif()
 
-# XXX This also contains object files ($<TARGET_OBJECTS:...>), is that an issue?
-set_source_files_properties(
-	${CLEAN_C_FILES}
-	PROPERTIES
-	COMPILE_FLAGS "${WERROR_COMMON_FLAGS}"
-)
+	# XXX This also contains object files ($<TARGET_OBJECTS:...>), is that an issue?
+	set_source_files_properties(
+		${CLEAN_C_FILES}
+		PROPERTIES
+		COMPILE_FLAGS "${WERROR_COMMON_FLAGS}"
+	)
+endif()
 
 install(
 	FILES

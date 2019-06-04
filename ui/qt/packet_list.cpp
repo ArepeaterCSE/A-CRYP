@@ -285,13 +285,10 @@ void PacketList::colorsChanged()
     const QString c_active   = "active";
     const QString c_inactive = "!active";
 
-    QString default_style_format =
-        "QTreeView::item:selected:%1 {}";
-
     QString flat_style_format =
         "QTreeView::item:selected:%1 {"
         "  color: %2;"
-        "  background-color: qlineargradient(x1:0, y1:0, x2:0, y2:1 stop: 0 %3, stop: 1 %3);"
+        "  background-color: %3;"
         "}";
 
     QString gradient_style_format =
@@ -303,21 +300,10 @@ void PacketList::colorsChanged()
     QString active_style   = QString();
     QString inactive_style = QString();
 
-    bool style_inactive_selected = true;
-
-#ifdef Q_OS_WIN // && Qt version >= 4.8.6
-    if (QSysInfo::windowsVersion() < QSysInfo::WV_WINDOWS8) {
-        if (IsAppThemed() && IsThemeActive()) {
-            style_inactive_selected = false;
-        }
-    }
-#endif
-
     if (prefs.gui_active_style == COLOR_STYLE_DEFAULT) {
         // ACTIVE = Default
-        active_style = default_style_format.arg(c_active);
     } else if (prefs.gui_active_style == COLOR_STYLE_FLAT) {
-        // ACTIVE = Flat OR Gradient
+        // ACTIVE = Flat
         QColor foreground = ColorUtils::fromColorT(prefs.gui_active_fg);
         QColor background = ColorUtils::fromColorT(prefs.gui_active_bg);
 
@@ -341,20 +327,6 @@ void PacketList::colorsChanged()
     // INACTIVE style sheet settings
     if (prefs.gui_inactive_style == COLOR_STYLE_DEFAULT) {
         // INACTIVE = Default
-        if (style_inactive_selected) {
-            QPalette inactive_pal = palette();
-            inactive_pal.setCurrentColorGroup(QPalette::Inactive);
-
-            QColor foreground = inactive_pal.highlightedText().color();
-            QColor background = inactive_pal.highlight().color();
-
-            inactive_style = flat_style_format.arg(
-                                 c_inactive,
-                                 foreground.name(),
-                                 background.name());
-        } else {
-            inactive_style = default_style_format.arg(c_inactive);
-        }
     } else if (prefs.gui_inactive_style == COLOR_STYLE_FLAT) {
         // INACTIVE = Flat
         QColor foreground = ColorUtils::fromColorT(prefs.gui_inactive_fg);
