@@ -862,6 +862,7 @@ static gint ett_smb_posix_ace = -1;
 static gint ett_smb_posix_ace_perms = -1;
 static gint ett_smb_info2_file_flags = -1;
 
+static expert_field ei_smb_missing_word_parameters = EI_INIT;
 static expert_field ei_smb_mal_information_level = EI_INIT;
 static expert_field ei_smb_not_implemented = EI_INIT;
 static expert_field ei_smb_nt_transaction_setup = EI_INIT;
@@ -2754,20 +2755,35 @@ dissect_negprot_response(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, in
 	switch(wc) {
 	case 1:
 		if (dialect == 0xffff) {
+			/*
+			 * Server doesn't support any of the dialects the
+			 * client listed.
+			 */
 			proto_tree_add_uint_format_value(tree, hf_smb_dialect_index,
 				tvb, offset, 2, dialect,
 				"-1, PC NETWORK PROGRAM 1.0 chosen");
 		} else {
+			/*
+			 * A dialect was selected; this should be
+			 * Core Protocol.
+			 */
 			proto_tree_add_uint(tree, hf_smb_dialect_index,
 				tvb, offset, 2, dialect);
 		}
 		break;
 	case 13:
+		/*
+		 * Server selected a dialect from LAN Manager 1.0 through
+		 * LAN Manager 2.1.
+		 */
 		proto_tree_add_uint_format_value(tree, hf_smb_dialect_index,
 			tvb, offset, 2, dialect,
 			"%u, Greater than CORE PROTOCOL and up to LANMAN2.1", dialect);
 		break;
 	case 17:
+		/*
+		 * Server selected NT LAN Manager.
+		 */
 		proto_tree_add_uint_format_value(tree, hf_smb_dialect_index,
 			tvb, offset, 2, dialect,
 			"%u: %s", dialect, dialect_name);
@@ -2781,6 +2797,11 @@ dissect_negprot_response(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, in
 
 	switch(wc) {
 	case 13:
+		/*
+		 * Server selected a dialect from LAN Manager 1.0 through
+		 * LAN Manager 2.1.
+		 */
+
 		/* Security Mode */
 		offset = dissect_negprot_security_mode(tvb, tree, offset, wc);
 
@@ -2828,6 +2849,10 @@ dissect_negprot_response(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, in
 		break;
 
 	case 17:
+		/*
+		 * Server selected NT LAN Manager.
+		 */
+
 		/* Security Mode */
 		offset = dissect_negprot_security_mode(tvb, tree, offset, wc);
 
@@ -2884,6 +2909,11 @@ dissect_negprot_response(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, in
 
 	switch(wc) {
 	case 13:
+		/*
+		 * Server selected a dialect from LAN Manager 1.0 through
+		 * LAN Manager 2.1.
+		 */
+
 		/* encrypted challenge/response data */
 		if (chl) {
 			CHECK_BYTE_COUNT(chl);
@@ -2915,6 +2945,9 @@ dissect_negprot_response(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, in
 		break;
 
 	case 17:
+		/*
+		 * Server selected NT LAN Manager.
+		 */
 		if (!(caps & SERVER_CAP_EXTENDED_SECURITY)) {
 			/* encrypted challenge/response data */
 			/* XXX - is this aligned on an even boundary? */
@@ -2926,16 +2959,66 @@ dissect_negprot_response(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, in
 			}
 
 			/* domain */
-			/* this string is special, unicode is flagged in caps */
-			/* This string is NOT padded to be 16bit aligned.
-			   (seen in actual capture)
-			   XXX - I've seen a capture where it appears to be
-			   so aligned, but I've also seen captures where
-			   it is.  The captures where it appeared to be
-			   aligned may have been from buggy servers. */
-			/* However, don't get rid of existing setting */
+			/*
+			 * This string is special; at least in some captures,
+			 * it's in Unicode, even if "Unicode strings" isn't
+			 * set in the flags2 field.  If the "Unicode support"
+			 * flag is set in the server capabilities field,
+			 * that seems to indicate that it's in Unicode for
+			 * those captures.
+			 *
+			 * So fetch it in Unicode either if it's set in the
+			 * flags2 field *or* in the capabilities field.
+			 *
+			 * XXX - I've seen captures where "Unicode strings"
+			 * isn't set, "Unicode support" is set in the server
+			 * capabilities field, and the primary domain string
+			 * is in the local code page; that may just have
+			 * a buggy server, though.
+			 *
+			 * Clients tend, at least according to the
+			 * footnote in MS-CIFS for the DomainName field
+			 * in the Negotiate response, to ignore that
+			 * field, so maybe servers put extra bytes in
+			 * there without clients noticing.
+			 */
 			si->unicode = (caps & SERVER_CAP_UNICODE) || si->unicode;
 
+			/*
+			 * If we're fetching Unicode strings:
+			 *
+			 *   This string is NOT padded to be 16-bit
+			 *   aligned; it's unaligned in some captures.
+			 *
+			 *   However, it sometimes has an extra byte
+			 *   before it.  If the byte count is not a
+			 *   multiple of 2, there must be an extra byte
+			 *   somewhere; it appears to be the byte just
+			 *   before this string, so check for an odd
+			 *   byte count, and skip that byte.
+			 *
+			 * If we're fetching local code page strings:
+			 *
+			 *   In some cases there appears to be an extra
+			 *   byte before it.  It's not clear what
+			 *   indicates its presence, if anything.
+			 *
+			 *   However, at least one of those cases
+			 *   was one of the "the server set the
+			 *   Unicode support flag in capabilities,
+			 *   but sent the domain name in the local
+			 *   code page" captures mentioned above,
+			 *   so maybe it was just a buggy server.
+			 *
+			 * Again, as noted above, clients may just
+			 * ignore that field, leaving servers "free"
+			 * to mess it up.
+			 */
+			if (si->unicode && (bc % 2) != 0) {
+				/* Skip the padding */
+				CHECK_BYTE_COUNT(1);
+				COUNT_BYTES(1);
+			}
 			dn = get_unicode_or_ascii_string(tvb,
 				&offset, si->unicode, &dn_len, TRUE, FALSE,
 				&bc);
@@ -4977,7 +5060,12 @@ dissect_create_temporary_request(tvbuff_t *tvb, packet_info *pinfo, proto_tree *
 	proto_tree_add_item(tree, hf_smb_buffer_format, tvb, offset, 1, ENC_LITTLE_ENDIAN);
 	COUNT_BYTES(1);
 
-	/* directory name */
+	/*
+	 * Directory name.
+	 *
+	 * MS-CIFS says this is a "null-terminated string", without saying
+	 * it's always ASCII, so we honor the "Unicode strings" flag.
+	 */
 	fn = get_unicode_or_ascii_string(tvb, &offset, si->unicode, &fn_len,
 		FALSE, FALSE, &bc);
 	if (fn == NULL)
@@ -5013,14 +5101,14 @@ dissect_create_temporary_response(tvbuff_t *tvb, packet_info *pinfo, proto_tree 
 
 	BYTE_COUNT;
 
-	/* buffer format */
-	CHECK_BYTE_COUNT(1);
-	proto_tree_add_item(tree, hf_smb_buffer_format, tvb, offset, 1, ENC_LITTLE_ENDIAN);
-	COUNT_BYTES(1);
-
-	/* file name */
-	fn = get_unicode_or_ascii_string(tvb, &offset, si->unicode, &fn_len,
-		FALSE, FALSE, &bc);
+	/*
+	 * File name.
+	 *
+	 * MS-CIFS says "The string SHOULD be a null-terminated array of
+	 * ASCII characters.", so we ignore the "Unicode strings" flag.
+	 */
+	fn = get_unicode_or_ascii_string(tvb, &offset, FALSE, &fn_len,
+		TRUE, FALSE, &bc);
 	if (fn == NULL)
 		goto endofcommand;
 	proto_tree_add_string(tree, hf_smb_file_name, tvb, offset, fn_len,
@@ -10339,7 +10427,7 @@ dissect_nt_create_andx_request(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tr
 	guint8      wc, cmd      = 0xff;
 	guint16     andxoffset   = 0;
 	guint16     bc;
-	int         fn_len;
+	int         fn_len       = -1;
 	const char *fn;
 	guint32     create_flags = 0, access_mask = 0, file_attributes = 0;
 	guint32     share_access = 0, create_options = 0, create_disposition = 0;
@@ -10418,6 +10506,16 @@ dissect_nt_create_andx_request(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tr
 	BYTE_COUNT;
 
 	/* file name */
+	if (fn_len == -1) {
+		/*
+		 * We never set the file name length, perhaps because
+		 * the word count was zero.  This is not a valid
+		 * packet.
+		 */
+		proto_tree_add_expert(tree, pinfo, &ei_smb_missing_word_parameters,
+		    tvb, 0, 0);
+		goto endofcommand;
+	}
 	fn = get_unicode_or_ascii_string(tvb, &offset, si->unicode, &fn_len, FALSE, FALSE, &bc);
 	if (fn == NULL)
 		goto endofcommand;
@@ -14488,13 +14586,9 @@ dissect_4_3_4_2(tvbuff_t *tvb, packet_info *pinfo, proto_tree *parent_tree,
 	fn_len = tvb_get_guint8(tvb, offset);
 	proto_tree_add_uint(tree, hf_smb_file_name_len, tvb, offset, 1, fn_len);
 	COUNT_BYTES_SUBR(1);
-	if (si->unicode)
-		fn_len += 2;	/* include terminating '\0' */
-	else
-		fn_len++;	/* include terminating '\0' */
 
 	/* file name */
-	fn = get_unicode_or_ascii_string(tvb, &offset, si->unicode, &fn_len, FALSE, TRUE, bcp);
+	fn = get_unicode_or_ascii_string(tvb, &offset, si->unicode, &fn_len, TRUE, TRUE, bcp);
 	CHECK_STRING_SUBR(fn);
 	proto_tree_add_string(tree, hf_smb_file_name, tvb, offset, fn_len,
 		fn);
@@ -14504,6 +14598,23 @@ dissect_4_3_4_2(tvbuff_t *tvb, packet_info *pinfo, proto_tree *parent_tree,
 		    format_text(wmem_packet_scope(), fn, strlen(fn)));
 
 	proto_item_append_text(item, " File: %s", format_text(wmem_packet_scope(), fn, strlen(fn)));
+
+	/*
+	 * To quote the footnote for FileName in Section 2.2.8.1.2:
+	 *
+	 *  Windows NT servers always append a single NULL padding byte
+	 *  to the FileName field. The length of this additional byte
+	 *  is not included in the value of the FileNameLength field.
+	 *
+	 * That's "single byte", not "UTF-16 null character".
+	 *
+	 * XXX - what about other servers?  Do we need to somehow
+	 * determine whether the server is a "Windows NT server" or
+	 * not?
+	 */
+	CHECK_BYTE_COUNT_SUBR(1);
+	COUNT_BYTES_SUBR(1);
+
 	proto_item_set_len(item, offset-old_offset);
 
 	*trunc = FALSE;
@@ -15412,6 +15523,7 @@ dissect_find_file_unix_info2(tvbuff_t *tvb, packet_info *pinfo,
 
 	if (offset % 4) {
 		pad = 4 - (offset % 4);
+		CHECK_BYTE_COUNT_SUBR(pad);
 		COUNT_BYTES_SUBR(pad);
 	}
 
@@ -21082,6 +21194,7 @@ proto_register_smb(void)
 	};
 
 	static ei_register_info ei[] = {
+		{ &ei_smb_missing_word_parameters, {"smb.missing_word_parameters", PI_MALFORMED, PI_ERROR, "The word parameters are missing, so the byte parameters cannot be dissected.", EXPFILL }},
 		{ &ei_smb_mal_information_level, { "smb.information_level.malformed", PI_MALFORMED, PI_ERROR, "Information level structure goes past the end of the transaction data.", EXPFILL }},
 		{ &ei_smb_not_implemented, { "smb.not_implemented", PI_UNDECODED, PI_WARN, "Not Implemented yet", EXPFILL }},
 		{ &ei_smb_nt_transaction_setup, { "smb.nt_transaction_setup.unknown", PI_PROTOCOL, PI_NOTE, "Unknown NT Transaction Setup (matching request not seen)", EXPFILL }},

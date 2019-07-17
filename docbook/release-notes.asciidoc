@@ -17,14 +17,14 @@ used for troubleshooting, analysis, development and education.
 
 The following vulnerabilities have been fixed:
 
-* wssalink:2019-19[]
-Wireshark dissection engine crash.
-wsbuglink:15778[].
-// cveidlink:2019-XXXXX[].
-// Fixed in master: XXXXX
-// Fixed in master-3.0: XXXXX
-// Fixed in master-2.6: XXXXX
-// Fixed in master-2.4: XXXXX
+* wssalink:2019-20[]
+ASN.1 BER and related dissectors crash.
+wsbuglink:15870[].
+cveidlink:2019-13619[].
+// Fixed in master: 45a3d0787f
+// Fixed in master-3.0: 650fb1f786
+// Fixed in master-2.6: 7e90aed666
+// Fixed in master-2.4: 0d74e50d9a
 
 The following bugs have been fixed:
 
@@ -34,25 +34,22 @@ The following bugs have been fixed:
 //* Wireshark convinced you to switch seats on the plane while neglecting to tell you that its seat was noticeably moist.
 // cp /dev/null /tmp/buglist.txt ; for bugnumber in `git log --stat v2.6.10rc0..| grep ' Bug:' | awk '{print $2}' | sort -n -u ` ; do "$(git rev-parse --show-toplevel)/tools/gen-bugnote" $bugnumber; pbpaste >> /tmp/buglist.txt; done
 
-* [oss-fuzz] ERROR: Adding ospf.v3.prefix.options.nu would put more than 1000000 items in the tree -- possible infinite loop. wsbuglink:14978[].
+* Wireshark 2.6.3 crashes in QIcon destructor on closing the main window on Ubuntu 14.04 and 16.04. wsbuglink:15241[].
 
-* Help file doesn't display for extcap interfaces. wsbuglink:15592[].
+* RSL dissector bugs in presence of optional IEs. wsbuglink:15789[].
 
-* Statistics->Conversations->TCP->Follow Stream - incorrect behavior. wsbuglink:15672[].
+* The "Media Attribute Value" field is missed in rtcp SDP dissection (packet-sdp.c). wsbuglink:15791[].
 
-* Wrong NTP timestamp for RTCP XR RR packets (hf_rtcp_xr_timestamp field). wsbuglink:15687[].
+* BTLE doesn't properly detect start fragment of L2CAP PDUs. wsbuglink:15807[].
 
-* ws_pipe: leaks pipe handles on errors. wsbuglink:15689[].
+* tshark: Display filter error message references "-d" when it should reference "-Y". wsbuglink:15825[].
 
-* ISAKMP: Segmentation fault with non-hex string for IKEv1 Decryption Table Initiator Cookie. wsbuglink:15709[].
+* Open "protocol" preferences ... does not work for protocol in subtree. wsbuglink:15836[].
 
-* print.c: Memory leak in ek_check_protocolfilter. wsbuglink:15758[].
+* Problems with sshdump "Error by extcap pipe: sh: sudo: command not found". wsbuglink:15845[].
 
-* Bacnet(app): fix wrong value for id 183 (logging-device -> logging-object). wsbuglink:15767[].
+* editcap won't change encapsulation type when writing pcap format. wsbuglink:15873[].
 
-* The SMB2 code to look up decryption keys by session ID assumes it's running on a little-endian machine. wsbuglink:15772[].
-
-* `tshark -G folders` leaves mmdbresolve process behind. wsbuglink:15777[].
 
 === New and Updated Features
 
@@ -71,13 +68,21 @@ There are no new protocols in this release.
 // Add one protocol per line between the -- delimiters.
 [commaize]
 --
-BACapp
-DDP
-Frame
-IEEE 802.11
-IS-IS CLV
-RTCP XR RR
-SMB2
+ASN.1
+BTLE
+CUPS
+DNS
+DPNSS
+GSM RLC/MAC
+HiQnet
+ISObus VT
+MAC LTE
+MIME multipart
+MQ
+RSL
+SDP
+SMB
+TNEF
 --
 
 === New and Updated Capture File Support
@@ -86,7 +91,7 @@ SMB2
 // Add one file type per line between the -- delimiters.
 [commaize]
 --
-pcapng
+Ascend
 --
 
 === New and Updated Capture Interfaces support

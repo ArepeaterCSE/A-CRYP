@@ -1,569 +1,805 @@
-commit 9d5f0411bd
+commit 8fc0148955
 Author: Gerald Combs <gerald@wireshark.org>
-Date:   Tue May 21 10:41:41 2019 -0700
+Date:   Tue Jul 16 12:18:22 2019 -0700
 
-    Add dissection recursion checks.
+    Prep for 2.6.10.
     
-    Enforce a maximum layer limit in call_dissector_work and
-    dissector_try_heuristic.
+    Change-Id: I2e127978058e848d3011c3fa399702c99f9df91f
+    Reviewed-on: https://code.wireshark.org/review/33968
+    Reviewed-by: Gerald Combs <gerald@wireshark.org>
+
+commit 9424c89636
+Author: Stig Bjørlykke <stig@bjorlykke.org>
+Date:   Sun Jul 14 21:33:52 2019 +0200
+
+    Qt: Check for NULL pointer in profile->reference
     
-    Bug: 15778
-    Change-Id: I691868e980384b76a64f88de4db5bb7340a7c4aa
-    Reviewed-on: https://code.wireshark.org/review/33301
-    Petri-Dish: Gerald Combs <gerald@wireshark.org>
+    Check for NULL pointer before using profile->reference in strcmp()
+    because this will give a crash. Doing a copy profile from a new profile
+    will set the reference to NULL in get_profile_parent().
+    
+    Use an unambiguously profile reference value NULL as profile->reference
+    when creating a new profile to align with when copy from a new profile.
+    
+    Change-Id: Id61d5138ac8723e7c7ebad4d2252cf659c7569d4
+    Reviewed-on: https://code.wireshark.org/review/33937
+    Petri-Dish: Stig Bjørlykke <stig@bjorlykke.org>
     Tested-by: Petri Dish Buildbot
+    Reviewed-by: Roland Knall <rknall@gmail.com>
+    Reviewed-by: Stig Bjørlykke <stig@bjorlykke.org>
+    (cherry picked from commit 5ad368fd1888963a1714d1ad36ab09219feaa926)
+    Reviewed-on: https://code.wireshark.org/review/33953
+
+commit 8088747f11
+Author: Guy Harris <guy@alum.mit.edu>
+Date:   Mon Jul 15 01:22:33 2019 -0700
+
+    Clean up indentation.
+    
+    Change-Id: I072ae41e48583ed52679cc58fb3b65e7654bf3ab
+    Reviewed-on: https://code.wireshark.org/review/33947
+    Petri-Dish: Guy Harris <guy@alum.mit.edu>
+    Tested-by: Petri Dish Buildbot
+    Reviewed-by: Guy Harris <guy@alum.mit.edu>
+    (cherry picked from commit 151159ad90f6561974dd4639f2a7df4a8b99cb0d)
+    Reviewed-on: https://code.wireshark.org/review/33949
+
+commit 5a6196025d
+Author: Guy Harris <guy@alum.mit.edu>
+Date:   Mon Jul 15 01:01:25 2019 -0700
+
+    Fix whitespace.
+    
+    Change-Id: Ic30151ee08d4561740f8a27ca5f57c695dd0e19b
+    Reviewed-on: https://code.wireshark.org/review/33943
+    Reviewed-by: Guy Harris <guy@alum.mit.edu>
+    (cherry picked from commit 1d4d43c2d88e039986b2b966caf2118cba2caa17)
+    Reviewed-on: https://code.wireshark.org/review/33945
+
+commit 152b16b5ee
+Author: Peter Wu <peter@lekensteyn.nl>
+Date:   Mon Jul 8 11:21:56 2019 +0200
+
+    gitlab-ci: use opensuse/leap:42.3 image.
+    
+    The former official image has been deprecated in favor of the
+    opensuse/leap one.
+    
+    Change-Id: If926b93bf32e6a72b3299abe0d5e34b0418d7b14
+    Reviewed-on: https://code.wireshark.org/review/33878
     Reviewed-by: Dario Lombardo <lomato@gmail.com>
-    Reviewed-by: Gerald Combs <gerald@wireshark.org>
-    (cherry picked from commit be9bdfda02a2498c6f65122d80e3a8b4235dc7f5)
-    Reviewed-on: https://code.wireshark.org/review/33309
-
-commit a361bb98d0
-Author: Gerald Combs <gerald@wireshark.org>
-Date:   Tue May 21 15:45:49 2019 -0700
-
-    Prep for 2.6.9.
-    
-    Change-Id: I6e698d5ef5757d3801d7971feba1dbff86ff0b6e
-    Reviewed-on: https://code.wireshark.org/review/33304
-    Reviewed-by: Gerald Combs <gerald@wireshark.org>
-
-commit 83f20db0b1
-Author: Dario Lombardo <lomato@gmail.com>
-Date:   Mon May 20 15:31:59 2019 +0200
-
-    pcapng: fix the magic when bytes are swapped.
-    
-    This value is used when checking if the file was generated on a
-    machine with different endianess. The error message changes from
-    
-    "Unrecognized pcapng format or not pcapng data."
-    
-    to
-    
-    "dumpcap: Interface 0 is big endian but we're little endian."
-    
-    Fix dumpcap.c and pcapio.c.
-    
-    Ping-Bug: 15754
-    Change-Id: I3a31f873f01bcb3f1324410e70f29f285e56c715
-    Reviewed-on: https://code.wireshark.org/review/33274
-    Petri-Dish: Peter Wu <peter@lekensteyn.nl>
-    Tested-by: Petri Dish Buildbot
     Reviewed-by: Peter Wu <peter@lekensteyn.nl>
-    (cherry picked from commit 3e53ec5e11e141c37aa26b3472cc45bd4cdbfb0d)
-    Reviewed-on: https://code.wireshark.org/review/33290
-    Petri-Dish: Dario Lombardo <lomato@gmail.com>
 
-commit 427ceece10
-Author: Guy Harris <guy@alum.mit.edu>
-Date:   Mon May 20 23:02:39 2019 -0700
-
-    Fix format_uri().
-    
-    It was using the same index into the input and output strings, which
-    means that if it escaped any character, it would skip the next two
-    characters in the input sring.
-    
-    It was also not clearing is_reserved before testing whether a character
-    was reserved, so once it saw a character that neede dto be escaped, it
-    would escape all subsequent characters.
-    
-    It was only used in get_key_string(), which was never used, so it was
-    dead code, but let's at least fix it, even if we end up removing that
-    code, so that if we bring it back, we bring back a non-broken version,
-    and so that if anybody *else* uses it, it's not broken.
-    
-    Change-Id: I36588efad36908e012023bcfbd813c749a6a254f
-    Reviewed-on: https://code.wireshark.org/review/33287
-    Petri-Dish: Guy Harris <guy@alum.mit.edu>
-    Tested-by: Petri Dish Buildbot
-    Reviewed-by: Guy Harris <guy@alum.mit.edu>
-    (cherry picked from commit a409987eeaded5d7f6c7379530fbe856e9a97c7b)
-    Reviewed-on: https://code.wireshark.org/review/33293
-
-commit a266bf0a3a
+commit 6ea87c4faa
 Author: Gerald Combs <gerald@wireshark.org>
-Date:   Sun May 19 08:52:57 2019 +0000
+Date:   Sun Jul 14 08:48:09 2019 +0000
 
-    [Automatic update for 2019-05-19]
+    [Automatic update for 2019-07-14]
     
     Update manuf, services enterprise numbers, translations, and other items.
     
-    Change-Id: Icb24c425cf5edb575b48865620dcc2b8f0119a7a
-    Reviewed-on: https://code.wireshark.org/review/33258
+    Change-Id: I4f8803ec89172b2154db12973b908fe9279ef482
+    Reviewed-on: https://code.wireshark.org/review/33931
     Reviewed-by: Gerald Combs <gerald@wireshark.org>
 
-commit 5504228ad7
-Author: Guy Harris <guy@alum.mit.edu>
-Date:   Thu May 16 10:50:03 2019 -0700
-
-    In pcapng_open(), don't use the local pcapng_t once we know it's a pcapng file.
-    
-    Use the local one *only* while we're trying to determine whether we have
-    a pcapng file or not; once we know we have a pcapng file, and have
-    allocated a pcapng_t and attached it to the wtap structure, pass *that*
-    one to pcapng_read_block(), so if it changes anything in the pcapng_t,
-    it changes the one we're using.
-    
-    Change-Id: I53b32595276be97957a0b6056171471878fa40c4
-    Reviewed-on: https://code.wireshark.org/review/33226
-    Petri-Dish: Guy Harris <guy@alum.mit.edu>
-    Tested-by: Petri Dish Buildbot
-    Reviewed-by: Guy Harris <guy@alum.mit.edu>
-    (cherry picked from commit 576f33fffd4384d869ae516aa3f346d2ce0b4c6b)
-    Reviewed-on: https://code.wireshark.org/review/33228
-
-commit 38a48c3d5c
-Author: Guy Harris <guy@alum.mit.edu>
-Date:   Wed May 15 18:25:42 2019 -0700
-
-    Keep and use per-interface, not per-file, FCS length information.
-    
-    There is no FCS length information for a pcapng file; there's FCS length
-    information for each interface.
-    
-    Change-Id: I3abb1a35b28475aa3ad6f126060140d0a524bbca
-    Reviewed-on: https://code.wireshark.org/review/33215
-    Petri-Dish: Guy Harris <guy@alum.mit.edu>
-    Tested-by: Petri Dish Buildbot
-    Reviewed-by: Guy Harris <guy@alum.mit.edu>
-    (cherry picked from commit f8ac57a2c4d3b0bab160dc5da925c1bb83e39444)
-    Reviewed-on: https://code.wireshark.org/review/33218
-
-commit 371fcaf019
+commit df01e4d5bc
 Author: Peter Wu <peter@lekensteyn.nl>
-Date:   Sat May 11 15:04:41 2019 +0100
+Date:   Sun Jul 7 13:18:06 2019 +0200
 
-    Qt: do not expose a UAT record if the update callback fails
+    dumpcap: fix uninitialized memory read on dumpcap -d errors
     
-    The default chk callbacks for individual fields only catches basic
-    errors such as invalid, too large numbers. Many dissectors perform
-    additional validation in the update_cb which is invoked for a record as
-    a whole. If this check fails, then the UAT must not be marked as valid
-    or else invalid records (like NULL pointers) could be exposed.
+    Reproduce with: dumpcap -pdf bad
     
-    Thanks to Uli Heilmeier for noticing this.
-    
-    Bug: 15709
-    Change-Id: I1cc4c6925322011a561ad6df840fbac67796e5b2
-    Fixes: v2.3.0rc0-1002-g1cd22559a8 ("Qt: convert UatDialog to model/view pattern, improve UX")
-    Reviewed-on: https://code.wireshark.org/review/33157
+    Change-Id: I8c1f80c9d88262bc57651e886740083ea8e6ad52
+    Fixes: 4d6cb744df ("Add a "-d" flag to dumpcap")
+    Reviewed-on: https://code.wireshark.org/review/33863
     Petri-Dish: Peter Wu <peter@lekensteyn.nl>
     Tested-by: Petri Dish Buildbot
-    Reviewed-by: Uli Heilmeier <openid@heilmeier.eu>
+    Reviewed-by: Guy Harris <guy@alum.mit.edu>
     Reviewed-by: Anders Broman <a.broman58@gmail.com>
-    (cherry picked from commit 7b43c480f6c2914e7d5fa69d78e69b0a50fed7c7)
-    Reviewed-on: https://code.wireshark.org/review/33210
-    Petri-Dish: Anders Broman <a.broman58@gmail.com>
+    (cherry picked from commit 1f527124444eca32623d1b7a5303afd7b46e322e)
+    Reviewed-on: https://code.wireshark.org/review/33868
     Reviewed-by: Peter Wu <peter@lekensteyn.nl>
 
-commit 536eae4822
+commit 56d6705192
 Author: Gerald Combs <gerald@wireshark.org>
-Date:   Mon May 13 15:36:17 2019 -0700
+Date:   Sun Jul 7 08:46:44 2019 +0000
 
-    mmdbresolve: Improve our main loop check.
-    
-    Check the return value of fscanf() instead of relying on feof(). This
-    should help ensure that we exit correctly.
-    
-    Bug: 15777
-    Change-Id: I8b5985f6015cb6a85378db5135b29bb2c3de1e90
-    Reviewed-on: https://code.wireshark.org/review/33196
-    Reviewed-by: Gerald Combs <gerald@wireshark.org>
-    Petri-Dish: Gerald Combs <gerald@wireshark.org>
-    Tested-by: Petri Dish Buildbot
-    Reviewed-by: Anders Broman <a.broman58@gmail.com>
-    (cherry picked from commit 276d62b639c2dbbe8ada823c2ca714daccbd0ce7)
-    Reviewed-on: https://code.wireshark.org/review/33207
-
-commit 2ae17b88bc
-Author: Guy Harris <guy@alum.mit.edu>
-Date:   Mon May 13 15:55:17 2019 -0700
-
-    Fix SMB2 decryption on big-endian machines.
-    
-    Convert the host-endian session ID passed to seskey_find_sid_key()
-    before comparing it with the little-endian session IDs in the UAT.
-    
-    While we're at it, tag session ID fields in various structures with the
-    byte order.
-    
-    Bug: 15772
-    Change-Id: Ib1e7323bad1dfdb1ac24a08998205650f2744097
-    Reviewed-on: https://code.wireshark.org/review/33188
-    Petri-Dish: Guy Harris <guy@alum.mit.edu>
-    Tested-by: Petri Dish Buildbot
-    Reviewed-by: Guy Harris <guy@alum.mit.edu>
-    (cherry picked from commit 3234152bec1d1245cc0a8288c9be90242e2a11ed)
-    Reviewed-on: https://code.wireshark.org/review/33190
-
-commit c8b70ca98d
-Author: Guy Harris <guy@alum.mit.edu>
-Date:   Sun May 12 11:20:30 2019 -0700
-
-    Fix the length of the item added for the value field of undissected CLVs.
-    
-    The length variable is the length of the value, not the length of the
-    entire CLV, so there's no need to subtract the length of the C and the
-    L from the length - it covers just the V.
-    
-    Change-Id: I711657e4e0b76e2aac9d58efd88f45201b9c2c5b
-    Reviewed-on: https://code.wireshark.org/review/33174
-    Reviewed-by: Guy Harris <guy@alum.mit.edu>
-    (cherry picked from commit beed21b038683377efb7b5c13b36a3a35fa720a2)
-    Reviewed-on: https://code.wireshark.org/review/33176
-
-commit e9e42f7469
-Author: Gerald Combs <gerald@wireshark.org>
-Date:   Sun May 12 09:07:16 2019 +0000
-
-    [Automatic update for 2019-05-12]
+    [Automatic update for 2019-07-07]
     
     Update manuf, services enterprise numbers, translations, and other items.
     
-    Change-Id: I9e9d7e64cd0a55fc5778c1d95a1403442e5ebfe0
-    Reviewed-on: https://code.wireshark.org/review/33164
+    Change-Id: I26adeb9c1585db53a9734e8e0b04cbe1a55add79
+    Reviewed-on: https://code.wireshark.org/review/33861
     Reviewed-by: Gerald Combs <gerald@wireshark.org>
 
-commit 7204343d7a
-Author: Alexis La Goutte <alexis.lagoutte@gmail.com>
-Date:   Thu May 9 13:10:20 2019 +0000
-
-    bacapp: fix wrong value for id 183
-    
-    logging-device => logging-object
-    
-    Issue reported by kitagaki
-    
-    Bug: 15767
-    Change-Id: Ic4534a004057fe3f9915b7a2d258ae2a87884a0e
-    Reviewed-on: https://code.wireshark.org/review/33133
-    Petri-Dish: Anders Broman <a.broman58@gmail.com>
-    Tested-by: Petri Dish Buildbot
-    Reviewed-by: Anders Broman <a.broman58@gmail.com>
-    (cherry picked from commit ff7f584e265c0d774b037c2a9ca8dbb0fdab1ed6)
-    Reviewed-on: https://code.wireshark.org/review/33136
-
-commit ff4b8613ff
-Author: Dario Lombardo <lomato@gmail.com>
-Date:   Thu May 2 18:43:25 2019 +0200
-
-    frame: increase EXCEPTION_TREE_ITEMS.
-    
-    Thanks to Peter Wu for the deep analysis of the issue:
-    
-    Reproduce this issue with master v3.1.0rc0-662-gfd30adca44 and the reproducer from
-    the oss-fuzz issue tracker:
-    
-    HOME=/x FUZZSHARK_TABLE=ip.proto FUZZSHARK_TARGET=ospf fuzzshark
-        clusterfuzz-testcase-minimized-fuzzshark_ip_proto-ospf-5128657784799232
-    
-    Attached are the traces for watchpoints on changes to parent_tree.tree_data.count,
-    this revealed 7 nodes that were added from the catch block in epan/expert.c:759
-    
-    show_reported_bounds_error adds a proto node and calls expert_add_info:
-    1. _ws.malformed - protocol node via epan/show_exception.c:177
-    
-    expert_create_tree adds two items:
-    2. _ws.malformed - expert tree via epan/expert.c:480
-    3. _ws.malformed - protocol filter because group==PI_MALFORMED via epan/expert.c:488
-    
-    Because an explicit ei field was given: "add_expert_info(..., &ei_malformed)", two
-    fields are added instead of one:
-    4. _ws.malformed.expert - none node via epan/expert.c:543
-    5. _ws.expert.message - string node via epan/expert.c:545
-    
-    Two more fields are added for the severity and group:
-    6. _ws.expert.severity - uint node via epan/expert.c:549
-    7. _ws.expert.group - uint node via epan/expert.c:552
-    
-    So this problem would never occur when an exception is triggered via DISSECTOR_ASSERT,
-    but only for ReportedBoundsError exceptions (which occur when trying to use proto_tree_add_item
-    with invalid bounds for a tvb).
-    
-    In conclusion, increasing EXCEPTION_TREE_ITEMS by 2 would suffice, but bump it to 10
-    (double the current value) to prevent similar crashes to happen if few more items
-    will be added in the future.
-    
-    Bug: 14978
-    Change-Id: Ib9f5e254aeb4d756da5bab8f2e7ccf2572764aa4
-    Reviewed-on: https://code.wireshark.org/review/33060
-    Reviewed-by: Peter Wu <peter@lekensteyn.nl>
-    Reviewed-by: Dario Lombardo <lomato@gmail.com>
-    (cherry picked from commit f3a86c02dd8bda54cc23d0cc5fdd07702fbaa211)
-    Reviewed-on: https://code.wireshark.org/review/33123
-
-commit 245b8fe61f
-Author: Dario Lombardo <lomato@gmail.com>
-Date:   Tue May 7 10:59:16 2019 +0200
-
-    print: remove leak in ek_check_protocolfilter().
-    
-    Small rework while here to prevent the creation of str_escaped if
-    the input string is enough for the check.
-    
-    Bug: 15758
-    Change-Id: I5facf0307d1e0fed882bbe3ef91463164cf3440c
-    Reviewed-on: https://code.wireshark.org/review/33100
-    Petri-Dish: Dario Lombardo <lomato@gmail.com>
-    Tested-by: Petri Dish Buildbot
-    Reviewed-by: Peter Wu <peter@lekensteyn.nl>
-    (cherry picked from commit bc4ffefdadea3724993a30fa58901720bc7a9ff8)
-    Reviewed-on: https://code.wireshark.org/review/33105
-
-commit cd33b10c80
-Author: Guy Harris <guy@alum.mit.edu>
-Date:   Mon May 6 20:31:49 2019 -0700
-
-    Fix dissection of DDP length and checksum fields.
-    
-    The DDP length is 10 bits long, not 2 bits long; it includes the bottom
-    2 bits of the first octet *and* all 8 bits of the second octet.
-    
-    The checksum is at an offset of 2, not 0, from the beginning of the header.
-    
-    Change-Id: I7e2b8eff4d023f80a894f1e1eec7b71d08510f7e
-    Reviewed-on: https://code.wireshark.org/review/33094
-    Reviewed-by: Guy Harris <guy@alum.mit.edu>
-    (cherry picked from commit 9f9e69411b02c1a7e669b39928798403e2dc8fff)
-    Reviewed-on: https://code.wireshark.org/review/33096
-
-commit 00faf5e96e
-Author: Gerald Combs <gerald@wireshark.org>
-Date:   Sun May 5 09:02:31 2019 +0000
-
-    [Automatic update for 2019-05-05]
-    
-    Update manuf, services enterprise numbers, translations, and other items.
-    
-    Change-Id: I53ef24d12e3df7be69a4d0d5eb557f6a79ea42a5
-    Reviewed-on: https://code.wireshark.org/review/33083
-    Reviewed-by: Gerald Combs <gerald@wireshark.org>
-
-commit 35589e6f26
-Author: Tomasz Moń <desowin@gmail.com>
-Date:   Mon Apr 29 14:52:17 2019 +0200
-
-    caputils: Fix endless recursive loop on Windows
-    
-    The functions loaded from dll are prefixed with "p_".
-    Use the dll functions where appropriate.
-    
-    Change-Id: I7cf2c7dc0d04502fa7f922ca2822808bdc02f324
-    Reviewed-on: https://code.wireshark.org/review/33010
-    Petri-Dish: Guy Harris <guy@alum.mit.edu>
-    Tested-by: Petri Dish Buildbot
-    Reviewed-by: Guy Harris <guy@alum.mit.edu>
-    (cherry picked from commit 7a6b6631c853412f5405fe6ca571790e23a4025c)
-    Reviewed-on: https://code.wireshark.org/review/33012
-
-commit 212488232e
-Author: Gerald Combs <gerald@wireshark.org>
-Date:   Sun Apr 28 09:01:57 2019 +0000
-
-    [Automatic update for 2019-04-28]
-    
-    Update manuf, services enterprise numbers, translations, and other items.
-    
-    Change-Id: I53700a9b1a0f0d38c12f49f26893931948ddfcb0
-    Reviewed-on: https://code.wireshark.org/review/33004
-    Reviewed-by: Gerald Combs <gerald@wireshark.org>
-
-commit 07e9965d51
+commit 000cc11d8f
 Author: Peter Wu <peter@lekensteyn.nl>
-Date:   Thu Apr 25 00:46:43 2019 +0100
+Date:   Wed Jul 3 12:11:20 2019 +0200
 
-    Qt: do not fail Conversations -> Follow Stream based on packet list
+    Qt: fix QIcon crash on exit on Ubuntu 16.04 with Qt 5.5.1
     
-    When a stream index is explicitly given (as is done for items from the
-    Conversations statistics dialog), it does not have to query the stream
-    index from the packet list. Skip checking the packet list then.
+    The icon used by DisplayFilterCombo is not cleaned up when MainWindow is
+    destroyed, so Qt cleans it up on program exit. Due to another Qt bug
+    (https://bugreports.qt.io/browse/QTBUG-50829, fixed in Qt 5.8.0), the
+    QIconEngine plugin that backs the QIcon was unloaded before the cleanup
+    was complete. As a result, calling the QIcon destructor would result in
+    calling the unmapped QIconEngine destructor code, leading to a
+    segmentation fault.
     
-    Bug: 15672
-    Change-Id: I3f79e6a0997726535c38f9766b894b042ffbf916
-    Reviewed-on: https://code.wireshark.org/review/32972
+    master-3.0 and later are not affected since a similar fix was added via
+    v2.9.0rc0-2728-gabfe9572bd.
+    
+    Bug: 15241
+    Change-Id: Ie6bd8e645a2c754d6b57290e7084eaa324696253
+    Fixes: v2.6.2rc0-170-g3a0da5fbb2 ("Qt: Create the main display filter combo sooner.")
+    Reviewed-on: https://code.wireshark.org/review/33828
     Petri-Dish: Peter Wu <peter@lekensteyn.nl>
     Tested-by: Petri Dish Buildbot
     Reviewed-by: Anders Broman <a.broman58@gmail.com>
-    (cherry picked from commit 8a112f219a2284b6becedfb0bf0970b2ef3f853a)
-    Reviewed-on: https://code.wireshark.org/review/33001
-    Reviewed-by: Peter Wu <peter@lekensteyn.nl>
 
-commit 63fcb64f2a
+commit 6ed140178d
 Author: Guy Harris <guy@alum.mit.edu>
-Date:   Wed Apr 24 19:19:12 2019 -0700
+Date:   Mon Jul 1 12:27:12 2019 -0700
 
-    Do FIND_PACKAGE_HANDLE_STANDARD_ARGS() before checking ZLIB_FOUND.
+    Pass the correct value to ascendlex_destroy().
     
-    It's what sets {package}_FOUND.
+    It takes a yyscan_t as an argument, not a pointer to a yyscan_t; a
+    yyscan_t is a pointer to the scanner state.  (A pointer to it is passed
+    to the init routine so that it can be set to point to the allocated
+    state, not because it's a structure itself.)
     
-    Combine two "do this if zlib was found" blocks.
+    Change-Id: If80ca1caaa07d8a966df8d07f989b722869ac58b
+    Reviewed-on: https://code.wireshark.org/review/33814
+    Reviewed-by: Guy Harris <guy@alum.mit.edu>
+    (cherry picked from commit 58cc932d2f3d7dcb55685c32a02bb7e8fec81b82)
+    Reviewed-on: https://code.wireshark.org/review/33816
+
+commit 20179f4bd8
+Author: Maksim Salau <maksim.salau@gmail.com>
+Date:   Thu Jun 27 21:19:33 2019 +0300
+
+    wiretap: ascend: Destroy lexer state after parsing
     
-    Change-Id: I55062a11c7ae7e6f32886615a0201df55f700d1e
-    Reviewed-on: https://code.wireshark.org/review/32974
+    Lexer private structure is initialized but never destroyed or reused.
+    
+    Change-Id: I61d43b4cb14a2d3b3706267eb393e4562adb00f9
+    Reviewed-on: https://code.wireshark.org/review/33809
     Petri-Dish: Guy Harris <guy@alum.mit.edu>
     Tested-by: Petri Dish Buildbot
     Reviewed-by: Guy Harris <guy@alum.mit.edu>
-    (cherry picked from commit 5ae6a9bea6ba943e6c674799a7b906b3dffed157)
-    Reviewed-on: https://code.wireshark.org/review/32981
+    (cherry picked from commit bd5ba2ba7a6aa3fdc12d48bf9f84c2fe5f784dbb)
+    Reviewed-on: https://code.wireshark.org/review/33812
 
-commit cfeadc69ff
-Author: Guy Harris <guy@alum.mit.edu>
-Date:   Wed Apr 24 18:33:26 2019 -0700
+commit 85ed58bf2e
+Author: Pascal Quantin <pascal@wireshark.org>
+Date:   Mon Jul 1 18:57:43 2019 +0200
 
-    Don't look for zlib stuff if we didn't find zlib.
+    MAC LTE: implement 3GPP 36.321 CR 1450
     
-    If we didn't find zlib, don't look for its version number in zlib.h, and
-    don't look for inflate() or inflatePrime() in the library.
+    The NB-IoT DPR MAC CE is not included in the L field of the CCCH MAC CE.
     
-    Trim off some trailing blank lines while we're at it.
-    
-    Change-Id: I834a9a76928a00cf5e182bd4224ebc91d36d69a4
-    Reviewed-on: https://code.wireshark.org/review/32973
-    Reviewed-by: Guy Harris <guy@alum.mit.edu>
-    (cherry picked from commit c66994215b4f0344d7ec6f9340ed79e647053018)
-    Reviewed-on: https://code.wireshark.org/review/32977
-
-commit c13930aee4
-Author: Peter Wu <peter@lekensteyn.nl>
-Date:   Sun Apr 21 03:16:12 2019 +0100
-
-    packet: ensure pinfo->curr_layer_num does not depend on tree
-    
-    The TLS dissector relies on a stable value for pinfo->curr_layer_num
-    between passes to enable handshake reassembly and decryption. A mismatch
-    could occur if the subdissector accepted the data (len is non-zero), but
-    did not add any tree items (tree->tree_data->count remains unchanged).
-    
-    The original change added the check for tree->tree_data->count in order
-    to remove protocol names that are not visible in the tree. This could
-    for example occur when the HTTP dissector accepts the data but requests
-    more data for reassembly.
-    
-    This desire to hide protocols is understandable, so simply reverting the
-    change would not be ok. Checking pinfo->desegment_offset is also not
-    stable. So that leaves the current approach.
-    
-    Change-Id: I247adafbaa6d23ab9397eadacabaed9e1bfde997
-    Ping-Bug: 15625
-    Fixes: v2.5.0rc0-1206-gcd90f732a1 ("Improve frame.protocols accuracy.")
-    Reviewed-on: https://code.wireshark.org/review/32919
-    Petri-Dish: Peter Wu <peter@lekensteyn.nl>
+    Change-Id: I497176dfc722f0080e544bbc73845cfce2064e2d
+    Reviewed-on: https://code.wireshark.org/review/33805
+    Petri-Dish: Pascal Quantin <pascal@wireshark.org>
     Tested-by: Petri Dish Buildbot
     Reviewed-by: Pascal Quantin <pascal@wireshark.org>
-    Reviewed-by: Anders Broman <a.broman58@gmail.com>
-    (cherry picked from commit 5076e53ffb2b39d5d9ac2dcf6f2fd626bf2cafd7)
-    Reviewed-on: https://code.wireshark.org/review/32950
-    Reviewed-by: Peter Wu <peter@lekensteyn.nl>
+    (cherry picked from commit 3f7e6f5a7d8866d8f3f4a1ca18a7db360eab5216)
+    Reviewed-on: https://code.wireshark.org/review/33807
 
-commit 22c1a4e25f
+commit 1c43f8bd2e
+Author: Guy Harris <guy@alum.mit.edu>
+Date:   Mon Jul 1 00:12:40 2019 -0700
+
+    Distinguish "Interface went down" from "Interface disappeared".
+    
+    Have separate errors for "the interface went down" on Linux and "the
+    interface no longer exists" on *BSD/Darwin/Windows.
+    
+    Change-Id: I1951c647e88eb7ebeb20a72d9e03a2072168c8e5
+    Reviewed-on: https://code.wireshark.org/review/33794
+    Reviewed-by: Guy Harris <guy@alum.mit.edu>
+    (cherry picked from commit 37ff9dacb9e27bdf7b6b296bebad11694c6ba167)
+    Reviewed-on: https://code.wireshark.org/review/33796
+
+commit c3eaf80b0e
+Author: Guy Harris <guy@alum.mit.edu>
+Date:   Sun Jun 30 19:29:21 2019 -0700
+
+    Libpcap may now say "The interface disappeared" if it did.
+    
+    A recent change to libpcap means that the error message if an interface
+    disappears (e.g., removing a hot-pluggable device, or shutting down a
+    PPP connection that was dynamically set up) is "The interface
+    disappeared" rather than "The interface went down" - on FreeBSD,
+    DragonFly BSD, OpenBSD, and Darwin-based OSes, capturing continues with
+    no error if the interface is configured down, but either ENXIO or EIO
+    (depending on the OS) is delivered if the interface disappears.
+    
+    Treat that error as another one to show the user without the "report
+    this to the Wireshark developers" note.
+    
+    Change-Id: I477d87957ce30a52385f07f4b47a7824e3fca2c7
+    Reviewed-on: https://code.wireshark.org/review/33790
+    Reviewed-by: Guy Harris <guy@alum.mit.edu>
+    (cherry picked from commit 8a4ce74ac9a3be8c752c1b405349d6083f76e657)
+    Reviewed-on: https://code.wireshark.org/review/33792
+
+commit 10b0b3eb47
+Author: Guy Harris <guy@alum.mit.edu>
+Date:   Sun Jun 30 15:58:22 2019 -0700
+
+    Update a comment, and shuffle tests.
+    
+    Linux isn't the only platform where libpcap may return "The interface
+    went down".
+    
+    Put the test for "The interface went down" first.
+    
+    Change-Id: I5241f0744bd12eb5e090b8e1717268bdf8392ea7
+    Reviewed-on: https://code.wireshark.org/review/33785
+    Reviewed-by: Guy Harris <guy@alum.mit.edu>
+    (cherry picked from commit 03517b692b8b5cb934675da282d2452157b1aba3)
+    Reviewed-on: https://code.wireshark.org/review/33788
+
+commit bedeee579e
 Author: Gerald Combs <gerald@wireshark.org>
-Date:   Sun Apr 21 08:56:41 2019 +0000
+Date:   Sun Jun 30 08:50:31 2019 +0000
 
-    [Automatic update for 2019-04-21]
+    [Automatic update for 2019-06-30]
     
     Update manuf, services enterprise numbers, translations, and other items.
     
-    Change-Id: I9a50832397d23bb71018af41187dcda0cb718ab4
-    Reviewed-on: https://code.wireshark.org/review/32928
+    Change-Id: Ibbad0e075a58b4a6af43bc098029114c0a8f9dcd
+    Reviewed-on: https://code.wireshark.org/review/33778
     Reviewed-by: Gerald Combs <gerald@wireshark.org>
 
-commit 5c3e61eed9
-Author: Gerald Combs <gerald@wireshark.org>
-Date:   Sun Apr 14 09:04:24 2019 +0000
+commit 0793039013
+Author: Guy Harris <guy@alum.mit.edu>
+Date:   Wed Jun 26 13:08:51 2019 -0700
 
-    [Automatic update for 2019-04-14]
+    With -T, change the packet's encapsulation type as well.
     
-    Update manuf, services enterprise numbers, translations, and other items.
-    
-    Change-Id: I64b20bae7b8630f0579cdf88c464fe328adad147
-    Reviewed-on: https://code.wireshark.org/review/32846
-    Reviewed-by: Gerald Combs <gerald@wireshark.org>
-
-commit 4f9a9a659c
-Author: Aymeric Moizard <amoizard@gmail.com>
-Date:   Wed Apr 10 11:21:15 2019 +0200
-
-    RTCP XR RR: fix dissection of timestamp field.
-    
-    The current dissector doesn't display correctly the
-    hf_rtcp_xr_timestamp field. ENC_TIME_NTP seems to be
-    missing.
-    
-    Bug: 15687
-    Change-Id: Ie417e8a11e05e5fb842a4fb0ad5437da1f916130
-    Reviewed-on: https://code.wireshark.org/review/32809
-    Petri-Dish: Alexis La Goutte <alexis.lagoutte@gmail.com>
-    Tested-by: Petri Dish Buildbot
-    Reviewed-by: Anders Broman <a.broman58@gmail.com>
-    (cherry picked from commit 4bebe9807a1761171204ad01f9d0726018cfdfb9)
-    Reviewed-on: https://code.wireshark.org/review/32829
-    Reviewed-by: Guy Harris <guy@alum.mit.edu>
-
-commit f9ac3614c3
-Author: Tomasz Moń <desowin@gmail.com>
-Date:   Wed Apr 10 18:19:18 2019 +0200
-
-    wsutil: Fix pipe handle leaks on Windows
-    
-    If the PATHEXT environment variable contains .py and extcap is enabled,
-    then Wireshark did leak 2 pipes for every .py file present in the extcap
-    directory (regardless if there was .bat wrapper for it or not).
-    
-    Bug: 15689
-    Change-Id: Iae402c0075ee8155a7205a59711bbae734da7e9e
-    Reviewed-on: https://code.wireshark.org/review/32812
+    Bug: 15873
+    Change-Id: I8d36b0fba42481b5e27e9ad9643d3603486c3645
+    Reviewed-on: https://code.wireshark.org/review/33745
+    Petri-Dish: Guy Harris <guy@alum.mit.edu>
     Tested-by: Petri Dish Buildbot
     Reviewed-by: Guy Harris <guy@alum.mit.edu>
-    (cherry picked from commit b95933a031cbf7b76aa6cf8d3531473eb204d333)
-    Reviewed-on: https://code.wireshark.org/review/32815
+    (cherry picked from commit dc7b757c914761b5114954d1573aca0f6d03baae)
+    Reviewed-on: https://code.wireshark.org/review/33747
 
-commit fa2ed52bff
+commit 7e90aed666
 Author: Dario Lombardo <lomato@gmail.com>
-Date:   Sun Apr 7 19:11:55 2019 +0200
+Date:   Mon Jun 24 23:36:15 2019 +0200
 
-    Qt: use toLocalFile() instead of path() to check for existence.
+    asn1: don't increment a buffer beyond its end.
     
-    path() incorrectly gives paths as /C:/Program Files/Wireshark/udpdump.html
-    under windows. The leading slash gives a wrong test on the file. Instead
-    toLocalFile() handles it correctly. isLocalFile() has been used to get if
-    we have a local file or a network URL. The reported bug occurred under Windows
-    only, but the change is compatible with Linux paths as well.
-    
-    Accidentally when the test on the file was successful, nothing got called.
-    The routine has been reworked to open an existing local file.
-    
-    Bug: 15592
-    Change-Id: Id6e3a91dfb4c9d20ae8cb0735eabab64caeff47f
-    Reviewed-on: https://code.wireshark.org/review/32772
-    Petri-Dish: Dario Lombardo <lomato@gmail.com>
-    Tested-by: Petri Dish Buildbot
-    Reviewed-by: Guy Harris <guy@alum.mit.edu>
-    Reviewed-by: Alexis La Goutte <alexis.lagoutte@gmail.com>
-    (cherry picked from commit 4dda4bac178debe04eac081aa23a951e807f6d31)
-    Reviewed-on: https://code.wireshark.org/review/32806
-
-commit 771a51f1cb
-Author: Alexis La Goutte <alexis.lagoutte@gmail.com>
-Date:   Mon Apr 8 21:02:06 2019 +0200
-
-    ieee80211: fix wrong offset for mesh configuration capability bitmask
-    
-    Issue reported by Helge Magnus Keck
-    Change-Id: Ide5c4d78f536e55a2eb318506633a4b6273f8014
-    Reviewed-on: https://code.wireshark.org/review/32789
+    Bug: 15870
+    Change-Id: I04cbb822f0e77c8e0ac8513e3a5c13116920ca6e
+    Reviewed-on: https://code.wireshark.org/review/33731
     Petri-Dish: Anders Broman <a.broman58@gmail.com>
     Tested-by: Petri Dish Buildbot
     Reviewed-by: Anders Broman <a.broman58@gmail.com>
-    (cherry picked from commit f3ef8575d4620a62f1c4609bf14961c3e78993f3)
-    Reviewed-on: https://code.wireshark.org/review/32795
+    (cherry picked from commit 45a3d0787f3c9f6f5fb5b53a8c29771b3f28e406)
+    Reviewed-on: https://code.wireshark.org/review/33736
+    Petri-Dish: Dario Lombardo <lomato@gmail.com>
+    Reviewed-by: Gerald Combs <gerald@wireshark.org>
 
-commit f0f8d74d49
+commit eb1e1794ef
 Author: Gerald Combs <gerald@wireshark.org>
-Date:   Mon Apr 8 13:40:53 2019 -0700
+Date:   Sun Jun 23 08:49:00 2019 +0000
 
-    2.6.8 → 2.6.9.
+    [Automatic update for 2019-06-23]
     
-    Change-Id: Id162b1d05d17b3133c01a2d091fe0628fbb00912
-    Reviewed-on: https://code.wireshark.org/review/32792
+    Update manuf, services enterprise numbers, translations, and other items.
+    
+    Change-Id: I8f736d1236f8836809592779a2d90a134132335f
+    Reviewed-on: https://code.wireshark.org/review/33716
+    Reviewed-by: Gerald Combs <gerald@wireshark.org>
+
+commit b873bddfa4
+Author: Guy Harris <guy@alum.mit.edu>
+Date:   Wed Jun 19 16:57:40 2019 -0700
+
+    Fix error message for an unknown pcapng version number.
+    
+    We were using fields in the pcapng_t that weren't set yet to report the
+    version number in question; use the variables we were checking.
+    
+    Change-Id: Ib03bafe62d8c7b1aa54b2ef22640e3b00722142a
+    Ping-Bug: 15862
+    Reviewed-on: https://code.wireshark.org/review/33671
+    Reviewed-by: Guy Harris <guy@alum.mit.edu>
+    (cherry picked from commit d6472862c5a21b82986fd6f56730c49a886fe2f5)
+    Reviewed-on: https://code.wireshark.org/review/33673
+
+commit 5cf5bee8c9
+Author: Dario Lombardo <lomato@gmail.com>
+Date:   Wed Jun 19 14:15:34 2019 +0200
+
+    sshdump: fix bug in --remote-sudo.
+    
+    Fix documentation as well.
+    
+    Bug: 15845
+    Change-Id: I1b4e50c21887afa6a60b76de6cc169a1d0b5067a
+    Reviewed-on: https://code.wireshark.org/review/33658
+    Petri-Dish: Dario Lombardo <lomato@gmail.com>
+    Tested-by: Petri Dish Buildbot
+    Reviewed-by: Anders Broman <a.broman58@gmail.com>
+    (cherry picked from commit ed34c3de14fbaed36ce3243668b28af411dfb085)
+    Reviewed-on: https://code.wireshark.org/review/33663
+
+commit a74c875e13
+Author: Pascal Quantin <pascal@wireshark.org>
+Date:   Tue Jun 18 20:21:00 2019 +0200
+
+    GSM RLC/MAC: fix dissection of SI Message List IE
+    
+    Change-Id: Ia3a4255ecd78e480135bbbbeccd9c0268c105400
+    Reviewed-on: https://code.wireshark.org/review/33648
+    Petri-Dish: Pascal Quantin <pascal@wireshark.org>
+    Tested-by: Petri Dish Buildbot
+    Reviewed-by: Pascal Quantin <pascal@wireshark.org>
+    Reviewed-on: https://code.wireshark.org/review/33650
+
+commit 9860ad9427
+Author: Gerald Combs <gerald@wireshark.org>
+Date:   Sun Jun 16 08:52:47 2019 +0000
+
+    [Automatic update for 2019-06-16]
+    
+    Update manuf, services enterprise numbers, translations, and other items.
+    
+    Change-Id: I1ec0e3558be17ee05dca3eb99679e4b1f547ddb9
+    Reviewed-on: https://code.wireshark.org/review/33618
+    Reviewed-by: Gerald Combs <gerald@wireshark.org>
+
+commit 714640a07d
+Author: Pascal Quantin <pascal@wireshark.org>
+Date:   Wed Jun 12 22:46:57 2019 +0200
+
+    Qt: fix 'open protocol preferences' shortcut for protocol subtrees
+    
+    Bug: 15836
+    Change-Id: If0a1b6fbb7a2cf7b73ef91c07a6f1b180fc030a5
+    Reviewed-on: https://code.wireshark.org/review/33570
+    Petri-Dish: Pascal Quantin <pascal@wireshark.org>
+    Tested-by: Petri Dish Buildbot
+    Reviewed-by: Pascal Quantin <pascal@wireshark.org>
+    (cherry picked from commit fb0d1ee24edeed29baac1bdb053d1553580d431c)
+    Reviewed-on: https://code.wireshark.org/review/33577
+
+commit 673f80b754
+Author: Dario Lombardo <lomato@gmail.com>
+Date:   Sat Jun 8 22:59:20 2019 +0200
+
+    tshark/tfshark: fix error message.
+    
+    Bug: 15825
+    Change-Id: Iec8dff38dd89e3947f3fe7053e38101c3ad7b1b2
+    Reviewed-on: https://code.wireshark.org/review/33523
+    Petri-Dish: Guy Harris <guy@alum.mit.edu>
+    Tested-by: Petri Dish Buildbot
+    Reviewed-by: Michael Mann <mmann78@netscape.net>
+    (cherry picked from commit 5f105526af2a5023d9dab1f2a1fb912ea3922bf0)
+    Reviewed-on: https://code.wireshark.org/review/33532
+    Petri-Dish: Michael Mann <mmann78@netscape.net>
+
+commit 13fda79077
+Author: Gerald Combs <gerald@wireshark.org>
+Date:   Sun Jun 9 08:52:58 2019 +0000
+
+    [Automatic update for 2019-06-09]
+    
+    Update manuf, services enterprise numbers, translations, and other items.
+    
+    Change-Id: Ie3f1cfe971e19dba8de6950d0874c0426d76849e
+    Reviewed-on: https://code.wireshark.org/review/33528
+    Reviewed-by: Gerald Combs <gerald@wireshark.org>
+
+commit 8e4ce399dc
+Author: Guy Harris <guy@alum.mit.edu>
+Date:   Tue Jun 4 15:54:42 2019 -0700
+
+    Don't assume padding is present at the end of UNIX Info2.
+    
+    Check whether the byte count includes the padding before skipping it; it
+    may not be present (at least not if this is at the end of the byte
+    parameters).
+    
+    Change-Id: I4385a4713cb6813a6e8519005288d6ef5a28f028
+    Reviewed-on: https://code.wireshark.org/review/33493
+    Reviewed-by: Guy Harris <guy@alum.mit.edu>
+    (cherry picked from commit 338ce1b67217e5e5f9ee81540748e34766fd85c2)
+    Reviewed-on: https://code.wireshark.org/review/33495
+
+commit 3aca4dc4ea
+Author: Guy Harris <guy@alum.mit.edu>
+Date:   Tue Jun 4 15:14:30 2019 -0700
+
+    Fix the dissection of Find First2 Query EA Info information.
+    
+    The file name doesn't appear to be padded, and may have a 1-byte null
+    terminator (yes, 1 byte, according to MS-CIFS) at the end, not included
+    in the file name length.
+    
+    Change-Id: I8510434b3b5aec092290697c336924d6ff6be763
+    Reviewed-on: https://code.wireshark.org/review/33486
+    Reviewed-by: Guy Harris <guy@alum.mit.edu>
+    (cherry picked from commit 782c4e496bc6d3610f504b06690e7848abd4453a)
+    Reviewed-on: https://code.wireshark.org/review/33491
+
+commit 79f6042ce1
+Author: Guy Harris <guy@alum.mit.edu>
+Date:   Tue Jun 4 14:27:12 2019 -0700
+
+    Handle some weirdness with the primary domain field in NegProt replies.
+    
+    Sometimes there appears to be an extra byte before that field; try to
+    catch some of those cases.
+    
+    Expand comments discussing various weirdness with that field, including
+    a note that clients might not pay any attention to it, so maybe we just
+    have buggy servers talking to clients that don't care about those
+    particular bugs.
+    
+    Change-Id: I4d35d2e2c475d4da37debedfed31b891e6f3cfa8
+    Reviewed-on: https://code.wireshark.org/review/33481
+    Reviewed-by: Guy Harris <guy@alum.mit.edu>
+    (cherry picked from commit 021e994293449ac263b0b234660847e27363a660)
+    Reviewed-on: https://code.wireshark.org/review/33488
+
+commit 49d510ff3a
+Author: Guy Harris <guy@alum.mit.edu>
+Date:   Tue Jun 4 14:44:19 2019 -0700
+
+    Fix the dissection of create temporary file responses.
+    
+    According to MS-CIFS:
+    
+            1) the file name is not one of those "buffer format followed by
+               a string" fields, it's just a string, so there's no buffer
+               format field;
+    
+            2) it's always in ASCII, so ignore the "Unicode strings" flag.
+    
+    Note that, for the *request*, the *directory* name isn't claimed to
+    always be ASCII, so honor the "Unicode strings" flag there.
+    
+    Change-Id: I495b7be8257d941ccf4b45126a44d25cf0ab2c12
+    Reviewed-on: https://code.wireshark.org/review/33482
+    Reviewed-by: Guy Harris <guy@alum.mit.edu>
+    (cherry picked from commit 6259b79d257fac11cda823b7bf0e4f291d68186b)
+    Reviewed-on: https://code.wireshark.org/review/33484
+
+commit 03b8132512
+Author: Guy Harris <guy@alum.mit.edu>
+Date:   Tue Jun 4 13:02:39 2019 -0700
+
+    Add some comments indicating what protocol was selected.
+    
+    Note, for all of the different word count values, what protocol or
+    protocols it represents.
+    
+    (If we have the Negotiate request, and can thus determine which protocol
+    was selected based on the set of protocols the client was willing to
+    accept, should we verify that the server selected a protocol for which
+    the given word count value was used, and add an expert info if it
+    didn't?)
+    
+    Change-Id: I95ad4b1245bf2a04fdef4746815352967d8ac0a6
+    Reviewed-on: https://code.wireshark.org/review/33475
+    Reviewed-by: Guy Harris <guy@alum.mit.edu>
+    (cherry picked from commit cdaa04cc30669cb0a9272b692cf5a152ef6612c4)
+    Reviewed-on: https://code.wireshark.org/review/33477
+
+commit 53f176b0bd
+Author: Guy Harris <guy@alum.mit.edu>
+Date:   Tue Jun 4 12:46:44 2019 -0700
+
+    Register the "missing word parameters" expert info.
+    
+    Change-Id: I6dbd8af61bf8ee4e55264116c1838d7bdf1b1a67
+    Reviewed-on: https://code.wireshark.org/review/33468
+    Reviewed-by: Guy Harris <guy@alum.mit.edu>
+    (cherry picked from commit c591049194a39415ea3bc25935d48b72bd7a53fb)
+    Reviewed-on: https://code.wireshark.org/review/33472
+
+commit 8abffd9929
+Author: Guy Harris <guy@alum.mit.edu>
+Date:   Tue Jun 4 12:44:09 2019 -0700
+
+    Don't assume an NT Create AndX request has all the word parameters.
+    
+    It *should*, but a malicious or otherwise malformed packet might not
+    have them.  One of them is the file name length; if it's missing, we
+    can't dissect the file name, as we don't know how long it is.
+    
+    Change-Id: Ie259e2d8ec65f5d53d466382d89889902495d2c8
+    Reviewed-on: https://code.wireshark.org/review/33467
+    Reviewed-by: Guy Harris <guy@alum.mit.edu>
+    (cherry picked from commit f0c13af7d3862f11b47cfcb12ccc80341122395d)
+    Reviewed-on: https://code.wireshark.org/review/33471
+
+commit c839f9edf4
+Author: Gerald Combs <gerald@wireshark.org>
+Date:   Mon Nov 19 10:20:44 2018 -0800
+
+    rpm-setup.sh: We no longer use FOP or AsciiDoc.
+    
+    Change-Id: I3b6e200be149d12a42604528a695aae98d310b9c
+    Reviewed-on: https://code.wireshark.org/review/30719
+    Reviewed-by: Gerald Combs <gerald@wireshark.org>
+    (cherry picked from commit 8788c990b540054c512650660bf6d0f4db3df749)
+    Reviewed-on: https://code.wireshark.org/review/33465
+
+commit 8e3062b009
+Author: Gerald Combs <gerald@wireshark.org>
+Date:   Sun Jun 2 08:50:38 2019 +0000
+
+    [Automatic update for 2019-06-02]
+    
+    Update manuf, services enterprise numbers, translations, and other items.
+    
+    Change-Id: Ic1ced8cfe7c02d79f5f92a1e40b5a89a275335ee
+    Reviewed-on: https://code.wireshark.org/review/33445
+    Reviewed-by: Gerald Combs <gerald@wireshark.org>
+
+commit 9997eef374
+Author: Jonas Jonsson <jonas@ludd.ltu.se>
+Date:   Thu May 30 21:18:19 2019 +0200
+
+    btle: Correctly detect l2cap fragment start
+    
+    The first L2CAP PDU fragment starts with the 4 octet long L2CAP header
+    consisting of the Length and the CID fields. The Length field doesn't
+    include the header itself. Thus the Length field in the BLE Data header
+    will be 4 octets larger than the L2CAP PDU header Length field if the
+    packet wouldn't be fragmented.
+    
+    The current implementation doesn't correctly detect the start fragment
+    causing reassembly to fail as it compares the BLE Data Length with the
+    L2CAP Length without compensating for the header.
+    
+    By increasing the L2CAP PDU Length field with the header length the
+    reassembly works.
+    
+    Rename the variable to better reflect what length it actually
+    represents.
+    
+    Bug: 15807
+    Change-Id: Idcb6bdccc4daae756a63a9bae0839fe25ae99f23
+    Reviewed-on: https://code.wireshark.org/review/33428
+    Petri-Dish: Stig Bjørlykke <stig@bjorlykke.org>
+    Reviewed-by: Stig Bjørlykke <stig@bjorlykke.org>
+    (cherry picked from commit 49b6523c6cd4f8c56f428797283e150e63a52aad)
+    Reviewed-on: https://code.wireshark.org/review/33429
+    (cherry picked from commit 7b70ef08a0f9403c287177018c8d21a7e558cccf)
+    Reviewed-on: https://code.wireshark.org/review/33430
+
+commit c0a31ae75a
+Author: Guy Harris <guy@alum.mit.edu>
+Date:   Wed May 29 10:31:13 2019 -0700
+
+    Fix handling of headers in body part.
+    
+    Check whether the unfolded-and-compacted header has only printable
+    characters, not whether the full header does - the full header may
+    include LWSP, which includes HT, CR, and LF, none of which are
+    considered "printable", so valid headers were being treated as not being
+    headers, causing mis-dissection of some packets.
+    
+    We don't need to split the header name from the value -
+    is_known_multipart_header() stops comparison at the end of the header
+    name.
+    
+    Change-Id: I96e4ac0b69df726b984ee7faeea19eda18be223c
+    Reviewed-on: https://code.wireshark.org/review/33417
+    Reviewed-by: Guy Harris <guy@alum.mit.edu>
+    Petri-Dish: Guy Harris <guy@alum.mit.edu>
+    Tested-by: Petri Dish Buildbot
+    (cherry picked from commit 78a106dc2a5516b9b9cf42cf973d990828cac54e)
+    Reviewed-on: https://code.wireshark.org/review/33419
+
+commit d8e91a7a7b
+Author: Guy Harris <guy@alum.mit.edu>
+Date:   Tue May 28 11:03:11 2019 -0700
+
+    Clean up indentation.
+    
+    Change-Id: Idfa3e15eaa1d764f66d630878f1c44561169d8bf
+    Reviewed-on: https://code.wireshark.org/review/33409
+    Reviewed-by: Guy Harris <guy@alum.mit.edu>
+    (cherry picked from commit 4997002458e5262aa88c3b0d8a132d2237f909d4)
+    Reviewed-on: https://code.wireshark.org/review/33411
+
+commit 5911e56082
+Author: Eric Wild <ewild@sysmocom.de>
+Date:   Mon May 20 12:56:02 2019 +0200
+
+    Fix for incorrectly decoded RSL ERR REP/BCCH INFORMATION optional IEs
+    
+    This patch adjusts the inconsistent usage of the is_mandatory flag
+    passed to the dissect_* functions for optional IEs, which fixes the
+    issue of incorrectly parsed RSL ERR REP optional IEs and the equally
+    broken BCCH INFORMATION optional IE parsing.
+    
+    Bug: 15789
+    Change-Id: I94ea8fe110d8d6aa6ebd0cec5013d3cc8fd55311
+    Reviewed-on: https://code.wireshark.org/review/33269
+    Reviewed-by: Harald Welte <laforge@gnumonks.org>
+    Petri-Dish: Alexis La Goutte <alexis.lagoutte@gmail.com>
+    Reviewed-by: Anders Broman <a.broman58@gmail.com>
+    (cherry picked from commit bc9f570680862c7835eb58488230b40a9e89251e)
+    Reviewed-on: https://code.wireshark.org/review/33389
+    Reviewed-by: Jaap Keuter <jaap.keuter@xs4all.nl>
+    Petri-Dish: Jaap Keuter <jaap.keuter@xs4all.nl>
+    Tested-by: Petri Dish Buildbot
+
+commit 6077a35c05
+Author: Guy Harris <guy@alum.mit.edu>
+Date:   Mon May 27 18:27:44 2019 -0700
+
+    Clean up some ASCII vs. EBCDIC string handling.
+    
+    In at least one capture, structure IDs are in ASCII even though the code
+    page in the header is an EBCDIC code page.  Determine the structure ID's
+    character encoding based on whether it's the ASCII or EBCDIC version of
+    the ID value, not on the global character encoding.
+    
+    We were using the *integer* encoding, not the *string* encoding, for the
+    "qprotect" field, which is a string; fix that.
+    
+    Use STR_UNICODE for strings, as they're not guaranteed to consist of
+    characters that can be mapped to ASCII characters (even the common
+    subset of EBCDIC, not counting code page-dependent code points, has
+    non-ASCII printable characters in it).
+    
+    Change-Id: I971dd7ae55617c27ebe88f31089b2495374593bf
+    Reviewed-on: https://code.wireshark.org/review/33399
+    Reviewed-by: Guy Harris <guy@alum.mit.edu>
+    (cherry picked from commit b9c69d6ef8b2c759bb1b4be05240bba42038a051)
+    Reviewed-on: https://code.wireshark.org/review/33401
+
+commit 393cd686cc
+Author: Guy Harris <guy@alum.mit.edu>
+Date:   Mon May 27 17:46:59 2019 -0700
+
+    Strings in mDNS TXT records are UTF-8.
+    
+    Change-Id: Iedde17155aae71e9bc7ad3cc5185ea33e34e209c
+    Reviewed-on: https://code.wireshark.org/review/33391
+    Reviewed-by: Guy Harris <guy@alum.mit.edu>
+    (cherry picked from commit 0ac699d621ab1e033cd7b3d576b2e746932e82b8)
+    Reviewed-on: https://code.wireshark.org/review/33396
+
+commit 4336bfb1e1
+Author: Guy Harris <guy@alum.mit.edu>
+Date:   Mon May 27 17:43:23 2019 -0700
+
+    Strings in the CUPS browsing protocol are UTF-8.
+    
+    Change-Id: I594a22acf9202f7b7ca2e4ee3c58c308c2cd7019
+    Reviewed-on: https://code.wireshark.org/review/33390
+    Reviewed-by: Guy Harris <guy@alum.mit.edu>
+    (cherry picked from commit 1d88e9b25fd40a692777c9ab7fb503584afacf0d)
+    Reviewed-on: https://code.wireshark.org/review/33393
+
+commit e2692730ba
+Author: Guy Harris <guy@alum.mit.edu>
+Date:   Sun May 26 11:43:07 2019 -0700
+
+    *Always* pair ENC_UTF_16 and ENC_UCS_2 with a byte order.
+    
+    Big-endian and little-endian UTF-16 and UCS-2 aren't the same; always
+    associate them with a byte order ENC_ flag, to clarify what byte order
+    is being used.  Yes, for big-endian, omitting the ENC_ flag, or using
+    ENC_NA, *happens* to work, because ENC_BIG_ENDIAN and ENC_NA *happen* to
+    be 0, but omitting ENC_BIG_ENDIAN doesn't make it sufficiently clear
+    that it's UTF-16BE or UCS-2BE.
+    
+    Change-Id: Iecf7375763ce4922bd1b0676c9dc5a01731c2fec
+    Reviewed-on: https://code.wireshark.org/review/33374
+    Reviewed-by: Guy Harris <guy@alum.mit.edu>
+    (cherry picked from commit 38dec96c656e438e1f09f7dda6327b85ffd0c479)
+    Reviewed-on: https://code.wireshark.org/review/33376
+
+commit d272747b65
+Author: Gerald Combs <gerald@wireshark.org>
+Date:   Sun May 26 08:50:12 2019 +0000
+
+    [Automatic update for 2019-05-26]
+    
+    Update manuf, services enterprise numbers, translations, and other items.
+    
+    Change-Id: Ib303a6589882d920aae2dabdea4df8c739089b93
+    Reviewed-on: https://code.wireshark.org/review/33366
+    Reviewed-by: Gerald Combs <gerald@wireshark.org>
+
+commit 6aa4428c89
+Author: Guy Harris <guy@alum.mit.edu>
+Date:   Fri May 24 19:32:46 2019 -0700
+
+    *Little-endian* UTF-16.
+    
+    ENC_UTF_16 does *not* go with ENC_NA; ENC_NA is for cases where the byte
+    order is "not applicable", such as a 1-byte number or a character
+    encoding where every character is encoded in 1 byte, but UTF-16 isn't
+    one of those cases, as a character is encoded in either 1 or 2 2-byte
+    values.  This being a Windows thing, the byte order is little-endian.
+    
+    Change-Id: Iab0db3fa2c5d2c25be209e4ed0ebd57827edbcd8
+    Reviewed-on: https://code.wireshark.org/review/33347
+    Reviewed-by: Guy Harris <guy@alum.mit.edu>
+    (cherry picked from commit 2114dba1effebba50cdb611b2650b0a4a37761e4)
+    Reviewed-on: https://code.wireshark.org/review/33349
+
+commit 5a9123ecb5
+Author: Guy Harris <guy@alum.mit.edu>
+Date:   Fri May 24 18:51:01 2019 -0700
+
+    "OEM Codepage" appears to mean "code page number"; show it in decimal.
+    
+    Code page numbers are generally referred to by their number in decimal,
+    not hex.
+    
+    Change-Id: I1dee3df09cf7b5efaca2f4144ee5fcbc8d3ee44c
+    Reviewed-on: https://code.wireshark.org/review/33343
+    Reviewed-by: Guy Harris <guy@alum.mit.edu>
+    (cherry picked from commit cf89939a1966c37348ca14620c0afa9ca3a23c01)
+    Reviewed-on: https://code.wireshark.org/review/33345
+
+commit 0558b2af31
+Author: Jaap Keuter <jaap.keuter@xs4all.nl>
+Date:   Wed May 22 21:05:41 2019 +0200
+
+    SDP: show rtcp and rtcp-mux media attribute values
+    
+    With the addition of handling the rtcp and rtpc-mux media attributes
+    (see cde023c3c5a08131495eb2574c00ff1f34cdce55) the default behaviour
+    of presenting the media attribute value itself was lost. This change
+    adds this back.
+    
+    Bug: 15791
+    Change-Id: Ib0084b99961bfadf1d89c70b54bd4a0805f9b9f6
+    Reviewed-on: https://code.wireshark.org/review/33314
+    Reviewed-by: Jaap Keuter <jaap.keuter@xs4all.nl>
+    Petri-Dish: Jaap Keuter <jaap.keuter@xs4all.nl>
+    Tested-by: Petri Dish Buildbot
+    Reviewed-by: Anders Broman <a.broman58@gmail.com>
+    (cherry picked from commit d36b72e6b881b773e0f54a3a8339723955a05f71)
+    Reviewed-on: https://code.wireshark.org/review/33327
+
+commit 1279b512c9
+Author: Jaap Keuter <jaap.keuter@xs4all.nl>
+Date:   Wed May 22 22:56:04 2019 +0200
+
+    DPNSS: dissect Service Indicator Code synch/asynch info
+    
+    The DPNSS specification for the Service Indicator Code
+    Synch/Asynchronous Information field states that the lower three bits of
+    this field define the Data Type. This requires a filter of three bits,
+    in this case 0x7, instead of 0x3 which is two bits.
+    
+    CID 1159107
+    
+    Change-Id: I38eec252c771adf085f98c3be077c9de102a37d2
+    Reviewed-on: https://code.wireshark.org/review/33317
+    Reviewed-by: Jaap Keuter <jaap.keuter@xs4all.nl>
+    Petri-Dish: Jaap Keuter <jaap.keuter@xs4all.nl>
+    Tested-by: Petri Dish Buildbot
+    Reviewed-by: Anders Broman <a.broman58@gmail.com>
+    (cherry picked from commit 6cb990ccb03e3fa4154e080d8592f64ca45a9c7b)
+    Reviewed-on: https://code.wireshark.org/review/33324
+
+commit 35bf3bcaeb
+Author: Gerald Combs <gerald@wireshark.org>
+Date:   Wed May 22 14:30:16 2019 -0700
+
+    2.6.9 → 2.6.10.
+    
+    Change-Id: I283dd938ac462933dc473c61a776fcfa9ef51e38
+    Reviewed-on: https://code.wireshark.org/review/33319
     Reviewed-by: Gerald Combs <gerald@wireshark.org>
