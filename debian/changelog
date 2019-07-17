@@ -1,3 +1,13 @@
+wireshark (2.6.10-1) unstable; urgency=medium
+
+  * New upstream version 2.6.10
+     - security fixes:
+       - ASN.1 BER and related dissectors crash (CVE-2019-13619)
+     - fix QIcon crash on exit on Ubuntu 16.04 with Qt 5.5.1 (LP: #1803808)
+  * debian/gitlab-ci.yml: User minimal reference configuration
+
+ -- Balint Reczey <rbalint@ubuntu.com>  Wed, 17 Jul 2019 23:23:05 +0200
+
 wireshark (2.6.9-1) unstable; urgency=medium
 
   * Acknowledge NMU
