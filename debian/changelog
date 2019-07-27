@@ -1,3 +1,15 @@
+wireshark (3.0.3-1) UNRELEASED; urgency=medium
+
+  * Don't update version with tools/make-version.pl
+  * Report upstream and package version instead of git revision
+  * debian/gitlab-ci.yml: User minimal reference configuration
+  * Make wireshark depend on the same version of wireshark-qt
+  * New upstream version 3.0.3
+    - security fixes:
+      - ASN.1 BER and related dissectors crash. (CVE-2019-13619)
+
+ -- Balint Reczey <rbalint@ubuntu.com>  Sat, 27 Jul 2019 19:42:10 +0200
+
 wireshark (3.0.2-1~exp0) experimental; urgency=medium
 
   * debian/rules: Don't override CMAKE_INSTALL_LIBDIR for multiarch support
