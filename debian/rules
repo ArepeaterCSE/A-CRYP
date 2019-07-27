@@ -38,10 +38,14 @@ override_dh_auto_configure-arch:
 
 override_dh_auto_build-arch:
 	# regenerate ASN.1 dissectors
+	# Ignore warnings from asn2wrs.py about duplicate field names.
+	PYTHONWARNINGS='ignore:The same:UserWarning::0' \
 	$(MAKE) -C $(CURDIR)/obj-* asn1
 	dh_auto_build
 
 override_dh_auto_build-indep:
+	# Ignore warnings from asn2wrs.py about duplicate field names.
+	PYTHONWARNINGS='ignore:The same:UserWarning::0' \
 	$(MAKE) -C $(CURDIR)/obj-* asn1
 	dh_auto_build
 ifeq (,$(filter $(distrelease),trusty))
