@@ -1,14 +1,27 @@
-commit 8fc0148955
+commit f16863408f
 Author: Gerald Combs <gerald@wireshark.org>
-Date:   Tue Jul 16 12:18:22 2019 -0700
+Date:   Tue Jul 16 15:24:26 2019 -0700
 
-    Prep for 2.6.10.
+    Upgrade Npcap to 0.996.
     
-    Change-Id: I2e127978058e848d3011c3fa399702c99f9df91f
-    Reviewed-on: https://code.wireshark.org/review/33968
+    Change-Id: I41fb6b57754ff97610a6283ab37c80f08acb050b
+    Reviewed-on: https://code.wireshark.org/review/33973
+    Reviewed-by: Gerald Combs <gerald@wireshark.org>
+    Petri-Dish: Gerald Combs <gerald@wireshark.org>
+    Tested-by: Petri Dish Buildbot
+    Reviewed-by: Anders Broman <a.broman58@gmail.com>
+
+commit 7611b05fa2
+Author: Gerald Combs <gerald@wireshark.org>
+Date:   Tue Jul 16 12:18:45 2019 -0700
+
+    Prep for 3.0.3.
+    
+    Change-Id: I250bd7a3aa7a436e274f22741c100b36f1d970d0
+    Reviewed-on: https://code.wireshark.org/review/33967
     Reviewed-by: Gerald Combs <gerald@wireshark.org>
 
-commit 9424c89636
+commit 5ad368fd18
 Author: Stig Bjørlykke <stig@bjorlykke.org>
 Date:   Sun Jul 14 21:33:52 2019 +0200
 
@@ -27,10 +40,8 @@ Date:   Sun Jul 14 21:33:52 2019 +0200
     Tested-by: Petri Dish Buildbot
     Reviewed-by: Roland Knall <rknall@gmail.com>
     Reviewed-by: Stig Bjørlykke <stig@bjorlykke.org>
-    (cherry picked from commit 5ad368fd1888963a1714d1ad36ab09219feaa926)
-    Reviewed-on: https://code.wireshark.org/review/33953
 
-commit 8088747f11
+commit 792c4c20af
 Author: Guy Harris <guy@alum.mit.edu>
 Date:   Mon Jul 15 01:22:33 2019 -0700
 
@@ -42,9 +53,9 @@ Date:   Mon Jul 15 01:22:33 2019 -0700
     Tested-by: Petri Dish Buildbot
     Reviewed-by: Guy Harris <guy@alum.mit.edu>
     (cherry picked from commit 151159ad90f6561974dd4639f2a7df4a8b99cb0d)
-    Reviewed-on: https://code.wireshark.org/review/33949
+    Reviewed-on: https://code.wireshark.org/review/33948
 
-commit 5a6196025d
+commit bcdd04bba3
 Author: Guy Harris <guy@alum.mit.edu>
 Date:   Mon Jul 15 01:01:25 2019 -0700
 
@@ -53,36 +64,141 @@ Date:   Mon Jul 15 01:01:25 2019 -0700
     Change-Id: Ic30151ee08d4561740f8a27ca5f57c695dd0e19b
     Reviewed-on: https://code.wireshark.org/review/33943
     Reviewed-by: Guy Harris <guy@alum.mit.edu>
-    (cherry picked from commit 1d4d43c2d88e039986b2b966caf2118cba2caa17)
-    Reviewed-on: https://code.wireshark.org/review/33945
+    (cherry picked from commit ef68cf8f4d2df03707f21fb68f1cb307733b12da)
+    Reviewed-on: https://code.wireshark.org/review/33944
 
-commit 152b16b5ee
-Author: Peter Wu <peter@lekensteyn.nl>
-Date:   Mon Jul 8 11:21:56 2019 +0200
+commit a09350c4f8
+Author: Guy Harris <guy@alum.mit.edu>
+Date:   Sun Jul 14 19:46:31 2019 -0700
 
-    gitlab-ci: use opensuse/leap:42.3 image.
+    Add support for code pages 855 and 856 for FT_STRINGZ strings.
     
-    The former official image has been deprecated in favor of the
-    opensuse/leap one.
+    Clean up some comments while we're at it.
     
-    Change-Id: If926b93bf32e6a72b3299abe0d5e34b0418d7b14
-    Reviewed-on: https://code.wireshark.org/review/33878
-    Reviewed-by: Dario Lombardo <lomato@gmail.com>
-    Reviewed-by: Peter Wu <peter@lekensteyn.nl>
+    Change-Id: I0cd014bf1d1e7dc740eac1721d5466377938655f
+    Reviewed-on: https://code.wireshark.org/review/33939
+    Reviewed-by: Guy Harris <guy@alum.mit.edu>
+    (cherry picked from commit 7252dc8bf1c23d55e27b5e0e874efb712a305b6b)
+    Reviewed-on: https://code.wireshark.org/review/33940
 
-commit 6ea87c4faa
+commit 0e4d1bcb2b
 Author: Gerald Combs <gerald@wireshark.org>
-Date:   Sun Jul 14 08:48:09 2019 +0000
+Date:   Sun Jul 14 08:34:53 2019 +0000
 
     [Automatic update for 2019-07-14]
     
     Update manuf, services enterprise numbers, translations, and other items.
     
-    Change-Id: I4f8803ec89172b2154db12973b908fe9279ef482
-    Reviewed-on: https://code.wireshark.org/review/33931
+    Change-Id: I12065d518622dd1e9796a132b1c068c9859c734c
+    Reviewed-on: https://code.wireshark.org/review/33930
     Reviewed-by: Gerald Combs <gerald@wireshark.org>
 
-commit df01e4d5bc
+commit ffb77f493a
+Author: Dario Lombardo <lomato@gmail.com>
+Date:   Fri Jul 5 14:49:34 2019 +0200
+
+    gitlab-ci: use opensuse/leap:42.3 image.
+    
+    The former official image has been deprecated in favor of
+    opensuse/leap one.
+    
+    Change-Id: I92de89060f2d8f3a679f0c332eebb65e5c13ba41
+    Reviewed-on: https://code.wireshark.org/review/33852
+    Reviewed-by: Alexis La Goutte <alexis.lagoutte@gmail.com>
+    Reviewed-by: Dario Lombardo <lomato@gmail.com>
+    (cherry picked from commit 8ba4af7c1fa1187f0deca6467a8664cad28175c2)
+    Reviewed-on: https://code.wireshark.org/review/33875
+    Reviewed-by: Peter Wu <peter@lekensteyn.nl>
+
+commit a9cd8ca0db
+Author: Dario Lombardo <lomato@gmail.com>
+Date:   Mon May 13 09:06:35 2019 +0200
+
+    gitlab-ci: run setcap on dumpcap.
+    
+    This enables capture privileges for 'user' that is used in the tests.
+    travis.yml has been changed as well to reflect the setcap command in
+    the docs.
+    
+    Change-Id: I0584e0df417112b1774b86ef8b28121799efe137
+    Reviewed-on: https://code.wireshark.org/review/33182
+    Reviewed-by: Peter Wu <peter@lekensteyn.nl>
+    (cherry picked from commit bb00f37f51cf36c6fb4bd3bd6ac68b98bb048841)
+    Reviewed-on: https://code.wireshark.org/review/33874
+
+commit 627c9106a6
+Author: Dario Lombardo <lomato@gmail.com>
+Date:   Sun May 12 22:33:34 2019 +0200
+
+    gitlab-ci: move ubuntu commands in parent job.
+    
+    Change-Id: Ieb7a05c74b728d3d293790d28812c9161bfa6ce3
+    Reviewed-on: https://code.wireshark.org/review/33181
+    Reviewed-by: Peter Wu <peter@lekensteyn.nl>
+    (cherry picked from commit 731b2638534da3f2299c1c90bc23e99112453172)
+    Reviewed-on: https://code.wireshark.org/review/33873
+
+commit 63ebb27821
+Author: Dario Lombardo <lomato@gmail.com>
+Date:   Fri May 10 10:49:17 2019 +0200
+
+    gitlab-ci: fix pytest execution.
+    
+    pytest-3 is the executable name on the docker image (ubuntu derivated).
+    
+    Remove pip and pytest installation while here, since they're
+    provided by the docker image.
+    
+    Change-Id: Iad2e9cafc42cd1e83b2868126abb91d5ee7bbd92
+    Reviewed-on: https://code.wireshark.org/review/33145
+    Reviewed-by: Peter Wu <peter@lekensteyn.nl>
+    (cherry picked from commit c95e83d9a94c270a5d04202ab3ef4ad86847eed2)
+    Reviewed-on: https://code.wireshark.org/review/33872
+
+commit 8a2cd1f7a3
+Author: Dario Lombardo <lomato@gmail.com>
+Date:   Sat May 4 23:02:33 2019 +0200
+
+    gitlab-ci: use new base image, drop gcc-4 job
+    
+    Docker image: https://hub.docker.com/r/wireshark/wireshark-ubuntu-dev
+    Github repo: https://github.com/wireshark/wireshark-ubuntu-dev-docker
+    
+    Drop GCC 4.9 since it is missing on the new Ubuntu 18.04 image. Rely on
+    CentOS 7 for testing GCC 4.8.5 in case that is important.
+    
+    Change-Id: I02a2b22a5920e6a65aee2b2eb60c81df03742417
+    Reviewed-on: https://code.wireshark.org/review/31872
+    Reviewed-by: Dario Lombardo <lomato@gmail.com>
+    Reviewed-by: Peter Wu <peter@lekensteyn.nl>
+    (cherry picked from commit ab7ee924a144f9430de3ad776c5f02b23c3bb366)
+    Reviewed-on: https://code.wireshark.org/review/33871
+
+commit 802eec7cd5
+Author: Dániel Bakai <bakaidl@gmail.com>
+Date:   Wed Apr 10 12:52:52 2019 +0200
+
+    rpm: update rpm package dependencies and spec to work on current os versions
+    
+    Change-Id: Iaa0bd9513869e65b96b6014d66ca3cfd917dbe64
+    Reviewed-on: https://code.wireshark.org/review/32938
+    Reviewed-by: Peter Wu <peter@lekensteyn.nl>
+    (cherry picked from commit c77ee0008dea32cc516ea29b83cee298c16a21d8)
+    Reviewed-on: https://code.wireshark.org/review/33870
+
+commit c1e975976f
+Author: Dario Lombardo <lomato@gmail.com>
+Date:   Fri Apr 12 16:32:32 2019 +0200
+
+    gitlab-ci: add regression test suite.
+    
+    Change-Id: I4142da87437a456c2e550c6a03c41bea92215438
+    Reviewed-on: https://code.wireshark.org/review/32836
+    Reviewed-by: Peter Wu <peter@lekensteyn.nl>
+    (cherry picked from commit f5cc7904b8204ca7a78e3e98aca8fb89e35ea0c3)
+    Reviewed-on: https://code.wireshark.org/review/33869
+
+commit 65c5acb88f
 Author: Peter Wu <peter@lekensteyn.nl>
 Date:   Sun Jul 7 13:18:06 2019 +0200
 
@@ -98,47 +214,75 @@ Date:   Sun Jul 7 13:18:06 2019 +0200
     Reviewed-by: Guy Harris <guy@alum.mit.edu>
     Reviewed-by: Anders Broman <a.broman58@gmail.com>
     (cherry picked from commit 1f527124444eca32623d1b7a5303afd7b46e322e)
-    Reviewed-on: https://code.wireshark.org/review/33868
+    Reviewed-on: https://code.wireshark.org/review/33867
     Reviewed-by: Peter Wu <peter@lekensteyn.nl>
 
-commit 56d6705192
+commit 020555c032
 Author: Gerald Combs <gerald@wireshark.org>
-Date:   Sun Jul 7 08:46:44 2019 +0000
+Date:   Sun Jul 7 08:33:39 2019 +0000
 
     [Automatic update for 2019-07-07]
     
     Update manuf, services enterprise numbers, translations, and other items.
     
-    Change-Id: I26adeb9c1585db53a9734e8e0b04cbe1a55add79
-    Reviewed-on: https://code.wireshark.org/review/33861
+    Change-Id: I564159ba9a2e55383a86d3743f6ef08fe1f8d1f3
+    Reviewed-on: https://code.wireshark.org/review/33860
     Reviewed-by: Gerald Combs <gerald@wireshark.org>
 
-commit 000cc11d8f
-Author: Peter Wu <peter@lekensteyn.nl>
-Date:   Wed Jul 3 12:11:20 2019 +0200
+commit 783100dc52
+Author: Gerald Combs <gerald@wireshark.org>
+Date:   Fri Jul 5 11:03:05 2019 -0500
 
-    Qt: fix QIcon crash on exit on Ubuntu 16.04 with Qt 5.5.1
+    macOS: Fix our token wait. Again.
     
-    The icon used by DisplayFilterCombo is not cleaned up when MainWindow is
-    destroyed, so Qt cleans it up on program exit. Due to another Qt bug
-    (https://bugreports.qt.io/browse/QTBUG-50829, fixed in Qt 5.8.0), the
-    QIconEngine plugin that backs the QIcon was unloaded before the cleanup
-    was complete. As a result, calling the QIcon destructor would result in
-    calling the unmapped QIconEngine destructor code, leading to a
-    segmentation fault.
+    altool isn't guaranteed to clean up after itself, e.g. if an earthquake
+    takes down the Developer ID Notary Service (thanks to Jim Young for
+    tracking this down). Instead of checking for the existence of tokens,
+    check their existence and age.
     
-    master-3.0 and later are not affected since a similar fix was added via
-    v2.9.0rc0-2728-gabfe9572bd.
+    Change-Id: Iac216d524a4894115ecf33589af1bbdebcc9cbab
+    Reviewed-on: https://code.wireshark.org/review/33856
+    Reviewed-by: Gerald Combs <gerald@wireshark.org>
+    (cherry picked from commit 24a1b2b10c86dd07bf1f80f8a48fa8b212cb7be9)
+    Reviewed-on: https://code.wireshark.org/review/33857
+
+commit 3c3719c9a3
+Author: Jaap Keuter <jaap.keuter@xs4all.nl>
+Date:   Thu Jul 4 00:07:37 2019 +0200
+
+    MPLS: link CFM to designated G-ACh channel type
     
-    Bug: 15241
-    Change-Id: Ie6bd8e645a2c754d6b57290e7084eaa324696253
-    Fixes: v2.6.2rc0-170-g3a0da5fbb2 ("Qt: Create the main display filter combo sooner.")
-    Reviewed-on: https://code.wireshark.org/review/33828
-    Petri-Dish: Peter Wu <peter@lekensteyn.nl>
+    RFC 6671 allocates a G-ACh channel type to MPLS-TP OAM, which basically
+    boils down to what is provided in the CFM dissector. Let the CFM
+    dissector therefore register for this channel type.
+    
+    Bug: 15887
+    Change-Id: Ib23b046b3e8d79d4b3d51f10b83892333f593235
+    Reviewed-on: https://code.wireshark.org/review/33837
+    Reviewed-by: Jaap Keuter <jaap.keuter@xs4all.nl>
+    Petri-Dish: Jaap Keuter <jaap.keuter@xs4all.nl>
     Tested-by: Petri Dish Buildbot
     Reviewed-by: Anders Broman <a.broman58@gmail.com>
+    (cherry picked from commit 8b11de8a03475b9a1dbc55ffc58f33f15718a327)
+    Reviewed-on: https://code.wireshark.org/review/33838
 
-commit 6ed140178d
+commit 2274abce65
+Author: Jaap Keuter <jaap.keuter@xs4all.nl>
+Date:   Wed Jul 3 21:10:36 2019 +0200
+
+    AppImage: Fix symbol name error in CMakeList.txt
+    
+    Change-Id: Ibaf85eaea382f2e600fc8f725b2adaa344836ae3
+    Reviewed-on: https://code.wireshark.org/review/33832
+    Reviewed-by: Jaap Keuter <jaap.keuter@xs4all.nl>
+    Petri-Dish: Jaap Keuter <jaap.keuter@xs4all.nl>
+    Tested-by: Petri Dish Buildbot
+    Reviewed-by: Gerald Combs <gerald@wireshark.org>
+    (cherry picked from commit 214d8af13baf3824d6a4b659dcc0d45225275be5)
+    Reviewed-on: https://code.wireshark.org/review/33835
+    Reviewed-by: Peter Wu <peter@lekensteyn.nl>
+
+commit 463fa2da5b
 Author: Guy Harris <guy@alum.mit.edu>
 Date:   Mon Jul 1 12:27:12 2019 -0700
 
@@ -152,10 +296,10 @@ Date:   Mon Jul 1 12:27:12 2019 -0700
     Change-Id: If80ca1caaa07d8a966df8d07f989b722869ac58b
     Reviewed-on: https://code.wireshark.org/review/33814
     Reviewed-by: Guy Harris <guy@alum.mit.edu>
-    (cherry picked from commit 58cc932d2f3d7dcb55685c32a02bb7e8fec81b82)
-    Reviewed-on: https://code.wireshark.org/review/33816
+    (cherry picked from commit 08379b6f8ad8dd8cf0cfaef6d1ea67a12d6a2d98)
+    Reviewed-on: https://code.wireshark.org/review/33815
 
-commit 20179f4bd8
+commit b1f9b3f7aa
 Author: Maksim Salau <maksim.salau@gmail.com>
 Date:   Thu Jun 27 21:19:33 2019 +0300
 
@@ -168,10 +312,10 @@ Date:   Thu Jun 27 21:19:33 2019 +0300
     Petri-Dish: Guy Harris <guy@alum.mit.edu>
     Tested-by: Petri Dish Buildbot
     Reviewed-by: Guy Harris <guy@alum.mit.edu>
-    (cherry picked from commit bd5ba2ba7a6aa3fdc12d48bf9f84c2fe5f784dbb)
-    Reviewed-on: https://code.wireshark.org/review/33812
+    (cherry picked from commit f7b27407c825445c0810b5e3cf8342efabcd4d1c)
+    Reviewed-on: https://code.wireshark.org/review/33811
 
-commit 85ed58bf2e
+commit 30af529630
 Author: Pascal Quantin <pascal@wireshark.org>
 Date:   Mon Jul 1 18:57:43 2019 +0200
 
@@ -185,9 +329,9 @@ Date:   Mon Jul 1 18:57:43 2019 +0200
     Tested-by: Petri Dish Buildbot
     Reviewed-by: Pascal Quantin <pascal@wireshark.org>
     (cherry picked from commit 3f7e6f5a7d8866d8f3f4a1ca18a7db360eab5216)
-    Reviewed-on: https://code.wireshark.org/review/33807
+    Reviewed-on: https://code.wireshark.org/review/33806
 
-commit 1c43f8bd2e
+commit d5cff10d4e
 Author: Guy Harris <guy@alum.mit.edu>
 Date:   Mon Jul 1 00:12:40 2019 -0700
 
@@ -199,10 +343,10 @@ Date:   Mon Jul 1 00:12:40 2019 -0700
     Change-Id: I1951c647e88eb7ebeb20a72d9e03a2072168c8e5
     Reviewed-on: https://code.wireshark.org/review/33794
     Reviewed-by: Guy Harris <guy@alum.mit.edu>
-    (cherry picked from commit 37ff9dacb9e27bdf7b6b296bebad11694c6ba167)
-    Reviewed-on: https://code.wireshark.org/review/33796
+    (cherry picked from commit f7d2f60384e6764afc7d4a8a4dcf590db48a920a)
+    Reviewed-on: https://code.wireshark.org/review/33795
 
-commit c3eaf80b0e
+commit 68e4f8316e
 Author: Guy Harris <guy@alum.mit.edu>
 Date:   Sun Jun 30 19:29:21 2019 -0700
 
@@ -222,10 +366,10 @@ Date:   Sun Jun 30 19:29:21 2019 -0700
     Change-Id: I477d87957ce30a52385f07f4b47a7824e3fca2c7
     Reviewed-on: https://code.wireshark.org/review/33790
     Reviewed-by: Guy Harris <guy@alum.mit.edu>
-    (cherry picked from commit 8a4ce74ac9a3be8c752c1b405349d6083f76e657)
-    Reviewed-on: https://code.wireshark.org/review/33792
+    (cherry picked from commit a23bd5550832b41b3f6f80cadfda6492b3d11b8b)
+    Reviewed-on: https://code.wireshark.org/review/33791
 
-commit 10b0b3eb47
+commit e32dbb33a7
 Author: Guy Harris <guy@alum.mit.edu>
 Date:   Sun Jun 30 15:58:22 2019 -0700
 
@@ -240,21 +384,70 @@ Date:   Sun Jun 30 15:58:22 2019 -0700
     Reviewed-on: https://code.wireshark.org/review/33785
     Reviewed-by: Guy Harris <guy@alum.mit.edu>
     (cherry picked from commit 03517b692b8b5cb934675da282d2452157b1aba3)
-    Reviewed-on: https://code.wireshark.org/review/33788
+    Reviewed-on: https://code.wireshark.org/review/33787
 
-commit bedeee579e
+commit 3d25143bbb
+Author: Peter Wu <peter@lekensteyn.nl>
+Date:   Sun Jun 30 13:29:57 2019 +0200
+
+    wsutil: fix build failure of Debian packages on Ubuntu 16.04
+    
+    The libwsutil symbols file contains two public symbols which depend on
+    Libgcrypt 1.7.0. As the version included with Ubuntu 16.04 is too old,
+    building a Debian package fails due to missing two curve25519 symbols.
+    Add stub implementations as workaround.
+    
+    Change-Id: Ie39e784e9e631750b5269d038772496565b2dce8
+    Reviewed-on: https://code.wireshark.org/review/33780
+    Petri-Dish: Peter Wu <peter@lekensteyn.nl>
+    Tested-by: Petri Dish Buildbot
+    Reviewed-by: Anders Broman <a.broman58@gmail.com>
+    (cherry picked from commit 5599f8e492723c5d496e23ad5465f47e63334c5a)
+    Reviewed-on: https://code.wireshark.org/review/33782
+    Reviewed-by: Peter Wu <peter@lekensteyn.nl>
+
+commit 82e8816017
 Author: Gerald Combs <gerald@wireshark.org>
-Date:   Sun Jun 30 08:50:31 2019 +0000
+Date:   Sun Jun 30 08:36:21 2019 +0000
 
     [Automatic update for 2019-06-30]
     
     Update manuf, services enterprise numbers, translations, and other items.
     
-    Change-Id: Ibbad0e075a58b4a6af43bc098029114c0a8f9dcd
-    Reviewed-on: https://code.wireshark.org/review/33778
+    Change-Id: Ie3b9b108314b01ae8374559608d11d526793432d
+    Reviewed-on: https://code.wireshark.org/review/33777
     Reviewed-by: Gerald Combs <gerald@wireshark.org>
 
-commit 0793039013
+commit 3e7c572f00
+Author: Gerald Combs <gerald@wireshark.org>
+Date:   Wed Jun 26 16:29:53 2019 -0700
+
+    macOS: Fix our token wait.
+    
+    Change-Id: I3a678267b38a598f43322a1440dd87fa42acf901
+    Reviewed-on: https://code.wireshark.org/review/33750
+    Reviewed-by: Gerald Combs <gerald@wireshark.org>
+    (cherry picked from commit 8094ad896b97e6c5f67f8f0f19dc4e3c9c12a21d)
+    Reviewed-on: https://code.wireshark.org/review/33752
+
+commit 2e0b8cf9f3
+Author: Gerald Combs <gerald@wireshark.org>
+Date:   Wed Jun 26 16:05:58 2019 -0700
+
+    macOS: Add a notarization upload wait check.
+    
+    altool appears to only support one notarization upload at a time. Add a
+    loop that waits for an empty upload token directory.
+    
+    Convert the status check to a timeout loop.
+    
+    Change-Id: I30fd15b6f098acfe5d9bdcd72237c56cc066dda4
+    Reviewed-on: https://code.wireshark.org/review/33749
+    Reviewed-by: Gerald Combs <gerald@wireshark.org>
+    (cherry picked from commit d9e230d79a1d0251920bfc98d092d9fc13d37d36)
+    Reviewed-on: https://code.wireshark.org/review/33751
+
+commit 082ad95558
 Author: Guy Harris <guy@alum.mit.edu>
 Date:   Wed Jun 26 13:08:51 2019 -0700
 
@@ -266,10 +459,10 @@ Date:   Wed Jun 26 13:08:51 2019 -0700
     Petri-Dish: Guy Harris <guy@alum.mit.edu>
     Tested-by: Petri Dish Buildbot
     Reviewed-by: Guy Harris <guy@alum.mit.edu>
-    (cherry picked from commit dc7b757c914761b5114954d1573aca0f6d03baae)
-    Reviewed-on: https://code.wireshark.org/review/33747
+    (cherry picked from commit b10fc81a9b17078dfc34f1fa637cee311e92c96a)
+    Reviewed-on: https://code.wireshark.org/review/33746
 
-commit 7e90aed666
+commit 650fb1f786
 Author: Dario Lombardo <lomato@gmail.com>
 Date:   Mon Jun 24 23:36:15 2019 +0200
 
@@ -282,23 +475,180 @@ Date:   Mon Jun 24 23:36:15 2019 +0200
     Tested-by: Petri Dish Buildbot
     Reviewed-by: Anders Broman <a.broman58@gmail.com>
     (cherry picked from commit 45a3d0787f3c9f6f5fb5b53a8c29771b3f28e406)
-    Reviewed-on: https://code.wireshark.org/review/33736
+    Reviewed-on: https://code.wireshark.org/review/33735
     Petri-Dish: Dario Lombardo <lomato@gmail.com>
     Reviewed-by: Gerald Combs <gerald@wireshark.org>
 
-commit eb1e1794ef
+commit ad7eedae12
 Author: Gerald Combs <gerald@wireshark.org>
-Date:   Sun Jun 23 08:49:00 2019 +0000
+Date:   Mon Jun 24 16:03:37 2019 -0700
+
+    Add Qt 5.12.4 item to the release notes.
+    
+    Change-Id: I7778f850e4e56570c1ba740c27aa0aa8574583bd
+    Reviewed-on: https://code.wireshark.org/review/33732
+    Reviewed-by: Gerald Combs <gerald@wireshark.org>
+
+commit 0a12747138
+Author: Gerald Combs <gerald@wireshark.org>
+Date:   Sun Jun 23 08:35:01 2019 +0000
 
     [Automatic update for 2019-06-23]
     
     Update manuf, services enterprise numbers, translations, and other items.
     
-    Change-Id: I8f736d1236f8836809592779a2d90a134132335f
-    Reviewed-on: https://code.wireshark.org/review/33716
+    Change-Id: Ic5d0153ba594498f25ab8f1293dd9d1c8a2c1daf
+    Reviewed-on: https://code.wireshark.org/review/33715
     Reviewed-by: Gerald Combs <gerald@wireshark.org>
 
-commit b873bddfa4
+commit d094b56a9b
+Author: Peter Wu <peter@lekensteyn.nl>
+Date:   Sat Jun 22 20:27:28 2019 +0100
+
+    CMake: install correct faq.txt file
+    
+    The installed help directory in the source tree contains "faq.py", but
+    "run/help/faq.txt" should be instaled instead. In master, this whole
+    section is gone anyway since v3.1.0rc0-78-g23c9a1e036.
+    
+    Bug: 15543
+    Change-Id: Ica11b85e988413c1bb0e22c49c2b5cfb14dc020a
+    Fixes: v2.9.0rc0-2646-g8915deaef3 ("CMake: Workaround for broken install target on Windows (help)")
+    Reviewed-on: https://code.wireshark.org/review/33709
+    Petri-Dish: Peter Wu <peter@lekensteyn.nl>
+    Tested-by: Petri Dish Buildbot
+    Reviewed-by: João Valverde <j@v6e.pt>
+    Reviewed-by: Peter Wu <peter@lekensteyn.nl>
+
+commit c447c8715d
+Author: Balint Reczey <balint.reczey@canonical.com>
+Date:   Fri Jun 22 02:12:46 2018 +0200
+
+    debian/control: Update Vcs-{Browser|Git} to point to Salsa
+    
+    Fixes Lintian warnings:
+    
+        I: wireshark source: vcs-field-uses-insecure-uri vcs-browser http://svn.debian.org/wsvn/collab-maint/ext-maint/wireshark/trunk/
+        I: wireshark source: vcs-field-not-canonical http://svn.debian.org/wsvn/collab-maint/ext-maint/wireshark/trunk/ https://anonscm.debian.org/viewvc/collab-maint/ext-maint/wireshark/trunk/
+        W: wireshark source: vcs-deprecated-in-debian-infrastructure vcs-browser http://svn.debian.org/wsvn/collab-maint/ext-maint/wireshark/trunk/
+        I: wireshark source: vcs-field-uses-insecure-uri vcs-svn svn://svn.debian.org/svn/collab-maint/ext-maint/wireshark/trunk
+        I: wireshark source: vcs-field-not-canonical svn://svn.debian.org/svn/collab-maint/ext-maint/wireshark/trunk svn://anonscm.debian.org/collab-maint/ext-maint/wireshark/trunk
+        W: wireshark source: vcs-deprecated-in-debian-infrastructure vcs-svn svn://svn.debian.org/svn/collab-maint/ext-maint/wireshark/trunk
+    
+    Change-Id: I81456ec8569ccf2e554efb944b1c84e306c66c41
+    Reviewed-on: https://code.wireshark.org/review/33678
+    Reviewed-by: Peter Wu <peter@lekensteyn.nl>
+    Petri-Dish: Peter Wu <peter@lekensteyn.nl>
+    Tested-by: Petri Dish Buildbot
+    Reviewed-by: Alexis La Goutte <alexis.lagoutte@gmail.com>
+    (cherry picked from commit d0b961f9829a3241adac74f37df920ae0dd46096)
+    Reviewed-on: https://code.wireshark.org/review/33702
+
+commit 4291c3a517
+Author: Gerald Combs <gerald@wireshark.org>
+Date:   Tue May 28 13:47:15 2019 -0700
+
+    Use the HTTPS URL for our main site in a few places.
+    
+    Fixup the encoding of plugins/plugin.rc.in while we're here.
+    
+    Change-Id: I21b56ce68bc3d84298a846a991c72bf710b9ae8a
+    Reviewed-on: https://code.wireshark.org/review/33414
+    Reviewed-by: Gerald Combs <gerald@wireshark.org>
+    Petri-Dish: Gerald Combs <gerald@wireshark.org>
+    Tested-by: Petri Dish Buildbot
+    Reviewed-by: Alexis La Goutte <alexis.lagoutte@gmail.com>
+    (cherry picked from commit 2eb1a0dd6102e6a2958457d12fc85becb30358d6)
+    Reviewed-on: https://code.wireshark.org/review/33701
+    Reviewed-by: Peter Wu <peter@lekensteyn.nl>
+
+commit 1f52d063c1
+Author: Peter Wu <peter@lekensteyn.nl>
+Date:   Thu Jun 20 01:04:13 2019 +0100
+
+    debian/control: remove debhelper and cdbs from wireshark-dev
+    
+    Fixes lintian warnings:
+    
+        W: wireshark-dev: binary-package-depends-on-toolchain-package depends: debhelper
+        W: wireshark-dev: binary-package-depends-on-toolchain-package depends: cdbs
+    
+    wireshark-dev does not depend on either cdbs or debhelper, remove it. A
+    versioned debhelper dependency is present as Build-Depends however.
+    
+    Change-Id: Ic3393e7ecbaf6d4bdf032315e5da586823ae1e05
+    Reviewed-on: https://code.wireshark.org/review/33676
+    Petri-Dish: Peter Wu <peter@lekensteyn.nl>
+    Tested-by: Petri Dish Buildbot
+    Reviewed-by: Alexis La Goutte <alexis.lagoutte@gmail.com>
+    (cherry picked from commit bc7797792c9aa9951a487f7a33805bddc0541ff5)
+    Reviewed-on: https://code.wireshark.org/review/33700
+    Reviewed-by: Peter Wu <peter@lekensteyn.nl>
+
+commit e34b08d34a
+Author: Gerald Combs <gerald@wireshark.org>
+Date:   Wed Jun 5 13:06:02 2019 -0700
+
+    tools: Switch some scripts exclusively to Python 3.
+    
+    Convert asn2wrs.py to Python 3 via `2to3 --print-function --write` along
+    with additional tweaks.
+    
+    Convert asn2deb and idl2deb using `2to3 --write`.
+    
+    Work around what appears to be a Debian packaging bug:
+    https://bugs.debian.org/cgi-bin/bugreport.cgi?bug=818609
+    
+    Change-Id: I5cc246f7162c2d713673955c10c092e1b91adf82
+    Reviewed-on: https://code.wireshark.org/review/33504
+    Reviewed-by: Gerald Combs <gerald@wireshark.org>
+    Petri-Dish: Gerald Combs <gerald@wireshark.org>
+    Tested-by: Petri Dish Buildbot
+    Reviewed-by: Anders Broman <a.broman58@gmail.com>
+    (cherry picked from commit 20568aa8b9376db9da9bce82e9f84482832fe42a)
+    Reviewed-on: https://code.wireshark.org/review/33699
+    Reviewed-by: Peter Wu <peter@lekensteyn.nl>
+
+commit c297d3b654
+Author: Peter Wu <peter@lekensteyn.nl>
+Date:   Thu Jun 20 00:36:02 2019 +0100
+
+    debian/control: fix minor Lintian warnings related to Priority, etc.
+    
+    Fixes the following Lintian 2.15.0 (Debian sid) warnings with WS 3.0.2:
+    
+        W: wireshark-common: extended-description-line-too-long
+        W: wireshark-common: command-with-path-in-maintainer-script postrm:11 /usr/sbin/delgroup
+        W: wireshark-dbg: priority-extra-is-replaced-by-priority-optional
+        W: wireshark-doc: priority-extra-is-replaced-by-priority-optional
+    
+    Replace absolute path test in postrm and fix indentation.
+    
+    Remove the Priority line in binary packages since they default to the
+    Source priority which is set to "optional". See
+    https://www.debian.org/doc/debian-policy/ch-archive.html#s-priorities
+    
+    Change-Id: Ib07f6414348cbbfb1e7177643d9b9acfd9f1a477
+    Reviewed-on: https://code.wireshark.org/review/33675
+    Reviewed-by: Alexis La Goutte <alexis.lagoutte@gmail.com>
+    (cherry picked from commit e56ec71c6ada4af550df1cb52114655255fcf685)
+    Reviewed-on: https://code.wireshark.org/review/33698
+    Reviewed-by: Peter Wu <peter@lekensteyn.nl>
+
+commit a667634bb0
+Author: Balint Reczey <balint.reczey@canonical.com>
+Date:   Wed Jan 9 14:30:24 2019 +0700
+
+    debian/copyright: Mention GPLv3+ code snippet in tools/pidl/idl.yp
+    
+    Change-Id: Ia0af1532358585c6cd1aaaa17466145297d81393
+    Reviewed-on: https://code.wireshark.org/review/33670
+    Reviewed-by: Peter Wu <peter@lekensteyn.nl>
+    Reviewed-by: Alexis La Goutte <alexis.lagoutte@gmail.com>
+    (cherry picked from commit 5d9ab62748edacd91e36840e0baf8883274fbee7)
+    Reviewed-on: https://code.wireshark.org/review/33697
+
+commit 2e7818e243
 Author: Guy Harris <guy@alum.mit.edu>
 Date:   Wed Jun 19 16:57:40 2019 -0700
 
@@ -311,10 +661,30 @@ Date:   Wed Jun 19 16:57:40 2019 -0700
     Ping-Bug: 15862
     Reviewed-on: https://code.wireshark.org/review/33671
     Reviewed-by: Guy Harris <guy@alum.mit.edu>
-    (cherry picked from commit d6472862c5a21b82986fd6f56730c49a886fe2f5)
-    Reviewed-on: https://code.wireshark.org/review/33673
+    (cherry picked from commit 8feb4ec439dee42f3e76db113169cf0e32a6782b)
+    Reviewed-on: https://code.wireshark.org/review/33672
 
-commit 5cf5bee8c9
+commit 40f18bb84a
+Author: Gerald Combs <gerald@wireshark.org>
+Date:   Tue Jun 18 09:48:49 2019 -0700
+
+    Tools: Add a "last n commits" option to cppcheck.sh.
+    
+    Add a `-l n` option which will check the .c and .cpp files from the last
+    [n] commits.
+    
+    Fix some shellcheck warnings.
+    
+    Change-Id: I8185d6c6c5b08576315b47847795d210d47b042e
+    Reviewed-on: https://code.wireshark.org/review/33646
+    Reviewed-by: Gerald Combs <gerald@wireshark.org>
+    Petri-Dish: Gerald Combs <gerald@wireshark.org>
+    Tested-by: Petri Dish Buildbot
+    Reviewed-by: Anders Broman <a.broman58@gmail.com>
+    (cherry picked from commit 7d3fffc3f254c0c12d0069aaa8ade73d5bbe61ee)
+    Reviewed-on: https://code.wireshark.org/review/33669
+
+commit fe76ff8bc5
 Author: Dario Lombardo <lomato@gmail.com>
 Date:   Wed Jun 19 14:15:34 2019 +0200
 
@@ -329,9 +699,9 @@ Date:   Wed Jun 19 14:15:34 2019 +0200
     Tested-by: Petri Dish Buildbot
     Reviewed-by: Anders Broman <a.broman58@gmail.com>
     (cherry picked from commit ed34c3de14fbaed36ce3243668b28af411dfb085)
-    Reviewed-on: https://code.wireshark.org/review/33663
+    Reviewed-on: https://code.wireshark.org/review/33662
 
-commit a74c875e13
+commit 3430974da4
 Author: Pascal Quantin <pascal@wireshark.org>
 Date:   Tue Jun 18 20:21:00 2019 +0200
 
@@ -342,21 +712,37 @@ Date:   Tue Jun 18 20:21:00 2019 +0200
     Petri-Dish: Pascal Quantin <pascal@wireshark.org>
     Tested-by: Petri Dish Buildbot
     Reviewed-by: Pascal Quantin <pascal@wireshark.org>
-    Reviewed-on: https://code.wireshark.org/review/33650
+    Reviewed-on: https://code.wireshark.org/review/33649
 
-commit 9860ad9427
+commit 20e4205c1c
 Author: Gerald Combs <gerald@wireshark.org>
-Date:   Sun Jun 16 08:52:47 2019 +0000
+Date:   Sun Jun 16 08:38:16 2019 +0000
 
     [Automatic update for 2019-06-16]
     
     Update manuf, services enterprise numbers, translations, and other items.
     
-    Change-Id: I1ec0e3558be17ee05dca3eb99679e4b1f547ddb9
-    Reviewed-on: https://code.wireshark.org/review/33618
+    Change-Id: I8d7117a0f2ac9da867739f2403a17b18110187cf
+    Reviewed-on: https://code.wireshark.org/review/33617
     Reviewed-by: Gerald Combs <gerald@wireshark.org>
 
-commit 714640a07d
+commit 2be89469cc
+Author: Andrii Vladyka <a.vladyka@ukr.net>
+Date:   Wed May 1 23:24:32 2019 +0300
+
+    docsis: fix for encrypted DOCSIS PDU packets do not match the filter 'eth.dst'
+    
+    Bug: 15731
+    Change-Id: I6c9dd8ca722679dd6e4cc91e6f3ca81162307f56
+    Reviewed-on: https://code.wireshark.org/review/33042
+    Petri-Dish: Alexis La Goutte <alexis.lagoutte@gmail.com>
+    Tested-by: Petri Dish Buildbot
+    Reviewed-by: Alexis La Goutte <alexis.lagoutte@gmail.com>
+    (cherry picked from commit 07aa2a8e4994b9daa396d9f03a098c0e684ea7ad)
+    Reviewed-on: https://code.wireshark.org/review/33328
+    Reviewed-by: Anders Broman <a.broman58@gmail.com>
+
+commit 9cd2db277b
 Author: Pascal Quantin <pascal@wireshark.org>
 Date:   Wed Jun 12 22:46:57 2019 +0200
 
@@ -369,9 +755,28 @@ Date:   Wed Jun 12 22:46:57 2019 +0200
     Tested-by: Petri Dish Buildbot
     Reviewed-by: Pascal Quantin <pascal@wireshark.org>
     (cherry picked from commit fb0d1ee24edeed29baac1bdb053d1553580d431c)
-    Reviewed-on: https://code.wireshark.org/review/33577
+    Reviewed-on: https://code.wireshark.org/review/33576
 
-commit 673f80b754
+commit c48aa59fad
+Author: Alexis La Goutte <alexis.lagoutte@gmail.com>
+Date:   Wed Jun 5 16:28:10 2019 +0200
+
+    wisun: fix swapping between Channel Spacing and Reserved fields
+    
+    Issue reported by Gene Falendysz
+    
+    Bug: 15821
+    Change-Id: I272061a1cabdae905a89d7b568eb3be51dabd293
+    Reviewed-on: https://code.wireshark.org/review/33501
+    Petri-Dish: Alexis La Goutte <alexis.lagoutte@gmail.com>
+    Tested-by: Petri Dish Buildbot
+    Reviewed-by: Anders Broman <a.broman58@gmail.com>
+    (cherry picked from commit b69328ac22d64ca6042326947fe29af0497593fb)
+    Reviewed-on: https://code.wireshark.org/review/33548
+    Petri-Dish: Pascal Quantin <pascal@wireshark.org>
+    Reviewed-by: Pascal Quantin <pascal@wireshark.org>
+
+commit 96a91fb870
 Author: Dario Lombardo <lomato@gmail.com>
 Date:   Sat Jun 8 22:59:20 2019 +0200
 
@@ -384,22 +789,22 @@ Date:   Sat Jun 8 22:59:20 2019 +0200
     Tested-by: Petri Dish Buildbot
     Reviewed-by: Michael Mann <mmann78@netscape.net>
     (cherry picked from commit 5f105526af2a5023d9dab1f2a1fb912ea3922bf0)
-    Reviewed-on: https://code.wireshark.org/review/33532
+    Reviewed-on: https://code.wireshark.org/review/33531
     Petri-Dish: Michael Mann <mmann78@netscape.net>
 
-commit 13fda79077
+commit 1be4aacca6
 Author: Gerald Combs <gerald@wireshark.org>
-Date:   Sun Jun 9 08:52:58 2019 +0000
+Date:   Sun Jun 9 08:38:08 2019 +0000
 
     [Automatic update for 2019-06-09]
     
     Update manuf, services enterprise numbers, translations, and other items.
     
-    Change-Id: Ie3f1cfe971e19dba8de6950d0874c0426d76849e
-    Reviewed-on: https://code.wireshark.org/review/33528
+    Change-Id: Ic0df9dbd1f1922af7af60deaaac01c19474fb4d7
+    Reviewed-on: https://code.wireshark.org/review/33527
     Reviewed-by: Gerald Combs <gerald@wireshark.org>
 
-commit 8e4ce399dc
+commit 847d015826
 Author: Guy Harris <guy@alum.mit.edu>
 Date:   Tue Jun 4 15:54:42 2019 -0700
 
@@ -412,10 +817,10 @@ Date:   Tue Jun 4 15:54:42 2019 -0700
     Change-Id: I4385a4713cb6813a6e8519005288d6ef5a28f028
     Reviewed-on: https://code.wireshark.org/review/33493
     Reviewed-by: Guy Harris <guy@alum.mit.edu>
-    (cherry picked from commit 338ce1b67217e5e5f9ee81540748e34766fd85c2)
-    Reviewed-on: https://code.wireshark.org/review/33495
+    (cherry picked from commit cf95ff8c29fb4d6576fd4f089389ff802ad542f8)
+    Reviewed-on: https://code.wireshark.org/review/33494
 
-commit 3aca4dc4ea
+commit 79e5de625a
 Author: Guy Harris <guy@alum.mit.edu>
 Date:   Tue Jun 4 15:14:30 2019 -0700
 
@@ -428,10 +833,10 @@ Date:   Tue Jun 4 15:14:30 2019 -0700
     Change-Id: I8510434b3b5aec092290697c336924d6ff6be763
     Reviewed-on: https://code.wireshark.org/review/33486
     Reviewed-by: Guy Harris <guy@alum.mit.edu>
-    (cherry picked from commit 782c4e496bc6d3610f504b06690e7848abd4453a)
-    Reviewed-on: https://code.wireshark.org/review/33491
+    (cherry picked from commit d1da455164e8e046c4b146612a47c398cffb6bb4)
+    Reviewed-on: https://code.wireshark.org/review/33490
 
-commit 79f6042ce1
+commit 8353122610
 Author: Guy Harris <guy@alum.mit.edu>
 Date:   Tue Jun 4 14:27:12 2019 -0700
 
@@ -449,9 +854,9 @@ Date:   Tue Jun 4 14:27:12 2019 -0700
     Reviewed-on: https://code.wireshark.org/review/33481
     Reviewed-by: Guy Harris <guy@alum.mit.edu>
     (cherry picked from commit 021e994293449ac263b0b234660847e27363a660)
-    Reviewed-on: https://code.wireshark.org/review/33488
+    Reviewed-on: https://code.wireshark.org/review/33487
 
-commit 49d510ff3a
+commit b8e6b4c611
 Author: Guy Harris <guy@alum.mit.edu>
 Date:   Tue Jun 4 14:44:19 2019 -0700
 
@@ -471,10 +876,10 @@ Date:   Tue Jun 4 14:44:19 2019 -0700
     Change-Id: I495b7be8257d941ccf4b45126a44d25cf0ab2c12
     Reviewed-on: https://code.wireshark.org/review/33482
     Reviewed-by: Guy Harris <guy@alum.mit.edu>
-    (cherry picked from commit 6259b79d257fac11cda823b7bf0e4f291d68186b)
-    Reviewed-on: https://code.wireshark.org/review/33484
+    (cherry picked from commit e79b78f174c045bc0e873c3515c31b3d1bcad44d)
+    Reviewed-on: https://code.wireshark.org/review/33483
 
-commit 03b8132512
+commit a38621a708
 Author: Guy Harris <guy@alum.mit.edu>
 Date:   Tue Jun 4 13:02:39 2019 -0700
 
@@ -492,10 +897,10 @@ Date:   Tue Jun 4 13:02:39 2019 -0700
     Change-Id: I95ad4b1245bf2a04fdef4746815352967d8ac0a6
     Reviewed-on: https://code.wireshark.org/review/33475
     Reviewed-by: Guy Harris <guy@alum.mit.edu>
-    (cherry picked from commit cdaa04cc30669cb0a9272b692cf5a152ef6612c4)
-    Reviewed-on: https://code.wireshark.org/review/33477
+    (cherry picked from commit 8ba992d42f654a6ee4cc5e75175b6170d2dc8d18)
+    Reviewed-on: https://code.wireshark.org/review/33476
 
-commit 53f176b0bd
+commit c476bc3656
 Author: Guy Harris <guy@alum.mit.edu>
 Date:   Tue Jun 4 12:46:44 2019 -0700
 
@@ -504,10 +909,10 @@ Date:   Tue Jun 4 12:46:44 2019 -0700
     Change-Id: I6dbd8af61bf8ee4e55264116c1838d7bdf1b1a67
     Reviewed-on: https://code.wireshark.org/review/33468
     Reviewed-by: Guy Harris <guy@alum.mit.edu>
-    (cherry picked from commit c591049194a39415ea3bc25935d48b72bd7a53fb)
-    Reviewed-on: https://code.wireshark.org/review/33472
+    (cherry picked from commit e88f470e50bb4782c4189c20d0dffff679310943)
+    Reviewed-on: https://code.wireshark.org/review/33470
 
-commit 8abffd9929
+commit 66f93d2843
 Author: Guy Harris <guy@alum.mit.edu>
 Date:   Tue Jun 4 12:44:09 2019 -0700
 
@@ -521,33 +926,68 @@ Date:   Tue Jun 4 12:44:09 2019 -0700
     Reviewed-on: https://code.wireshark.org/review/33467
     Reviewed-by: Guy Harris <guy@alum.mit.edu>
     (cherry picked from commit f0c13af7d3862f11b47cfcb12ccc80341122395d)
-    Reviewed-on: https://code.wireshark.org/review/33471
+    Reviewed-on: https://code.wireshark.org/review/33469
 
-commit c839f9edf4
+commit 35ae9f9ebc
 Author: Gerald Combs <gerald@wireshark.org>
-Date:   Mon Nov 19 10:20:44 2018 -0800
-
-    rpm-setup.sh: We no longer use FOP or AsciiDoc.
-    
-    Change-Id: I3b6e200be149d12a42604528a695aae98d310b9c
-    Reviewed-on: https://code.wireshark.org/review/30719
-    Reviewed-by: Gerald Combs <gerald@wireshark.org>
-    (cherry picked from commit 8788c990b540054c512650660bf6d0f4db3df749)
-    Reviewed-on: https://code.wireshark.org/review/33465
-
-commit 8e3062b009
-Author: Gerald Combs <gerald@wireshark.org>
-Date:   Sun Jun 2 08:50:38 2019 +0000
+Date:   Sun Jun 2 08:36:25 2019 +0000
 
     [Automatic update for 2019-06-02]
     
     Update manuf, services enterprise numbers, translations, and other items.
     
-    Change-Id: Ic1ced8cfe7c02d79f5f92a1e40b5a89a275335ee
-    Reviewed-on: https://code.wireshark.org/review/33445
+    Change-Id: If9f4dd3140f7b90d42aa595718a1f6a78557d1c0
+    Reviewed-on: https://code.wireshark.org/review/33444
     Reviewed-by: Gerald Combs <gerald@wireshark.org>
 
-commit 9997eef374
+commit 7096167527
+Author: Gerald Combs <gerald@wireshark.org>
+Date:   Fri May 31 13:57:31 2019 -0700
+
+    macOS: Notarization count fix.
+    
+    Change-Id: If2be00ebf08655d967273ae3a84f4345ea10f06a
+    Reviewed-on: https://code.wireshark.org/review/33435
+    Reviewed-by: Gerald Combs <gerald@wireshark.org>
+    (cherry picked from commit 332eeb1f88a954f98b1c5692780ea9013dd5eb9c)
+    Reviewed-on: https://code.wireshark.org/review/33438
+
+commit c8fdf95b81
+Author: Gerald Combs <gerald@wireshark.org>
+Date:   Fri May 31 10:27:34 2019 -0700
+
+    macOS: Notarization updates.
+    
+    Increase our timeout from 10 minutes to 20. Fixup our ID formatting.
+    
+    Change-Id: I143c08880de4f285bd0bc6dbf6619d565ef97b3a
+    Reviewed-on: https://code.wireshark.org/review/33434
+    Reviewed-by: Gerald Combs <gerald@wireshark.org>
+    (cherry picked from commit 23ec0666c5dd8424b95091d190b3aca1df755d57)
+    Reviewed-on: https://code.wireshark.org/review/33437
+
+commit 0d4631e7b3
+Author: Gerald Combs <gerald@wireshark.org>
+Date:   Thu Apr 18 16:45:15 2019 -0700
+
+    macOS: Add a notarization script.
+    
+    According to
+    
+    https://developer.apple.com/documentation/security/notarizing_your_app_before_distribution
+    
+    notarization will be required in a future release of macOS. Add a script
+    for doing so. The process requires submitting our .dmg to Apple, waiting
+    for it to finish, and stapling a ticket to our .dmg.
+    
+    Change-Id: I5b9c0c36cc2182fdd0baeada823aaacba7730a88
+    Reviewed-on: https://code.wireshark.org/review/32906
+    Reviewed-by: Anders Broman <a.broman58@gmail.com>
+    (cherry picked from commit c9ca78fc2bb96923828a57c47f8840d7bb3bc1dc)
+    Reviewed-on: https://code.wireshark.org/review/33436
+    Reviewed-by: Gerald Combs <gerald@wireshark.org>
+
+commit 7b70ef08a0
 Author: Jonas Jonsson <jonas@ludd.ltu.se>
 Date:   Thu May 30 21:18:19 2019 +0200
 
@@ -576,10 +1016,39 @@ Date:   Thu May 30 21:18:19 2019 +0200
     Reviewed-by: Stig Bjørlykke <stig@bjorlykke.org>
     (cherry picked from commit 49b6523c6cd4f8c56f428797283e150e63a52aad)
     Reviewed-on: https://code.wireshark.org/review/33429
-    (cherry picked from commit 7b70ef08a0f9403c287177018c8d21a7e558cccf)
-    Reviewed-on: https://code.wireshark.org/review/33430
 
-commit c0a31ae75a
+commit 4c6f6ad466
+Author: Martin Kaiser <wireshark@kaiser.cx>
+Date:   Fri May 24 10:45:07 2019 +0200
+
+    iso14443: use the correct I-block payload
+    
+    When we reassemble I-blocks, we pass the payload to fragment_add_seq_next.
+    To do so, we use the overall iso14443 tvb, an offset and the payload length
+    as parameters.
+    
+    We then call process_reassembled_data to do reassembly. If the I-block was
+    not fragmented, process_reassembled_data returns the only fragment + the
+    rest of the packet after this fragment.
+    
+    This might be a misunderstanding on my part or something to be fixed in the
+    reassembly routines. For now, we work around this by defining a new tvb for
+    the data we submit to fragment_add_seq_next.
+    
+    (I ran into a similar issue years ago for DVB-CI. Add a comment about this.
+    If it turns out that there's a better way to fix this, we should be fixing
+    both dissectors.)
+    
+    Change-Id: Id83ab152529a5150669df3099df6f60be7a3a723
+    Reviewed-on: https://code.wireshark.org/review/33355
+    Petri-Dish: Martin Kaiser <wireshark@kaiser.cx>
+    Tested-by: Petri Dish Buildbot
+    Petri-Dish: Anders Broman <a.broman58@gmail.com>
+    Reviewed-by: Martin Kaiser <wireshark@kaiser.cx>
+    (cherry picked from commit d44cb24f1f6668db70baef59f81e7778f4230bf9)
+    Reviewed-on: https://code.wireshark.org/review/33425
+
+commit 771b937d75
 Author: Guy Harris <guy@alum.mit.edu>
 Date:   Wed May 29 10:31:13 2019 -0700
 
@@ -600,10 +1069,10 @@ Date:   Wed May 29 10:31:13 2019 -0700
     Reviewed-by: Guy Harris <guy@alum.mit.edu>
     Petri-Dish: Guy Harris <guy@alum.mit.edu>
     Tested-by: Petri Dish Buildbot
-    (cherry picked from commit 78a106dc2a5516b9b9cf42cf973d990828cac54e)
-    Reviewed-on: https://code.wireshark.org/review/33419
+    (cherry picked from commit 0efc63140ec2fbbabe4eedfd3d3f588fd13ee9cb)
+    Reviewed-on: https://code.wireshark.org/review/33418
 
-commit d8e91a7a7b
+commit 33c28c525d
 Author: Guy Harris <guy@alum.mit.edu>
 Date:   Tue May 28 11:03:11 2019 -0700
 
@@ -612,10 +1081,27 @@ Date:   Tue May 28 11:03:11 2019 -0700
     Change-Id: Idfa3e15eaa1d764f66d630878f1c44561169d8bf
     Reviewed-on: https://code.wireshark.org/review/33409
     Reviewed-by: Guy Harris <guy@alum.mit.edu>
-    (cherry picked from commit 4997002458e5262aa88c3b0d8a132d2237f909d4)
-    Reviewed-on: https://code.wireshark.org/review/33411
+    (cherry picked from commit 27ca023a35e66b06ad4d1f148b3b6429f9a5ff13)
+    Reviewed-on: https://code.wireshark.org/review/33410
 
-commit 5911e56082
+commit 251b115a81
+Author: Guy Harris <guy@alum.mit.edu>
+Date:   Mon May 27 20:15:38 2019 -0700
+
+    Dissect LDAP strings as UTF-8.
+    
+    This requires some special hackery, including a new packet-ber.c
+    routine, as those strings are just OCTET STRINGs, not UTF8Strings.
+    
+    Change-Id: I776ed47f7400eba366a630b60b94be3397f7b45f
+    Reviewed-on: https://code.wireshark.org/review/33403
+    Petri-Dish: Guy Harris <guy@alum.mit.edu>
+    Tested-by: Petri Dish Buildbot
+    Reviewed-by: Guy Harris <guy@alum.mit.edu>
+    (backported from commit f72e504817de983039f785439036d57897465d99)
+    Reviewed-on: https://code.wireshark.org/review/33404
+
+commit ce41aa13d7
 Author: Eric Wild <ewild@sysmocom.de>
 Date:   Mon May 20 12:56:02 2019 +0200
 
@@ -633,12 +1119,12 @@ Date:   Mon May 20 12:56:02 2019 +0200
     Petri-Dish: Alexis La Goutte <alexis.lagoutte@gmail.com>
     Reviewed-by: Anders Broman <a.broman58@gmail.com>
     (cherry picked from commit bc9f570680862c7835eb58488230b40a9e89251e)
-    Reviewed-on: https://code.wireshark.org/review/33389
+    Reviewed-on: https://code.wireshark.org/review/33388
     Reviewed-by: Jaap Keuter <jaap.keuter@xs4all.nl>
     Petri-Dish: Jaap Keuter <jaap.keuter@xs4all.nl>
     Tested-by: Petri Dish Buildbot
 
-commit 6077a35c05
+commit 52ecb5936f
 Author: Guy Harris <guy@alum.mit.edu>
 Date:   Mon May 27 18:27:44 2019 -0700
 
@@ -660,10 +1146,10 @@ Date:   Mon May 27 18:27:44 2019 -0700
     Change-Id: I971dd7ae55617c27ebe88f31089b2495374593bf
     Reviewed-on: https://code.wireshark.org/review/33399
     Reviewed-by: Guy Harris <guy@alum.mit.edu>
-    (cherry picked from commit b9c69d6ef8b2c759bb1b4be05240bba42038a051)
-    Reviewed-on: https://code.wireshark.org/review/33401
+    (cherry picked from commit 729b7df65fb6214af3869ee96ac1bbe972f79a9c)
+    Reviewed-on: https://code.wireshark.org/review/33400
 
-commit 393cd686cc
+commit 375b347ec6
 Author: Guy Harris <guy@alum.mit.edu>
 Date:   Mon May 27 17:46:59 2019 -0700
 
@@ -673,9 +1159,9 @@ Date:   Mon May 27 17:46:59 2019 -0700
     Reviewed-on: https://code.wireshark.org/review/33391
     Reviewed-by: Guy Harris <guy@alum.mit.edu>
     (cherry picked from commit 0ac699d621ab1e033cd7b3d576b2e746932e82b8)
-    Reviewed-on: https://code.wireshark.org/review/33396
+    Reviewed-on: https://code.wireshark.org/review/33395
 
-commit 4336bfb1e1
+commit 1d23079efe
 Author: Guy Harris <guy@alum.mit.edu>
 Date:   Mon May 27 17:43:23 2019 -0700
 
@@ -685,9 +1171,9 @@ Date:   Mon May 27 17:43:23 2019 -0700
     Reviewed-on: https://code.wireshark.org/review/33390
     Reviewed-by: Guy Harris <guy@alum.mit.edu>
     (cherry picked from commit 1d88e9b25fd40a692777c9ab7fb503584afacf0d)
-    Reviewed-on: https://code.wireshark.org/review/33393
+    Reviewed-on: https://code.wireshark.org/review/33392
 
-commit e2692730ba
+commit 94bfb2364d
 Author: Guy Harris <guy@alum.mit.edu>
 Date:   Sun May 26 11:43:07 2019 -0700
 
@@ -703,22 +1189,87 @@ Date:   Sun May 26 11:43:07 2019 -0700
     Change-Id: Iecf7375763ce4922bd1b0676c9dc5a01731c2fec
     Reviewed-on: https://code.wireshark.org/review/33374
     Reviewed-by: Guy Harris <guy@alum.mit.edu>
-    (cherry picked from commit 38dec96c656e438e1f09f7dda6327b85ffd0c479)
-    Reviewed-on: https://code.wireshark.org/review/33376
+    (cherry picked from commit 2c63e5ef5e6111de64fc4a3c3059fac995567e2a)
+    Reviewed-on: https://code.wireshark.org/review/33375
 
-commit d272747b65
+commit 245a9b3857
 Author: Gerald Combs <gerald@wireshark.org>
-Date:   Sun May 26 08:50:12 2019 +0000
+Date:   Sun May 26 08:35:36 2019 +0000
 
     [Automatic update for 2019-05-26]
     
     Update manuf, services enterprise numbers, translations, and other items.
     
-    Change-Id: Ib303a6589882d920aae2dabdea4df8c739089b93
-    Reviewed-on: https://code.wireshark.org/review/33366
+    Change-Id: Ie76b21a4dd8e31e1539fa809310399e1fcb1ffe4
+    Reviewed-on: https://code.wireshark.org/review/33365
     Reviewed-by: Gerald Combs <gerald@wireshark.org>
 
-commit 6aa4428c89
+commit 207143f197
+Author: Jaap Keuter <jaap.keuter@xs4all.nl>
+Date:   Fri May 17 23:23:25 2019 +0200
+
+    AERON: Properly handle heartbeat frame length
+    
+    The aeron hartbeat frame is a data frame with zero length. The rounded
+    length is used to report back consumed bytes. Set that to the real
+    length of a heartbeat frame, being 24.
+    
+    Sample captures show trailing zero bytes after a heartbeat frame. Make
+    sure trailing zero bytes are not tested for additional frames.
+    
+    CID 1439592
+    
+    Change-Id: I99580179830b6de0886a1d57f994f4a9c5a1ae6d
+    Reviewed-on: https://code.wireshark.org/review/33243
+    Petri-Dish: Jaap Keuter <jaap.keuter@xs4all.nl>
+    Tested-by: Petri Dish Buildbot
+    Reviewed-by: Martin Kaiser <wireshark@kaiser.cx>
+    (cherry picked from commit 8494ef903a6cbdbebeacfa03a73320ced09cfded)
+    Reviewed-on: https://code.wireshark.org/review/33363
+    Reviewed-by: Jaap Keuter <jaap.keuter@xs4all.nl>
+    Reviewed-by: Anders Broman <a.broman58@gmail.com>
+
+commit 5fe4a9455b
+Author: Dario Lombardo <lomato@gmail.com>
+Date:   Sat May 18 23:43:08 2019 +0200
+
+    docbook: add section from wiki.
+    
+    The section "Writing a Good Commit Message" from the wiki has been
+    incorporated in the wsdg.
+    
+    Missing parenthesis fix, while here.
+    
+    Bug: 15752
+    Change-Id: I93f2a6956d366b3e1db0deab6d884f67748d3c54
+    Reviewed-on: https://code.wireshark.org/review/33254
+    Petri-Dish: Dario Lombardo <lomato@gmail.com>
+    Tested-by: Petri Dish Buildbot
+    Reviewed-by: Anders Broman <a.broman58@gmail.com>
+    Reviewed-on: https://code.wireshark.org/review/33362
+
+commit e2909bf80f
+Author: Jaap Keuter <jaap.keuter@xs4all.nl>
+Date:   Wed May 22 22:13:30 2019 +0200
+
+    Qt: unchecked dynamic cast
+    
+    Dynamic cast may yield NULL pointer, hence must be checked before
+    dereferencing it. Easy enough in a conditional.
+    
+    CID 1435488
+    
+    Change-Id: I8359ab5865795f1b1bea6980b023ff636d6719a6
+    Reviewed-on: https://code.wireshark.org/review/33316
+    Reviewed-by: Jaap Keuter <jaap.keuter@xs4all.nl>
+    Petri-Dish: Jaap Keuter <jaap.keuter@xs4all.nl>
+    Tested-by: Petri Dish Buildbot
+    Reviewed-by: Gerald Combs <gerald@wireshark.org>
+    (cherry picked from commit 29283decd7f312e54560cf53398a0809aac37803)
+    Reviewed-on: https://code.wireshark.org/review/33340
+    Reviewed-by: Anders Broman <a.broman58@gmail.com>
+
+commit bfb2dd2429
 Author: Guy Harris <guy@alum.mit.edu>
 Date:   Fri May 24 19:32:46 2019 -0700
 
@@ -733,10 +1284,10 @@ Date:   Fri May 24 19:32:46 2019 -0700
     Change-Id: Iab0db3fa2c5d2c25be209e4ed0ebd57827edbcd8
     Reviewed-on: https://code.wireshark.org/review/33347
     Reviewed-by: Guy Harris <guy@alum.mit.edu>
-    (cherry picked from commit 2114dba1effebba50cdb611b2650b0a4a37761e4)
-    Reviewed-on: https://code.wireshark.org/review/33349
+    (cherry picked from commit 2a22a977e681517343b383387bb4c1eed3ddd448)
+    Reviewed-on: https://code.wireshark.org/review/33348
 
-commit 5a9123ecb5
+commit ca110c0793
 Author: Guy Harris <guy@alum.mit.edu>
 Date:   Fri May 24 18:51:01 2019 -0700
 
@@ -749,9 +1300,9 @@ Date:   Fri May 24 18:51:01 2019 -0700
     Reviewed-on: https://code.wireshark.org/review/33343
     Reviewed-by: Guy Harris <guy@alum.mit.edu>
     (cherry picked from commit cf89939a1966c37348ca14620c0afa9ca3a23c01)
-    Reviewed-on: https://code.wireshark.org/review/33345
+    Reviewed-on: https://code.wireshark.org/review/33344
 
-commit 0558b2af31
+commit 3b468847d5
 Author: Jaap Keuter <jaap.keuter@xs4all.nl>
 Date:   Wed May 22 21:05:41 2019 +0200
 
@@ -770,9 +1321,9 @@ Date:   Wed May 22 21:05:41 2019 +0200
     Tested-by: Petri Dish Buildbot
     Reviewed-by: Anders Broman <a.broman58@gmail.com>
     (cherry picked from commit d36b72e6b881b773e0f54a3a8339723955a05f71)
-    Reviewed-on: https://code.wireshark.org/review/33327
+    Reviewed-on: https://code.wireshark.org/review/33326
 
-commit 1279b512c9
+commit b47d15ace1
 Author: Jaap Keuter <jaap.keuter@xs4all.nl>
 Date:   Wed May 22 22:56:04 2019 +0200
 
@@ -792,14 +1343,14 @@ Date:   Wed May 22 22:56:04 2019 +0200
     Tested-by: Petri Dish Buildbot
     Reviewed-by: Anders Broman <a.broman58@gmail.com>
     (cherry picked from commit 6cb990ccb03e3fa4154e080d8592f64ca45a9c7b)
-    Reviewed-on: https://code.wireshark.org/review/33324
+    Reviewed-on: https://code.wireshark.org/review/33323
 
-commit 35bf3bcaeb
+commit fe72e30c12
 Author: Gerald Combs <gerald@wireshark.org>
-Date:   Wed May 22 14:30:16 2019 -0700
+Date:   Wed May 22 14:26:54 2019 -0700
 
-    2.6.9 → 2.6.10.
+    3.0.2 → 3.0.3.
     
-    Change-Id: I283dd938ac462933dc473c61a776fcfa9ef51e38
-    Reviewed-on: https://code.wireshark.org/review/33319
+    Change-Id: Ic517c7715f4d29f8e85b18396c76d7e9d1eaf4a8
+    Reviewed-on: https://code.wireshark.org/review/33318
     Reviewed-by: Gerald Combs <gerald@wireshark.org>

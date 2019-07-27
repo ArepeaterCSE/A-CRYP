@@ -440,6 +440,7 @@ static expert_field ei_mac_lte_no_per_frame_data = EI_INIT;
 static expert_field ei_mac_lte_sch_invalid_length = EI_INIT;
 static expert_field ei_mac_lte_mch_invalid_length = EI_INIT;
 static expert_field ei_mac_lte_invalid_sc_mcch_sc_mtch_subheader_multiplexing = EI_INIT;
+static expert_field ei_mac_lte_unknown_udp_framing_tag = EI_INIT;
 
 
 /* Constants and value strings */
@@ -1514,7 +1515,7 @@ static lcid_drb_mapping_t *lcid_drb_mappings = NULL;
 static guint num_lcid_drb_mappings = 0;
 
 UAT_VS_DEF(lcid_drb_mappings, lcid, lcid_drb_mapping_t, guint16, 3, "LCID 3")
-UAT_DEC_CB_DEF(lcid_drb_mappings, drbid, lcid_drb_mapping_t)
+UAT_SIGNED_DEC_CB_DEF(lcid_drb_mappings, drbid, lcid_drb_mapping_t)
 UAT_VS_DEF(lcid_drb_mappings, channel_type, lcid_drb_mapping_t, rlc_channel_type_t, rlcAM, "AM")
 
 /* UAT object */
@@ -2423,7 +2424,7 @@ call_with_catch_all(dissector_handle_t handle, tvbuff_t* tvb, packet_info *pinfo
 /* Dissect context fields in the format described in packet-mac-lte.h.
    Return TRUE if the necessary information was successfully found */
 gboolean dissect_mac_lte_context_fields(struct mac_lte_info  *p_mac_lte_info, tvbuff_t *tvb,
-                                        gint *p_offset)
+                                        packet_info *pinfo, proto_tree *tree, gint *p_offset)
 {
     gint    offset = *p_offset;
     guint8  tag = 0;
@@ -2440,6 +2441,8 @@ gboolean dissect_mac_lte_context_fields(struct mac_lte_info  *p_mac_lte_info, tv
     }
 
     p_mac_lte_info->rntiType = tvb_get_guint8(tvb, offset++);
+
+    p_mac_lte_info->sfnSfInfoPresent = FALSE; /* Set this to true later if the relative tag is read */
 
     /* Initialize RNTI with a default value in case optional field is not present */
     switch (p_mac_lte_info->rntiType) {
@@ -2481,6 +2484,7 @@ gboolean dissect_mac_lte_context_fields(struct mac_lte_info  *p_mac_lte_info, tv
                 break;
             case MAC_LTE_FRAME_SUBFRAME_TAG:
                 {
+                    p_mac_lte_info->sfnSfInfoPresent = TRUE;
                     guint16 sfn_sf = tvb_get_ntohs(tvb, offset);
                     p_mac_lte_info->sysframeNumber = (sfn_sf >> 4) & 0x03ff;
                     p_mac_lte_info->subframeNumber = sfn_sf & 0x000f;
@@ -2615,6 +2619,29 @@ gboolean dissect_mac_lte_context_fields(struct mac_lte_info  *p_mac_lte_info, tv
                     }
                 }
                 break;
+                case MAC_LTE_SR_TAG:
+                    {
+                        int n;
+                        // Read number of entries.
+                        guint16 no_entries = tvb_get_ntohs(tvb, offset);
+                        offset += 2;
+                        if ((no_entries == 0) || (no_entries > MAX_SRs)) {
+                            return FALSE;
+                        }
+                        else {
+                            p_mac_lte_info->oob_event = ltemac_send_sr;
+                            p_mac_lte_info->number_of_srs = no_entries;
+                        }
+
+                        // Read each entry.
+                        for (n=0; n < no_entries; n++) {
+                            p_mac_lte_info->oob_ueid[n] = tvb_get_ntohs(tvb, offset);
+                            offset += 2;
+                            p_mac_lte_info->oob_rnti[n] = tvb_get_ntohs(tvb, offset);
+                            offset += 2;
+                        }
+                    }
+                    break;
 
             case MAC_LTE_PAYLOAD_TAG:
                 /* Have reached data, so set payload length and get out of loop */
@@ -2624,6 +2651,18 @@ gboolean dissect_mac_lte_context_fields(struct mac_lte_info  *p_mac_lte_info, tv
 
             default:
                 /* It must be a recognised tag */
+                {
+                    proto_item *ti;
+                    proto_tree *subtree;
+
+                    col_set_str(pinfo->cinfo, COL_PROTOCOL, "MAC-LTE");
+                    col_clear(pinfo->cinfo, COL_INFO);
+                    ti = proto_tree_add_item(tree, proto_mac_lte, tvb, offset, tvb_reported_length(tvb), ENC_NA);
+                    subtree = proto_item_add_subtree(ti, ett_mac_lte);
+                    proto_tree_add_expert(subtree, pinfo, &ei_mac_lte_unknown_udp_framing_tag,
+                                          tvb, offset-1, 1);
+                }
+                wmem_free(wmem_file_scope(), p_mac_lte_info);
                 return FALSE;
         }
     }
@@ -2641,9 +2680,6 @@ static gboolean dissect_mac_lte_heur(tvbuff_t *tvb, packet_info *pinfo,
     gint                 offset = 0;
     struct mac_lte_info  *p_mac_lte_info;
     tvbuff_t             *mac_tvb;
-    gboolean             infoAlreadySet = FALSE;
-
-    /* Do this again on re-dissection to re-discover offset of actual PDU */
 
     /* Needs to be at least as long as:
        - the signature string
@@ -2665,21 +2701,15 @@ static gboolean dissect_mac_lte_heur(tvbuff_t *tvb, packet_info *pinfo,
     if (p_mac_lte_info == NULL) {
         /* Allocate new info struct for this frame */
         p_mac_lte_info = wmem_new0(wmem_file_scope(), struct mac_lte_info);
-        infoAlreadySet = FALSE;
-    }
-    else {
-        infoAlreadySet = TRUE;
-    }
-
-    /* Dissect the fields to populate p_mac_lte */
-    if (!dissect_mac_lte_context_fields(p_mac_lte_info, tvb, &offset)) {
-        return FALSE;
-    }
-
-
-    if (!infoAlreadySet) {
+        /* Dissect the fields to populate p_mac_lte */
+        if (!dissect_mac_lte_context_fields(p_mac_lte_info, tvb, pinfo, tree, &offset)) {
+            return TRUE;
+        }
         /* Store info in packet */
         p_add_proto_data(wmem_file_scope(), pinfo, proto_mac_lte, 0, p_mac_lte_info);
+    }
+    else {
+        offset = tvb_reported_length(tvb) - p_mac_lte_info->length;
     }
 
     /**************************************/
@@ -3482,7 +3512,7 @@ static void call_rlc_dissector(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tr
         p_rlc_lte_info = wmem_new0(wmem_file_scope(), struct rlc_lte_info);
     }
 
-    /* Fill in struct details for srb channels */
+    /* Fill in struct details for channel */
     p_rlc_lte_info->rlcMode = mode;
     p_rlc_lte_info->direction = direction;
     p_rlc_lte_info->priority = priority;
@@ -5925,9 +5955,10 @@ static void dissect_ulsch_or_dlsch(tvbuff_t *tvb, packet_info *pinfo, proto_tree
             }
         }
 
-        else if ((lcids[n] >= 2) && (lcids[n] <= 10)) {
+        else if ((lcids[n] >= 3) && (lcids[n] <= 10)) {
 
-            /* Look for mapping for this LCID to drb channel set by UAT table */
+            /* Look for mapping for this LCID to drb channel set by UAT table or through
+               configuration protocol. */
             rlc_channel_type_t rlc_channel_type;
             guint8 seqnum_length;
             gint drb_id;
@@ -6934,6 +6965,34 @@ int dissect_mac_lte(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* d
         PROTO_ITEM_SET_GENERATED(ti);
     }
 
+    if(p_mac_lte_info->sfnSfInfoPresent) {
+        ti = proto_tree_add_uint(context_tree, hf_mac_lte_context_sysframe_number,
+                                 tvb, 0, 0, p_mac_lte_info->sysframeNumber);
+        PROTO_ITEM_SET_GENERATED(ti);
+        if (p_mac_lte_info->sysframeNumber > 1023) {
+            expert_add_info_format(pinfo, ti, &ei_mac_lte_context_sysframe_number,
+                                   "Sysframe number (%u) out of range - valid range is 0-1023",
+                                   p_mac_lte_info->sysframeNumber);
+        }
+
+        ti = proto_tree_add_uint(context_tree, hf_mac_lte_context_subframe_number,
+                                 tvb, 0, 0, p_mac_lte_info->subframeNumber);
+        PROTO_ITEM_SET_GENERATED(ti);
+        if (p_mac_lte_info->subframeNumber > 9) {
+            /* N.B. if we set it to valid value, it won't trigger when we rescan
+               (at least with DCT2000 files where the context struct isn't re-read). */
+            expert_add_info_format(pinfo, ti, &ei_mac_lte_context_sysframe_number,
+                                   "Subframe number (%u) out of range - valid range is 0-9",
+                                   p_mac_lte_info->subframeNumber);
+        }
+
+        if (p_mac_lte_info->subframeNumberOfGrantPresent) {
+            ti = proto_tree_add_uint(context_tree, hf_mac_lte_context_grant_subframe_number,
+                                     tvb, 0, 0, p_mac_lte_info->subframeNumberOfGrant);
+            PROTO_ITEM_SET_GENERATED(ti);
+        }
+    }
+
     /* There are several out-of-band MAC events that may be indicated in the context info. */
     /* Handle them here */
     if (p_mac_lte_info->length == 0) {
@@ -7007,12 +7066,25 @@ int dissect_mac_lte(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* d
                                            p_mac_lte_info->oob_rnti[n]);
 
                     /* Info column */
-                    if (n == 0) {
-                        write_pdu_label_and_info(pdu_ti, NULL, pinfo,
-                                                "Scheduling Requests (%u) sent: (UE=%u C-RNTI=%u)",
-                                                p_mac_lte_info->number_of_srs,
-                                                p_mac_lte_info->oob_ueid[n],
-                                                p_mac_lte_info->oob_rnti[n]);
+
+                    if(n == 0) {
+                        if (p_mac_lte_info->sfnSfInfoPresent) {
+                            write_pdu_label_and_info(pdu_ti, NULL, pinfo,
+                                                    "Scheduling Requests (%u) sent (SFN=%-4u, SF=%u): (UE=%u C-RNTI=%u)",
+                                                    p_mac_lte_info->number_of_srs,
+                                                    p_mac_lte_info->sysframeNumber,
+                                                    p_mac_lte_info->subframeNumber,
+                                                    p_mac_lte_info->oob_ueid[n],
+                                                    p_mac_lte_info->oob_rnti[n]
+                                                    );
+                        }
+                        else {
+                            write_pdu_label_and_info(pdu_ti, NULL, pinfo,
+                                                    "Scheduling Requests (%u) sent: (UE=%u C-RNTI=%u)",
+                                                    p_mac_lte_info->number_of_srs,
+                                                    p_mac_lte_info->oob_ueid[n],
+                                                    p_mac_lte_info->oob_rnti[n]);
+                        }
                     }
                     else {
                         write_pdu_label_and_info(pdu_ti, NULL, pinfo,
@@ -7056,32 +7128,6 @@ int dissect_mac_lte(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* d
     }
 
     /* Show remaining meta information */
-    ti = proto_tree_add_uint(context_tree, hf_mac_lte_context_sysframe_number,
-                             tvb, 0, 0, p_mac_lte_info->sysframeNumber);
-    PROTO_ITEM_SET_GENERATED(ti);
-    if (p_mac_lte_info->sysframeNumber > 1023) {
-        expert_add_info_format(pinfo, ti, &ei_mac_lte_context_sysframe_number,
-                               "Sysframe number (%u) out of range - valid range is 0-1023",
-                               p_mac_lte_info->sysframeNumber);
-    }
-
-    ti = proto_tree_add_uint(context_tree, hf_mac_lte_context_subframe_number,
-                             tvb, 0, 0, p_mac_lte_info->subframeNumber);
-    PROTO_ITEM_SET_GENERATED(ti);
-    if (p_mac_lte_info->subframeNumber > 9) {
-        /* N.B. if we set it to valid value, it won't trigger when we rescan
-           (at least with DCT2000 files where the context struct isn't re-read). */
-        expert_add_info_format(pinfo, ti, &ei_mac_lte_context_sysframe_number,
-                               "Subframe number (%u) out of range - valid range is 0-9",
-                               p_mac_lte_info->subframeNumber);
-    }
-
-    if (p_mac_lte_info->subframeNumberOfGrantPresent) {
-        ti = proto_tree_add_uint(context_tree, hf_mac_lte_context_grant_subframe_number,
-                                 tvb, 0, 0, p_mac_lte_info->subframeNumberOfGrant);
-        PROTO_ITEM_SET_GENERATED(ti);
-    }
-
     if (p_mac_lte_info->rntiType != NO_RNTI) {
         ti = proto_tree_add_uint(context_tree, hf_mac_lte_context_rnti,
                                  tvb, 0, 0, p_mac_lte_info->rnti);
@@ -9513,6 +9559,7 @@ void proto_register_mac_lte(void)
         { &ei_mac_lte_sch_invalid_length, { "mac-lte.sch.invalid-length", PI_MALFORMED, PI_WARN, "Invalid PDU length (should be >= 32768)", EXPFILL }},
         { &ei_mac_lte_mch_invalid_length, { "mac-lte.mch.invalid-length", PI_MALFORMED, PI_WARN, "Invalid PDU length (should be >= 32768)", EXPFILL }},
         { &ei_mac_lte_invalid_sc_mcch_sc_mtch_subheader_multiplexing, { "mac-lte.mch.invalid-sc-mcch-sc-mtch-subheader-multiplexing", PI_MALFORMED, PI_ERROR, "SC-MCCH/SC-MTCH header multiplexed with non padding", EXPFILL }},
+        { &ei_mac_lte_unknown_udp_framing_tag, { "mac-lte.unknown-udp-framing-tag", PI_UNDECODED, PI_WARN, "Unknown UDP framing tag, aborting dissection", EXPFILL }}
     };
 
     static const enum_val_t show_info_col_vals[] = {

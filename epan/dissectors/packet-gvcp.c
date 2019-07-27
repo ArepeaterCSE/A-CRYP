@@ -1,17 +1,17 @@
 /* packet-gvcp.c
-* Routines for AIA GigE Vision (TM) Control Protocol dissection
-* Copyright 2012, AIA <www.visiononline.org> All rights reserved
-*
-* GigE Vision (TM): GigE Vision a standard developed under the sponsorship of the AIA for
-* the benefit of the machine vision industry. GVCP stands for GigE Vision (TM) Control
-* Protocol.
-*
-* Wireshark - Network traffic analyzer
-* By Gerald Combs <gerald@wireshark.org>
-* Copyright 1998 Gerald Combs
-*
-* SPDX-License-Identifier: GPL-2.0-or-later
-*/
+ * Routines for AIA GigE Vision (TM) Control Protocol dissection
+ * Copyright 2012, AIA <www.visiononline.org> All rights reserved
+ *
+ * GigE Vision (TM): GigE Vision a standard developed under the sponsorship of the AIA for
+ * the benefit of the machine vision industry. GVCP stands for GigE Vision (TM) Control
+ * Protocol.
+ *
+ * Wireshark - Network traffic analyzer
+ * By Gerald Combs <gerald@wireshark.org>
+ * Copyright 1998 Gerald Combs
+ *
+ * SPDX-License-Identifier: GPL-2.0-or-later
+ */
 
 #include "config.h"
 
@@ -319,7 +319,7 @@ static int hf_gvcp_actioncmd_device_key = -1;
 static int hf_gvcp_actioncmd_group_key = -1;
 static int hf_gvcp_actioncmd_group_mask = -1;
 static int hf_gvcp_time_to_completion = -1;
-static int hf_gvcp_devicemode_endianess = -1;
+static int hf_gvcp_devicemode_endianness = -1;
 static int hf_gvcp_devicemode_deviceclass = -1;
 static int hf_gvcp_devicemode_characterset = -1;
 static int hf_gvcp_machigh = -1;
@@ -821,7 +821,7 @@ static int dissect_register(guint32 addr, proto_tree *branch, tvbuff_t *tvb, gin
 		break;
 
 	case GVCP_DEVICE_MODE:
-		proto_tree_add_item(branch, hf_gvcp_devicemode_endianess, tvb, offset, 4, ENC_BIG_ENDIAN);
+		proto_tree_add_item(branch, hf_gvcp_devicemode_endianness, tvb, offset, 4, ENC_BIG_ENDIAN);
 		proto_tree_add_item(branch, hf_gvcp_devicemode_deviceclass, tvb, offset, 4, ENC_BIG_ENDIAN);
 		proto_tree_add_item(branch, hf_gvcp_devicemode_current_link_configuration_v2_0, tvb, offset, 4, ENC_BIG_ENDIAN);
 		proto_tree_add_item(branch, hf_gvcp_devicemode_characterset, tvb, offset, 4, ENC_BIG_ENDIAN);
@@ -1471,7 +1471,7 @@ static void dissect_readreg_cmd(proto_tree *gvcp_telegram_tree, tvbuff_t *tvb, p
 		col_append_str(pinfo->cinfo, COL_INFO, address_string);
 	}
 
-	if (!pinfo->fd->flags.visited)
+	if (!pinfo->fd->visited)
 	{
 		gvcp_trans->addr_list = wmem_array_new(wmem_file_scope(), sizeof(guint32));
 	}
@@ -1491,7 +1491,7 @@ static void dissect_readreg_cmd(proto_tree *gvcp_telegram_tree, tvbuff_t *tvb, p
 		/* For block read register request, address gets re-initialized here in the for loop */
 		addr = tvb_get_ntohl(tvb, offset);
 
-		if (gvcp_trans && (!pinfo->fd->flags.visited))
+		if (gvcp_trans && (!pinfo->fd->visited))
 		{
 			wmem_array_append_one(gvcp_trans->addr_list, addr);
 		}
@@ -1662,7 +1662,7 @@ static void dissect_writemem_cmd(proto_tree *gvcp_telegram_tree, tvbuff_t *tvb, 
 	/* fill in Info column in Wireshark GUI */
 	col_append_fstr(pinfo->cinfo, COL_INFO, "%s: %d bytes", address_string, (length - 4));
 
-	if (gvcp_trans && (!pinfo->fd->flags.visited))
+	if (gvcp_trans && (!pinfo->fd->visited))
 	{
 		gvcp_trans->addr_list = wmem_array_new(wmem_file_scope(), sizeof(guint32));
 		wmem_array_append_one(gvcp_trans->addr_list, addr);
@@ -1809,7 +1809,7 @@ static void dissect_eventdata_cmd(proto_tree *gvcp_telegram_tree, tvbuff_t *tvb,
 		if (extendedblockids)
 		{
 			proto_tree_add_item(gvcp_telegram_tree, hf_gvcp_eventcmd_extid_length, tvb, offset, 2, ENC_BIG_ENDIAN);
-			data_length = tvb_get_ntohs(tvb, offset); // We get the data length here 
+			data_length = tvb_get_ntohs(tvb, offset); // We get the data length here
 		}
 
 		/* skip reserved field */
@@ -2337,7 +2337,7 @@ static int dissect_gvcp(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, voi
 		conversation_add_proto_data(conversation, proto_gvcp, gvcp_info);
 	}
 
-	if (!pinfo->fd->flags.visited)
+	if (!pinfo->fd->visited)
 	{
 		if (key_code == 0x42)
 		{
@@ -2468,7 +2468,7 @@ static int dissect_gvcp(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, voi
 			break;
 		}
 
-		if (!pinfo->fd->flags.visited)
+		if (!pinfo->fd->visited)
 		{
 			if (key_code == 0x42)
 			{
@@ -2828,8 +2828,8 @@ void proto_register_gvcp(void)
 
 		/* GVCP_devicemode */
 
-		{ &hf_gvcp_devicemode_endianess,
-		{ "Endianess", "gvcp.bootstrap.devicemode.endianess",
+		{ &hf_gvcp_devicemode_endianness,
+		{ "Endianness", "gvcp.bootstrap.devicemode.endianness",
 		FT_BOOLEAN, 32, NULL, 0x80000000,
 		NULL, HFILL
 		}},

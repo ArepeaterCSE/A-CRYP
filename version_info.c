@@ -37,8 +37,53 @@
 #include <wsutil/cpu_info.h>
 #include <wsutil/copyright_info.h>
 #include <wsutil/os_version_info.h>
+#include <wsutil/crash_info.h>
 #include <wsutil/ws_printf.h> /* ws_debug_printf */
 #include <wsutil/plugins.h>
+
+static char *appname_with_version;
+static char *comp_info;
+static char *runtime_info;
+
+void
+ws_init_version_info(const char *appname,
+    void (*prepend_compile_time_info)(GString *),
+    void (*append_compile_time_info)(GString *),
+    void (*additional_run_time_info)(GString *))
+{
+	GString *comp_info_str, *runtime_info_str;
+
+	/*
+	 * Combine the supplied application name string with the
+	 * version - including the VCS version, for a build from
+	 * a checkout.
+	 */
+	appname_with_version = g_strdup_printf("%s %s",
+	    appname, get_ws_vcs_version_info());
+
+	/* Get the compile-time version information string */
+	comp_info_str = get_compiled_version_info(prepend_compile_time_info,
+	    append_compile_time_info);
+
+	/* Get the run-time version information string */
+	runtime_info_str = get_runtime_version_info(additional_run_time_info);
+
+	comp_info = g_string_free(comp_info_str, FALSE);
+	runtime_info = g_string_free(runtime_info_str, FALSE);
+
+	/* Add this information to the information to be reported on a crash. */
+	ws_add_crash_info("%s\n"
+	    "\n"
+	    "%s\n"
+	    "%s",
+	    appname_with_version, comp_info, runtime_info);
+}
+
+const char *
+get_appname_and_version(void)
+{
+	return appname_with_version;
+}
 
 /*
  * If the string doesn't end with a newline, append one.
@@ -93,9 +138,8 @@ get_zlib_compiled_version_info(void)
  *
  * "append_info" is called at the end to append any additional
  * information after the standard library information.  This is
- * required in order to, for example, put the Portaudio information
- * at the end of the string, as we currently don't use Portaudio in
- * TShark.
+ * required in order to, for example, put Qt information at the
+ * end of the string, as we don't use Qt in TShark.
  */
 GString *
 get_compiled_version_info(void (*prepend_info)(GString *),
@@ -187,7 +231,7 @@ get_compiler_info(GString *str)
 	 * My head asplode.
 	 */
 
-	/* As of Wireshark 2.4, we support only Visual Studio 2010 (10.x)
+	/* As of Wireshark 3.0, we support only Visual Studio 2015 (14.x)
 	 * or later.
 	 *
 	 * https://dev.to/yumetodo/list-of-mscver-and-mscfullver-8nd
@@ -220,30 +264,12 @@ get_compiler_info(GString *str)
 	 *  (It's larger because the C++ compiler predates the "Visual" in
 	 *  Visual C++.)
 	 *
-	 * We calculate the Visual C++ version number based on that.
+	 * So the product version number is 5 less than the compiler version
+	 * number.
 	 */
-  #if COMPILER_MAJOR_VERSION < 19
-    #define VCPP_MAJOR_VERSION	(COMPILER_MAJOR_VERSION - 6)
-  #else
-    #define VCPP_MAJOR_VERSION	(COMPILER_MAJOR_VERSION - 5)
-  #endif
+  #define VCPP_MAJOR_VERSION	(COMPILER_MAJOR_VERSION - 5)
 
-  #if VCPP_MAJOR_VERSION == 10
-	/*
-	 * For VC++ version 10.x, it's Visual Studio 2010.
-	 */
-    #define VS_VERSION	"2010"
-  #elif VCPP_MAJOR_VERSION == 11
-	/*
-	 * For VC++ version 11.x, it's Visual Studio 2012.
-	 */
-    #define VS_VERSION	"2012"
-  #elif VCPP_MAJOR_VERSION == 12
-	/*
-	 * For VC++ version 12.x, it's Visual Studio 2013.
-	 */
-    #define VS_VERSION	"2013"
-  #elif VCPP_MAJOR_VERSION == 14
+  #if VCPP_MAJOR_VERSION == 14
 	/*
 	 * From https://blogs.msdn.microsoft.com/vcblog/2017/11/15/side-by-side-minor-version-msvc-toolsets-in-visual-studio-2017/:
 	 *
@@ -262,18 +288,16 @@ get_compiler_info(GString *str)
 	 */
     #if COMPILER_MINOR_VERSION < 10
       #define VS_VERSION	"2015"
-    #else
+    #elif COMPILER_MINOR_VERSION < 20
       #define VS_VERSION	"2017"
+    #else
+      #define VS_VERSION	"2019"
     #endif
   #else
     /*
      * Add additional checks here, before the #else.
      */
-    #if VCPP_MAJOR_VERSION < 10
-      #error "Visual C++/Visual Studio prior to Visual Studio 2010 isn't supported"
-    #else
-      #define VS_VERSION	"(unknown)"
-    #endif
+    #define VS_VERSION	"(unknown)"
   #endif /* VCPP_MAJOR_VERSION */
 
 	/*
@@ -367,8 +391,8 @@ get_locale(void)
  *
  * "additional_info" is called at the end to append any additional
  * information; this is required in order to, for example, put the
- * Portaudio information at the end of the string, as we currently
- * don't use Portaudio in TShark.
+ * libcap information at the end of the string, as we currently
+ * don't use libcap in TShark.
  */
 GString *
 get_runtime_version_info(void (*additional_info)(GString *))
@@ -436,21 +460,6 @@ get_runtime_version_info(void (*additional_info)(GString *))
 	return str;
 }
 
-void
-show_version(const gchar *prog_name_str, GString *comp_info_str,
-	     GString *runtime_info_str)
-{
-	ws_debug_printf("%s %s\n"
-	       "\n"
-	       "%s"
-	       "\n"
-	       "%s"
-	       "\n"
-	       "%s",
-	       prog_name_str, get_ws_vcs_version_info(), get_copyright_info(),
-	       comp_info_str->str, runtime_info_str->str);
-}
-
 /*
  * Return a version number string for Wireshark, including, for builds
  * from a tree checked out from Wireshark's version control system,
@@ -475,6 +484,27 @@ get_ws_version_number(int *major, int *minor, int *micro)
 		*minor = VERSION_MINOR;
 	if (micro)
 		*micro = VERSION_MICRO;
+}
+
+void
+show_version(void)
+{
+	ws_debug_printf("%s\n"
+	       "\n"
+	       "%s\n"
+	       "%s\n"
+	       "%s",
+	       appname_with_version, get_copyright_info(),
+	       comp_info, runtime_info);
+}
+
+void
+show_help_header(const char *description)
+{
+	ws_debug_printf("%s\n"
+		"%s\n"
+		"See https://www.wireshark.org for more information.\n",
+		appname_with_version, description);
 }
 
 /*

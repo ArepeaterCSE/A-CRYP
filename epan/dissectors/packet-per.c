@@ -203,6 +203,8 @@ dissect_per_open_type_internal(tvbuff_t *tvb, guint32 offset, asn1_ctx_t *actx, 
 		if (fragmented_length) {
 			val_tvb = pdu_tvb;
 		} else {
+			if (!pdu_length)
+				return end_offset;
 			val_tvb = tvb_new_octet_aligned(pdu_tvb, pdu_offset, pdu_length * 8);
 			/* Add new data source if the offet was unaligned */
 			if ((pdu_offset & 7) != 0) {
@@ -229,7 +231,8 @@ dissect_per_open_type_internal(tvbuff_t *tvb, guint32 offset, asn1_ctx_t *actx, 
 				((per_type_fn)type_cb)(pdu_tvb, pdu_offset, actx, tree, hf_index);
 				break;
 			case CB_NEW_DISSECTOR:
-				((dissector_t)type_cb)(val_tvb, actx->pinfo, subtree, NULL);
+				/* Pas actx->private_data as "data" to the called function */
+				((dissector_t)type_cb)(val_tvb, actx->pinfo, subtree, actx->private_data);
 				break;
 			case CB_DISSECTOR_HANDLE:
 				break;
@@ -1956,7 +1959,7 @@ DEBUG_ENTRY("dissect_per_sequence");
 		for(i=0;i<num_extensions;i++){
 			guint32 length;
 			guint32 new_offset;
-			guint32 difference;
+			gint32 difference;
 			guint32 extension_index;
 			guint32 k;
 
@@ -1993,7 +1996,11 @@ DEBUG_ENTRY("dissect_per_sequence");
 				/* Difference could be 8 if open type has no bits and the length is 1 */
 				if ((length > 1) && (difference > 7)) {
 					proto_tree_add_expert_format(tree, actx->pinfo, &ei_per_encoding_error, tvb, new_offset>>3, (offset-new_offset)>>3,
-						"Possible encoding error full length not decoded. Open type length %u ,decoded %u",length, length - (difference>>3));
+						"Possible encoding error full length not decoded. Open type length %u, decoded %u",length, length - (difference>>3));
+				}
+				else if (difference < 0) {
+					proto_tree_add_expert_format(tree, actx->pinfo, &ei_per_encoding_error, tvb, new_offset>>3, (offset-new_offset)>>3,
+						"Possible encoding error open type length less than dissected bits. Open type length %u, decoded %u", length, length - (difference>>3));
 				}
 			} else {
 				dissect_per_not_decoded_yet(tree, actx->pinfo, tvb, index_get_field_name(sequence, extension_index));
@@ -2228,7 +2235,7 @@ DEBUG_ENTRY("dissect_per_bit_string");
 	}
 
 	/* 15.11 */
-	if (max_len != NO_BOUND) {
+	if (max_len != NO_BOUND && max_len < 65536) {
 		offset=dissect_per_constrained_integer(tvb, offset, actx,
 			tree, hf_per_bit_string_length, min_len, max_len,
 			&length, FALSE);
@@ -2437,7 +2444,7 @@ guint32 dissect_per_octet_string_containing_pdu_new(tvbuff_t *tvb, guint32 offse
 
 	offset = dissect_per_octet_string(tvb, offset, actx, tree, hf_index, min_len, max_len, has_extension, &val_tvb);
 
-	if (type_cb && val_tvb) {
+	if (type_cb && val_tvb && (tvb_reported_length(val_tvb) > 0)) {
 		subtree = proto_item_add_subtree(actx->created_item, ett_per_containing);
 		type_cb(val_tvb, actx->pinfo, subtree, NULL);
 	}

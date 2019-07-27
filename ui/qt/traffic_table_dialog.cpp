@@ -4,7 +4,8 @@
  * By Gerald Combs <gerald@wireshark.org>
  * Copyright 1998 Gerald Combs
  *
- * SPDX-License-Identifier: GPL-2.0-or-later*/
+ * SPDX-License-Identifier: GPL-2.0-or-later
+ */
 
 #include "log.h"
 #include "traffic_table_dialog.h"
@@ -351,11 +352,6 @@ TrafficTableTreeWidget::TrafficTableTreeWidget(QWidget *parent, register_ct_t *t
     sortByColumn(0, Qt::AscendingOrder);
 
     connect(wsApp, SIGNAL(addressResolutionChanged()), this, SLOT(updateItemsForSettingChange()));
-}
-
-TrafficTableTreeWidget::~TrafficTableTreeWidget()
-{
-    remove_tap_listener(&hash_);
 }
 
 QList<QVariant> TrafficTableTreeWidget::rowData(int row) const

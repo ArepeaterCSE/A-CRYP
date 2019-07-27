@@ -1,6 +1,5 @@
-03_no_version_in_gtk_title.patch
 04_asn2wrs_ply.patch
-05_note-README-when-running-as-root.patch
 09_idl2wrs.patch
 16_licence_about_location.patch
-17_libdir_location.patch
+0004-Use-packaged-JS-and-CSS-resources-instead-of-pulling.patch
+0005-Don-t-update-version-with-tools-version-info.pl.patch

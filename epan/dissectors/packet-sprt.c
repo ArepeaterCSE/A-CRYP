@@ -680,8 +680,8 @@ static const range_string sprt_payload_dlci1[] = {
     { 0, 0, NULL }
 };
 
-static const true_false_string sprt_payload_ea_bit[] = {
-    { "Last octet of address field", "Another octet of address field follows" }
+static const true_false_string sprt_payload_ea_bit = {
+    "Last octet of address field", "Another octet of address field follows"
 };
 
 static const range_string sprt_payload_dlci2[] = {
@@ -759,7 +759,7 @@ void sprt_add_address(packet_info *pinfo,
      * we've already done this work, so we don't need to do it
      * again.
      */
-    if (pinfo->fd->flags.visited)
+    if (pinfo->fd->visited)
     {
         return;
     }

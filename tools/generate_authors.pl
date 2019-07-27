@@ -26,8 +26,8 @@ my $is_contributing = 0;
 
 my $header = "
 
-Original Author
--------- ------
+= Original Author =
+
 Gerald Combs            <gerald[AT]wireshark.org>
 
 
@@ -35,8 +35,8 @@ Gerald Combs            <gerald[AT]wireshark.org>
 
 my $trailer = "
 
-Acknowledgements
-------------
+= Acknowledgements =
+
 Dan Lasley <dlasley[AT]promus.com> gave permission for his
 dumpit() hex-dump routine to be used.
 
@@ -52,12 +52,6 @@ We use Lua BitOp, written by Mike Pall, for bitwise operations
 on numbers in Lua. The Lua BitOp home page can be found at
 http://bitop.luajit.org/
 
-Henrik Brix Andersen <brix[AT]gimp.org> gave permission for his
-webbrowser calling routine to be used.
-
-Christophe Devine <c.devine[AT]cr0.net> gave permission for his
-SHA1 routines to be used.
-
 snax <snax[AT]shmoo.com> gave permission to use his(?) weak key
 detection code from Airsnort.
 
@@ -68,11 +62,15 @@ Martin Pool <mbp[AT]sourcefrog.net>.
 
 Emanuel Eichhammer <support[AT]qcustomplot.com> granted permission
 to use QCustomPlot.
+
+Insecure.Com LLC (\"The Nmap Project\") has granted the Wireshark
+Foundation permission to distribute Npcap with our Windows
+installers.
 ";
 
 my $git_log_text = "
-From git log
----------------
+= From git log =
+
 ";
 
 # Perl trim function to remove whitespace from the start and end of the string

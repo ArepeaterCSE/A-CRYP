@@ -1,14 +1,14 @@
 /* packet-k12.c
-* Helper-dissector for Tektronix k12xx-k15xx .rf5 file type
-*
-* Luis E. Garcia Ontanon <luis@ontanon.org>
-*
-* Wireshark - Network traffic analyzer
-* By Gerald Combs <gerald@wireshark.org>
-* Copyright 1998
-*
-* SPDX-License-Identifier: GPL-2.0-or-later
-*/
+ * Helper-dissector for Tektronix k12xx-k15xx .rf5 file type
+ *
+ * Luis E. Garcia Ontanon <luis@ontanon.org>
+ *
+ * Wireshark - Network traffic analyzer
+ * By Gerald Combs <gerald@wireshark.org>
+ * Copyright 1998
+ *
+ * SPDX-License-Identifier: GPL-2.0-or-later
+ */
 #include "config.h"
 
 
@@ -307,8 +307,8 @@ k12_update_cb(void* r, char** err)
 		if ( ! (h->handles[i] = find_dissector(protos[i])) ) {
 			h->handles[i] = data_handle;
 			h->handles[i+1] = NULL;
-			g_strfreev(protos);
 			*err = g_strdup_printf("Could not find dissector for: '%s'",protos[i]);
+			g_strfreev(protos);
 			return FALSE;
 		}
 	}

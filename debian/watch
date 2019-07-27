@@ -1,4 +1,4 @@
 version=4
 opts="repack, compression=xz" \
    https://github.com/wireshark/wireshark/tags \
-   (?:.*?/)?wireshark-?(2\.6\.[\d.]*)\.tar\.gz debian uupdate
+   (?:.*?/)?wireshark-?(\d\.[02468]\.[\d.]*)\.tar\.gz debian uupdate

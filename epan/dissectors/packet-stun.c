@@ -17,9 +17,10 @@
  * - RFC 5245, formerly draft-ietf-mmusic-ice-19
  * - RFC 5780, formerly draft-ietf-behave-nat-behavior-discovery-08
  * - RFC 5766, formerly draft-ietf-behave-turn-16
- * - draft-ietf-behave-turn-ipv6-11
- * - RFC 3489, http://www.faqs.org/rfcs/rfc3489.html  (Addition of deprecated attributes for diagnostics purpose)
+ * - RFC 6156, formerly draft-ietf-behave-turn-ipv6-11
+ * - RFC 3489 (Addition of deprecated attributes for diagnostics purpose)
  * - RFC 6062
+ * - RFC 6544
  *
  * From MS (Lync)
  * MS-TURN: Traversal Using Relay NAT (TURN) Extensions http://msdn.microsoft.com/en-us/library/cc431507.aspx
@@ -460,8 +461,12 @@ get_stun_message_len(packet_info *pinfo _U_, tvbuff_t *tvb,
 
     if ((captured_length >= TCP_FRAME_COOKIE_LEN) &&
         (tvb_get_ntohl(tvb, 6) == 0x2112a442)) {
-        /* The magic cookie is off by two, this appears
-           to be RFC4751 framing */
+        /*
+         * The magic cookie is off by two, so this appears to be
+         * RFC 4571 framing, as per RFC 6544; use the length
+         * field from that framing, rather than the STUN/TURN
+         * ChannelData length field.
+         */
         return (tvb_get_ntohs(tvb, 0) + 2);
     }
 
@@ -563,7 +568,12 @@ dissect_stun_message(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, gboole
     tcp_framing_offset = 0;
     if ((!is_udp) && (captured_length >= TCP_FRAME_COOKIE_LEN) &&
        (tvb_get_ntohl(tvb, 6) == 0x2112a442)) {
-        /* we found ICE TCP framing according to RFC 4571 */
+        /*
+         * The magic cookie is off by two, so this appears to be
+         * RFC 4571 framing, as per RFC 6544; the STUN/TURN
+         * ChannelData header begins after the 2-octet
+         * RFC 4571 length field.
+         */
         tcp_framing_offset = 2;
     }
 
@@ -661,7 +671,7 @@ dissect_stun_message(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, gboole
         conversation_add_proto_data(conversation, proto_stun, stun_info);
     }
 
-    if (!pinfo->fd->flags.visited) {
+    if (!pinfo->fd->visited) {
         if ((stun_trans = (stun_transaction_t *)
              wmem_tree_lookup32_array(stun_info->transaction_pdus,
                                       transaction_id_key)) == NULL) {
@@ -1659,11 +1669,11 @@ proto_register_stun(void)
             BASE_HEX, NULL, 0x7FFFFFFF, NULL, HFILL}
          },
         { &hf_stun_att_address_rp_masb,
-          { "Maximum Send Bandwidth", "stun.att.adress_rp.masb", FT_UINT32,
+          { "Maximum Send Bandwidth", "stun.att.address_rp.masb", FT_UINT32,
             BASE_DEC, NULL, 0x0, "In kilobits per second", HFILL}
          },
         { &hf_stun_att_address_rp_marb,
-          { "Maximum Receive Bandwidth", "stun.att.adress_rp.marb", FT_UINT32,
+          { "Maximum Receive Bandwidth", "stun.att.address_rp.marb", FT_UINT32,
             BASE_DEC, NULL, 0x0, "In kilobits per second", HFILL}
          },
         { &hf_stun_att_sip_dialog_id,
@@ -1720,6 +1730,13 @@ proto_reg_handoff_stun(void)
 
     dissector_add_uint_with_preference("tcp.port", TCP_PORT_STUN, stun_tcp_handle);
     dissector_add_uint_with_preference("udp.port", UDP_PORT_STUN, stun_udp_handle);
+
+    /*
+     * SSL/TLS and DTLS Application-Layer Protocol Negotiation (ALPN)
+     * protocol ID.
+     */
+    dissector_add_string("tls.alpn", "stun.nat-discovery", stun_tcp_handle);
+    dissector_add_string("dtls.alpn", "stun.nat-discovery", stun_udp_handle);
 
     heur_dissector_add("udp", dissect_stun_heur, "STUN over UDP", "stun_udp", proto_stun, HEURISTIC_ENABLE);
 

@@ -37,7 +37,7 @@
     </message>
     <message>
         <source>Filter by path</source>
-        <translation>Filtre par chemin</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Plugins</source>
@@ -53,7 +53,7 @@
     </message>
     <message>
         <source>Filter by type:</source>
-        <translation>Filtre par type:</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Keyboard Shortcuts</source>
@@ -61,19 +61,43 @@
     </message>
     <message>
         <source>Search Shortcuts</source>
-        <translation>Recherche Raccourcis</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Acknowledgments</source>
-        <translation>Validations</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>License</source>
         <translation>Licence</translation>
     </message>
     <message>
+        <source>The directory does not exist</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Should the directory %1 be created?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The directory could not be created</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The directory %1 could not be created!</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show in Finder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show in Folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Copy</source>
-        <translation>Copie</translation>
+        <translation type="unfinished">Copier</translation>
     </message>
     <message numerus="yes">
         <source>Copy Row(s)</source>
@@ -91,6 +115,7 @@
     </message>
     <message>
         <source>Name Resolution Preferences…</source>
+        <oldsource>Name Resolution Preferences...</oldsource>
         <translation>Préférences de résolution de nom...</translation>
     </message>
     <message>
@@ -110,37 +135,37 @@
     <name>AdvancedPrefsModel</name>
     <message>
         <source>Name</source>
-        <translation>Nom</translation>
+        <translation type="unfinished">Nom</translation>
     </message>
     <message>
         <source>Status</source>
-        <translation>État</translation>
+        <translation type="unfinished">Etat</translation>
     </message>
     <message>
         <source>Type</source>
-        <translation>Type</translation>
+        <translation type="unfinished">Type</translation>
     </message>
     <message>
         <source>Value</source>
-        <translation>Valeur</translation>
+        <translation type="unfinished">Valeur</translation>
     </message>
 </context>
 <context>
     <name>ApplyLineEdit</name>
     <message>
         <source>Apply changes</source>
-        <translation>Appliquer les changements</translation>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
     <name>AuthorListModel</name>
     <message>
         <source>Name</source>
-        <translation>Nom</translation>
+        <translation type="unfinished">Nom</translation>
     </message>
     <message>
         <source>Email</source>
-        <translation>Courriel</translation>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -191,15 +216,15 @@
     </message>
     <message>
         <source>Mark/Unmark Row</source>
-        <translation>Marque/Démarque Ligne</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>CtrlM</source>
-        <translation>CtrlM</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Mark/Unmark Cell</source>
-        <translation>Marque/Démarque Cellule</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Save Table Image</source>
@@ -238,31 +263,31 @@
     </message>
     <message>
         <source>LMP Subverion</source>
-        <translation>Sous-version LMP</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Manufacturer</source>
-        <translation>Fabricant</translation>
+        <translation type="unfinished">Fabricant</translation>
     </message>
     <message>
         <source>HCI Version</source>
-        <translation>Version HCI</translation>
+        <translation type="unfinished">Version HCI</translation>
     </message>
     <message>
         <source>HCI Revision</source>
-        <translation>Révision HCI</translation>
+        <translation type="unfinished">Révision HCI</translation>
     </message>
     <message>
         <source>Scan</source>
-        <translation>Scan</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Authentication</source>
-        <translation>Authentification</translation>
+        <translation type="unfinished">Authentification</translation>
     </message>
     <message>
         <source>Encryption</source>
-        <translation>Chiffrement</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>ACL MTU</source>
@@ -294,83 +319,83 @@
     </message>
     <message>
         <source>Page Timeout</source>
-        <translation>Page Expirée</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Simple Pairing Mode</source>
-        <translation>Mode Simple Appairage</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Voice Setting</source>
-        <translation>Réglage Voix</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Value</source>
-        <translation>Valeur</translation>
+        <translation type="unfinished">Valeur</translation>
     </message>
     <message>
         <source>Changes</source>
-        <translation>Changements</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>%1 changes</source>
-        <translation>%1 changements</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Copy Cell</source>
-        <translation>Copie Cellule</translation>
+        <translation type="unfinished">Copier la cellule</translation>
     </message>
     <message>
         <source>Copy Rows</source>
-        <translation>Copie Lignes</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Copy All</source>
-        <translation>Copie Tout</translation>
+        <translation type="unfinished">Copier Tout</translation>
     </message>
     <message>
         <source>Save as image</source>
-        <translation>Enregistrer en tant qu&apos;image</translation>
+        <translation type="unfinished">Enregistrer en tant qu&apos;image</translation>
     </message>
     <message>
         <source>Mark/Unmark Row</source>
-        <translation>Marque/Démarque Ligne</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>CtrlM</source>
-        <translation>CtrlM</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Mark/Unmark Cell</source>
-        <translation>Marque/Démarque Cellule</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Unknown</source>
-        <translation>Inconnu</translation>
+        <translation type="unfinished">Inconnu</translation>
     </message>
     <message>
         <source>Bluetooth Device - %1%2</source>
-        <translation>Équipement Bluetooth - %1%2</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>enabled</source>
-        <translation>activé</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>disabled</source>
-        <translation>désactivé</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>%1 ms (%2 slots)</source>
-        <translation>%1 ms (%2 tranches)</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Save Table Image</source>
-        <translation>Sauvegarder Image Tableau</translation>
+        <translation type="unfinished">Sauvegarder Image Tableau</translation>
     </message>
     <message>
         <source>PNG Image (*.png)</source>
-        <translation>Image PNG (*.png)</translation>
+        <translation type="unfinished">Image PNG (*.png)</translation>
     </message>
 </context>
 <context>
@@ -425,7 +450,7 @@
     </message>
     <message>
         <source>%1 items; Right click for more option; Double click for device details</source>
-        <translation>%1 éléments; cliquez-Droit pour plus d&apos;options; Double-cliquez pour des détails équipement</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Copy Cell</source>
@@ -445,15 +470,15 @@
     </message>
     <message>
         <source>Mark/Unmark Row</source>
-        <translation>Marque/Démarque Ligne</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>CtrlM</source>
-        <translation>CtrlM</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Mark/Unmark Cell</source>
-        <translation>Marque/Démarque Cellule</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>true</source>
@@ -496,7 +521,7 @@
     </message>
     <message>
         <source>Subevent</source>
-        <translation>Sous-évènement</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Status</source>
@@ -604,11 +629,11 @@
     </message>
     <message>
         <source>Results filter:</source>
-        <translation>Filtre de résultats:</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Display filter:</source>
-        <translation>Filtre d&apos;affichage</translation>
+        <translation type="unfinished">Filtre d&apos;affichage:</translation>
     </message>
     <message>
         <source>All Interfaces</source>
@@ -636,15 +661,15 @@
     </message>
     <message>
         <source>Mark/Unmark Row</source>
-        <translation>Marque/Démarque Ligne</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Ctrl+M</source>
-        <translation>Ctrl+M</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Mark/Unmark Cell</source>
-        <translation>Marque/Démarque Cellule</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Unknown</source>
@@ -682,11 +707,11 @@
     <name>ByteViewText</name>
     <message>
         <source>Show bytes as hexadecimal</source>
-        <translation>Afficher les octets en hexadécimal</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Show text based on packet</source>
-        <translation>Affiche le texte basé sur le paquet</translation>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -740,7 +765,11 @@
     </message>
     <message>
         <source>Start / elapsed:</source>
-        <translation>Début / écoulé: </translation>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Automatically detect file type</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Prepend packets</source>
@@ -771,19 +800,17 @@
         <translation>Filtre de lecture:</translation>
     </message>
     <message>
-        <source>Automatically detect file type</source>
-        <translation>Détecte automatiquement le type de fichier</translation>
-    </message>
-    <message>
         <source>Compress with g&amp;zip</source>
         <translation>Compresser avec g&amp;zip</translation>
     </message>
     <message>
         <source>Open Capture File</source>
+        <oldsource>Wireshark: Open Capture File</oldsource>
         <translation>Ouvrir un fichier de capture</translation>
     </message>
     <message>
         <source>Save Capture File As</source>
+        <oldsource>Wireshark: Save Capture File As</oldsource>
         <translation>Wireshark: Sauvegarder le fichier de capture sous </translation>
     </message>
     <message>
@@ -792,6 +819,7 @@
     </message>
     <message>
         <source>Export Specified Packets</source>
+        <oldsource>Wireshark: Export Specified Packets</oldsource>
         <translation>Exporter les paquets séléctionnés</translation>
     </message>
     <message>
@@ -800,6 +828,7 @@
     </message>
     <message>
         <source>Merge Capture File</source>
+        <oldsource>Wireshark: Merge Capture File</oldsource>
         <translation>Fusionner des captures</translation>
     </message>
     <message>
@@ -884,8 +913,16 @@
         <translation>Longueur</translation>
     </message>
     <message>
-        <source> (gzip compressed)</source>
-        <translation>(compressé gzip)</translation>
+        <source>Hash (SHA256)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Hash (RIPEMD160)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Hash (SHA1)</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Format</source>
@@ -1068,15 +1105,37 @@
     </message>
     <message>
         <source>Save this filter</source>
-        <translation>Sauvegarder ce filtre</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Remove this filter</source>
-        <translation>Supprimer ce filtre</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Manage Capture Filters</source>
         <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>CaptureInfoDialog</name>
+    <message>
+        <source>Capture Information</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stop Capture</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 packets, %2:%3:%4</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>CaptureInfoModel</name>
+    <message>
+        <source>Other</source>
+        <translation type="unfinished">Autre</translation>
     </message>
 </context>
 <context>
@@ -1092,6 +1151,86 @@
     <message>
         <source>Traffic</source>
         <translation>Trafic</translation>
+    </message>
+    <message>
+        <source>Capture Filter</source>
+        <translation>Filtre de capture</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;You probably want to enable this. Usually a network card will only capture the traffic sent to its own network address. If you want to capture all traffic that the network card can &amp;quot;see&amp;quot;, mark this option. See the FAQ for some more details of capturing packets from a switched network.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Vous voulez sans doute pour activer cela. Habituellement, une carte réseau ne capture que le trafic envoyé à sa propre adresse réseau. Si vous voulez capturer tout le trafic que la carte réseau peut recevoi», cochez cette case. Voir la FAQ pour plus de détails sur la capture des paquets à partir d&apos;une commutation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>Output</source>
+        <translation>Sortie</translation>
+    </message>
+    <message>
+        <source>Output format:</source>
+        <translation>Format de sortie:</translation>
+    </message>
+    <message>
+        <source>pcapng</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>pcap</source>
+        <translation>pcap</translation>
+    </message>
+    <message>
+        <source>Browse…</source>
+        <oldsource>Browse...</oldsource>
+        <translation>Parcourir...</translation>
+    </message>
+    <message>
+        <source>File:</source>
+        <translation>Fichier:</translation>
+    </message>
+    <message>
+        <source>Create a new file automatically after…</source>
+        <oldsource>Create a new file automatically after...</oldsource>
+        <translation>Créer un nouveau fichier automatiquement après...</translation>
+    </message>
+    <message>
+        <source>megabytes</source>
+        <oldsource>Megabytes</oldsource>
+        <translation>mégaoctets</translation>
+    </message>
+    <message>
+        <source>kilobytes</source>
+        <oldsource>Kilobytes</oldsource>
+        <translation>kilo-octets</translation>
+    </message>
+    <message>
+        <source>seconds</source>
+        <translation>secondes</translation>
+    </message>
+    <message>
+        <source>minutes</source>
+        <translation>minutes</translation>
+    </message>
+    <message>
+        <source>hours</source>
+        <translation>heures</translation>
+    </message>
+    <message>
+        <source>Show capture information during live capture</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stop capturing after the specified number of packets have been captured.</source>
+        <translation>Arrêter la capture après avoir capturé le nombre de paquets indiqué.</translation>
+    </message>
+    <message>
+        <source>Stop capturing after the specified amount of data has been captured.</source>
+        <translation>Arrêter la capture après avoir capturé le volume de données indiqué.</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Stop capturing after the specified amount of data has been captured.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Arrêter la capture après avoir capturé le volume de données indiqué.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>packets</source>
+        <translation>paquets</translation>
     </message>
     <message>
         <source>Link-layer Header</source>
@@ -1114,15 +1253,8 @@
         <translation>Mode moniteur</translation>
     </message>
     <message>
-        <source>Capture Filter</source>
-        <translation>Filtre de capture</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;You probably want to enable this. Usually a network card will only capture the traffic sent to its own network address. If you want to capture all traffic that the network card can &amp;quot;see&amp;quot;, mark this option. See the FAQ for some more details of capturing packets from a switched network.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Vous voulez sans doute pour activer cela. Habituellement, une carte réseau ne capture que le trafic envoyé à sa propre adresse réseau. Si vous voulez capturer tout le trafic que la carte réseau peut recevoi», cochez cette case. Voir la FAQ pour plus de détails sur la capture des paquets à partir d&apos;une commutation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
         <source>Enable promiscuous mode on all interfaces</source>
+        <oldsource>Capture in promiscuous mode on all interfaces</oldsource>
         <translation>Activer le mode promiscuous sur toutes les interfaces</translation>
     </message>
     <message>
@@ -1131,19 +1263,17 @@
     </message>
     <message>
         <source>Manage Interfaces…</source>
+        <oldsource>Manage Interfaces...</oldsource>
         <translation>Gérer les Interfaces...</translation>
     </message>
     <message>
         <source>Capture filter for selected interfaces:</source>
+        <oldsource>Capture Filter for selected Interfaces:</oldsource>
         <translation>Filtre de capture pour les interfaces sélectionnées :</translation>
     </message>
     <message>
         <source>Compile BPFs</source>
         <translation>Compiler des BPFs</translation>
-    </message>
-    <message>
-        <source>Output</source>
-        <translation>Sortie</translation>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Enter the file name to which captured data will be written. By default, a temporary file will be used.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
@@ -1154,32 +1284,8 @@
         <translation>Capturer vers un fichier permanent</translation>
     </message>
     <message>
-        <source>Browse…</source>
-        <translation>Parcourir...</translation>
-    </message>
-    <message>
-        <source>File:</source>
-        <translation>Fichier:</translation>
-    </message>
-    <message>
-        <source>Output format:</source>
-        <translation>Format de sortie:</translation>
-    </message>
-    <message>
-        <source>pcapng</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>pcap</source>
-        <translation>pcap</translation>
-    </message>
-    <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Instead of using a single capture file, multiple files will be created.&lt;/p&gt;&lt;p&gt;The generated file names will contain an incrementing number and the start time of the capture.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Au lieu d&apos;utiliser un fichier de capture unique, plusieurs fichiers seront créés.&lt;/p&gt;&lt;p&gt;Les noms des fichiers générés contiendront un incrément et le temps de départ de la capture.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>Create a new file automatically after…</source>
-        <translation>Créer un nouveau fichier automatiquement après...</translation>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If the selected file size is exceeded, capturing switches to the next file.&lt;/p&gt;&lt;p&gt;PLEASE NOTE: One option MUST be selected.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
@@ -1192,28 +1298,13 @@ PLEASE NOTE: One option MUST be selected.</source>
 NOTE: Une option DOIT être sélectionnée.</translation>
     </message>
     <message>
-        <source>kilobytes</source>
-        <translation>kilo-octets</translation>
-    </message>
-    <message>
-        <source>megabytes</source>
-        <translation>mégaoctets</translation>
-    </message>
-    <message>
         <source>gigabytes</source>
+        <oldsource>Gigabytes</oldsource>
         <translation>gigaoctets</translation>
     </message>
     <message>
-        <source>seconds</source>
-        <translation>secondes</translation>
-    </message>
-    <message>
-        <source>minutes</source>
-        <translation>minutes</translation>
-    </message>
-    <message>
-        <source>hours</source>
-        <translation>heures</translation>
+        <source>Switch to the next file after the specified number of packets have been captured.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;After capturing has switched to the next file and the given number of files has exceeded, the oldest file will be removed.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
@@ -1252,6 +1343,10 @@ NOTE: Une option DOIT être sélectionnée.</translation>
         <translation>Défilement automatique de la barre pendant la capture</translation>
     </message>
     <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Show the capture info dialog while capturing.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Montre la boite d&apos;information de capture pendant la capture.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
         <source>Name Resolution</source>
         <translation>Résolution de nom</translation>
     </message>
@@ -1281,23 +1376,8 @@ NOTE: Une option DOIT être sélectionnée.</translation>
     </message>
     <message>
         <source>Stop capture automatically after…</source>
+        <oldsource>Stop capture automatically after...</oldsource>
         <translation>Arrêter la capture automatiquement après...</translation>
-    </message>
-    <message>
-        <source>Stop capturing after the specified number of packets have been captured.</source>
-        <translation>Arrêter la capture après avoir capturé le nombre de paquets indiqué.</translation>
-    </message>
-    <message>
-        <source>Stop capturing after the specified amount of data has been captured.</source>
-        <translation>Arrêter la capture après avoir capturé le volume de données indiqué.</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Stop capturing after the specified amount of data has been captured.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Arrêter la capture après avoir capturé le volume de données indiqué.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>packets</source>
-        <translation>paquets</translation>
     </message>
     <message>
         <source>Stop capturing after the specified amount of time has passed.</source>
@@ -1349,15 +1429,16 @@ NOTE: Une option DOIT être sélectionnée.</translation>
     </message>
     <message>
         <source>Multiple files: Requested filesize too large. The filesize cannot be greater than 2 GiB.</source>
+        <oldsource>Multiple files: Requested filesize too large! The filesize cannot be greater than 2 GiB.</oldsource>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Multiple files: No capture file name given. You must specify a filename if you want to use multiple files.</source>
+        <oldsource>Multiple files: No capture file name given! You must specify a filename if you want to use multiple files.</oldsource>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Multiple files: No file limit given. You must specify a file size or interval at which is switched to the next capture file
- if you want to use multiple files.</source>
+        <source>Multiple files: No file limit given. You must specify a file size, interval, or number of packets for each file.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -1404,6 +1485,10 @@ NOTE: Une option DOIT être sélectionnée.</translation>
         <translation>Défilement automatique dans la capture en temps réel</translation>
     </message>
     <message>
+        <source>Don&apos;t load interfaces on startup</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Disable external capture interfaces</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1438,6 +1523,10 @@ NOTE: Une option DOIT être sélectionnée.</translation>
         <translation>Dupliquer cette règle de coloration.</translation>
     </message>
     <message>
+        <source>Clear all coloring rules.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Set the foreground color for this rule.</source>
         <translation>Définir la couleur de police.</translation>
     </message>
@@ -1462,10 +1551,6 @@ NOTE: Une option DOIT être sélectionnée.</translation>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Coloring Rules %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Import</source>
         <translation>Importer</translation>
     </message>
@@ -1480,6 +1565,22 @@ NOTE: Une option DOIT être sélectionnée.</translation>
     <message>
         <source>Save filters in a file.</source>
         <translation>Sauvegarder les filtres dans un fichier.</translation>
+    </message>
+    <message>
+        <source>Coloring Rules %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copy from</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copy coloring rules from another profile.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Open </source>
+        <translation type="unfinished">Ouvrir </translation>
     </message>
     <message>
         <source>Double click to edit. Drag to move. Rules are processed in order until a match is found.</source>
@@ -1510,11 +1611,11 @@ NOTE: Une option DOIT être sélectionnée.</translation>
     </message>
     <message>
         <source>Name</source>
-        <translation>Nom</translation>
+        <translation type="unfinished">Nom</translation>
     </message>
     <message>
         <source>Filter</source>
-        <translation>Filtre</translation>
+        <translation type="unfinished">Filtre</translation>
     </message>
 </context>
 <context>
@@ -1525,18 +1626,22 @@ NOTE: Une option DOIT être sélectionnée.</translation>
     </message>
     <message>
         <source>Title:</source>
+        <oldsource>Title</oldsource>
         <translation>Titre:</translation>
     </message>
     <message>
         <source>Type:</source>
+        <oldsource>Type</oldsource>
         <translation>Type:</translation>
     </message>
     <message>
         <source>Fields:</source>
+        <oldsource>Fields</oldsource>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Occurrence:</source>
+        <oldsource>Occurrence</oldsource>
         <translation>événement</translation>
     </message>
     <message>
@@ -1572,10 +1677,12 @@ NOTE: Une option DOIT être sélectionnée.</translation>
     </message>
     <message>
         <source>Fields</source>
+        <oldsource>Field Name</oldsource>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Field Occurrence</source>
+        <oldsource>Field occurrence</oldsource>
         <translation>Occurrence d&apos;un champ</translation>
     </message>
 </context>
@@ -1598,6 +1705,7 @@ NOTE: Une option DOIT être sélectionnée.</translation>
     <name>ConversationDialog</name>
     <message>
         <source>Follow Stream</source>
+        <oldsource>Follow Stream...</oldsource>
         <translation>Suivre flux</translation>
     </message>
     <message>
@@ -1606,6 +1714,7 @@ NOTE: Une option DOIT être sélectionnée.</translation>
     </message>
     <message>
         <source>Graph</source>
+        <oldsource>Graph...</oldsource>
         <translation>Graphique</translation>
     </message>
     <message>
@@ -1620,8 +1729,8 @@ NOTE: Une option DOIT être sélectionnée.</translation>
         <translation>Dialogue</translation>
     </message>
     <message>
-        <source>Dissector Tables</source>
-        <translation>Tables de dissecteur</translation>
+        <source>Conversation Hash Tables</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -1670,8 +1779,16 @@ NOTE: Une option DOIT être sélectionnée.</translation>
         <translation>Copier la dissection.</translation>
     </message>
     <message>
+        <source>Clear all dissection behaviors.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Decode As</source>
         <translation>Décoder comme</translation>
+    </message>
+    <message>
+        <source>Open </source>
+        <translation type="unfinished">Ouvrir </translation>
     </message>
 </context>
 <context>
@@ -1776,11 +1893,11 @@ NOTE: Une option DOIT être sélectionnée.</translation>
     </message>
     <message>
         <source>Save this filter</source>
-        <translation type="unfinished">Sauvegarder ce filtre</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Remove this filter</source>
-        <translation type="unfinished">Supprimer ce filtre</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Manage Display Filters</source>
@@ -1961,6 +2078,45 @@ NOTE: Une option DOIT être sélectionnée.</translation>
     </message>
 </context>
 <context>
+    <name>EndpointDialog</name>
+    <message>
+        <source>Map</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Draw IPv4 or IPv6 endpoints on a map.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Open in browser</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Save As</source>
+        <translation type="unfinished">Enregistrer sous</translation>
+    </message>
+    <message>
+        <source>Map file error</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No endpoints available to map</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Unable to create temporary file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Save Endpoints Map</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Failed to save map file %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>ExpertInfoDialog</name>
     <message>
         <source>Dialog</source>
@@ -1988,6 +2144,7 @@ NOTE: Une option DOIT être sélectionnée.</translation>
     </message>
     <message>
         <source>Show…</source>
+        <oldsource>Show...</oldsource>
         <translation>Afficher...</translation>
     </message>
     <message>
@@ -2094,10 +2251,12 @@ NOTE: Une option DOIT être sélectionnée.</translation>
     <name>ExportDissectionDialog</name>
     <message>
         <source>Export Packet Dissections</source>
+        <oldsource>Wireshark: Export Packet Dissections</oldsource>
         <translation>Exporter analyse des paquets</translation>
     </message>
     <message>
         <source>Export As:</source>
+        <oldsource>Export as:</oldsource>
         <translation>Exporter comme:</translation>
     </message>
     <message>
@@ -2136,6 +2295,14 @@ NOTE: Une option DOIT être sélectionnée.</translation>
         <translation>Chercher les objects</translation>
     </message>
     <message>
+        <source>Text Filter:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Only display entries containing this string</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Export</source>
         <translation>Exporter</translation>
     </message>
@@ -2150,14 +2317,6 @@ NOTE: Une option DOIT être sélectionnée.</translation>
     <message>
         <source>Save All Objects In</source>
         <translation>Enregistrer tous les objets dans</translation>
-    </message>
-    <message>
-        <source>Object Export</source>
-        <translation>Object exporté</translation>
-    </message>
-    <message>
-        <source>Some files could not be saved.</source>
-        <translation>Certains fichiers ne sont pas sauvegardés.</translation>
     </message>
 </context>
 <context>
@@ -2195,6 +2354,13 @@ NOTE: Une option DOIT être sélectionnée.</translation>
     </message>
 </context>
 <context>
+    <name>ExtArgSelector</name>
+    <message>
+        <source>Reload data</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>ExtcapArgumentFileSelection</name>
     <message>
         <source>All Files (</source>
@@ -2208,11 +2374,8 @@ NOTE: Une option DOIT être sélectionnée.</translation>
 <context>
     <name>ExtcapOptionsDialog</name>
     <message>
-        <source>Save parameter on capture start</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Interface Options</source>
+        <oldsource>Extcap Interface Options</oldsource>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2220,11 +2383,19 @@ NOTE: Une option DOIT être sélectionnée.</translation>
         <translation>Démarrer</translation>
     </message>
     <message>
+        <source>Default</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Extcap Help cannot be found</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>The help for the extcap interface %1 cannot be found. Given file: %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Save parameter on capture start</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -2246,6 +2417,14 @@ NOTE: Une option DOIT être sélectionnée.</translation>
 <context>
     <name>FileSetDialog</name>
     <message>
+        <source>Dialog</source>
+        <translation>Dialogue</translation>
+    </message>
+    <message>
+        <source>Directory:</source>
+        <translation>Dossier:</translation>
+    </message>
+    <message>
         <source>No files in Set</source>
         <translation>Pas de fichier dans le lot</translation>
     </message>
@@ -2260,14 +2439,6 @@ NOTE: Une option DOIT être sélectionnée.</translation>
             <numerusform></numerusform>
             <numerusform></numerusform>
         </translation>
-    </message>
-    <message>
-        <source>Dialog</source>
-        <translation>Dialogue</translation>
-    </message>
-    <message>
-        <source>Directory:</source>
-        <translation>Dossier:</translation>
     </message>
 </context>
 <context>
@@ -2313,10 +2484,12 @@ NOTE: Une option DOIT être sélectionnée.</translation>
     </message>
     <message>
         <source>Remove this filter.</source>
+        <oldsource>Remove this profile.</oldsource>
         <translation>Supprimer ce filtre.</translation>
     </message>
     <message>
         <source>Copy this filter.</source>
+        <oldsource>Copy this profile.</oldsource>
         <translation>Copier ce filtre.</translation>
     </message>
     <message>
@@ -2326,6 +2499,10 @@ NOTE: Une option DOIT être sélectionnée.</translation>
     <message>
         <source>Display Filters</source>
         <translation>Filtres d&apos;affichage</translation>
+    </message>
+    <message>
+        <source>Open </source>
+        <translation type="unfinished">Ouvrir </translation>
     </message>
     <message>
         <source>New filter</source>
@@ -2390,6 +2567,25 @@ NOTE: Une option DOIT être sélectionnée.</translation>
     </message>
 </context>
 <context>
+    <name>FilterExpressionToolBar</name>
+    <message>
+        <source>Filter Button Preferences...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Edit</source>
+        <translation type="unfinished">Editer</translation>
+    </message>
+    <message>
+        <source>Disable</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>FindLineEdit</name>
     <message>
         <source>Textual Find</source>
@@ -2420,7 +2616,7 @@ NOTE: Une option DOIT être sélectionnée.</translation>
     </message>
     <message>
         <source>Copy</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Copier</translation>
     </message>
     <message>
         <source>IPv4 source address.</source>
@@ -2581,6 +2777,20 @@ NOTE: Une option DOIT être sélectionnée.</translation>
 <context>
     <name>FollowStreamDialog</name>
     <message>
+        <source>Filter Out This Stream</source>
+        <oldsource>Hide this stream</oldsource>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Print</source>
+        <translation>Imprimer</translation>
+    </message>
+    <message>
+        <source>Save as</source>
+        <oldsource>Save as...</oldsource>
+        <translation>Enregistrer sous</translation>
+    </message>
+    <message>
         <source>ASCII</source>
         <translation>ASCII</translation>
     </message>
@@ -2611,18 +2821,6 @@ NOTE: Une option DOIT être sélectionnée.</translation>
     <message>
         <source>Raw</source>
         <translation>Brut</translation>
-    </message>
-    <message>
-        <source>Filter Out This Stream</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Print</source>
-        <translation>Imprimer</translation>
-    </message>
-    <message>
-        <source>Save as</source>
-        <translation>Enregistrer sous</translation>
     </message>
     <message>
         <source>Back</source>
@@ -2666,10 +2864,6 @@ NOTE: Une option DOIT être sélectionnée.</translation>
         <translation>Enregistrer Contenu du Flux Comme</translation>
     </message>
     <message>
-        <source>[Stream output truncated]</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>No capture file.</source>
         <translation>Pas de fichier de capture.</translation>
     </message>
@@ -2690,8 +2884,20 @@ NOTE: Une option DOIT être sélectionnée.</translation>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Entire conversation (%1)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Follow %1 Stream (%2)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Error creating filter for this stream.</source>
         <translation>Erreur pour la création du filtre pour ce flux.</translation>
+    </message>
+    <message>
+        <source>[Stream output truncated]</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>A transport or network layer header is needed.</source>
@@ -2703,14 +2909,6 @@ NOTE: Une option DOIT être sélectionnée.</translation>
             <numerusform>%Ln total flux.</numerusform>
             <numerusform>%Ln total flux.</numerusform>
         </translation>
-    </message>
-    <message>
-        <source>Entire conversation (%1)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Follow %1 Stream (%2)</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>File closed.</source>
@@ -2726,6 +2924,7 @@ NOTE: Une option DOIT être sélectionnée.</translation>
     </message>
     <message>
         <source>Show and save data as</source>
+        <oldsource>Show data as</oldsource>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2768,6 +2967,30 @@ NOTE: Une option DOIT être sélectionnée.</translation>
         <translation>Exemple de texte de paquets marqués</translation>
     </message>
     <message>
+        <source>Sample active selected item</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Style:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Flat</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Gradient</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Sample inactive selected item</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Sample &quot;Follow Stream&quot; client text</source>
         <translation>Exemple de texte de suivi de flux (coté client)</translation>
     </message>
@@ -2785,6 +3008,7 @@ NOTE: Une option DOIT être sélectionnée.</translation>
     </message>
     <message>
         <source>Sample warning filter</source>
+        <oldsource>Sample deprecated filter</oldsource>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2835,10 +3059,6 @@ NOTE: Une option DOIT être sélectionnée.</translation>
     <message>
         <source>Length</source>
         <translation>Longueur</translation>
-    </message>
-    <message>
-        <source> (gzip compressed)</source>
-        <translation>(compressé gzip)</translation>
     </message>
     <message>
         <source>Format</source>
@@ -2966,6 +3186,32 @@ NOTE: Une option DOIT être sélectionnée.</translation>
 
 &lt;/tbody&gt;&lt;/table&gt;
 &lt;/body&gt;&lt;/html&gt;</source>
+        <oldsource>&lt;html&gt;&lt;head/&gt;&lt;body&gt;
+
+&lt;h3&gt;Valuable and amazing time-saving keyboard shortcuts&lt;/h3&gt;
+&lt;table&gt;&lt;tbody&gt;
+
+&lt;tr&gt;&lt;th&gt;+&lt;/th&gt;&lt;td&gt;Zoom in&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;-&lt;/th&gt;&lt;td&gt;Zoom out&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;0&lt;/th&gt;&lt;td&gt;Reset graph to its initial state&lt;/td&gt;&lt;/th&gt;
+
+&lt;tr&gt;&lt;th&gt;→&lt;/th&gt;&lt;td&gt;Move right 10 pixels&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;←&lt;/th&gt;&lt;td&gt;Move left 10 pixels&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;↑&lt;/th&gt;&lt;td&gt;Move up 10 pixels&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;↓&lt;/th&gt;&lt;td&gt;Move down 10 pixels&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;→&lt;/th&gt;&lt;td&gt;Move right 1 pixel&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;←&lt;/th&gt;&lt;td&gt;Move left 1 pixel&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;↑&lt;/th&gt;&lt;td&gt;Move up 1 pixel&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;↓&lt;/th&gt;&lt;td&gt;Move down 1 pixel&lt;/td&gt;&lt;/th&gt;
+
+&lt;tr&gt;&lt;th&gt;g&lt;/th&gt;&lt;td&gt;Go to packet under cursor&lt;/td&gt;&lt;/th&gt;
+
+&lt;tr&gt;&lt;th&gt;z&lt;/th&gt;&lt;td&gt;Toggle mouse drag / zoom&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;t&lt;/th&gt;&lt;td&gt;Toggle capture / session time origin&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;Space&lt;/th&gt;&lt;td&gt;Toggle crosshairs&lt;/td&gt;&lt;/th&gt;
+
+&lt;/tbody&gt;&lt;/table&gt;
+&lt;/body&gt;&lt;/html&gt;</oldsource>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;
 
 &lt;h3&gt;Raccourcis-clavier précieux pour gains de temps surprenants&lt;/h3&gt;
@@ -3000,16 +3246,21 @@ NOTE: Une option DOIT être sélectionnée.</translation>
 &lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
+        <source>Remove this graph.</source>
+        <oldsource>Remove this dissection behavior.</oldsource>
+        <translation>Enlever ce graphique.</translation>
+    </message>
+    <message>
         <source>Add a new graph.</source>
         <translation>Ajouter un nouveau graphique.</translation>
     </message>
     <message>
-        <source>Remove this graph.</source>
-        <translation>Enlever ce graphique.</translation>
-    </message>
-    <message>
         <source>Duplicate this graph.</source>
         <translation>Dupliquer ce graphique.</translation>
+    </message>
+    <message>
+        <source>Clear all graphs.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Mouse</source>
@@ -3137,6 +3388,7 @@ NOTE: Une option DOIT être sélectionnée.</translation>
     </message>
     <message>
         <source>Move down 1 Pixel</source>
+        <oldsource>Move down 1 pixel</oldsource>
         <translation>Descendre d&apos;1 pixel</translation>
     </message>
     <message>
@@ -3224,28 +3476,9 @@ NOTE: Une option DOIT être sélectionnée.</translation>
         <translation>Majuscule+Y</translation>
     </message>
     <message>
-        <source>IO Graphs</source>
-        <translation>Graphiques IO</translation>
-    </message>
-    <message>
         <source>Save As</source>
+        <oldsource>Save As...</oldsource>
         <translation>Enregistrer sous</translation>
-    </message>
-    <message>
-        <source>Copy</source>
-        <translation>Copier</translation>
-    </message>
-    <message>
-        <source>1 ms</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>10 ms</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>100 ms</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>1 sec</source>
@@ -3266,6 +3499,34 @@ NOTE: Une option DOIT être sélectionnée.</translation>
     <message>
         <source>Time (s)</source>
         <translation>Temps (s)</translation>
+    </message>
+    <message>
+        <source>IO Graphs</source>
+        <translation>Graphiques IO</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Copier</translation>
+    </message>
+    <message>
+        <source>Copy from</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copy graphs from another profile.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>1 ms</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>10 ms</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>100 ms</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Wireshark IO Graphs: %1</source>
@@ -3615,6 +3876,7 @@ NOTE: Une option DOIT être sélectionnée.</translation>
     </message>
     <message>
         <source>Browse…</source>
+        <oldsource>Browse...</oldsource>
         <translation>Feuilleter...</translation>
     </message>
     <message>
@@ -3646,14 +3908,6 @@ NOTE: Une option DOIT être sélectionnée.</translation>
         <translation>Décimal</translation>
     </message>
     <message>
-        <source>The text file has no offset</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>None</source>
-        <translation type="unfinished">Aucun</translation>
-    </message>
-    <message>
         <source>The format in which to parse timestamps in the text file (eg. %H:%M:%S.). Format specifiers are based on strptime(3)</source>
         <translation>Le format dans lequel doit-t-on analhyser l&apos;horodatage dans le fichier texte (ex . %H:%M:%S.). Les spécificateurs de format sont basées sur strptime (3)</translation>
     </message>
@@ -3670,8 +3924,28 @@ NOTE: Une option DOIT être sélectionnée.</translation>
         <translation>Indication de direction:</translation>
     </message>
     <message>
+        <source>ExportPDU</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Payload</source>
+        <translation type="unfinished">Payload</translation>
+    </message>
+    <message>
+        <source>Maximum frame length:</source>
+        <translation>Longueur maximale de la trame:</translation>
+    </message>
+    <message>
         <source>Encapsulation</source>
         <translation>Encapsulation</translation>
+    </message>
+    <message>
+        <source>The text file has no offset</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>None</source>
+        <translation type="unfinished">Aucun</translation>
     </message>
     <message>
         <source>Encapsulation Type:</source>
@@ -3784,10 +4058,6 @@ NOTE: Une option DOIT être sélectionnée.</translation>
     <message>
         <source>IPv4</source>
         <translation>IPv4</translation>
-    </message>
-    <message>
-        <source>Maximum frame length:</source>
-        <translation>Longueur maximale de la trame:</translation>
     </message>
     <message>
         <source>The maximum size of the frames to write to the import capture file (max 256kiB)</source>
@@ -3907,7 +4177,7 @@ NOTE: Une option DOIT être sélectionnée.</translation>
     <name>InterfaceToolbarLineEdit</name>
     <message>
         <source>Apply changes</source>
-        <translation type="unfinished">Appliquer les changements</translation>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -3921,11 +4191,11 @@ NOTE: Une option DOIT être sélectionnée.</translation>
         <translation type="unfinished">Afficher</translation>
     </message>
     <message>
-        <source>Interface Name</source>
+        <source>Friendly Name</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Friendly Name</source>
+        <source>Interface Name</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -5298,7 +5568,35 @@ Changer la direction de la connexion (voir le flux inverse).&lt;/p&gt;&lt;/body&
         <translation>Ouvre le dialogue des Propriétés de Fichier de Capture</translation>
     </message>
     <message>
+        <source>Profile: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Manage Profiles</source>
+        <oldsource>Manage Profiles...</oldsource>
+        <translation>Gérer des Profils</translation>
+    </message>
+    <message>
+        <source>New</source>
+        <oldsource>New...</oldsource>
+        <translation>Nouveau</translation>
+    </message>
+    <message>
+        <source>Edit</source>
+        <oldsource>Edit...</oldsource>
+        <translation>Editer</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Supprimer</translation>
+    </message>
+    <message>
+        <source>Switch to</source>
+        <translation>Passer à</translation>
+    </message>
+    <message>
         <source> is the highest expert information level</source>
+        <oldsource> is the highest expert info level</oldsource>
         <translation>est le niveau d&apos;information expert le plus élevé</translation>
     </message>
     <message>
@@ -5319,6 +5617,7 @@ Changer la direction de la connexion (voir le flux inverse).&lt;/p&gt;&lt;/body&
     </message>
     <message>
         <source>No expert information</source>
+        <oldsource>No expert info</oldsource>
         <translation>Pas d&apos;information expert</translation>
     </message>
     <message>
@@ -5338,23 +5637,17 @@ Changer la direction de la connexion (voir le flux inverse).&lt;/p&gt;&lt;/body&
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Profile: %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Selected Packet: %1 %2 </source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Packets: %1</source>
-        <translation>Paquets: %1</translation>
-    </message>
-    <message>
         <source>Packets: %1 %4 Displayed: %2 (%3%)</source>
+        <oldsource>Packets: %1 %4 Displayed: %2 %4 Marked: %3</oldsource>
         <translation>Paquets: %1 %4 Affichés: %2 (%3%)</translation>
     </message>
     <message>
         <source> %1 Marked: %2 (%3%)</source>
+        <oldsource> %1 Dropped: %2</oldsource>
         <translation>%1 Marqués: %2 (%3%)</translation>
     </message>
     <message>
@@ -5374,322 +5667,26 @@ Changer la direction de la connexion (voir le flux inverse).&lt;/p&gt;&lt;/body&
         <translation>Pas de paquets</translation>
     </message>
     <message>
-        <source>Switch to</source>
-        <translation>Passer à</translation>
-    </message>
-    <message>
-        <source>Manage Profiles</source>
-        <translation>Gérer des Profils</translation>
-    </message>
-    <message>
-        <source>New</source>
-        <translation>Nouveau</translation>
-    </message>
-    <message>
-        <source>Edit</source>
-        <translation>Editer</translation>
-    </message>
-    <message>
-        <source>Delete</source>
-        <translation>Supprimer</translation>
+        <source>Packets: %1</source>
+        <translation>Paquets: %1</translation>
     </message>
 </context>
 <context>
     <name>MainWelcome</name>
-    <message>
-        <source>Show in Finder</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Show in Folder</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>All interfaces shown</source>
-        <translation type="unfinished"></translation>
-    </message>
     <message numerus="yes">
         <source>%n interface(s) shown, %1 hidden</source>
         <oldsource>%Ln interface(s) shown</oldsource>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation type="obsolete">
+            <numerusform>%n interface shown, %1 hidden</numerusform>
+            <numerusform>%n interfaces shown, %1 hidden</numerusform>
         </translation>
-    </message>
-    <message>
-        <source>You are sniffing the glue that holds the Internet together using Wireshark </source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>You are running Wireshark </source>
-        <translation>Vous exécutez Wireshark</translation>
-    </message>
-    <message>
-        <source>.</source>
-        <translation>.</translation>
-    </message>
-    <message>
-        <source> You receive automatic updates.</source>
-        <translation>Vous recevez les mises à jour automatiques.</translation>
-    </message>
-    <message>
-        <source> You have disabled automatic updates.</source>
-        <translation>Vous avez désactivé les mises à jour automatiques.</translation>
-    </message>
-    <message>
-        <source>not found</source>
-        <translation>Non trouvé</translation>
-    </message>
-    <message>
-        <source>Copy file path</source>
-        <translation>Copier le chemin du fichier</translation>
-    </message>
-    <message>
-        <source>Remove</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Form</source>
-        <translation>Formulaire</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-size:large;&quot;&gt;Welcome to Wireshark&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-size:large;&quot;&gt;Bienvenue dans Wireshark&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Open a file on your file system&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>&lt;h2&gt;Open&lt;/h2&gt;</source>
-        <translation>&lt;h2&gt;Ouvrir&lt;/h2&gt;</translation>
-    </message>
-    <message>
-        <source>Recent capture files</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Capture files that have been opened previously</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Capture live packets from your network.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Capturer des paquets live de votre réseau.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>&lt;h2&gt;Capture&lt;/h2&gt;</source>
-        <translation>&lt;h2&gt;Capture&lt;/h2&gt;</translation>
-    </message>
-    <message>
-        <source>…using this filter:</source>
-        <translation>...en utilisant ce filtre</translation>
-    </message>
-    <message>
-        <source>Interface list</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>List of available capture interfaces</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>&lt;h2&gt;Learn&lt;/h2&gt;</source>
-        <translation>&lt;h2&gt;Découvrir&lt;/h2&gt;</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head&gt;
-&lt;style&gt;
-a:link {
-  color: inherit;
-  text-decoration: none;
-}
-a:hover {
-  color: inherit;
-  text-decoration: underline;
-}
-&lt;/style&gt;
-&lt;/head&gt;
-&lt;body&gt;
-
-&lt;table&gt;&lt;tr&gt;
-&lt;th&gt;&lt;a href=&quot;https://www.wireshark.org/docs/wsug_html_chunked/&quot;&gt;User&apos;s Guide&lt;/a&gt;&lt;/th&gt;
-
-&lt;td style=&quot;padding-left: 8px; padding-right: 8px;&quot;&gt;·&lt;/td&gt;
-
-&lt;th&gt;&lt;a href=&quot;https://wiki.wireshark.org/&quot;&gt;Wiki&lt;/a&gt;&lt;/th&gt;
-
-&lt;td style=&quot;padding-left: 8px; padding-right: 8px;&quot;&gt;·&lt;/td&gt;
-
-&lt;th&gt;&lt;a href=&quot;https://ask.wireshark.org/&quot;&gt;Questions and Answers&lt;/a&gt;&lt;/th&gt;
-
-&lt;td style=&quot;padding-left: 8px; padding-right: 8px;&quot;&gt;·&lt;/td&gt;
-
-&lt;th&gt;&lt;a href=&quot;https://www.wireshark.org/lists/&quot;&gt;Mailing Lists&lt;/a&gt;&lt;/th&gt;
-
-&lt;/tr&gt;&lt;/table&gt;
-&lt;/body&gt;&lt;/html&gt;</source>
-        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
     <name>MainWindow</name>
     <message>
-        <source> before opening another file</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Invalid Display Filter</source>
-        <translation>Filtre d&apos;affichage invalide</translation>
-    </message>
-    <message>
-        <source>Loading</source>
-        <translation>Chargement</translation>
-    </message>
-    <message>
-        <source>Reloading</source>
-        <translation>Rechargement</translation>
-    </message>
-    <message>
-        <source>Rescanning</source>
-        <translation>Rebalayage</translation>
-    </message>
-    <message>
-        <source>Merging files</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Saving %1</source>
-        <translation>Sauvegarde en cours %1</translation>
-    </message>
-    <message>
-        <source>%1: %2</source>
-        <translation>%1: %2</translation>
-    </message>
-    <message>
-        <source>No interface selected</source>
-        <translation>Aucune interface sélectionnée</translation>
-    </message>
-    <message>
-        <source>Invalid capture filter</source>
-        <translation>Filtre de capture invalide</translation>
-    </message>
-    <message>
-        <source>Clear Menu</source>
-        <translation>Effacer les fichiers récemment ouverts</translation>
-    </message>
-    <message>
-        <source> before starting a new capture</source>
-        <translation>avant de commencer une nouvelle capture</translation>
-    </message>
-    <message>
-        <source>Please wait while Wireshark is initializing</source>
-        <translation>Veuillez patienter pendant que Wireshark s&apos;initialise. . .</translation>
-    </message>
-    <message>
-        <source> before closing the file</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Export Selected Packet Bytes</source>
-        <translation>Exporter Octets de Paquets Sélectionnés</translation>
-    </message>
-    <message>
-        <source>Raw data (*.bin *.dat *.raw);;All Files (</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>No Keys</source>
-        <translation>Aucune clés</translation>
-    </message>
-    <message>
-        <source>There are no SSL Session Keys to save.</source>
-        <translation>Il y a aucune clé de Session SSL à sauvegarder.</translation>
-    </message>
-    <message numerus="yes">
-        <source>Export SSL Session Keys (%Ln key(s))</source>
-        <oldsource>Export SSL Session Keys (%1 key%2</oldsource>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>SSL Session Keys (*.keys *.txt);;All Files (</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Couldn&apos;t copy text. Try another item.</source>
-        <translation>Impossible de copier le texte. Essayer un autre item.</translation>
-    </message>
-    <message>
-        <source>Are you sure you want to remove all packet comments?</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Unable to build conversation filter.</source>
-        <translation>Impossible de construire un filtre de conversation.</translation>
-    </message>
-    <message>
-        <source> before reloading the file</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>No filter available. Try another </source>
-        <translation>Aucun filtre disponible. Essayer un autre</translation>
-    </message>
-    <message>
-        <source>Error compiling filter for this conversation.</source>
-        <translation>Erreur dans la compilation du filtre pour cette conversation.</translation>
-    </message>
-    <message>
-        <source>No previous/next packet in conversation.</source>
-        <translation>Aucun paquet précédent/suivant dans la conversation</translation>
-    </message>
-    <message>
-        <source>No Interface Selected</source>
-        <translation>Aucune Interface Sélectionnée</translation>
-    </message>
-    <message>
-        <source> before restarting the capture</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Wiki Page for %1</source>
-        <translation>Page Wiki pour %1</translation>
-    </message>
-    <message>
-        <source>&lt;p&gt;The Wireshark Wiki is maintained by the community.&lt;/p&gt;&lt;p&gt;The page you are about to load might be wonderful, incomplete, wrong, or nonexistent.&lt;/p&gt;&lt;p&gt;Proceed to the wiki?&lt;/p&gt;</source>
-        <translation>&lt;p&gt;Le Wiki Wireshark est maintenu par la communauté&lt;/p&gt;
-&lt;p&gt;La page que vous vous apprêtez à charger peut être magnifique, incomplète, fausse ou inexistante&lt;/p&gt;
-&lt;p&gt;Poursuivre vers le wiki?&lt;/p&gt;</translation>
-    </message>
-    <message>
-        <source>Filter Button Preferences...</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Edit</source>
-        <translation type="unfinished">Editer</translation>
-    </message>
-    <message>
-        <source>Disable</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Remove</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Wireshark</source>
         <translation>Wireshark</translation>
-    </message>
-    <message>
-        <source>Packet:</source>
-        <translation>Paquets:</translation>
-    </message>
-    <message>
-        <source>900000000</source>
-        <translation>900000000</translation>
     </message>
     <message>
         <source>Go to packet</source>
@@ -5698,14 +5695,6 @@ a:hover {
     <message>
         <source>Cancel</source>
         <translation>Annuler</translation>
-    </message>
-    <message>
-        <source>&amp;File</source>
-        <translation>&amp;Fichier</translation>
-    </message>
-    <message>
-        <source>Open Recent</source>
-        <translation>Dernier fichier ouvert</translation>
     </message>
     <message>
         <source>File Set</source>
@@ -5720,30 +5709,6 @@ a:hover {
         <translation>Exporter Objets</translation>
     </message>
     <message>
-        <source>&amp;Capture</source>
-        <translation>&amp;Capture</translation>
-    </message>
-    <message>
-        <source>&amp;Help</source>
-        <translation>&amp;Aide</translation>
-    </message>
-    <message>
-        <source>Manual pages</source>
-        <translation>Page du manuel</translation>
-    </message>
-    <message>
-        <source>&amp;Go</source>
-        <translation>&amp;Aller</translation>
-    </message>
-    <message>
-        <source>&amp;View</source>
-        <translation>&amp;Vue</translation>
-    </message>
-    <message>
-        <source>Interface Toolbars</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>&amp;Zoom</source>
         <translation>&amp;Zoom</translation>
     </message>
@@ -5752,24 +5717,12 @@ a:hover {
         <translation>&amp;Format d&apos;Affichage de l&apos;Heure</translation>
     </message>
     <message>
-        <source>Name Resolution</source>
-        <translation>Résolution de nom</translation>
+        <source>Copy</source>
+        <translation>Copier</translation>
     </message>
     <message>
-        <source>Colorize Conversation</source>
-        <translation>Colorier la Conversation</translation>
-    </message>
-    <message>
-        <source>Internals</source>
-        <translation>Internes</translation>
-    </message>
-    <message>
-        <source>Additional Toolbars</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>&amp;Analyze</source>
-        <translation>&amp;Analyser</translation>
+        <source>Manual pages</source>
+        <translation>Page du manuel</translation>
     </message>
     <message>
         <source>Apply as Filter</source>
@@ -5784,18 +5737,6 @@ a:hover {
         <translation>SCTP</translation>
     </message>
     <message>
-        <source>Follow</source>
-        <translation>Suivre</translation>
-    </message>
-    <message>
-        <source>Conversation Filter</source>
-        <translation>Filtre de Conversation</translation>
-    </message>
-    <message>
-        <source>&amp;Statistics</source>
-        <translation>&amp;Statistiques</translation>
-    </message>
-    <message>
         <source>TCP Stream Graphs</source>
         <translation>Graphique des flux TCP</translation>
     </message>
@@ -5806,6 +5747,42 @@ a:hover {
     <message>
         <source>HTTP</source>
         <translation>HTTP</translation>
+    </message>
+    <message>
+        <source>900000000</source>
+        <translation>900000000</translation>
+    </message>
+    <message>
+        <source>&amp;File</source>
+        <translation>&amp;Fichier</translation>
+    </message>
+    <message>
+        <source>&amp;Capture</source>
+        <translation>&amp;Capture</translation>
+    </message>
+    <message>
+        <source>&amp;Help</source>
+        <translation>&amp;Aide</translation>
+    </message>
+    <message>
+        <source>&amp;Go</source>
+        <translation>&amp;Aller</translation>
+    </message>
+    <message>
+        <source>&amp;View</source>
+        <translation>&amp;Vue</translation>
+    </message>
+    <message>
+        <source>&amp;Analyze</source>
+        <translation>&amp;Analyser</translation>
+    </message>
+    <message>
+        <source>Follow</source>
+        <translation>Suivre</translation>
+    </message>
+    <message>
+        <source>&amp;Statistics</source>
+        <translation>&amp;Statistiques</translation>
     </message>
     <message>
         <source>29West</source>
@@ -5824,10 +5801,6 @@ a:hover {
         <translation>UIM</translation>
     </message>
     <message>
-        <source>Service Response Time</source>
-        <translation>Temps de Réponse Service</translation>
-    </message>
-    <message>
         <source>Telephon&amp;y</source>
         <translation>Telephon&amp;ie</translation>
     </message>
@@ -5836,44 +5809,8 @@ a:hover {
         <translation>RTSP</translation>
     </message>
     <message>
-        <source>RTP</source>
-        <translation>RTP</translation>
-    </message>
-    <message>
-        <source>ANSI</source>
-        <translation>ANSI</translation>
-    </message>
-    <message>
-        <source>GSM</source>
-        <translation>GSM</translation>
-    </message>
-    <message>
-        <source>LTE</source>
-        <translation>LTE</translation>
-    </message>
-    <message>
-        <source>MTP3</source>
-        <translation>MTP3</translation>
-    </message>
-    <message>
-        <source>Osmux</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>&amp;Edit</source>
         <translation>&amp;Editer</translation>
-    </message>
-    <message>
-        <source>Copy</source>
-        <translation>Copier</translation>
-    </message>
-    <message>
-        <source>&amp;Wireless</source>
-        <translation>&amp;Wireless</translation>
-    </message>
-    <message>
-        <source>&amp;Tools</source>
-        <translation>&amp;Outils</translation>
     </message>
     <message>
         <source>Main Toolbar</source>
@@ -5884,20 +5821,8 @@ a:hover {
         <translation>Barre de filtrage d&apos;affichage</translation>
     </message>
     <message>
-        <source>Wireless Toolbar</source>
-        <translation>Barre d&apos;outils Wireless</translation>
-    </message>
-    <message>
-        <source>Open</source>
-        <translation>Ouvrir</translation>
-    </message>
-    <message>
         <source>Open a capture file</source>
         <translation>Ouvrir un fichier de capture</translation>
-    </message>
-    <message>
-        <source>Quit</source>
-        <translation>Quitter</translation>
     </message>
     <message>
         <source>Quit Wireshark</source>
@@ -5920,24 +5845,12 @@ a:hover {
         <translation>Arrêter la capturer de paquet</translation>
     </message>
     <message>
-        <source>Close</source>
-        <translation>Fermer</translation>
-    </message>
-    <message>
-        <source>Close this capture file</source>
-        <translation>Fermer ce fichier de capture</translation>
-    </message>
-    <message>
         <source>No files found</source>
         <translation>Pas de fichier trouvé</translation>
     </message>
     <message>
         <source>&amp;Contents</source>
         <translation>&amp;Aide</translation>
-    </message>
-    <message>
-        <source>Help contents</source>
-        <translation>Contenu de l&apos;aide</translation>
     </message>
     <message>
         <source>Wireshark Filter</source>
@@ -6012,6 +5925,211 @@ a:hover {
         <translation>Aller au paquet précédent</translation>
     </message>
     <message>
+        <source>First Packet</source>
+        <translation>Premier paquet</translation>
+    </message>
+    <message>
+        <source>Go to the first packet</source>
+        <translation>Aller au premier paquet</translation>
+    </message>
+    <message>
+        <source>Last Packet</source>
+        <translation>Dernier paquet</translation>
+    </message>
+    <message>
+        <source>Go to the last packet</source>
+        <translation>Aller au dernier paquet</translation>
+    </message>
+    <message>
+        <source>E&amp;xpand Subtrees</source>
+        <translation>E&amp;tendre les sous menus</translation>
+    </message>
+    <message>
+        <source>Expand the current packet detail</source>
+        <translation>Etendre les détails du paquet en cours</translation>
+    </message>
+    <message>
+        <source>&amp;Expand All</source>
+        <translation>&amp;Etendre tout</translation>
+    </message>
+    <message>
+        <source>Expand packet details</source>
+        <translation>Etendre les détails du paquet</translation>
+    </message>
+    <message>
+        <source>Collapse &amp;All</source>
+        <translation>Reduire &amp;Tout</translation>
+    </message>
+    <message>
+        <source>Collapse all packet details</source>
+        <translation>Reduire les détails de tous les paquets</translation>
+    </message>
+    <message>
+        <source>Go to specified packet</source>
+        <translation>Aller au paquet</translation>
+    </message>
+    <message>
+        <source>Merge one or more files</source>
+        <translation>Fusionner un ou plusieurs fichiers</translation>
+    </message>
+    <message>
+        <source>Import a file</source>
+        <translation>Importer un fichier</translation>
+    </message>
+    <message>
+        <source>&amp;Save</source>
+        <translation>&amp;Sauvegarder</translation>
+    </message>
+    <message>
+        <source>Save as a different file</source>
+        <translation>Sauvegarder dans un fichier différent</translation>
+    </message>
+    <message>
+        <source>Export specified packets</source>
+        <translation>Exporter les paquets specifiés</translation>
+    </message>
+    <message>
+        <source>Export TLS Session Keys…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>List Files</source>
+        <translation>Liste des fichiers</translation>
+    </message>
+    <message>
+        <source>Next File</source>
+        <translation>Fichier suivant</translation>
+    </message>
+    <message>
+        <source>Previous File</source>
+        <translation>Ficher précedent</translation>
+    </message>
+    <message>
+        <source>&amp;Reload</source>
+        <translation>&amp;Recharger</translation>
+    </message>
+    <message>
+        <source>Options</source>
+        <translation>Options</translation>
+    </message>
+    <message>
+        <source>Capture options</source>
+        <translation>Options de capture</translation>
+    </message>
+    <message>
+        <source>Capture filters</source>
+        <translation>Filtres de Capture</translation>
+    </message>
+    <message>
+        <source>Refresh Interfaces</source>
+        <translation>Actualiser les interfaces</translation>
+    </message>
+    <message>
+        <source>Refresh interfaces</source>
+        <translation>Actualiser les interfaces</translation>
+    </message>
+    <message>
+        <source>&amp;Restart</source>
+        <translation>&amp;Redémarrager</translation>
+    </message>
+    <message>
+        <source>Restart current capture</source>
+        <translation>Redémarrer la capture en cours</translation>
+    </message>
+    <message>
+        <source>As &amp;CSV…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>As &quot;C&quot; &amp;Arrays…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>As P&amp;SML XML…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>As P&amp;DML XML…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>As &amp;JSON…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Description</source>
+        <translation>Description</translation>
+    </message>
+    <message>
+        <source>Field Name</source>
+        <translation>Nom du champs</translation>
+    </message>
+    <message>
+        <source>Value</source>
+        <translation>Valeur</translation>
+    </message>
+    <message>
+        <source>As Filter</source>
+        <translation>Comme un Filtre</translation>
+    </message>
+    <message>
+        <source>&amp;Selected</source>
+        <translation>&amp;Sélectionné</translation>
+    </message>
+    <message>
+        <source>&amp;Not Selected</source>
+        <translation>&amp;Non Sélectionné</translation>
+    </message>
+    <message>
+        <source>Not Selected</source>
+        <translation>Non Sélectionné</translation>
+    </message>
+    <message>
+        <source>Close this capture file</source>
+        <translation>Fermer ce fichier de capture</translation>
+    </message>
+    <message>
+        <source>Packet:</source>
+        <translation>Paquets:</translation>
+    </message>
+    <message>
+        <source>Interface Toolbars</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Colorize Conversation</source>
+        <translation>Colorier la Conversation</translation>
+    </message>
+    <message>
+        <source>Internals</source>
+        <translation>Internes</translation>
+    </message>
+    <message>
+        <source>Additional Toolbars</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Conversation Filter</source>
+        <translation>Filtre de Conversation</translation>
+    </message>
+    <message>
+        <source>Osmux</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&amp;Tools</source>
+        <oldsource>Tools</oldsource>
+        <translation>&amp;Outils</translation>
+    </message>
+    <message>
+        <source>Wireless Toolbar</source>
+        <translation>Barre d&apos;outils Wireless</translation>
+    </message>
+    <message>
+        <source>Help contents</source>
+        <translation>Contenu de l&apos;aide</translation>
+    </message>
+    <message>
         <source>Next Packet in Conversation</source>
         <translation>Paquet Suivant dans la Conversation</translation>
     </message>
@@ -6044,30 +6162,6 @@ a:hover {
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>First Packet</source>
-        <translation>Premier paquet</translation>
-    </message>
-    <message>
-        <source>Go to the first packet</source>
-        <translation>Aller au premier paquet</translation>
-    </message>
-    <message>
-        <source>Last Packet</source>
-        <translation>Dernier paquet</translation>
-    </message>
-    <message>
-        <source>Go to the last packet</source>
-        <translation>Aller au dernier paquet</translation>
-    </message>
-    <message>
-        <source>E&amp;xpand Subtrees</source>
-        <translation>E&amp;tendre les sous menus</translation>
-    </message>
-    <message>
-        <source>Expand the current packet detail</source>
-        <translation>Etendre les détails du paquet en cours</translation>
-    </message>
-    <message>
         <source>Collapse Subtrees</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6076,48 +6170,16 @@ a:hover {
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>&amp;Expand All</source>
-        <translation>&amp;Etendre tout</translation>
-    </message>
-    <message>
-        <source>Expand packet details</source>
-        <translation>Etendre les détails du paquet</translation>
-    </message>
-    <message>
-        <source>Collapse &amp;All</source>
-        <translation>Reduire &amp;Tout</translation>
-    </message>
-    <message>
-        <source>Collapse all packet details</source>
-        <translation>Reduire les détails de tous les paquets</translation>
-    </message>
-    <message>
         <source>Go to Packet…</source>
         <translation>Aller au Paquet...</translation>
-    </message>
-    <message>
-        <source>Go to specified packet</source>
-        <translation>Aller au paquet</translation>
     </message>
     <message>
         <source>&amp;Merge…</source>
         <translation>&amp;Fusionner...</translation>
     </message>
     <message>
-        <source>Merge one or more files</source>
-        <translation>Fusionner un ou plusieurs fichiers</translation>
-    </message>
-    <message>
         <source>&amp;Import from Hex Dump…</source>
         <translation>&amp;Importer depuis Dump Hex...</translation>
-    </message>
-    <message>
-        <source>Import a file</source>
-        <translation>Importer un fichier</translation>
-    </message>
-    <message>
-        <source>&amp;Save</source>
-        <translation>&amp;Sauvegarder</translation>
     </message>
     <message>
         <source>Save this capture file</source>
@@ -6128,44 +6190,16 @@ a:hover {
         <translation>Sauvegarder &amp;Sous</translation>
     </message>
     <message>
-        <source>Save as a different file</source>
-        <translation>Sauvegarder dans un fichier différent</translation>
-    </message>
-    <message>
         <source>Export Specified Packets…</source>
         <translation>Exporter Paquets Spécifiques...</translation>
-    </message>
-    <message>
-        <source>Export specified packets</source>
-        <translation>Exporter les paquets specifiés</translation>
     </message>
     <message>
         <source>Export Packet &amp;Bytes…</source>
         <translation>Exporter Paquets &amp;Octets...</translation>
     </message>
     <message>
-        <source>Export SSL Session Keys…</source>
-        <translation>Exporter Clés de Session SSL...</translation>
-    </message>
-    <message>
         <source>&amp;Print…</source>
         <translation>&amp;Imprimer...</translation>
-    </message>
-    <message>
-        <source>List Files</source>
-        <translation>Liste des fichiers</translation>
-    </message>
-    <message>
-        <source>Next File</source>
-        <translation>Fichier suivant</translation>
-    </message>
-    <message>
-        <source>Previous File</source>
-        <translation>Ficher précedent</translation>
-    </message>
-    <message>
-        <source>&amp;Reload</source>
-        <translation>&amp;Recharger</translation>
     </message>
     <message>
         <source>Reload this file</source>
@@ -6176,156 +6210,20 @@ a:hover {
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>&amp;Options…</source>
-        <translation>&amp;Options...</translation>
-    </message>
-    <message>
-        <source>Options</source>
-        <translation>Options</translation>
-    </message>
-    <message>
-        <source>Capture options</source>
-        <translation>Options de capture</translation>
-    </message>
-    <message>
-        <source>Capture &amp;Filters…</source>
-        <translation>Capture &amp;Filtres...</translation>
-    </message>
-    <message>
-        <source>Capture filters</source>
-        <translation>Filtres de Capture</translation>
-    </message>
-    <message>
-        <source>Refresh Interfaces</source>
-        <translation>Actualiser les interfaces</translation>
-    </message>
-    <message>
-        <source>Refresh interfaces</source>
-        <translation>Actualiser les interfaces</translation>
-    </message>
-    <message>
-        <source>&amp;Restart</source>
-        <translation>&amp;Redémarrager</translation>
-    </message>
-    <message>
-        <source>Restart current capture</source>
-        <translation>Redémarrer la capture en cours</translation>
-    </message>
-    <message>
-        <source>As Plain &amp;Text…</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>As CSV…</source>
-        <translation>En CSV...</translation>
-    </message>
-    <message>
-        <source>As &quot;C&quot; Arrays…</source>
-        <translation>En Tableau &quot;C&quot;...</translation>
-    </message>
-    <message>
-        <source>As PSML XML…</source>
-        <translation>En PSML XML...</translation>
-    </message>
-    <message>
-        <source>As PDML XML…</source>
-        <translation>En PDML XML...</translation>
-    </message>
-    <message>
-        <source>As JSON…</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Description</source>
-        <translation>Description</translation>
-    </message>
-    <message>
         <source>Copy this item&apos;s description</source>
         <translation>Copier la description de cet élément</translation>
-    </message>
-    <message>
-        <source>All Visible Items</source>
-        <translation>Tous les Éléments Visibles</translation>
-    </message>
-    <message>
-        <source>All Visible Selected Tree Items</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Field Name</source>
-        <translation>Nom du champs</translation>
     </message>
     <message>
         <source>Copy this item&apos;s field name</source>
         <translation>Copier le nom de cet élément</translation>
     </message>
     <message>
-        <source>Value</source>
-        <translation>Valeur</translation>
-    </message>
-    <message>
         <source>Copy this item&apos;s value</source>
         <translation>Copier la valeur de cet élément</translation>
     </message>
     <message>
-        <source>As Filter</source>
-        <translation>Comme un Filtre</translation>
-    </message>
-    <message>
         <source>Copy this item as a display filter</source>
         <translation>Copier cet élément comme un filtre d&apos;affichage</translation>
-    </message>
-    <message>
-        <source>&amp;Selected</source>
-        <translation>&amp;Sélectionné</translation>
-    </message>
-    <message>
-        <source>&amp;Not Selected</source>
-        <translation>&amp;Non Sélectionné</translation>
-    </message>
-    <message>
-        <source>Not Selected</source>
-        <translation>Non Sélectionné</translation>
-    </message>
-    <message>
-        <source>…&amp;and Selected</source>
-        <translation>...&amp;et Sélectionné</translation>
-    </message>
-    <message>
-        <source>…and Selected</source>
-        <translation>...et Sélectionné</translation>
-    </message>
-    <message>
-        <source>…&amp;or Selected</source>
-        <translation>...&amp;ou Sélectionné</translation>
-    </message>
-    <message>
-        <source>…or Selected</source>
-        <translation>...ou Sélectionné</translation>
-    </message>
-    <message>
-        <source>…a&amp;nd not Selected</source>
-        <translation>...e&amp;t non Sélectionné</translation>
-    </message>
-    <message>
-        <source>…and not Selected</source>
-        <translation>...et non Sélectionné</translation>
-    </message>
-    <message>
-        <source>…o&amp;r not Selected</source>
-        <translation>...o&amp;u non Sélectionné</translation>
-    </message>
-    <message>
-        <source>…or not Selected</source>
-        <translation>...ou non Sélectionné</translation>
-    </message>
-    <message>
-        <source>Display Filters…</source>
-        <translation>Filtres d&apos;affichage...</translation>
-    </message>
-    <message>
-        <source>Display Filter &amp;Macros…</source>
-        <translation>Afficher les Filtres &amp;Macros...</translation>
     </message>
     <message>
         <source>Apply as Column</source>
@@ -6336,24 +6234,12 @@ a:hover {
         <translation>Crée une colonne de liste de paquets d&apos;après le champ sélectionné.</translation>
     </message>
     <message>
-        <source>&amp;Find Packet…</source>
-        <translation>&amp;Trouver un Paquet...</translation>
-    </message>
-    <message>
         <source>Find a packet</source>
         <translation>Trouver un paquet</translation>
     </message>
     <message>
-        <source>Find Ne&amp;xt</source>
-        <translation>Trouver Suiva&amp;nt</translation>
-    </message>
-    <message>
         <source>Find the next packet</source>
         <translation>Trouver le paquet suivant</translation>
-    </message>
-    <message>
-        <source>Find Pre&amp;vious</source>
-        <translation>Trouver Pré&amp;cédent</translation>
     </message>
     <message>
         <source>Find the previous packet</source>
@@ -6374,10 +6260,6 @@ a:hover {
     <message>
         <source>Mark all displayed packets</source>
         <translation>Marquer tous les paquets affichés</translation>
-    </message>
-    <message>
-        <source>Unmark All Displayed</source>
-        <translation>Démarquer tous affichés</translation>
     </message>
     <message>
         <source>Unmark all displayed packets</source>
@@ -6420,10 +6302,6 @@ a:hover {
         <translation>Ne plus ignorer tous les affichés</translation>
     </message>
     <message>
-        <source>Unignore all displayed packets</source>
-        <translation>Ne plus ignorer tous les paquets affichés</translation>
-    </message>
-    <message>
         <source>Set/Unset Time Reference</source>
         <translation>Fixer/Defixer le Temps de Réference</translation>
     </message>
@@ -6456,16 +6334,8 @@ a:hover {
         <translation>Aller au précédent temps de réference</translation>
     </message>
     <message>
-        <source>Time Shift…</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Shift or change packet timestamps</source>
         <translation>Décalager ou changer le temps des paquets</translation>
-    </message>
-    <message>
-        <source>Packet Comment…</source>
-        <translation>Commentaire Paquet...</translation>
     </message>
     <message>
         <source>Add or change a packet comment</source>
@@ -6480,8 +6350,8 @@ a:hover {
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Configuration Profiles…</source>
-        <translation>Profils Configuration...</translation>
+        <source>&amp;Configuration Profiles…</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Configuration profiles</source>
@@ -6490,10 +6360,6 @@ a:hover {
     <message>
         <source>Manage your configuration profiles</source>
         <translation>Gerer mes profils de configuration</translation>
-    </message>
-    <message>
-        <source>&amp;Preferences…</source>
-        <translation>&amp;Préférences...</translation>
     </message>
     <message>
         <source>Manage Wireshark&apos;s preferences</source>
@@ -6556,16 +6422,8 @@ a:hover {
         <translation>Mise à l&apos;échelle de la fenêtre TCP</translation>
     </message>
     <message>
-        <source>TCP Stream</source>
-        <translation>Flux TCP</translation>
-    </message>
-    <message>
-        <source>UDP Stream</source>
-        <translation>Flux UDP</translation>
-    </message>
-    <message>
-        <source>SSL Stream</source>
-        <translation>Flux SSL</translation>
+        <source>TLS Stream</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>HTTP Stream</source>
@@ -6700,14 +6558,6 @@ a:hover {
         <translation>Répartition de charge HTTP</translation>
     </message>
     <message>
-        <source>Request Sequences</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>HTTP Request Sequences</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Packet Lengths</source>
         <translation>Longueur de Paquet</translation>
     </message>
@@ -6754,10 +6604,6 @@ a:hover {
     <message>
         <source>UCP message statistics</source>
         <translation>statistiques des messages UCP</translation>
-    </message>
-    <message>
-        <source>Decode &amp;As…</source>
-        <translation>Décoder &amp;Comme...</translation>
     </message>
     <message>
         <source>Change the way packets are dissected</source>
@@ -6824,6 +6670,246 @@ a:hover {
         <translation>Filtrer cette association</translation>
     </message>
     <message>
+        <source>&amp;Conversations</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&amp;Endpoints</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Shrink the main window text</source>
+        <translation>Rétrécir le texte de la fenêtre principale</translation>
+    </message>
+    <message>
+        <source>Return the main window text to its normal size</source>
+        <translation>Ramener le texte de la fenêtre principale à sa taille normale</translation>
+    </message>
+    <message>
+        <source>Reset Layout</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Reset appearance layout to default size</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show each conversation hash table</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show each dissector table and its entries</source>
+        <translation>Montrer chaque table de dissecteur et ses entrées</translation>
+    </message>
+    <message>
+        <source>Show the currently supported protocols and display filter fields</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>MAC Statistics</source>
+        <translation>Statistiques MAC</translation>
+    </message>
+    <message>
+        <source>LTE MAC statistics</source>
+        <translation>Statistiques LTE MAC</translation>
+    </message>
+    <message>
+        <source>RLC Statistics</source>
+        <translation>Statistiques RLC</translation>
+    </message>
+    <message>
+        <source>LTE RLC statistics</source>
+        <translation>Statistiques LTE RLC</translation>
+    </message>
+    <message>
+        <source>LTE RLC graph</source>
+        <translation>Graphique LTE RLC</translation>
+    </message>
+    <message>
+        <source>MTP3 Summary</source>
+        <translation>Résumé MTP3</translation>
+    </message>
+    <message>
+        <source>MTP3 summary statistics</source>
+        <translation>Résumé des statistiques MTP3</translation>
+    </message>
+    <message>
+        <source>Bluetooth Devices</source>
+        <translation>Équipements Bluetooth</translation>
+    </message>
+    <message>
+        <source>Bluetooth HCI Summary</source>
+        <translation>Résumé Bluetooth HCI </translation>
+    </message>
+    <message>
+        <source>No GSM statistics registered</source>
+        <translation>Aucune statistique GSM enregistrée</translation>
+    </message>
+    <message>
+        <source>No LTE statistics registered</source>
+        <translation>Aucune statistique LTE enregistrée</translation>
+    </message>
+    <message>
+        <source>No MTP3 statistics registered</source>
+        <translation>Aucune statistique MTP3 enregistrée</translation>
+    </message>
+    <message>
+        <source>Stream Analysis</source>
+        <translation>Analyse de Flux</translation>
+    </message>
+    <message>
+        <source>IAX2 Stream Analysis</source>
+        <translation>Analyse Flux IAX2</translation>
+    </message>
+    <message>
+        <source>Show Packet Bytes…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Go to &amp;Linked Packet</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>UDP Multicast Streams</source>
+        <translation>Flux Multicast UDP</translation>
+    </message>
+    <message>
+        <source>Show UTP multicast stream statistics.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>WLAN Traffic</source>
+        <translation>Trafic WLAN</translation>
+    </message>
+    <message>
+        <source>Show IEEE 802.11 wireless LAN statistics.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Add a filter button</source>
+        <translation>Ajouter un bouton filtre</translation>
+    </message>
+    <message>
+        <source>Add a display filter button.</source>
+        <translation>Ajouter un bouton filtre d&apos;affichage</translation>
+    </message>
+    <message>
+        <source>Firewall ACL Rules</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Create firewall ACL rules</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&amp;Full Screen</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&amp;Options…</source>
+        <translation>&amp;Options...</translation>
+    </message>
+    <message>
+        <source>&amp;Wireless</source>
+        <translation>&amp;Wireless</translation>
+    </message>
+    <message>
+        <source>Capture &amp;Filters…</source>
+        <translation>Capture &amp;Filtres...</translation>
+    </message>
+    <message>
+        <source>As Plain &amp;Text…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>All Visible Items</source>
+        <translation>Tous les Éléments Visibles</translation>
+    </message>
+    <message>
+        <source>All Visible Selected Tree Items</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>…&amp;and Selected</source>
+        <translation>...&amp;et Sélectionné</translation>
+    </message>
+    <message>
+        <source>…and Selected</source>
+        <translation>...et Sélectionné</translation>
+    </message>
+    <message>
+        <source>…&amp;or Selected</source>
+        <translation>...&amp;ou Sélectionné</translation>
+    </message>
+    <message>
+        <source>…or Selected</source>
+        <translation>...ou Sélectionné</translation>
+    </message>
+    <message>
+        <source>…a&amp;nd not Selected</source>
+        <translation>...e&amp;t non Sélectionné</translation>
+    </message>
+    <message>
+        <source>…and not Selected</source>
+        <translation>...et non Sélectionné</translation>
+    </message>
+    <message>
+        <source>…o&amp;r not Selected</source>
+        <translation>...o&amp;u non Sélectionné</translation>
+    </message>
+    <message>
+        <source>…or not Selected</source>
+        <translation>...ou non Sélectionné</translation>
+    </message>
+    <message>
+        <source>Display Filter &amp;Macros…</source>
+        <translation>Afficher les Filtres &amp;Macros...</translation>
+    </message>
+    <message>
+        <source>&amp;Find Packet…</source>
+        <translation>&amp;Trouver un Paquet...</translation>
+    </message>
+    <message>
+        <source>Find Ne&amp;xt</source>
+        <translation>Trouver Suiva&amp;nt</translation>
+    </message>
+    <message>
+        <source>Find Pre&amp;vious</source>
+        <translation>Trouver Pré&amp;cédent</translation>
+    </message>
+    <message>
+        <source>Time Shift…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Packet Comment…</source>
+        <translation>Commentaire Paquet...</translation>
+    </message>
+    <message>
+        <source>&amp;Preferences…</source>
+        <translation>&amp;Préférences...</translation>
+    </message>
+    <message>
+        <source>TCP Stream</source>
+        <translation>Flux TCP</translation>
+    </message>
+    <message>
+        <source>UDP Stream</source>
+        <translation>Flux UDP</translation>
+    </message>
+    <message>
+        <source>Request Sequences</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>HTTP Request Sequences</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Decode &amp;As…</source>
+        <translation>Décoder &amp;Comme...</translation>
+    </message>
+    <message>
         <source>Export PDUs to File…</source>
         <translation>Exporter PDU vers un Fichier...</translation>
     </message>
@@ -6852,16 +6938,8 @@ a:hover {
         <translation>Afficher/Masquer la barre d&apos;outils filtre d&apos;affichage</translation>
     </message>
     <message>
-        <source>Conversations</source>
-        <translation>Conversations</translation>
-    </message>
-    <message>
         <source>Conversations at different protocol levels</source>
         <translation>Conversations à différents niveaux de protocole</translation>
-    </message>
-    <message>
-        <source>Endpoints</source>
-        <translation>Terminaux</translation>
     </message>
     <message>
         <source>Endpoints at different protocol levels</source>
@@ -6888,24 +6966,8 @@ a:hover {
         <translation>Zoom arrière</translation>
     </message>
     <message>
-        <source>Shrink the main window text</source>
-        <translation>Rétrécir le texte de la fenêtre principale</translation>
-    </message>
-    <message>
         <source>Normal Size</source>
         <translation>Taille Normale</translation>
-    </message>
-    <message>
-        <source>Return the main window text to its normal size</source>
-        <translation>Ramener le texte de la fenêtre principale à sa taille normale</translation>
-    </message>
-    <message>
-        <source>Reset Layout</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Reset appearance layout to default size</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Resize Columns</source>
@@ -7092,27 +7154,15 @@ a:hover {
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Conversation Hash Tables</source>
+        <source>&amp;Conversation Hash Tables</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Show each conversation hash table</source>
+        <source>&amp;Dissector Tables</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Dissector Tables</source>
-        <translation>Tables de dissecteurs</translation>
-    </message>
-    <message>
-        <source>Show each dissector table and its entries</source>
-        <translation>Montrer chaque table de dissecteur et ses entrées</translation>
-    </message>
-    <message>
-        <source>Supported Protocols</source>
-        <translation>Protocoles supportés</translation>
-    </message>
-    <message>
-        <source>Show the currently supported protocols and display filter fields</source>
+        <source>&amp;Supported Protocols</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -7124,40 +7174,122 @@ a:hover {
         <translation>Résumé des statistiques GSM MAP</translation>
     </message>
     <message>
-        <source>MAC Statistics</source>
-        <translation>Statistiques MAC</translation>
+        <source>RLC &amp;Graph</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>LTE MAC statistics</source>
-        <translation>Statistiques LTE MAC</translation>
+        <source>&amp;Coloring Rules…</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>RLC Statistics</source>
-        <translation>Statistiques RLC</translation>
+        <source>Show Linked Packet in New Window</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>LTE RLC statistics</source>
-        <translation>Statistiques LTE RLC</translation>
+        <source>&amp;Expression…</source>
+        <translation>&amp;Expression…</translation>
     </message>
     <message>
-        <source>RLC Graph</source>
-        <translation>Graphique RLC</translation>
+        <source>Expression…</source>
+        <translation>Expression…</translation>
     </message>
     <message>
-        <source>LTE RLC graph</source>
-        <translation>Graphique LTE RLC</translation>
+        <source>New Coloring Rule…</source>
+        <oldsource>New Conversation Rule…</oldsource>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>MTP3 Summary</source>
-        <translation>Résumé MTP3</translation>
+        <source>IA&amp;X2 Stream Analysis</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>MTP3 summary statistics</source>
-        <translation>Résumé des statistiques MTP3</translation>
+        <source>Enabled Protocols…</source>
+        <oldsource>Enable Protocols…</oldsource>
+        <translation>Protocoles activés...</translation>
+    </message>
+    <message>
+        <source>Wiki Protocol Page</source>
+        <translation>Page Wiki </translation>
+    </message>
+    <message>
+        <source>Open the Wireshark wiki page for this protocol.</source>
+        <translation>Ouvrir la page wiki Wireshark pour ce protocole.</translation>
+    </message>
+    <message>
+        <source>Filter Field Reference</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Open the display filter reference page for this filter field.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Go to the packet referenced by the selected field.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>&amp;VoIP Calls</source>
         <translation>&amp;Appels VoIP</translation>
+    </message>
+    <message>
+        <source>Open &amp;Recent</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Name Resol&amp;ution</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Service &amp;Response Time</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&amp;RTP</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>S&amp;CTP</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&amp;ANSI</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&amp;GSM</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&amp;LTE</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&amp;MTP3</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&amp;Open</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&amp;Quit</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&amp;Close</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Display &amp;Filters…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&amp;Unmark All Displayed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>U&amp;nignore all displayed packets</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>All VoIP Calls</source>
@@ -7176,24 +7308,13 @@ a:hover {
         <translation>Flux RTP</translation>
     </message>
     <message>
-        <source>&amp;Coloring Rules…</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Edit the packet list coloring rules.</source>
         <translation>Editer les règles de coloriage de la liste des paquets.</translation>
     </message>
     <message>
         <source>Bluetooth ATT Server Attributes</source>
+        <oldsource>ATT Server Attributes</oldsource>
         <translation>Attributs Server Bluetooth ATT</translation>
-    </message>
-    <message>
-        <source>Bluetooth Devices</source>
-        <translation>Équipements Bluetooth</translation>
-    </message>
-    <message>
-        <source>Bluetooth HCI Summary</source>
-        <translation>Résumé Bluetooth HCI </translation>
     </message>
     <message>
         <source>Show Packet in New &amp;Window</source>
@@ -7202,10 +7323,6 @@ a:hover {
     <message>
         <source>Show this packet in a separate window.</source>
         <translation>Affiche ce paquet dans une fenêtre séparée.</translation>
-    </message>
-    <message>
-        <source>Show Linked Packet in New Window</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Show the linked packet in a separate window.</source>
@@ -7228,14 +7345,6 @@ a:hover {
         <translation>Afficher notifications expert</translation>
     </message>
     <message>
-        <source>&amp;Expression…</source>
-        <translation>&amp;Expression…</translation>
-    </message>
-    <message>
-        <source>Expression…</source>
-        <translation>Expression…</translation>
-    </message>
-    <message>
         <source>Add an expression to the display filter.</source>
         <translation>Ajoute une expression au filtre d&apos;affichage.</translation>
     </message>
@@ -7249,19 +7358,8 @@ a:hover {
     </message>
     <message>
         <source>No ANSI statistics registered</source>
+        <oldsource>No tools registered</oldsource>
         <translation>Aucune statistique ANSI enregistrée</translation>
-    </message>
-    <message>
-        <source>No GSM statistics registered</source>
-        <translation>Aucune statistique GSM enregistrée</translation>
-    </message>
-    <message>
-        <source>No LTE statistics registered</source>
-        <translation>Aucune statistique LTE enregistrée</translation>
-    </message>
-    <message>
-        <source>No MTP3 statistics registered</source>
-        <translation>Aucune statistique MTP3 enregistrée</translation>
     </message>
     <message>
         <source>Resolved Addresses</source>
@@ -7277,6 +7375,7 @@ a:hover {
     </message>
     <message>
         <source>Mark the current conversation with its own color.</source>
+        <oldsource>Mark the current coversation with its own color.</oldsource>
         <translation>Marquer la conversation courante avec sa propre couleur.</translation>
     </message>
     <message>
@@ -7316,11 +7415,8 @@ a:hover {
         <translation>Couleur 1&amp;0</translation>
     </message>
     <message>
-        <source>New Coloring Rule…</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Create a new coloring rule based on this field.</source>
+        <oldsource>Create a new coloring rule based on this conversation.</oldsource>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -7332,16 +7428,8 @@ a:hover {
         <translation>Rétablit conversations coloriées.</translation>
     </message>
     <message>
-        <source>Stream Analysis</source>
-        <translation>Analyse de Flux</translation>
-    </message>
-    <message>
         <source>RTP Stream Analysis</source>
         <translation>Analyse flux RTP</translation>
-    </message>
-    <message>
-        <source>IAX2 Stream Analysis</source>
-        <translation>Analyse Flux IAX2</translation>
     </message>
     <message>
         <source>Edit Resolved Name</source>
@@ -7352,92 +7440,17 @@ a:hover {
         <translation>Edite manuellement une entrée de résolution de nom.</translation>
     </message>
     <message>
-        <source>Enabled Protocols…</source>
-        <translation>Protocoles activés...</translation>
-    </message>
-    <message>
         <source>Enable and disable specific protocols</source>
         <translation>Active et désactive des protocoles spécifiques</translation>
     </message>
     <message>
-        <source>Show Packet Bytes…</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Wiki Protocol Page</source>
-        <translation>Page Wiki </translation>
-    </message>
-    <message>
-        <source>Open the Wireshark wiki page for this protocol.</source>
-        <translation>Ouvrir la page wiki Wireshark pour ce protocole.</translation>
-    </message>
-    <message>
-        <source>Filter Field Reference</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Open the display filter reference page for this filter field.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Go to Linked Packet</source>
-        <translation>Aller au Paquet Lié</translation>
-    </message>
-    <message>
-        <source>Go to the packet referenced by the selected field.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>UDP Multicast Streams</source>
-        <translation>Flux Multicast UDP</translation>
-    </message>
-    <message>
-        <source>Show UTP multicast stream statistics.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>WLAN Traffic</source>
-        <translation>Trafic WLAN</translation>
-    </message>
-    <message>
-        <source>Show IEEE 802.11 wireless LAN statistics.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Add a filter button</source>
-        <translation>Ajouter un bouton filtre</translation>
-    </message>
-    <message>
-        <source>Add a display filter button.</source>
-        <translation>Ajouter un bouton filtre d&apos;affichage</translation>
-    </message>
-    <message>
-        <source>Firewall ACL Rules</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Create firewall ACL rules</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>&amp;Full Screen</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Check for Updates</source>
+        <oldsource>Check for Updates...</oldsource>
         <translation>Vérifier Mises à Jour</translation>
-    </message>
-    <message>
-        <source>Show or hide the toolbar</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source> before quitting</source>
         <translation>avant de quitter</translation>
-    </message>
-    <message>
-        <source>Unable to drop files during capture.</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Save packets before merging?</source>
@@ -7456,6 +7469,10 @@ a:hover {
         <translation>Les changements doivent etre sauvegarder avant la fusion de fichier.</translation>
     </message>
     <message>
+        <source>Invalid Display Filter</source>
+        <translation>Filtre d&apos;affichage invalide</translation>
+    </message>
+    <message>
         <source>Invalid Read Filter</source>
         <translation>Filtre de Lecture Invalide</translation>
     </message>
@@ -7465,6 +7482,7 @@ a:hover {
     </message>
     <message>
         <source> before importing a capture</source>
+        <oldsource> before importing a new capture</oldsource>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -7476,11 +7494,8 @@ a:hover {
         <translation>Vous ne pouvez pas exporter les paquets de la capture en cours.</translation>
     </message>
     <message>
-        <source>.</source>
-        <translation>.</translation>
-    </message>
-    <message>
-        <source>Do you want to stop the capture and save the captured packets%1?</source>
+        <source>Do you want to save the changes you&apos;ve made%1?</source>
+        <oldsource>Do you want to save the captured packets</oldsource>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -7488,20 +7503,24 @@ a:hover {
         <translation>Votre capture de paquet sera perdu si vous ne les enregistrez pas.</translation>
     </message>
     <message>
-        <source>Do you want to save the changes you&apos;ve made%1?</source>
-        <translation type="unfinished"></translation>
+        <source>Do you want to save the changes you&apos;ve made to the capture file &quot;%1&quot;%2?</source>
+        <translation>Voulez-vous enregistrer les modifications que vous avez apportées au fichier de capture &quot;%1&quot;%2?</translation>
     </message>
     <message>
         <source>Your changes will be lost if you don&apos;t save them.</source>
         <translation>Vos changements seront perdus si vous ne les enregistrez pas.</translation>
     </message>
     <message>
-        <source>Do you want to save the captured packets%1?</source>
+        <source>Unable to drop files during capture.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Do you want to save the changes you&apos;ve made to the capture file &quot;%1&quot;%2?</source>
-        <translation>Voulez-vous enregistrer les modifications que vous avez apportées au fichier de capture &quot;%1&quot;%2?</translation>
+        <source>Do you want to stop the capture and save the captured packets%1?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Do you want to save the captured packets%1?</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Save before Continue</source>
@@ -7513,18 +7532,26 @@ a:hover {
     </message>
     <message>
         <source>Stop and Quit &amp;without Saving</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Continue &amp;without Saving</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Stop and Continue &amp;without Saving</source>
+        <oldsource>Stop and Quit without Saving</oldsource>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Quit &amp;without Saving</source>
+        <oldsource>Quit without Saving</oldsource>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show or hide the toolbar</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Continue &amp;without Saving</source>
+        <oldsource>Continue without Saving</oldsource>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stop and Continue &amp;without Saving</source>
+        <oldsource>Stop and Continue without Saving</oldsource>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -7534,6 +7561,131 @@ a:hover {
     <message>
         <source>Capturing from %1</source>
         <translation>Capture en cours de %1</translation>
+    </message>
+    <message>
+        <source> before opening another file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1: %2</translation>
+    </message>
+    <message>
+        <source>Saving %1</source>
+        <translation>Sauvegarde en cours %1</translation>
+    </message>
+    <message>
+        <source>No interface selected</source>
+        <translation>Aucune interface sélectionnée</translation>
+    </message>
+    <message>
+        <source>Invalid capture filter</source>
+        <translation>Filtre de capture invalide</translation>
+    </message>
+    <message>
+        <source>Clear Menu</source>
+        <translation>Effacer les fichiers récemment ouverts</translation>
+    </message>
+    <message>
+        <source>Please wait while Wireshark is initializing</source>
+        <translation>Veuillez patienter pendant que Wireshark s&apos;initialise. . .</translation>
+    </message>
+    <message>
+        <source> before closing the file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Export Selected Packet Bytes</source>
+        <translation>Exporter Octets de Paquets Sélectionnés</translation>
+    </message>
+    <message>
+        <source>No Keys</source>
+        <translation>Aucune clés</translation>
+    </message>
+    <message>
+        <source>Raw data (*.bin *.dat *.raw);;All Files (</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Merging files</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t copy text. Try another item.</source>
+        <translation>Impossible de copier le texte. Essayer un autre item.</translation>
+    </message>
+    <message>
+        <source>Are you sure you want to remove all packet comments?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Unable to build conversation filter.</source>
+        <translation>Impossible de construire un filtre de conversation.</translation>
+    </message>
+    <message>
+        <source> before reloading the file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No filter available. Try another </source>
+        <translation>Aucun filtre disponible. Essayer un autre</translation>
+    </message>
+    <message>
+        <source>Error compiling filter for this conversation.</source>
+        <translation>Erreur dans la compilation du filtre pour cette conversation.</translation>
+    </message>
+    <message>
+        <source>No previous/next packet in conversation.</source>
+        <translation>Aucun paquet précédent/suivant dans la conversation</translation>
+    </message>
+    <message>
+        <source>No Interface Selected</source>
+        <translation>Aucune Interface Sélectionnée</translation>
+    </message>
+    <message>
+        <source> before starting a new capture</source>
+        <translation>avant de commencer une nouvelle capture</translation>
+    </message>
+    <message>
+        <source>There are no TLS Session Keys to save.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <source>Export TLS Session Keys (%Ln key(s))</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>TLS Session Keys (*.keys *.txt);;All Files (</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source> before restarting the capture</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Wiki Page for %1</source>
+        <translation>Page Wiki pour %1</translation>
+    </message>
+    <message>
+        <source>&lt;p&gt;The Wireshark Wiki is maintained by the community.&lt;/p&gt;&lt;p&gt;The page you are about to load might be wonderful, incomplete, wrong, or nonexistent.&lt;/p&gt;&lt;p&gt;Proceed to the wiki?&lt;/p&gt;</source>
+        <translation>&lt;p&gt;Le Wiki Wireshark est maintenu par la communauté&lt;/p&gt;
+&lt;p&gt;La page que vous vous apprêtez à charger peut être magnifique, incomplète, fausse ou inexistante&lt;/p&gt;
+&lt;p&gt;Poursuivre vers le wiki?&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>Loading</source>
+        <translation>Chargement</translation>
+    </message>
+    <message>
+        <source>Reloading</source>
+        <translation>Rechargement</translation>
+    </message>
+    <message>
+        <source>Rescanning</source>
+        <translation>Rebalayage</translation>
     </message>
 </context>
 <context>
@@ -7560,6 +7712,7 @@ a:hover {
     </message>
     <message>
         <source>Browse…</source>
+        <oldsource>Browse...</oldsource>
         <translation>Feuilleter...</translation>
     </message>
     <message>
@@ -7581,6 +7734,10 @@ a:hover {
     <message>
         <source>Confirm unsaved capture files</source>
         <translation>Toujours Confirmer avant un fichier de capture non sauvegardé</translation>
+    </message>
+    <message>
+        <source>Display autocompletion for filter text</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Main toolbar style:</source>
@@ -7626,6 +7783,10 @@ a:hover {
         <translation>Interfaces locales</translation>
     </message>
     <message>
+        <source>Show</source>
+        <translation>Afficher</translation>
+    </message>
+    <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Add a pipe to capture from or remove an existing pipe from the list.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Ajoute un pipe d&apos;où capturer, ou supprimer un pipe existant de la liste.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -7644,10 +7805,6 @@ a:hover {
     <message>
         <source>Remote Interfaces</source>
         <translation>Interfaces Distantes</translation>
-    </message>
-    <message>
-        <source>Show</source>
-        <translation>Afficher</translation>
     </message>
     <message>
         <source>Host / Device URL</source>
@@ -7714,10 +7871,6 @@ a:hover {
     <message>
         <source>Length</source>
         <translation>Longueur</translation>
-    </message>
-    <message>
-        <source> (gzip compressed)</source>
-        <translation>(compressé gzip)</translation>
     </message>
     <message>
         <source>Format</source>
@@ -7864,10 +8017,12 @@ a:hover {
     </message>
     <message>
         <source>Stream empty speed (Kb/s):</source>
+        <oldsource>Stream empty speed (Kb/s:</oldsource>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Total empty speed (Kb/s):</source>
+        <oldsource>Total empty speed (Kb/s:</oldsource>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -8204,6 +8359,10 @@ a:hover {
         <source>Filter Buttons</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>RSA Keys</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>PrintDialog</name>
@@ -8228,12 +8387,12 @@ a:hover {
         <translation>Plage de Paquet</translation>
     </message>
     <message>
-        <source>&amp;Print</source>
-        <translation>&amp;Imprimer</translation>
-    </message>
-    <message>
         <source>Print</source>
         <translation>Imprimer</translation>
+    </message>
+    <message>
+        <source>&amp;Print</source>
+        <translation>&amp;Imprimer</translation>
     </message>
     <message>
         <source>Page &amp;Setup</source>
@@ -8264,6 +8423,7 @@ a:hover {
     </message>
     <message>
         <source>Remove this profile. System provided profiles cannot be removed.</source>
+        <oldsource>Remove this profile. The Default profile and system provided profiles cannot be removed.</oldsource>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -8454,24 +8614,36 @@ a:hover {
 <context>
     <name>QObject</name>
     <message>
-        <source>Error</source>
-        <translation type="unfinished">Erreur</translation>
-    </message>
-    <message>
-        <source>No remote interfaces found.</source>
-        <translation type="unfinished">Aucune interface distante trouvée.</translation>
-    </message>
-    <message>
-        <source>PCAP not found</source>
-        <translation type="unfinished">PCAP non trouvé</translation>
-    </message>
-    <message>
-        <source>Unknown error</source>
+        <source>Average Throughput (bits/s)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>%1 (%L2%)</source>
-        <translation>%1 (%L2%)</translation>
+        <source>Round Trip Time (ms)</source>
+        <translation>Round Trip Time (ms)</translation>
+    </message>
+    <message>
+        <source>Segment Length (B)</source>
+        <translation>Longueur des segments (B)</translation>
+    </message>
+    <message>
+        <source>Sequence Number (B)</source>
+        <translation>Numéro de séquence (B)</translation>
+    </message>
+    <message>
+        <source>Time (s)</source>
+        <translation>Temps (s)</translation>
+    </message>
+    <message>
+        <source>Window Size (B)</source>
+        <translation>Taille de fenetres (b)</translation>
+    </message>
+    <message>
+        <source>[no capture file]</source>
+        <translation>[pas de fichier de capture]</translation>
+    </message>
+    <message>
+        <source>New coloring rule</source>
+        <translation>Nouvelle règle de coloration</translation>
     </message>
     <message>
         <source>Conversation</source>
@@ -8482,116 +8654,8 @@ a:hover {
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>default</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>DLT %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>[no capture file]</source>
-        <translation>[pas de fichier de capture]</translation>
-    </message>
-    <message>
-        <source>Unknown</source>
-        <translation>Inconnu</translation>
-    </message>
-    <message>
-        <source>Default</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Changed</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Has this preference been changed?</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Default value is empty</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>New coloring rule</source>
-        <translation>Nouvelle règle de coloration</translation>
-    </message>
-    <message>
         <source>Endpoint</source>
         <translation>Terminal</translation>
-    </message>
-    <message>
-        <source>TM</source>
-        <translation>TM</translation>
-    </message>
-    <message>
-        <source>UM</source>
-        <translation>UM</translation>
-    </message>
-    <message>
-        <source>AM</source>
-        <translation>AM</translation>
-    </message>
-    <message>
-        <source>Predef</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Unknown (%1)</source>
-        <translation>Inconnu (%1)</translation>
-    </message>
-    <message>
-        <source>CCCH</source>
-        <translation>CCCH</translation>
-    </message>
-    <message>
-        <source>SRB-%1</source>
-        <translation>SRB-%1</translation>
-    </message>
-    <message>
-        <source>DRB-%1</source>
-        <translation>DRB-%1</translation>
-    </message>
-    <message>
-        <source>UE Id</source>
-        <translation>Id UE</translation>
-    </message>
-    <message>
-        <source>Name</source>
-        <translation>Nom</translation>
-    </message>
-    <message>
-        <source>Mode</source>
-        <translation>Mode</translation>
-    </message>
-    <message>
-        <source>Priority</source>
-        <translation>Priorité</translation>
-    </message>
-    <message>
-        <source>Wrong sequence number</source>
-        <translation>Mauvais numéro de séquence</translation>
-    </message>
-    <message>
-        <source>Payload changed to PT=%1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Incorrect timestamp</source>
-        <translation>Timestamp incorrect</translation>
-    </message>
-    <message>
-        <source>Marker missing?</source>
-        <translation>Marqueur manquant?</translation>
-    </message>
-    <message>
-        <source>No entries.</source>
-        <translation>Aucune entrées.</translation>
-    </message>
-    <message>
-        <source>%1 entries.</source>
-        <translation>%1 entrées.</translation>
     </message>
     <message>
         <source>Apply as Filter</source>
@@ -8650,6 +8714,26 @@ a:hover {
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>%1 (%L2%)</source>
+        <translation>%1 (%L2%)</translation>
+    </message>
+    <message>
+        <source>No entries.</source>
+        <translation>Aucune entrées.</translation>
+    </message>
+    <message>
+        <source>%1 entries.</source>
+        <translation>%1 entrées.</translation>
+    </message>
+    <message>
+        <source>Edit</source>
+        <translation>Editer</translation>
+    </message>
+    <message>
+        <source>Browse</source>
+        <translation>Parcourir</translation>
+    </message>
+    <message>
         <source>Base station</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8692,6 +8776,22 @@ a:hover {
     <message>
         <source>Comment</source>
         <translation>Commentaire</translation>
+    </message>
+    <message>
+        <source>Wrong sequence number</source>
+        <translation>Mauvais numéro de séquence</translation>
+    </message>
+    <message>
+        <source>Payload changed to PT=%1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Incorrect timestamp</source>
+        <translation>Timestamp incorrect</translation>
+    </message>
+    <message>
+        <source>Marker missing?</source>
+        <translation>Marqueur manquant?</translation>
     </message>
     <message>
         <source>C-RNTI</source>
@@ -8798,36 +8898,64 @@ a:hover {
         <translation>LCID 10</translation>
     </message>
     <message>
-        <source>Average Throughput (bits/s)</source>
+        <source>TM</source>
+        <translation>TM</translation>
+    </message>
+    <message>
+        <source>UM</source>
+        <translation>UM</translation>
+    </message>
+    <message>
+        <source>AM</source>
+        <translation>AM</translation>
+    </message>
+    <message>
+        <source>Predef</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Round Trip Time (ms)</source>
-        <translation>Round Trip Time (ms)</translation>
+        <source>Unknown (%1)</source>
+        <translation>Inconnu (%1)</translation>
     </message>
     <message>
-        <source>Segment Length (B)</source>
-        <translation>Longueur des segments (B)</translation>
+        <source>CCCH</source>
+        <translation>CCCH</translation>
     </message>
     <message>
-        <source>Sequence Number (B)</source>
-        <translation>Numéro de séquence (B)</translation>
+        <source>SRB-%1</source>
+        <translation>SRB-%1</translation>
     </message>
     <message>
-        <source>Time (s)</source>
-        <translation>Temps (s)</translation>
+        <source>DRB-%1</source>
+        <translation>DRB-%1</translation>
     </message>
     <message>
-        <source>Window Size (B)</source>
-        <translation>Taille de fenetres (b)</translation>
+        <source>Unknown</source>
+        <translation>Inconnu</translation>
     </message>
     <message>
-        <source>Edit</source>
-        <translation>Editer</translation>
+        <source>UE Id</source>
+        <translation>Id UE</translation>
     </message>
     <message>
-        <source>Browse</source>
-        <translation>Parcourir</translation>
+        <source>Name</source>
+        <translation>Nom</translation>
+    </message>
+    <message>
+        <source>Mode</source>
+        <translation>Mode</translation>
+    </message>
+    <message>
+        <source>Priority</source>
+        <translation>Priorité</translation>
+    </message>
+    <message>
+        <source>default</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>DLT %1</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Invalid Display Filter</source>
@@ -8835,6 +8963,38 @@ a:hover {
     </message>
     <message>
         <source>The filter expression %1 isn&apos;t a valid display filter. (%2).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Error</source>
+        <translation type="unfinished">Erreur</translation>
+    </message>
+    <message>
+        <source>No remote interfaces found.</source>
+        <translation type="unfinished">Aucune interface distante trouvée.</translation>
+    </message>
+    <message>
+        <source>PCAP not found</source>
+        <translation type="unfinished">PCAP non trouvé</translation>
+    </message>
+    <message>
+        <source>Unknown error</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Changed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Has this preference been changed?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Default value is empty</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -9188,6 +9348,97 @@ a:hover {
     </message>
 </context>
 <context>
+    <name>RsaKeysFrame</name>
+    <message>
+        <source>RSA Keys</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>RSA private keys are loaded from a file or PKCS #11 token.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Add new keyfile…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Add new token…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Remove key</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>PKCS #11 provider libraries.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Add new provider…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Remove provider</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Add PKCS #11 token or key</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No new PKCS #11 tokens or keys found, consider adding a PKCS #11 provider.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select a new PKCS #11 token or key</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>PKCS #11 token or key</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Enter PIN or password for %1 (it will be stored unencrypted)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Enter PIN or password for key</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Key could not be added: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>RSA private key (*.pem *.p12 *.pfx *.key);;All Files (</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select RSA private key file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Libraries (*.dll)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Libraries (*.so)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select PKCS #11 Provider Library</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Changes will apply after a restart</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>PKCS #11 provider %1 will be removed after the next restart.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>RtpAnalysisDialog</name>
     <message>
         <source>Dialog</source>
@@ -9215,6 +9466,7 @@ a:hover {
     </message>
     <message>
         <source>Jitter (ms)</source>
+        <oldsource>Jitter</oldsource>
         <translation>Gigue(ms)</translation>
     </message>
     <message>
@@ -9298,23 +9550,76 @@ a:hover {
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Stream Synchronized Forward and Reverse Audio</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Save the audio data for both channels synchronized to start of earlier stream.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stream Synchronized Forward Stream Audio</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Save the forward stream audio data synchronized to start of earlier stream.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stream Synchronized Reverse Stream Audio</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Save the reverse stream audio data synchronized to start of earlier stream.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>File Synchronized Forward and Reverse Audio</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Save the audio data for both channels synchronized to start of file.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>File Synchronized Forward Stream Audio</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Save the forward stream audio data synchronized to start of file.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>File Synchronized Reverse Stream Audio</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Save the reverse stream audio data synchronized to start of file.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Save the unsynchronized audio data for both channels.</source>
+        <oldsource>Save the audio data for both channels.</oldsource>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Unsynchronized Forward Stream Audio</source>
+        <oldsource>Forward Stream Audio</oldsource>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Save the unsynchronized forward stream audio data.</source>
+        <oldsource>Save the forward stream audio data.</oldsource>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Unsynchronized Reverse Stream Audio</source>
+        <oldsource>Reverse Stream Audio</oldsource>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Save the unsynchronized reverse stream audio data.</source>
+        <oldsource>Save the reverse stream audio data.</oldsource>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -9374,60 +9679,28 @@ a:hover {
         <translation>N</translation>
     </message>
     <message>
-        <source>Stream Synchronized Forward and Reverse Audio</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Save the audio data for both channels synchronized to start of earlier stream.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Stream Synchronized Forward Stream Audio</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Save the forward stream audio data synchronized to start of earlier stream.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Stream Synchronized Reverse Stream Audio</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Save the reverse stream audio data synchronized to start of earlier stream.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>File Synchronized Forward and Reverse Audio</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Save the audio data for both channels synchronized to start of file.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>File Synchronized Forward Stream Audio</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Save the forward stream audio data synchronized to start of file.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>File Synchronized Reverse Stream Audio</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Save the reverse stream audio data synchronized to start of file.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>RTP Stream Analysis</source>
         <translation>Analyse flux RTP</translation>
     </message>
     <message>
         <source>Unable to save RTP data.</source>
         <translation>Impossible de sauvegarder les données RTP.</translation>
+    </message>
+    <message>
+        <source>Can&apos;t synchronize when only one channel is selected</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Save forward and reverse stream audio</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Raw (*.raw)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>SSRC value not found.</source>
+        <translation>Valeur SSRC non trouvée.</translation>
     </message>
     <message>
         <source>No streams found.</source>
@@ -9474,20 +9747,12 @@ a:hover {
         <translation>Ne peut sauvegarder dans un fichier: données RTP avec remplissage.</translation>
     </message>
     <message>
-        <source>Can&apos;t save in a file: Not all data in all packets was captured.</source>
-        <translation>Ne peut sauvegarder dans un fichier: Les données n&apos;ont pas toutes été capturées dans tous les paquets.</translation>
-    </message>
-    <message>
         <source>Can&apos;t save in a file: File I/O problem.</source>
         <translation>Ne peut sauvegarder dans un fichier: Problème d&apos;E/S fichier.</translation>
     </message>
     <message>
-        <source>Warning</source>
-        <translation>Avertissement</translation>
-    </message>
-    <message>
-        <source>Can&apos;t synchronize when only one channel is selected</source>
-        <translation type="unfinished"></translation>
+        <source>Can&apos;t save in a file: Not all data in all packets was captured.</source>
+        <translation>Ne peut sauvegarder dans un fichier: Les données n&apos;ont pas toutes été capturées dans tous les paquets.</translation>
     </message>
     <message>
         <source>Save forward stream audio</source>
@@ -9498,16 +9763,12 @@ a:hover {
         <translation>Sauvegarder flux audio retour</translation>
     </message>
     <message>
-        <source>Save forward and reverse stream audio</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Sun Audio (*.au)</source>
         <translation>Sun Audio (*.au)</translation>
     </message>
     <message>
-        <source>Raw (*.raw)</source>
-        <translation type="unfinished"></translation>
+        <source>Warning</source>
+        <translation>Avertissement</translation>
     </message>
     <message>
         <source>Unable to save in that format</source>
@@ -9548,10 +9809,6 @@ a:hover {
     <message>
         <source>Please select an RTPv2 packet with an SSRC value</source>
         <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>SSRC value not found.</source>
-        <translation>Valeur SSRC non trouvée.</translation>
     </message>
 </context>
 <context>
@@ -9687,6 +9944,11 @@ a:hover {
 &lt;strong&gt;RTP Timestamp&lt;/strong&gt;: Use RTP Timestamp instead of the arriving packet time. This will not reproduce the RTP stream as the user heard it, but is useful when the RTP is being tunneled and the original packet timing is missing.
 &lt;br/&gt;
 &lt;strong&gt;Uninterrupted Mode&lt;/strong&gt;: Ignore the RTP Timestamp. Play the stream as it is completed. This is useful when the RTP timestamp is missing.</source>
+        <oldsource>&lt;strong&gt;Jitter Buffer&lt;/strong&gt;: Use jitter buffer to simulate the RTP stream as heard by the end user.
+&lt;br/&gt;
+&lt;strong&gt;RTP Timestamp&lt;/strong&gt;: Use RTP Timestamp instead of the arriving packet time. This will not reproduce the RTP stream as the user heard it, but is useful when the RTP is being tunneled and the original packet timing is missing.
+&lt;br/&gt;
+&lt;strong&gt;Uniterrupted Mode&lt;/strong&gt;: Ignore the RTP Timestamp. Play the stream as it is completed. This is useful when the RTP timestamp is missing.</oldsource>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -10006,6 +10268,7 @@ a:hover {
     </message>
     <message>
         <source>Export</source>
+        <oldsource>Export...</oldsource>
         <translation>Exporter</translation>
     </message>
     <message>
@@ -10521,12 +10784,12 @@ a:hover {
         <translation>Graphique SCTP</translation>
     </message>
     <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
         <source>Reset to full size</source>
         <translation>Remise à taille réelle</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <source>Save Graph</source>
@@ -10572,12 +10835,12 @@ a:hover {
         <translation>Graphique SCTP</translation>
     </message>
     <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
         <source>Reset to full size</source>
         <translation>Remise à taille réelle</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <source>Save Graph</source>
@@ -10623,8 +10886,8 @@ a:hover {
         <translation>Graphiquie SCTP</translation>
     </message>
     <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <source>Relative TSNs</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Only SACKs</source>
@@ -10774,6 +11037,7 @@ a:hover {
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Search for data using display filter syntax (e.g. ip.addr==10.1.1.1), a hexadecimal string (e.g. fffffda5), a plain string (e.g. My String) or a regular expression (e.g. colou?r).&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <oldsource>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Search for data using display filter syntax (e.g. ip.addr==10.1.1.1), a hexadecimal string (e.g. fffffda5) or a plain string (e.g. My String).&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</oldsource>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -10801,6 +11065,10 @@ a:hover {
         <translation>Annuler</translation>
     </message>
     <message>
+        <source>No valid search type selected. Please report this to the development team.</source>
+        <translation>Aucun type de recherche valide sélectionné. Merci de le reporter à l&apos;équipe de développement.</translation>
+    </message>
+    <message>
         <source>Invalid filter.</source>
         <translation>Filtre Invalide.</translation>
     </message>
@@ -10819,10 +11087,6 @@ a:hover {
     <message>
         <source>No valid character set selected. Please report this to the development team.</source>
         <translation>Aucun caractères valide sélectionné. Merci de le reporter à l&apos;équipe de développement.</translation>
-    </message>
-    <message>
-        <source>No valid search type selected. Please report this to the development team.</source>
-        <translation>Aucun type de recherche valide sélectionné. Merci de le reporter à l&apos;équipe de développement.</translation>
     </message>
     <message>
         <source>No valid search area selected. Please report this to the development team.</source>
@@ -10856,10 +11120,6 @@ a:hover {
         <translation>Flux d&apos;Appel</translation>
     </message>
     <message>
-        <source>Flow</source>
-        <translation>Flux</translation>
-    </message>
-    <message>
         <source>Time</source>
         <translation type="unfinished">Temps</translation>
     </message>
@@ -10869,6 +11129,7 @@ a:hover {
     </message>
     <message>
         <source>Save As</source>
+        <oldsource>Save As...</oldsource>
         <translation>Enregistrer sous</translation>
     </message>
     <message>
@@ -10911,7 +11172,12 @@ a:hover {
     </message>
     <message>
         <source>Save Graph As</source>
+        <oldsource>Wireshark: Save Graph As...</oldsource>
         <translation>Sauvegarder le Graphique Sous</translation>
+    </message>
+    <message>
+        <source>Flow</source>
+        <translation>Flux</translation>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;
@@ -10938,6 +11204,28 @@ a:hover {
 
 &lt;/tbody&gt;&lt;/table&gt;
 &lt;/body&gt;&lt;/html&gt;</source>
+        <oldsource>&lt;html&gt;&lt;head/&gt;&lt;body&gt;
+
+&lt;h3&gt;Valuable and amazing time-saving keyboard shortcuts&lt;/h3&gt;
+&lt;table&gt;&lt;tbody&gt;
+
+&lt;tr&gt;&lt;th&gt;0&lt;/th&gt;&lt;td&gt;Reset graph to its initial state&lt;/td&gt;&lt;/th&gt;
+
+&lt;tr&gt;&lt;th&gt;→&lt;/th&gt;&lt;td&gt;Move right 10 pixels&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;←&lt;/th&gt;&lt;td&gt;Move left 10 pixels&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;↑&lt;/th&gt;&lt;td&gt;Move up 10 pixels&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;↓&lt;/th&gt;&lt;td&gt;Move down 10 pixels&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;→&lt;/th&gt;&lt;td&gt;Move right 1 pixel&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;←&lt;/th&gt;&lt;td&gt;Move left 1 pixel&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;↑&lt;/th&gt;&lt;td&gt;Move up 1 pixel&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;↓&lt;/th&gt;&lt;td&gt;Move down 1 pixel&lt;/td&gt;&lt;/th&gt;
+
+&lt;tr&gt;&lt;th&gt;g&lt;/th&gt;&lt;td&gt;Go to packet under cursor&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;n&lt;/th&gt;&lt;td&gt;Go to the next packet&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;p&lt;/th&gt;&lt;td&gt;Go to the previous packet&lt;/td&gt;&lt;/th&gt;
+
+&lt;/tbody&gt;&lt;/table&gt;
+&lt;/body&gt;&lt;/html&gt;</oldsource>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -11138,6 +11426,38 @@ a:hover {
 </context>
 <context>
     <name>ShowPacketBytesDialog</name>
+    <message>
+        <source>Show Packet Bytes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Hint.</source>
+        <translation type="unfinished">Astuce.</translation>
+    </message>
+    <message>
+        <source>Decode as</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show as</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Start</source>
+        <translation type="unfinished">Démarrer</translation>
+    </message>
+    <message>
+        <source>End</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Find:</source>
+        <translation type="unfinished">Trouver:</translation>
+    </message>
+    <message>
+        <source>Find &amp;Next</source>
+        <translation type="unfinished">Trouver Suiva&amp;nt</translation>
+    </message>
     <message numerus="yes">
         <source>Frame %1, %2, %Ln byte(s).</source>
         <translation type="unfinished">
@@ -11206,6 +11526,10 @@ a:hover {
         <translation type="unfinished">UTF-8</translation>
     </message>
     <message>
+        <source>UTF-16</source>
+        <translation type="unfinished">UTF-16</translation>
+    </message>
+    <message>
         <source>YAML</source>
         <translation type="unfinished">YAML</translation>
     </message>
@@ -11215,7 +11539,7 @@ a:hover {
     </message>
     <message>
         <source>Copy</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Copier</translation>
     </message>
     <message>
         <source>Save as</source>
@@ -11235,38 +11559,6 @@ a:hover {
     <message>
         <source>Save Selected Packet Bytes As</source>
         <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Show Packet Bytes</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Hint.</source>
-        <translation type="unfinished">Astuce.</translation>
-    </message>
-    <message>
-        <source>Decode as</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Show as</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Start</source>
-        <translation type="unfinished">Démarrer</translation>
-    </message>
-    <message>
-        <source>End</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Find:</source>
-        <translation type="unfinished">Trouver:</translation>
-    </message>
-    <message>
-        <source>Find &amp;Next</source>
-        <translation type="unfinished">Trouver Suiva&amp;nt</translation>
     </message>
 </context>
 <context>
@@ -11300,6 +11592,7 @@ a:hover {
     </message>
     <message>
         <source>Registering plugins</source>
+        <oldsource>Registering dissector</oldsource>
         <translation>Enregistrement plugins</translation>
     </message>
     <message>
@@ -11391,7 +11684,7 @@ a:hover {
 <context>
     <name>SyntaxLineEdit</name>
     <message>
-        <source>&quot;%1&quot; may have unexpected results (see the User&apos;s Guide)</source>
+        <source>&quot;%1&quot; is deprecated or may have unexpected results. See the User&apos;s Guide.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -11442,6 +11735,42 @@ a:hover {
 
 &lt;/tbody&gt;&lt;/table&gt;
 &lt;/body&gt;&lt;/html&gt;</source>
+        <oldsource>&lt;html&gt;&lt;head/&gt;&lt;body&gt;
+
+&lt;h3&gt;Valuable and amazing time-saving keyboard shortcuts&lt;/h3&gt;
+&lt;table&gt;&lt;tbody&gt;
+
+&lt;tr&gt;&lt;th&gt;+&lt;/th&gt;&lt;td&gt;Zoom in&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;-&lt;/th&gt;&lt;td&gt;Zoom out&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;0&lt;/th&gt;&lt;td&gt;Reset graph to its initial state&lt;/td&gt;&lt;/th&gt;
+
+&lt;tr&gt;&lt;th&gt;→&lt;/th&gt;&lt;td&gt;Move right 10 pixels&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;←&lt;/th&gt;&lt;td&gt;Move left 10 pixels&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;↑&lt;/th&gt;&lt;td&gt;Move up 10 pixels&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;↓&lt;/th&gt;&lt;td&gt;Move down 10 pixels&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;→&lt;/th&gt;&lt;td&gt;Move right 1 pixel&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;←&lt;/th&gt;&lt;td&gt;Move left 1 pixel&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;↑&lt;/th&gt;&lt;td&gt;Move up 1 pixel&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;↓&lt;/th&gt;&lt;td&gt;Move down 1 pixel&lt;/td&gt;&lt;/th&gt;
+
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Pg Up&lt;/i&gt;&lt;/th&gt;&lt;td&gt;Next stream&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Pg Dn&lt;/i&gt;&lt;/th&gt;&lt;td&gt;Previous stream&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;d&lt;/th&gt;&lt;td&gt;Switch direction (swap TCP endpoints)&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;g&lt;/th&gt;&lt;td&gt;Go to packet under cursor&lt;/td&gt;&lt;/th&gt;
+
+&lt;tr&gt;&lt;th&gt;z&lt;/th&gt;&lt;td&gt;Toggle mouse drag / zoom&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;s&lt;/th&gt;&lt;td&gt;Toggle relative / absolute sequence numbers&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;t&lt;/th&gt;&lt;td&gt;Toggle capture / session time origin&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;Space&lt;/th&gt;&lt;td&gt;Toggle crosshairs&lt;/td&gt;&lt;/th&gt;
+
+&lt;tr&gt;&lt;th&gt;1&lt;/th&gt;&lt;td&gt;Round Trip Time graph&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;2&lt;/th&gt;&lt;td&gt;Throughput graph&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;3&lt;/th&gt;&lt;td&gt;Stevens-style Time / Sequence graph&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;4&lt;/th&gt;&lt;td&gt;tcptrace-style Time / Sequence graph&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;5&lt;/th&gt;&lt;td&gt;Window Scaling graph&lt;/td&gt;&lt;/th&gt;
+
+&lt;/tbody&gt;&lt;/table&gt;
+&lt;/body&gt;&lt;/html&gt;</oldsource>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;
 
 &lt;h3&gt;Raccourcis-clavier précieux pour gains de temps surprenants&lt;/h3&gt;
@@ -11501,6 +11830,7 @@ a:hover {
     </message>
     <message>
         <source>Select SACKs</source>
+        <oldsource>select SACKs</oldsource>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -11555,10 +11885,6 @@ Changer la direction de la connexion (voir le flux inverse).&lt;/p&gt;&lt;/body&
     <message>
         <source>Display graph of Mean Transmitted Bytes vs Time</source>
         <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Throughput</source>
-        <translation>Débit</translation>
     </message>
     <message>
         <source>Display graph of Mean ACKed Bytes vs Time</source>
@@ -11789,6 +12115,10 @@ Changer la direction de la connexion (voir le flux inverse).&lt;/p&gt;&lt;/body&
         <translation>1</translation>
     </message>
     <message>
+        <source>Throughput</source>
+        <translation>Débit</translation>
+    </message>
+    <message>
         <source>Switch to the Throughput graph</source>
         <translation>Changer pour le graphique de débit</translation>
     </message>
@@ -11866,6 +12196,7 @@ Changer la direction de la connexion (voir le flux inverse).&lt;/p&gt;&lt;/body&
     </message>
     <message>
         <source>Save As</source>
+        <oldsource>Save As...</oldsource>
         <translation>Enregistrer sous</translation>
     </message>
     <message>
@@ -11981,6 +12312,7 @@ Changer la direction de la connexion (voir le flux inverse).&lt;/p&gt;&lt;/body&
     </message>
     <message>
         <source>Save as…</source>
+        <oldsource>Save as...</oldsource>
         <translation>Sauvegarder sous...</translation>
     </message>
     <message>
@@ -12028,6 +12360,7 @@ Changer la direction de la connexion (voir le flux inverse).&lt;/p&gt;&lt;/body&
     </message>
     <message>
         <source>…then set packet</source>
+        <oldsource>...then set packet</oldsource>
         <translation>...puis régler paquet</translation>
     </message>
     <message>
@@ -12126,10 +12459,12 @@ Changer la direction de la connexion (voir le flux inverse).&lt;/p&gt;&lt;/body&
     </message>
     <message>
         <source>Remove this entry.</source>
+        <oldsource>Remove this profile.</oldsource>
         <translation>Supprimer cette entrée.</translation>
     </message>
     <message>
         <source>Copy this entry.</source>
+        <oldsource>Copy this profile.</oldsource>
         <translation>Copier cette entrée.</translation>
     </message>
     <message>
@@ -12147,6 +12482,14 @@ Changer la direction de la connexion (voir le flux inverse).&lt;/p&gt;&lt;/body&
     <message>
         <source>Unknown User Accessible Table</source>
         <translation>inconnu UAT</translation>
+    </message>
+    <message>
+        <source>Copy from</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copy entries from another profile.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Open </source>
@@ -12184,6 +12527,14 @@ Changer la direction de la connexion (voir le flux inverse).&lt;/p&gt;&lt;/body&
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Copy entries from another profile.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copy from</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Unknown User Accessible Table</source>
         <translation type="unfinished">inconnu UAT</translation>
     </message>
@@ -12194,10 +12545,6 @@ Changer la direction de la connexion (voir le flux inverse).&lt;/p&gt;&lt;/body&
 </context>
 <context>
     <name>VoipCallsDialog</name>
-    <message>
-        <source>VoIP Calls</source>
-        <translation>Appels VoIP</translation>
-    </message>
     <message>
         <source>&lt;small&gt;&lt;/small&gt;</source>
         <translation>&lt;small&gt;&lt;/small&gt;</translation>
@@ -12235,6 +12582,10 @@ Changer la direction de la connexion (voir le flux inverse).&lt;/p&gt;&lt;/body&
         <translation>Flux SIP</translation>
     </message>
     <message>
+        <source>VoIP Calls</source>
+        <translation>Appels VoIP</translation>
+    </message>
+    <message>
         <source>Prepare Filter</source>
         <translation>Préparer Filtre</translation>
     </message>
@@ -12244,7 +12595,7 @@ Changer la direction de la connexion (voir le flux inverse).&lt;/p&gt;&lt;/body&
     </message>
     <message>
         <source>Copy</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Copier</translation>
     </message>
     <message>
         <source>as CSV</source>
@@ -12311,6 +12662,138 @@ Changer la direction de la connexion (voir le flux inverse).&lt;/p&gt;&lt;/body&
     </message>
     <message>
         <source>Comments</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>WelcomePage</name>
+    <message>
+        <source>Form</source>
+        <translation type="unfinished">Formulaire</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-size:large;&quot;&gt;Welcome to Wireshark&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Open a file on your file system&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&lt;h2&gt;Open&lt;/h2&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Recent capture files</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Capture files that have been opened previously</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Capture live packets from your network.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&lt;h2&gt;Capture&lt;/h2&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>…using this filter:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Interface list</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>List of available capture interfaces</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&lt;h2&gt;Learn&lt;/h2&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head&gt;
+&lt;style&gt;
+a:link {
+  color: inherit;
+  text-decoration: none;
+}
+a:hover {
+  color: inherit;
+  text-decoration: underline;
+}
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+
+&lt;table&gt;&lt;tr&gt;
+&lt;th&gt;&lt;a href=&quot;https://www.wireshark.org/docs/wsug_html_chunked/&quot;&gt;User&apos;s Guide&lt;/a&gt;&lt;/th&gt;
+
+&lt;td style=&quot;padding-left: 8px; padding-right: 8px;&quot;&gt;·&lt;/td&gt;
+
+&lt;th&gt;&lt;a href=&quot;https://wiki.wireshark.org/&quot;&gt;Wiki&lt;/a&gt;&lt;/th&gt;
+
+&lt;td style=&quot;padding-left: 8px; padding-right: 8px;&quot;&gt;·&lt;/td&gt;
+
+&lt;th&gt;&lt;a href=&quot;https://ask.wireshark.org/&quot;&gt;Questions and Answers&lt;/a&gt;&lt;/th&gt;
+
+&lt;td style=&quot;padding-left: 8px; padding-right: 8px;&quot;&gt;·&lt;/td&gt;
+
+&lt;th&gt;&lt;a href=&quot;https://www.wireshark.org/lists/&quot;&gt;Mailing Lists&lt;/a&gt;&lt;/th&gt;
+
+&lt;/tr&gt;&lt;/table&gt;
+&lt;/body&gt;&lt;/html&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show in Finder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show in Folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>All interfaces shown</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <source>%n interface(s) shown, %1 hidden</source>
+        <translation type="unfinished">
+            <numerusform>%n interface shown, %1 hidden</numerusform>
+            <numerusform>%n interfaces shown, %1 hidden</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>You are sniffing the glue that holds the Internet together using Wireshark </source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>You are running Wireshark </source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source> You receive automatic updates.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source> You have disabled automatic updates.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>not found</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copy file path</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Remove from list</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -12434,10 +12917,6 @@ Changer la direction de la connexion (voir le flux inverse).&lt;/p&gt;&lt;/body&
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Retry</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Probe Reqs</source>
         <translation>Reqts Sonde</translation>
     </message>
@@ -12448,6 +12927,10 @@ Changer la direction de la connexion (voir le flux inverse).&lt;/p&gt;&lt;/body&
     <message>
         <source>Auths</source>
         <translation>Auths</translation>
+    </message>
+    <message>
+        <source>Retry</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Deauths</source>

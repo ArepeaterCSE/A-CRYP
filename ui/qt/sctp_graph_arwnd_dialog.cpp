@@ -4,7 +4,8 @@
  * By Gerald Combs <gerald@wireshark.org>
  * Copyright 1998 Gerald Combs
  *
- * SPDX-License-Identifier: GPL-2.0-or-later*/
+ * SPDX-License-Identifier: GPL-2.0-or-later
+ */
 
 #include "sctp_graph_arwnd_dialog.h"
 #include <ui_sctp_graph_arwnd_dialog.h>
@@ -72,6 +73,8 @@ void SCTPGraphArwndDialog::drawArwndGraph(const sctp_assoc_info_t *selected_asso
         listSACK = g_list_last(selected_assoc->sack2);
         startArwnd = selected_assoc->arwnd1;
     }
+    bool detect_max_arwnd = (startArwnd == 0) ? true : false;
+
     while (listSACK) {
         tsn = (tsn_t*) (listSACK->data);
         tlist = g_list_first(tsn->tsns);
@@ -83,6 +86,9 @@ void SCTPGraphArwndDialog::drawArwndGraph(const sctp_assoc_info_t *selected_asso
             } else if (type == SCTP_NR_SACK_CHUNK_ID) {
                 nr_sack_header =(struct nr_sack_chunk_header *)tlist->data;
                 arwnd = g_ntohl(nr_sack_header->a_rwnd);
+            }
+            if (detect_max_arwnd && startArwnd < arwnd) {
+                startArwnd = arwnd;
             }
             ya.append(arwnd);
             xa.append(tsn->secs + tsn->usecs/1000000.0);

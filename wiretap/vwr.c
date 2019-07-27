@@ -771,12 +771,12 @@ static guint8       get_cck_rate(const guint8 *plcp);
 static void         setup_defaults(vwr_t *, guint16);
 
 static gboolean     vwr_read(wtap *, int *, gchar **, gint64 *);
-static gboolean     vwr_seek_read(wtap *, gint64, wtap_rec *rec,
+static gboolean     vwr_seek_read(wtap *, gint64, wtap_rec *record,
                                   Buffer *, int *, gchar **);
 
 static gboolean     vwr_read_rec_header(vwr_t *, FILE_T, int *, int *, int *, int *, gchar **);
 static gboolean     vwr_process_rec_data(FILE_T fh, int rec_size,
-                                         wtap_rec *rec, Buffer *buf,
+                                         wtap_rec *record, Buffer *buf,
                                          vwr_t *vwr, int IS_TX, int log_mode, int *err,
                                          gchar **err_info);
 
@@ -870,17 +870,6 @@ static gboolean vwr_read(wtap *wth, int *err, gchar **err_info, gint64 *data_off
     if (!vwr_process_rec_data(wth->fh, rec_size, &wth->rec,
                               wth->rec_data, vwr, IS_TX, log_mode, err, err_info))
        return FALSE;
-
-    /* If the per-file encapsulation isn't known, set it to this packet's encapsulation. */
-    /* If it *is* known, and it isn't this packet's encapsulation, set it to             */
-    /*  WTAP_ENCAP_PER_PACKET, as this file doesn't have a single encapsulation for all  */
-    /*  packets in the file.                                                             */
-    if (wth->file_encap == WTAP_ENCAP_UNKNOWN)
-        wth->file_encap = wth->rec.rec_header.packet_header.pkt_encap;
-    else {
-        if (wth->file_encap != wth->rec.rec_header.packet_header.pkt_encap)
-            wth->file_encap = WTAP_ENCAP_PER_PACKET;
-    }
 
     return TRUE;
 }
@@ -1693,7 +1682,6 @@ static gboolean vwr_read_s2_W_rec(vwr_t *vwr, wtap_rec *record,
 
     record->ts.secs   = (time_t)s_sec;
     record->ts.nsecs  = (int)(s_usec * 1000);
-    record->rec_header.packet_header.pkt_encap = WTAP_ENCAP_IXVERIWAVE;
 
     record->rec_type = REC_TYPE_PACKET;
     record->presence_flags = WTAP_HAS_TS;
@@ -1874,7 +1862,6 @@ static gboolean vwr_read_s3_W_rec(vwr_t *vwr, wtap_rec *record,
 
         record->ts.secs   = (time_t)s_sec;
         record->ts.nsecs  = (int)(s_usec * 1000);
-        record->rec_header.packet_header.pkt_encap = WTAP_ENCAP_IXVERIWAVE;
 
         record->rec_type = REC_TYPE_PACKET;
         record->presence_flags = WTAP_HAS_TS;
@@ -2207,7 +2194,6 @@ static gboolean vwr_read_s3_W_rec(vwr_t *vwr, wtap_rec *record,
 
         record->ts.secs   = (time_t)s_sec;
         record->ts.nsecs  = (int)(s_usec * 1000);
-        record->rec_header.packet_header.pkt_encap = WTAP_ENCAP_IXVERIWAVE;
 
         record->rec_type = REC_TYPE_PACKET;
         record->presence_flags = WTAP_HAS_TS;
@@ -2717,7 +2703,6 @@ static gboolean vwr_read_rec_data_ethernet(vwr_t *vwr, wtap_rec *record,
 
     record->ts.secs   = (time_t)s_sec;
     record->ts.nsecs  = (int)(s_usec * 1000);
-    record->rec_header.packet_header.pkt_encap = WTAP_ENCAP_IXVERIWAVE;
 
     record->rec_type = REC_TYPE_PACKET;
     record->presence_flags = WTAP_HAS_TS;

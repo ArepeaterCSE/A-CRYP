@@ -1,4 +1,4 @@
--- 3GPP TS 38.473 V15.0.0 (2017-12)
+-- 3GPP TS 38.473 V15.4.0 (2018-12)
 -- 9.4.3	Elementary Procedure Definitions
 -- **************************************************************
 --
@@ -6,11 +6,11 @@
 --
 -- **************************************************************
 
-F1AP-PDU-Descriptions  {
-itu-t (0) identified-organization (4) etsi (0) mobileDomain (0)
+F1AP-PDU-Descriptions  { 
+itu-t (0) identified-organization (4) etsi (0) mobileDomain (0) 
 ngran-access (22) modules (3) f1ap (3) version1 (1) f1ap-PDU-Descriptions (0)}
 
-DEFINITIONS AUTOMATIC TAGS ::=
+DEFINITIONS AUTOMATIC TAGS ::= 
 
 BEGIN
 
@@ -29,7 +29,7 @@ FROM F1AP-CommonDataTypes
 	ResetAcknowledge,
 	F1SetupRequest,
 	F1SetupResponse,
-	F1SetupFailure,
+	F1SetupFailure, 
 	GNBDUConfigurationUpdate,
 	GNBDUConfigurationUpdateAcknowledge,
 	GNBDUConfigurationUpdateFailure,
@@ -50,7 +50,22 @@ FROM F1AP-CommonDataTypes
 	UEContextReleaseRequest,
 	DLRRCMessageTransfer,
 	ULRRCMessageTransfer,
-	PrivateMessage
+	GNBDUResourceCoordinationRequest,
+	GNBDUResourceCoordinationResponse,
+	PrivateMessage,
+	UEInactivityNotification,
+	InitialULRRCMessageTransfer,
+	SystemInformationDeliveryCommand,
+	Paging,
+	Notify,
+	WriteReplaceWarningRequest,
+	WriteReplaceWarningResponse,
+	PWSCancelRequest,
+	PWSCancelResponse,
+	PWSRestartIndication,
+	PWSFailureIndication,
+	GNBDUStatusIndication,
+	RRCDeliveryReport
 
 FROM F1AP-PDU-Contents
 	id-Reset,
@@ -61,14 +76,31 @@ FROM F1AP-PDU-Contents
 	id-UEContextRelease,
 	id-UEContextModification,
 	id-UEContextModificationRequired,
-	id-ErrorIndication,
+	id-ErrorIndication, 
 	id-UEContextReleaseRequest,
 	id-DLRRCMessageTransfer,
 	id-ULRRCMessageTransfer,
-	id-privateMessage
+	id-GNBDUResourceCoordination,
+	id-privateMessage,
+	id-UEInactivityNotification,
+	id-InitialULRRCMessageTransfer,
+	id-SystemInformationDeliveryCommand,
+	id-Paging,
+	id-Notify,
+	id-WriteReplaceWarning,
+	id-PWSCancel,
+	id-PWSRestartIndication,
+	id-PWSFailureIndication,
+	id-GNBDUStatusIndication,
+	id-RRCDeliveryReport
 
 
-FROM F1AP-Constants;
+FROM F1AP-Constants
+
+	ProtocolIE-SingleContainer{},
+	F1AP-PROTOCOL-IES
+
+FROM F1AP-Containers;
 
 
 -- **************************************************************
@@ -101,7 +133,11 @@ WITH SYNTAX {
 F1AP-PDU ::= CHOICE {
 	initiatingMessage	InitiatingMessage,
 	successfulOutcome	SuccessfulOutcome,
-	unsuccessfulOutcome	UnsuccessfulOutcome,
+	unsuccessfulOutcome	UnsuccessfulOutcome, 
+	choice-extension	ProtocolIE-SingleContainer { { F1AP-PDU-ExtIEs} }
+}
+
+F1AP-PDU-ExtIEs F1AP-PROTOCOL-IES ::= { -- this extension is not used
 	...
 }
 
@@ -131,7 +167,7 @@ UnsuccessfulOutcome ::= SEQUENCE {
 
 F1AP-ELEMENTARY-PROCEDURES F1AP-ELEMENTARY-PROCEDURE ::= {
 	F1AP-ELEMENTARY-PROCEDURES-CLASS-1			|
-	F1AP-ELEMENTARY-PROCEDURES-CLASS-2,
+	F1AP-ELEMENTARY-PROCEDURES-CLASS-2,	
 	...
 }
 
@@ -139,20 +175,33 @@ F1AP-ELEMENTARY-PROCEDURES F1AP-ELEMENTARY-PROCEDURE ::= {
 F1AP-ELEMENTARY-PROCEDURES-CLASS-1 F1AP-ELEMENTARY-PROCEDURE ::= {
 	reset							|
 	f1Setup							|
-	gNBDUConfigurationUpdate			|
-	gNBCUConfigurationUpdate			|
+	gNBDUConfigurationUpdate		|
+	gNBCUConfigurationUpdate		|
 	uEContextSetup					|
-	uEContextRelease					|
+	uEContextRelease				|
 	uEContextModification			|
-	uEContextModificationRequired	,
-	...}
+	uEContextModificationRequired	|
+	writeReplaceWarning			|
+	pWSCancel					|
+	gNBDUResourceCoordination		,
+	...
+}
 
- F1AP-ELEMENTARY-PROCEDURES-CLASS-2 F1AP-ELEMENTARY-PROCEDURE ::= {
+ F1AP-ELEMENTARY-PROCEDURES-CLASS-2 F1AP-ELEMENTARY-PROCEDURE ::= {	
 	errorIndication					|
 	uEContextReleaseRequest			|
-	dLRRCMessageTransfer				|
-	uLRRCMessageTransfer				|
-	privateMessage						,
+	dLRRCMessageTransfer			|
+	uLRRCMessageTransfer			|
+	uEInactivityNotification		|
+	privateMessage					|
+	initialULRRCMessageTransfer		|
+	systemInformationDelivery		|
+	paging							|
+	notify							|
+	pWSRestartIndication				|
+	pWSFailureIndication			|
+	gNBDUStatusIndication			|
+	rRCDeliveryReport				,
 	...
 }
 -- **************************************************************
@@ -222,6 +271,19 @@ uEContextModificationRequired F1AP-ELEMENTARY-PROCEDURE ::= {
 	CRITICALITY				reject
 }
 
+writeReplaceWarning F1AP-ELEMENTARY-PROCEDURE ::= {
+	INITIATING MESSAGE		WriteReplaceWarningRequest
+	SUCCESSFUL OUTCOME		WriteReplaceWarningResponse
+	PROCEDURE CODE			id-WriteReplaceWarning
+	CRITICALITY				reject
+}
+
+pWSCancel F1AP-ELEMENTARY-PROCEDURE ::= {
+	INITIATING MESSAGE		PWSCancelRequest
+	SUCCESSFUL OUTCOME		PWSCancelResponse
+	PROCEDURE CODE			id-PWSCancel
+	CRITICALITY				reject
+}
 
 errorIndication F1AP-ELEMENTARY-PROCEDURE ::= {
 	INITIATING MESSAGE		ErrorIndication
@@ -236,6 +298,12 @@ uEContextReleaseRequest F1AP-ELEMENTARY-PROCEDURE ::= {
 }
 
 
+initialULRRCMessageTransfer F1AP-ELEMENTARY-PROCEDURE ::= {
+	INITIATING MESSAGE		InitialULRRCMessageTransfer
+	PROCEDURE CODE			id-InitialULRRCMessageTransfer
+	CRITICALITY				ignore
+}
+
 dLRRCMessageTransfer F1AP-ELEMENTARY-PROCEDURE ::= {
 	INITIATING MESSAGE		DLRRCMessageTransfer
 	PROCEDURE CODE			id-DLRRCMessageTransfer
@@ -249,9 +317,66 @@ uLRRCMessageTransfer F1AP-ELEMENTARY-PROCEDURE ::= {
 }
 
 
+uEInactivityNotification  F1AP-ELEMENTARY-PROCEDURE ::= {
+	INITIATING MESSAGE		UEInactivityNotification
+	PROCEDURE CODE			id-UEInactivityNotification
+	CRITICALITY				ignore
+}
+
+gNBDUResourceCoordination F1AP-ELEMENTARY-PROCEDURE ::= {
+	INITIATING MESSAGE		GNBDUResourceCoordinationRequest
+	SUCCESSFUL OUTCOME		GNBDUResourceCoordinationResponse
+	PROCEDURE CODE			id-GNBDUResourceCoordination
+	CRITICALITY				reject
+}
+
 privateMessage F1AP-ELEMENTARY-PROCEDURE ::= {
 	INITIATING MESSAGE		PrivateMessage
 	PROCEDURE CODE			id-privateMessage
+	CRITICALITY				ignore
+}
+
+systemInformationDelivery F1AP-ELEMENTARY-PROCEDURE ::= {
+	INITIATING MESSAGE		SystemInformationDeliveryCommand
+	PROCEDURE CODE			id-SystemInformationDeliveryCommand
+	CRITICALITY				ignore
+}
+
+
+paging F1AP-ELEMENTARY-PROCEDURE ::= {
+	INITIATING MESSAGE		Paging
+	PROCEDURE CODE			id-Paging
+	CRITICALITY				ignore
+}
+
+notify F1AP-ELEMENTARY-PROCEDURE ::= {
+	INITIATING MESSAGE		Notify
+	PROCEDURE CODE			id-Notify
+	CRITICALITY				ignore
+}
+
+pWSRestartIndication F1AP-ELEMENTARY-PROCEDURE ::= {
+	INITIATING MESSAGE		PWSRestartIndication
+	PROCEDURE CODE			id-PWSRestartIndication
+	CRITICALITY				ignore
+}
+
+pWSFailureIndication F1AP-ELEMENTARY-PROCEDURE ::= {
+	INITIATING MESSAGE		PWSFailureIndication
+	PROCEDURE CODE			id-PWSFailureIndication
+	CRITICALITY				ignore
+}
+
+gNBDUStatusIndication 	F1AP-ELEMENTARY-PROCEDURE ::= {
+	INITIATING MESSAGE		GNBDUStatusIndication
+	PROCEDURE CODE			id-GNBDUStatusIndication
+	CRITICALITY				ignore
+}
+
+
+rRCDeliveryReport F1AP-ELEMENTARY-PROCEDURE ::= {
+	INITIATING MESSAGE		RRCDeliveryReport
+	PROCEDURE CODE			id-RRCDeliveryReport
 	CRITICALITY				ignore
 }
 

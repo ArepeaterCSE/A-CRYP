@@ -360,7 +360,7 @@ static GHashTable* diameterstat_cmd_str_hash = NULL;
 #define DIAMETER_NUM_PROCEDURES     1
 
 static void
-diameterstat_init(struct register_srt* srt _U_, GArray* srt_array, srt_gui_init_cb gui_callback, void* gui_data)
+diameterstat_init(struct register_srt* srt _U_, GArray* srt_array)
 {
 	srt_stat_table *diameter_srt_table;
 	int* idx;
@@ -381,11 +381,11 @@ diameterstat_init(struct register_srt* srt _U_, GArray* srt_array, srt_gui_init_
 	 * Note to make it work the command code must be stored rather than the
 	 * index.
 	 */
-	diameter_srt_table = init_srt_table("Diameter Requests", NULL, srt_array, DIAMETER_NUM_PROCEDURES, NULL, NULL, gui_callback, gui_data, NULL);
+	diameter_srt_table = init_srt_table("Diameter Requests", NULL, srt_array, DIAMETER_NUM_PROCEDURES, NULL, NULL, NULL);
 	init_srt_table_row(diameter_srt_table, 0, "Unknown");
 }
 
-static int
+static tap_packet_status
 diameterstat_packet(void *pss, packet_info *pinfo, epan_dissect_t *edt _U_, const void *prv)
 {
 	guint i = 0;
@@ -398,7 +398,7 @@ diameterstat_packet(void *pss, packet_info *pinfo, epan_dissect_t *edt _U_, cons
 	 * Unpaired diameter messages are currently not supported by statistics.
 	 * Return 0, since redraw is not needed. */
 	if(!diameter || diameter->processing_request || !diameter->req_frame)
-		return 0;
+		return TAP_PACKET_DONT_REDRAW;
 
 	diameter_srt_table = g_array_index(data->srt_array, srt_stat_table*, i);
 
@@ -412,7 +412,7 @@ diameterstat_packet(void *pss, packet_info *pinfo, epan_dissect_t *edt _U_, cons
 
 	add_srt_table_data(diameter_srt_table, *idx, &diameter->req_time, pinfo);
 
-	return 1;
+	return TAP_PACKET_REDRAW;
 }
 
 
@@ -1239,6 +1239,8 @@ dissect_diameter_common(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, voi
 	}
 
 	cmd_item = proto_tree_add_item_ret_uint(diam_tree, hf_diameter_code, tvb, 5, 3, ENC_BIG_ENDIAN, &cmd);
+	diam_sub_dis_inf->cmd_code = cmd;
+
 
 	switch (version) {
 		case DIAMETER_V16: {
@@ -1337,7 +1339,7 @@ dissect_diameter_common(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, voi
 	}
 
 	if (pdus_tree) {
-		if (!pinfo->fd->flags.visited) {
+		if (!pinfo->fd->visited) {
 			if (flags_bits & DIAM_FLAGS_R) {
 				/* This is a request */
 				diameter_pair = wmem_new(wmem_file_scope(), diameter_req_ans_pair_t);
@@ -1439,7 +1441,6 @@ get_diameter_pdu_len(packet_info *pinfo _U_, tvbuff_t *tvb,
 static gint
 check_diameter(tvbuff_t *tvb)
 {
-	guint32 diam_len;
 	guint8 flags;
 
 	/* Ensure we don't throw an exception trying to do these heuristics */
@@ -1448,14 +1449,6 @@ check_diameter(tvbuff_t *tvb)
 
 	/* Check if the Diameter version is 1 */
 	if (tvb_get_guint8(tvb, 0) != 1)
-		return NOT_DIAMETER;
-
-	/* Check if the message size is reasonable.
-	 * Diameter messages can technically be of any size; this limit
-	 * is just a practical one (feel free to tune it).
-	 */
-	diam_len = tvb_get_ntoh24(tvb, 1);
-	if (diam_len > 65534)
 		return NOT_DIAMETER;
 
 	/* Diameter minimum message length:
@@ -1472,7 +1465,7 @@ check_diameter(tvbuff_t *tvb)
 	 *
 	 * --> 36 bytes
 	 */
-	if (diam_len < 36)
+	if (tvb_get_ntoh24(tvb, 1) < 36)
 		return NOT_DIAMETER;
 
 	flags = tvb_get_guint8(tvb, 4);
@@ -2006,8 +1999,7 @@ dictionary_load(void)
 		}
 	}
 
-	vnd_short_vs = (value_string *)vnd_shrt_arr->data;
-	g_array_free(vnd_shrt_arr,FALSE);
+	vnd_short_vs = (value_string *)g_array_free(vnd_shrt_arr, FALSE);
 
 	if ((c = d->cmds)) {
 		for (; c; c = c->next) {
@@ -2333,6 +2325,8 @@ proto_register_diameter(void)
 
 	/* Register configuration options for ports */
 	diameter_module = prefs_register_protocol(proto_diameter, proto_reg_handoff_diameter);
+	/* For reading older preference files with "Diameter." preferences */
+	prefs_register_module_alias("Diameter", diameter_module);
 
 	prefs_register_range_preference(diameter_module, "sctp.ports",
 					"Diameter SCTP Ports",

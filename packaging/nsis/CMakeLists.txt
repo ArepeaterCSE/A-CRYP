@@ -13,7 +13,6 @@
 set(NSIS_GENERATED_FILES
 	${CMAKE_CURRENT_BINARY_DIR}/all-manifest.nsh
 	${CMAKE_CURRENT_BINARY_DIR}/config.nsh
-	${CMAKE_CURRENT_BINARY_DIR}/gtk-dll-manifest.nsh
 	${CMAKE_CURRENT_BINARY_DIR}/qt-dll-manifest.nsh
 )
 set(NSIS_GENERATED_FILES ${NSIS_GENERATED_FILES} PARENT_SCOPE)
@@ -25,7 +24,7 @@ set(NSIS_FILES
 	GetWindowsVersion.nsh
 	servicelib.nsh
 	AdditionalTasksPage.ini
-	WinPcapPage.ini
+	NpcapPage.ini
 	USBPcapPage.ini
 	${NSIS_GENERATED_FILES}
 	PARENT_SCOPE
@@ -37,31 +36,25 @@ file(TO_NATIVE_PATH "${CMAKE_SOURCE_DIR}" TOP_SRC_DIR)
 # STAGING_DIR depends on the build configuration so we pass it
 # on the command line below.
 file(TO_NATIVE_PATH "${CMAKE_BINARY_DIR}/docbook" USER_GUIDE_DIR)
-if ("${WIRESHARK_TARGET_PLATFORM}" STREQUAL "win32")
+if(WIRESHARK_TARGET_PLATFORM STREQUAL "win32")
         set(TARGET_MACHINE x86)
-elseif ("${WIRESHARK_TARGET_PLATFORM}" STREQUAL "win64")
+elseif(WIRESHARK_TARGET_PLATFORM STREQUAL "win64")
         set(TARGET_MACHINE x64)
 else()
         message(FATAL_ERROR "Your mysterious moon-man architecture \"${WIRESHARK_TARGET_PLATFORM}\" frightens and confuses us.")
 endif()
 set (MMDBRESOLVE_EXE ${MAXMINDDB_FOUND})
 
-# Path to the WinPcap installer.
-# XXX Come up with a better variable, e.g. cache WIRESHARK_LIB_DIR in FindWSWinLibs.
-file(TO_NATIVE_PATH "${GLIB2_DLL_DIR}/../.." _wireshark_lib_dir)
-set(WIRESHARK_LIB_DIR "${_wireshark_lib_dir}")
+# Must match ${EXTRA_INSTALLER_DIR}/Npcap-X.Y.Z.exe
+set(NPCAP_PACKAGE_VERSION "0.995")
 
-# Must match ${WIRESHARK_LIB_DIR}/WinPcap_X_Y_Z.exe
-set(WINPCAP_PACKAGE_VERSION ${WINPCAP_VERSION})
-string(REPLACE "_" "." PCAP_DISPLAY_VERSION "${WINPCAP_PACKAGE_VERSION}")
-
-set(USBPCAP_DISPLAY_VERSION "1.2.0.4")
+set(USBPCAP_PACKAGE_VERSION "1.3.0.0")
 
 set(PRODUCT_VERSION ${PROJECT_MAJOR_VERSION}.${PROJECT_MINOR_VERSION}.${PROJECT_PATCH_VERSION}.${PROJECT_BUILD_VERSION})
 
 # To do:
 # - Sync the various version names between CMake and NSIS.
-# - Set CMakeLists.txt version strings in make-version.pl
+# - Set CMakeLists.txt version strings in tools/make-version.pl
 # - Add a VERSION_EXTRA cmake option
 set (VERSION "${PROJECT_VERSION}")
 set (PRODUCT_VERSION=${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_MICRO}.${VERSION_BUILD})
@@ -75,38 +68,52 @@ if(BUILD_wireshark AND QT_FOUND)
 	set (QT_DIR "\${STAGING_DIR}")
 endif()
 
-if(BUILD_wireshark_gtk AND GTK_FOUND)
-	set (GTK_DIR "\${STAGING_DIR}")
-endif()
-
 # Look for the Visual C++ Redistributable packages in the following locations:
 # - _PROJECT_LIB_DIR
 # - _PROJECT_LIB_DIR/vcredist_MSVCxx
 # - %VCINSTALLDIR%
 # - %VCINSTALLDIR%/redist/1033 (<= Visual Studio 2015)
 # - %VCINSTALLDIR%/Redist/MSVC/* (>= Visual Studio 2017)
-# MSVC_VERSION
-# 1200 = VS  6.0
-# 1300 = VS  7.0
-# 1310 = VS  7.1
-# 1400 = VS  8.0
-# 1500 = VS  9.0
-# 1600 = VS 10.0
-# 1700 = VS 11.0
-# 1800 = VS 12.0
-# 1900 = VS 14.0
-# 1910 = VS 15.0
+# MSVC_VERSION (_MSC_VER) = Visual Studio Version / MSVC Toolset Version
+# 1900 = VS2015 14.0        / 14.00
+# 1910 = VS2017 15.1, 15.2  / 14.10
+# 1911 = VS2017 15.3, 15.4  / 14.11
+# 1912 = VS2017 15.5        / 14.12
+# 1913 = VS2017 15.6        / 14.13
+# 1914 = VS2017 15.7        / 14.14
 set(_vcredist_name "vcredist_${TARGET_MACHINE}.exe")
 if(MSVC_VERSION GREATER_EQUAL 1910)
 	set(_ws_vcredist_subdir "vcredist_MSVC2017")
-	set(_ms_vcredist_subdir "Redist/MSVC/14.10.25008")
+	set(_msvs_version 15.0)
 elseif(MSVC_VERSION GREATER_EQUAL 1900)
 	set(_ws_vcredist_subdir "vcredist_MSVC2015")
 	set(_ms_vcredist_subdir "redist/1033")
+	set(_msvs_version 14.0)
+endif()
+
+# Try to find the Redist folder in VCINSTALLDIR which is set by vcvarsall.bat.
+# If it is not set, query it within the registry. VS2015 looks for the "VC7" key
+# in two locations (four if you count HKCU instead of HKLM). However, VS2017
+# does not use "VC7" (it sets a directory relative to vsdevcmd_start.bat). As
+# both versions do set "VS7", use that instead.
+find_path(VCINSTALLDIR Redist PATHS
+	"$ENV{VCINSTALLDIR}"
+	"[HKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\VisualStudio\\SxS\\VS7;${_msvs_version}]\\VC"
+	"[HKEY_LOCAL_MACHINE\\SOFTWARE\\WOW6432Node\\Microsoft\\VisualStudio\\SxS\\VS7;${_msvs_version}]\\VC"
+	NO_DEFAULT_PATH
+)
+file(TO_NATIVE_PATH "${VCINSTALLDIR}" VCINSTALLDIR_NATIVE)
+message(STATUS "Using VCINSTALLDIR: ${VCINSTALLDIR_NATIVE}")
+
+# Visual Studio Community 2017 version 15.7.5 uses VCRT 14.14.26405, but an
+# earlier version used 14.10.25008. Let's just glob for the right value.
+if(MSVC_VERSION GREATER_EQUAL 1910 AND VCINSTALLDIR)
+	file(GLOB _ms_vcredist_subdir RELATIVE "${VCINSTALLDIR}"
+		"${VCINSTALLDIR}/Redist/MSVC/14.*.*")
 endif()
 
 find_program(VCREDIST_EXE "${_vcredist_name}"
-	PATHS "${_PROJECT_LIB_DIR}" $ENV{VCToolsRedistDir} $ENV{VCINSTALLDIR}
+	PATHS "${_PROJECT_LIB_DIR}" $ENV{VCToolsRedistDir} "${VCINSTALLDIR}"
 	PATH_SUFFIXES ${_ws_vcredist_subdir} ${_ms_vcredist_subdir}
 	NO_DEFAULT_PATH
 )
@@ -119,7 +126,6 @@ endif()
 # module, e.g. cmake/modules/configure_nsis_file.cmake. However we would
 # have to figure out a clean way to pass in the variables above.
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/config.nsh.in" _config_nsh_contents)
-string(REPLACE "!define" "#cmakedefine" _config_nsh_contents "${_config_nsh_contents}")
 string(CONFIGURE "${_config_nsh_contents}" _config_nsh_contents)
 string(REPLACE "#define" "!define" _config_nsh_contents "${_config_nsh_contents}")
 string(REPLACE "#undef" "!undef" _config_nsh_contents "${_config_nsh_contents}")
@@ -143,37 +149,16 @@ foreach(_script "init.lua" "console.lua" "dtd_gen.lua")
 endforeach()
 file(WRITE "${_all_manifest}" "${_all_manifest_contents}")
 
-# gtk-dll-manifest.nsh. Can be created at configure time.
-set(_gtk_dll_manifest "${CMAKE_CURRENT_BINARY_DIR}/gtk-dll-manifest.nsh")
-set(_gtk_dll_manifest_contents "# Files required for the GTK+ section. Generated by CMake.\n")
-if(BUILD_wireshark_gtk AND GTK_FOUND)
-	foreach(_dll ${GTK2_DLLS} ${GTK3_DLLS})
-		set(_gtk_dll_manifest_contents "${_gtk_dll_manifest_contents}File \"\${STAGING_DIR}\\${_dll}\"\n")
-	endforeach()
-	set(_gtk_dll_manifest_contents "${_gtk_dll_manifest_contents}# Subdirectories\n")
-	if(GTK2_ETC_DIR)
-		set(_gtk_dll_manifest_contents "${_gtk_dll_manifest_contents}SetOutPath \$INSTDIR\\etc\\gtk-2.0\n")
-		set(_gtk_dll_manifest_contents "${_gtk_dll_manifest_contents}File \"\${STAGING_DIR}\\etc\\gtk-2.0\\*.*\"\n")
-	endif()
-	if(GTK2_ENGINES_DLL_DIR)
-		set(_gtk_dll_manifest_contents "${_gtk_dll_manifest_contents}SetOutPath \$INSTDIR\\lib\\gtk-2.0\\2.10.0\\engines\n")
-		set(_gtk_dll_manifest_contents "${_gtk_dll_manifest_contents}File \"\${STAGING_DIR}\\lib\\gtk-2.0\\2.10.0\\engines\\*.*\"\n")
-	endif()
-	set(_gtk_dll_manifest_contents "${_gtk_dll_manifest_contents}SetOutPath \$INSTDIR\\lib\\gtk-2.0\\modules\n")
-	set(_gtk_dll_manifest_contents "${_gtk_dll_manifest_contents}File \"\${STAGING_DIR}\\lib\\gtk-2.0\\modules\\*.*\"\n")
-	# XXX Schemas (GTK3)
-endif()
-file(WRITE "${_gtk_dll_manifest}" "${_gtk_dll_manifest_contents}")
-
 file(TO_NATIVE_PATH "${DATAFILE_DIR}" _staging_dir)
 file(TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}" _outfile_dir)
 file(TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}" _nsis_include_dir)
 
 # Variables we can't set via config.nsh.
-set(NSIS_DEFINES
-	-DSTAGING_DIR=${_staging_dir}
-	-DOUTFILE_DIR=${_outfile_dir}
-	-DNSIS_INCLUDE_DIR=${_nsis_include_dir}
+set(NSIS_OPTIONS
+	/DSTAGING_DIR=${_staging_dir}
+	/DOUTFILE_DIR=${_outfile_dir}
+	/DNSIS_INCLUDE_DIR=${_nsis_include_dir}
+	/V4
 	PARENT_SCOPE
 )
 
@@ -192,7 +177,7 @@ macro( ADD_NSIS_UNINSTALLER_TARGET )
 		add_custom_command(OUTPUT ${DATAFILE_DIR}/uninstall.exe
 			DEPENDS ${_nsis_source_dir}/uninstall.nsi
 				${_nsis_source_dir}/common.nsh
-			COMMAND ${MAKENSIS_EXECUTABLE} ${NSIS_DEFINES}
+			COMMAND ${MAKENSIS_EXECUTABLE} ${NSIS_OPTIONS}
 				uninstall.nsi
 			COMMAND ${DATAFILE_DIR}/uninstall_installer.exe
 			COMMAND ${CMAKE_COMMAND} -E remove ${DATAFILE_DIR}/uninstall_installer.exe
@@ -231,7 +216,6 @@ macro( ADD_NSIS_PACKAGE_TARGET )
 				${NSIS_FILES}
 				copy_data_files
 				user_guide_chm
-				${CMAKE_BINARY_DIR}/docbook/user-guide.chm
 				${DATAFILE_DIR}/uninstall.exe
 		)
 		set_target_properties(nsis_package_prep PROPERTIES
@@ -243,7 +227,7 @@ macro( ADD_NSIS_PACKAGE_TARGET )
 		# ${CMAKE_CURRENT_SOURCE_DIR}/packaging/nsis
 		# Note that executables and DLLs *must* be built separately
 		add_custom_target(nsis_package
-			COMMAND ${MAKENSIS_EXECUTABLE} ${NSIS_DEFINES}
+			COMMAND ${MAKENSIS_EXECUTABLE} ${NSIS_OPTIONS}
 				wireshark.nsi
 			WORKING_DIRECTORY ${_nsis_source_dir}
 		)
@@ -257,7 +241,6 @@ endmacro( ADD_NSIS_PACKAGE_TARGET )
 set(CLEAN_FILES
 	all-manifest.nsh
 	config.nsh
-	gtk-dll-manifest.nsh
 	#NEWS.txt
 	qt-dll-manifest.nsh
 	#user-guide.chm

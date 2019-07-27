@@ -5388,7 +5388,7 @@ static int dof_dissect_dpp_common(tvbuff_t *tvb, packet_info *pinfo, proto_tree 
             {
                 col_append_fstr(pinfo->cinfo, COL_INFO, "DNP/DPP Negotiation");
 
-                if (pinfo->fd->flags.visited &&
+                if (pinfo->fd->visited &&
                     api_data->transport_session->negotiation_required &&
                     ((api_data->transport_session->negotiation_complete_at == 0) || (api_data->transport_session->negotiation_complete_at_ts.secs - api_data->transport_session->session_start_ts.secs > 10)))
                 {
@@ -5459,7 +5459,7 @@ static int dof_dissect_dnp_common(tvbuff_t *tvb, packet_info *pinfo, proto_tree 
     if (dnp_flags_included && !api_data->transport_session->negotiation_complete_at)
     {
         api_data->transport_session->negotiation_complete_at = pinfo->fd->num;
-        api_data->transport_session->negotiation_complete_at_ts = pinfo->fd->abs_ts;
+        api_data->transport_session->negotiation_complete_at_ts = pinfo->abs_ts;
     }
 
     return offset;
@@ -5649,7 +5649,7 @@ static udp_session_data* create_udp_session_data(packet_info *pinfo, conversatio
     }
 
     packet->common.is_streaming = FALSE;
-    packet->common.session_start_ts = pinfo->fd->abs_ts;
+    packet->common.session_start_ts = pinfo->abs_ts;
     packet->common.negotiation_required = FALSE;
     packet->common.negotiation_complete_at = 0;
 
@@ -5670,7 +5670,7 @@ static tcp_session_data* create_tcp_session_data(packet_info *pinfo, conversatio
     packet->common.transport_id = proto_2008_1_dof_tcp;
     packet->common.is_2_node = TRUE;
     packet->common.is_streaming = TRUE;
-    packet->common.session_start_ts = pinfo->fd->abs_ts;
+    packet->common.session_start_ts = pinfo->abs_ts;
     packet->common.negotiation_required = TRUE;
     packet->common.negotiation_complete_at = 0;
 
@@ -10869,7 +10869,6 @@ static void dof_register(void)
     uat_t *secmode_uat;
     uat_t *seckey_uat;
     uat_t *identsecret_uat;
-    char *uat_load_err;
     expert_module_t *expert_security;
 
     dsp_option_dissectors = register_dissector_table("dof.dsp.options", "DSP Protocol Options", proto_2008_1_dsp, FT_UINT32, BASE_DEC);
@@ -10964,10 +10963,6 @@ static void dof_register(void)
     prefs_register_uat_preference(dof_module, "custom_dof_identsecret_list", "DPS Identity Secrets",
                                   "A table of secrets for different identities.",
                                   identsecret_uat);
-
-    uat_load(secmode_uat, &uat_load_err);
-    uat_load(seckey_uat, &uat_load_err);
-    uat_load(identsecret_uat, &uat_load_err);
 }
 
 static void dof_handoff(void)

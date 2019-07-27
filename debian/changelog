@@ -1,3 +1,65 @@
+wireshark (3.0.3-1) UNRELEASED; urgency=medium
+
+  * Don't update version with tools/make-version.pl
+  * Report upstream and package version instead of git revision
+  * debian/gitlab-ci.yml: User minimal reference configuration
+  * Make wireshark depend on the same version of wireshark-qt
+  * New upstream version 3.0.3
+    - security fixes:
+      - ASN.1 BER and related dissectors crash. (CVE-2019-13619)
+
+ -- Balint Reczey <rbalint@ubuntu.com>  Sat, 27 Jul 2019 19:42:10 +0200
+
+wireshark (3.0.2-1~exp0) experimental; urgency=medium
+
+  * debian/rules: Don't override CMAKE_INSTALL_LIBDIR for multiarch support
+    Let the defaults take place and enable multiarch
+  * debian/po/templates.pot: Update description and copyright
+  * debian/copyright: List translators who contributed to debian/po/*
+  * New upstream version 3.0.2
+    - security fixes:
+      - Wireshark dissection engine crash (CVE-2019-12295) (Closes: #929446)
+      - NetScaler file parser crash. (CVE-2019-10895)
+      - SRVLOC dissector crash. (CVE-2019-10899)
+      - IEEE 802.11 dissector infinite loop. (CVE-2019-10897)
+      - GSUP dissector infinite loop. (CVE-2019-10898)
+      - Rbm dissector infinite loop. (CVE-2019-10900)
+      - GSS-API dissector crash. (CVE-2019-10894)
+      - DOF dissector crash. (CVE-2019-10896)
+      - TSDNS dissector crash. (CVE-2019-10902)
+      - LDSS dissector crash. (CVE-2019-10901)
+      - DCERPC SPOOLSS dissector crash. (CVE-2019-10903)
+  * Update symbols
+
+ -- Balint Reczey <rbalint@ubuntu.com>  Tue, 04 Jun 2019 18:58:17 +0200
+
+wireshark (3.0.0-1~exp0) experimental; urgency=medium
+
+  * New upstream version 3.0.0
+  * Stop shipping Wireshark's GTK+ GUI.
+    Make wireshark-gtk a transitional package to wireshark-qt.
+    (Closes: #851338, #878726, #660870, #811327)
+  * Drop dependencies on autotool packages
+  * Drop backport-releated build-dependency comments.
+  * Migrate to using Python3
+  * Drop portaudio19-dev from build-dependencies, qtmultimedia5-dev is enough
+  * Build-depend on libsystemd-dev to support journal entries
+  * Bump cmake build-depenency version to (>= 3.5)
+  * Install new header files in libwsutil-dev
+  * Update symbols files and SO versions
+  * Refresh patches
+  * debian/rules: Stop mangling version.conf
+  * debian/rules: Drop backport-friendly comments about not building with Qt5
+  * debian/rules: Build test binaries
+  * wireshark-dev: Install .cmake files to their new location
+  * Add back misc:Depends for wireshark-gtk to keep Lintian happy
+  * Use packaged JS and CSS resources instead of pulling them from the Internet
+  * libwscodecs2.lintian-overrides: Use glob to cover other versions and arches
+  * Suggest GeoIP database packages
+  * debian/maxmind_db_paths: Add /var/lib/GeoIP to the paths
+
+ -- Balint Reczey <rbalint@ubuntu.com>  Sun, 10 Mar 2019 21:54:28 +0100
+
 wireshark (2.6.10-1) unstable; urgency=medium
 
   * New upstream version 2.6.10

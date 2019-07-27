@@ -134,12 +134,6 @@ packet_list_select_row_from_data(frame_data *fdata_needle)
     return FALSE;
 }
 
-gboolean
-packet_list_check_end(void)
-{
-    return FALSE; // GTK+ only.
-}
-
 void
 packet_list_clear(void)
 {
@@ -149,7 +143,7 @@ packet_list_clear(void)
 }
 
 void
-packet_list_enable_color(gboolean)
+packet_list_recolor_packets(void)
 {
     if (gbl_cur_packet_list) {
         gbl_cur_packet_list->recolorPackets();
@@ -249,6 +243,10 @@ PacketList::PacketList(QWidget *parent) :
     setUniformRowHeights(true);
     setAccessibleName("Packet list");
 
+    // Shrink down to a small but nonzero size in the main splitter.
+    int one_em = fontMetrics().height();
+    setMinimumSize(one_em, one_em);
+
     overlay_sb_ = new OverlayScrollBar(Qt::Vertical, this);
     setVerticalScrollBar(overlay_sb_);
 
@@ -260,50 +258,6 @@ PacketList::PacketList(QWidget *parent) :
 
     g_assert(gbl_cur_packet_list == NULL);
     gbl_cur_packet_list = this;
-
-    bool style_inactive_selected = true;
-
-#ifdef Q_OS_WIN // && Qt version >= 4.8.6
-    if (QSysInfo::windowsVersion() < QSysInfo::WV_WINDOWS8) {
-        if (IsAppThemed() && IsThemeActive()) {
-            style_inactive_selected = false;
-        }
-    }
-#endif
-
-    if (style_inactive_selected) {
-        // XXX Style the protocol tree as well?
-        QPalette inactive_pal = palette();
-        inactive_pal.setCurrentColorGroup(QPalette::Inactive);
-        QColor border = QColor::fromRgb(ColorUtils::alphaBlend(
-                                                inactive_pal.highlightedText(),
-                                                inactive_pal.highlight(),
-                                                0.25));
-        QColor shadow = QColor::fromRgb(ColorUtils::alphaBlend(
-                                                inactive_pal.highlightedText(),
-                                                inactive_pal.highlight(),
-                                                0.07));
-        setStyleSheet(QString(
-                          "QTreeView::item:selected:first:!active {"
-                          "  border-left: 1px solid %1;"
-                          "}"
-                          "QTreeView::item:selected:last:!active {"
-                          "  border-right: 1px solid %1;"
-                          "}"
-                          "QTreeView::item:selected:!active {"
-                          "  border-top: 1px solid %1;"
-                          "  border-bottom: 1px solid %1;"
-                          "  color: %2;"
-                          // Try to approximate a subtle box shadow.
-                          "  background-color: qlineargradient(x1:0, y1:0, x2:0, y2:1"
-                          "    stop: 0 %4, stop: 0.2 %3, stop: 0.8 %3, stop: 1 %4);"
-                          "}")
-                      .arg(border.name())
-                      .arg(inactive_pal.highlightedText().color().name())
-                      .arg(inactive_pal.highlight().color().name())
-                      .arg(shadow.name())
-                      );
-    }
 
     connect(packet_list_model_, SIGNAL(goToPacket(int)), this, SLOT(goToPacket(int)));
     connect(packet_list_model_, SIGNAL(itemHeightChanged(const QModelIndex&)), this, SLOT(updateRowHeights(const QModelIndex&)));
@@ -324,6 +278,79 @@ PacketList::PacketList(QWidget *parent) :
             this, SIGNAL(showProtocolPreferences(QString)));
     connect(&proto_prefs_menu_, SIGNAL(editProtocolPreference(preference*,pref_module*)),
             this, SIGNAL(editProtocolPreference(preference*,pref_module*)));
+}
+
+void PacketList::colorsChanged()
+{
+    const QString c_active   = "active";
+    const QString c_inactive = "!active";
+
+    QString flat_style_format =
+        "QTreeView::item:selected:%1 {"
+        "  color: %2;"
+        "  background-color: %3;"
+        "}";
+
+    QString gradient_style_format =
+        "QTreeView::item:selected:%1 {"
+        "  color: %2;"
+        "  background-color: qlineargradient(x1:0, y1:0, x2:0, y2:1 stop: 0 %4, stop: 0.5 %3, stop: 1 %4);"
+        "}";
+
+    QString active_style   = QString();
+    QString inactive_style = QString();
+
+    if (prefs.gui_active_style == COLOR_STYLE_DEFAULT) {
+        // ACTIVE = Default
+    } else if (prefs.gui_active_style == COLOR_STYLE_FLAT) {
+        // ACTIVE = Flat
+        QColor foreground = ColorUtils::fromColorT(prefs.gui_active_fg);
+        QColor background = ColorUtils::fromColorT(prefs.gui_active_bg);
+
+        active_style = flat_style_format.arg(
+                           c_active,
+                           foreground.name(),
+                           background.name());
+    } else if (prefs.gui_active_style == COLOR_STYLE_GRADIENT) {
+        // ACTIVE = Gradient
+        QColor foreground  = ColorUtils::fromColorT(prefs.gui_active_fg);
+        QColor background1 = ColorUtils::fromColorT(prefs.gui_active_bg);
+        QColor background2 = QColor::fromRgb(ColorUtils::alphaBlend(foreground, background1, COLOR_STYLE_ALPHA));
+
+        active_style = gradient_style_format.arg(
+                           c_active,
+                           foreground.name(),
+                           background1.name(),
+                           background2.name());
+    }
+
+    // INACTIVE style sheet settings
+    if (prefs.gui_inactive_style == COLOR_STYLE_DEFAULT) {
+        // INACTIVE = Default
+    } else if (prefs.gui_inactive_style == COLOR_STYLE_FLAT) {
+        // INACTIVE = Flat
+        QColor foreground = ColorUtils::fromColorT(prefs.gui_inactive_fg);
+        QColor background = ColorUtils::fromColorT(prefs.gui_inactive_bg);
+
+        inactive_style = flat_style_format.arg(
+                             c_inactive,
+                             foreground.name(),
+                             background.name());
+    } else if (prefs.gui_inactive_style == COLOR_STYLE_GRADIENT) {
+        // INACTIVE = Gradient
+        QColor foreground  = ColorUtils::fromColorT(prefs.gui_inactive_fg);
+        QColor background1 = ColorUtils::fromColorT(prefs.gui_inactive_bg);
+        QColor background2 = QColor::fromRgb(ColorUtils::alphaBlend(foreground, background1, COLOR_STYLE_ALPHA));
+
+        inactive_style = gradient_style_format.arg(
+                             c_inactive,
+                             foreground.name(),
+                             background1.name(),
+                             background2.name());
+    }
+
+    // Set the style sheet
+    setStyleSheet(active_style + inactive_style);
 }
 
 void PacketList::drawRow (QPainter *painter, const QStyleOptionViewItem &option, const QModelIndex &index) const
@@ -444,10 +471,12 @@ void PacketList::contextMenuEvent(QContextMenuEvent *event)
                 break;
             }
         }
+        g_ptr_array_free(finfo_array, TRUE);
     }
     proto_prefs_menu_.setModule(module_name);
 
     QModelIndex ctxIndex = indexAt(event->pos());
+    // frameData will be owned by one of the submenus, see below.
     FrameInformation * frameData =
             new FrameInformation(new CaptureFile(this, cap_file_), packet_list_model_->getRowFdata(ctxIndex.row()));
 
@@ -509,7 +538,7 @@ void PacketList::contextMenuEvent(QContextMenuEvent *event)
     ctx_menu_.addMenu(submenu);
     submenu->addAction(window()->findChild<QAction *>("actionAnalyzeFollowTCPStream"));
     submenu->addAction(window()->findChild<QAction *>("actionAnalyzeFollowUDPStream"));
-    submenu->addAction(window()->findChild<QAction *>("actionAnalyzeFollowSSLStream"));
+    submenu->addAction(window()->findChild<QAction *>("actionAnalyzeFollowTLSStream"));
     submenu->addAction(window()->findChild<QAction *>("actionAnalyzeFollowHTTPStream"));
 
     ctx_menu_.addSeparator();
@@ -534,6 +563,8 @@ void PacketList::contextMenuEvent(QContextMenuEvent *event)
 
     QActionGroup * copyEntries = DataPrinter::copyActions(this, frameData);
     submenu->addActions(copyEntries->actions());
+    copyEntries->setParent(submenu);
+    frameData->setParent(submenu);
 
     ctx_menu_.addSeparator();
     ctx_menu_.addMenu(&proto_prefs_menu_);
@@ -814,6 +845,9 @@ void PacketList::applyRecentColumnWidths()
 
 void PacketList::preferencesChanged()
 {
+    // Update color style changes
+    colorsChanged();
+
     // Related packet delegate
     if (prefs.gui_packet_list_show_related) {
         setItemDelegateForColumn(0, &related_packet_delegate_);
@@ -940,16 +974,16 @@ void PacketList::writeRecent(FILE *rf) {
     gint col, width, col_fmt;
     gchar xalign;
 
-    fprintf (rf, "%s:", RECENT_KEY_COL_WIDTH);
+    fprintf (rf, "%s:\n", RECENT_KEY_COL_WIDTH);
     for (col = 0; col < prefs.num_cols; col++) {
         if (col > 0) {
-            fprintf (rf, ",");
+            fprintf (rf, ",\n");
         }
         col_fmt = get_column_format(col);
         if (col_fmt == COL_CUSTOM) {
-            fprintf (rf, " \"%%Cus:%s\",", get_column_custom_fields(col));
+            fprintf (rf, "        \"%%Cus:%s\",", get_column_custom_fields(col));
         } else {
-            fprintf (rf, " %s,", col_format_to_string(col_fmt));
+            fprintf (rf, "        %s,", col_format_to_string(col_fmt));
         }
         width = recent_get_column_width (col);
         xalign = recent_get_column_xalign (col);
@@ -978,15 +1012,22 @@ QString PacketList::getFilterFromRowAndColumn()
 
     if (fdata != NULL) {
         epan_dissect_t edt;
+        wtap_rec rec; /* Record metadata */
+        Buffer buf;   /* Record data */
 
-        if (!cf_read_record(cap_file_, fdata))
+        wtap_rec_init(&rec);
+        ws_buffer_init(&buf, 1500);
+        if (!cf_read_record_r(cap_file_, fdata, &rec, &buf)) {
+            wtap_rec_cleanup(&rec);
+            ws_buffer_free(&buf);
             return filter; /* error reading the record */
+        }
         /* proto tree, visible. We need a proto tree if there's custom columns */
         epan_dissect_init(&edt, cap_file_->epan, have_custom_cols(&cap_file_->cinfo), FALSE);
         col_custom_prime_edt(&edt, &cap_file_->cinfo);
 
-        epan_dissect_run(&edt, cap_file_->cd_t, &cap_file_->rec,
-                         frame_tvbuff_new_buffer(&cap_file_->provider, fdata, &cap_file_->buf),
+        epan_dissect_run(&edt, cap_file_->cd_t, &rec,
+                         frame_tvbuff_new_buffer(&cap_file_->provider, fdata, &buf),
                          fdata, &cap_file_->cinfo);
         epan_dissect_fill_in_columns(&edt, TRUE, TRUE);
 
@@ -1035,6 +1076,8 @@ QString PacketList::getFilterFromRowAndColumn()
         }
 
         epan_dissect_cleanup(&edt);
+        wtap_rec_cleanup(&rec);
+        ws_buffer_free(&buf);
     }
 
     return filter;
@@ -1059,10 +1102,9 @@ QString PacketList::packetComment()
     if (!fdata) return NULL;
 
     pkt_comment = cf_get_packet_comment(cap_file_, fdata);
+    if (!pkt_comment) return NULL;
 
-    return QString(pkt_comment);
-
-    /* XXX, g_free(pkt_comment) */
+    return gchar_free_to_qstring(pkt_comment);
 }
 
 void PacketList::setPacketComment(QString new_comment)
@@ -1387,9 +1429,7 @@ void PacketList::headerMenuTriggered()
     case caResolveNames:
         set_column_resolved(header_ctx_column_, checked);
         packet_list_model_->resetColumns();
-        if (!prefs.gui_use_pref_save) {
-            prefs_main_write();
-        }
+        prefs_main_write();
         redraw = true;
         break;
     case caResizeToContents:
@@ -1401,18 +1441,14 @@ void PacketList::headerMenuTriggered()
     case caHideColumn:
         set_column_visible(header_ctx_column_, FALSE);
         hideColumn(header_ctx_column_);
-        if (!prefs.gui_use_pref_save) {
-            prefs_main_write();
-        }
+        prefs_main_write();
         break;
     case caRemoveColumn:
     {
         if (header()->count() > 2) {
             column_prefs_remove_nth(header_ctx_column_);
             columnsChanged();
-            if (!prefs.gui_use_pref_save) {
-                prefs_main_write();
-            }
+            prefs_main_write();
         }
         break;
     }
@@ -1438,9 +1474,7 @@ void PacketList::columnVisibilityTriggered()
     if (ha->isChecked()) {
         setRecentColumnWidth(col);
     }
-    if (!prefs.gui_use_pref_save) {
-        prefs_main_write();
-    }
+    prefs_main_write();
 }
 
 void PacketList::sectionResized(int col, int, int new_width)
@@ -1517,9 +1551,7 @@ void PacketList::sectionMoved(int logicalIndex, int oldVisualIndex, int newVisua
         header()->resizeSection(i, saved_sizes[i]);
     }
 
-    if (!prefs.gui_use_pref_save) {
-        prefs_main_write();
-    }
+    prefs_main_write();
 
     wsApp->emitAppSignal(WiresharkApplication::ColumnsChanged);
 
@@ -1632,10 +1664,7 @@ void PacketList::drawNearOverlay()
 
     if (!prefs.gui_packet_list_show_minimap) return;
 
-    qreal dp_ratio = 1.0;
-#if QT_VERSION >= QT_VERSION_CHECK(5, 1, 0)
-    dp_ratio = overlay_sb_->devicePixelRatio();
-#endif
+    qreal dp_ratio = overlay_sb_->devicePixelRatio();
     int o_height = overlay_sb_->height() * dp_ratio;
     int o_rows = qMin(packet_list_model_->rowCount(), o_height);
     int o_width = (wsApp->fontMetrics().height() * 2 * dp_ratio) + 2; // 2ems + 1-pixel border on either side.
@@ -1704,11 +1733,8 @@ void PacketList::drawFarOverlay()
     if (!prefs.gui_packet_list_show_minimap) return;
 
     QSize groove_size = overlay_sb_->grooveRect().size();
-#if QT_VERSION >= QT_VERSION_CHECK(5, 1, 0)
-    qreal dp_ratio = 1.0;
-    dp_ratio = overlay_sb_->devicePixelRatio();
+    qreal dp_ratio = overlay_sb_->devicePixelRatio();
     groove_size *= dp_ratio;
-#endif
     int o_width = groove_size.width();
     int o_height = groove_size.height();
     int pl_rows = packet_list_model_->rowCount();
@@ -1732,13 +1758,13 @@ void PacketList::drawFarOverlay()
         for (int row = 0; row < pl_rows; row++) {
 
             frame_data *fdata = packet_list_model_->getRowFdata(row);
-            if (fdata->flags.marked || fdata->flags.ref_time || fdata->flags.ignored) {
+            if (fdata->marked || fdata->ref_time || fdata->ignored) {
                 int new_line = row * o_height / pl_rows;
                 int tick_width = o_width / 3;
                 // Marked or ignored: left side, time refs: right side.
                 // XXX Draw ignored ticks in the middle?
-                int x1 = fdata->flags.ref_time ? o_width - tick_width : 1;
-                int x2 = fdata->flags.ref_time ? o_width - 1 : tick_width;
+                int x1 = fdata->ref_time ? o_width - tick_width : 1;
+                int x2 = fdata->ref_time ? o_width - 1 : tick_width;
 
                 painter.drawLine(x1, new_line, x2, new_line);
                 have_marked_image = true;

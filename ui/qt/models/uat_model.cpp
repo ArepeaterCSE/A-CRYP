@@ -7,7 +7,8 @@
  * By Gerald Combs <gerald@wireshark.org>
  * Copyright 1998 Gerald Combs
  *
- * SPDX-License-Identifier: GPL-2.0-or-later*/
+ * SPDX-License-Identifier: GPL-2.0-or-later
+ */
 
 #include "uat_model.h"
 #include <epan/to_str.h>
@@ -41,6 +42,50 @@ void UatModel::loadUat(epan_uat * uat)
         // Assume that records are initially not modified.
         dirty_records.push_back(false);
     }
+}
+
+void UatModel::reloadUat()
+{
+    beginResetModel();
+    loadUat(uat_);
+    endResetModel();
+}
+
+bool UatModel::applyChanges(QString &error)
+{
+    if (uat_->changed) {
+        gchar *err = NULL;
+
+        if (!uat_save(uat_, &err)) {
+            error = QString("Error while saving %1: %2").arg(uat_->name).arg(err);
+            g_free(err);
+        }
+
+        if (uat_->post_update_cb) {
+            uat_->post_update_cb();
+        }
+        return true;
+    }
+
+    return false;
+}
+
+bool UatModel::revertChanges(QString &error)
+{
+    // Ideally this model should remember the changes made and try to undo them
+    // to avoid calling post_update_cb. Calling uat_clear + uat_load is a lazy
+    // option and might fail (e.g. when the UAT file is removed).
+    if (uat_->changed) {
+        gchar *err = NULL;
+        uat_clear(uat_);
+        if (!uat_load(uat_, NULL, &err)) {
+            error = QString("Error while loading %1: %2").arg(uat_->name).arg(err);
+            g_free(err);
+        }
+        return true;
+    }
+
+    return false;
 }
 
 Qt::ItemFlags UatModel::flags(const QModelIndex &index) const
@@ -256,18 +301,10 @@ bool UatModel::setData(const QModelIndex &index, const QVariant &value, int role
         // The validation status for other columns were also affected by
         // changing this field, mark those as dirty!
         emit dataChanged(this->index(row, updated_cols.first()),
-                         this->index(row, updated_cols.last())
-#if QT_VERSION >= QT_VERSION_CHECK(5, 0, 0)
-                         , roles
-#endif
-        );
+                         this->index(row, updated_cols.last()), roles);
     } else {
 
-        emit dataChanged(index, index
-#if QT_VERSION >= QT_VERSION_CHECK(5, 0, 0)
-                         , roles
-#endif
-        );
+        emit dataChanged(index, index, roles);
     }
     return true;
 }
@@ -357,11 +394,7 @@ bool UatModel::copyRow(int dst_row, int src_row)
 
     QVector<int> roles;
     roles << Qt::EditRole << Qt::BackgroundRole;
-    emit dataChanged(index(dst_row, 0), index(dst_row, columnCount())
-#if QT_VERSION >= QT_VERSION_CHECK(5, 0, 0)
-                     , roles
-#endif
-    );
+    emit dataChanged(index(dst_row, 0), index(dst_row, columnCount()), roles);
 
     return true;
 }

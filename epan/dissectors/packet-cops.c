@@ -370,7 +370,7 @@ static const value_string table_cops_reason_subcode_delete[] =
     { 0x3,  "Authorization revoked" },
     { 0x4,  "Unexpected Gate-Open" },
     { 0x5,  "Local Gate-Close failure" },
-    { 0x127,"Unspecified error" },
+    { 0x7f,"Unspecified error" },
     { 0, NULL },
 };
 
@@ -385,7 +385,7 @@ static const value_string table_cops_reason_subcode_close[] =
     { 0x5,  "Timer T1 expiration; no Commit received from MTA" },
     { 0x6,  "Timer T7 expiration; Service Flow reservation timeout" },
     { 0x7,  "Timer T8 expiration; Service Flow inactivity in the upstream direction" },
-    { 0x127,"Unspecified error" },
+    { 0x7f,"Unspecified error" },
     { 0, NULL },
 };
 
@@ -399,7 +399,7 @@ static const value_string table_cops_packetcable_error[] =
     { 0x5,  "Gate already set" },
     { 0x6,  "Missing Required Object" },
     { 0x7,  "Invalid Object" },
-    { 0x127,"Unspecified error" },
+    { 0x7f,"Unspecified error" },
     { 0, NULL },
 };
 
@@ -1034,7 +1034,7 @@ dissect_cops_pdu(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data
             wmem_map_insert(cops_conv_info->pdus_tree, GUINT_TO_POINTER(handle_value), pdus_array);
         }
 
-        if (!pinfo->fd->flags.visited) {
+        if (!pinfo->fd->visited) {
             /*
              * XXX - yes, we're setting all the fields in this
              * structure, but there's padding between op_code
@@ -1084,7 +1084,7 @@ dissect_cops_pdu(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data
         if (pdus_array == NULL) /* There's no request with this handle value */
             return offset;
 
-        if (!pinfo->fd->flags.visited) {
+        if (!pinfo->fd->visited) {
             for (i=0; i < pdus_array->len; i++) {
                 cops_call = (cops_call_t*)g_ptr_array_index(pdus_array, i);
 

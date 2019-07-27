@@ -45,7 +45,7 @@
     </message>
     <message>
         <source>No plugins found.</source>
-        <translation>プラグインが見つかりません</translation>
+        <translation>プラグインが見つかりませんでした</translation>
     </message>
     <message>
         <source>Search Plugins</source>
@@ -72,13 +72,37 @@
         <translation>ライセンス</translation>
     </message>
     <message>
+        <source>The directory does not exist</source>
+        <translation>ディレクトリがありません</translation>
+    </message>
+    <message>
+        <source>Should the directory %1 be created?</source>
+        <translation>ディレクトリ %1 を作成されましたか？</translation>
+    </message>
+    <message>
+        <source>The directory could not be created</source>
+        <translation>ディレクトリを作成できませんでした</translation>
+    </message>
+    <message>
+        <source>The directory %1 could not be created!</source>
+        <translation>ディレクトリ %1 を作成出来ませんでした</translation>
+    </message>
+    <message>
+        <source>Show in Finder</source>
+        <translation>ファインダーに表示</translation>
+    </message>
+    <message>
+        <source>Show in Folder</source>
+        <translation>フォルダに表示</translation>
+    </message>
+    <message>
         <source>Copy</source>
         <translation>コピー</translation>
     </message>
     <message numerus="yes">
         <source>Copy Row(s)</source>
         <translation>
-            <numerusform>行をコピー</numerusform>
+            <numerusform>列をコピー</numerusform>
         </translation>
     </message>
 </context>
@@ -90,6 +114,7 @@
     </message>
     <message>
         <source>Name Resolution Preferences…</source>
+        <oldsource>Name Resolution Preferences...</oldsource>
         <translation>名前解決設定…</translation>
     </message>
     <message>
@@ -117,7 +142,7 @@
     </message>
     <message>
         <source>Type</source>
-        <translation>種類</translation>
+        <translation>種別</translation>
     </message>
     <message>
         <source>Value</source>
@@ -139,7 +164,7 @@
     </message>
     <message>
         <source>Email</source>
-        <translation>電子メール</translation>
+        <translation>メール</translation>
     </message>
 </context>
 <context>
@@ -190,7 +215,7 @@
     </message>
     <message>
         <source>Mark/Unmark Row</source>
-        <translation>マーク/マーク解除</translation>
+        <translation>行をマーク/マーク解除</translation>
     </message>
     <message>
         <source>CtrlM</source>
@@ -233,11 +258,11 @@
     </message>
     <message>
         <source>LMP Version</source>
-        <translation>LMPバージョン</translation>
+        <translation>LMP バージョン</translation>
     </message>
     <message>
         <source>LMP Subverion</source>
-        <translation>LMPサブバージョン</translation>
+        <translation>LMP サブバージョン</translation>
     </message>
     <message>
         <source>Manufacturer</source>
@@ -249,7 +274,7 @@
     </message>
     <message>
         <source>HCI Revision</source>
-        <translation>HCIリビジョン</translation>
+        <translation>HCI リビジョン</translation>
     </message>
     <message>
         <source>Scan</source>
@@ -369,7 +394,7 @@
     </message>
     <message>
         <source>PNG Image (*.png)</source>
-        <translation>PNG画像 (*.png)</translation>
+        <translation>PNG 画像 (*.png)</translation>
     </message>
 </context>
 <context>
@@ -701,26 +726,6 @@
 </context>
 <context>
     <name>CaptureFileDialog</name>
-    <message numerus="yes">
-        <source>%1, error after %Ln packet(s)</source>
-        <oldsource>%1, error after %2 packets</oldsource>
-        <translation type="vanished">
-            <numerusform>%Ln パケットの後に %1, エラー </numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%1, timed out at %Ln packet(s)</source>
-        <oldsource>%1, timed out at %2 packets</oldsource>
-        <translation type="vanished">
-            <numerusform>%Ln パケットにて %1, タイムアウト</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%1, %Ln packet(s)</source>
-        <translation type="vanished">
-            <numerusform>%1, %Ln パケット</numerusform>
-        </translation>
-    </message>
     <message>
         <source>This capture file contains comments.</source>
         <translation>このキャプチャファイルにはコメントが含まれています。</translation>
@@ -762,6 +767,30 @@
         <translation>開始 / 経過:</translation>
     </message>
     <message>
+        <source>Automatically detect file type</source>
+        <translation>ファイル種別を自動的に検出</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1, error after %Ln packet(s)</source>
+        <oldsource>%1, error after %2 packets</oldsource>
+        <translation type="vanished">
+            <numerusform>%Ln パケットの後に %1, エラー</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%1, timed out at %Ln packet(s)</source>
+        <oldsource>%1, timed out at %2 packets</oldsource>
+        <translation type="vanished">
+            <numerusform>%Ln パケットにて %1, タイムアウト</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%1, %Ln packet(s)</source>
+        <translation type="vanished">
+            <numerusform>%1, %Ln パケット</numerusform>
+        </translation>
+    </message>
+    <message>
         <source>Prepend packets</source>
         <translation>前にパケットを挿入</translation>
     </message>
@@ -790,19 +819,17 @@
         <translation>読込フィルタ:</translation>
     </message>
     <message>
-        <source>Automatically detect file type</source>
-        <translation>ファイル種別を自動的に検出</translation>
-    </message>
-    <message>
         <source>Compress with g&amp;zip</source>
         <translation>gzip形式で圧縮(&amp;z)</translation>
     </message>
     <message>
         <source>Open Capture File</source>
+        <oldsource>Wireshark: Open Capture File</oldsource>
         <translation>キャプチャファイルを開く</translation>
     </message>
     <message>
         <source>Save Capture File As</source>
+        <oldsource>Wireshark: Save Capture File As</oldsource>
         <translation>としてキャプチャファイルを保存</translation>
     </message>
     <message>
@@ -811,6 +838,7 @@
     </message>
     <message>
         <source>Export Specified Packets</source>
+        <oldsource>Wireshark: Export Specified Packets</oldsource>
         <translation>指定したパケットをエクスポート</translation>
     </message>
     <message>
@@ -819,6 +847,7 @@
     </message>
     <message>
         <source>Merge Capture File</source>
+        <oldsource>Wireshark: Merge Capture File</oldsource>
         <translation>キャプチャファイルを結合</translation>
     </message>
     <message>
@@ -837,13 +866,13 @@
         <source>%1, error after %Ln data record(s)</source>
         <oldsource>%1, error after %Ln record(s)</oldsource>
         <translation>
-            <numerusform>%Ln レコードの後に %1 データエラー </numerusform>
+            <numerusform>%Ln データレコード後に %1 データエラー </numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>%1, timed out at %Ln data record(s)</source>
         <translation>
-            <numerusform>%Ln データレコードの後に %1, タイムアウト </numerusform>
+            <numerusform>%Ln データレコードにて %1, タイムアウト</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -900,8 +929,16 @@
         <translation>長さ</translation>
     </message>
     <message>
-        <source> (gzip compressed)</source>
-        <translation> (gzip圧縮)</translation>
+        <source>Hash (SHA256)</source>
+        <translation>ハッシュ(SHA256)</translation>
+    </message>
+    <message>
+        <source>Hash (RIPEMD160)</source>
+        <translation>ハッシュ (RIPEMD160)</translation>
+    </message>
+    <message>
+        <source>Hash (SHA1)</source>
+        <translation>ハッシュ (SHA1)</translation>
     </message>
     <message>
         <source>Format</source>
@@ -1072,11 +1109,11 @@
     <message>
         <source>Multiple filters selected. Override them here or leave this blank to preserve them.</source>
         <extracomment>This is a very long concept that needs to fit into a short space.</extracomment>
-        <translation>複数のフィルタが選択されています。選択を上書きするかあるいは空白のままにしておいてください</translation>
+        <translation>複数のフィルタが選択されています。選択を上書きするか空白のままにしてください</translation>
     </message>
     <message>
         <source>&lt;p&gt;The interfaces you have selected have different capture filters. Typing a filter here will override them. Doing nothing will preserve them.&lt;/p&gt;</source>
-        <translation>&lt;p&gt;選択したインターフェースには異なるキャプチャフィルタがあります。ここにフィルタを入力すれば上書きされます。なにもしなければ保存します&lt;/p&gt;</translation>
+        <translation>&lt;p&gt;選択したインターフェースには異なるキャプチャフィルタがあります。ここにフィルタを入力すれば上書きされます。なにもしなければそのまま保存します&lt;/p&gt;</translation>
     </message>
     <message>
         <source>Enter a capture filter %1</source>
@@ -1092,7 +1129,29 @@
     </message>
     <message>
         <source>Manage Capture Filters</source>
-        <translation>キャプチャフィルタを管理</translation>
+        <translation>キャプチャフィルタ管理</translation>
+    </message>
+</context>
+<context>
+    <name>CaptureInfoDialog</name>
+    <message>
+        <source>Capture Information</source>
+        <translation>キャプチャ情報</translation>
+    </message>
+    <message>
+        <source>Stop Capture</source>
+        <translation>キャプチャ停止</translation>
+    </message>
+    <message>
+        <source>%1 packets, %2:%3:%4</source>
+        <translation>%1 パケット, %2:%3:%4</translation>
+    </message>
+</context>
+<context>
+    <name>CaptureInfoModel</name>
+    <message>
+        <source>Other</source>
+        <translation>その他</translation>
     </message>
 </context>
 <context>
@@ -1108,6 +1167,86 @@
     <message>
         <source>Traffic</source>
         <translation>トラフィック</translation>
+    </message>
+    <message>
+        <source>Capture Filter</source>
+        <translation>キャプチャフィルタ</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;You probably want to enable this. Usually a network card will only capture the traffic sent to its own network address. If you want to capture all traffic that the network card can &amp;quot;see&amp;quot;, mark this option. See the FAQ for some more details of capturing packets from a switched network.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>これを有効にした方がよいでしょう。通常ネットワークカードは自身のアドレスに送られたトラフィックのみキャプチャします。もし、ネットワークカードのすべてのトラフィックをキャプチャしたいのでしたら、このオプションをマークしてください。FAQにスイッチングハブのネットワークからパケットをキャプチャする詳細があります。</translation>
+    </message>
+    <message>
+        <source>Output</source>
+        <translation>出力</translation>
+    </message>
+    <message>
+        <source>Output format:</source>
+        <translation>出力形式:</translation>
+    </message>
+    <message>
+        <source>pcapng</source>
+        <translation>pcapng</translation>
+    </message>
+    <message>
+        <source>pcap</source>
+        <translation>pcap形式</translation>
+    </message>
+    <message>
+        <source>Browse…</source>
+        <oldsource>Browse...</oldsource>
+        <translation>参照…</translation>
+    </message>
+    <message>
+        <source>File:</source>
+        <translation>ファイル:</translation>
+    </message>
+    <message>
+        <source>Create a new file automatically after…</source>
+        <oldsource>Create a new file automatically after...</oldsource>
+        <translation>…後に自動的に新ファイルを作成</translation>
+    </message>
+    <message>
+        <source>megabytes</source>
+        <oldsource>Megabytes</oldsource>
+        <translation>メガバイト</translation>
+    </message>
+    <message>
+        <source>kilobytes</source>
+        <oldsource>Kilobytes</oldsource>
+        <translation>キロバイト</translation>
+    </message>
+    <message>
+        <source>seconds</source>
+        <translation>秒</translation>
+    </message>
+    <message>
+        <source>minutes</source>
+        <translation>分</translation>
+    </message>
+    <message>
+        <source>hours</source>
+        <translation>時</translation>
+    </message>
+    <message>
+        <source>Show capture information during live capture</source>
+        <translation>キャプチャ中にキャプチャ情報画面を表示</translation>
+    </message>
+    <message>
+        <source>Stop capturing after the specified number of packets have been captured.</source>
+        <translation>指定したパケット数がキャプチャされた後にキャプチャを停止します</translation>
+    </message>
+    <message>
+        <source>Stop capturing after the specified amount of data has been captured.</source>
+        <translation>指定したデータ量がキャプチャされたらキャプチャを停止</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Stop capturing after the specified amount of data has been captured.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;指定したデータ量がキャプチャされたらキャプチャを停止&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>packets</source>
+        <translation>パケット</translation>
     </message>
     <message>
         <source>Link-layer Header</source>
@@ -1130,15 +1269,8 @@
         <translation>モニタモード</translation>
     </message>
     <message>
-        <source>Capture Filter</source>
-        <translation>キャプチャフィルタ</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;You probably want to enable this. Usually a network card will only capture the traffic sent to its own network address. If you want to capture all traffic that the network card can &amp;quot;see&amp;quot;, mark this option. See the FAQ for some more details of capturing packets from a switched network.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>これを有効にした方がよいでしょう。通常ネットワークカードは自身のアドレスに送られたトラフィックのみキャプチャします。もし、ネットワークカードのすべてのトラフィックをキャプチャしたいのでしたら、このオプションをマークしてください。FAQにスイッチングハブのネットワークからパケットをキャプチャする詳細があります。</translation>
-    </message>
-    <message>
         <source>Enable promiscuous mode on all interfaces</source>
+        <oldsource>Capture in promiscuous mode on all interfaces</oldsource>
         <translation>すべてのインターフェースにおいてプロミスキャスモードを有効化します</translation>
     </message>
     <message>
@@ -1147,19 +1279,17 @@
     </message>
     <message>
         <source>Manage Interfaces…</source>
+        <oldsource>Manage Interfaces...</oldsource>
         <translation>インターフェース管理…</translation>
     </message>
     <message>
         <source>Capture filter for selected interfaces:</source>
-        <translation>選択したインターフェースのキャプチャフィルタ:</translation>
+        <oldsource>Capture Filter for selected Interfaces:</oldsource>
+        <translation>選択したインタフェースのキャプチャフィルタ:</translation>
     </message>
     <message>
         <source>Compile BPFs</source>
         <translation>BPF形式をコンパイル</translation>
-    </message>
-    <message>
-        <source>Output</source>
-        <translation>出力</translation>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Enter the file name to which captured data will be written. By default, a temporary file will be used.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
@@ -1170,32 +1300,8 @@
         <translation>保存ファイルにキャプチャ</translation>
     </message>
     <message>
-        <source>Browse…</source>
-        <translation>参照…</translation>
-    </message>
-    <message>
-        <source>File:</source>
-        <translation>ファイル:</translation>
-    </message>
-    <message>
-        <source>Output format:</source>
-        <translation>出力形式:</translation>
-    </message>
-    <message>
-        <source>pcapng</source>
-        <translation>pcapng</translation>
-    </message>
-    <message>
-        <source>pcap</source>
-        <translation>pcap形式</translation>
-    </message>
-    <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Instead of using a single capture file, multiple files will be created.&lt;/p&gt;&lt;p&gt;The generated file names will contain an incrementing number and the start time of the capture.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;1つのキャプチャファイルを用いる代わりに複数のファイルが作成されます。&lt;/p&gt;&lt;p&gt;生成されたファイル名は連番とキャプチャ開始時間を含みます&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>Create a new file automatically after…</source>
-        <translation>…後に自動的に新ファイルを作成</translation>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If the selected file size is exceeded, capturing switches to the next file.&lt;/p&gt;&lt;p&gt;PLEASE NOTE: One option MUST be selected.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
@@ -1208,28 +1314,13 @@ PLEASE NOTE: One option MUST be selected.</source>
 注意:一つのオプションは必ず選択しなければいけません</translation>
     </message>
     <message>
-        <source>kilobytes</source>
-        <translation>キロバイト</translation>
-    </message>
-    <message>
-        <source>megabytes</source>
-        <translation>メガバイト</translation>
-    </message>
-    <message>
         <source>gigabytes</source>
+        <oldsource>Gigabytes</oldsource>
         <translation>ギガバイト</translation>
     </message>
     <message>
-        <source>seconds</source>
-        <translation>秒</translation>
-    </message>
-    <message>
-        <source>minutes</source>
-        <translation>分</translation>
-    </message>
-    <message>
-        <source>hours</source>
-        <translation>時</translation>
+        <source>Switch to the next file after the specified number of packets have been captured.</source>
+        <translation>指定したパケット数がキャプチャされた後に次のファイルに切り替えます</translation>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;After capturing has switched to the next file and the given number of files has exceeded, the oldest file will be removed.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
@@ -1268,6 +1359,10 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>キャプチャ中に自動スクロール</translation>
     </message>
     <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Show the capture info dialog while capturing.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;キャプチャ中にキャプチャ情報画面を表示&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
         <source>Name Resolution</source>
         <translation>名前解決</translation>
     </message>
@@ -1297,23 +1392,8 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source>Stop capture automatically after…</source>
+        <oldsource>Stop capture automatically after...</oldsource>
         <translation>…後に自動的にキャプチャを停止</translation>
-    </message>
-    <message>
-        <source>Stop capturing after the specified number of packets have been captured.</source>
-        <translation>指定したパケット数がキャプチャされた後にキャプチャを停止します</translation>
-    </message>
-    <message>
-        <source>Stop capturing after the specified amount of data has been captured.</source>
-        <translation>指定したデータ量がキャプチャされたらキャプチャを停止</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Stop capturing after the specified amount of data has been captured.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;指定したデータ量がキャプチャされたらキャプチャを停止&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>packets</source>
-        <translation>パケット</translation>
     </message>
     <message>
         <source>Stop capturing after the specified amount of time has passed.</source>
@@ -1365,16 +1445,17 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source>Multiple files: Requested filesize too large. The filesize cannot be greater than 2 GiB.</source>
-        <translation>複数ファイル: 要求したファイルサイズが大きすぎます。ファイルサイズは2GBより大きくすることはできません。</translation>
+        <oldsource>Multiple files: Requested filesize too large! The filesize cannot be greater than 2 GiB.</oldsource>
+        <translation>複数ファイル: 要求したファイルサイズが大きすぎます。ファイルサイズは2GBより大きくできません。</translation>
     </message>
     <message>
         <source>Multiple files: No capture file name given. You must specify a filename if you want to use multiple files.</source>
-        <translation>複数ファイル: キャプチャファイル名がありません。複数ファイルを利用するにはファイル名を指定しなければなりません。</translation>
+        <oldsource>Multiple files: No capture file name given! You must specify a filename if you want to use multiple files.</oldsource>
+        <translation>複数ファイル: キャプチャファイル名がありません。複数ファイルを使用するにはファイル名を指定しなければなりません。</translation>
     </message>
     <message>
-        <source>Multiple files: No file limit given. You must specify a file size or interval at which is switched to the next capture file
- if you want to use multiple files.</source>
-        <translation>複数ファイル: ファイルの限度が与えられていません。複数ファイルを利用して次のキャプチャファイルに切り替えるファイルサイズか時間を指定しなければなりません。</translation>
+        <source>Multiple files: No file limit given. You must specify a file size, interval, or number of packets for each file.</source>
+        <translation>複数ファイル: ファイルの限度が与えられていません。各キャプチャファイルのファイルサイズか時間かパケット数を指定しなければなりません。</translation>
     </message>
 </context>
 <context>
@@ -1401,7 +1482,7 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source>Capture packets in pcapng format</source>
-        <translation>pcapng形式でパケットをキャプチャ</translation>
+        <translation>pcapng形式でパケットキャプチャ</translation>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Update the list of packets while capture is in progress. This can result in dropped packets on high-speed networks.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
@@ -1420,8 +1501,12 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>キャプチャ中に自動スクロール</translation>
     </message>
     <message>
+        <source>Don&apos;t load interfaces on startup</source>
+        <translation>起動時にインターフェースを読み込めません</translation>
+    </message>
+    <message>
         <source>Disable external capture interfaces</source>
-        <translation>外部のキャプチャインターフェースを無効化</translation>
+        <translation>外部キャプチャインターフェースを無効化</translation>
     </message>
 </context>
 <context>
@@ -1454,6 +1539,10 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>この色付けルールを複製します</translation>
     </message>
     <message>
+        <source>Clear all coloring rules.</source>
+        <translation>すべての色付けルールをクリアします</translation>
+    </message>
+    <message>
         <source>Set the foreground color for this rule.</source>
         <translation>このルールに対して前景色を設定します</translation>
     </message>
@@ -1478,10 +1567,6 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>フィルタとして適用</translation>
     </message>
     <message>
-        <source>Coloring Rules %1</source>
-        <translation>色付けルール %1</translation>
-    </message>
-    <message>
         <source>Import</source>
         <translation>インポート</translation>
     </message>
@@ -1496,6 +1581,22 @@ PLEASE NOTE: One option MUST be selected.</source>
     <message>
         <source>Save filters in a file.</source>
         <translation>ファイルにフィルタを保存します</translation>
+    </message>
+    <message>
+        <source>Coloring Rules %1</source>
+        <translation>色付けルール %1</translation>
+    </message>
+    <message>
+        <source>Copy from</source>
+        <translation>…からコピー</translation>
+    </message>
+    <message>
+        <source>Copy coloring rules from another profile.</source>
+        <translation>別のプロファイルから色付けルールをコピー</translation>
+    </message>
+    <message>
+        <source>Open </source>
+        <translation>開く </translation>
     </message>
     <message>
         <source>Double click to edit. Drag to move. Rules are processed in order until a match is found.</source>
@@ -1522,7 +1623,7 @@ PLEASE NOTE: One option MUST be selected.</source>
     <name>ColoringRulesModel</name>
     <message>
         <source>Unable to save coloring rules: %1</source>
-        <translation>色付けルールを保存できません: %1</translation>
+        <translation>色付けルール %1 を保存できません</translation>
     </message>
     <message>
         <source>Name</source>
@@ -1541,18 +1642,22 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source>Title:</source>
+        <oldsource>Title</oldsource>
         <translation>題名:</translation>
     </message>
     <message>
         <source>Type:</source>
+        <oldsource>Type</oldsource>
         <translation>種別:</translation>
     </message>
     <message>
         <source>Fields:</source>
+        <oldsource>Fields</oldsource>
         <translation>フィールド:</translation>
     </message>
     <message>
         <source>Occurrence:</source>
+        <oldsource>Occurrence</oldsource>
         <translation>出現位置:</translation>
     </message>
     <message>
@@ -1588,10 +1693,12 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source>Fields</source>
+        <oldsource>Field Name</oldsource>
         <translation>フィールド名</translation>
     </message>
     <message>
         <source>Field Occurrence</source>
+        <oldsource>Field occurrence</oldsource>
         <translation>フィールド出現位置</translation>
     </message>
 </context>
@@ -1614,6 +1721,7 @@ PLEASE NOTE: One option MUST be selected.</source>
     <name>ConversationDialog</name>
     <message>
         <source>Follow Stream</source>
+        <oldsource>Follow Stream...</oldsource>
         <translation>ストリームを追跡</translation>
     </message>
     <message>
@@ -1622,6 +1730,7 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source>Graph</source>
+        <oldsource>Graph...</oldsource>
         <translation>グラフ</translation>
     </message>
     <message>
@@ -1636,8 +1745,8 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>ダイアログ</translation>
     </message>
     <message>
-        <source>Dissector Tables</source>
-        <translation>ダイセクター表</translation>
+        <source>Conversation Hash Tables</source>
+        <translation>対話ハッシュ表</translation>
     </message>
 </context>
 <context>
@@ -1664,7 +1773,7 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source>Copy packet bytes as application/octet-stream MIME data.</source>
-        <translation>MIMEデータ(application/octet-stream形式)としてパケットバイト列をコピー</translation>
+        <translation>MIME形式データ(application/octet-stream)としてパケットバイト列をコピー</translation>
     </message>
     <message>
         <source>Copy packet bytes as an escaped string.</source>
@@ -1686,8 +1795,16 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>このダイセクターの振る舞いをコピーします</translation>
     </message>
     <message>
+        <source>Clear all dissection behaviors.</source>
+        <translation>すべてのダイセクタの振る舞いをクリア</translation>
+    </message>
+    <message>
         <source>Decode As</source>
         <translation>としてデコード</translation>
+    </message>
+    <message>
+        <source>Open </source>
+        <translation>開く </translation>
     </message>
 </context>
 <context>
@@ -1780,7 +1897,7 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source>Enter a display filter %1</source>
-        <translation>表示フィルタ %1 を入力します</translation>
+        <translation>表示フィルタ %1 を入力</translation>
     </message>
     <message>
         <source>Apply a read filter %1</source>
@@ -1833,7 +1950,7 @@ PLEASE NOTE: One option MUST be selected.</source>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Relations can be used to restrict fields to specific values. Each relation does the following:&lt;/p&gt;&lt;table border=&quot;0&quot; style=&quot; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px;&quot; cellspacing=&quot;2&quot; cellpadding=&quot;0&quot;&gt;&lt;tr&gt;&lt;td&gt;&lt;p align=&quot;center&quot;&gt;&lt;span style=&quot; font-weight:600;&quot;&gt;is present&lt;/span&gt;&lt;/p&gt;&lt;/td&gt;&lt;td&gt;&lt;p&gt;Match any packet that contains this field&lt;/p&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;p align=&quot;center&quot;&gt;&lt;span style=&quot; font-weight:600;&quot;&gt;==, !=, etc.&lt;/span&gt;&lt;/p&gt;&lt;/td&gt;&lt;td&gt;&lt;p&gt;Compare the field to a specific value.&lt;/p&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;p align=&quot;center&quot;&gt;&lt;span style=&quot; font-weight:600;&quot;&gt;contains, matches&lt;/span&gt;&lt;/p&gt;&lt;/td&gt;&lt;td&gt;&lt;p&gt;Check the field against a string (contains) or a regular expression (matches)&lt;/p&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;p align=&quot;center&quot;&gt;&lt;span style=&quot; font-weight:600;&quot;&gt;in&lt;/span&gt;&lt;/p&gt;&lt;/td&gt;&lt;td&gt;&lt;p&gt;Compare the field to a specific set of values&lt;/p&gt;&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;&lt;/body&gt;&lt;/html&gt;
 
 </source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;リレーションはフィールドを指定した値に制限するために使うことができます。それぞれのリレーションは以下のように動きます:&lt;/p&gt;&lt;table border=&quot;0&quot; style=&quot; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px;&quot; cellspacing=&quot;2&quot; cellpadding=&quot;0&quot;&gt;&lt;tr&gt;&lt;td&gt;&lt;p align=&quot;center&quot;&gt;&lt;span style=&quot; font-weight:600;&quot;&gt;is present&lt;/span&gt;&lt;/p&gt;&lt;/td&gt;&lt;td&gt;&lt;p&gt;このフィールドに含まれるいずれかのパケットに適合&lt;/p&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;p align=&quot;center&quot;&gt;&lt;span style=&quot; font-weight:600;&quot;&gt;==, !=, etc.&lt;/span&gt;&lt;/p&gt;&lt;/td&gt;&lt;td&gt;&lt;p&gt;フィールドを指定した値と比較&lt;/p&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;p align=&quot;center&quot;&gt;&lt;span style=&quot; font-weight:600;&quot;&gt;contains, matches&lt;/span&gt;&lt;/p&gt;&lt;/td&gt;&lt;td&gt;&lt;p&gt;文字列でフィールドをチェック(contains) または 正規表現 (matches)&lt;/p&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;p align=&quot;center&quot;&gt;&lt;span style=&quot; font-weight:600;&quot;&gt;in&lt;/span&gt;&lt;/p&gt;&lt;/td&gt;&lt;td&gt;&lt;p&gt;フィールドを指定した一連の値と比較&lt;/p&gt;&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;&lt;/body&gt;&lt;/html&gt;
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;リレーションはフィールドを指定した値に制限するために使うことができます。それぞれのリレーションは以下のように動きます:&lt;/p&gt;&lt;table border=&quot;0&quot; style=&quot; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px;&quot; cellspacing=&quot;2&quot; cellpadding=&quot;0&quot;&gt;&lt;tr&gt;&lt;td&gt;&lt;p align=&quot;center&quot;&gt;&lt;span style=&quot; font-weight:600;&quot;&gt;は 現在の値&lt;/span&gt;&lt;/p&gt;&lt;/td&gt;&lt;td&gt;&lt;p&gt;このフィールドに含まれるいずれかのパケットに適合する&lt;/p&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;p align=&quot;center&quot;&gt;&lt;span style=&quot; font-weight:600;&quot;&gt;==, !=, 等々&lt;/span&gt;&lt;/p&gt;&lt;/td&gt;&lt;td&gt;&lt;p&gt;フィールドを指定した値と比較する&lt;/p&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;p align=&quot;center&quot;&gt;&lt;span style=&quot; font-weight:600;&quot;&gt;contains, matches&lt;/span&gt;&lt;/p&gt;&lt;/td&gt;&lt;td&gt;&lt;p&gt;文字列に対してフィールドをチェックする (contains) または 正規表現 (matches)&lt;/p&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;p align=&quot;center&quot;&gt;&lt;span style=&quot; font-weight:600;&quot;&gt;in&lt;/span&gt;&lt;/p&gt;&lt;/td&gt;&lt;td&gt;&lt;p&gt;フィールドを指定した一連の値と比較する&lt;/p&gt;&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;&lt;/body&gt;&lt;/html&gt;
 
 </translation>
     </message>
@@ -1913,7 +2030,7 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source>Dissector</source>
-        <translation>ダイセクター</translation>
+        <translation>ダイセクタ</translation>
     </message>
     <message>
         <source>Integer</source>
@@ -1975,7 +2092,46 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source>Description</source>
-        <translation>記述</translation>
+        <translation>説明</translation>
+    </message>
+</context>
+<context>
+    <name>EndpointDialog</name>
+    <message>
+        <source>Map</source>
+        <translation>地図</translation>
+    </message>
+    <message>
+        <source>Draw IPv4 or IPv6 endpoints on a map.</source>
+        <translation>IPv4またはIPv6の端末を地図に描画</translation>
+    </message>
+    <message>
+        <source>Open in browser</source>
+        <translation>ブラウザで開く</translation>
+    </message>
+    <message>
+        <source>Save As</source>
+        <translation>…として保存</translation>
+    </message>
+    <message>
+        <source>Map file error</source>
+        <translation>地図ファイルエラー</translation>
+    </message>
+    <message>
+        <source>No endpoints available to map</source>
+        <translation>地図に使える端末がありません</translation>
+    </message>
+    <message>
+        <source>Unable to create temporary file</source>
+        <translation>一時ファイルを作成できません</translation>
+    </message>
+    <message>
+        <source>Save Endpoints Map</source>
+        <translation>端末の地図を保存</translation>
+    </message>
+    <message>
+        <source>Failed to save map file %1.</source>
+        <translation>地図ファイル %1 を保存できませんでした</translation>
     </message>
 </context>
 <context>
@@ -2006,6 +2162,7 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source>Show…</source>
+        <oldsource>Show...</oldsource>
         <translation>表示…</translation>
     </message>
     <message>
@@ -2112,10 +2269,12 @@ PLEASE NOTE: One option MUST be selected.</source>
     <name>ExportDissectionDialog</name>
     <message>
         <source>Export Packet Dissections</source>
-        <translation>パケット解析をエクスポート</translation>
+        <oldsource>Wireshark: Export Packet Dissections</oldsource>
+        <translation>エキスパートパケット解析</translation>
     </message>
     <message>
         <source>Export As:</source>
+        <oldsource>Export as:</oldsource>
         <translation>としてエクスポート:</translation>
     </message>
     <message>
@@ -2154,6 +2313,14 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>オブジェクトを探索中</translation>
     </message>
     <message>
+        <source>Text Filter:</source>
+        <translation>テキストフィルタ:</translation>
+    </message>
+    <message>
+        <source>Only display entries containing this string</source>
+        <translation>この文字列を含むエントリのみ表示</translation>
+    </message>
+    <message>
         <source>Export</source>
         <translation>エクスポート</translation>
     </message>
@@ -2168,14 +2335,6 @@ PLEASE NOTE: One option MUST be selected.</source>
     <message>
         <source>Save All Objects In</source>
         <translation>すべてのオブジェクトを保存</translation>
-    </message>
-    <message>
-        <source>Object Export</source>
-        <translation>オブジェクトをエクスポート</translation>
-    </message>
-    <message>
-        <source>Some files could not be saved.</source>
-        <translation>いくつかのファイルは保存できませんでした。</translation>
     </message>
 </context>
 <context>
@@ -2213,6 +2372,13 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
 </context>
 <context>
+    <name>ExtArgSelector</name>
+    <message>
+        <source>Reload data</source>
+        <translation>データを再読み込み</translation>
+    </message>
+</context>
+<context>
     <name>ExtcapArgumentFileSelection</name>
     <message>
         <source>All Files (</source>
@@ -2226,11 +2392,8 @@ PLEASE NOTE: One option MUST be selected.</source>
 <context>
     <name>ExtcapOptionsDialog</name>
     <message>
-        <source>Save parameter on capture start</source>
-        <translation>キャプチャ開始時にパラメタを保存します</translation>
-    </message>
-    <message>
         <source>Interface Options</source>
+        <oldsource>Extcap Interface Options</oldsource>
         <translation>インターフェース オプション</translation>
     </message>
     <message>
@@ -2238,12 +2401,20 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>開始</translation>
     </message>
     <message>
+        <source>Default</source>
+        <translation>デフォルト</translation>
+    </message>
+    <message>
         <source>Extcap Help cannot be found</source>
         <translation>Extcap ヘルプを見つけることができません</translation>
     </message>
     <message>
         <source>The help for the extcap interface %1 cannot be found. Given file: %2</source>
-        <translation>extcap インターフェース %1 に対するヘルプを見つけることができません。与えられたファイル: %2</translation>
+        <translation>extcap インターフェース %1 のヘルプを見つけることができません。与えられたファイル: %2</translation>
+    </message>
+    <message>
+        <source>Save parameter on capture start</source>
+        <translation>キャプチャ開始時にパラメタを保存します</translation>
     </message>
 </context>
 <context>
@@ -2258,11 +2429,19 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source>Invalid filter: </source>
-        <translation>無効なフィルタ: </translation>
+        <translation>無効なフィルタ</translation>
     </message>
 </context>
 <context>
     <name>FileSetDialog</name>
+    <message>
+        <source>Dialog</source>
+        <translation>ダイアログ</translation>
+    </message>
+    <message>
+        <source>Directory:</source>
+        <translation>ディレクトリ:</translation>
+    </message>
     <message>
         <source>No files in Set</source>
         <translation>セットにファイルがありません</translation>
@@ -2278,20 +2457,12 @@ PLEASE NOTE: One option MUST be selected.</source>
             <numerusform>セット内の %Ln ファイル</numerusform>
         </translation>
     </message>
-    <message>
-        <source>Dialog</source>
-        <translation>ダイアログ</translation>
-    </message>
-    <message>
-        <source>Directory:</source>
-        <translation>ディレクトリ:</translation>
-    </message>
 </context>
 <context>
     <name>FilesetEntryModel</name>
     <message>
         <source>Open this capture file</source>
-        <translation>このキャプチャファイルを開く</translation>
+        <translation>キャプチャファイルを開く</translation>
     </message>
     <message>
         <source>Filename</source>
@@ -2330,10 +2501,12 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source>Remove this filter.</source>
+        <oldsource>Remove this profile.</oldsource>
         <translation>このプロファイルを削除します</translation>
     </message>
     <message>
         <source>Copy this filter.</source>
+        <oldsource>Copy this profile.</oldsource>
         <translation>このプロファイルをコピーします</translation>
     </message>
     <message>
@@ -2343,6 +2516,10 @@ PLEASE NOTE: One option MUST be selected.</source>
     <message>
         <source>Display Filters</source>
         <translation>表示フィルタ</translation>
+    </message>
+    <message>
+        <source>Open </source>
+        <translation>開く </translation>
     </message>
     <message>
         <source>New filter</source>
@@ -2375,7 +2552,7 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source>Enter a description for the filter button</source>
-        <translation>フィルタボタンの記述を入力</translation>
+        <translation>フィルタボタンの説明を入力</translation>
     </message>
     <message>
         <source>Filter:</source>
@@ -2387,7 +2564,7 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source>Comment:</source>
-        <translation>コメント:</translation>
+        <translation>コメント</translation>
     </message>
     <message>
         <source>Enter a comment for the filter button</source>
@@ -2407,10 +2584,29 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
 </context>
 <context>
+    <name>FilterExpressionToolBar</name>
+    <message>
+        <source>Filter Button Preferences...</source>
+        <translation>フィルタボタン設定…</translation>
+    </message>
+    <message>
+        <source>Edit</source>
+        <translation>編集</translation>
+    </message>
+    <message>
+        <source>Disable</source>
+        <translation>無効</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>削除</translation>
+    </message>
+</context>
+<context>
     <name>FindLineEdit</name>
     <message>
         <source>Textual Find</source>
-        <translation>テキストで検索</translation>
+        <translation>テキスト検索</translation>
     </message>
     <message>
         <source>Regular Expression Find</source>
@@ -2449,11 +2645,11 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source>Source port.</source>
-        <translation>送信元ポート.</translation>
+        <translation>送信元ポート</translation>
     </message>
     <message>
         <source>Destination port.</source>
-        <translation>宛先ポート.</translation>
+        <translation>宛先ポート</translation>
     </message>
     <message>
         <source>IPv4 source address and port.</source>
@@ -2465,11 +2661,11 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source>MAC source address.</source>
-        <translation>MAC 送信元アドレス</translation>
+        <translation>送信元MACアドレス</translation>
     </message>
     <message>
         <source>MAC destination address.</source>
-        <translation>MAC宛先アドレス</translation>
+        <translation>宛先MACアドレス</translation>
     </message>
     <message>
         <source>Text file (*.txt);;All Files (</source>
@@ -2536,11 +2732,11 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source>Personal Plugins</source>
-        <translation>パーソナルプラグイン</translation>
+        <translation>個人プラグイン</translation>
     </message>
     <message>
         <source>binary plugins</source>
-        <translation>binary plugins</translation>
+        <translation>バイナリプラグイン</translation>
     </message>
     <message>
         <source>Global Plugins</source>
@@ -2560,7 +2756,7 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source>Extcap path</source>
-        <translation>Extcap path</translation>
+        <translation>Extcap パス</translation>
     </message>
     <message>
         <source>Extcap Plugins search path</source>
@@ -2597,6 +2793,20 @@ PLEASE NOTE: One option MUST be selected.</source>
 </context>
 <context>
     <name>FollowStreamDialog</name>
+    <message>
+        <source>Filter Out This Stream</source>
+        <oldsource>Hide this stream</oldsource>
+        <translation>このストリームを除外します</translation>
+    </message>
+    <message>
+        <source>Print</source>
+        <translation>印刷</translation>
+    </message>
+    <message>
+        <source>Save as</source>
+        <oldsource>Save as...</oldsource>
+        <translation>として保存</translation>
+    </message>
     <message numerus="yes">
         <source>%Ln client pkt(s), </source>
         <translation type="vanished">
@@ -2631,7 +2841,7 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source>UTF-16</source>
-        <translation>UTF-16</translation>
+        <translation>UTF-16形式</translation>
     </message>
     <message>
         <source>YAML</source>
@@ -2640,18 +2850,6 @@ PLEASE NOTE: One option MUST be selected.</source>
     <message>
         <source>Raw</source>
         <translation>Raw(無加工)形式</translation>
-    </message>
-    <message>
-        <source>Filter Out This Stream</source>
-        <translation>このストリームを除外します</translation>
-    </message>
-    <message>
-        <source>Print</source>
-        <translation>印刷</translation>
-    </message>
-    <message>
-        <source>Save as</source>
-        <translation>として保存</translation>
     </message>
     <message>
         <source>Back</source>
@@ -2685,15 +2883,11 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source>Regex Find:</source>
-        <translation>正規表現検索:</translation>
+        <translation>正規表現を検索:</translation>
     </message>
     <message>
         <source>Save Stream Content As</source>
         <translation>としてストリーム内容を保存</translation>
-    </message>
-    <message>
-        <source>[Stream output truncated]</source>
-        <translation>[ストリーム出力が切り詰められました]</translation>
     </message>
     <message>
         <source>No capture file.</source>
@@ -2716,8 +2910,20 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>パケット %1 を選択したか確認してください</translation>
     </message>
     <message>
+        <source>Entire conversation (%1)</source>
+        <translation>全体の対話 (%1)</translation>
+    </message>
+    <message>
+        <source>Follow %1 Stream (%2)</source>
+        <translation>%1 ストリーム (%2)を追跡</translation>
+    </message>
+    <message>
         <source>Error creating filter for this stream.</source>
         <translation>このストリームのフィルタ作成エラー</translation>
+    </message>
+    <message>
+        <source>[Stream output truncated]</source>
+        <translation>[ストリーム出力が切り詰められました]</translation>
     </message>
     <message>
         <source>A transport or network layer header is needed.</source>
@@ -2728,14 +2934,6 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>
             <numerusform>%Ln 全ストリーム</numerusform>
         </translation>
-    </message>
-    <message>
-        <source>Entire conversation (%1)</source>
-        <translation>全体の対話 (%1)</translation>
-    </message>
-    <message>
-        <source>Follow %1 Stream (%2)</source>
-        <translation>%1 ストリーム (%2)を追跡</translation>
     </message>
     <message>
         <source>File closed.</source>
@@ -2751,6 +2949,7 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source>Show and save data as</source>
+        <oldsource>Show data as</oldsource>
         <translation>としてデータを表示して保存する</translation>
     </message>
     <message>
@@ -2793,6 +2992,30 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>マークされたパケットテキストのサンプル</translation>
     </message>
     <message>
+        <source>Sample active selected item</source>
+        <translation>有効化された選択済み項目サンプル</translation>
+    </message>
+    <message>
+        <source>Style:</source>
+        <translation>スタイル:</translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <translation>デフォルト</translation>
+    </message>
+    <message>
+        <source>Flat</source>
+        <translation>フラット</translation>
+    </message>
+    <message>
+        <source>Gradient</source>
+        <translation>勾配</translation>
+    </message>
+    <message>
+        <source>Sample inactive selected item</source>
+        <translation>無効化された選択済み項目サンプル</translation>
+    </message>
+    <message>
         <source>Sample &quot;Follow Stream&quot; client text</source>
         <translation>&quot;ストリーム追跡&quot;クライアントテキストのサンプル</translation>
     </message>
@@ -2810,6 +3033,7 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source>Sample warning filter</source>
+        <oldsource>Sample deprecated filter</oldsource>
         <translation>非推奨フィルタのサンプル</translation>
     </message>
     <message>
@@ -2860,10 +3084,6 @@ PLEASE NOTE: One option MUST be selected.</source>
     <message>
         <source>Length</source>
         <translation>長さ</translation>
-    </message>
-    <message>
-        <source> (gzip compressed)</source>
-        <translation> (gzip圧縮)</translation>
     </message>
     <message>
         <source>Format</source>
@@ -2991,17 +3211,43 @@ PLEASE NOTE: One option MUST be selected.</source>
 
 &lt;/tbody&gt;&lt;/table&gt;
 &lt;/body&gt;&lt;/html&gt;</source>
+        <oldsource>&lt;html&gt;&lt;head/&gt;&lt;body&gt;
+
+&lt;h3&gt;Valuable and amazing time-saving keyboard shortcuts&lt;/h3&gt;
+&lt;table&gt;&lt;tbody&gt;
+
+&lt;tr&gt;&lt;th&gt;+&lt;/th&gt;&lt;td&gt;Zoom in&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;-&lt;/th&gt;&lt;td&gt;Zoom out&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;0&lt;/th&gt;&lt;td&gt;Reset graph to its initial state&lt;/td&gt;&lt;/th&gt;
+
+&lt;tr&gt;&lt;th&gt;→&lt;/th&gt;&lt;td&gt;Move right 10 pixels&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;←&lt;/th&gt;&lt;td&gt;Move left 10 pixels&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;↑&lt;/th&gt;&lt;td&gt;Move up 10 pixels&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;↓&lt;/th&gt;&lt;td&gt;Move down 10 pixels&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;→&lt;/th&gt;&lt;td&gt;Move right 1 pixel&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;←&lt;/th&gt;&lt;td&gt;Move left 1 pixel&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;↑&lt;/th&gt;&lt;td&gt;Move up 1 pixel&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;↓&lt;/th&gt;&lt;td&gt;Move down 1 pixel&lt;/td&gt;&lt;/th&gt;
+
+&lt;tr&gt;&lt;th&gt;g&lt;/th&gt;&lt;td&gt;Go to packet under cursor&lt;/td&gt;&lt;/th&gt;
+
+&lt;tr&gt;&lt;th&gt;z&lt;/th&gt;&lt;td&gt;Toggle mouse drag / zoom&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;t&lt;/th&gt;&lt;td&gt;Toggle capture / session time origin&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;Space&lt;/th&gt;&lt;td&gt;Toggle crosshairs&lt;/td&gt;&lt;/th&gt;
+
+&lt;/tbody&gt;&lt;/table&gt;
+&lt;/body&gt;&lt;/html&gt;</oldsource>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;
 
 &lt;h3&gt;価値のあり、すばらしく、時間を節約するキーボードショートカット&lt;/h3&gt;
 &lt;table&gt;&lt;tbody&gt;
 
-&lt;tr&gt;&lt;th&gt;+&lt;/th&gt;&lt;td&gt;拡大&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;-&lt;/th&gt;&lt;td&gt;縮小&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;x&lt;/th&gt;&lt;td&gt;X軸の拡大&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;X&lt;/th&gt;&lt;td&gt;X軸の縮小&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;y&lt;/th&gt;&lt;td&gt;Y軸の拡大&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;Y&lt;/th&gt;&lt;td&gt;Y軸の縮小&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;+&lt;/th&gt;&lt;td&gt;ズームイン&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;-&lt;/th&gt;&lt;td&gt;ズームアウト&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;x&lt;/th&gt;&lt;td&gt;X軸のズーム&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;X&lt;/th&gt;&lt;td&gt;X軸のズームアウト&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;y&lt;/th&gt;&lt;td&gt;Y軸のズーム&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;Y&lt;/th&gt;&lt;td&gt;Y軸のズームアウト&lt;/td&gt;&lt;/th&gt;
 &lt;tr&gt;&lt;th&gt;0&lt;/th&gt;&lt;td&gt;初期状態にグラフをリセット&lt;/td&gt;&lt;/th&gt;
 
 &lt;tr&gt;&lt;th&gt;→&lt;/th&gt;&lt;td&gt;右に10ピクセル移動&lt;/td&gt;&lt;/th&gt;
@@ -3015,24 +3261,29 @@ PLEASE NOTE: One option MUST be selected.</source>
 
 &lt;tr&gt;&lt;th&gt;g&lt;/th&gt;&lt;td&gt;カーソル下のパケットへ移動&lt;/td&gt;&lt;/th&gt;
 
-&lt;tr&gt;&lt;th&gt;z&lt;/th&gt;&lt;td&gt;マウスドラッグ/ズーム&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;t&lt;/th&gt;&lt;td&gt;キャプチャ/セッション&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;Space&lt;/th&gt;&lt;td&gt;クロスヘア&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;z&lt;/th&gt;&lt;td&gt;マウスドラッグ/ズーム(切替)&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;t&lt;/th&gt;&lt;td&gt;キャプチャ/セッション(切替)&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;Space&lt;/th&gt;&lt;td&gt;クロスヘア(切替)&lt;/td&gt;&lt;/th&gt;
 
 &lt;/tbody&gt;&lt;/table&gt;
 &lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>Remove this graph.</source>
+        <oldsource>Remove this dissection behavior.</oldsource>
+        <translation>このグラフを削除します</translation>
     </message>
     <message>
         <source>Add a new graph.</source>
         <translation>新規グラフを追加します</translation>
     </message>
     <message>
-        <source>Remove this graph.</source>
-        <translation>このグラフを削除します</translation>
-    </message>
-    <message>
         <source>Duplicate this graph.</source>
         <translation>このグラフを複製します</translation>
+    </message>
+    <message>
+        <source>Clear all graphs.</source>
+        <translation>すべてのグラフをクリア</translation>
     </message>
     <message>
         <source>Mouse</source>
@@ -3160,6 +3411,7 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source>Move down 1 Pixel</source>
+        <oldsource>Move down 1 pixel</oldsource>
         <translation>下に1ピクセル移動</translation>
     </message>
     <message>
@@ -3216,7 +3468,7 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source>Zoom In X Axis</source>
-        <translation>X軸を拡大</translation>
+        <translation>X軸をズーム</translation>
     </message>
     <message>
         <source>X</source>
@@ -3224,7 +3476,7 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source>Zoom Out X Axis</source>
-        <translation>X軸を縮小</translation>
+        <translation>X軸をズームアウト</translation>
     </message>
     <message>
         <source>Shift+X</source>
@@ -3232,7 +3484,7 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source>Zoom In Y Axis</source>
-        <translation>Y軸を拡大</translation>
+        <translation>Y軸をズーム</translation>
     </message>
     <message>
         <source>Y</source>
@@ -3240,35 +3492,16 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source>Zoom Out Y Axis</source>
-        <translation>Y軸を縮小</translation>
+        <translation>Y軸をズームアウト</translation>
     </message>
     <message>
         <source>Shift+Y</source>
         <translation>Shift+Y</translation>
     </message>
     <message>
-        <source>IO Graphs</source>
-        <translation>入出力グラフ</translation>
-    </message>
-    <message>
         <source>Save As</source>
+        <oldsource>Save As...</oldsource>
         <translation>として保存</translation>
-    </message>
-    <message>
-        <source>Copy</source>
-        <translation>コピー</translation>
-    </message>
-    <message>
-        <source>1 ms</source>
-        <translation>1ミリ秒</translation>
-    </message>
-    <message>
-        <source>10 ms</source>
-        <translation>10ミリ秒</translation>
-    </message>
-    <message>
-        <source>100 ms</source>
-        <translation>100ミリ秒</translation>
     </message>
     <message>
         <source>1 sec</source>
@@ -3289,6 +3522,34 @@ PLEASE NOTE: One option MUST be selected.</source>
     <message>
         <source>Time (s)</source>
         <translation>時間(秒)</translation>
+    </message>
+    <message>
+        <source>IO Graphs</source>
+        <translation>入出力グラフ</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>コピー</translation>
+    </message>
+    <message>
+        <source>Copy from</source>
+        <translation>…からコピー</translation>
+    </message>
+    <message>
+        <source>Copy graphs from another profile.</source>
+        <translation>別のプロファイルからグラフをコピー</translation>
+    </message>
+    <message>
+        <source>1 ms</source>
+        <translation>1ミリ秒</translation>
+    </message>
+    <message>
+        <source>10 ms</source>
+        <translation>10ミリ秒</translation>
+    </message>
+    <message>
+        <source>100 ms</source>
+        <translation>100ミリ秒</translation>
     </message>
     <message>
         <source>Wireshark IO Graphs: %1</source>
@@ -3531,7 +3792,7 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source>Please select an IAX2 packet.</source>
-        <translation>1つのIAX2パケットを選んでください</translation>
+        <translation>IAX2パケットを選んでください</translation>
     </message>
     <message>
         <source> G: Go to packet, N: Next problem packet</source>
@@ -3638,6 +3899,7 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source>Browse…</source>
+        <oldsource>Browse...</oldsource>
         <translation>参照…</translation>
     </message>
     <message>
@@ -3669,14 +3931,6 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>10進数</translation>
     </message>
     <message>
-        <source>The text file has no offset</source>
-        <translation>テキストファイルにはオフセットがありません</translation>
-    </message>
-    <message>
-        <source>None</source>
-        <translation>なし</translation>
-    </message>
-    <message>
         <source>The format in which to parse timestamps in the text file (eg. %H:%M:%S.). Format specifiers are based on strptime(3)</source>
         <translation>テキストファイルのタイムスタンプを解析する形式（例 %H:%M:%S）。形式仕様はstrptime(3)に基づきます</translation>
     </message>
@@ -3693,8 +3947,28 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>方向指示:</translation>
     </message>
     <message>
+        <source>ExportPDU</source>
+        <translation>エキスポートPDU</translation>
+    </message>
+    <message>
+        <source>Payload</source>
+        <translation>ペイロード</translation>
+    </message>
+    <message>
+        <source>Maximum frame length:</source>
+        <translation>最大フレーム長:</translation>
+    </message>
+    <message>
         <source>Encapsulation</source>
         <translation>カプセル化</translation>
+    </message>
+    <message>
+        <source>The text file has no offset</source>
+        <translation>テキストファイルにはオフセットがありません</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <translation>なし</translation>
     </message>
     <message>
         <source>Encapsulation Type:</source>
@@ -3809,10 +4083,6 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>IPv4</translation>
     </message>
     <message>
-        <source>Maximum frame length:</source>
-        <translation>最大フレーム長:</translation>
-    </message>
-    <message>
         <source>The maximum size of the frames to write to the import capture file (max 256kiB)</source>
         <translation>インポートするキャプチャファイルへ書き込む最大のフレームサイズ（最大256kB)</translation>
     </message>
@@ -3873,7 +4143,7 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source>Wireless</source>
-        <translation>ワイヤレス</translation>
+        <translation>無線</translation>
     </message>
     <message>
         <source>Dial-Up</source>
@@ -3897,7 +4167,7 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source>Show hidden interfaces</source>
-        <translation>非表示のインターフェースを表示する</translation>
+        <translation>非表示のインターフェースを表示</translation>
     </message>
     <message>
         <source>External capture interfaces disabled.</source>
@@ -3944,12 +4214,12 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>表示</translation>
     </message>
     <message>
-        <source>Interface Name</source>
-        <translation>インターフェース名</translation>
-    </message>
-    <message>
         <source>Friendly Name</source>
         <translation>フレンドリ名</translation>
+    </message>
+    <message>
+        <source>Interface Name</source>
+        <translation>インターフェース名</translation>
     </message>
     <message>
         <source>Local Pipe Path</source>
@@ -3961,7 +4231,7 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source>Link-Layer Header</source>
-        <translation>データリンク層ヘッダ</translation>
+        <translation>リンク層ヘッダ</translation>
     </message>
     <message>
         <source>Promiscuous</source>
@@ -3969,7 +4239,7 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source>Snaplen (B)</source>
-        <translation>キャプチャ長(バイト)</translation>
+        <translation>キャプチャ長 (バイト)</translation>
     </message>
     <message>
         <source>Buffer (MB)</source>
@@ -3977,7 +4247,7 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source>Monitor Mode</source>
-        <translation>モニターモード</translation>
+        <translation>モニタモード</translation>
     </message>
     <message>
         <source>Capture Filter</source>
@@ -4577,7 +4847,7 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source>Show the data frames/bytes column</source>
-        <translation>データフレーム数/バイト数を列に表示</translation>
+        <translation>データフレーム数／バイト数を列に表示</translation>
     </message>
     <message>
         <source>Show the data rate column</source>
@@ -4593,7 +4863,7 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source>Show the RX data frames/bytes column</source>
-        <translation>受信データフレーム数/バイト数を列に表示</translation>
+        <translation>受信データフレーム数／バイト数を列に表示</translation>
     </message>
     <message>
         <source>Show the RX data rate column</source>
@@ -4930,12 +5200,12 @@ PLEASE NOTE: One option MUST be selected.</source>
 &lt;h3&gt;価値のあり、すばらしく、時間を節約するキーボードショートカット&lt;/h3&gt;
 &lt;table&gt;&lt;tbody&gt;
 
-&lt;tr&gt;&lt;th&gt;+&lt;/th&gt;&lt;td&gt;拡大&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;-&lt;/th&gt;&lt;td&gt;縮小&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;x&lt;/th&gt;&lt;td&gt;X軸を拡大&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;X&lt;/th&gt;&lt;td&gt;X軸を縮小&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;y&lt;/th&gt;&lt;td&gt;Y軸を拡大&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;Y&lt;/th&gt;&lt;td&gt;Y軸を縮小&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;+&lt;/th&gt;&lt;td&gt;ズームイン&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;-&lt;/th&gt;&lt;td&gt;ズームアウト&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;x&lt;/th&gt;&lt;td&gt;X軸のズーム&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;X&lt;/th&gt;&lt;td&gt;X軸のズームアウト&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;y&lt;/th&gt;&lt;td&gt;Y軸のズーム&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;Y&lt;/th&gt;&lt;td&gt;Y軸のズームアウト&lt;/td&gt;&lt;/th&gt;
 &lt;tr&gt;&lt;th&gt;0&lt;/th&gt;&lt;td&gt;初期状態にグラフをリセット&lt;/td&gt;&lt;/th&gt;
 
 &lt;tr&gt;&lt;th&gt;→&lt;/th&gt;&lt;td&gt;右に10ピクセル移動&lt;/td&gt;&lt;/th&gt;
@@ -5138,7 +5408,7 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source>Zoom In X Axis</source>
-        <translation>X軸を拡大</translation>
+        <translation>X軸をズーム</translation>
     </message>
     <message>
         <source>X</source>
@@ -5146,7 +5416,7 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source>Zoom Out Y Axis</source>
-        <translation>Y軸を縮小</translation>
+        <translation>Y軸をズームアウト</translation>
     </message>
     <message>
         <source>Shift+Y</source>
@@ -5154,7 +5424,7 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source>Zoom In Y Axis</source>
-        <translation>Y軸を拡大</translation>
+        <translation>Y軸をズームイン</translation>
     </message>
     <message>
         <source>Y</source>
@@ -5162,7 +5432,7 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source>Zoom Out X Axis</source>
-        <translation>X軸を縮小</translation>
+        <translation>X軸をズームアウト</translation>
     </message>
     <message>
         <source>Shift+X</source>
@@ -5194,7 +5464,7 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source>Save As</source>
-        <translation>として保存</translation>
+        <translation>…として保存</translation>
     </message>
     <message>
         <source>%1 %2 (%3s seq %4 len %5)</source>
@@ -5230,7 +5500,7 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source>Windows Bitmap (*.bmp)</source>
-        <translation>ビットマップ形式 (*.bmp)</translation>
+        <translation>Windowsビットマップ形式 (*.bmp)</translation>
     </message>
     <message>
         <source>JPEG File Interchange Format (*.jpeg *.jpg)</source>
@@ -5238,7 +5508,7 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source>Save Graph As</source>
-        <translation>としてグラフを保存</translation>
+        <translation>…としてグラフを保存</translation>
     </message>
 </context>
 <context>
@@ -5323,7 +5593,35 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>キャプチャファイルプロパティ画面を開く</translation>
     </message>
     <message>
+        <source>Profile: %1</source>
+        <translation>プロファイル: %1</translation>
+    </message>
+    <message>
+        <source>Manage Profiles</source>
+        <oldsource>Manage Profiles...</oldsource>
+        <translation>プロファイルの管理</translation>
+    </message>
+    <message>
+        <source>New</source>
+        <oldsource>New...</oldsource>
+        <translation>新規</translation>
+    </message>
+    <message>
+        <source>Edit</source>
+        <oldsource>Edit...</oldsource>
+        <translation>編集</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>削除</translation>
+    </message>
+    <message>
+        <source>Switch to</source>
+        <translation>切替</translation>
+    </message>
+    <message>
         <source> is the highest expert information level</source>
+        <oldsource> is the highest expert info level</oldsource>
         <translation>は最高位のエキスパート情報レベルです</translation>
     </message>
     <message>
@@ -5344,6 +5642,7 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source>No expert information</source>
+        <oldsource>No expert info</oldsource>
         <translation>エキスパート情報はありません</translation>
     </message>
     <message>
@@ -5360,26 +5659,20 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source>Bytes %1-%2</source>
-        <translation>バイト %1-%2</translation>
-    </message>
-    <message>
-        <source>Profile: %1</source>
-        <translation>プロファイル: %1</translation>
+        <translation>%1-%2 バイト</translation>
     </message>
     <message>
         <source>Selected Packet: %1 %2 </source>
         <translation>選択したパケット: %1 %2 </translation>
     </message>
     <message>
-        <source>Packets: %1</source>
-        <translation>パケット: %1</translation>
-    </message>
-    <message>
         <source>Packets: %1 %4 Displayed: %2 (%3%)</source>
+        <oldsource>Packets: %1 %4 Displayed: %2 %4 Marked: %3</oldsource>
         <translation>パケット数: %1 %4 表示: %2 (%3%)</translation>
     </message>
     <message>
         <source> %1 Marked: %2 (%3%)</source>
+        <oldsource> %1 Dropped: %2</oldsource>
         <translation> %1 マーク: %2 (%3%)</translation>
     </message>
     <message>
@@ -5399,348 +5692,25 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>パケットなし</translation>
     </message>
     <message>
-        <source>Switch to</source>
-        <translation>切替</translation>
-    </message>
-    <message>
-        <source>Manage Profiles</source>
-        <translation>プロファイルの管理</translation>
-    </message>
-    <message>
-        <source>New</source>
-        <translation>新規</translation>
-    </message>
-    <message>
-        <source>Edit</source>
-        <translation>編集</translation>
-    </message>
-    <message>
-        <source>Delete</source>
-        <translation>削除</translation>
+        <source>Packets: %1</source>
+        <translation>パケット: %1</translation>
     </message>
 </context>
 <context>
     <name>MainWelcome</name>
-    <message>
-        <source>Show in Finder</source>
-        <translation>ファインダで表示</translation>
-    </message>
-    <message>
-        <source>Show in Folder</source>
-        <translation>フォルダで表示</translation>
-    </message>
-    <message>
-        <source>All interfaces shown</source>
-        <translation>すべての表示されたインターフェース</translation>
-    </message>
     <message numerus="yes">
         <source>%n interface(s) shown, %1 hidden</source>
         <oldsource>%Ln interface(s) shown</oldsource>
-        <translation>
-            <numerusform>%n インターフェース表示, %1 非表示</numerusform>
+        <translation type="obsolete">
+            <numerusform>%n interface shown, %1 hidden</numerusform>
         </translation>
-    </message>
-    <message>
-        <source>You are sniffing the glue that holds the Internet together using Wireshark </source>
-        <translation>あなたはWiresharkを使ってインターネットを互いに紐づける膠をキャプチャしています</translation>
-    </message>
-    <message>
-        <source>You are running Wireshark </source>
-        <translation>Wiresharkを起動中です</translation>
-    </message>
-    <message>
-        <source>.</source>
-        <translation>.</translation>
-    </message>
-    <message>
-        <source> You receive automatic updates.</source>
-        <translation>自動アップデートを受信します</translation>
-    </message>
-    <message>
-        <source> You have disabled automatic updates.</source>
-        <translation>自動アップデートを無効にしました</translation>
-    </message>
-    <message>
-        <source>not found</source>
-        <translation>見つかりません</translation>
-    </message>
-    <message>
-        <source>Copy file path</source>
-        <translation>ファイルパスをコピー</translation>
-    </message>
-    <message>
-        <source>Remove</source>
-        <translation>削除</translation>
-    </message>
-    <message>
-        <source>Form</source>
-        <translation>フォーム</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-size:large;&quot;&gt;Welcome to Wireshark&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-size:large;&quot;&gt;Wiresharkへようこそ&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Open a file on your file system&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;ファイルシステムのファイルを開く&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>&lt;h2&gt;Open&lt;/h2&gt;</source>
-        <translation>&lt;h2&gt;開く&lt;/h2&gt;</translation>
-    </message>
-    <message>
-        <source>Recent capture files</source>
-        <translation>最近のキャプチャファイル</translation>
-    </message>
-    <message>
-        <source>Capture files that have been opened previously</source>
-        <translation>以前に開いたキャプチャファイル</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Capture live packets from your network.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;ネットワークから現在通信中のパケットをキャプチャします。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>&lt;h2&gt;Capture&lt;/h2&gt;</source>
-        <translation>&lt;h2&gt;キャプチャ&lt;/h2&gt;</translation>
-    </message>
-    <message>
-        <source>…using this filter:</source>
-        <translation>…このフィルタを利用:</translation>
-    </message>
-    <message>
-        <source>Interface list</source>
-        <translation>インターフェース一覧</translation>
-    </message>
-    <message>
-        <source>List of available capture interfaces</source>
-        <translation>利用可能なキャプチャインターフェース一覧</translation>
-    </message>
-    <message>
-        <source>&lt;h2&gt;Learn&lt;/h2&gt;</source>
-        <translation>&lt;h2&gt;学習&lt;/h2&gt;</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head&gt;
-&lt;style&gt;
-a:link {
-  color: inherit;
-  text-decoration: none;
-}
-a:hover {
-  color: inherit;
-  text-decoration: underline;
-}
-&lt;/style&gt;
-&lt;/head&gt;
-&lt;body&gt;
-
-&lt;table&gt;&lt;tr&gt;
-&lt;th&gt;&lt;a href=&quot;https://www.wireshark.org/docs/wsug_html_chunked/&quot;&gt;User&apos;s Guide&lt;/a&gt;&lt;/th&gt;
-
-&lt;td style=&quot;padding-left: 8px; padding-right: 8px;&quot;&gt;·&lt;/td&gt;
-
-&lt;th&gt;&lt;a href=&quot;https://wiki.wireshark.org/&quot;&gt;Wiki&lt;/a&gt;&lt;/th&gt;
-
-&lt;td style=&quot;padding-left: 8px; padding-right: 8px;&quot;&gt;·&lt;/td&gt;
-
-&lt;th&gt;&lt;a href=&quot;https://ask.wireshark.org/&quot;&gt;Questions and Answers&lt;/a&gt;&lt;/th&gt;
-
-&lt;td style=&quot;padding-left: 8px; padding-right: 8px;&quot;&gt;·&lt;/td&gt;
-
-&lt;th&gt;&lt;a href=&quot;https://www.wireshark.org/lists/&quot;&gt;Mailing Lists&lt;/a&gt;&lt;/th&gt;
-
-&lt;/tr&gt;&lt;/table&gt;
-&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head&gt;
-&lt;style&gt;
-a:link {
-  color: inherit;
-  text-decoration: none;
-}
-a:hover {
-  color: inherit;
-  text-decoration: underline;
-}
-&lt;/style&gt;
-&lt;/head&gt;
-&lt;body&gt;
-
-&lt;table&gt;&lt;tr&gt;
-&lt;th&gt;&lt;a href=&quot;https://www.wireshark.org/docs/wsug_html_chunked/&quot;&gt;ユーザーズガイド&lt;/a&gt;&lt;/th&gt;
-
-&lt;td style=&quot;padding-left: 8px; padding-right: 8px;&quot;&gt;·&lt;/td&gt;
-
-&lt;th&gt;&lt;a href=&quot;https://wiki.wireshark.org/&quot;&gt;Wiki&lt;/a&gt;&lt;/th&gt;
-
-&lt;td style=&quot;padding-left: 8px; padding-right: 8px;&quot;&gt;·&lt;/td&gt;
-
-&lt;th&gt;&lt;a href=&quot;https://ask.wireshark.org/&quot;&gt;質問と回答&lt;/a&gt;&lt;/th&gt;
-
-&lt;td style=&quot;padding-left: 8px; padding-right: 8px;&quot;&gt;·&lt;/td&gt;
-
-&lt;th&gt;&lt;a href=&quot;https://www.wireshark.org/lists/&quot;&gt;メーリングリスト&lt;/a&gt;&lt;/th&gt;
-
-&lt;/tr&gt;&lt;/table&gt;
-&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
 </context>
 <context>
     <name>MainWindow</name>
     <message>
-        <source> before opening another file</source>
-        <translation>別のファイルを開く前に</translation>
-    </message>
-    <message>
-        <source>Invalid Display Filter</source>
-        <translation>無効な表示フィルタ</translation>
-    </message>
-    <message>
-        <source>Loading</source>
-        <translation>ロード中</translation>
-    </message>
-    <message>
-        <source>Reloading</source>
-        <translation>再読み込み中</translation>
-    </message>
-    <message>
-        <source>Rescanning</source>
-        <translation>再スキャニング中</translation>
-    </message>
-    <message>
-        <source>Merging files</source>
-        <translation>ファイルを結合</translation>
-    </message>
-    <message>
-        <source>Saving %1</source>
-        <translation>保存中 %1</translation>
-    </message>
-    <message>
-        <source>%1: %2</source>
-        <translation>%1: %2</translation>
-    </message>
-    <message>
-        <source>No interface selected</source>
-        <translation>インターフェースが選択されていません</translation>
-    </message>
-    <message>
-        <source>Invalid capture filter</source>
-        <translation>無効なキャプチャフィルタ</translation>
-    </message>
-    <message>
-        <source>Clear Menu</source>
-        <translation>メニューをクリア</translation>
-    </message>
-    <message>
-        <source> before starting a new capture</source>
-        <translation>新規キャプチャを開始する前に</translation>
-    </message>
-    <message>
-        <source>Please wait while Wireshark is initializing</source>
-        <translation>Wiresharkが初期化している間お待ちください</translation>
-    </message>
-    <message>
-        <source> before closing the file</source>
-        <translation>ファイルを閉じる前に</translation>
-    </message>
-    <message>
-        <source>Export Selected Packet Bytes</source>
-        <translation>選択したパケットバイト列をエクスポート</translation>
-    </message>
-    <message>
-        <source>Raw data (*.bin *.dat *.raw);;All Files (</source>
-        <translation>Raw(無加工)データ形式 (*.bin *.dat *.raw);;すべてのファイル(</translation>
-    </message>
-    <message>
-        <source>No Keys</source>
-        <translation>キーはありません</translation>
-    </message>
-    <message>
-        <source>There are no SSL Session Keys to save.</source>
-        <translation>保存するSSLセッション鍵はありません</translation>
-    </message>
-    <message numerus="yes">
-        <source>Export SSL Session Keys (%Ln key(s))</source>
-        <oldsource>Export SSL Session Keys (%1 key%2</oldsource>
-        <translation>
-            <numerusform>SSLセッション鍵をエクスポート(%1 鍵%2</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>SSL Session Keys (*.keys *.txt);;All Files (</source>
-        <translation>SSLセッション鍵 (*.keys *.txt);;すべてのファイル (</translation>
-    </message>
-    <message>
-        <source>Couldn&apos;t copy text. Try another item.</source>
-        <translation>テキストをコピーできません 別の項目を試してみてください</translation>
-    </message>
-    <message>
-        <source>Are you sure you want to remove all packet comments?</source>
-        <translation>本当にすべてのパケットコメントを削除してよいですか？</translation>
-    </message>
-    <message>
-        <source>Unable to build conversation filter.</source>
-        <translation>会話フィルタを作成できません</translation>
-    </message>
-    <message>
-        <source> before reloading the file</source>
-        <translation>ファイルを再読み込みする前に</translation>
-    </message>
-    <message>
-        <source>No filter available. Try another </source>
-        <translation>フィルタが利用できません 別のものを試してください</translation>
-    </message>
-    <message>
-        <source>Error compiling filter for this conversation.</source>
-        <translation>この対話の間のフィルタ翻訳エラー</translation>
-    </message>
-    <message>
-        <source>No previous/next packet in conversation.</source>
-        <translation>対話の前/次のパケットがありません</translation>
-    </message>
-    <message>
-        <source>No Interface Selected</source>
-        <translation>インターフェースが選択されていません</translation>
-    </message>
-    <message>
-        <source> before restarting the capture</source>
-        <translation>キャプチャを再スタートする前に</translation>
-    </message>
-    <message>
-        <source>Wiki Page for %1</source>
-        <translation>%1 の Wikiページ</translation>
-    </message>
-    <message>
-        <source>&lt;p&gt;The Wireshark Wiki is maintained by the community.&lt;/p&gt;&lt;p&gt;The page you are about to load might be wonderful, incomplete, wrong, or nonexistent.&lt;/p&gt;&lt;p&gt;Proceed to the wiki?&lt;/p&gt;</source>
-        <translation>&lt;p&gt;ワイヤーシャークWikiはコミュニティによって運営されています &lt;/p&gt;&lt;p&gt;いま見ているページはすばらしかったり、不完全だったり、間違っていたり、存在しないかもしれません。&lt;/p&gt;&lt;p&gt;Wikiに移動しますか？&lt;/p&gt;</translation>
-    </message>
-    <message>
-        <source>Filter Button Preferences...</source>
-        <translation>フィルタボタン設定…</translation>
-    </message>
-    <message>
-        <source>Edit</source>
-        <translation>編集</translation>
-    </message>
-    <message>
-        <source>Disable</source>
-        <translation>無効</translation>
-    </message>
-    <message>
-        <source>Remove</source>
-        <translation>削除</translation>
-    </message>
-    <message>
         <source>Wireshark</source>
         <translation>Wireshark</translation>
-    </message>
-    <message>
-        <source>Packet:</source>
-        <translation>パケット:</translation>
-    </message>
-    <message>
-        <source>900000000</source>
-        <translation>900000000</translation>
     </message>
     <message>
         <source>Go to packet</source>
@@ -5751,48 +5721,16 @@ a:hover {
         <translation>キャンセル</translation>
     </message>
     <message>
-        <source>&amp;File</source>
-        <translation>ファイル(&amp;F)</translation>
-    </message>
-    <message>
-        <source>Open Recent</source>
-        <translation>最近使ったファイルを開く</translation>
-    </message>
-    <message>
         <source>File Set</source>
         <translation>ファイルセット</translation>
     </message>
     <message>
         <source>Export Packet Dissections</source>
-        <translation>パケット解析をエクスポート</translation>
+        <translation>エキスパートパケット解析</translation>
     </message>
     <message>
         <source>Export Objects</source>
         <translation>オブジェクトをエクスポート</translation>
-    </message>
-    <message>
-        <source>&amp;Capture</source>
-        <translation>キャプチャ(&amp;C)</translation>
-    </message>
-    <message>
-        <source>&amp;Help</source>
-        <translation>ヘルプ(&amp;H)</translation>
-    </message>
-    <message>
-        <source>Manual pages</source>
-        <translation>マニュアルページ</translation>
-    </message>
-    <message>
-        <source>&amp;Go</source>
-        <translation>移動(&amp;G)</translation>
-    </message>
-    <message>
-        <source>&amp;View</source>
-        <translation>表示(&amp;V)</translation>
-    </message>
-    <message>
-        <source>Interface Toolbars</source>
-        <translation>インターフェースツールバー</translation>
     </message>
     <message>
         <source>&amp;Zoom</source>
@@ -5803,24 +5741,12 @@ a:hover {
         <translation>&amp;時刻表示形式</translation>
     </message>
     <message>
-        <source>Name Resolution</source>
-        <translation>名前解決</translation>
+        <source>Copy</source>
+        <translation>コピー</translation>
     </message>
     <message>
-        <source>Colorize Conversation</source>
-        <translation>対話に色をつける</translation>
-    </message>
-    <message>
-        <source>Internals</source>
-        <translation>内部</translation>
-    </message>
-    <message>
-        <source>Additional Toolbars</source>
-        <translation>追加のツールバー</translation>
-    </message>
-    <message>
-        <source>&amp;Analyze</source>
-        <translation>分析(&amp;A)</translation>
+        <source>Manual pages</source>
+        <translation>マニュアルページ</translation>
     </message>
     <message>
         <source>Apply as Filter</source>
@@ -5835,18 +5761,6 @@ a:hover {
         <translation>SCTP</translation>
     </message>
     <message>
-        <source>Follow</source>
-        <translation>追跡</translation>
-    </message>
-    <message>
-        <source>Conversation Filter</source>
-        <translation>対話フィルタ</translation>
-    </message>
-    <message>
-        <source>&amp;Statistics</source>
-        <translation>統計(&amp;S)</translation>
-    </message>
-    <message>
         <source>TCP Stream Graphs</source>
         <translation>TCPストリームグラフ</translation>
     </message>
@@ -5857,6 +5771,42 @@ a:hover {
     <message>
         <source>HTTP</source>
         <translation>HTTP</translation>
+    </message>
+    <message>
+        <source>900000000</source>
+        <translation>900000000</translation>
+    </message>
+    <message>
+        <source>&amp;File</source>
+        <translation>ファイル(&amp;F)</translation>
+    </message>
+    <message>
+        <source>&amp;Capture</source>
+        <translation>キャプチャ(&amp;C)</translation>
+    </message>
+    <message>
+        <source>&amp;Help</source>
+        <translation>ヘルプ(&amp;H)</translation>
+    </message>
+    <message>
+        <source>&amp;Go</source>
+        <translation>移動(&amp;G)</translation>
+    </message>
+    <message>
+        <source>&amp;View</source>
+        <translation>表示(&amp;V)</translation>
+    </message>
+    <message>
+        <source>&amp;Analyze</source>
+        <translation>分析(&amp;A)</translation>
+    </message>
+    <message>
+        <source>Follow</source>
+        <translation>追跡</translation>
+    </message>
+    <message>
+        <source>&amp;Statistics</source>
+        <translation>統計(&amp;S)</translation>
     </message>
     <message>
         <source>29West</source>
@@ -5875,10 +5825,6 @@ a:hover {
         <translation>UIM</translation>
     </message>
     <message>
-        <source>Service Response Time</source>
-        <translation>サービス応答時間</translation>
-    </message>
-    <message>
         <source>Telephon&amp;y</source>
         <translation>電話(&amp;y)</translation>
     </message>
@@ -5887,44 +5833,8 @@ a:hover {
         <translation>RTSP</translation>
     </message>
     <message>
-        <source>RTP</source>
-        <translation>RTP</translation>
-    </message>
-    <message>
-        <source>ANSI</source>
-        <translation>ANSI</translation>
-    </message>
-    <message>
-        <source>GSM</source>
-        <translation>GSM</translation>
-    </message>
-    <message>
-        <source>LTE</source>
-        <translation>LTE</translation>
-    </message>
-    <message>
-        <source>MTP3</source>
-        <translation>MTP3</translation>
-    </message>
-    <message>
-        <source>Osmux</source>
-        <translation>Osmux</translation>
-    </message>
-    <message>
         <source>&amp;Edit</source>
         <translation>編集(&amp;E)</translation>
-    </message>
-    <message>
-        <source>Copy</source>
-        <translation>コピー</translation>
-    </message>
-    <message>
-        <source>&amp;Wireless</source>
-        <translation>無線(&amp;W)</translation>
-    </message>
-    <message>
-        <source>&amp;Tools</source>
-        <translation>ツール(&amp;T)</translation>
     </message>
     <message>
         <source>Main Toolbar</source>
@@ -5935,20 +5845,8 @@ a:hover {
         <translation>表示フィルタツールバー</translation>
     </message>
     <message>
-        <source>Wireless Toolbar</source>
-        <translation>無線ツールバー</translation>
-    </message>
-    <message>
-        <source>Open</source>
-        <translation>開く</translation>
-    </message>
-    <message>
         <source>Open a capture file</source>
         <translation>キャプチャファイルを開きます</translation>
-    </message>
-    <message>
-        <source>Quit</source>
-        <translation>終了</translation>
     </message>
     <message>
         <source>Quit Wireshark</source>
@@ -5971,24 +5869,12 @@ a:hover {
         <translation>パケットキャプチャを停止します</translation>
     </message>
     <message>
-        <source>Close</source>
-        <translation>閉じる</translation>
-    </message>
-    <message>
-        <source>Close this capture file</source>
-        <translation>このキャプチャファイルを閉じます</translation>
-    </message>
-    <message>
         <source>No files found</source>
         <translation>ファイルが見つかりませんでした</translation>
     </message>
     <message>
         <source>&amp;Contents</source>
         <translation>目次(&amp;C)</translation>
-    </message>
-    <message>
-        <source>Help contents</source>
-        <translation>ヘルプ目次</translation>
     </message>
     <message>
         <source>Wireshark Filter</source>
@@ -6063,38 +5949,6 @@ a:hover {
         <translation>前のパケットに移動します</translation>
     </message>
     <message>
-        <source>Next Packet in Conversation</source>
-        <translation>対話の次のパケット</translation>
-    </message>
-    <message>
-        <source>Go to the next packet in this conversation</source>
-        <translation>この対話の次のパケットに移動します</translation>
-    </message>
-    <message>
-        <source>Previous Packet in Conversation</source>
-        <translation>対話の前のパケット</translation>
-    </message>
-    <message>
-        <source>Go to the previous packet in this conversation</source>
-        <translation>この対話の前のパケットに移動します</translation>
-    </message>
-    <message>
-        <source>Next Packet In History</source>
-        <translation>ヒストリの次のパケット</translation>
-    </message>
-    <message>
-        <source>Go to the next packet in your selection history</source>
-        <translation>選択したヒストリの前のパケットへ移動します</translation>
-    </message>
-    <message>
-        <source>Previous Packet In History</source>
-        <translation>ヒストリの前のパケット</translation>
-    </message>
-    <message>
-        <source>Go to the previous packet in your selection history</source>
-        <translation>選択したヒストリの前のパケットへ移動します</translation>
-    </message>
-    <message>
         <source>First Packet</source>
         <translation>最初のパケット</translation>
     </message>
@@ -6119,14 +5973,6 @@ a:hover {
         <translation>現在のパケット詳細を展開します</translation>
     </message>
     <message>
-        <source>Collapse Subtrees</source>
-        <translation>サブツリーを閉じる</translation>
-    </message>
-    <message>
-        <source>Collapse the current packet detail</source>
-        <translation>現在のパケット詳細を閉じます</translation>
-    </message>
-    <message>
         <source>&amp;Expand All</source>
         <translation>すべて展開(&amp;E)</translation>
     </message>
@@ -6143,24 +5989,12 @@ a:hover {
         <translation>すべてのパケット詳細を閉じます</translation>
     </message>
     <message>
-        <source>Go to Packet…</source>
-        <translation>パケットに移動…</translation>
-    </message>
-    <message>
         <source>Go to specified packet</source>
         <translation>指定したパケットへ移動します</translation>
     </message>
     <message>
-        <source>&amp;Merge…</source>
-        <translation>結合…(&amp;M)</translation>
-    </message>
-    <message>
         <source>Merge one or more files</source>
         <translation>１つそれ以上のファイルを結合します</translation>
-    </message>
-    <message>
-        <source>&amp;Import from Hex Dump…</source>
-        <translation>16進数ダンプからインポート…(&amp;I)</translation>
     </message>
     <message>
         <source>Import a file</source>
@@ -6171,36 +6005,16 @@ a:hover {
         <translation>保存(&amp;S)</translation>
     </message>
     <message>
-        <source>Save this capture file</source>
-        <translation>このキャプチャファイルを保存します</translation>
-    </message>
-    <message>
-        <source>Save &amp;As…</source>
-        <translation>…として保存(&amp;A)</translation>
-    </message>
-    <message>
         <source>Save as a different file</source>
         <translation>異なるファイルとして保存</translation>
     </message>
     <message>
-        <source>Export Specified Packets…</source>
-        <translation>指定したパケットをエクスポート…</translation>
-    </message>
-    <message>
         <source>Export specified packets</source>
-        <translation>指定したパケットをエクスポート…</translation>
+        <translation>指定したパケットを出力</translation>
     </message>
     <message>
-        <source>Export Packet &amp;Bytes…</source>
-        <translation>パケットバイト列をエクスポート…(&amp;B)</translation>
-    </message>
-    <message>
-        <source>Export SSL Session Keys…</source>
-        <translation>SSLセッション鍵をエクスポート…</translation>
-    </message>
-    <message>
-        <source>&amp;Print…</source>
-        <translation>印刷(&amp;P)…</translation>
+        <source>Export TLS Session Keys…</source>
+        <translation>TLSセッション鍵をエクスポート…</translation>
     </message>
     <message>
         <source>List Files</source>
@@ -6219,28 +6033,12 @@ a:hover {
         <translation>再読込(&amp;R)</translation>
     </message>
     <message>
-        <source>Reload this file</source>
-        <translation>このファイルを再読み込み</translation>
-    </message>
-    <message>
-        <source>Reload as File Format/Capture</source>
-        <translation>ファイルフォーマット/キャプチャとして再読み込みします</translation>
-    </message>
-    <message>
-        <source>&amp;Options…</source>
-        <translation>オプション…(&amp;O)</translation>
-    </message>
-    <message>
         <source>Options</source>
         <translation>オプション</translation>
     </message>
     <message>
         <source>Capture options</source>
         <translation>キャプチャオプション</translation>
-    </message>
-    <message>
-        <source>Capture &amp;Filters…</source>
-        <translation>キャプチャフィルタ…(&amp;F)</translation>
     </message>
     <message>
         <source>Capture filters</source>
@@ -6263,68 +6061,40 @@ a:hover {
         <translation>現在のキャプチャを再スタートします</translation>
     </message>
     <message>
-        <source>As Plain &amp;Text…</source>
-        <translation>プレインテキストとして…(&amp;T)</translation>
+        <source>As &amp;CSV…</source>
+        <translation>CSV形式として</translation>
     </message>
     <message>
-        <source>As CSV…</source>
-        <translation>CSVとして…</translation>
+        <source>As &quot;C&quot; &amp;Arrays…</source>
+        <translation>C言語配列として</translation>
     </message>
     <message>
-        <source>As &quot;C&quot; Arrays…</source>
-        <translation>C言語配列として…</translation>
+        <source>As P&amp;SML XML…</source>
+        <translation>PSML XMLとして</translation>
     </message>
     <message>
-        <source>As PSML XML…</source>
-        <translation>PSML XMLとして…</translation>
+        <source>As P&amp;DML XML…</source>
+        <translation>PSML XMLとして</translation>
     </message>
     <message>
-        <source>As PDML XML…</source>
-        <translation>PDML XMLとして…</translation>
-    </message>
-    <message>
-        <source>As JSON…</source>
-        <translation>JSONとして…</translation>
+        <source>As &amp;JSON…</source>
+        <translation>JSONとして</translation>
     </message>
     <message>
         <source>Description</source>
-        <translation>記述</translation>
-    </message>
-    <message>
-        <source>Copy this item&apos;s description</source>
-        <translation>この項目の記述をコピーします</translation>
-    </message>
-    <message>
-        <source>All Visible Items</source>
-        <translation>すべての見えている項目</translation>
-    </message>
-    <message>
-        <source>All Visible Selected Tree Items</source>
-        <translation>すべての見えている選択されたツリー項目</translation>
+        <translation>説明</translation>
     </message>
     <message>
         <source>Field Name</source>
         <translation>フィールド名</translation>
     </message>
     <message>
-        <source>Copy this item&apos;s field name</source>
-        <translation>この項目のフィールド名をコピーします</translation>
-    </message>
-    <message>
         <source>Value</source>
         <translation>値</translation>
     </message>
     <message>
-        <source>Copy this item&apos;s value</source>
-        <translation>この項目の値をコピーします</translation>
-    </message>
-    <message>
         <source>As Filter</source>
         <translation>フィルタとして</translation>
-    </message>
-    <message>
-        <source>Copy this item as a display filter</source>
-        <translation>この項目を表示フィルタとしてコピーします</translation>
     </message>
     <message>
         <source>&amp;Selected</source>
@@ -6339,44 +6109,145 @@ a:hover {
         <translation>選択されていません</translation>
     </message>
     <message>
-        <source>…&amp;and Selected</source>
-        <translation>…かつ選択内容と一致(&amp;a)</translation>
+        <source>Close this capture file</source>
+        <translation>このキャプチャファイルを閉じます</translation>
     </message>
     <message>
-        <source>…and Selected</source>
-        <translation>…かつ選択内容と一致</translation>
+        <source>Packet:</source>
+        <translation>パケット:</translation>
     </message>
     <message>
-        <source>…&amp;or Selected</source>
-        <translation>…または選択内容と一致(&amp;o)</translation>
+        <source>Interface Toolbars</source>
+        <translation>インターフェースツールバー</translation>
     </message>
     <message>
-        <source>…or Selected</source>
-        <translation>…または選択内容と一致</translation>
+        <source>Colorize Conversation</source>
+        <translation>対話に色をつける</translation>
     </message>
     <message>
-        <source>…a&amp;nd not Selected</source>
-        <translation>…かつ選択内容と不一致(&amp;n)</translation>
+        <source>Internals</source>
+        <translation>内部</translation>
     </message>
     <message>
-        <source>…and not Selected</source>
-        <translation>…かつ選択内容と不一致</translation>
+        <source>Additional Toolbars</source>
+        <translation>追加のツールバー</translation>
     </message>
     <message>
-        <source>…o&amp;r not Selected</source>
-        <translation>…または選択内容と不一致(&amp;r)</translation>
+        <source>Conversation Filter</source>
+        <translation>対話フィルタ</translation>
     </message>
     <message>
-        <source>…or not Selected</source>
-        <translation>…または選択内容と不一致</translation>
+        <source>Osmux</source>
+        <translation>Osmux</translation>
     </message>
     <message>
-        <source>Display Filters…</source>
-        <translation>表示フィルタ…</translation>
+        <source>&amp;Tools</source>
+        <oldsource>Tools</oldsource>
+        <translation>ツール(&amp;T)</translation>
     </message>
     <message>
-        <source>Display Filter &amp;Macros…</source>
-        <translation>表示フィルタマクロ…(&amp;M)</translation>
+        <source>Wireless Toolbar</source>
+        <translation>無線ツールバー</translation>
+    </message>
+    <message>
+        <source>Help contents</source>
+        <translation>ヘルプ目次</translation>
+    </message>
+    <message>
+        <source>Next Packet in Conversation</source>
+        <translation>対話の次のパケット</translation>
+    </message>
+    <message>
+        <source>Go to the next packet in this conversation</source>
+        <translation>この対話の次のパケットに移動します</translation>
+    </message>
+    <message>
+        <source>Previous Packet in Conversation</source>
+        <translation>対話の前のパケット</translation>
+    </message>
+    <message>
+        <source>Go to the previous packet in this conversation</source>
+        <translation>この対話の前のパケットに移動します</translation>
+    </message>
+    <message>
+        <source>Next Packet In History</source>
+        <translation>ヒストリの次のパケット</translation>
+    </message>
+    <message>
+        <source>Go to the next packet in your selection history</source>
+        <translation>選択ヒストリの次のパケットへ移動します</translation>
+    </message>
+    <message>
+        <source>Previous Packet In History</source>
+        <translation>ヒストリの前のパケット</translation>
+    </message>
+    <message>
+        <source>Go to the previous packet in your selection history</source>
+        <translation>選択したヒストリの前のパケットへ移動します</translation>
+    </message>
+    <message>
+        <source>Collapse Subtrees</source>
+        <translation>サブツリーを閉じる</translation>
+    </message>
+    <message>
+        <source>Collapse the current packet detail</source>
+        <translation>現在のパケット詳細を閉じます</translation>
+    </message>
+    <message>
+        <source>Go to Packet…</source>
+        <translation>パケットに移動…</translation>
+    </message>
+    <message>
+        <source>&amp;Merge…</source>
+        <translation>結合…(&amp;M)</translation>
+    </message>
+    <message>
+        <source>&amp;Import from Hex Dump…</source>
+        <translation>16進数ダンプからインポート…(&amp;I)</translation>
+    </message>
+    <message>
+        <source>Save this capture file</source>
+        <translation>このキャプチャファイルを保存します</translation>
+    </message>
+    <message>
+        <source>Save &amp;As…</source>
+        <translation>…として保存(&amp;A)</translation>
+    </message>
+    <message>
+        <source>Export Specified Packets…</source>
+        <translation>指定したパケットをエクスポート…</translation>
+    </message>
+    <message>
+        <source>Export Packet &amp;Bytes…</source>
+        <translation>パケットバイト列をエクスポート…(&amp;B)</translation>
+    </message>
+    <message>
+        <source>&amp;Print…</source>
+        <translation>印刷(&amp;P)…</translation>
+    </message>
+    <message>
+        <source>Reload this file</source>
+        <translation>このファイルを再読み込み</translation>
+    </message>
+    <message>
+        <source>Reload as File Format/Capture</source>
+        <translation>ファイルフォーマット/キャプチャとして再読み込みします</translation>
+    </message>
+    <message>
+        <source>Copy this item&apos;s description</source>
+        <translation>この項目の説明をコピー</translation>
+    </message>
+    <message>
+        <source>Copy this item&apos;s field name</source>
+        <translation>この項目のフィールド名をコピーします</translation>
+    </message>
+    <message>
+        <source>Copy this item&apos;s value</source>
+        <translation>この項目の値をコピーします</translation>
+    </message>
+    <message>
+        <source>Copy this item as a display filter</source>
+        <translation>この項目を表示フィルタとしてコピーします</translation>
     </message>
     <message>
         <source>Apply as Column</source>
@@ -6387,24 +6258,12 @@ a:hover {
         <translation>選択したフィールドからパケット一覧の列を作成します</translation>
     </message>
     <message>
-        <source>&amp;Find Packet…</source>
-        <translation>パケットの検索…(&amp;F)</translation>
-    </message>
-    <message>
         <source>Find a packet</source>
         <translation>パケットを検索します</translation>
     </message>
     <message>
-        <source>Find Ne&amp;xt</source>
-        <translation>次を検索(&amp;x)</translation>
-    </message>
-    <message>
         <source>Find the next packet</source>
         <translation>次のパケットを検索します</translation>
-    </message>
-    <message>
-        <source>Find Pre&amp;vious</source>
-        <translation>前を検索(&amp;v)</translation>
     </message>
     <message>
         <source>Find the previous packet</source>
@@ -6425,10 +6284,6 @@ a:hover {
     <message>
         <source>Mark all displayed packets</source>
         <translation>すべての表示されているパケットをマークします</translation>
-    </message>
-    <message>
-        <source>Unmark All Displayed</source>
-        <translation>表示されているものすべてをマーク解除します</translation>
     </message>
     <message>
         <source>Unmark all displayed packets</source>
@@ -6471,10 +6326,6 @@ a:hover {
         <translation>すべての表示されたパケットの無視を解除</translation>
     </message>
     <message>
-        <source>Unignore all displayed packets</source>
-        <translation>すべての表示されたパケットの無視を解除します</translation>
-    </message>
-    <message>
         <source>Set/Unset Time Reference</source>
         <translation>時間参照を設定/設定解除します</translation>
     </message>
@@ -6507,16 +6358,8 @@ a:hover {
         <translation>前の時間参照へ移動</translation>
     </message>
     <message>
-        <source>Time Shift…</source>
-        <translation>時間調整…</translation>
-    </message>
-    <message>
         <source>Shift or change packet timestamps</source>
         <translation>パケットのタイムスタンプをずらすもしくは変更します</translation>
-    </message>
-    <message>
-        <source>Packet Comment…</source>
-        <translation>パケットコメント…</translation>
     </message>
     <message>
         <source>Add or change a packet comment</source>
@@ -6531,8 +6374,8 @@ a:hover {
         <translation>キャプチャファイルにあるすべてのパケットを削除します</translation>
     </message>
     <message>
-        <source>Configuration Profiles…</source>
-        <translation>設定プロファイル…</translation>
+        <source>&amp;Configuration Profiles…</source>
+        <translation>設定プロファイル</translation>
     </message>
     <message>
         <source>Configuration profiles</source>
@@ -6541,10 +6384,6 @@ a:hover {
     <message>
         <source>Manage your configuration profiles</source>
         <translation>設定プロファイルを管理します</translation>
-    </message>
-    <message>
-        <source>&amp;Preferences…</source>
-        <translation>設定…(&amp;P)</translation>
     </message>
     <message>
         <source>Manage Wireshark&apos;s preferences</source>
@@ -6607,16 +6446,8 @@ a:hover {
         <translation>TCPウインドウスケーリング</translation>
     </message>
     <message>
-        <source>TCP Stream</source>
-        <translation>TCPストリーム</translation>
-    </message>
-    <message>
-        <source>UDP Stream</source>
-        <translation>UDPストリーム</translation>
-    </message>
-    <message>
-        <source>SSL Stream</source>
-        <translation>SSLストリーム</translation>
+        <source>TLS Stream</source>
+        <translation>TLS ストリーム</translation>
     </message>
     <message>
         <source>HTTP Stream</source>
@@ -6751,14 +6582,6 @@ a:hover {
         <translation>HTTP負荷分散</translation>
     </message>
     <message>
-        <source>Request Sequences</source>
-        <translation>リクエストシーケンス</translation>
-    </message>
-    <message>
-        <source>HTTP Request Sequences</source>
-        <translation>HTTPリクエストシーケンス</translation>
-    </message>
-    <message>
         <source>Packet Lengths</source>
         <translation>パケット長</translation>
     </message>
@@ -6805,10 +6628,6 @@ a:hover {
     <message>
         <source>UCP message statistics</source>
         <translation>UCPメッセージ統計</translation>
-    </message>
-    <message>
-        <source>Decode &amp;As…</source>
-        <translation>…としてデコード(&amp;A)</translation>
     </message>
     <message>
         <source>Change the way packets are dissected</source>
@@ -6875,6 +6694,246 @@ a:hover {
         <translation>このアソシエーションをフィルタします</translation>
     </message>
     <message>
+        <source>&amp;Conversations</source>
+        <translation>対話</translation>
+    </message>
+    <message>
+        <source>&amp;Endpoints</source>
+        <translation>終端</translation>
+    </message>
+    <message>
+        <source>Shrink the main window text</source>
+        <translation>メインウインドウのテキストを縮小します</translation>
+    </message>
+    <message>
+        <source>Return the main window text to its normal size</source>
+        <translation>メインウインドウのテキストを標準サイズに戻します</translation>
+    </message>
+    <message>
+        <source>Reset Layout</source>
+        <translation>レイアウトをリセット</translation>
+    </message>
+    <message>
+        <source>Reset appearance layout to default size</source>
+        <translation>外観のレイアウトをデフォルトのサイズにリセットします</translation>
+    </message>
+    <message>
+        <source>Show each conversation hash table</source>
+        <translation>各々の会話ハッシュ表を表示します</translation>
+    </message>
+    <message>
+        <source>Show each dissector table and its entries</source>
+        <translation>各々のダイセクター表とそのエントリを表示します</translation>
+    </message>
+    <message>
+        <source>Show the currently supported protocols and display filter fields</source>
+        <translation>サポートされているプロトコルと表示フィルタフィールドを表示します</translation>
+    </message>
+    <message>
+        <source>MAC Statistics</source>
+        <translation>MAC統計</translation>
+    </message>
+    <message>
+        <source>LTE MAC statistics</source>
+        <translation>LTE MAC統計</translation>
+    </message>
+    <message>
+        <source>RLC Statistics</source>
+        <translation>RLC統計</translation>
+    </message>
+    <message>
+        <source>LTE RLC statistics</source>
+        <translation>LTE RLC統計</translation>
+    </message>
+    <message>
+        <source>LTE RLC graph</source>
+        <translation>LTE RLCグラフ</translation>
+    </message>
+    <message>
+        <source>MTP3 Summary</source>
+        <translation>MTP3概要</translation>
+    </message>
+    <message>
+        <source>MTP3 summary statistics</source>
+        <translation>MTP3概要統計</translation>
+    </message>
+    <message>
+        <source>Bluetooth Devices</source>
+        <translation>Bluetoothデバイス</translation>
+    </message>
+    <message>
+        <source>Bluetooth HCI Summary</source>
+        <translation>Bluetooth HCI概要</translation>
+    </message>
+    <message>
+        <source>No GSM statistics registered</source>
+        <translation>GSM統計が登録されていません</translation>
+    </message>
+    <message>
+        <source>No LTE statistics registered</source>
+        <translation>LTE統計が登録されていません</translation>
+    </message>
+    <message>
+        <source>No MTP3 statistics registered</source>
+        <translation>MTP3統計が登録されていません</translation>
+    </message>
+    <message>
+        <source>Stream Analysis</source>
+        <translation>ストリーム分析</translation>
+    </message>
+    <message>
+        <source>IAX2 Stream Analysis</source>
+        <translation>IAX2ストリーム分析</translation>
+    </message>
+    <message>
+        <source>Show Packet Bytes…</source>
+        <translation>パケットバイト列を表示…</translation>
+    </message>
+    <message>
+        <source>Go to &amp;Linked Packet</source>
+        <translation>リンクされたパケットへ移動</translation>
+    </message>
+    <message>
+        <source>UDP Multicast Streams</source>
+        <translation>UDPマルチキャストストリーム</translation>
+    </message>
+    <message>
+        <source>Show UTP multicast stream statistics.</source>
+        <translation>UTPマルチキャストストリーム統計を表示します</translation>
+    </message>
+    <message>
+        <source>WLAN Traffic</source>
+        <translation>無線LANトラフィック</translation>
+    </message>
+    <message>
+        <source>Show IEEE 802.11 wireless LAN statistics.</source>
+        <translation>IEEE802.11無線LAN統計を表示します</translation>
+    </message>
+    <message>
+        <source>Add a filter button</source>
+        <translation>フィルタボタンを追加</translation>
+    </message>
+    <message>
+        <source>Add a display filter button.</source>
+        <translation>表示フィルタボタンを追加します</translation>
+    </message>
+    <message>
+        <source>Firewall ACL Rules</source>
+        <translation>ファイアウォール ACL ルール</translation>
+    </message>
+    <message>
+        <source>Create firewall ACL rules</source>
+        <translation>ファイアウォール ACL ルールを作成します</translation>
+    </message>
+    <message>
+        <source>&amp;Full Screen</source>
+        <translation>フルスクリーン</translation>
+    </message>
+    <message>
+        <source>&amp;Options…</source>
+        <translation>オプション…(&amp;O)</translation>
+    </message>
+    <message>
+        <source>&amp;Wireless</source>
+        <translation>無線(&amp;W)</translation>
+    </message>
+    <message>
+        <source>Capture &amp;Filters…</source>
+        <translation>キャプチャフィルタ…(&amp;F)</translation>
+    </message>
+    <message>
+        <source>As Plain &amp;Text…</source>
+        <translation>プレインテキストとして…(&amp;T)</translation>
+    </message>
+    <message>
+        <source>All Visible Items</source>
+        <translation>すべての見えている項目</translation>
+    </message>
+    <message>
+        <source>All Visible Selected Tree Items</source>
+        <translation>すべての見えている選択されたツリー項目</translation>
+    </message>
+    <message>
+        <source>…&amp;and Selected</source>
+        <translation>…かつ選択内容と一致(&amp;a)</translation>
+    </message>
+    <message>
+        <source>…and Selected</source>
+        <translation>…かつ選択内容と一致</translation>
+    </message>
+    <message>
+        <source>…&amp;or Selected</source>
+        <translation>…または選択内容と一致(&amp;o)</translation>
+    </message>
+    <message>
+        <source>…or Selected</source>
+        <translation>…または選択内容と一致</translation>
+    </message>
+    <message>
+        <source>…a&amp;nd not Selected</source>
+        <translation>…かつ選択内容と不一致(&amp;n)</translation>
+    </message>
+    <message>
+        <source>…and not Selected</source>
+        <translation>…かつ選択内容と不一致</translation>
+    </message>
+    <message>
+        <source>…o&amp;r not Selected</source>
+        <translation>…または選択内容と不一致(&amp;r)</translation>
+    </message>
+    <message>
+        <source>…or not Selected</source>
+        <translation>…または選択内容と不一致</translation>
+    </message>
+    <message>
+        <source>Display Filter &amp;Macros…</source>
+        <translation>表示フィルタマクロ…(&amp;M)</translation>
+    </message>
+    <message>
+        <source>&amp;Find Packet…</source>
+        <translation>パケットの検索…(&amp;F)</translation>
+    </message>
+    <message>
+        <source>Find Ne&amp;xt</source>
+        <translation>次を検索(&amp;x)</translation>
+    </message>
+    <message>
+        <source>Find Pre&amp;vious</source>
+        <translation>前を検索(&amp;v)</translation>
+    </message>
+    <message>
+        <source>Time Shift…</source>
+        <translation>時間調整…</translation>
+    </message>
+    <message>
+        <source>Packet Comment…</source>
+        <translation>パケットコメント…</translation>
+    </message>
+    <message>
+        <source>&amp;Preferences…</source>
+        <translation>設定…(&amp;P)</translation>
+    </message>
+    <message>
+        <source>TCP Stream</source>
+        <translation>TCPストリーム</translation>
+    </message>
+    <message>
+        <source>UDP Stream</source>
+        <translation>UDPストリーム</translation>
+    </message>
+    <message>
+        <source>Request Sequences</source>
+        <translation>リクエストシーケンス</translation>
+    </message>
+    <message>
+        <source>HTTP Request Sequences</source>
+        <translation>HTTPリクエストシーケンス</translation>
+    </message>
+    <message>
+        <source>Decode &amp;As…</source>
+        <translation>…としてデコード(&amp;A)</translation>
+    </message>
+    <message>
         <source>Export PDUs to File…</source>
         <translation>PDUをファイルにエクスポート…</translation>
     </message>
@@ -6903,16 +6962,8 @@ a:hover {
         <translation>表示フィルタツールバーを表示もしくは非表示にします</translation>
     </message>
     <message>
-        <source>Conversations</source>
-        <translation>対話</translation>
-    </message>
-    <message>
         <source>Conversations at different protocol levels</source>
         <translation>異なるプロトコルレベルの対話</translation>
-    </message>
-    <message>
-        <source>Endpoints</source>
-        <translation>終端</translation>
     </message>
     <message>
         <source>Endpoints at different protocol levels</source>
@@ -6939,24 +6990,8 @@ a:hover {
         <translation>縮小</translation>
     </message>
     <message>
-        <source>Shrink the main window text</source>
-        <translation>メインウインドウのテキストを縮小します</translation>
-    </message>
-    <message>
         <source>Normal Size</source>
         <translation>標準サイズ</translation>
-    </message>
-    <message>
-        <source>Return the main window text to its normal size</source>
-        <translation>メインウインドウのテキストを標準サイズに戻します</translation>
-    </message>
-    <message>
-        <source>Reset Layout</source>
-        <translation>レイアウトをリセット</translation>
-    </message>
-    <message>
-        <source>Reset appearance layout to default size</source>
-        <translation>外観のレイアウトをデフォルトサイズにリセットします</translation>
     </message>
     <message>
         <source>Resize Columns</source>
@@ -7143,28 +7178,16 @@ a:hover {
         <translation>パケットバイト列を表示または非表示にします</translation>
     </message>
     <message>
-        <source>Conversation Hash Tables</source>
+        <source>&amp;Conversation Hash Tables</source>
         <translation>対話ハッシュ表</translation>
     </message>
     <message>
-        <source>Show each conversation hash table</source>
-        <translation>各々の会話ハッシュ表を表示します</translation>
-    </message>
-    <message>
-        <source>Dissector Tables</source>
+        <source>&amp;Dissector Tables</source>
         <translation>ダイセクター表</translation>
     </message>
     <message>
-        <source>Show each dissector table and its entries</source>
-        <translation>各々のダイセクター表とその入力を表示します</translation>
-    </message>
-    <message>
-        <source>Supported Protocols</source>
+        <source>&amp;Supported Protocols</source>
         <translation>サポートされているプロトコル</translation>
-    </message>
-    <message>
-        <source>Show the currently supported protocols and display filter fields</source>
-        <translation>サポートされているプロトコルと表示フィルタフィールドを表示します</translation>
     </message>
     <message>
         <source>MAP Summary</source>
@@ -7175,40 +7198,122 @@ a:hover {
         <translation>GSM MAP 概要統計</translation>
     </message>
     <message>
-        <source>MAC Statistics</source>
-        <translation>MAC統計</translation>
-    </message>
-    <message>
-        <source>LTE MAC statistics</source>
-        <translation>LTE MAC統計</translation>
-    </message>
-    <message>
-        <source>RLC Statistics</source>
-        <translation>RLC統計</translation>
-    </message>
-    <message>
-        <source>LTE RLC statistics</source>
-        <translation>LTE RLC統計</translation>
-    </message>
-    <message>
-        <source>RLC Graph</source>
+        <source>RLC &amp;Graph</source>
         <translation>RLCグラフ</translation>
     </message>
     <message>
-        <source>LTE RLC graph</source>
-        <translation>LTE RLCグラフ</translation>
+        <source>&amp;Coloring Rules…</source>
+        <translation>色付けルール…(&amp;C)</translation>
     </message>
     <message>
-        <source>MTP3 Summary</source>
-        <translation>MTP3概要</translation>
+        <source>Show Linked Packet in New Window</source>
+        <translation>新規ウインドウでリンクされたパケットを表示</translation>
     </message>
     <message>
-        <source>MTP3 summary statistics</source>
-        <translation>MTP3概要統計</translation>
+        <source>&amp;Expression…</source>
+        <translation>書式…(&amp;E)</translation>
+    </message>
+    <message>
+        <source>Expression…</source>
+        <translation>書式…</translation>
+    </message>
+    <message>
+        <source>New Coloring Rule…</source>
+        <oldsource>New Conversation Rule…</oldsource>
+        <translation>新規対話ルール…</translation>
+    </message>
+    <message>
+        <source>IA&amp;X2 Stream Analysis</source>
+        <translation>IAX2ストリーム分析</translation>
+    </message>
+    <message>
+        <source>Enabled Protocols…</source>
+        <oldsource>Enable Protocols…</oldsource>
+        <translation>有効化したプロトコル…</translation>
+    </message>
+    <message>
+        <source>Wiki Protocol Page</source>
+        <translation>Wikiプロトコルページ</translation>
+    </message>
+    <message>
+        <source>Open the Wireshark wiki page for this protocol.</source>
+        <translation>このプロトコルについてのWireshark Wikiページを開きます</translation>
+    </message>
+    <message>
+        <source>Filter Field Reference</source>
+        <translation>フィルタフィールドリファレンス</translation>
+    </message>
+    <message>
+        <source>Open the display filter reference page for this filter field.</source>
+        <translation>このフィルタフィールドについての表示フィルタリファレンスを開きます</translation>
+    </message>
+    <message>
+        <source>Go to the packet referenced by the selected field.</source>
+        <translation>選択されたフィールドによって参照されたパケットへ移動します</translation>
     </message>
     <message>
         <source>&amp;VoIP Calls</source>
         <translation>VoIP通話(&amp;V)</translation>
+    </message>
+    <message>
+        <source>Open &amp;Recent</source>
+        <translation>最近使ったファイルを開く</translation>
+    </message>
+    <message>
+        <source>Name Resol&amp;ution</source>
+        <translation>名前解決</translation>
+    </message>
+    <message>
+        <source>Service &amp;Response Time</source>
+        <translation>サービス応答時間</translation>
+    </message>
+    <message>
+        <source>&amp;RTP</source>
+        <translation>RTP</translation>
+    </message>
+    <message>
+        <source>S&amp;CTP</source>
+        <translation>SCTP</translation>
+    </message>
+    <message>
+        <source>&amp;ANSI</source>
+        <translation>ANSI</translation>
+    </message>
+    <message>
+        <source>&amp;GSM</source>
+        <translation>GSM</translation>
+    </message>
+    <message>
+        <source>&amp;LTE</source>
+        <translation>LTE</translation>
+    </message>
+    <message>
+        <source>&amp;MTP3</source>
+        <translation>MTP3</translation>
+    </message>
+    <message>
+        <source>&amp;Open</source>
+        <translation>開く</translation>
+    </message>
+    <message>
+        <source>&amp;Quit</source>
+        <translation>終了</translation>
+    </message>
+    <message>
+        <source>&amp;Close</source>
+        <translation>閉じる</translation>
+    </message>
+    <message>
+        <source>Display &amp;Filters…</source>
+        <translation>表示フィルタ</translation>
+    </message>
+    <message>
+        <source>&amp;Unmark All Displayed</source>
+        <translation>表示されているものすべてをマーク解除</translation>
+    </message>
+    <message>
+        <source>U&amp;nignore all displayed packets</source>
+        <translation>すべての表示されたパケットの無視を解除します</translation>
     </message>
     <message>
         <source>All VoIP Calls</source>
@@ -7227,24 +7332,13 @@ a:hover {
         <translation>RTPストリーム</translation>
     </message>
     <message>
-        <source>&amp;Coloring Rules…</source>
-        <translation>色付けルール…(&amp;C)</translation>
-    </message>
-    <message>
         <source>Edit the packet list coloring rules.</source>
         <translation>パケット一覧の色付けルールを編集します</translation>
     </message>
     <message>
         <source>Bluetooth ATT Server Attributes</source>
+        <oldsource>ATT Server Attributes</oldsource>
         <translation>Bluetooth ATTサーバ属性</translation>
-    </message>
-    <message>
-        <source>Bluetooth Devices</source>
-        <translation>Bluetoothデバイス</translation>
-    </message>
-    <message>
-        <source>Bluetooth HCI Summary</source>
-        <translation>Bluetooth HCI概要</translation>
     </message>
     <message>
         <source>Show Packet in New &amp;Window</source>
@@ -7253,10 +7347,6 @@ a:hover {
     <message>
         <source>Show this packet in a separate window.</source>
         <translation>個別のウィンドウでこのパケットを表示</translation>
-    </message>
-    <message>
-        <source>Show Linked Packet in New Window</source>
-        <translation>新規ウインドウでリンクされたパケットを表示</translation>
     </message>
     <message>
         <source>Show the linked packet in a separate window.</source>
@@ -7279,14 +7369,6 @@ a:hover {
         <translation>エキスパート通知を表示します</translation>
     </message>
     <message>
-        <source>&amp;Expression…</source>
-        <translation>書式…(&amp;E)</translation>
-    </message>
-    <message>
-        <source>Expression…</source>
-        <translation>書式…</translation>
-    </message>
-    <message>
         <source>Add an expression to the display filter.</source>
         <translation>表示フィルタの書式を追加します</translation>
     </message>
@@ -7300,19 +7382,8 @@ a:hover {
     </message>
     <message>
         <source>No ANSI statistics registered</source>
+        <oldsource>No tools registered</oldsource>
         <translation>ANSI統計は登録されていません</translation>
-    </message>
-    <message>
-        <source>No GSM statistics registered</source>
-        <translation>GSM統計が登録されていません</translation>
-    </message>
-    <message>
-        <source>No LTE statistics registered</source>
-        <translation>LTE統計が登録されていません</translation>
-    </message>
-    <message>
-        <source>No MTP3 statistics registered</source>
-        <translation>MTP3統計が登録されていません</translation>
     </message>
     <message>
         <source>Resolved Addresses</source>
@@ -7328,6 +7399,7 @@ a:hover {
     </message>
     <message>
         <source>Mark the current conversation with its own color.</source>
+        <oldsource>Mark the current coversation with its own color.</oldsource>
         <translation>独自の色で現在の対話をマークします</translation>
     </message>
     <message>
@@ -7367,11 +7439,8 @@ a:hover {
         <translation>色 1&amp;0</translation>
     </message>
     <message>
-        <source>New Coloring Rule…</source>
-        <translation>新規対話ルール…</translation>
-    </message>
-    <message>
         <source>Create a new coloring rule based on this field.</source>
+        <oldsource>Create a new coloring rule based on this conversation.</oldsource>
         <translation>この対話に基づいた新しい色付けルールを作成します</translation>
     </message>
     <message>
@@ -7383,16 +7452,8 @@ a:hover {
         <translation>対話の色付けをリセットします</translation>
     </message>
     <message>
-        <source>Stream Analysis</source>
-        <translation>ストリーム分析</translation>
-    </message>
-    <message>
         <source>RTP Stream Analysis</source>
         <translation>RTPストリーム分析</translation>
-    </message>
-    <message>
-        <source>IAX2 Stream Analysis</source>
-        <translation>IAX2ストリーム分析</translation>
     </message>
     <message>
         <source>Edit Resolved Name</source>
@@ -7403,92 +7464,17 @@ a:hover {
         <translation>名前解決エントリを手動で編集します</translation>
     </message>
     <message>
-        <source>Enabled Protocols…</source>
-        <translation>有効化したプロトコル…</translation>
-    </message>
-    <message>
         <source>Enable and disable specific protocols</source>
         <translation>指定プロトコルを有効および無効化します</translation>
     </message>
     <message>
-        <source>Show Packet Bytes…</source>
-        <translation>パケットバイト列を表示…</translation>
-    </message>
-    <message>
-        <source>Wiki Protocol Page</source>
-        <translation>Wikiプロトコルページ</translation>
-    </message>
-    <message>
-        <source>Open the Wireshark wiki page for this protocol.</source>
-        <translation>このプロトコルについてのWireshark Wikiページを開きます</translation>
-    </message>
-    <message>
-        <source>Filter Field Reference</source>
-        <translation>フィルタフィールドリファレンス</translation>
-    </message>
-    <message>
-        <source>Open the display filter reference page for this filter field.</source>
-        <translation>このフィルタフィールドについての表示フィルタリファレンスを開きます</translation>
-    </message>
-    <message>
-        <source>Go to Linked Packet</source>
-        <translation>リンクされたパケットへ移動</translation>
-    </message>
-    <message>
-        <source>Go to the packet referenced by the selected field.</source>
-        <translation>選択されたフィールドによって参照されたパケットへ移動します</translation>
-    </message>
-    <message>
-        <source>UDP Multicast Streams</source>
-        <translation>UDPマルチキャストストリーム</translation>
-    </message>
-    <message>
-        <source>Show UTP multicast stream statistics.</source>
-        <translation>UTPマルチキャストストリーム統計を表示します</translation>
-    </message>
-    <message>
-        <source>WLAN Traffic</source>
-        <translation>無線LANトラフィック</translation>
-    </message>
-    <message>
-        <source>Show IEEE 802.11 wireless LAN statistics.</source>
-        <translation>IEEE802.11無線LAN統計を表示します</translation>
-    </message>
-    <message>
-        <source>Add a filter button</source>
-        <translation>フィルタボタンを追加</translation>
-    </message>
-    <message>
-        <source>Add a display filter button.</source>
-        <translation>表示フィルタボタンを追加します</translation>
-    </message>
-    <message>
-        <source>Firewall ACL Rules</source>
-        <translation>ファイアウォール ACL ルール</translation>
-    </message>
-    <message>
-        <source>Create firewall ACL rules</source>
-        <translation>ファイアウォール ACL ルールを作成します</translation>
-    </message>
-    <message>
-        <source>&amp;Full Screen</source>
-        <translation>&amp;フルスクリーン</translation>
-    </message>
-    <message>
         <source>Check for Updates</source>
+        <oldsource>Check for Updates...</oldsource>
         <translation>更新を確認…</translation>
-    </message>
-    <message>
-        <source>Show or hide the toolbar</source>
-        <translation>ツールバーを表示または非表示</translation>
     </message>
     <message>
         <source> before quitting</source>
         <translation>終了前</translation>
-    </message>
-    <message>
-        <source>Unable to drop files during capture.</source>
-        <translation>キャプチャ中にファイルをドロップできません</translation>
     </message>
     <message>
         <source>Save packets before merging?</source>
@@ -7507,6 +7493,10 @@ a:hover {
         <translation>ファイルを結合する前に変更を保存する必要があります</translation>
     </message>
     <message>
+        <source>Invalid Display Filter</source>
+        <translation>無効な表示フィルタ</translation>
+    </message>
+    <message>
         <source>Invalid Read Filter</source>
         <translation>無効な読込フィルタ</translation>
     </message>
@@ -7516,6 +7506,7 @@ a:hover {
     </message>
     <message>
         <source> before importing a capture</source>
+        <oldsource> before importing a new capture</oldsource>
         <translation>新しいキャプチャファイルをインポートする前に</translation>
     </message>
     <message>
@@ -7527,32 +7518,33 @@ a:hover {
         <translation>現在のキャプチャファイルへパケットをエクスポートすることはできません</translation>
     </message>
     <message>
-        <source>.</source>
-        <translation>.</translation>
-    </message>
-    <message>
-        <source>Do you want to stop the capture and save the captured packets%1?</source>
-        <translation>キャプチャを停止してキャプチャしたパケットを保存しますか？%1</translation>
+        <source>Do you want to save the changes you&apos;ve made%1?</source>
+        <oldsource>Do you want to save the captured packets</oldsource>
+        <translation>%1 に作成した変更を保存したいですか？</translation>
     </message>
     <message>
         <source>Your captured packets will be lost if you don&apos;t save them.</source>
         <translation>保存しない場合キャプチャしたパケットは失われます</translation>
     </message>
     <message>
-        <source>Do you want to save the changes you&apos;ve made%1?</source>
-        <translation>%1 に作成した変更を保存したいですか？</translation>
+        <source>Do you want to save the changes you&apos;ve made to the capture file &quot;%1&quot;%2?</source>
+        <translation>キャプチャスタイルに行った変更を保存しますか</translation>
     </message>
     <message>
         <source>Your changes will be lost if you don&apos;t save them.</source>
         <translation>保存しない場合変更は失われます</translation>
     </message>
     <message>
-        <source>Do you want to save the captured packets%1?</source>
-        <translation>キャプチャしたパケットを保存しますか？%1</translation>
+        <source>Unable to drop files during capture.</source>
+        <translation>キャプチャ中にファイルをドロップできません</translation>
     </message>
     <message>
-        <source>Do you want to save the changes you&apos;ve made to the capture file &quot;%1&quot;%2?</source>
-        <translation>キャプチャスタイルに行った変更を保存しますか</translation>
+        <source>Do you want to stop the capture and save the captured packets%1?</source>
+        <translation>キャプチャを停止してキャプチャしたパケットを保存しますか？%1</translation>
+    </message>
+    <message>
+        <source>Do you want to save the captured packets%1?</source>
+        <translation>キャプチャしたパケットを保存しますか？%1</translation>
     </message>
     <message>
         <source>Save before Continue</source>
@@ -7564,19 +7556,27 @@ a:hover {
     </message>
     <message>
         <source>Stop and Quit &amp;without Saving</source>
-        <translation>保存せずに停止して終了</translation>
+        <oldsource>Stop and Quit without Saving</oldsource>
+        <translation>保存しないで停止して終了</translation>
+    </message>
+    <message>
+        <source>Quit &amp;without Saving</source>
+        <oldsource>Quit without Saving</oldsource>
+        <translation>保存しないで終了</translation>
+    </message>
+    <message>
+        <source>Show or hide the toolbar</source>
+        <translation>ツールバーを表示または非表示</translation>
     </message>
     <message>
         <source>Continue &amp;without Saving</source>
+        <oldsource>Continue without Saving</oldsource>
         <translation>保存せずに続ける</translation>
     </message>
     <message>
         <source>Stop and Continue &amp;without Saving</source>
+        <oldsource>Stop and Continue without Saving</oldsource>
         <translation>保存せずに停止して続ける</translation>
-    </message>
-    <message>
-        <source>Quit &amp;without Saving</source>
-        <translation>保存せずに終了</translation>
     </message>
     <message>
         <source>The Wireshark Network Analyzer</source>
@@ -7585,6 +7585,135 @@ a:hover {
     <message>
         <source>Capturing from %1</source>
         <translation>%1 からキャプチャ中</translation>
+    </message>
+    <message>
+        <source> before opening another file</source>
+        <translation>別のファイルを開く前に</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1: %2</translation>
+    </message>
+    <message>
+        <source>Saving %1</source>
+        <translation>保存中 %1</translation>
+    </message>
+    <message>
+        <source>No interface selected</source>
+        <translation>インターフェースが選択されていません</translation>
+    </message>
+    <message>
+        <source>Invalid capture filter</source>
+        <translation>無効なキャプチャフィルタ</translation>
+    </message>
+    <message>
+        <source>Clear Menu</source>
+        <translation>メニューをクリア</translation>
+    </message>
+    <message>
+        <source>Please wait while Wireshark is initializing</source>
+        <translation>Wiresharkが初期化している間お待ちください</translation>
+    </message>
+    <message>
+        <source> before closing the file</source>
+        <translation>ファイルを閉じる前に</translation>
+    </message>
+    <message>
+        <source>Export Selected Packet Bytes</source>
+        <translation>選択したパケットバイト列をエクスポート</translation>
+    </message>
+    <message>
+        <source>No Keys</source>
+        <translation>キーはありません</translation>
+    </message>
+    <message numerus="yes">
+        <source>Export SSL Session Keys (%Ln key(s))</source>
+        <oldsource>Export SSL Session Keys (%1 key%2</oldsource>
+        <translation type="vanished">
+            <numerusform>SSLセッション鍵をエクスポート (%Ln 鍵)</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Raw data (*.bin *.dat *.raw);;All Files (</source>
+        <translation>Raw(無加工)データ形式 (*.bin *.dat *.raw);;すべてのファイル(</translation>
+    </message>
+    <message>
+        <source>Merging files</source>
+        <translation>ファイルを結合</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t copy text. Try another item.</source>
+        <translation>テキストをコピーできません 別の項目を試してみてください</translation>
+    </message>
+    <message>
+        <source>Are you sure you want to remove all packet comments?</source>
+        <translation>本当にすべてのパケットコメントを削除してよいですか？</translation>
+    </message>
+    <message>
+        <source>Unable to build conversation filter.</source>
+        <translation>会話フィルタを作成できません</translation>
+    </message>
+    <message>
+        <source> before reloading the file</source>
+        <translation>ファイルを再読み込みする前に</translation>
+    </message>
+    <message>
+        <source>No filter available. Try another </source>
+        <translation>フィルタが利用できません 別のものを試してください</translation>
+    </message>
+    <message>
+        <source>Error compiling filter for this conversation.</source>
+        <translation>この対話の間のフィルタ翻訳エラー</translation>
+    </message>
+    <message>
+        <source>No previous/next packet in conversation.</source>
+        <translation>対話の前/次のパケットがありません</translation>
+    </message>
+    <message>
+        <source>No Interface Selected</source>
+        <translation>インターフェースが選択されていません</translation>
+    </message>
+    <message>
+        <source> before starting a new capture</source>
+        <translation>新規キャプチャを開始する前に</translation>
+    </message>
+    <message>
+        <source>There are no TLS Session Keys to save.</source>
+        <translation>保存するTLSセッション鍵はありません</translation>
+    </message>
+    <message numerus="yes">
+        <source>Export TLS Session Keys (%Ln key(s))</source>
+        <translation>
+            <numerusform>TLSセッション鍵をエクスポート (%Ln 鍵)</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>TLS Session Keys (*.keys *.txt);;All Files (</source>
+        <translation>TLSセッション鍵 (*.keys *.txt);;すべてのファイル (</translation>
+    </message>
+    <message>
+        <source> before restarting the capture</source>
+        <translation>キャプチャを再スタートする前に</translation>
+    </message>
+    <message>
+        <source>Wiki Page for %1</source>
+        <translation>%1 の Wikiページ</translation>
+    </message>
+    <message>
+        <source>&lt;p&gt;The Wireshark Wiki is maintained by the community.&lt;/p&gt;&lt;p&gt;The page you are about to load might be wonderful, incomplete, wrong, or nonexistent.&lt;/p&gt;&lt;p&gt;Proceed to the wiki?&lt;/p&gt;</source>
+        <translation>&lt;p&gt;ワイヤーシャークWikiはコミュニティによって運営されています &lt;/p&gt;&lt;p&gt;いま見ているページはすばらしかったり、不完全だったり、間違っていたり、存在しないかもしれません。&lt;/p&gt;&lt;p&gt;Wikiに移動しますか？&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>Loading</source>
+        <translation>ロード中</translation>
+    </message>
+    <message>
+        <source>Reloading</source>
+        <translation>再読み込み中</translation>
+    </message>
+    <message>
+        <source>Rescanning</source>
+        <translation>再スキャニング中</translation>
     </message>
 </context>
 <context>
@@ -7611,6 +7740,7 @@ a:hover {
     </message>
     <message>
         <source>Browse…</source>
+        <oldsource>Browse...</oldsource>
         <translation>ブラウズ...</translation>
     </message>
     <message>
@@ -7632,6 +7762,10 @@ a:hover {
     <message>
         <source>Confirm unsaved capture files</source>
         <translation>保存していないキャプチャファイルの確認</translation>
+    </message>
+    <message>
+        <source>Display autocompletion for filter text</source>
+        <translation>フィルタテキストの自動補完を表示</translation>
     </message>
     <message>
         <source>Main toolbar style:</source>
@@ -7677,6 +7811,10 @@ a:hover {
         <translation>ローカルインターフェース</translation>
     </message>
     <message>
+        <source>Show</source>
+        <translation>表示</translation>
+    </message>
+    <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Add a pipe to capture from or remove an existing pipe from the list.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;一覧からキャプチャするパイプを追加したり、既存のパイプを削除します&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -7695,10 +7833,6 @@ a:hover {
     <message>
         <source>Remote Interfaces</source>
         <translation>リモートインターフェース</translation>
-    </message>
-    <message>
-        <source>Show</source>
-        <translation>表示</translation>
     </message>
     <message>
         <source>Host / Device URL</source>
@@ -7765,10 +7899,6 @@ a:hover {
     <message>
         <source>Length</source>
         <translation>長さ</translation>
-    </message>
-    <message>
-        <source> (gzip compressed)</source>
-        <translation> (gzip圧縮)</translation>
     </message>
     <message>
         <source>Format</source>
@@ -7915,10 +8045,12 @@ a:hover {
     </message>
     <message>
         <source>Stream empty speed (Kb/s):</source>
+        <oldsource>Stream empty speed (Kb/s:</oldsource>
         <translation>ストリーム排出速度 (キロバイト/秒):</translation>
     </message>
     <message>
         <source>Total empty speed (Kb/s):</source>
+        <oldsource>Total empty speed (Kb/s:</oldsource>
         <translation>総排出速度 (キロバイト/秒):</translation>
     </message>
     <message>
@@ -7977,7 +8109,7 @@ a:hover {
     </message>
     <message>
         <source>Bytes %1-%2</source>
-        <translation>バイト %1-%2</translation>
+        <translation>%1-%2 バイト</translation>
     </message>
 </context>
 <context>
@@ -8225,7 +8357,7 @@ a:hover {
     <message>
         <source>Advanced</source>
         <extracomment>Names of special preferences handled by the GUI</extracomment>
-        <translation>高度設定</translation>
+        <translation>高度</translation>
     </message>
     <message>
         <source>Appearance</source>
@@ -8255,6 +8387,10 @@ a:hover {
         <source>Filter Buttons</source>
         <translation>フィルタボタン</translation>
     </message>
+    <message>
+        <source>RSA Keys</source>
+        <translation>RSA 鍵</translation>
+    </message>
 </context>
 <context>
     <name>PrintDialog</name>
@@ -8279,12 +8415,12 @@ a:hover {
         <translation>パケット範囲</translation>
     </message>
     <message>
-        <source>&amp;Print</source>
-        <translation>印刷(&amp;P)</translation>
-    </message>
-    <message>
         <source>Print</source>
         <translation>印刷</translation>
+    </message>
+    <message>
+        <source>&amp;Print</source>
+        <translation>印刷(&amp;P)</translation>
     </message>
     <message>
         <source>Page &amp;Setup</source>
@@ -8315,7 +8451,8 @@ a:hover {
     </message>
     <message>
         <source>Remove this profile. System provided profiles cannot be removed.</source>
-        <translation>このプロファイルを削除します。システムが提供したプロファイルは削除できません。</translation>
+        <oldsource>Remove this profile. The Default profile and system provided profiles cannot be removed.</oldsource>
+        <translation>このプロファイルを削除します。システムが提供したプロファイルは削除できません</translation>
     </message>
     <message>
         <source>Copy this profile.</source>
@@ -8367,7 +8504,7 @@ a:hover {
     </message>
     <message>
         <source>The profile will be reset to default values.</source>
-        <translation>プロファイルはデフォルト値にリセットされます。</translation>
+        <translation>プロファイルはデフォルト値にリセットされます</translation>
     </message>
     <message>
         <source>Profile Error</source>
@@ -8505,24 +8642,36 @@ a:hover {
 <context>
     <name>QObject</name>
     <message>
-        <source>Error</source>
-        <translation>エラー</translation>
+        <source>Average Throughput (bits/s)</source>
+        <translation>平均スループット(ビット毎秒)</translation>
     </message>
     <message>
-        <source>No remote interfaces found.</source>
-        <translation>リモートインターフェースは見つかりません</translation>
+        <source>Round Trip Time (ms)</source>
+        <translation>往復遅延時間(ミリ秒)</translation>
     </message>
     <message>
-        <source>PCAP not found</source>
-        <translation>PCAPは見つかりません</translation>
+        <source>Segment Length (B)</source>
+        <translation>セグメント長(バイト)</translation>
     </message>
     <message>
-        <source>Unknown error</source>
-        <translation>未知のエラー</translation>
+        <source>Sequence Number (B)</source>
+        <translation>シーケンス番号(バイト)</translation>
     </message>
     <message>
-        <source>%1 (%L2%)</source>
-        <translation>1 (%L2%)</translation>
+        <source>Time (s)</source>
+        <translation>時間(秒)</translation>
+    </message>
+    <message>
+        <source>Window Size (B)</source>
+        <translation>ウインドウサイズ(バイト)</translation>
+    </message>
+    <message>
+        <source>[no capture file]</source>
+        <translation>[キャプチャファイルなし]</translation>
+    </message>
+    <message>
+        <source>New coloring rule</source>
+        <translation>新規色付けルール</translation>
     </message>
     <message>
         <source>Conversation</source>
@@ -8530,119 +8679,11 @@ a:hover {
     </message>
     <message>
         <source>Bars show the relative timeline for each conversation.</source>
-        <translation>各対話ごとの相対的な時間線を棒で示します</translation>
-    </message>
-    <message>
-        <source>default</source>
-        <translation>デフォルト</translation>
-    </message>
-    <message>
-        <source>DLT %1</source>
-        <translation>DLT %1</translation>
-    </message>
-    <message>
-        <source>[no capture file]</source>
-        <translation>[キャプチャファイルなし]</translation>
-    </message>
-    <message>
-        <source>Unknown</source>
-        <translation>不明</translation>
-    </message>
-    <message>
-        <source>Default</source>
-        <translation>デフォルト</translation>
-    </message>
-    <message>
-        <source>Changed</source>
-        <translation>変更済</translation>
-    </message>
-    <message>
-        <source>Has this preference been changed?</source>
-        <translation>この設定を変更されましたか？</translation>
-    </message>
-    <message>
-        <source>Default value is empty</source>
-        <translation>デフォルト値は空です</translation>
-    </message>
-    <message>
-        <source>New coloring rule</source>
-        <translation>新規色付けルール</translation>
+        <translation>棒はそれぞれの対話ごとの相対的な時間線を示します</translation>
     </message>
     <message>
         <source>Endpoint</source>
         <translation>終端</translation>
-    </message>
-    <message>
-        <source>TM</source>
-        <translation>TM</translation>
-    </message>
-    <message>
-        <source>UM</source>
-        <translation>UM</translation>
-    </message>
-    <message>
-        <source>AM</source>
-        <translation>AM</translation>
-    </message>
-    <message>
-        <source>Predef</source>
-        <translation>規定</translation>
-    </message>
-    <message>
-        <source>Unknown (%1)</source>
-        <translation>未知 (%1)</translation>
-    </message>
-    <message>
-        <source>CCCH</source>
-        <translation>CCCH</translation>
-    </message>
-    <message>
-        <source>SRB-%1</source>
-        <translation>SRB-%1</translation>
-    </message>
-    <message>
-        <source>DRB-%1</source>
-        <translation>DRB-%1</translation>
-    </message>
-    <message>
-        <source>UE Id</source>
-        <translation>UE Id</translation>
-    </message>
-    <message>
-        <source>Name</source>
-        <translation>名前</translation>
-    </message>
-    <message>
-        <source>Mode</source>
-        <translation>モード</translation>
-    </message>
-    <message>
-        <source>Priority</source>
-        <translation>優先度</translation>
-    </message>
-    <message>
-        <source>Wrong sequence number</source>
-        <translation>誤ったシーケンス番号</translation>
-    </message>
-    <message>
-        <source>Payload changed to PT=%1</source>
-        <translation>ペイロードがPT=%1に変更されました</translation>
-    </message>
-    <message>
-        <source>Incorrect timestamp</source>
-        <translation>不正なタイムスタンプ</translation>
-    </message>
-    <message>
-        <source>Marker missing?</source>
-        <translation>マーカー欠如？</translation>
-    </message>
-    <message>
-        <source>No entries.</source>
-        <translation>エントリなし</translation>
-    </message>
-    <message>
-        <source>%1 entries.</source>
-        <translation>%1 エントリ</translation>
     </message>
     <message>
         <source>Apply as Filter</source>
@@ -8701,6 +8742,26 @@ a:hover {
         <translation>複数の問題が見つかりました</translation>
     </message>
     <message>
+        <source>%1 (%L2%)</source>
+        <translation>1 (%L2%)</translation>
+    </message>
+    <message>
+        <source>No entries.</source>
+        <translation>エントリなし</translation>
+    </message>
+    <message>
+        <source>%1 entries.</source>
+        <translation>%1 エントリ</translation>
+    </message>
+    <message>
+        <source>Edit</source>
+        <translation>編集</translation>
+    </message>
+    <message>
+        <source>Browse</source>
+        <translation>参照</translation>
+    </message>
+    <message>
         <source>Base station</source>
         <translation>ベースステーション</translation>
     </message>
@@ -8743,6 +8804,22 @@ a:hover {
     <message>
         <source>Comment</source>
         <translation>コメント</translation>
+    </message>
+    <message>
+        <source>Wrong sequence number</source>
+        <translation>誤ったシーケンス番号</translation>
+    </message>
+    <message>
+        <source>Payload changed to PT=%1</source>
+        <translation>ペイロードがPT=%1に変更されました</translation>
+    </message>
+    <message>
+        <source>Incorrect timestamp</source>
+        <translation>不正なタイムスタンプ</translation>
+    </message>
+    <message>
+        <source>Marker missing?</source>
+        <translation>マーカー欠如？</translation>
     </message>
     <message>
         <source>C-RNTI</source>
@@ -8849,36 +8926,64 @@ a:hover {
         <translation>LCID 10</translation>
     </message>
     <message>
-        <source>Average Throughput (bits/s)</source>
-        <translation>平均スループット(ビット毎秒)</translation>
+        <source>TM</source>
+        <translation>TM</translation>
     </message>
     <message>
-        <source>Round Trip Time (ms)</source>
-        <translation>往復遅延時間(ミリ秒)</translation>
+        <source>UM</source>
+        <translation>UM</translation>
     </message>
     <message>
-        <source>Segment Length (B)</source>
-        <translation>セグメント長(バイト)</translation>
+        <source>AM</source>
+        <translation>AM</translation>
     </message>
     <message>
-        <source>Sequence Number (B)</source>
-        <translation>シーケンス番号(バイト)</translation>
+        <source>Predef</source>
+        <translation>規定</translation>
     </message>
     <message>
-        <source>Time (s)</source>
-        <translation>時間(秒)</translation>
+        <source>Unknown (%1)</source>
+        <translation>未知 (%1)</translation>
     </message>
     <message>
-        <source>Window Size (B)</source>
-        <translation>ウインドウサイズ(バイト)</translation>
+        <source>CCCH</source>
+        <translation>CCCH</translation>
     </message>
     <message>
-        <source>Edit</source>
-        <translation>編集</translation>
+        <source>SRB-%1</source>
+        <translation>SRB-%1</translation>
     </message>
     <message>
-        <source>Browse</source>
-        <translation>参照</translation>
+        <source>DRB-%1</source>
+        <translation>DRB-%1</translation>
+    </message>
+    <message>
+        <source>Unknown</source>
+        <translation>不明</translation>
+    </message>
+    <message>
+        <source>UE Id</source>
+        <translation>UE Id</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>名前</translation>
+    </message>
+    <message>
+        <source>Mode</source>
+        <translation>モード</translation>
+    </message>
+    <message>
+        <source>Priority</source>
+        <translation>優先度</translation>
+    </message>
+    <message>
+        <source>default</source>
+        <translation>デフォルト</translation>
+    </message>
+    <message>
+        <source>DLT %1</source>
+        <translation>DLT %1</translation>
     </message>
     <message>
         <source>Invalid Display Filter</source>
@@ -8887,6 +8992,38 @@ a:hover {
     <message>
         <source>The filter expression %1 isn&apos;t a valid display filter. (%2).</source>
         <translation>%1 フィルターの書式は有効な表示フィルタではありません (%2)</translation>
+    </message>
+    <message>
+        <source>Error</source>
+        <translation>エラー</translation>
+    </message>
+    <message>
+        <source>No remote interfaces found.</source>
+        <translation>リモートインターフェースは見つかりませんでした</translation>
+    </message>
+    <message>
+        <source>PCAP not found</source>
+        <translation>PCAPが見つかりません</translation>
+    </message>
+    <message>
+        <source>Unknown error</source>
+        <translation>未知のエラー</translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <translation>デフォルト</translation>
+    </message>
+    <message>
+        <source>Changed</source>
+        <translation>変更済</translation>
+    </message>
+    <message>
+        <source>Has this preference been changed?</source>
+        <translation>この設定を変更されましたか？</translation>
+    </message>
+    <message>
+        <source>Default value is empty</source>
+        <translation>デフォルト値は空です</translation>
     </message>
 </context>
 <context>
@@ -9241,6 +9378,97 @@ a:hover {
     </message>
 </context>
 <context>
+    <name>RsaKeysFrame</name>
+    <message>
+        <source>RSA Keys</source>
+        <translation>RSA 鍵</translation>
+    </message>
+    <message>
+        <source>RSA private keys are loaded from a file or PKCS #11 token.</source>
+        <translation>RSA プライベート鍵がファイルかPKCS #11 トークンから読み込まれました</translation>
+    </message>
+    <message>
+        <source>Add new keyfile…</source>
+        <translation>新規鍵ファイルを追加</translation>
+    </message>
+    <message>
+        <source>Add new token…</source>
+        <translation>新規トークンを追加</translation>
+    </message>
+    <message>
+        <source>Remove key</source>
+        <translation>鍵を削除</translation>
+    </message>
+    <message>
+        <source>PKCS #11 provider libraries.</source>
+        <translation>PKCS #11 プロバイダライブラリ</translation>
+    </message>
+    <message>
+        <source>Add new provider…</source>
+        <translation>新規プロバイダを追加</translation>
+    </message>
+    <message>
+        <source>Remove provider</source>
+        <translation>プロバイダを削除</translation>
+    </message>
+    <message>
+        <source>Add PKCS #11 token or key</source>
+        <translation>PKCS #11 トークンか鍵を追加</translation>
+    </message>
+    <message>
+        <source>No new PKCS #11 tokens or keys found, consider adding a PKCS #11 provider.</source>
+        <translation>新規の PKCS #11 トークンか鍵が見つかりませんでした。PKCS #11 プロバイダを追加してください</translation>
+    </message>
+    <message>
+        <source>Select a new PKCS #11 token or key</source>
+        <translation>新規 PKCS #11 トークンか鍵を選択</translation>
+    </message>
+    <message>
+        <source>PKCS #11 token or key</source>
+        <translation>PKCS #11 トークンか鍵</translation>
+    </message>
+    <message>
+        <source>Enter PIN or password for %1 (it will be stored unencrypted)</source>
+        <translation>%1 のPINかパスワードを入力 (暗号化されずに保存されます)</translation>
+    </message>
+    <message>
+        <source>Enter PIN or password for key</source>
+        <translation>鍵のPINかパスワードを入力</translation>
+    </message>
+    <message>
+        <source>Key could not be added: %1</source>
+        <translation>鍵は追加できませんでした: %1</translation>
+    </message>
+    <message>
+        <source>RSA private key (*.pem *.p12 *.pfx *.key);;All Files (</source>
+        <translation>RSA プライベート鍵 (*.pem *.p12 *.pfx *.key);;すべてのファイル (</translation>
+    </message>
+    <message>
+        <source>Select RSA private key file</source>
+        <translation>RSA プライベート鍵ファイルを選択</translation>
+    </message>
+    <message>
+        <source>Libraries (*.dll)</source>
+        <translation>ライブラリ (*.dll)</translation>
+    </message>
+    <message>
+        <source>Libraries (*.so)</source>
+        <translation>ライブラリ (*.so)</translation>
+    </message>
+    <message>
+        <source>Select PKCS #11 Provider Library</source>
+        <translation>PKCS #11 プロバイダライブラリを選択</translation>
+    </message>
+    <message>
+        <source>Changes will apply after a restart</source>
+        <translation>再起動後に変更が有効になります</translation>
+    </message>
+    <message>
+        <source>PKCS #11 provider %1 will be removed after the next restart.</source>
+        <translation>PKCS #11 プロバイダ %1 は次回の再起動時後に削除されます</translation>
+    </message>
+</context>
+<context>
     <name>RtpAnalysisDialog</name>
     <message>
         <source>Dialog</source>
@@ -9268,6 +9496,7 @@ a:hover {
     </message>
     <message>
         <source>Jitter (ms)</source>
+        <oldsource>Jitter</oldsource>
         <translation>ジッタ (ms)</translation>
     </message>
     <message>
@@ -9351,24 +9580,77 @@ a:hover {
         <translation>非同期の順方向と逆方向の音声</translation>
     </message>
     <message>
+        <source>Stream Synchronized Forward and Reverse Audio</source>
+        <translation>順方向と逆方向の音声が同期されたストリーム</translation>
+    </message>
+    <message>
+        <source>Save the audio data for both channels synchronized to start of earlier stream.</source>
+        <translation>より前のストリームの開始に同期された両方のチャンネルの音声データを保存</translation>
+    </message>
+    <message>
+        <source>Stream Synchronized Forward Stream Audio</source>
+        <translation>順方向の音声ストリームに同期されたストリーム</translation>
+    </message>
+    <message>
+        <source>Save the forward stream audio data synchronized to start of earlier stream.</source>
+        <translation>より前のストリームの開始に同期された順方向音声ストリームデータを保存</translation>
+    </message>
+    <message>
+        <source>Stream Synchronized Reverse Stream Audio</source>
+        <translation>逆方向の音声ストリームに同期されたストリーム</translation>
+    </message>
+    <message>
+        <source>Save the reverse stream audio data synchronized to start of earlier stream.</source>
+        <translation>より前のストリームの開始に同期された逆方向音声ストリームデータを保存</translation>
+    </message>
+    <message>
+        <source>File Synchronized Forward and Reverse Audio</source>
+        <translation>同期された順方向と逆方向の音声ファイル</translation>
+    </message>
+    <message>
+        <source>Save the audio data for both channels synchronized to start of file.</source>
+        <translation>ファイルの開始に同期された両方のチャンネルの音声データを保存</translation>
+    </message>
+    <message>
+        <source>File Synchronized Forward Stream Audio</source>
+        <translation>同期された順方向の音声ストリームファイル</translation>
+    </message>
+    <message>
+        <source>Save the forward stream audio data synchronized to start of file.</source>
+        <translation>ファイルの開始に同期された順方向音声ストリームデータを保存</translation>
+    </message>
+    <message>
+        <source>File Synchronized Reverse Stream Audio</source>
+        <translation>逆方向音声ストリームに同期されたファイル</translation>
+    </message>
+    <message>
+        <source>Save the reverse stream audio data synchronized to start of file.</source>
+        <translation>ファイルの開始に同期された逆方向音声ストリームデータを保存</translation>
+    </message>
+    <message>
         <source>Save the unsynchronized audio data for both channels.</source>
-        <translation>両方のチャンネルの非同期の音声データを保存します</translation>
+        <oldsource>Save the audio data for both channels.</oldsource>
+        <translation>両方のチャンネルの非同期の音声データを保存</translation>
     </message>
     <message>
         <source>Unsynchronized Forward Stream Audio</source>
+        <oldsource>Forward Stream Audio</oldsource>
         <translation>非同期の順方向音声ストリーム</translation>
     </message>
     <message>
         <source>Save the unsynchronized forward stream audio data.</source>
-        <translation>非同期の順方向音声ストリームデータを保存します</translation>
+        <oldsource>Save the forward stream audio data.</oldsource>
+        <translation>非同期の順方向音声ストリームデータを保存</translation>
     </message>
     <message>
         <source>Unsynchronized Reverse Stream Audio</source>
-        <translation>非同期の逆方向音声ストリーム</translation>
+        <oldsource>Reverse Stream Audio</oldsource>
+        <translation>同期されていない逆方向音声ストリーム</translation>
     </message>
     <message>
         <source>Save the unsynchronized reverse stream audio data.</source>
-        <translation>非同期の逆方向音声ストリームデータを保存します</translation>
+        <oldsource>Save the reverse stream audio data.</oldsource>
+        <translation>非同期の逆方向音声ストリームデータを保存</translation>
     </message>
     <message>
         <source>CSV</source>
@@ -9427,60 +9709,28 @@ a:hover {
         <translation>N</translation>
     </message>
     <message>
-        <source>Stream Synchronized Forward and Reverse Audio</source>
-        <translation>順方向と逆方向の音声の同期されたストリーム</translation>
-    </message>
-    <message>
-        <source>Save the audio data for both channels synchronized to start of earlier stream.</source>
-        <translation>より前のストリームの開始に同期された両方のチャンネルの音声データを保存します</translation>
-    </message>
-    <message>
-        <source>Stream Synchronized Forward Stream Audio</source>
-        <translation>順方向の音声ストリームに同期されたストリーム</translation>
-    </message>
-    <message>
-        <source>Save the forward stream audio data synchronized to start of earlier stream.</source>
-        <translation>前のストリームの開始に同期された順方向音声ストリームデータを保存します</translation>
-    </message>
-    <message>
-        <source>Stream Synchronized Reverse Stream Audio</source>
-        <translation>逆方向の音声ストリームに同期されたストリーム</translation>
-    </message>
-    <message>
-        <source>Save the reverse stream audio data synchronized to start of earlier stream.</source>
-        <translation>前のストリームの開始に同期された逆方向音声ストリームデータを保存します</translation>
-    </message>
-    <message>
-        <source>File Synchronized Forward and Reverse Audio</source>
-        <translation>順方向と逆方向の音声が同期されたファイル</translation>
-    </message>
-    <message>
-        <source>Save the audio data for both channels synchronized to start of file.</source>
-        <translation>ファイルの開始に同期された両方のチャンネルの音声データを保存します</translation>
-    </message>
-    <message>
-        <source>File Synchronized Forward Stream Audio</source>
-        <translation>同期された順方向の音声ストリームファイル</translation>
-    </message>
-    <message>
-        <source>Save the forward stream audio data synchronized to start of file.</source>
-        <translation>ファイルの開始に同期された順方向音声ストリームデータを保存します</translation>
-    </message>
-    <message>
-        <source>File Synchronized Reverse Stream Audio</source>
-        <translation>同期された逆方向の音声ストリームファイル</translation>
-    </message>
-    <message>
-        <source>Save the reverse stream audio data synchronized to start of file.</source>
-        <translation>ファイルの開始に同期された逆方向音声ストリームデータを保存します</translation>
-    </message>
-    <message>
         <source>RTP Stream Analysis</source>
         <translation>RTPストリーム分析</translation>
     </message>
     <message>
         <source>Unable to save RTP data.</source>
         <translation>RTPデータを保存することができません</translation>
+    </message>
+    <message>
+        <source>Can&apos;t synchronize when only one channel is selected</source>
+        <translation>1つのチャンネルだけ選択されたときは同期できません</translation>
+    </message>
+    <message>
+        <source>Save forward and reverse stream audio</source>
+        <translation>順方向と逆方向の音声ストリームを保存</translation>
+    </message>
+    <message>
+        <source>Raw (*.raw)</source>
+        <translation>無加工形式 (*.raw)</translation>
+    </message>
+    <message>
+        <source>SSRC value not found.</source>
+        <translation>SSRC値が見つかりませんでした</translation>
     </message>
     <message>
         <source>No streams found.</source>
@@ -9527,20 +9777,12 @@ a:hover {
         <translation>ファイルに保存できません: パディングを含むRTPデータ</translation>
     </message>
     <message>
-        <source>Can&apos;t save in a file: Not all data in all packets was captured.</source>
-        <translation>ファイルに保存できません: 全パケット中すべてでないデータがキャプチャされました</translation>
-    </message>
-    <message>
         <source>Can&apos;t save in a file: File I/O problem.</source>
         <translation>ファイルに保存できません: ファイル入出力問題</translation>
     </message>
     <message>
-        <source>Warning</source>
-        <translation>警告</translation>
-    </message>
-    <message>
-        <source>Can&apos;t synchronize when only one channel is selected</source>
-        <translation>1つのチャンネルだけしか選択されてないとき同期できません</translation>
+        <source>Can&apos;t save in a file: Not all data in all packets was captured.</source>
+        <translation>ファイルに保存できません: 全パケット中すべてでないデータがキャプチャされました</translation>
     </message>
     <message>
         <source>Save forward stream audio</source>
@@ -9551,16 +9793,12 @@ a:hover {
         <translation>逆方向ストリーム音声を保存</translation>
     </message>
     <message>
-        <source>Save forward and reverse stream audio</source>
-        <translation>順方向と逆方向の音声ストリームを保存します</translation>
-    </message>
-    <message>
         <source>Sun Audio (*.au)</source>
         <translation>Sun音声形式 (*.au)</translation>
     </message>
     <message>
-        <source>Raw (*.raw)</source>
-        <translation>無加工形式 (*.raw)</translation>
+        <source>Warning</source>
+        <translation>警告</translation>
     </message>
     <message>
         <source>Unable to save in that format</source>
@@ -9576,7 +9814,7 @@ a:hover {
     </message>
     <message>
         <source>Can save audio with 8000 Hz clock rate only</source>
-        <translation>8000Hzクロック速度のみオーディオを保存できます</translation>
+        <translation>8000Hzのクロック速度のみオーディオを保存できます</translation>
     </message>
     <message>
         <source>Save forward stream CSV</source>
@@ -9600,11 +9838,7 @@ a:hover {
     </message>
     <message>
         <source>Please select an RTPv2 packet with an SSRC value</source>
-        <translation>SSRC値をもつ１つのRTPv2パケットを選んでください</translation>
-    </message>
-    <message>
-        <source>SSRC value not found.</source>
-        <translation>SSRC値が見つかりませんでした</translation>
+        <translation>SSRC値をもつRTPv2パケットを選んでください</translation>
     </message>
 </context>
 <context>
@@ -9692,8 +9926,8 @@ a:hover {
 &lt;h3&gt;価値のあるすばらしく時間を説zy九できるキーボードショートカット&lt;/h3&gt;
 &lt;table&gt;&lt;tbody&gt;
 
-&lt;tr&gt;&lt;th&gt;+&lt;/th&gt;&lt;td&gt;拡大&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;-&lt;/th&gt;&lt;td&gt;縮小&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;+&lt;/th&gt;&lt;td&gt;ズームイン&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;-&lt;/th&gt;&lt;td&gt;ズームアウト&lt;/td&gt;&lt;/th&gt;
 &lt;tr&gt;&lt;th&gt;0&lt;/th&gt;&lt;td&gt;初期状態へリセット&lt;/td&gt;&lt;/th&gt;
 
 &lt;tr&gt;&lt;th&gt;→&lt;/th&gt;&lt;td&gt;右に10ピクセル移動&lt;/td&gt;&lt;/th&gt;
@@ -9740,6 +9974,11 @@ a:hover {
 &lt;strong&gt;RTP Timestamp&lt;/strong&gt;: Use RTP Timestamp instead of the arriving packet time. This will not reproduce the RTP stream as the user heard it, but is useful when the RTP is being tunneled and the original packet timing is missing.
 &lt;br/&gt;
 &lt;strong&gt;Uninterrupted Mode&lt;/strong&gt;: Ignore the RTP Timestamp. Play the stream as it is completed. This is useful when the RTP timestamp is missing.</source>
+        <oldsource>&lt;strong&gt;Jitter Buffer&lt;/strong&gt;: Use jitter buffer to simulate the RTP stream as heard by the end user.
+&lt;br/&gt;
+&lt;strong&gt;RTP Timestamp&lt;/strong&gt;: Use RTP Timestamp instead of the arriving packet time. This will not reproduce the RTP stream as the user heard it, but is useful when the RTP is being tunneled and the original packet timing is missing.
+&lt;br/&gt;
+&lt;strong&gt;Uniterrupted Mode&lt;/strong&gt;: Ignore the RTP Timestamp. Play the stream as it is completed. This is useful when the RTP timestamp is missing.</oldsource>
         <translation>&lt;strong&gt;ジッタバッファ&lt;/strong&gt;: ジッタバッファを用いてエンドユーザに聞こえたようなRTPストリームをシミュレート試算できます
 &lt;br/&gt;
 &lt;strong&gt;RTP タイムスタンプ&lt;/strong&gt;: やってくるパケットの時間の代わりにRTPタイムスタンプを利用します。これはRTPストリームをユーザが聞こえたようには再生しませんが、RTPがトンネルされていたり、元のパケットタイミングが失われている場合に有用です。
@@ -10063,6 +10302,7 @@ a:hover {
     </message>
     <message>
         <source>Export</source>
+        <oldsource>Export...</oldsource>
         <translation>エクスポート</translation>
     </message>
     <message>
@@ -10142,7 +10382,7 @@ a:hover {
     </message>
     <message>
         <source>Zoom In</source>
-        <translation>拡大</translation>
+        <translation>ズームイン</translation>
     </message>
     <message>
         <source>+</source>
@@ -10150,7 +10390,7 @@ a:hover {
     </message>
     <message>
         <source>Zoom Out</source>
-        <translation>縮小</translation>
+        <translation>ズームアウト</translation>
     </message>
     <message>
         <source>-</source>
@@ -10578,12 +10818,12 @@ a:hover {
         <translation>SCTPグラフ</translation>
     </message>
     <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
         <source>Reset to full size</source>
         <translation>最大サイズにリセット</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <source>Save Graph</source>
@@ -10629,12 +10869,12 @@ a:hover {
         <translation>SCTPグラフ</translation>
     </message>
     <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
         <source>Reset to full size</source>
         <translation>最大サイズにリセット</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <source>Save Graph</source>
@@ -10680,8 +10920,8 @@ a:hover {
         <translation>SCTPグラフ</translation>
     </message>
     <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <source>Relative TSNs</source>
+        <translation>相対的 TSNs</translation>
     </message>
     <message>
         <source>Only SACKs</source>
@@ -10784,7 +11024,7 @@ a:hover {
     </message>
     <message>
         <source>SCSI Service Response Times</source>
-        <translation>SCSIサービス応答時間</translation>
+        <translation>SCSI サービス応答時間</translation>
     </message>
 </context>
 <context>
@@ -10831,6 +11071,7 @@ a:hover {
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Search for data using display filter syntax (e.g. ip.addr==10.1.1.1), a hexadecimal string (e.g. fffffda5), a plain string (e.g. My String) or a regular expression (e.g. colou?r).&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <oldsource>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Search for data using display filter syntax (e.g. ip.addr==10.1.1.1), a hexadecimal string (e.g. fffffda5) or a plain string (e.g. My String).&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</oldsource>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;表示フィルタ構文(例 ip.addr==10.1.1.1),16数文字列(例 ffffda5),平文文字列(例 My String)もしくは正規表現(例 colou?r)を用いてデータを検索しますt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
@@ -10858,6 +11099,10 @@ a:hover {
         <translation>キャンセル</translation>
     </message>
     <message>
+        <source>No valid search type selected. Please report this to the development team.</source>
+        <translation>有効な検索形式が選択されていません どうか開発チームにこれを報告してください</translation>
+    </message>
+    <message>
         <source>Invalid filter.</source>
         <translation>無効なフィルタです</translation>
     </message>
@@ -10876,10 +11121,6 @@ a:hover {
     <message>
         <source>No valid character set selected. Please report this to the development team.</source>
         <translation>有効な文字セットが選択されていません どうかこれを開発チームに報告してください</translation>
-    </message>
-    <message>
-        <source>No valid search type selected. Please report this to the development team.</source>
-        <translation>有効な検索形式が選択されていません どうか開発チームにこれを報告してください</translation>
     </message>
     <message>
         <source>No valid search area selected. Please report this to the development team.</source>
@@ -10913,10 +11154,6 @@ a:hover {
         <translation>Callフロー</translation>
     </message>
     <message>
-        <source>Flow</source>
-        <translation>フロー</translation>
-    </message>
-    <message>
         <source>Time</source>
         <translation>時間</translation>
     </message>
@@ -10926,6 +11163,7 @@ a:hover {
     </message>
     <message>
         <source>Save As</source>
+        <oldsource>Save As...</oldsource>
         <translation>として保存</translation>
     </message>
     <message>
@@ -10966,7 +11204,12 @@ a:hover {
     </message>
     <message>
         <source>Save Graph As</source>
+        <oldsource>Wireshark: Save Graph As...</oldsource>
         <translation>としてグラフを保存</translation>
+    </message>
+    <message>
+        <source>Flow</source>
+        <translation>フロー</translation>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;
@@ -10993,6 +11236,28 @@ a:hover {
 
 &lt;/tbody&gt;&lt;/table&gt;
 &lt;/body&gt;&lt;/html&gt;</source>
+        <oldsource>&lt;html&gt;&lt;head/&gt;&lt;body&gt;
+
+&lt;h3&gt;Valuable and amazing time-saving keyboard shortcuts&lt;/h3&gt;
+&lt;table&gt;&lt;tbody&gt;
+
+&lt;tr&gt;&lt;th&gt;0&lt;/th&gt;&lt;td&gt;Reset graph to its initial state&lt;/td&gt;&lt;/th&gt;
+
+&lt;tr&gt;&lt;th&gt;→&lt;/th&gt;&lt;td&gt;Move right 10 pixels&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;←&lt;/th&gt;&lt;td&gt;Move left 10 pixels&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;↑&lt;/th&gt;&lt;td&gt;Move up 10 pixels&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;↓&lt;/th&gt;&lt;td&gt;Move down 10 pixels&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;→&lt;/th&gt;&lt;td&gt;Move right 1 pixel&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;←&lt;/th&gt;&lt;td&gt;Move left 1 pixel&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;↑&lt;/th&gt;&lt;td&gt;Move up 1 pixel&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;↓&lt;/th&gt;&lt;td&gt;Move down 1 pixel&lt;/td&gt;&lt;/th&gt;
+
+&lt;tr&gt;&lt;th&gt;g&lt;/th&gt;&lt;td&gt;Go to packet under cursor&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;n&lt;/th&gt;&lt;td&gt;Go to the next packet&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;p&lt;/th&gt;&lt;td&gt;Go to the previous packet&lt;/td&gt;&lt;/th&gt;
+
+&lt;/tbody&gt;&lt;/table&gt;
+&lt;/body&gt;&lt;/html&gt;</oldsource>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;
 
 &lt;h3&gt;価値のあり、素晴らしく時間を節約できるキーボードショートカット&lt;/h3&gt;
@@ -11180,7 +11445,7 @@ a:hover {
     </message>
     <message>
         <source>Go to the next packet</source>
-        <translation>次のパケットに移動します</translation>
+        <translation>次のパケットに移動</translation>
     </message>
     <message>
         <source>N</source>
@@ -11192,7 +11457,7 @@ a:hover {
     </message>
     <message>
         <source>Go to the previous packet</source>
-        <translation>前のパケットに移動します</translation>
+        <translation>前のパケットに移動</translation>
     </message>
     <message>
         <source>P</source>
@@ -11211,11 +11476,43 @@ a:hover {
     </message>
     <message>
         <source>Description</source>
-        <translation>記述</translation>
+        <translation>説明</translation>
     </message>
 </context>
 <context>
     <name>ShowPacketBytesDialog</name>
+    <message>
+        <source>Show Packet Bytes</source>
+        <translation>パケットバイト列を表示</translation>
+    </message>
+    <message>
+        <source>Hint.</source>
+        <translation>ヒント</translation>
+    </message>
+    <message>
+        <source>Decode as</source>
+        <translation>としてでコード</translation>
+    </message>
+    <message>
+        <source>Show as</source>
+        <translation>として表示</translation>
+    </message>
+    <message>
+        <source>Start</source>
+        <translation>開始</translation>
+    </message>
+    <message>
+        <source>End</source>
+        <translation>終了</translation>
+    </message>
+    <message>
+        <source>Find:</source>
+        <translation>検索:</translation>
+    </message>
+    <message>
+        <source>Find &amp;Next</source>
+        <translation>次を検索</translation>
+    </message>
     <message numerus="yes">
         <source>Frame %1, %2, %Ln byte(s).</source>
         <translation>
@@ -11283,6 +11580,10 @@ a:hover {
         <translation>UTF-8形式</translation>
     </message>
     <message>
+        <source>UTF-16</source>
+        <translation>UTF-16形式</translation>
+    </message>
+    <message>
         <source>YAML</source>
         <translation>YAML形式</translation>
     </message>
@@ -11306,43 +11607,11 @@ a:hover {
     </message>
     <message>
         <source>Regex Find:</source>
-        <translation>正規表現検索:</translation>
+        <translation>正規表現を検索:</translation>
     </message>
     <message>
         <source>Save Selected Packet Bytes As</source>
         <translation>として選択したパケットバイト列を保存</translation>
-    </message>
-    <message>
-        <source>Show Packet Bytes</source>
-        <translation>パケットバイト列を表示</translation>
-    </message>
-    <message>
-        <source>Hint.</source>
-        <translation>ヒント</translation>
-    </message>
-    <message>
-        <source>Decode as</source>
-        <translation>としてでコード</translation>
-    </message>
-    <message>
-        <source>Show as</source>
-        <translation>として表示</translation>
-    </message>
-    <message>
-        <source>Start</source>
-        <translation>開始</translation>
-    </message>
-    <message>
-        <source>End</source>
-        <translation>終了</translation>
-    </message>
-    <message>
-        <source>Find:</source>
-        <translation>検索:</translation>
-    </message>
-    <message>
-        <source>Find &amp;Next</source>
-        <translation>次を検索</translation>
     </message>
 </context>
 <context>
@@ -11376,6 +11645,7 @@ a:hover {
     </message>
     <message>
         <source>Registering plugins</source>
+        <oldsource>Registering dissector</oldsource>
         <translation>プラグインを登録中</translation>
     </message>
     <message>
@@ -11461,14 +11731,14 @@ a:hover {
     </message>
     <message>
         <source>Description</source>
-        <translation>記述</translation>
+        <translation>説明</translation>
     </message>
 </context>
 <context>
     <name>SyntaxLineEdit</name>
     <message>
-        <source>&quot;%1&quot; may have unexpected results (see the User&apos;s Guide)</source>
-        <translation>&quot;%1&quot; は予期せぬ結果となる可能性があります (ユーザーズガイド参照)</translation>
+        <source>&quot;%1&quot; is deprecated or may have unexpected results. See the User&apos;s Guide.</source>
+        <translation>&quot;%1&quot; は非推奨か予期せぬ結果となる可能性があります。ユーザーズガイドを参照ください</translation>
     </message>
 </context>
 <context>
@@ -11518,17 +11788,53 @@ a:hover {
 
 &lt;/tbody&gt;&lt;/table&gt;
 &lt;/body&gt;&lt;/html&gt;</source>
+        <oldsource>&lt;html&gt;&lt;head/&gt;&lt;body&gt;
+
+&lt;h3&gt;Valuable and amazing time-saving keyboard shortcuts&lt;/h3&gt;
+&lt;table&gt;&lt;tbody&gt;
+
+&lt;tr&gt;&lt;th&gt;+&lt;/th&gt;&lt;td&gt;Zoom in&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;-&lt;/th&gt;&lt;td&gt;Zoom out&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;0&lt;/th&gt;&lt;td&gt;Reset graph to its initial state&lt;/td&gt;&lt;/th&gt;
+
+&lt;tr&gt;&lt;th&gt;→&lt;/th&gt;&lt;td&gt;Move right 10 pixels&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;←&lt;/th&gt;&lt;td&gt;Move left 10 pixels&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;↑&lt;/th&gt;&lt;td&gt;Move up 10 pixels&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;↓&lt;/th&gt;&lt;td&gt;Move down 10 pixels&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;→&lt;/th&gt;&lt;td&gt;Move right 1 pixel&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;←&lt;/th&gt;&lt;td&gt;Move left 1 pixel&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;↑&lt;/th&gt;&lt;td&gt;Move up 1 pixel&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;↓&lt;/th&gt;&lt;td&gt;Move down 1 pixel&lt;/td&gt;&lt;/th&gt;
+
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Pg Up&lt;/i&gt;&lt;/th&gt;&lt;td&gt;Next stream&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Pg Dn&lt;/i&gt;&lt;/th&gt;&lt;td&gt;Previous stream&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;d&lt;/th&gt;&lt;td&gt;Switch direction (swap TCP endpoints)&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;g&lt;/th&gt;&lt;td&gt;Go to packet under cursor&lt;/td&gt;&lt;/th&gt;
+
+&lt;tr&gt;&lt;th&gt;z&lt;/th&gt;&lt;td&gt;Toggle mouse drag / zoom&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;s&lt;/th&gt;&lt;td&gt;Toggle relative / absolute sequence numbers&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;t&lt;/th&gt;&lt;td&gt;Toggle capture / session time origin&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;Space&lt;/th&gt;&lt;td&gt;Toggle crosshairs&lt;/td&gt;&lt;/th&gt;
+
+&lt;tr&gt;&lt;th&gt;1&lt;/th&gt;&lt;td&gt;Round Trip Time graph&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;2&lt;/th&gt;&lt;td&gt;Throughput graph&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;3&lt;/th&gt;&lt;td&gt;Stevens-style Time / Sequence graph&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;4&lt;/th&gt;&lt;td&gt;tcptrace-style Time / Sequence graph&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;5&lt;/th&gt;&lt;td&gt;Window Scaling graph&lt;/td&gt;&lt;/th&gt;
+
+&lt;/tbody&gt;&lt;/table&gt;
+&lt;/body&gt;&lt;/html&gt;</oldsource>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;
 
 &lt;h3&gt;価値のありすばらしく時間を節約するキーボードショートカット&lt;/h3&gt;
 &lt;table&gt;&lt;tbody&gt;
 
-&lt;tr&gt;&lt;th&gt;+&lt;/th&gt;&lt;td&gt;拡大&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;-&lt;/th&gt;&lt;td&gt;縮小&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;x&lt;/th&gt;&lt;td&gt;X軸を拡大&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;X&lt;/th&gt;&lt;td&gt;X軸を縮小&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;y&lt;/th&gt;&lt;td&gt;Y軸を拡大&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;Y&lt;/th&gt;&lt;td&gt;Y軸を縮小&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;+&lt;/th&gt;&lt;td&gt;ズームイン&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;-&lt;/th&gt;&lt;td&gt;ズームアウト&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;x&lt;/th&gt;&lt;td&gt;X軸にズームイン&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;X&lt;/th&gt;&lt;td&gt;X軸にズームアウト&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;y&lt;/th&gt;&lt;td&gt;Y軸にズームイン&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;Y&lt;/th&gt;&lt;td&gt;Y軸にズームアウト&lt;/td&gt;&lt;/th&gt;
 &lt;tr&gt;&lt;th&gt;0&lt;/th&gt;&lt;td&gt;初期状態にグラフをリセット&lt;/td&gt;&lt;/th&gt;
 
 &lt;tr&gt;&lt;th&gt;→&lt;/th&gt;&lt;td&gt;右に10ピクセル移動&lt;/td&gt;&lt;/th&gt;
@@ -11573,10 +11879,11 @@ a:hover {
     </message>
     <message>
         <source>Allow SACK segments as well as data packets to be selected by clicking on the graph</source>
-        <translation>グラフをクリックすることで選択されたデータパケットとSACKセグメントを許可します</translation>
+        <translation>グラフをクリックすることでSACKセグメントと選択されたデータパケットを許可します</translation>
     </message>
     <message>
         <source>Select SACKs</source>
+        <oldsource>select SACKs</oldsource>
         <translation>SACKを選択</translation>
     </message>
     <message>
@@ -11621,7 +11928,7 @@ a:hover {
     </message>
     <message>
         <source>Display graph of Segment Length vs Time</source>
-        <translation>セグメント長と時間のグラフを表示します</translation>
+        <translation>セグメント長対時間のグラフを表示</translation>
     </message>
     <message>
         <source>Segment Length</source>
@@ -11629,15 +11936,11 @@ a:hover {
     </message>
     <message>
         <source>Display graph of Mean Transmitted Bytes vs Time</source>
-        <translation>平均送信バイトと時間のグラフを表示します</translation>
-    </message>
-    <message>
-        <source>Throughput</source>
-        <translation>スループット</translation>
+        <translation>平均送信バイト対時間のグラフを表示</translation>
     </message>
     <message>
         <source>Display graph of Mean ACKed Bytes vs Time</source>
-        <translation>平均のACKされたバイト数と時間のグラフを表示します</translation>
+        <translation>平均のACKされたバイト数対時間のグラフを表示</translation>
     </message>
     <message>
         <source>Goodput</source>
@@ -11645,7 +11948,7 @@ a:hover {
     </message>
     <message>
         <source>Display graph of Receive Window Size vs Time</source>
-        <translation>受信ウインドウサイズと時間のグラフを表示します</translation>
+        <translation>受信ウインドウサイズ対時間のグラフを表示</translation>
     </message>
     <message>
         <source>Rcv Win</source>
@@ -11653,7 +11956,7 @@ a:hover {
     </message>
     <message>
         <source>Display graph of Outstanding Bytes vs Time</source>
-        <translation>未出力バイトと時間のグラフを表示します</translation>
+        <translation>未出力バイト対時間のグラフを表示</translation>
     </message>
     <message>
         <source>Bytes Out</source>
@@ -11681,7 +11984,7 @@ a:hover {
     </message>
     <message>
         <source>Zoom In</source>
-        <translation>拡大</translation>
+        <translation>ズームイン</translation>
     </message>
     <message>
         <source>+</source>
@@ -11689,7 +11992,7 @@ a:hover {
     </message>
     <message>
         <source>Zoom Out</source>
-        <translation>縮小</translation>
+        <translation>ズームアウト</translation>
     </message>
     <message>
         <source>-</source>
@@ -11864,6 +12167,10 @@ a:hover {
         <translation>1</translation>
     </message>
     <message>
+        <source>Throughput</source>
+        <translation>スループット</translation>
+    </message>
+    <message>
         <source>Switch to the Throughput graph</source>
         <translation>スループットグラフに切り替えます</translation>
     </message>
@@ -11909,7 +12216,7 @@ a:hover {
     </message>
     <message>
         <source>Zoom In X Axis</source>
-        <translation>X軸を拡大</translation>
+        <translation>X軸をズームイン</translation>
     </message>
     <message>
         <source>X</source>
@@ -11917,7 +12224,7 @@ a:hover {
     </message>
     <message>
         <source>Zoom Out X Axis</source>
-        <translation>X軸を縮小</translation>
+        <translation>X軸をズームアウト</translation>
     </message>
     <message>
         <source>Shift+X</source>
@@ -11925,7 +12232,7 @@ a:hover {
     </message>
     <message>
         <source>Zoom In Y Axis</source>
-        <translation>Y軸を拡大</translation>
+        <translation>Y軸をズームイン</translation>
     </message>
     <message>
         <source>Y</source>
@@ -11933,7 +12240,7 @@ a:hover {
     </message>
     <message>
         <source>Zoom Out Y Axis</source>
-        <translation>Y軸を縮小</translation>
+        <translation>Y軸をズームアウト</translation>
     </message>
     <message>
         <source>Shift+Y</source>
@@ -11941,6 +12248,7 @@ a:hover {
     </message>
     <message>
         <source>Save As</source>
+        <oldsource>Save As...</oldsource>
         <translation>として保存</translation>
     </message>
     <message>
@@ -12056,6 +12364,7 @@ a:hover {
     </message>
     <message>
         <source>Save as…</source>
+        <oldsource>Save as...</oldsource>
         <translation>…として保存</translation>
     </message>
     <message>
@@ -12103,6 +12412,7 @@ a:hover {
     </message>
     <message>
         <source>…then set packet</source>
+        <oldsource>...then set packet</oldsource>
         <translation>…そしてパケット番号</translation>
     </message>
     <message>
@@ -12154,7 +12464,7 @@ a:hover {
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Show absolute times in the start time column.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;開始時間列に絶対的な時間を表示します&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;開始時間列に絶対的な時間を表示&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <source>Absolute start time</source>
@@ -12201,11 +12511,13 @@ a:hover {
     </message>
     <message>
         <source>Remove this entry.</source>
-        <translation>この入力を削除します</translation>
+        <oldsource>Remove this profile.</oldsource>
+        <translation>このエントリを削除します</translation>
     </message>
     <message>
         <source>Copy this entry.</source>
-        <translation>この入力をコピーします</translation>
+        <oldsource>Copy this profile.</oldsource>
+        <translation>このエントリをコピーします</translation>
     </message>
     <message>
         <source>Move entry up.</source>
@@ -12222,6 +12534,14 @@ a:hover {
     <message>
         <source>Unknown User Accessible Table</source>
         <translation>ユーザがアクセスできる表が不明</translation>
+    </message>
+    <message>
+        <source>Copy from</source>
+        <translation>…からコピー</translation>
+    </message>
+    <message>
+        <source>Copy entries from another profile.</source>
+        <translation>別のプロファイルからエントリをコピー</translation>
     </message>
     <message>
         <source>Open </source>
@@ -12252,15 +12572,23 @@ a:hover {
     </message>
     <message>
         <source>Move entry down.</source>
-        <translation>エントリをしたに移動</translation>
+        <translation>エントリを下に移動</translation>
     </message>
     <message>
         <source>Clear all entries.</source>
         <translation>すべてのエントリをクリア</translation>
     </message>
     <message>
+        <source>Copy entries from another profile.</source>
+        <translation>別のプロファイルからエントリをコピー</translation>
+    </message>
+    <message>
+        <source>Copy from</source>
+        <translation>…からコピー</translation>
+    </message>
+    <message>
         <source>Unknown User Accessible Table</source>
-        <translation>不明なユーザアクセス票</translation>
+        <translation>不明なユーザアクセス可能表</translation>
     </message>
     <message>
         <source>Open </source>
@@ -12269,10 +12597,6 @@ a:hover {
 </context>
 <context>
     <name>VoipCallsDialog</name>
-    <message>
-        <source>VoIP Calls</source>
-        <translation>VoIP通話</translation>
-    </message>
     <message>
         <source>&lt;small&gt;&lt;/small&gt;</source>
         <translation>&lt;small&gt;&lt;/small&gt;</translation>
@@ -12291,23 +12615,27 @@ a:hover {
     </message>
     <message>
         <source>Copy as CSV</source>
-        <translation>CSVとしてコピー</translation>
+        <translation>CSV形式としてコピー</translation>
     </message>
     <message>
         <source>Copy stream list as CSV.</source>
-        <translation>CSVとしてストリーム一覧をコピーします</translation>
+        <translation>CSV形式としてストリーム一覧をコピー</translation>
     </message>
     <message>
         <source>Copy as YAML</source>
-        <translation>YAMLとしてコピー</translation>
+        <translation>YAML形式としてコピー</translation>
     </message>
     <message>
         <source>Copy stream list as YAML.</source>
-        <translation>YAMLとしてストリーム一覧をコピーします</translation>
+        <translation>YAML形式としてストリーム一覧をコピー</translation>
     </message>
     <message>
         <source>SIP Flows</source>
         <translation>SIPフロー</translation>
+    </message>
+    <message>
+        <source>VoIP Calls</source>
+        <translation>VoIP通話</translation>
     </message>
     <message>
         <source>Prepare Filter</source>
@@ -12323,11 +12651,11 @@ a:hover {
     </message>
     <message>
         <source>as CSV</source>
-        <translation>CSVとして</translation>
+        <translation>CSV形式として</translation>
     </message>
     <message>
         <source>as YAML</source>
-        <translation>YAMLとして</translation>
+        <translation>YAML形式として</translation>
     </message>
     <message>
         <source>No Audio</source>
@@ -12338,11 +12666,11 @@ a:hover {
     <name>VoipCallsInfoModel</name>
     <message>
         <source>On</source>
-        <translation>On</translation>
+        <translation>オン</translation>
     </message>
     <message>
         <source>Off</source>
-        <translation>Off</translation>
+        <translation>オフ</translation>
     </message>
     <message>
         <source>Tunneling: %1  Fast Start: %2</source>
@@ -12387,6 +12715,167 @@ a:hover {
     <message>
         <source>Comments</source>
         <translation>コメント</translation>
+    </message>
+</context>
+<context>
+    <name>WelcomePage</name>
+    <message>
+        <source>Form</source>
+        <translation>フォーム</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-size:large;&quot;&gt;Welcome to Wireshark&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-size:large;&quot;&gt;Wiresharkへようこそ&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Open a file on your file system&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;ファイルシステムのファイルを開く&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;h2&gt;Open&lt;/h2&gt;</source>
+        <translation>&lt;h2&gt;開く&lt;/h2&gt;</translation>
+    </message>
+    <message>
+        <source>Recent capture files</source>
+        <translation>最近のキャプチャファイル</translation>
+    </message>
+    <message>
+        <source>Capture files that have been opened previously</source>
+        <translation>以前に開いたキャプチャファイル</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Capture live packets from your network.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;ネットワークから現在のパケットをキャプチャ&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;h2&gt;Capture&lt;/h2&gt;</source>
+        <translation>&lt;h2&gt;キャプチャ&lt;/h2&gt;</translation>
+    </message>
+    <message>
+        <source>…using this filter:</source>
+        <translation>…このフィルタを利用:</translation>
+    </message>
+    <message>
+        <source>Interface list</source>
+        <translation>インターフェース一覧</translation>
+    </message>
+    <message>
+        <source>List of available capture interfaces</source>
+        <translation>利用可能なキャプチャインターフェース一覧</translation>
+    </message>
+    <message>
+        <source>&lt;h2&gt;Learn&lt;/h2&gt;</source>
+        <translation>&lt;h2&gt;学習&lt;/h2&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head&gt;
+&lt;style&gt;
+a:link {
+  color: inherit;
+  text-decoration: none;
+}
+a:hover {
+  color: inherit;
+  text-decoration: underline;
+}
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+
+&lt;table&gt;&lt;tr&gt;
+&lt;th&gt;&lt;a href=&quot;https://www.wireshark.org/docs/wsug_html_chunked/&quot;&gt;User&apos;s Guide&lt;/a&gt;&lt;/th&gt;
+
+&lt;td style=&quot;padding-left: 8px; padding-right: 8px;&quot;&gt;·&lt;/td&gt;
+
+&lt;th&gt;&lt;a href=&quot;https://wiki.wireshark.org/&quot;&gt;Wiki&lt;/a&gt;&lt;/th&gt;
+
+&lt;td style=&quot;padding-left: 8px; padding-right: 8px;&quot;&gt;·&lt;/td&gt;
+
+&lt;th&gt;&lt;a href=&quot;https://ask.wireshark.org/&quot;&gt;Questions and Answers&lt;/a&gt;&lt;/th&gt;
+
+&lt;td style=&quot;padding-left: 8px; padding-right: 8px;&quot;&gt;·&lt;/td&gt;
+
+&lt;th&gt;&lt;a href=&quot;https://www.wireshark.org/lists/&quot;&gt;Mailing Lists&lt;/a&gt;&lt;/th&gt;
+
+&lt;/tr&gt;&lt;/table&gt;
+&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head&gt;
+&lt;style&gt;
+a:link {
+  color: inherit;
+  text-decoration: none;
+}
+a:hover {
+  color: inherit;
+  text-decoration: underline;
+}
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+
+&lt;table&gt;&lt;tr&gt;
+&lt;th&gt;&lt;a href=&quot;https://www.wireshark.org/docs/wsug_html_chunked/&quot;&gt;ユーザーズガイド&lt;/a&gt;&lt;/th&gt;
+
+&lt;td style=&quot;padding-left: 8px; padding-right: 8px;&quot;&gt;·&lt;/td&gt;
+
+&lt;th&gt;&lt;a href=&quot;https://wiki.wireshark.org/&quot;&gt;Wiki&lt;/a&gt;&lt;/th&gt;
+
+&lt;td style=&quot;padding-left: 8px; padding-right: 8px;&quot;&gt;·&lt;/td&gt;
+
+&lt;th&gt;&lt;a href=&quot;https://ask.wireshark.org/&quot;&gt;質問と回答&lt;/a&gt;&lt;/th&gt;
+
+&lt;td style=&quot;padding-left: 8px; padding-right: 8px;&quot;&gt;·&lt;/td&gt;
+
+&lt;th&gt;&lt;a href=&quot;https://www.wireshark.org/lists/&quot;&gt;メーリングリスト&lt;/a&gt;&lt;/th&gt;
+
+&lt;/tr&gt;&lt;/table&gt;
+&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>Show in Finder</source>
+        <translation>ファインダに表示</translation>
+    </message>
+    <message>
+        <source>Show in Folder</source>
+        <translation>フォルダに表示</translation>
+    </message>
+    <message>
+        <source>All interfaces shown</source>
+        <translation>すべての表示されたインターフェース</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n interface(s) shown, %1 hidden</source>
+        <translation>
+            <numerusform>%n インターフェース表示, %1 非表示</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>You are sniffing the glue that holds the Internet together using Wireshark </source>
+        <translation>あなたはWiresharkを使ってインターネットを互いにつなぐ膠をキャプチャしています</translation>
+    </message>
+    <message>
+        <source>You are running Wireshark </source>
+        <translation>Wiresharkを起動中</translation>
+    </message>
+    <message>
+        <source> You receive automatic updates.</source>
+        <translation>自動アップデートを受信します</translation>
+    </message>
+    <message>
+        <source> You have disabled automatic updates.</source>
+        <translation>自動アップデートを無効にしました</translation>
+    </message>
+    <message>
+        <source>not found</source>
+        <translation>見つかりません</translation>
+    </message>
+    <message>
+        <source>Copy file path</source>
+        <translation>ファイルパスをコピー</translation>
+    </message>
+    <message>
+        <source>Remove from list</source>
+        <translation>リストから削除</translation>
     </message>
 </context>
 <context>
@@ -12468,11 +12957,11 @@ a:hover {
     </message>
     <message>
         <source>You appear to be running Dell Backup and Recovery 1.8.</source>
-        <translation>Dell Backup and Recovery 1.8 が起動しています</translation>
+        <translation>Dell Backup and Recovery 1.8 を実行しています</translation>
     </message>
     <message>
         <source>DBAR can make many applications crash &lt;a href=&quot;https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=12036&quot;&gt;including Wireshark&lt;/a&gt;.</source>
-        <translation>DBARは &lt;a href=&quot;https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=12036&quot;&gt;Wiresharkを含めて&lt;/a&gt;多くのアプリケーションのクラッシュを起こします</translation>
+        <translation>DBARは &lt;a href=&quot;https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=12036&quot;&gt;Wiresharkを含め&lt;/a&gt;多くのアプリケーションのクラッシュを起こします</translation>
     </message>
     <message>
         <source>Offending DLL: %1</source>
@@ -12509,10 +12998,6 @@ a:hover {
         <translation>再送率</translation>
     </message>
     <message>
-        <source>Retry</source>
-        <translation>再送</translation>
-    </message>
-    <message>
         <source>Probe Reqs</source>
         <translation>プルーブ要求</translation>
     </message>
@@ -12523,6 +13008,10 @@ a:hover {
     <message>
         <source>Auths</source>
         <translation>認証</translation>
+    </message>
+    <message>
+        <source>Retry</source>
+        <translation>再送</translation>
     </message>
     <message>
         <source>Deauths</source>

@@ -13,6 +13,15 @@ used for troubleshooting, analysis, development and education.
 
 == What’s New
 
+* The Windows installers now ship with Qt 5.12.4. They previously
+  shipped with Qt 5.12.3.
+
+* The Windows installers now ship with Npcap 0.996. They previously
+  shipped with Npcap 0.995.
+
+* The macOS installer now ships with Qt 5.12.4. It previously
+  shipped with Qt 5.12.1.
+
 === Bug Fixes
 
 The following vulnerabilities have been fixed:
@@ -31,16 +40,22 @@ The following bugs have been fixed:
 //* wsbuglink:5000[]
 //* wsbuglink:6000[Wireshark bug]
 //* cveidlink:2014-2486[]
-//* Wireshark convinced you to switch seats on the plane while neglecting to tell you that its seat was noticeably moist.
-// cp /dev/null /tmp/buglist.txt ; for bugnumber in `git log --stat v2.6.10rc0..| grep ' Bug:' | awk '{print $2}' | sort -n -u ` ; do "$(git rev-parse --show-toplevel)/tools/gen-bugnote" $bugnumber; pbpaste >> /tmp/buglist.txt; done
+//* Wireshark slowly leaked water under the kitchen sink over the course of several months, causing a big mess.
+// cp /dev/null /tmp/buglist.txt ; for bugnumber in `git log --stat v3.0.4rc0..| grep ' Bug:' | awk '{print $2}' | sort -n -u ` ; do "$(git rev-parse --show-toplevel)/tools/gen-bugnote" $bugnumber; pbpaste >> /tmp/buglist.txt; done
 
-* Wireshark 2.6.3 crashes in QIcon destructor on closing the main window on Ubuntu 14.04 and 16.04. wsbuglink:15241[].
+* "ninja install" installs help/faq.py instead of help/faq.txt. wsbuglink:15543[].
+
+* In Wireshark 3.0, encrypted DOCSIS PDU packets no longer match the filter "eth.dst". wsbuglink:15731[].
+
+* Developer's Guide section 3.9 "Contribute your changes" should incorporate or link "Writing a good commit message" from the Wiki. wsbuglink:15752[].
 
 * RSL dissector bugs in presence of optional IEs. wsbuglink:15789[].
 
 * The "Media Attribute Value" field is missed in rtcp SDP dissection (packet-sdp.c). wsbuglink:15791[].
 
 * BTLE doesn't properly detect start fragment of L2CAP PDUs. wsbuglink:15807[].
+
+* Wi-SUN FAN decoder error, Channel Spacing and Reserved fields are swapped. wsbuglink:15821[].
 
 * tshark: Display filter error message references "-d" when it should reference "-Y". wsbuglink:15825[].
 
@@ -50,6 +65,7 @@ The following bugs have been fixed:
 
 * editcap won't change encapsulation type when writing pcap format. wsbuglink:15873[].
 
+* ITU-T G.8113.1 MPLS-TP OAM CC,LMM,LMR,DMM and DMR are not seen in the 3.0.2. wsbuglink:15887[].
 
 === New and Updated Features
 
@@ -57,7 +73,11 @@ There are no new features in this release.
 
 //=== Removed Dissectors
 
-//=== New File Format Decoding Support
+// === New File Format Decoding Support
+
+// [commaize]
+// --
+// --
 
 === New Protocol Support
 
@@ -68,21 +88,27 @@ There are no new protocols in this release.
 // Add one protocol per line between the -- delimiters.
 [commaize]
 --
+AERON
 ASN.1
 BTLE
 CUPS
 DNS
+DOCSIS
 DPNSS
 GSM RLC/MAC
 HiQnet
+ISO 14443
 ISObus VT
+LDAP
 MAC LTE
 MIME multipart
+MPLS
 MQ
 RSL
 SDP
 SMB
 TNEF
+Wi-SUN
 --
 
 === New and Updated Capture File Support
@@ -100,6 +126,8 @@ There is no new or updated capture file support in this release.
 // [commaize]
 // --
 // --
+
+// === Major API Changes
 
 == Getting Wireshark
 
@@ -121,31 +149,18 @@ files, plugins, SNMP MIBS, and RADIUS dictionaries. These locations vary
 from platform to platform. You can use About→Folders to find the default
 locations on your system.
 
-== Known Problems
-
-The BER dissector might infinitely loop.
-wsbuglink:1516[].
-
-Capture filters aren't applied when capturing from named pipes.
-wsbuglink:1814[].
-
-Filtering tshark captures with read filters (`-R`) no longer works.
-wsbuglink:2234[].
-
-Application crash when changing real-time option.
-wsbuglink:4035[].
-
-Wireshark and TShark will display incorrect delta times in some cases.
-wsbuglink:4985[].
-
-Wireshark should let you work with multiple capture files. wsbuglink:10488[].
-
 == Getting Help
+
+The User’s Guide, manual pages and various other documentation can be
+found at https://www.wireshark.org/docs/
 
 Community support is available on https://ask.wireshark.org/[Wireshark’s
 Q&A site] and on the wireshark-users mailing list. Subscription
 information and archives for all of Wireshark’s mailing lists can be
 found on https://www.wireshark.org/lists/[the web site].
+
+Bugs and feature requests can be reported on
+https://bugs.wireshark.org/[the bug tracker].
 
 Official Wireshark training and certification are available from
 http://www.wiresharktraining.com/[Wireshark University].

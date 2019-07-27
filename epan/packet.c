@@ -91,7 +91,15 @@ struct dissector_table {
 	gboolean	supports_decode_as;
 };
 
+/*
+ * Dissector tables. const char * -> dissector_table *
+ */
 static GHashTable *dissector_tables = NULL;
+
+/*
+ * Dissector table aliases. const char * -> const char *
+ */
+static GHashTable *dissector_table_aliases = NULL;
 
 /*
  * List of registered dissectors.
@@ -134,19 +142,12 @@ static GArray *postdissectors = NULL;
 #define POSTDISSECTORS(i)	g_array_index(postdissectors, postdissector, i)
 
 static void
-free_slist_element(gpointer elem, gpointer data _U_)
-{
-    g_free(elem);
-}
-
-static void
 destroy_depend_dissector_list(void *data)
 {
 	depend_dissector_list_t dissector_list = (depend_dissector_list_t)data;
 	GSList **list = &(dissector_list->dissectors);
 
-	g_slist_foreach(*list, free_slist_element, NULL);
-	g_slist_free(*list);
+	g_slist_free_full(*list, g_free);
 	g_slice_free(struct depend_dissector_list, dissector_list);
 }
 
@@ -164,7 +165,7 @@ static GHashTable *heur_dissector_lists = NULL;
 static GHashTable* heuristic_short_names  = NULL;
 
 static void
-destroy_heuristic_dissector_entry(gpointer data, gpointer user_data _U_)
+destroy_heuristic_dissector_entry(gpointer data)
 {
 	heur_dtbl_entry_t *hdtbl_entry = (heur_dtbl_entry_t *)data;
 	g_free(hdtbl_entry->list_name);
@@ -178,8 +179,7 @@ destroy_heuristic_dissector_list(void *data)
 	heur_dissector_list_t dissector_list = (heur_dissector_list_t)data;
 	GSList **list = &(dissector_list->dissectors);
 
-	g_slist_foreach(*list, destroy_heuristic_dissector_entry, NULL);
-	g_slist_free(*list);
+	g_slist_free_full(*list, destroy_heuristic_dissector_entry);
 	g_slice_free(struct heur_dissector_list, dissector_list);
 }
 
@@ -198,6 +198,9 @@ packet_init(void)
 {
 	dissector_tables = g_hash_table_new_full(g_str_hash, g_str_equal,
 			NULL, destroy_dissector_table);
+
+	dissector_table_aliases = g_hash_table_new_full(g_str_hash, g_str_equal,
+			NULL, NULL);
 
 	registered_dissectors = g_hash_table_new_full(g_str_hash, g_str_equal,
 			NULL, NULL);
@@ -251,6 +254,7 @@ packet_cleanup(void)
 	g_slist_free(cleanup_routines);
 	g_slist_free(postseq_cleanup_routines);
 	g_hash_table_destroy(dissector_tables);
+	g_hash_table_destroy(dissector_table_aliases);
 	g_hash_table_destroy(registered_dissectors);
 	g_hash_table_destroy(depend_dissector_lists);
 	g_hash_table_destroy(heur_dissector_lists);
@@ -516,7 +520,7 @@ dissect_record(epan_dissect_t *edt, int file_type_subtype,
 	edt->pi.cinfo = cinfo;
 	edt->pi.presence_flags = 0;
 	edt->pi.num = fd->num;
-	if (fd->flags.has_ts) {
+	if (fd->has_ts) {
 		edt->pi.presence_flags |= PINFO_HAS_TS;
 		edt->pi.abs_ts = fd->abs_ts;
 	}
@@ -556,9 +560,9 @@ dissect_record(epan_dissect_t *edt, int file_type_subtype,
 	frame_delta_abs_time(edt->session, fd, fd->frame_ref_num, &edt->pi.rel_ts);
 
 	/* pkt comment use first user, later from rec */
-	if (fd->flags.has_user_comment)
+	if (fd->has_user_comment)
 		frame_dissector_data.pkt_comment = epan_get_user_comment(edt->session, fd);
-	else if (fd->flags.has_phdr_comment)
+	else if (fd->has_phdr_comment)
 		frame_dissector_data.pkt_comment = rec->opt_comment;
 	else
 		frame_dissector_data.pkt_comment = NULL;
@@ -585,7 +589,7 @@ dissect_record(epan_dissect_t *edt, int file_type_subtype,
 	}
 	ENDTRY;
 
-	fd->flags.visited = 1;
+	fd->visited = 1;
 }
 
 /* Creates the top-most tvbuff and calls dissect_file() */
@@ -625,9 +629,9 @@ dissect_file(epan_dissect_t *edt, wtap_rec *rec,
 
 	TRY {
 		/* pkt comment use first user, later from rec */
-		if (fd->flags.has_user_comment)
+		if (fd->has_user_comment)
 			file_dissector_data.pkt_comment = epan_get_user_comment(edt->session, fd);
-		else if (fd->flags.has_phdr_comment)
+		else if (fd->has_phdr_comment)
 			file_dissector_data.pkt_comment = rec->opt_comment;
 		else
 			file_dissector_data.pkt_comment = NULL;
@@ -647,13 +651,13 @@ dissect_file(epan_dissect_t *edt, wtap_rec *rec,
 	CATCH(BoundsError) {
 		g_assert_not_reached();
 	}
-	CATCH2(FragmentBoundsError, ReportedBoundsError) {
+	CATCH3(FragmentBoundsError, ContainedBoundsError, ReportedBoundsError) {
 		proto_tree_add_protocol_format(edt->tree, proto_malformed, edt->tvb, 0, 0,
 					       "[Malformed Record: Packet Length]");
 	}
 	ENDTRY;
 
-	fd->flags.visited = 1;
+	fd->visited = 1;
 }
 
 /*********************** code added for sub-dissector lookup *********************/
@@ -900,7 +904,7 @@ call_dissector_work_error(dissector_handle_t handle, tvbuff_t *tvb,
 		*/
 		RETHROW;
 	}
-	CATCH2(FragmentBoundsError, ReportedBoundsError) {
+	CATCH3(FragmentBoundsError, ContainedBoundsError, ReportedBoundsError) {
 		/*
 		* "ret" wasn't set because an exception was thrown
 		* before "call_dissector_through_handle()" returned.
@@ -938,7 +942,17 @@ struct dtbl_entry {
 dissector_table_t
 find_dissector_table(const char *name)
 {
-	return (dissector_table_t)g_hash_table_lookup(dissector_tables, name);
+	dissector_table_t dissector_table = (dissector_table_t) g_hash_table_lookup(dissector_tables, name);
+	if (! dissector_table) {
+		const char *new_name = (const char *) g_hash_table_lookup(dissector_table_aliases, name);
+		if (new_name) {
+			dissector_table = (dissector_table_t) g_hash_table_lookup(dissector_tables, new_name);
+		}
+		if (dissector_table) {
+			g_warning("%s is now %s", name, new_name);
+		}
+	}
+	return dissector_table;
 }
 
 /* Find an entry in a uint dissector table. */
@@ -2492,12 +2506,39 @@ dissector_table_t register_custom_dissector_table(const char *name,
 }
 
 void
+register_dissector_table_alias(dissector_table_t dissector_table, const char *alias_name) {
+	if (!dissector_table || !alias_name) return;
+
+	const char *name = NULL;
+	GList *list = g_hash_table_get_keys(dissector_tables);
+	for (GList *cur = list; cur; cur = cur->next) {
+		if (g_hash_table_lookup(dissector_tables, cur->data) == dissector_table) {
+			name = (const char *) cur->data;
+			break;
+		}
+	}
+	g_list_free(list);
+	if (!name) return;
+
+	g_hash_table_insert(dissector_table_aliases, (gpointer) alias_name, (gpointer) name);
+}
+
+void
 deregister_dissector_table(const char *name)
 {
-	dissector_table_t sub_dissectors = find_dissector_table(name);
+	dissector_table_t sub_dissectors = (dissector_table_t) g_hash_table_lookup(dissector_tables, name);
 	if (!sub_dissectors) return;
 
 	g_hash_table_remove(dissector_tables, name);
+
+	GList *list = g_hash_table_get_keys(dissector_table_aliases);
+	for (GList *cur = list; cur; cur = cur->next) {
+		gpointer alias_name = cur->data;
+		if (g_hash_table_lookup(dissector_table_aliases, alias_name) == name) {
+			g_hash_table_remove(dissector_table_aliases, alias_name);
+		}
+	}
+	g_list_free(list);
 }
 
 const char *

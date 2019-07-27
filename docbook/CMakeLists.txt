@@ -66,7 +66,8 @@ set(GUIDE_INSTALL_DIRS)
 # This is automatically updated each week. You probably don't need to run it
 # or depend on it.
 add_custom_target(update_tools_help
-	COMMAND ${PYTHON_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/update-tools-help.py
+	COMMAND ${CMAKE_COMMAND} -E env PYTHONIOENCODING=UTF-8
+		${PYTHON_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/update-tools-help.py
 		--program-path ${WS_PROGRAM_PATH}
 	WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
 )
@@ -84,6 +85,7 @@ set(WSUG_FILES
 	wsug_src/WSUG_chapter_customize.asciidoc
 	wsug_src/WSUG_chapter_introduction.asciidoc
 	wsug_src/WSUG_chapter_io.asciidoc
+	wsug_src/WSUG_chapter_mate.asciidoc
 	wsug_src/WSUG_chapter_statistics.asciidoc
 	wsug_src/WSUG_chapter_telephony.asciidoc
 	wsug_src/WSUG_chapter_troubleshoot.asciidoc
@@ -114,6 +116,7 @@ set(WSUG_GRAPHICS
 	wsug_graphics/related-response.png
 	wsug_graphics/related-segment.png
 	wsug_graphics/ws-analyze-menu.png
+	wsug_graphics/ws-bytes-pane-popup-menu.png
 	wsug_graphics/ws-bytes-pane-tabs.png
 	wsug_graphics/ws-bytes-pane.png
 	wsug_graphics/ws-capture-info.png
@@ -172,11 +175,20 @@ set(WSUG_GRAPHICS
 	wsug_graphics/ws-gui-layout-preferences.png
 	wsug_graphics/ws-gui-preferences.png
 	wsug_graphics/ws-help-menu.png
-	wsug_graphics/ws-internals-menu.png
 	wsug_graphics/ws-list-pane.png
 	wsug_graphics/ws-logo.png
 	wsug_graphics/ws-main-toolbar.png
 	wsug_graphics/ws-main.png
+	wsug_graphics/ws-mate-analysis.png
+	wsug_graphics/ws-mate-dns_pane.png
+	wsug_graphics/ws-mate-dns_pdu.png
+	wsug_graphics/ws-mate-ftp_over_gre.png
+	wsug_graphics/ws-mate-gop_analysis.png
+	wsug_graphics/ws-mate-isup_over_mtp3_over_ip.png
+	wsug_graphics/ws-mate-mmse_over_http.png
+	wsug_graphics/ws-mate-pdu_analysis.png
+	wsug_graphics/ws-mate-tcp-output.png
+	wsug_graphics/ws-mate-transform.png
 	wsug_graphics/ws-menu.png
 	wsug_graphics/ws-merge-gtk24.png
 	wsug_graphics/ws-merge-win32.png
@@ -215,39 +227,33 @@ set(WSUG_GRAPHICS
 	wsug_graphics/ws-time-reference.png
 	wsug_graphics/ws-tools-menu.png
 	wsug_graphics/ws-view-menu.png
-	wsug_graphics/toolbar/autoscroll_24.png
-	wsug_graphics/toolbar/capture_filter_24.png
-	wsug_graphics/toolbar/capture_interfaces_24.png
-	wsug_graphics/toolbar/capture_options_24.png
-	wsug_graphics/toolbar/capture_restart_24.png
-	wsug_graphics/toolbar/capture_start_24.png
-	wsug_graphics/toolbar/capture_stop_24.png
-	wsug_graphics/toolbar/colorize_24.png
-	wsug_graphics/toolbar/display_filter_24.png
-	wsug_graphics/toolbar/resize_columns_24.png
-	wsug_graphics/toolbar/stock_add_24.png
+	wsug_graphics/toolbar/document-open.png
+	wsug_graphics/toolbar/edit-find.png
+	wsug_graphics/toolbar/filter-toolbar-add.png
+	wsug_graphics/toolbar/filter-toolbar-apply.png
+	wsug_graphics/toolbar/filter-toolbar-bookmark.png
+	wsug_graphics/toolbar/filter-toolbar-clear.png
+	wsug_graphics/toolbar/filter-toolbar-input.png
+	wsug_graphics/toolbar/filter-toolbar-recent.png
+	wsug_graphics/toolbar/go-first.png
+	wsug_graphics/toolbar/go-jump.png
+	wsug_graphics/toolbar/go-last.png
+	wsug_graphics/toolbar/go-next.png
+	wsug_graphics/toolbar/go-previous.png
 	wsug_graphics/toolbar/stock_apply_20.png
-	wsug_graphics/toolbar/stock_bottom_24.png
-	wsug_graphics/toolbar/stock_clear_24.png
-	wsug_graphics/toolbar/stock_close_24.png
-	wsug_graphics/toolbar/stock_colorselector_24.png
-	wsug_graphics/toolbar/stock_help_24.png
-	wsug_graphics/toolbar/stock_jump_to_24.png
-	wsug_graphics/toolbar/stock_left_arrow_24.png
-	wsug_graphics/toolbar/stock_open_24.png
-	wsug_graphics/toolbar/stock_preferences_24.png
-	wsug_graphics/toolbar/stock_print_24.png
-	wsug_graphics/toolbar/stock_properties_24.png
-	wsug_graphics/toolbar/stock_refresh_24.png
-	wsug_graphics/toolbar/stock_right_arrow_24.png
-	wsug_graphics/toolbar/stock_save_24.png
-	wsug_graphics/toolbar/stock_save_as_24.png
-	wsug_graphics/toolbar/stock_search_24.png
-	wsug_graphics/toolbar/stock_stop_24.png
-	wsug_graphics/toolbar/stock_top_24.png
-	wsug_graphics/toolbar/stock_zoom_1_24.png
-	wsug_graphics/toolbar/stock_zoom_in_24.png
-	wsug_graphics/toolbar/stock_zoom_out_24.png
+	wsug_graphics/toolbar/x-capture-file-close.png
+	wsug_graphics/toolbar/x-capture-file-reload.png
+	wsug_graphics/toolbar/x-capture-file-save.png
+	wsug_graphics/toolbar/x-capture-options.png
+	wsug_graphics/toolbar/x-capture-restart.png
+	wsug_graphics/toolbar/x-capture-start.png
+	wsug_graphics/toolbar/x-capture-stop.png
+	wsug_graphics/toolbar/x-colorize-packets.png
+	wsug_graphics/toolbar/x-resize-columns.png
+	wsug_graphics/toolbar/x-stay-last.png
+	wsug_graphics/toolbar/zoom-in.png
+	wsug_graphics/toolbar/zoom-original.png
+	wsug_graphics/toolbar/zoom-out.png
 	${COMMON_GRAPHICS}
 )
 
@@ -259,6 +265,7 @@ set(WSDG_FILES
 	wsdg_src/WSDG_chapter_libraries.asciidoc
 	wsdg_src/WSDG_chapter_quick_setup.asciidoc
 	wsdg_src/WSDG_chapter_sources.asciidoc
+	wsdg_src/WSDG_chapter_tests.asciidoc
 	wsdg_src/WSDG_chapter_tools.asciidoc
 	wsdg_src/WSDG_chapter_userinterface.asciidoc
 	wsdg_src/WSDG_chapter_works.asciidoc
@@ -283,6 +290,7 @@ set(WSUG_SOURCE
 	${WSUG_GRAPHICS}
 )
 
+# Ensure ws.css is available when the user tries to open generated .html files.
 if(NOT CMAKE_SOURCE_DIR STREQUAL CMAKE_BINARY_DIR)
 	add_custom_command(
 		OUTPUT ws.css
@@ -292,9 +300,12 @@ if(NOT CMAKE_SOURCE_DIR STREQUAL CMAKE_BINARY_DIR)
 		DEPENDS
 			${CMAKE_CURRENT_SOURCE_DIR}/ws.css
 	)
+	add_custom_target(copy_ws.css DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/ws.css)
+else()
+	add_custom_target(copy_ws.css)
 endif()
 
-set( WSUG_BUILT_DEPS ws.css)
+set( WSUG_BUILT_DEPS copy_ws.css)
 
 set(WSDG_SOURCE
 	${WSDG_FILES}
@@ -346,14 +357,14 @@ ADD_CUSTOM_COMMAND(
 		${WSLUA_MODULES}
 )
 
-set( WSDG_BUILT_DEPS ws.css wsluarm )
+set( WSDG_BUILT_DEPS copy_ws.css wsluarm )
 
 set( ASCIIDOC_CONF_FILES
 	attributes.asciidoc
 	# XXX Add macros
 )
 
-if(ASCIIDOCTOR_EXECUTABLE)
+if(ASCIIDOCTOR_FOUND)
 	# Generate the DocBook sources of user and developer guides
 
 	ASCIIDOCTOR2DOCBOOK(user-guide.asciidoc ${ASCIIDOC_CONF_FILES} ${WSUG_SOURCE} ${WSUG_BUILT_DEPS})
@@ -377,7 +388,7 @@ if(ASCIIDOCTOR_EXECUTABLE)
 endif()
 
 # User's Guide chain.
-if(ASCIIDOCTOR_EXECUTABLE AND XSLTPROC_EXECUTABLE)
+if(ASCIIDOCTOR_FOUND AND XSLTPROC_EXECUTABLE)
 	XML2HTML(
 		user_guide
 		wsug
@@ -404,7 +415,7 @@ if(ASCIIDOCTOR_EXECUTABLE AND XSLTPROC_EXECUTABLE)
 	list(APPEND GUIDE_INSTALL_DIRS ${CMAKE_CURRENT_BINARY_DIR}/wsug_html_chunked)
 endif()
 
-if(ASCIIDOCTOR_EXECUTABLE)
+if(ASCIIDOCTOR_FOUND AND ASCIIDOCTOR_PDF_EXECUTABLE)
 	ASCIIDOCTOR2PDF(user-guide.asciidoc ${WSUG_SOURCE} ${WSUG_BUILT_DEPS})
 
 	add_custom_target(
@@ -416,7 +427,7 @@ if(ASCIIDOCTOR_EXECUTABLE)
 	add_dependencies(user_guides user_guide_pdf)
 endif()
 
-if(WIN32 AND ASCIIDOCTOR_EXECUTABLE)
+if(WIN32 AND ASCIIDOCTOR_FOUND)
 	XML2HHP(user_guide wsug user-guide.xml)
 	HHP2CHM(user-guide.hhp)
 	add_custom_target(
@@ -429,7 +440,7 @@ if(WIN32 AND ASCIIDOCTOR_EXECUTABLE)
 endif()
 
 # Developer's Guide chain.
-if(ASCIIDOCTOR_EXECUTABLE AND XSLTPROC_EXECUTABLE)
+if(ASCIIDOCTOR_FOUND AND XSLTPROC_EXECUTABLE)
 	XML2HTML(
 		developer_guide
 		wsdg
@@ -456,7 +467,7 @@ if(ASCIIDOCTOR_EXECUTABLE AND XSLTPROC_EXECUTABLE)
 	list(APPEND GUIDE_INSTALL_DIRS ${CMAKE_CURRENT_BINARY_DIR}/wsdg_html_chunked)
 endif()
 
-if(ASCIIDOCTOR_EXECUTABLE)
+if(ASCIIDOCTOR_FOUND AND ASCIIDOCTOR_PDF_EXECUTABLE)
 	ASCIIDOCTOR2PDF(developer-guide.asciidoc ${WSDG_SOURCE} ${WSDG_BUILT_DEPS})
 
 	add_custom_target(
@@ -468,7 +479,7 @@ if(ASCIIDOCTOR_EXECUTABLE)
 	add_dependencies(developer_guides developer_guide_pdf)
 endif()
 
-if(WIN32 AND ASCIIDOCTOR_EXECUTABLE)
+if(WIN32 AND ASCIIDOCTOR_FOUND)
 	XML2HHP(developer_guide	wsdg developer-guide.xml)
 	HHP2CHM(developer-guide.hhp)
 	add_custom_target(
@@ -520,7 +531,7 @@ add_custom_target(
 set_docbook_target_properties(news)
 
 if( ASCIIDOCTOR_FOUND )
-	ASCIIDOCTOR2HTML( release-notes.asciidoc ws.css )
+	ASCIIDOCTOR2HTML( release-notes.asciidoc copy_ws.css )
 	ASCIIDOCTOR2TXT( release-notes.asciidoc )
 endif()
 

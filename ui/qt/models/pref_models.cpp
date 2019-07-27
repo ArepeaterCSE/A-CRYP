@@ -133,6 +133,7 @@ const char* PrefsModel::FONT_AND_COLORS_PREFERENCE_TREE_NAME = QT_TR_NOOP("Font 
 const char* PrefsModel::CAPTURE_PREFERENCE_TREE_NAME = QT_TR_NOOP("Capture");
 const char* PrefsModel::EXPERT_PREFERENCE_TREE_NAME = QT_TR_NOOP("Expert");
 const char* PrefsModel::FILTER_BUTTONS_PREFERENCE_TREE_NAME = QT_TR_NOOP("Filter Buttons");
+const char* PrefsModel::RSA_KEYS_PREFERENCE_TREE_NAME = QT_TR_NOOP("RSA Keys");
 
 
 PrefsModel::PrefsModel(QObject *parent) :
@@ -292,11 +293,6 @@ fill_prefs(module_t *module, gpointer root_ptr)
 
 void PrefsModel::populate()
 {
-    // Printing prefs don't apply here.
-    module_t *print_module = prefs_find_module("print");
-    if (print_module)
-        print_module->use_gui = FALSE;
-
     //Since "expert" is really a pseudo protocol, it shouldn't be
     //categorized with other "real" protocols when it comes to
     //preferences.  Since it's just a UAT, don't bury it in
@@ -326,6 +322,10 @@ void PrefsModel::populate()
     root_->prependChild(special_item);
     special_item = new PrefsItem(FILTER_BUTTONS_PREFERENCE_TREE_NAME, root_);
     root_->prependChild(special_item);
+#ifdef HAVE_LIBGNUTLS
+    special_item = new PrefsItem(RSA_KEYS_PREFERENCE_TREE_NAME, root_);
+    root_->prependChild(special_item);
+#endif
     special_item = new PrefsItem(ADVANCED_PREFERENCE_TREE_NAME, root_);
     root_->prependChild(special_item);
 }
@@ -516,18 +516,12 @@ bool AdvancedPrefsModel::setData(const QModelIndex &dataindex, const QVariant &v
         }
     }
 
-#if QT_VERSION >= QT_VERSION_CHECK(5, 0, 0)
     QVector<int> roles;
     roles << role;
-#endif
 
     // The status field may change as well as the value, so mark them for update
     emit dataChanged(index(dataindex.row(), AdvancedPrefsModel::colStatus),
-                     index(dataindex.row(), AdvancedPrefsModel::colValue)
-#if QT_VERSION >= QT_VERSION_CHECK(5, 0, 0)
-                        , roles
-#endif
-        );
+                     index(dataindex.row(), AdvancedPrefsModel::colValue), roles);
 
     return true;
 }
