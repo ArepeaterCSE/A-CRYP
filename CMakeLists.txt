@@ -29,7 +29,7 @@ project(${_project_name} C CXX)
 set(GIT_REVISION 0)
 set(PROJECT_MAJOR_VERSION 3)
 set(PROJECT_MINOR_VERSION 0)
-set(PROJECT_PATCH_VERSION 2)
+set(PROJECT_PATCH_VERSION 3)
 set(PROJECT_BUILD_VERSION ${GIT_REVISION})
 set(PROJECT_VERSION_EXTENSION "")
 
@@ -1640,7 +1640,7 @@ set(INSTALL_DIRS
 # added to an install() command with build systems supporting multiple
 # configurations in the build tree (e.g.: Visual Studio).
 if(NOT WIN32)
-	list(APPEND INSTALL_DIRS help)
+	list(APPEND INSTALL_DIRS "${DATAFILE_DIR}/help")
 endif()
 
 
@@ -2849,7 +2849,7 @@ if(DPKG_BUILDPACKAGE_EXECUTABLE)
 	)
 endif()
 
-if(LINUXDEPLOYQT_EXECUTABLE AND APPIMAGETOOL_EXECUTALBE)
+if(LINUXDEPLOYQT_EXECUTABLE AND APPIMAGETOOL_EXECUTABLE)
 	# The documentation at https://github.com/probonopd/linuxdeployqt
 	# says that you need to set CMAKE_BUILD_TYPE=Release and
 	# CMAKE_INSTALL_PREFIX=/usr. I (gcc) also had to set
