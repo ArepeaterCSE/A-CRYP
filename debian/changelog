@@ -1,5 +1,6 @@
 wireshark (3.0.3-1) UNRELEASED; urgency=medium
 
+  [ Balint Reczey ]
   * Don't update version with tools/make-version.pl
   * Report upstream and package version instead of git revision
   * debian/gitlab-ci.yml: User minimal reference configuration
@@ -7,6 +8,11 @@ wireshark (3.0.3-1) UNRELEASED; urgency=medium
   * New upstream version 3.0.3
     - security fixes:
       - ASN.1 BER and related dissectors crash. (CVE-2019-13619)
+
+  [ Topi Miettinen ]
+  * Fix permission change in case of local diversions
+    /usr/bin/dumpcap may be locally diverted to somewhere else, so let's
+    query dpkg-divert for the current location.
 
  -- Balint Reczey <rbalint@ubuntu.com>  Sat, 27 Jul 2019 19:42:10 +0200
 
