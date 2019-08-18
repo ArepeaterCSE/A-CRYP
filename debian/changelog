@@ -1,4 +1,4 @@
-wireshark (3.0.3-1) UNRELEASED; urgency=medium
+wireshark (3.0.3-1) unstable; urgency=medium
 
   [ Balint Reczey ]
   * Don't update version with tools/make-version.pl
@@ -8,13 +8,26 @@ wireshark (3.0.3-1) UNRELEASED; urgency=medium
   * New upstream version 3.0.3
     - security fixes:
       - ASN.1 BER and related dissectors crash. (CVE-2019-13619)
+  * Update symbols files
+  * Ignore failing tests on architectures where Lua tests are failing
 
   [ Topi Miettinen ]
   * Fix permission change in case of local diversions
     /usr/bin/dumpcap may be locally diverted to somewhere else, so let's
     query dpkg-divert for the current location.
 
- -- Balint Reczey <rbalint@ubuntu.com>  Sat, 27 Jul 2019 19:42:10 +0200
+  [ Peter Wu ]
+  * debian/rules: reduce log spam from asn1 target.
+    There are 3694 warnings for one of the following two messages:
+       UserWarning: The same field names for different types. Explicit field renaming is recommended.
+       UserWarning: The same type names for different types. Explicit type renaming is recommended.
+    Both warnings are accompanied by some context. Since the packager is
+    unlikely going to address these issues, and CI systems struggle with the
+    size of the generated logs, disable this subset of warnings. The output
+    of `ninja asn1` shrinks from 28191 lines (2.4MiB) to 483 lines (32KiB).
+    Change-Id: I44e9e1ab40f2255136fb1440e3bde2ccc9e55295
+
+ -- Balint Reczey <rbalint@ubuntu.com>  Sun, 18 Aug 2019 15:34:29 +0200
 
 wireshark (3.0.2-1~exp0) experimental; urgency=medium
 
