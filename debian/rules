@@ -90,7 +90,11 @@ override_dh_fixperms-arch:
 
 override_dh_auto_test:
 	$(MAKE) -C obj-* test-programs
+ifneq (,$(filter armel armhf mips mipsel s390x riscv64,$(DEB_HOST_ARCH)))
+	-dh_auto_test
+else
 	dh_auto_test
+endif
 
 override_dh_clean:
 	test ! -f version.conf.bak || mv version.conf.bak version.conf
