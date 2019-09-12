@@ -8,8 +8,9 @@ wireshark (3.0.4-1) unstable; urgency=medium
     - security fixes:
       - Gryphon dissector infinite loop
   * Refresh patches
+  * debian/po/templates.pot: Update
 
- -- Balint Reczey <rbalint@ubuntu.com>  Thu, 12 Sep 2019 14:13:01 +0200
+ -- Balint Reczey <rbalint@ubuntu.com>  Fri, 13 Sep 2019 00:08:10 +0200
 
 wireshark (3.0.3-1) unstable; urgency=medium
 
