@@ -476,6 +476,7 @@ MainWindow::MainWindow(QWidget *parent) :
     main_ui_->mainStack->addWidget(&master_split_);
 
     empty_pane_.setObjectName("emptyPane");
+    empty_pane_.setVisible(false);
 
     packet_list_ = new PacketList(&master_split_);
     main_ui_->wirelessTimelineWidget->setPacketList(packet_list_);
@@ -949,6 +950,12 @@ void MainWindow::closeEvent(QCloseEvent *event) {
 // order to set DROPDESCRIPTION.
 void MainWindow::dragEnterEvent(QDragEnterEvent *event)
 {
+    if (!event->mimeData()->hasUrls())
+    {
+        event->ignore();
+        return;
+    }
+
     if (!main_ui_->actionFileOpen->isEnabled()) {
         // We could alternatively call setAcceptDrops(!capture_in_progress)
         // in setMenusForCaptureInProgress but that wouldn't provide feedback.
@@ -974,6 +981,12 @@ void MainWindow::dragEnterEvent(QDragEnterEvent *event)
 
 void MainWindow::dropEvent(QDropEvent *event)
 {
+    if (!event->mimeData()->hasUrls())
+    {
+        event->ignore();
+        return;
+    }
+
     QList<QByteArray> local_files;
     int max_dropped_files = 100; // Arbitrary
 
@@ -1001,11 +1014,11 @@ void MainWindow::dropEvent(QDropEvent *event)
         return;
     }
 
-    char **in_filenames = (char **) g_malloc(sizeof(char*) * local_files.size());
+    const char **in_filenames = g_new(const char *, local_files.size());
     char *tmpname = NULL;
 
     for (int i = 0; i < local_files.size(); i++) {
-        in_filenames[i] = const_cast<char *>(local_files.at(i).constData());
+        in_filenames[i] = local_files.at(i).constData();
     }
 
     /* merge the files in chronological order */
@@ -1019,7 +1032,6 @@ void MainWindow::dropEvent(QDropEvent *event)
 
     g_free(tmpname);
     g_free(in_filenames);
-
 }
 
 // Apply recent settings to the main window geometry.
@@ -2022,7 +2034,6 @@ void MainWindow::initShowHideMainWidgets()
     foreach (QAction *shmwa, shmw_actions.keys()) {
         shmwa->setData(QVariant::fromValue(shmw_actions[shmwa]));
         show_hide_actions_->addAction(shmwa);
-        showHideMainWidgets(shmwa);
     }
 
     // Initial hide the Interface Toolbar submenu
