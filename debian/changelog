@@ -1,3 +1,16 @@
+wireshark (3.0.4-1) UNRELEASED; urgency=medium
+
+  * debian/templates: Fix README.Debian's path.
+    Also note that the package needs to be installed to find it.
+    Thanks to Justin B Rye for the help in phrasing on debian-l10n-english
+    (Closes: #939770)
+  * New upstream version 3.0.4
+    - security fixes:
+      - Gryphon dissector infinite loop
+  * Refresh patches
+
+ -- Balint Reczey <rbalint@ubuntu.com>  Thu, 12 Sep 2019 14:13:01 +0200
+
 wireshark (3.0.3-1) unstable; urgency=medium
 
   [ Balint Reczey ]
