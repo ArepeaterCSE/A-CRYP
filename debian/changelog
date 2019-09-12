@@ -1,4 +1,4 @@
-wireshark (3.0.4-1) UNRELEASED; urgency=medium
+wireshark (3.0.4-1) unstable; urgency=medium
 
   * debian/templates: Fix README.Debian's path.
     Also note that the package needs to be installed to find it.
