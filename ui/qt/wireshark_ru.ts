@@ -2427,8 +2427,8 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>Справка для extcap-интерфейса %1 не найдена. Указанный файл: %2</translation>
     </message>
     <message>
-        <source>Save parameter on capture start</source>
-        <translation>Сохранить параметр при старте захвата</translation>
+        <source>Save parameters on capture start</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
