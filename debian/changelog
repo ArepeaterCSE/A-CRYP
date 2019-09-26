@@ -1,3 +1,13 @@
+wireshark (3.0.5-1) UNRELEASED; urgency=medium
+
+  [ Helge Kreutzmann ]
+  * Update German debconf translation (Closes: #940847)
+
+  [ Balint Reczey ]
+  * New upstream version 3.0.5
+
+ -- Balint Reczey <rbalint@ubuntu.com>  Thu, 26 Sep 2019 22:42:04 +0200
+
 wireshark (3.0.4-1) unstable; urgency=medium
 
   * debian/templates: Fix README.Debian's path.
