@@ -1,13 +1,13 @@
 # Translation of wireshark debconf templates to German
-# Copyright (C) Helge Kreutzmann <debian@helgefjell.de>, 2009, 2010, 2017.
+# Copyright (C) Helge Kreutzmann <debian@helgefjell.de>, 2009, 2010, 2017, 2019.
 # This file is distributed under the same license as the wireshark package.
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: wireshark 2.4.1-1\n"
+"Project-Id-Version: wireshark 3.0.4-1\n"
 "Report-Msgid-Bugs-To: wireshark@packages.debian.org\n"
-"POT-Creation-Date: 2017-08-07 00:07-0400\n"
-"PO-Revision-Date: 2017-10-02 17:48+0200\n"
+"POT-Creation-Date: 2019-09-13 00:04+0200\n"
+"PO-Revision-Date: 2019-09-20 21:49+0200\n"
 "Last-Translator: Helge Kreutzmann <debian@helgefjell.de>\n"
 "Language-Team: German <debian-l10n-german@lists.debian.org>\n"
 "Language: de\n"
@@ -41,10 +41,10 @@ msgstr ""
 #: ../templates:2001
 msgid ""
 "For more detailed information please see /usr/share/doc/wireshark-common/"
-"README.Debian."
+"README.Debian.gz once the package is installed."
 msgstr ""
 "Detailliertere Informationen finden Sie in /usr/share/doc/wireshark-common/"
-"README.Debian."
+"README.Debian, sobald das Paket installiert ist."
 
 #. Type: boolean
 #. Description
@@ -81,8 +81,8 @@ msgid ""
 "Please create the wireshark system group and try configuring wireshark-"
 "common again."
 msgstr ""
-"Bitte erstellen Sie die Systemgruppe wireshark und versuchen Sie dann erneut, "
-"wireshark-common zu konfigurieren."
+"Bitte erstellen Sie die Systemgruppe wireshark und versuchen Sie dann "
+"erneut, wireshark-common zu konfigurieren."
 
 #. Type: error
 #. Description
