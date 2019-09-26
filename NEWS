@@ -1,4 +1,4 @@
-Wireshark 3.0.4 Release Notes
+Wireshark 3.0.5 Release Notes
 
  What is Wireshark?
 
@@ -7,74 +7,49 @@ Wireshark 3.0.4 Release Notes
 
  What’s New
 
-    • The Windows installers now ship with Npcap 0.9983. They previously
-      shipped with Npcap 0.996.
+  The Windows installers now ship with Qt 5.12.5. They previously
+  shipped with Qt 5.12.4.
 
-    • The macOS installer now ships with Qt 5.12.3. It previously
-      shipped with Qt 5.12.4.
+  If you have Npcap 0.994 or 0.995 installed, your system might crash
+  when upgrading. We recommend that you uninstall these versions
+  manually prior to installing Wireshark. See Npcap bugs 1591[1] and
+  1675[2] for more details. You can uninstall either version manually by
+  doing the following:
+
+   1. Open a command or PowerShell prompt as Administrator and run
+      sc.exe config npcap start=disabled.
+
+   2. Run sc.exe config npf start=disabled. This will fail if WinPcap
+      compatibility mode isn’t enabled, but is otherwise harmless.
+
+   3. Reboot (optional).
+
+   4. Open “Programs and Features” in the Control Panel or “Apps &
+      features” in Settings and uninstall Npcap.
+
+   5. Open “Device Manager” (devmgmt.msc) in the Control Panel and
+      expand the “Network adapters” section. Uninstall each “Npcap
+      Loopback Adapter” that you find.
 
   Bug Fixes
 
    The following vulnerabilities have been fixed:
 
-     • wnpa-sec-2019-21[1] Gryphon dissector infinite loop. Bug
-       16020[2].
-
    The following bugs have been fixed:
 
-     • Coloring Rules dialog - enable/disable coloring rule issues. Bug
-       15153[3].
+     • Qt interface crashes on a profile with packet list only. Bug
+       16048[3].
 
-     • Enabling Time-Of-Day in IO Graph causes the x-axis origin to be
-       set to 01.01.1970. Bug 15247[4].
+     • Wireshark 3.0.4 does not start on macOS 10.13 after an upgrade
+       from 3.0.3. Bug 16050[4].
 
-     • Wireshark GUI crashes when attempting to DnD multiple (possibly
-       corrupted) pcapng files. Bug 15377[5].
+     • NET-SNMP EngineID Length handling Warning. Bug 16051[5].
 
-     • Buildbot crash output: randpkt-2019-06-14-14291.pcap. Bug
-       15848[6].
+     • Upgrade from Wireshark 3.0.2/3.0.3 to 3.0.4/later is confusing
+       and may not complete properly. Bug 16052[6].
 
-     • 802.11 RSN IE may be shorter than 18 bytes. Bug 15905[7].
-
-     • Tshark outputs two data rate instead of one. Bug 15928[8].
-
-     • Typo in checkbox label at bottom of sshdump configuration screen
-       (save parameters). Bug 15929[9].
-
-     • Invalid pkcs11_libs entry crashes on Windows. Bug 15957[10].
-
-     • Add additional text output for DNS types (DNSSEC). Bug 15970[11].
-
-     • LSD bittorent. Bug 15971[12].
-
-     • dfilter_macros is missing from Configuration Files article. Bug
-       15973[13].
-
-     • Pane configuration inconsistencies. Bug 15976[14].
-
-     • Packet list is sorted in reverse order after applying a display
-       filter in Qt 5.13. Bug 15979[15].
-
-     • EAP-TLS fragments are repeatedly displayed. Bug 15982[16].
-
-     • Broken TLS handshake reassembly in EAP-TTLS with multiple TLS
-       sessions. Bug 15983[17].
-
-     • Wireshark does not support USB packets with size greater than 256
-       KiB. Bug 15985[18].
-
-     • "Unable to drop files during capture." when drag’n’drop entry to
-       create display filter or filter button. Bug 15986[19].
-
-     • Packet Bytes highlight for dns.qry.name.len and dns.count.labels
-       off by one. Bug 15999[20].
-
-     • Segmentation fault in nfs_name_snoop_fh. Bug 16017[21].
-
-     • Changing the protocol preferences caused a crash. Bug 16019[22].
-
-     • DCERPC dissector broken for functions with only scalar variables.
-       Bug 16022[23].
+     • Crash SIGSEGV when decrypting IEEE 802.11 EAP re-authentications.
+       Bug 16058[7].
 
   New and Updated Features
 
@@ -86,12 +61,9 @@ Wireshark 3.0.4 Release Notes
 
   Updated Protocol Support
 
-   BACnet, DCERPC, DNS, EAP, FC-dNS, Gryphon, IEEE 802.11, LSD, NFS, and
-   Radiotap
-
   New and Updated Capture File Support
 
-   CommView and PacketLogger
+   There is no new or updated capture file support in this release.
 
   New and Updated Capture Interfaces support
 
@@ -100,14 +72,14 @@ Wireshark 3.0.4 Release Notes
  Getting Wireshark
 
   Wireshark source code and installation packages are available from
-  https://www.wireshark.org/download.html[24].
+  https://www.wireshark.org/download.html[8].
 
   Vendor-supplied Packages
 
    Most Linux and Unix vendors supply their own Wireshark packages. You
    can usually install or upgrade Wireshark using the package management
    system specific to that platform. A list of third-party packages can
-   be found on the download page[25] on the Wireshark web site.
+   be found on the download page[9] on the Wireshark web site.
 
  File Locations
 
@@ -119,53 +91,37 @@ Wireshark 3.0.4 Release Notes
  Getting Help
 
   The User’s Guide, manual pages and various other documentation can be
-  found at https://www.wireshark.org/docs/[26]
+  found at https://www.wireshark.org/docs/[10]
 
-  Community support is available on Wireshark’s Q&A site[27] and on the
+  Community support is available on Wireshark’s Q&A site[11] and on the
   wireshark-users mailing list. Subscription information and archives
-  for all of Wireshark’s mailing lists can be found on the web site[28].
+  for all of Wireshark’s mailing lists can be found on the web site[12].
 
-  Bugs and feature requests can be reported on the bug tracker[29].
+  Bugs and feature requests can be reported on the bug tracker[13].
 
   Official Wireshark training and certification are available from
-  Wireshark University[30].
+  Wireshark University[14].
 
  Frequently Asked Questions
 
-  A complete FAQ is available on the Wireshark web site[31].
+  A complete FAQ is available on the Wireshark web site[15].
 
-  Last updated 2019-09-11 19:27:49 UTC
+  Last updated 2019-09-20 17:51:26 UTC
 
  References
 
-   1. https://www.wireshark.org/security/wnpa-sec-2019-21
-   2. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=16020
-   3. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=15153
-   4. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=15247
-   5. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=15377
-   6. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=15848
-   7. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=15905
-   8. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=15928
-   9. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=15929
-  10. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=15957
-  11. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=15970
-  12. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=15971
-  13. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=15973
-  14. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=15976
-  15. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=15979
-  16. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=15982
-  17. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=15983
-  18. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=15985
-  19. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=15986
-  20. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=15999
-  21. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=16017
-  22. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=16019
-  23. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=16022
-  24. https://www.wireshark.org/download.html
-  25. https://www.wireshark.org/download.html#thirdparty
-  26. https://www.wireshark.org/docs/
-  27. https://ask.wireshark.org/
-  28. https://www.wireshark.org/lists/
-  29. https://bugs.wireshark.org/
-  30. http://www.wiresharktraining.com/
-  31. https://www.wireshark.org/faq.html
+   1. https://github.com/nmap/nmap/issues/1591
+   2. https://github.com/nmap/nmap/issues/1675
+   3. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=16048
+   4. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=16050
+   5. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=16051
+   6. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=16052
+   7. https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=16058
+   8. https://www.wireshark.org/download.html
+   9. https://www.wireshark.org/download.html#thirdparty
+  10. https://www.wireshark.org/docs/
+  11. https://ask.wireshark.org/
+  12. https://www.wireshark.org/lists/
+  13. https://bugs.wireshark.org/
+  14. http://www.wiresharktraining.com/
+  15. https://www.wireshark.org/faq.html
