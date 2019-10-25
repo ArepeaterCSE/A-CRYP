@@ -7,6 +7,7 @@ usr/bin/mergecap
 usr/bin/text2pcap
 usr/bin/randpkt
 usr/bin/reordercap
+usr/bin/sharkd
 usr/bin/mmdbresolve
 usr/lib/*/wireshark/extcap
 usr/share/icons/
