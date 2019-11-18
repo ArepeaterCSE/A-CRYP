@@ -4,14 +4,14 @@
 #
 # Translators:
 # Jeroen Schot <schot@a-eskwadraat.nl>, 2011.
-# Frans Spiesschaert <Frans.Spiesschaert@yucom.be>, 2017.
+# Frans Spiesschaert <Frans.Spiesschaert@yucom.be>, 2017, 2019.
 #
 msgid ""
 msgstr ""
 "Project-Id-Version: wireshark_2.4.1-1\n"
 "Report-Msgid-Bugs-To: wireshark@packages.debian.org\n"
-"POT-Creation-Date: 2017-08-07 00:07-0400\n"
-"PO-Revision-Date: 2017-09-08 12:47+0200\n"
+"POT-Creation-Date: 2019-09-13 00:04+0200\n"
+"PO-Revision-Date: 2019-10-30 18:00+0100\n"
 "Last-Translator: Frans Spiesschaert <Frans.Spiesschaert@yucom.be>\n"
 "Language-Team: Debian Dutch l10n Team <debian-l10n-dutch@lists.debian.org>\n"
 "Language: nl\n"
@@ -46,12 +46,15 @@ msgstr ""
 #. Type: boolean
 #. Description
 #: ../templates:2001
+#| msgid ""
+#| "For more detailed information please see /usr/share/doc/wireshark-common/"
+#| "README.Debian."
 msgid ""
 "For more detailed information please see /usr/share/doc/wireshark-common/"
-"README.Debian."
+"README.Debian.gz once the package is installed."
 msgstr ""
 "Uitgebreide informatie hierover is te vinden in /usr/share/doc/wireshark-"
-"common/README.Debian."
+"common/README.Debian.gz na de installatie van het pakket."
 
 #. Type: boolean
 #. Description
