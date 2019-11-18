@@ -2787,6 +2787,14 @@ Achtung: Eine Option MUSS ausgewählt sein.</translation>
         <translation>Suchpfad für SMI MIB/PIB</translation>
     </message>
     <message>
+        <source>macOS Extras</source>
+        <translation>macOS Extras</translation>
+    </message>
+    <message>
+        <source>Extra macOS packages</source>
+        <translation>Extra macOS Pakete</translation>
+    </message>
+    <message>
         <source>Name</source>
         <translation>Name</translation>
     </message>
@@ -4186,6 +4194,14 @@ Achtung: Eine Option MUSS ausgewählt sein.</translation>
     <message>
         <source>External capture interfaces disabled.</source>
         <translation>Externe Mitschnittschnittstellen deaktiviert.</translation>
+    </message>
+    <message>
+        <source>Interfaces not loaded (due to preference). Go to Capture </source>
+        <translation>Schnittstellen (aufgrund der Einstellungen) nicht geladen. Gehe zu Mitschnitt</translation>
+    </message>
+    <message>
+        <source>You don&apos;t have permission to capture. You can &lt;a href=&quot;file://%1&quot;&gt;install ChmodBPF to fix this&lt;/a&gt;.</source>
+        <translation>Sie haben keine Berechtigung zum mitschneiden. Sie können &lt;a href=&quot;file://%1&quot;&gt;ChmodBPF installieren&lt;/a&gt; um dies zu beheben.</translation>
     </message>
 </context>
 <context>
@@ -9833,7 +9849,7 @@ Achtung: Eine Option MUSS ausgewählt sein.</translation>
     </message>
     <message>
         <source>Can save audio with PCM u-law or A-law encoding only</source>
-        <translation type="unfinished"></translation>
+        <translation>Audio kann nur mit PCM u-law oder A-law Codierung gespeichert werden</translation>
     </message>
     <message>
         <source>Save forward stream CSV</source>
@@ -9970,10 +9986,6 @@ Achtung: Eine Option MUSS ausgewählt sein.</translation>
     <message>
         <source>Output Device:</source>
         <translation>Ausgabegerät:</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <source>Jitter Buffer:</source>
