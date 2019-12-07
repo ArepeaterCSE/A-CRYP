@@ -5,7 +5,7 @@
 # The format used here is: <NUMERICAL_ID><SPACE><NAME>
 # Where SPACE can be any sequence of spaces and tabs.
 #
-# (last updated 2019-10-20)
+# (last updated 2019-11-30)
 
 0	Reserved
 1	NxNetworks
@@ -2883,7 +2883,7 @@
 2879	Sonus Networks, Inc.
 2880	IPHighway Ltd.
 2881	Clarion
-2882	Comtrol Corporation
+2882	Pepperl+Fuchs Comtrol
 2883	Coherent Communications Systems Inc
 2884	ADS Networks
 2885	Chicago-Soft Ltd.
@@ -4354,7 +4354,7 @@
 4353	Builders Network Ltd
 4354	NetDragon Ltd
 4355	RapidStream, Inc.
-4356	Inform GmbH & Co. KG
+4356	inform solutions GmbH
 4357	Coteng
 4358	Ziatech Corporation
 4359	TelGen Corporation
@@ -4942,7 +4942,7 @@
 4945	Logicon, Inc.
 4946	Psychedelic Illuminations Magazine
 4947	Grass Valley USA, LLC
-4948	MIGROS
+4948	Migros
 4949	Fortress Technologies
 4950	Luxor Software Inc.
 4951	State Farm Insurance
@@ -12049,7 +12049,7 @@
 12179	Alacris Inc.
 12180	ALI Technologies Inc
 12181	Allegheny Energy Global Markets
-12182	Astrium (UK)
+12182	Airbus Space and Defence	# formerly 'Astrium (UK)'
 12183	Baldwin Hackett & Meeks, Inc.
 12184	Bamsco
 12185	Ben Nederland BV
@@ -13957,7 +13957,7 @@
 14091	Hawker College
 14092	University of Rhode Island
 14093	Medibase Technologies Co., Ltd.
-14094	Snow B.V.
+14094	Sue B.V.	# formerly 'Snow B.V.'
 14095	TechDirection
 14096	Forlink Software Corporation Inc.
 14097	ITW-Informationstechnik GmbH
@@ -18295,7 +18295,7 @@
 18441	National Football League
 18442	Vimatix
 18443	Netsys.IT GbR
-18444	Sandwich.Net Internet Services
+18444	Sandwich.Net, LLC
 18445	Datacard Corporation
 18446	Ascendant Technologies, Inc.
 18447	Willis Consulting
@@ -19643,7 +19643,7 @@
 19794	IP Security Consulting
 19795	AssetHouse Technology Ltd
 19796	Jostens Inc
-19797	Stefan Fiedler KEG
+19797	sourceheads Information Technology GmbH	# formerly 'Stefan Fiedler KEG'
 19798	FBIS
 19799	Jeremy McMillan
 19800	Derek Balling
@@ -23009,7 +23009,7 @@
 23162	Ecole Supérieure d'Informatique
 23163	Defensor del Pueblo
 23164	Revieworld Ltd
-23165	SAFE-Biopharma Association
+23165	SAFE Identity
 23166	Automatyka
 23167	Operation Mobilisation
 23168	Orchard View Community Network
@@ -24740,7 +24740,7 @@
 24895	Medifacts International Inc.
 24896	Microdental Laboratories
 24897	Indel Industria Eletronica Ltda
-24898	d&b audiotechnik GmbH
+24898	d&b audiotechnik GmbH & Co. KG
 24899	Agama Technologies AB
 24900	Aurora Networks (GoBackTV)
 24901	Future Infonet
@@ -29968,7 +29968,7 @@
 30127	Deft Labs Inc.
 30128	Neovest, Inc.
 30129	Trask solutions
-30130	Hyperwave AG
+30130	Hyperwave GmbH
 30131	OMA
 30132	ANAC
 30133	iControl Networks
@@ -30141,7 +30141,7 @@
 30300	Internetworking & Broadband Consulting Co., Ltd.
 30301	Invada Records Pty Ltd
 30302	NuSuara Technologies Sdn Bhd
-30303	KomSens
+30303	IoT-Lab.org
 30304	CHAMBRE D'AGRICULTURE DU BAS-RHIN
 30305	ITIS Holdings PLC
 30306	SATEL Oy
@@ -41880,7 +41880,7 @@
 42054	Stadler Bussnang AG
 42055	West Lothian Council
 42056	MultiToll Solutions SAS
-42057	cegedim
+42057	Cegedim
 42058	Lomnido, s.r.o.
 42059	MED2020 Health Care Software Inc.
 42060	Egon Braun
@@ -43948,7 +43948,7 @@
 44124	bit media e-solutions gmbh.
 44125	Lanyo Networks Co., LTD.
 44126	Lookhere Design
-44127	Borderlight AB
+44127	Primlight AB
 44128	MapGear
 44129	beijing yunzheng telecommunication technology Co, LTD
 44130	Michael Ghazi
@@ -44898,7 +44898,7 @@
 45076	HamLogin.com
 45077	Sestek Ses ve Iletisim Bilgisayar Teknolojileri San. ve Tic. A.S.
 45078	QoS Solutions
-45079	i2p informatikai kft.
+45079	i4p informatikai kft.
 45080	Kerio Technologies, Inc.
 45081	Increase Qingdao Information Technology Co., Ltd.
 45082	PT. Tekno Inovasi Asia
@@ -47634,7 +47634,7 @@
 47813	Luetze Transportation GmbH
 47814	ChinaUnicom
 47815	Stora Enso Skog AB
-47816	Joseph Workstation
+47816	Joseph Studio
 47817	HAWE Hydraulik SE
 47818	Salzburg AG
 47819	NTT DATA Italia
@@ -48379,7 +48379,7 @@
 48558	Trinity Grammar School
 48559	Rosenberger Technology (Kunshan) Co., Ltd
 48560	Almnäs Bruk AB
-48561	Munksjö Paper AB
+48561	Ahlstrom-Munksjö AB
 48562	KENDRIS AG
 48563	ANEXIA Internetdienstleistungs GmbH
 48564	Autoland Deutschland Inh. Wilfried Wilhelm Anclam, e. K.
@@ -52485,7 +52485,7 @@
 52674	Schneider Electric / APC NetBotz
 52675	Peddie Institute Co., Ltd.
 52676	Hawaiki Cable Ltd.
-52677	iFuture Service Co.,Ltd.
+52677	iFuture Service Co., Ltd.
 52678	Jit Team Sp. z o.o.
 52679	Advanced Technology Facility
 52680	Australian Paper
@@ -52583,7 +52583,7 @@
 52772	Salfer GmbH
 52773	Erzurum Teknik Üniversitesi
 52774	Computerservice U.Zeysing
-52775	Workz Media
+52775	Workz Media FZ LLC
 52776	Stiftung Mathias-Spital Rheine
 52777	Versiant
 52778	Allergy and Asthma Associates
@@ -54163,7 +54163,7 @@
 54354	The Home Depot Mexico
 54355	Badge Inc.
 54356	Shandong Huachentel Information Technology Co., Ltd.
-54357	Cancon Information Industry Co.,Ltd
+54357	Suma Technology Co., Ltd.
 54358	TESCOM corp.
 54359	Hillsboro School District
 54360	PPMnet AG
@@ -54502,7 +54502,7 @@
 54693	CFAO
 54694	South Correctional Entity
 54695	Satelles, Inc.
-54696	AlphaTechT
+54696	AlphaTech
 54697	Oxbotica
 54698	Suburban Pulmonary Medicine, PC
 54699	JoVa
@@ -54572,3 +54572,182 @@
 54763	Nous Technologies
 54764	Arilia
 54765	Power supply production (PSP)
+54766	WondaLink Inc.
+54767	Software Service, Inc.
+54768	360 Vision Technology Ltd
+54769	Think Technology
+54770	pargareh system parseh
+54771	ys4fun
+54772	Nuratech Networks LLC
+54773	Papierfabrik Niederauer Mühle GmbH
+54774	Renuka's Castle
+54775	Center for Medical Interoperability
+54776	Dealex
+54777	HP-Hrvatska pošta d.d.
+54778	Hyerpu Tech Co. Ltd
+54779	Schmithuysen TestLab-AG
+54780	Virtual Power Systems
+54781	Griwes Homelab
+54782	BackBox Software LTD
+54783	Delta Networks(Xiamen) Inc.
+54784	ELEKON, s.r.o.
+54785	Schweizerische Mobiliar Versicherungsgesellschaft AG
+54786	X Connections Ltd.
+54787	24CARE
+54788	Collé Sittard Machinehandel B.V.
+54789	MaineHealth
+54790	Taler Systems SA
+54791	dbck
+54792	Osprey Video, Inc
+54793	Innovation Care Partners
+54794	Stamhuis Bouwbedrijf B.V.
+54795	HiveMQ / dc-square GmbH
+54796	Department of Public Instruction - State of Wisconsin
+54797	New England Hernia Center LLC
+54798	Dalian Neusoft University of Information
+54799	SVD Gmbh
+54800	Apparent Inc.
+54801	County of Kern
+54802	Software Colombia S.A.S.
+54803	LLC Sphera Telecom
+54804	Robot Industries
+54805	Moshk co Ltd
+54806	spy.de
+54807	Truepic, Inc.
+54808	NICE
+54809	Linkomnia Limited
+54810	Mike Bressem
+54811	Virgil Security, Inc.
+54812	Keramist Ltd
+54813	Thales Defense & Security, Inc.
+54814	GuaranteeWise Technology Corp.
+54815	Model Obaly a.s.
+54816	TPC Group, LLC
+54817	netUP Pty Ltd
+54818	NanoTrix
+54819	Confluera, Inc.
+54820	Precision Test Systems
+54821	EX4 Tech
+54822	NewVac, LLC
+54823	NeiMengGu Shipeng Technology
+54824	Khwahish Technologies private limited
+54825	Frimley Health NHS Foundation Trust
+54826	Cayonyx, LLC
+54827	Noblesse
+54828	KCON IT Consulting
+54829	Realia Technologies, S.L.
+54830	Podiatry Associates of Lake County Inc.
+54831	SIFULAN Malaysian Access Federation
+54832	TAISYS Technologies Co., Ltd.
+54833	Kennedy Baptist College
+54834	Zentera Systems, Inc.
+54835	PocoDicom
+54836	Sterling Endeavours Ltd
+54837	Green Peak Innovations
+54838	Treasury Intelligence Solutions GmbH
+54839	Iridium Satellite LLC
+54840	GLOBAL POWER DESIGN INC.
+54841	GoGet AB
+54842	mcraindrop
+54843	Betriebszentrum IT-SysBw
+54844	JABETTO FOR ESDM
+54845	Universitätsklinikum Augsburg
+54846	Gateshead Health NHS Foundation Trust
+54847	POWER CONVERTER TECH
+54848	Amzetta Technologies LLC
+54849	Loadbalancer.org
+54850	Teradyne, Inc
+54851	Nuts foundation
+54852	KRYPTON Polska Sp. z o.o.
+54853	Cypher Strategic
+54854	Simplifia
+54855	Brigantia Learning Trust
+54856	Electro Design Pty Ltd
+54857	UAB "Affidea Lietuva"
+54858	T-CZ a.s.
+54859	GTI Technologies Inc
+54860	US Home Automation LLC
+54861	Starr Companies
+54862	Milano Engineering GmbH
+54863	Geo Blue
+54864	PoEWit Technologies Inc
+54865	Migräne-Klinik Königstein Verwaltungsgesellschaft mbH
+54866	Image Ingegration Inc
+54867	Morgan Properties
+54868	Onomondo
+54869	Blade Group
+54870	COMET-Group
+54871	Fundamental Research
+54872	Laumer Vertriebs- und Verwaltungs GmbH
+54873	Aggregate Solutions LLC
+54874	Exyte AG
+54875	Civica
+54876	IPI GmbH
+54877	Implaneo Dental Labor Regensburg GmbH
+54878	Schonfeld
+54879	MANTELECTRIC S.A.
+54880	Neil Stone
+54881	Shine Corporate Ltd
+54882	Fiserv GIOLabs
+54883	Keewin display Co. Ltd
+54884	Tano Systems LLC
+54885	Sdrsystems.Net
+54886	Capacicom
+54887	Jamestown US-Immobilien GmbH
+54888	Premier Medical Concierge
+54889	Walker IT Group LLC
+54890	Roechling Medical Lancaster, LLC.
+54891	NTHU Library
+54892	HENZ ICT
+54893	Anord Mardix Inc.
+54894	Pason Power
+54895	NorthEast Treatment Centers
+54896	北京荣达千里科技有限公司 (Beijing Rongda Qianli Technology Co., Ltd.)
+54897	Antarctic Group
+54898	bekeris.net
+54899	B3E
+54900	GuangZhou HungTa Intelligent Technology
+54901	Safe-Com Wireless LLC
+54902	WIS International
+54903	Minim Inc.
+54904	HCS Electronics
+54905	EXISCOM SAC
+54906	MEDSOFT
+54907	MET Norway
+54908	Vivid Inc.
+54909	Altenergy Power System Inc.
+54910	Beijing INNOVIS Technology Co., Ltd.
+54911	Univa Corporation
+54912	XeL Technology Inc.
+54913	Codarra Advanced Systems
+54914	AP Pension
+54915	Glodia Corporation
+54916	IDEMIA Identity & Security France
+54917	Northern Health & Social Care Trust
+54918	Solnet  S.A
+54919	Chengdu Dongfangshengxing Electronics Co.,Ltd
+54920	Cancer Center Middle Georgia
+54921	Cohesion Data Corp.
+54922	Zing sp. z o.o.
+54923	U&S Services, Inc.
+54924	Oradat Systems
+54925	LaserAnimation Sollinger GmbH
+54926	Southwest Reinsurance, Inc.
+54927	Burckhardt Compression AG
+54928	Aquarius Production Company
+54929	Socialdemokraterna
+54930	The Bravo's
+54931	Duvel Moortgat NV
+54932	Validated ID, SL
+54933	Joint Stock Company «Academician A.L.Mints Radiotechnical Institute»
+54934	Ministerio del Interior
+54935	Center for Cancer and Blood Disorders
+54936	Karma Computing
+54937	WiTech és Társa Kreatív Mérnöki Iroda Kft.
+54938	ARDIS Solutions
+54939	Preh GmbH
+54940	GEA Group AG
+54941	Startup Stack LLC
+54942	Telecom Liechtenstein AG
+54943	CSCELECTRONIK
+54944	evolutionQ
