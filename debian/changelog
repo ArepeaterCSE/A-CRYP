@@ -1,15 +1,17 @@
-wireshark (3.0.6-1) UNRELEASED; urgency=medium
+wireshark (3.0.7-1) UNRELEASED; urgency=medium
 
   [ Balint Reczey ]
   * Build-depend on libglib2.0-dev.
     This is needed for backports for example to Ubuntu 16.04 and earlier releases.
   * Ship sharkd in wireshark-common (Closes: #943403)
-  * New upstream version 3.0.6
+  * New upstream version 3.0.7
+    - security fixes:
+     - CMS dissector crash. (CVE-2019-19553)
 
   [ Frans Spiesschaert ]
   * Dutch debconf translation update (Closes: #945025)
 
- -- Balint Reczey <rbalint@ubuntu.com>  Mon, 18 Nov 2019 21:56:49 +0100
+ -- Balint Reczey <rbalint@ubuntu.com>  Sat, 07 Dec 2019 21:52:41 +0100
 
 wireshark (3.0.5-1) unstable; urgency=medium
 
