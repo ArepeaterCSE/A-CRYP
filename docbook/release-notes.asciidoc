@@ -13,21 +13,20 @@ It is used for troubleshooting, analysis, development and education.
 
 == What’s New
 
-* On macOS, Wireshark can now be installed by dropping Wireshark.app onto the Applications folder.
-* The macOS installer now ships with Qt 5.12.5.
-  It previously shipped with Qt 5.12.3.
+The Windows and macOS installers now ship with Qt 5.12.6.
+They previously shipped with Qt 5.12.5.
 
 === Bug Fixes
 
-// The following vulnerabilities have been fixed:
+The following vulnerabilities have been fixed:
 
-// * wssalink:2019-22[]
-// Foo dissector {crash,infinite loop}.
-// wsbuglink:xxxxx[].
-// cveidlink:2019-XXXXX[].
-// Fixed in master: xxxxx
-// Fixed in master-3.0: xxxxx
-// Fixed in master-2.6: xxxxx
+* wssalink:2019-22[]
+CMS dissector crash.
+wsbuglink:15961[].
+cveidlink:2019-19553[].
+// Fixed in master: 23850a3342
+// Fixed in master-3.0: e3872f8795
+// Fixed in master-2.6: 34d2e0d531
 
 The following bugs have been fixed:
 
@@ -35,33 +34,39 @@ The following bugs have been fixed:
 //* wsbuglink:6000[Wireshark bug]
 //* cveidlink:2014-2486[]
 //* Wireshark slowly leaked water under the kitchen sink over the course of several months, causing a big mess.
-// cp /dev/null /tmp/buglist.txt ; for bugnumber in `git log --stat v3.0.6rc0..| grep ' Bug:' | awk '{print $2}' | sort -n -u ` ; do "$(git rev-parse --show-toplevel)/tools/gen-bugnote" $bugnumber; pbpaste >> /tmp/buglist.txt; done
+// cp /dev/null /tmp/buglist.txt ; for bugnumber in `git log --stat v3.0.8rc0..| grep ' Bug:' | awk '{print $2}' | sort -n -u ` ; do "$(git rev-parse --show-toplevel)/tools/gen-bugnote" $bugnumber; pbpaste >> /tmp/buglist.txt; done
 
-* macOS installer uses wrong user ID. wsbuglink:6991[].
+* ws_pipe_wait_for_pipe() can wait on closed handles. wsbuglink:15696[].
 
-* Using macosx-setup seems to prevent installing pre-built binary. wsbuglink:11399[].
+* Support for 11ax in PEEKREMOTE. wsbuglink:15740[].
 
-* macOS installer package is configured to disallow downgrades. wsbuglink:12593[].
+* The temporary file ... could not be opened: Invalid argument. wsbuglink:15751[].
 
-* extcap: Several issues when capturing from multiple extcap interfaces. wsbuglink:13653[].
+* Reassembling of the two TLS records is not working correctly. wsbuglink:16109[].
 
-* Expert Infos Incorrectly Displays Info Column instead of comment. wsbuglink:15516[].
+* Display Filter Area: Dropdown Missing pkt_comment and tcp.options.sack_perm (likely others). wsbuglink:16130[].
 
-* Wireshark does not support USB packets with size greater than 256 KiB. wsbuglink:15985[].
+* Display Filter autocompletion should be disabled. wsbuglink:16132[].
 
-* IS-IS: add support for decoding TE TLV Type 138 as per RFC 5307. wsbuglink:16012[].
+* BGP Linkstate IP Reachability information is incorrect. wsbuglink:16144[].
 
-* NET-SNMP EngineID Length handling Warning. wsbuglink:16051[].
+* NGAP: ExpectedUEActivityBehaviour decode error. wsbuglink:16145[].
 
-* TLS decryption is very slow on Windows when using a large PMS file compared to Linux/macOS. wsbuglink:16059[].
+* HomePlug AV dissector: MMTYPE and FMI fields are dissected incorrectly. wsbuglink:16158[].
 
-* wireshark-3.0.5/epan/dissectors/packet-nas_5gs.c:2459: bad test ?. wsbuglink:16075[].
+* JPEG files cannot be saved on Windows with french language. wsbuglink:16165[].
 
-* ERSPAN Type III over GRE without sequence number not decoded correctly. wsbuglink:16089[].
+* X11 --display interpreted as --display-filter which maps to -Y option. wsbuglink:16167[].
 
-* Windows dumpcap -v does not display capture library info. wsbuglink:16108[].
+* "Create new file automatically after" not working with extcap. wsbuglink:16178[].
 
-* [Regression] FT_CHAR fields not supported in Lua API. wsbuglink:16129[].
+* Encrypted TLS alerts sometimes listed as decrypted. wsbuglink:16180[].
+
+* The "Remove Wireshark from the system path" package has "*Add* Wireshark to the system PATH" as its title. wsbuglink:16200[].
+
+* tshark -T ek -x causes get_field_data: code should not be reached. wsbuglink:16218[].
+
+* Crash on Go -> Next/Previous Packet in Conversation when no packet is selected. wsbuglink:16228[].
 
 === New and Updated Features
 
@@ -84,23 +89,17 @@ There are no new protocols in this release.
 // Add one protocol per line between the -- delimiters.
 [commaize]
 --
-AgentX
-BT L2CAP
-ERSPAN
-GRE
-IPv4
-IS-IS
-NAS 5GS
-OpcUa
-SNMP
-SRT
+BGP
+HomePlug AV
+IEEE 802.11
+TLS
 --
 
 === New and Updated Capture File Support
 
 There is no new or updated capture file support in this release.
 // Add one file type per line between the -- delimiters.
-[commaize]
+// [commaize]
 // --
 // --
 
