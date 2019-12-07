@@ -1,4 +1,4 @@
-wireshark (3.0.7-1) UNRELEASED; urgency=medium
+wireshark (3.0.7-1) unstable; urgency=medium
 
   [ Balint Reczey ]
   * Build-depend on libglib2.0-dev. This is needed for backports for example
@@ -7,11 +7,12 @@ wireshark (3.0.7-1) UNRELEASED; urgency=medium
   * New upstream version 3.0.7
     - security fixes:
      - CMS dissector crash. (CVE-2019-19553)
+  * Update symbols files
 
   [ Frans Spiesschaert ]
   * Dutch debconf translation update (Closes: #945025)
 
- -- Balint Reczey <rbalint@ubuntu.com>  Sat, 07 Dec 2019 21:52:41 +0100
+ -- Balint Reczey <rbalint@ubuntu.com>  Sun, 08 Dec 2019 00:15:02 +0100
 
 wireshark (3.0.5-1) unstable; urgency=medium
 
