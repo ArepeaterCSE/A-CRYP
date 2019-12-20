@@ -14,6 +14,12 @@
 # CMakeLists.txt will have the version_extra template appended to the
 # version number. version.h will _not_ be generated if either argument is
 # present.
+#
+# make-version.pl is called during the build to update version.h in the build
+# directory. To set a fixed version, use something like:
+#
+#   cmake -DVCSVERSION_OVERRIDE="Git v3.1.0 packaged as 3.1.0-1"
+#
 
 # XXX - We're pretty dumb about the "{vcsinfo}" substitution, and about having
 # spaces in the package format.
@@ -88,8 +94,8 @@ sub read_repo_info {
 
 	# Tarball produced by 'git archive' will have the $Format string
 	# substituted due to the use of 'export-subst' in .gitattributes.
-	my $git_archive_commit = '9435717b91f53561e7400ad2818a14e44b2d910d';
-	my @git_refs = split(/, /, 'tag: wireshark-3.0.7, tag: v3.0.7');
+	my $git_archive_commit = 'e0ed4cfa3d72110257da54c26ad3a28d282ef454';
+	my @git_refs = split(/, /, 'tag: wireshark-3.2.0, tag: v3.2.0');
 	if (substr($git_archive_commit, 0, 1) eq '$') {
 		# If $Format is still present, then this is not a git archive.
 		$git_archive_commit = undef;
@@ -106,9 +112,7 @@ sub read_repo_info {
 
 	# For tarball releases, do not invoke git at all and instead rely on
 	# versioning information that was provided at tarball creation time.
-	if ($git_description) {
-		$info_source = "Forced via command line flag";
-	} elsif ($git_archive_commit) {
+	if ($git_archive_commit) {
 		$info_source = "git archive";
 	} elsif (-e "$src_dir/.git" && ! -d "$src_dir/.git/svn") {
 		$info_source = "Command line (git)";
@@ -163,11 +167,7 @@ sub read_repo_info {
 	# Refs: git ls-remote code.wireshark.org:wireshark
 	# ea19c7f952ce9fc53fe4c223f1d9d6797346258b (r48972, changed version to 1.11.0)
 
-	if ($git_description) {
-		$do_hack = 0;
-		# Assume format like v2.3.0rc0-1342-g7bdcf75
-		$commit_id = ($git_description =~ /([0-9a-f]+)$/)[0];
-	} elsif ($git_archive_commit) {
+	if ($git_archive_commit) {
 		$do_hack = 0;
 		# Assume a full commit hash, abbreviate it.
 		$commit_id = substr($git_archive_commit, 0, $git_abbrev_length);
@@ -262,7 +262,7 @@ sub read_repo_info {
 		unlink($tortoise_file);
 	}
 
-	if ($num_commits == 0 and -e "$src_dir/.git") {
+	if (defined $num_commits and $num_commits == 0 and -e "$src_dir/.git") {
 
 		# Try git...
 		eval {
@@ -295,7 +295,7 @@ sub read_repo_info {
 			1;
 			};
 	}
-	if ($num_commits == 0 and -d "$src_dir/.bzr") {
+	if (defined $num_commits and $num_commits == 0 and -d "$src_dir/.bzr") {
 
 		# Try bzr...
 		eval {
@@ -321,9 +321,8 @@ sub read_repo_info {
 	# 'svn info' failed or the user really wants us to dig around in .svn/entries
 	if ($do_hack) {
 		# Start of ugly internal SVN file hack
-		if (! open (ENTRIES, "< $src_dir/.svn/entries")) {
-			print STDERR "Unable to open $src_dir/.svn/entries\n";
-		} else {
+		if (open (ENTRIES, "< $src_dir/.svn/entries")) {
+			print STDERR "Opening $src_dir/.svn/entries\n";
 			$info_source = "Prodding .svn";
 			# We need to find out whether our parser can handle the entries file
 			$line = <ENTRIES>;
@@ -382,10 +381,19 @@ sub read_repo_info {
 	# If we picked up the revision and modification time,
 	# generate our strings.
 	if ($package_string) {
-		if($commit_id){
-			$package_string =~ s/{vcsinfo}/$num_commits-$commit_id/;
-		}else{
-			$package_string =~ s/{vcsinfo}/$num_commits/;
+		if(defined $num_commits){
+			if($commit_id){
+				$package_string =~ s/{vcsinfo}/$num_commits-$commit_id/;
+			}else{
+				$package_string =~ s/{vcsinfo}/$num_commits/;
+			}
+		}
+		else{
+			if($commit_id){
+				$package_string =~ s/{vcsinfo}/-$commit_id/;
+			}else{
+				$package_string =~ s/{vcsinfo}//;
+			}
 		}
 	}
 	$package_string = $release_candidate . $package_string;
@@ -441,14 +449,14 @@ sub update_cmakelists_txt
 	print "$filepath has been updated.\n";
 }
 
-# Read docbook/attributes.asciidoc, then write it back out with an updated
+# Read docbook/attributes.adoc, then write it back out with an updated
 # wireshark-version replacement line.
 sub update_attributes_asciidoc
 {
 	my $line;
 	my $contents = "";
 	my $version = "";
-	my $filepath = "$src_dir/docbook/attributes.asciidoc";
+	my $filepath = "$src_dir/docbook/attributes.adoc";
 
 	open(ADOC_CONF, "< $filepath") || die "Can't read $filepath!";
 	while ($line = <ADOC_CONF>) {
@@ -670,7 +678,6 @@ sub get_config {
 		   "tagged-version-extra|t=s", \$tagged_version_extra,
 		   "untagged-version-extra|u=s", \$untagged_version_extra,
 		   "force-extra|f=s", \$force_extra,
-		   "git-description|d", \$git_description,
 		   "get-vcs|g", \$get_vcs,
 		   "set-vcs|s", \$set_vcs,
 		   "print-vcs", \$print_vcs,
@@ -758,11 +765,6 @@ Extra version information format to use when no tag is found. The format
 
 Force either the tagged or untagged format to be used.
 
-=item --git-description, -d
-
-Force a git description from which to derive extra version information,
-e.g. "v3.4.5-123-ga1b2c3d4". Unset by default.
-
 =item --get-vcs, -g
 
 Print the VCS revision and source.
@@ -774,7 +776,7 @@ Print the vcs version to standard output
 =item --set-version=<x.y.z>, -v <x.y.z>
 
 Set the major, minor, and micro versions in the top-level
-CMakeLists.txt, configure.ac, docbook/attributes.asciidoc,
+CMakeLists.txt, configure.ac, docbook/attributes.adoc,
 debian/changelog, and the CMakeLists.txt for all libraries
 to the provided version number.
 
@@ -792,7 +794,7 @@ Print diagnostic messages to STDERR.
 =cut
 
 #
-# Editor modelines  -  http://www.wireshark.org/tools/modelines.html
+# Editor modelines  -  https://www.wireshark.org/tools/modelines.html
 #
 # Local variables:
 # c-basic-offset: 8

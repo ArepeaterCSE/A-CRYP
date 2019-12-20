@@ -24,6 +24,14 @@
         <translation>&lt;span size=\&quot;x-large\&quot; weight=\&quot;bold\&quot;&gt;网络协议分析器&lt;/span&gt;</translation>
     </message>
     <message>
+        <source>Copy the version information to the clipboard</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copy To Clipboard</source>
+        <translation type="unfinished">复制到剪贴板</translation>
+    </message>
+    <message>
         <source>Authors</source>
         <translation>作者</translation>
     </message>
@@ -218,8 +226,8 @@
         <translation>标记/取消标记行</translation>
     </message>
     <message>
-        <source>CtrlM</source>
-        <translation>CtrlM</translation>
+        <source>Ctrl-M</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Mark/Unmark Cell</source>
@@ -261,8 +269,8 @@
         <translation>LMP 版本</translation>
     </message>
     <message>
-        <source>LMP Subverion</source>
-        <translation>LMP 子版本</translation>
+        <source>LMP Subversion</source>
+        <translation type="unfinished">LMP 子版本</translation>
     </message>
     <message>
         <source>Manufacturer</source>
@@ -361,8 +369,8 @@
         <translation>标记/取消标记行</translation>
     </message>
     <message>
-        <source>CtrlM</source>
-        <translation>CtrlM</translation>
+        <source>Ctrl-M</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Mark/Unmark Cell</source>
@@ -472,8 +480,8 @@
         <translation>标记/取消标记行</translation>
     </message>
     <message>
-        <source>CtrlM</source>
-        <translation>CtrlM</translation>
+        <source>Ctrl-M</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Mark/Unmark Cell</source>
@@ -769,26 +777,6 @@
     <message>
         <source>Automatically detect file type</source>
         <translation>自动检测文件类型</translation>
-    </message>
-    <message numerus="yes">
-        <source>%1, error after %Ln packet(s)</source>
-        <oldsource>%1, error after %2 packets</oldsource>
-        <translation type="vanished">
-            <numerusform>%1，在 %Ln 个分组后出错</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%1, timed out at %Ln packet(s)</source>
-        <oldsource>%1, timed out at %2 packets</oldsource>
-        <translation type="vanished">
-            <numerusform>%1，在 %Ln 个分组后超时</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%1, %Ln packet(s)</source>
-        <translation type="vanished">
-            <numerusform>%1，%Ln 个分组</numerusform>
-        </translation>
     </message>
     <message>
         <source>Prepend packets</source>
@@ -1200,11 +1188,6 @@
         <translation>文件:</translation>
     </message>
     <message>
-        <source>Create a new file automatically after…</source>
-        <oldsource>Create a new file automatically after...</oldsource>
-        <translation>自动创建新文件，经过…</translation>
-    </message>
-    <message>
         <source>megabytes</source>
         <oldsource>Megabytes</oldsource>
         <translation>兆字节</translation>
@@ -1298,21 +1281,6 @@
         <translation>捕获到永久文件</translation>
     </message>
     <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Instead of using a single capture file, multiple files will be created.&lt;/p&gt;&lt;p&gt;The generated file names will contain an incrementing number and the start time of the capture.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;相对于使用单个捕获文件，多个文件将会被创建。&lt;/p&gt;&lt;p&gt;生成的文件名会包含增加的序号和捕获开始时间。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If the selected file size is exceeded, capturing switches to the next file.&lt;/p&gt;&lt;p&gt;PLEASE NOTE: One option MUST be selected.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;如果超过了指定的文件尺寸，切换到下一个文件进行捕获。&lt;/p&gt;&lt;p&gt;请注意：至少有一个功能必须选择。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;
-</translation>
-    </message>
-    <message>
-        <source>If the selected file size is exceeded, capturing switches to the next file.
-PLEASE NOTE: One option MUST be selected.</source>
-        <translation>如果超过了指定的文件尺寸，切换到下一个文件进行捕获。
-请注意：至少有一个功能必须选择。</translation>
-    </message>
-    <message>
         <source>gigabytes</source>
         <oldsource>Gigabytes</oldsource>
         <translation>千兆字节</translation>
@@ -1320,6 +1288,35 @@ PLEASE NOTE: One option MUST be selected.</source>
     <message>
         <source>Switch to the next file after the specified number of packets have been captured.</source>
         <translation>捕获指定数量的分组后切换到下一个文件。</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Instead of using a single capture file, multiple files will be created.&lt;/p&gt;&lt;p&gt;The generated file names will contain an incrementing number and the start time of the capture.&lt;/p&gt;&lt;p&gt;NOTE: If enabled, at least one of the new-file criteria MUST be selected.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Create a new file automatically…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>after</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Switch to the next file after the file size exceeds the specified file size.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Switch to the next file when the time capturing to the current file exceeds the specified time.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>when time is a multiple of</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Switch to the next file when the (wall clock) time is an even multiple of the specified interval.
+For example, use 1 hour to have a new file created every hour on the hour.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;After capturing has switched to the next file and the given number of files has exceeded, the oldest file will be removed.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
@@ -1586,10 +1583,6 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>着色规则 %1</translation>
     </message>
     <message>
-        <source>Copy from</source>
-        <translation>复制自</translation>
-    </message>
-    <message>
         <source>Copy coloring rules from another profile.</source>
         <translation>从另一个配置文件复制着色规则。</translation>
     </message>
@@ -1620,6 +1613,10 @@ PLEASE NOTE: One option MUST be selected.</source>
 </context>
 <context>
     <name>ColoringRulesModel</name>
+    <message>
+        <source>New coloring rule</source>
+        <translation type="unfinished"></translation>
+    </message>
     <message>
         <source>Unable to save coloring rules: %1</source>
         <translation>无法保存着色规则：%1</translation>
@@ -1673,32 +1670,53 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
 </context>
 <context>
+    <name>ColumnListModel</name>
+    <message>
+        <source>Displayed</source>
+        <translation type="unfinished">已显示</translation>
+    </message>
+    <message>
+        <source>Title</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Type</source>
+        <translation type="unfinished">类型</translation>
+    </message>
+    <message>
+        <source>Fields</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Field Occurence</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>New Column</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>ColumnPreferencesFrame</name>
     <message>
         <source>Frame</source>
         <translation>帧</translation>
     </message>
     <message>
-        <source>Displayed</source>
-        <translation>已显示</translation>
+        <source>Add a new column</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Title</source>
-        <translation>标题</translation>
+        <source>Delete selected column</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Type</source>
-        <translation>类型</translation>
+        <source>Show displayed columns only</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Fields</source>
-        <oldsource>Field Name</oldsource>
-        <translation>字段</translation>
-    </message>
-    <message>
-        <source>Field Occurrence</source>
-        <oldsource>Field occurrence</oldsource>
-        <translation>字段发生</translation>
+        <source>Reset all changes</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -1746,6 +1764,63 @@ PLEASE NOTE: One option MUST be selected.</source>
     <message>
         <source>Conversation Hash Tables</source>
         <translation>对话哈希表</translation>
+    </message>
+</context>
+<context>
+    <name>CopyFromProfileButton</name>
+    <message>
+        <source>Copy from</source>
+        <translation type="unfinished">复制自</translation>
+    </message>
+    <message>
+        <source>Copy entries from another profile.</source>
+        <translation type="unfinished">从其他配置文件复制条目。</translation>
+    </message>
+    <message>
+        <source>System default</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>CredentialsDialog</name>
+    <message>
+        <source>Wireshark - Credentials</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Credentials</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>CredentialsModel</name>
+    <message>
+        <source>Click to select the packet</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Click to select the packet with username</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Username not available</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Packet No.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Protocol</source>
+        <translation type="unfinished">协议</translation>
+    </message>
+    <message>
+        <source>Username</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Additional Info</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -1887,10 +1962,6 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>管理保存的书签。</translation>
     </message>
     <message>
-        <source>Apply this filter string to the display.</source>
-        <translation>将此过滤字符串应用于显示。</translation>
-    </message>
-    <message>
         <source>Apply a display filter %1 &lt;%2/&gt;</source>
         <translation>应用显示过滤器 %1 &lt;%2/&gt;</translation>
     </message>
@@ -1899,8 +1970,28 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>输入显示过滤器 %1</translation>
     </message>
     <message>
+        <source>Clear display filter</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Apply display filter</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Left align buttons</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Display Filter Expression</source>
+        <translation type="unfinished">显示过滤器表达式</translation>
+    </message>
+    <message>
         <source>Apply a read filter %1</source>
         <translation>应用读取过滤器 %1</translation>
+    </message>
+    <message>
+        <source>Current filter: %1</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Invalid filter: </source>
@@ -1919,8 +2010,8 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>管理显示过滤器</translation>
     </message>
     <message>
-        <source>Manage Filter Expressions</source>
-        <translation>管理过滤器表达式</translation>
+        <source>Filter Button Preferences...</source>
+        <translation type="unfinished">筛选器按钮首选项...</translation>
     </message>
 </context>
 <context>
@@ -2065,6 +2156,10 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>搜索:</translation>
     </message>
     <message>
+        <source>in</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Enable All</source>
         <translation>全部启用</translation>
     </message>
@@ -2079,6 +2174,38 @@ PLEASE NOTE: One option MUST be selected.</source>
     <message>
         <source>Enabled Protocols</source>
         <translation>已启用的协议</translation>
+    </message>
+    <message>
+        <source>Everywhere</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Only Protocols</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Only Description</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Only enabled protocols</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Only disabled protocols</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>any protocol</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>non-heuristic protocols</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>heuristic protocols</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -2096,39 +2223,86 @@ PLEASE NOTE: One option MUST be selected.</source>
     <name>EndpointDialog</name>
     <message>
         <source>Map</source>
-        <translation>映射</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Draw IPv4 or IPv6 endpoints on a map.</source>
-        <translation>在映射上绘制 IPv4 或 IPv6 端点。</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Open in browser</source>
-        <translation>在浏览器中打开</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Save As</source>
-        <translation>另存为</translation>
+        <translation type="unfinished">另存为</translation>
     </message>
     <message>
         <source>Map file error</source>
-        <translation>映射文件错误</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>No endpoints available to map</source>
-        <translation>没有可用于映射的端点</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Unable to create temporary file</source>
-        <translation>无法创建临时文件</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Save Endpoints Map</source>
-        <translation>保存端点映射</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Failed to save map file %1.</source>
-        <translation>保存映射文件 %1 失败。</translation>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>EthernetAddressModel</name>
+    <message>
+        <source>Type</source>
+        <translation type="unfinished">类型</translation>
+    </message>
+    <message>
+        <source>Mac Address</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation type="unfinished">名称</translation>
+    </message>
+    <message>
+        <source>All entries</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>IPv4 Hosts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>IPv4 Hash Table</source>
+        <translation type="unfinished">IPv4 哈希表</translation>
+    </message>
+    <message>
+        <source>IPv6 Hosts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>IPv6 Hash Table</source>
+        <translation type="unfinished">IPv6 哈希表</translation>
+    </message>
+    <message>
+        <source>Ethernet Addresses</source>
+        <translation type="unfinished">以太网地址簿</translation>
+    </message>
+    <message>
+        <source>Ethernet Manufacturers</source>
+        <translation type="unfinished">以太网制造商</translation>
+    </message>
+    <message>
+        <source>Ethernet Well-Known Addresses</source>
+        <translation type="unfinished">以太网著名地址簿</translation>
     </message>
 </context>
 <context>
@@ -2410,7 +2584,7 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>无法找到 extcap接口 %1 的帮助。文件：%2</translation>
     </message>
     <message>
-        <source>Save parameters on capture start</source>
+        <source>Save parameter(s) on capture start</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -2479,18 +2653,21 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
 </context>
 <context>
+    <name>FilterAction</name>
+    <message>
+        <source>Selected</source>
+        <translation type="unfinished">选中</translation>
+    </message>
+    <message>
+        <source>Not Selected</source>
+        <translation type="unfinished">非选中</translation>
+    </message>
+</context>
+<context>
     <name>FilterDialog</name>
     <message>
         <source>Dialog</source>
         <translation>对话框</translation>
-    </message>
-    <message>
-        <source>Name</source>
-        <translation>名称</translation>
-    </message>
-    <message>
-        <source>Filter</source>
-        <translation>过滤器</translation>
     </message>
     <message>
         <source>Create a new filter.</source>
@@ -2517,10 +2694,6 @@ PLEASE NOTE: One option MUST be selected.</source>
     <message>
         <source>Open </source>
         <translation>打开 </translation>
-    </message>
-    <message>
-        <source>New filter</source>
-        <translation>新建过滤器</translation>
     </message>
     <message>
         <source>New capture filter</source>
@@ -2597,6 +2770,17 @@ PLEASE NOTE: One option MUST be selected.</source>
     <message>
         <source>Remove</source>
         <translation>移除</translation>
+    </message>
+</context>
+<context>
+    <name>FilterListModel</name>
+    <message>
+        <source>Filter Name</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Filter Expression</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -2752,12 +2936,16 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>全局 Lua 插件</translation>
     </message>
     <message>
-        <source>Extcap path</source>
-        <translation>Extcap 路径</translation>
-    </message>
-    <message>
         <source>Extcap Plugins search path</source>
         <translation>Extcap 插件搜索路径</translation>
+    </message>
+    <message>
+        <source>Personal Extcap path</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Global Extcap path</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>MaxMind DB path</source>
@@ -2811,18 +2999,6 @@ PLEASE NOTE: One option MUST be selected.</source>
         <source>Save as</source>
         <oldsource>Save as...</oldsource>
         <translation>另存为</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln client pkt(s), </source>
-        <translation type="vanished">
-            <numerusform>%Ln 个客户端 分组，</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln server pkt(s), </source>
-        <translation type="vanished">
-            <numerusform>%Ln 服务器 分组，</numerusform>
-        </translation>
     </message>
     <message>
         <source>ASCII</source>
@@ -2914,6 +3090,12 @@ PLEASE NOTE: One option MUST be selected.</source>
         <source>Please make sure you have a %1 packet selected.</source>
         <translation>请确保您已选中一个 %1 分组。</translation>
     </message>
+    <message numerus="yes">
+        <source>%Ln total sub stream(s).</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+        </translation>
+    </message>
     <message>
         <source>Entire conversation (%1)</source>
         <translation>整个对话（%1）</translation>
@@ -2962,6 +3144,10 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>流</translation>
     </message>
     <message>
+        <source>Substream</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Find:</source>
         <translation>查找:</translation>
     </message>
@@ -2989,6 +3175,14 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>颜色:</translation>
     </message>
     <message>
+        <source>System Default</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Solid</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Sample ignored packet text</source>
         <translation>忽略的分组</translation>
     </message>
@@ -3003,14 +3197,6 @@ PLEASE NOTE: One option MUST be selected.</source>
     <message>
         <source>Style:</source>
         <translation>样式：</translation>
-    </message>
-    <message>
-        <source>Default</source>
-        <translation>默认</translation>
-    </message>
-    <message>
-        <source>Flat</source>
-        <translation>扁平</translation>
     </message>
     <message>
         <source>Gradient</source>
@@ -3529,16 +3715,12 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>时间 (秒)</translation>
     </message>
     <message>
-        <source>IO Graphs</source>
-        <translation>IO 图表</translation>
+        <source>I/O Graphs</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Copy</source>
         <translation>复制</translation>
-    </message>
-    <message>
-        <source>Copy from</source>
-        <translation>复制自</translation>
     </message>
     <message>
         <source>Copy graphs from another profile.</source>
@@ -3549,6 +3731,10 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>1毫秒</translation>
     </message>
     <message>
+        <source>5 ms</source>
+        <translation type="unfinished">100毫秒 {5 ?}</translation>
+    </message>
+    <message>
         <source>10 ms</source>
         <translation>10毫秒</translation>
     </message>
@@ -3557,8 +3743,12 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>100毫秒</translation>
     </message>
     <message>
-        <source>Wireshark IO Graphs: %1</source>
-        <translation>Wireshark IO 图表: %1</translation>
+        <source>Wireshark I/O Graphs: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Filtered packets</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>All packets</source>
@@ -3936,10 +4126,6 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>十进制</translation>
     </message>
     <message>
-        <source>The format in which to parse timestamps in the text file (eg. %H:%M:%S.). Format specifiers are based on strptime(3)</source>
-        <translation>解析文本文件中时间戳所用的格式 (如 %H:%M:%S)。格式指定符号根据 strptime(3) 确定</translation>
-    </message>
-    <message>
         <source>Timestamp format:</source>
         <translation>时间戳格式:</translation>
     </message>
@@ -3974,6 +4160,10 @@ PLEASE NOTE: One option MUST be selected.</source>
     <message>
         <source>None</source>
         <translation>无</translation>
+    </message>
+    <message>
+        <source>The format in which to parse timestamps in the text file (e.g. %H:%M:%S.). Format specifiers are based on strptime(3)</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Encapsulation Type:</source>
@@ -4184,6 +4374,10 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source>You don&apos;t have permission to capture. You can &lt;a href=&quot;file://%1&quot;&gt;install ChmodBPF to fix this&lt;/a&gt;.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Start capture</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -5606,19 +5800,20 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>配置：%1</translation>
     </message>
     <message>
-        <source>Manage Profiles</source>
-        <oldsource>Manage Profiles...</oldsource>
-        <translation>管理配置文件</translation>
+        <source>Import</source>
+        <translation type="unfinished">导入</translation>
     </message>
     <message>
-        <source>New</source>
-        <oldsource>New...</oldsource>
-        <translation>新建</translation>
+        <source>from zip file</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Edit</source>
-        <oldsource>Edit...</oldsource>
-        <translation>编辑</translation>
+        <source>from directory</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Export</source>
+        <translation type="unfinished">导出</translation>
     </message>
     <message>
         <source>Delete</source>
@@ -5654,13 +5849,12 @@ PLEASE NOTE: One option MUST be selected.</source>
         <oldsource>No expert info</oldsource>
         <translation>无专家信息</translation>
     </message>
-    <message>
-        <source>, 1 byte</source>
-        <translation>, 1 字节</translation>
-    </message>
-    <message>
-        <source>, %1 bytes</source>
-        <translation>, %1 字节</translation>
+    <message numerus="yes">
+        <source>%Ln byte(s)</source>
+        <oldsource>, %1 bytes</oldsource>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+        </translation>
     </message>
     <message>
         <source>Byte %1</source>
@@ -5680,6 +5874,10 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>分组: %1 %4 已显示: %2 (%3%)</translation>
     </message>
     <message>
+        <source> %1 Selected: %2 (%3%)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source> %1 Marked: %2 (%3%)</source>
         <oldsource> %1 Dropped: %2</oldsource>
         <translation> %1 已标记: %2 (%3%)</translation>
@@ -5693,12 +5891,36 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation> %1 已忽略: %2 (%3%)</translation>
     </message>
     <message>
+        <source> %1 Comments: %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source> %1  Load time: %2:%3.%4</source>
         <translation> %1  加载时间: %2:%3.%4</translation>
     </message>
     <message>
         <source>No Packets</source>
         <translation>无分组</translation>
+    </message>
+    <message>
+        <source>Manage Profiles</source>
+        <translation>管理配置文件</translation>
+    </message>
+    <message>
+        <source>New</source>
+        <translation>新建</translation>
+    </message>
+    <message>
+        <source>Edit</source>
+        <translation>编辑</translation>
+    </message>
+    <message>
+        <source>selected personal profile</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>all personal profiles</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Packets: %1</source>
@@ -6071,23 +6293,23 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source>As &amp;CSV…</source>
-        <translation>为 &amp;CSV…</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>As &quot;C&quot; &amp;Arrays…</source>
-        <translation>为 &quot;C&quot; &amp;Arrays…</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>As P&amp;SML XML…</source>
-        <translation>为 P&amp;SML XML…</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>As P&amp;DML XML…</source>
-        <translation>为 P&amp;DML XML…</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>As &amp;JSON…</source>
-        <translation>为 &amp;JSON…</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Description</source>
@@ -6104,18 +6326,6 @@ PLEASE NOTE: One option MUST be selected.</source>
     <message>
         <source>As Filter</source>
         <translation>作为过滤器</translation>
-    </message>
-    <message>
-        <source>&amp;Selected</source>
-        <translation>选中(&amp;S)</translation>
-    </message>
-    <message>
-        <source>&amp;Not Selected</source>
-        <translation>非选中(&amp;N)</translation>
-    </message>
-    <message>
-        <source>Not Selected</source>
-        <translation>非选中</translation>
     </message>
     <message>
         <source>Close this capture file</source>
@@ -6279,12 +6489,9 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>查找上一分组</translation>
     </message>
     <message>
-        <source>&amp;Mark/Unmark Packet</source>
-        <translation>标记/取消标记 分组(&amp;M)</translation>
-    </message>
-    <message>
-        <source>Mark or unmark this packet</source>
-        <translation>标记或取消标记该分组</translation>
+        <source>&amp;Mark/Unmark Packet(s)</source>
+        <oldsource>&amp;Mark/Unmark Packet</oldsource>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Mark All Displayed</source>
@@ -6315,12 +6522,9 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>转到前一个已标记的分组</translation>
     </message>
     <message>
-        <source>&amp;Ignore/Unignore Packet</source>
-        <translation>忽略/取消忽略 分组(&amp;I)</translation>
-    </message>
-    <message>
-        <source>Ignore or unignore this packet</source>
-        <translation>忽略或取消忽略该分组</translation>
+        <source>&amp;Ignore/Unignore Packet(s)</source>
+        <oldsource>&amp;Ignore/Unignore Packet</oldsource>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Ignore All Displayed</source>
@@ -6384,7 +6588,7 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source>&amp;Configuration Profiles…</source>
-        <translation>配置配置文件(&amp;C)…</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Configuration profiles</source>
@@ -6435,10 +6639,6 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>吞吐量</translation>
     </message>
     <message>
-        <source>TCP througput</source>
-        <translation>TCP 吞吐量</translation>
-    </message>
-    <message>
         <source>Round Trip Time</source>
         <translation>往返时间</translation>
     </message>
@@ -6461,6 +6661,14 @@ PLEASE NOTE: One option MUST be selected.</source>
     <message>
         <source>HTTP Stream</source>
         <translation>HTTP 流</translation>
+    </message>
+    <message>
+        <source>HTTP/2 Stream</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>QUIC Stream</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Time Sequence (tcptrace)</source>
@@ -6704,11 +6912,11 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source>&amp;Conversations</source>
-        <translation>会话(&amp;C)</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>&amp;Endpoints</source>
-        <translation>端点(&amp;E)</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Shrink the main window text</source>
@@ -6775,6 +6983,14 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>蓝牙 HCI 摘要</translation>
     </message>
     <message>
+        <source>Display Filter &amp;Expression…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Display Filter Expression…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>No GSM statistics registered</source>
         <translation>没有已注册的 GSM 统计</translation>
     </message>
@@ -6800,7 +7016,7 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source>Go to &amp;Linked Packet</source>
-        <translation>转到链接的分组(&amp;L)</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>UDP Multicast Streams</source>
@@ -6819,10 +7035,6 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>显示 IEEE 802.11 无线 LAN 统计。</translation>
     </message>
     <message>
-        <source>Add a filter button</source>
-        <translation>添加一个过滤器按钮</translation>
-    </message>
-    <message>
         <source>Add a display filter button.</source>
         <translation>添加一个显示过滤器按钮。</translation>
     </message>
@@ -6837,6 +7049,10 @@ PLEASE NOTE: One option MUST be selected.</source>
     <message>
         <source>&amp;Full Screen</source>
         <translation>全屏(&amp;F)</translation>
+    </message>
+    <message>
+        <source>Credentials</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>&amp;Options…</source>
@@ -6855,44 +7071,24 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>为纯文本(&amp;T)…</translation>
     </message>
     <message>
+        <source>As Plain &amp;Text</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>As &amp;CSV</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>As &amp;YAML</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>All Visible Items</source>
         <translation>所有可见项目</translation>
     </message>
     <message>
         <source>All Visible Selected Tree Items</source>
         <translation>选中树的所有可见项目</translation>
-    </message>
-    <message>
-        <source>…&amp;and Selected</source>
-        <translation>…与选中(&amp;A)</translation>
-    </message>
-    <message>
-        <source>…and Selected</source>
-        <translation>…与选中</translation>
-    </message>
-    <message>
-        <source>…&amp;or Selected</source>
-        <translation>…或选中(&amp;O)</translation>
-    </message>
-    <message>
-        <source>…or Selected</source>
-        <translation>…或选中</translation>
-    </message>
-    <message>
-        <source>…a&amp;nd not Selected</source>
-        <translation>…与非选中(&amp;N)</translation>
-    </message>
-    <message>
-        <source>…and not Selected</source>
-        <translation>…与非选中</translation>
-    </message>
-    <message>
-        <source>…o&amp;r not Selected</source>
-        <translation>…或非选中(&amp;R)</translation>
-    </message>
-    <message>
-        <source>…or not Selected</source>
-        <translation>…或非选中</translation>
     </message>
     <message>
         <source>Display Filter &amp;Macros…</source>
@@ -6911,6 +7107,14 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>查找上一个(&amp;v)</translation>
     </message>
     <message>
+        <source>Mark or unmark each selected packet</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Ignore or unignore each selected packet</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Time Shift…</source>
         <translation>时间平移…</translation>
     </message>
@@ -6921,6 +7125,10 @@ PLEASE NOTE: One option MUST be selected.</source>
     <message>
         <source>&amp;Preferences…</source>
         <translation>首选项(&amp;P)…</translation>
+    </message>
+    <message>
+        <source>TCP throughput</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>TCP Stream</source>
@@ -7188,15 +7396,15 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source>&amp;Conversation Hash Tables</source>
-        <translation>会话哈希表(&amp;C)</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>&amp;Dissector Tables</source>
-        <translation>解析器表(&amp;D)</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>&amp;Supported Protocols</source>
-        <translation>支持的协议(&amp;S)</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>MAP Summary</source>
@@ -7208,7 +7416,7 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source>RLC &amp;Graph</source>
-        <translation>RLC 图表(&amp;G)</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>&amp;Coloring Rules…</source>
@@ -7219,21 +7427,13 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>在新窗口中显示已链接的分组</translation>
     </message>
     <message>
-        <source>&amp;Expression…</source>
-        <translation>表达式(&amp;E)…</translation>
-    </message>
-    <message>
-        <source>Expression…</source>
-        <translation>表达式…</translation>
-    </message>
-    <message>
         <source>New Coloring Rule…</source>
         <oldsource>New Conversation Rule…</oldsource>
         <translation>新建着色规则…</translation>
     </message>
     <message>
         <source>IA&amp;X2 Stream Analysis</source>
-        <translation>IAX2 流分析(&amp;X)</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Enabled Protocols…</source>
@@ -7266,15 +7466,15 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source>Open &amp;Recent</source>
-        <translation>打开最近(&amp;R)</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Name Resol&amp;ution</source>
-        <translation>解析名称(&amp;U)</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Service &amp;Response Time</source>
-        <translation>服务响应时间(&amp;R)</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>&amp;RTP</source>
@@ -7302,27 +7502,27 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source>&amp;Open</source>
-        <translation>打开(&amp;O)</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>&amp;Quit</source>
-        <translation>退出(&amp;Q)</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>&amp;Close</source>
-        <translation>关闭(&amp;C)</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Display &amp;Filters…</source>
-        <translation>显示过滤器(&amp;F)…</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>&amp;Unmark All Displayed</source>
-        <translation>取消所有显示的标记(&amp;U)</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>U&amp;nignore all displayed packets</source>
-        <translation>取消忽略所有已经显示的分组(&amp;N)</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>All VoIP Calls</source>
@@ -7634,13 +7834,6 @@ PLEASE NOTE: One option MUST be selected.</source>
     <message>
         <source>No Keys</source>
         <translation>无密钥</translation>
-    </message>
-    <message numerus="yes">
-        <source>Export SSL Session Keys (%Ln key(s))</source>
-        <oldsource>Export SSL Session Keys (%1 key%2</oldsource>
-        <translation type="vanished">
-            <numerusform>导出 SSL 会话密钥 (%Ln 个密钥)</numerusform>
-        </translation>
     </message>
     <message>
         <source>Raw data (*.bin *.dat *.raw);;All Files (</source>
@@ -8191,36 +8384,8 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>摘要为文本</translation>
     </message>
     <message>
-        <source>Align Left</source>
-        <translation>左对齐</translation>
-    </message>
-    <message>
-        <source>Align Center</source>
-        <translation>居中对齐</translation>
-    </message>
-    <message>
-        <source>Align Right</source>
-        <translation>右对齐</translation>
-    </message>
-    <message>
-        <source>Column Preferences</source>
-        <translation>列首选项</translation>
-    </message>
-    <message>
-        <source>Edit Column</source>
-        <translation>编辑列</translation>
-    </message>
-    <message>
-        <source>Resize To Contents</source>
-        <translation>适应内容</translation>
-    </message>
-    <message>
-        <source>Resolve Names</source>
-        <translation>名称解析</translation>
-    </message>
-    <message>
-        <source>Remove This Column</source>
-        <translation>删除此列</translation>
+        <source>Decode As</source>
+        <translation type="unfinished">解码</translation>
     </message>
     <message>
         <source>Frame %1: %2
@@ -8235,11 +8400,54 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
 </context>
 <context>
-    <name>PacketListModel</name>
+    <name>PacketListHeader</name>
     <message>
-        <source>Dissecting</source>
-        <translation>解析</translation>
+        <source>Align Left</source>
+        <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Align Center</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Align Right</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Column Preferences</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Edit Column</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Resize to Contents</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Resize Column to Width</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Resolve Names</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Remove this Column</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Column %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Width:</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>PacketListModel</name>
     <message>
         <source>Sorting &quot;%1&quot;</source>
         <translation>排序“%1”</translation>
@@ -8306,10 +8514,6 @@ PLEASE NOTE: One option MUST be selected.</source>
 <context>
     <name>PluginListModel</name>
     <message>
-        <source>extcap</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Name</source>
         <translation>名称</translation>
     </message>
@@ -8324,6 +8528,41 @@ PLEASE NOTE: One option MUST be selected.</source>
     <message>
         <source>Path</source>
         <translation>路径</translation>
+    </message>
+</context>
+<context>
+    <name>PortsModel</name>
+    <message>
+        <source>All entries</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>tcp</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>udp</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>sctp</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>dccp</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation type="unfinished">名称</translation>
+    </message>
+    <message>
+        <source>Port</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Type</source>
+        <translation type="unfinished">类型</translation>
     </message>
 </context>
 <context>
@@ -8364,7 +8603,6 @@ PLEASE NOTE: One option MUST be selected.</source>
     <name>PrefsModel</name>
     <message>
         <source>Advanced</source>
-        <extracomment>Names of special preferences handled by the GUI</extracomment>
         <translation>高级</translation>
     </message>
     <message>
@@ -8397,7 +8635,7 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source>RSA Keys</source>
-        <translation>RSA 密钥</translation>
+        <translation type="unfinished">RSA 密钥</translation>
     </message>
 </context>
 <context>
@@ -8450,17 +8688,16 @@ PLEASE NOTE: One option MUST be selected.</source>
 <context>
     <name>ProfileDialog</name>
     <message>
-        <source>Name</source>
-        <translation>名称</translation>
+        <source>Search for profile …</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Create a new profile using default settings.</source>
         <translation>用默认设置创建新的配置文件。</translation>
     </message>
     <message>
-        <source>Remove this profile. System provided profiles cannot be removed.</source>
-        <oldsource>Remove this profile. The Default profile and system provided profiles cannot be removed.</oldsource>
-        <translation>移除此配置文件。默认配置和系统提供的配置不能移除。</translation>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Remove this profile. System provided profiles cannot be removed. The default profile will be reset upon deletion.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Copy this profile.</source>
@@ -8471,52 +8708,243 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>配置文件</translation>
     </message>
     <message>
-        <source>Will be reset to default values</source>
-        <translation>将重置为默认值</translation>
+        <source>Import</source>
+        <comment>noun</comment>
+        <translation type="unfinished">导入</translation>
     </message>
     <message>
-        <source>Created from %1</source>
-        <translation>创建自 %1</translation>
+        <source>Export</source>
+        <comment>noun</comment>
+        <translation type="unfinished">导出</translation>
     </message>
     <message>
-        <source>(system provided)</source>
-        <translation>(系统提供)</translation>
-    </message>
-    <message>
-        <source>(deleted)</source>
+        <source>New profile</source>
         <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Created from default settings</source>
-        <translation>根据默认设置创建</translation>
-    </message>
-    <message>
-        <source>Renamed from %1</source>
-        <translation>重命名自 %1</translation>
-    </message>
-    <message>
-        <source>Go to %1</source>
-        <translation>转到 %1</translation>
-    </message>
-    <message>
-        <source>This is a system provided profile.</source>
-        <translation>这是一个系统提供的配置文件。</translation>
-    </message>
-    <message>
-        <source>A profile already exists with this name.</source>
-        <translation>已存在该名称的配置文件。</translation>
-    </message>
-    <message>
-        <source>A profile already exists with this name</source>
-        <translation>已存在该名称的配置文件。</translation>
-    </message>
-    <message>
-        <source>The profile will be reset to default values.</source>
-        <translation>此配置文件将重置为默认值。</translation>
     </message>
     <message>
         <source>Profile Error</source>
         <translation>配置文件错误</translation>
+    </message>
+    <message>
+        <source>Exporting profiles</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No profiles found for export</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select zip file for export</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln selected personal profile(s)</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>An import of profiles is not allowed, while changes are pending</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>An import is pending to be saved. Additional imports are not allowed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>An export of profiles is only allowed for personal profiles</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>An export of profiles is not allowed, while changes are pending</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln profile(s) exported</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Select zip file for import</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select directory for import</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Zip File (*.zip)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>from zip file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>from directory</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>all personal profiles</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Error</source>
+        <translation type="unfinished">错误</translation>
+    </message>
+    <message>
+        <source>An error has occurred while exporting profiles</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No profiles found for import in %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln profile(s) imported</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>, %Ln profile(s) skipped</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Importing profiles</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln profile(s) selected</source>
+        <translation type="obsolete">
+            <numerusform>%Ln profile selected</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>ProfileModel</name>
+    <message>
+        <source>Resetting to default</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Imported profile</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This is a system provided profile</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A profile change for this name is pending</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source> (See: %1)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This is an invalid profile definition</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A profile already exists with this name</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A profile with this name is being deleted</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Created from default settings</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>system provided</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>deleted</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>copy</source>
+        <comment>noun</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Exporting profiles while changes are pending is not allowed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No profiles found to export</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Can&apos;t delete profile directory</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A profile name cannot contain the following characters: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A profile name cannot contain the &apos;/&apos; character</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A profile cannot start or end with a period (.)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <translation type="unfinished">默认</translation>
+    </message>
+    <message>
+        <source>Global</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Personal</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Renamed from: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copied from: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>renamed to %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Profile</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Type</source>
+        <translation type="unfinished">类型</translation>
+    </message>
+</context>
+<context>
+    <name>ProfileSortModel</name>
+    <message>
+        <source>All profiles</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Personal profiles</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Global profiles</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -8531,6 +8959,66 @@ PLEASE NOTE: One option MUST be selected.</source>
     <message>
         <source>Packet details</source>
         <translation>分组详情</translation>
+    </message>
+    <message>
+        <source>Expand Subtrees</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Collapse Subtrees</source>
+        <translation type="unfinished">折叠子树</translation>
+    </message>
+    <message>
+        <source>Expand All</source>
+        <translation type="unfinished">全部展开</translation>
+    </message>
+    <message>
+        <source>Collapse All</source>
+        <translation type="unfinished">全部折叠</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation type="unfinished">复制</translation>
+    </message>
+    <message>
+        <source>All Visible Items</source>
+        <translation type="unfinished">所有可见项目</translation>
+    </message>
+    <message>
+        <source>All Visible Selected Tree Items</source>
+        <translation type="unfinished">选中树的所有可见项目</translation>
+    </message>
+    <message>
+        <source>Description</source>
+        <translation type="unfinished">描述</translation>
+    </message>
+    <message>
+        <source>Field Name</source>
+        <translation type="unfinished">字段名称</translation>
+    </message>
+    <message>
+        <source>Value</source>
+        <translation type="unfinished">值</translation>
+    </message>
+    <message>
+        <source>As Filter</source>
+        <translation type="unfinished">作为过滤器</translation>
+    </message>
+    <message>
+        <source>Wiki Protocol Page</source>
+        <translation type="unfinished">Wiki 协议页面</translation>
+    </message>
+    <message>
+        <source>Filter Field Reference</source>
+        <translation type="unfinished">过滤器字段参考</translation>
+    </message>
+    <message>
+        <source>Wiki Page for %1</source>
+        <translation type="unfinished">%1 的 Wiki 页面</translation>
+    </message>
+    <message>
+        <source>&lt;p&gt;The Wireshark Wiki is maintained by the community.&lt;/p&gt;&lt;p&gt;The page you are about to load might be wonderful, incomplete, wrong, or nonexistent.&lt;/p&gt;&lt;p&gt;Proceed to the wiki?&lt;/p&gt;</source>
+        <translation type="unfinished">&lt;p&gt;Wireshark Wiki 由社区进行维护。&lt;/p&gt;&lt;p&gt;您即将加载的页面可能是良好的、不完整的、有错误的，甚至不存在的。&lt;/p&gt;&lt;p&gt;继续访问该 Wiki？&lt;/p&gt;</translation>
     </message>
     <message>
         <source>Colorize with Filter</source>
@@ -8678,10 +9166,6 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>[无捕获文件]</translation>
     </message>
     <message>
-        <source>New coloring rule</source>
-        <translation>新着色规则</translation>
-    </message>
-    <message>
         <source>Conversation</source>
         <translation>对话</translation>
     </message>
@@ -8740,6 +9224,10 @@ PLEASE NOTE: One option MUST be selected.</source>
     <message>
         <source>Any </source>
         <translation>任何</translation>
+    </message>
+    <message>
+        <source>Prepare as Filter</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Don&apos;t show this message again.</source>
@@ -9142,6 +9630,26 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>对话框</translation>
     </message>
     <message>
+        <source>Hosts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Search for entry (min 3 characters)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Ports</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Search for port or name</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Capture File Comments</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Comment</source>
         <translation>注释</translation>
     </message>
@@ -9231,10 +9739,6 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>解析后的地址</translation>
     </message>
     <message>
-        <source>Show</source>
-        <translation>显示</translation>
-    </message>
-    <message>
         <source># Resolved addresses found in %1</source>
         <translation># 在 %1 中找到的解析后的地址</translation>
     </message>
@@ -9243,70 +9747,6 @@ PLEASE NOTE: One option MUST be selected.</source>
 #
 # </source>
         <translation># 注释
-#
-# </translation>
-    </message>
-    <message>
-        <source># Hosts
-#
-# </source>
-        <translation># Hosts
-#
-# </translation>
-    </message>
-    <message>
-        <source># IPv4 Hash Table
-#
-# </source>
-        <translation># IPv4 哈希表
-#
-# </translation>
-    </message>
-    <message>
-        <source>
-
-</source>
-        <translation>
-
-</translation>
-    </message>
-    <message>
-        <source># IPv6 Hash Table
-#
-# </source>
-        <translation># IPv6 哈希表
-#
-# </translation>
-    </message>
-    <message>
-        <source># Services
-#
-# </source>
-        <translation># 服务
-#
-# </translation>
-    </message>
-    <message>
-        <source># Ethernet addresses
-#
-# </source>
-        <translation># 以太网地址簿
-#
-# </translation>
-    </message>
-    <message>
-        <source># Ethernet manufacturers
-#
-# </source>
-        <translation># 以太网制造商
-#
-# </translation>
-    </message>
-    <message>
-        <source># Well known Ethernet addresses
-#
-# </source>
-        <translation># 以太网著名地址簿
 #
 # </translation>
     </message>
@@ -9393,15 +9833,15 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source>RSA private keys are loaded from a file or PKCS #11 token.</source>
-        <translation>RSA 私钥是从文件或 PKCS 11 令牌加载的。</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Add new keyfile…</source>
-        <translation>添加新的密钥文件…</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Add new token…</source>
-        <translation>添加新的令牌…</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Remove key</source>
@@ -9409,27 +9849,27 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source>PKCS #11 provider libraries.</source>
-        <translation>PKCS #11 提供程序库。</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Add new provider…</source>
-        <translation>添加新提供程序…</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Remove provider</source>
-        <translation>移除提供程序</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Add PKCS #11 token or key</source>
-        <translation>添加 PKCS #11 令牌或密钥</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>No new PKCS #11 tokens or keys found, consider adding a PKCS #11 provider.</source>
-        <translation>没有找到新的 PKCS #11 令牌或密钥，请考虑添加 PKCS #11 提供程序。</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Select a new PKCS #11 token or key</source>
-        <translation>选择新的 PKCS #11 令牌或密钥</translation>
+        <translation>选择一个新的 PKCS #11 令牌或密钥</translation>
     </message>
     <message>
         <source>PKCS #11 token or key</source>
@@ -9437,43 +9877,43 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source>Enter PIN or password for %1 (it will be stored unencrypted)</source>
-        <translation>输入 %1 的 PIN 或密码（它将以未加密的方式存储）</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Enter PIN or password for key</source>
-        <translation>输入密钥的 PIN 或密码</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Key could not be added: %1</source>
-        <translation>无法添加密钥：%1</translation>
+        <translation>密钥未能添加：%1</translation>
     </message>
     <message>
         <source>RSA private key (*.pem *.p12 *.pfx *.key);;All Files (</source>
-        <translation>RSA 私钥 (*.pem *.p12 *.pfx *.key);;所有文件 (</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Select RSA private key file</source>
-        <translation>选择 RSA 私钥文件</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Libraries (*.dll)</source>
-        <translation>库 (*.dll)</translation>
+        <translation>程序库 (*.dll)</translation>
     </message>
     <message>
         <source>Libraries (*.so)</source>
-        <translation>库 (*.so)</translation>
+        <translation>程序库 (*.so)</translation>
     </message>
     <message>
         <source>Select PKCS #11 Provider Library</source>
-        <translation>选择 PKCS #11 提供程序库</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Changes will apply after a restart</source>
-        <translation>重新启动后将应用更改</translation>
+        <translation>更改将在软件重启后应用</translation>
     </message>
     <message>
         <source>PKCS #11 provider %1 will be removed after the next restart.</source>
-        <translation>PKCS #11 提供程序 %1 将在下次重新启动后被删除。</translation>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -9729,12 +10169,40 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>只选择一个通道时无法同步</translation>
     </message>
     <message>
+        <source>None of channels was selected</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Save forward and reverse stream audio</source>
         <translation>保存正向和反向音频流</translation>
     </message>
     <message>
         <source>Raw (*.raw)</source>
         <translation>原始数据 (*.raw)</translation>
+    </message>
+    <message>
+        <source>Information</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Save was interrupted</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Save or read of file was failed during saving</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Codec is not supported, file is incomplete</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Codec rate is not supported, file is incomplete</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Unknown error occured</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>SSRC value not found.</source>
@@ -9819,14 +10287,6 @@ PLEASE NOTE: One option MUST be selected.</source>
     <message>
         <source>Saving %1</source>
         <translation>正在保存 %1</translation>
-    </message>
-    <message>
-        <source>Can save audio with 8000 Hz clock rate only</source>
-        <translation>只能用 8000 Hz 时钟频率保存音频</translation>
-    </message>
-    <message>
-        <source>Can save audio with PCM u-law or A-law encoding only</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Error</source>
@@ -10933,7 +11393,7 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source>Relative TSNs</source>
-        <translation>相对 时间敏感网络(TSN)</translation>
+        <translation>相对 TSN</translation>
     </message>
     <message>
         <source>Only SACKs</source>
@@ -11324,10 +11784,6 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>网络</translation>
     </message>
     <message>
-        <source>Reset</source>
-        <translation>复位</translation>
-    </message>
-    <message>
         <source>Reset Diagram</source>
         <translation>复位图表</translation>
     </message>
@@ -11593,7 +12049,7 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source>UTF-16</source>
-        <translation type="unfinished">UTF-16</translation>
+        <translation>UTF-16</translation>
     </message>
     <message>
         <source>YAML</source>
@@ -11883,7 +12339,7 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source>MA Window (s)</source>
-        <translation type="unfinished"></translation>
+        <translation>MA 窗口</translation>
     </message>
     <message>
         <source>Allow SACK segments as well as data packets to be selected by clicking on the graph</source>
@@ -12277,7 +12733,7 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source> (MA)</source>
-        <translation type="unfinished"></translation>
+        <translation> (MA)</translation>
     </message>
     <message>
         <source> (%1 Segment MA)</source>
@@ -12544,14 +13000,6 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>未知用户可访问表</translation>
     </message>
     <message>
-        <source>Copy from</source>
-        <translation>复制自</translation>
-    </message>
-    <message>
-        <source>Copy entries from another profile.</source>
-        <translation>从其他配置文件复制条目。</translation>
-    </message>
-    <message>
         <source>Open </source>
         <translation>打开</translation>
     </message>
@@ -12620,6 +13068,10 @@ PLEASE NOTE: One option MUST be selected.</source>
     <message>
         <source>Select all calls</source>
         <translation>选择所有呼叫</translation>
+    </message>
+    <message>
+        <source>Display time as time of day</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Copy as CSV</source>
@@ -12779,11 +13231,11 @@ PLEASE NOTE: One option MUST be selected.</source>
         <source>&lt;html&gt;&lt;head&gt;
 &lt;style&gt;
 a:link {
-  color: inherit;
+  color: palette(text);
   text-decoration: none;
 }
 a:hover {
-  color: inherit;
+  color: palette(text);
   text-decoration: underline;
 }
 &lt;/style&gt;
@@ -12807,37 +13259,7 @@ a:hover {
 
 &lt;/tr&gt;&lt;/table&gt;
 &lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head&gt;
-&lt;style&gt;
-a:link {
-color: inherit;
-text-decoration: none;
-}
-a:hover {
-color: inherit;
-text-decoration: underline;
-}
-&lt;/style&gt;
-&lt;/head&gt;
-&lt;body&gt;
-
-&lt;table&gt;&lt;tr&gt;
-&lt;th&gt;&lt;a href=&quot;https://www.wireshark.org/docs/wsug_html_chunked/&quot;&gt;用户指导&lt;/a&gt;&lt;/th&gt;
-
-&lt;td style=&quot;padding-left: 8px; padding-right: 8px;&quot;&gt;·&lt;/td&gt;
-
-&lt;th&gt;&lt;a href=&quot;https://wiki.wireshark.org/&quot;&gt;Wiki&lt;/a&gt;&lt;/th&gt;
-
-&lt;td style=&quot;padding-left: 8px; padding-right: 8px;&quot;&gt;·&lt;/td&gt;
-
-&lt;th&gt;&lt;a href=&quot;https://ask.wireshark.org/&quot;&gt;问题与解答&lt;/a&gt;&lt;/th&gt;
-
-&lt;td style=&quot;padding-left: 8px; padding-right: 8px;&quot;&gt;·&lt;/td&gt;
-
-&lt;th&gt;&lt;a href=&quot;https://www.wireshark.org/lists/&quot;&gt;邮件列表&lt;/a&gt;&lt;/th&gt;
-
-&lt;/tr&gt;&lt;/table&gt;
-&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Show in Finder</source>

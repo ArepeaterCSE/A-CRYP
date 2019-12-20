@@ -18,7 +18,7 @@ DIAG_OFF(frame-larger-than=)
 DIAG_ON(frame-larger-than=)
 
 #include <epan/addr_resolv.h>
-#include "epan/dissector_filters.h"
+#include "epan/conversation_filter.h"
 #include <epan/epan_dissect.h>
 #include <wsutil/filesystem.h>
 #include <version_info.h>
@@ -62,7 +62,7 @@ DIAG_ON(frame-larger-than=)
 #include "simple_dialog.h"
 #include "tap_parameter_dialog.h"
 #include "wireless_frame.h"
-#include "wireless_timeline.h"
+#include <ui/qt/widgets/wireless_timeline.h>
 #include "wireshark_application.h"
 
 #include <ui/qt/widgets/additional_toolbar.h>
@@ -206,9 +206,14 @@ static void plugin_if_mainwindow_get_ws_info(GHashTable * data_set)
     if (cf) {
         ws_info->cf_count = cf->count;
 
-        if (cf->state == FILE_READ_DONE && cf->current_frame) {
-            ws_info->cf_framenr = cf->current_frame->num;
-            ws_info->frame_passed_dfilter = (cf->current_frame->passed_dfilter == 1);
+        QList<int> rows = gbl_cur_main_window_->selectedRows();
+        frame_data * fdata = NULL;
+        if (rows.count() > 0)
+            fdata = gbl_cur_main_window_->frameDataForRow(rows.at(0));
+
+        if (cf->state == FILE_READ_DONE && fdata) {
+            ws_info->cf_framenr = fdata->num;
+            ws_info->frame_passed_dfilter = (fdata->passed_dfilter == 1);
         }
         else {
             ws_info->cf_framenr = 0;
@@ -228,7 +233,7 @@ static void plugin_if_mainwindow_get_ws_info(GHashTable * data_set)
 
 static void plugin_if_mainwindow_update_toolbars(GHashTable * data_set)
 {
-    if (!gbl_cur_main_window_ || ! data_set)
+    if (!gbl_cur_main_window_ || !data_set)
         return;
 
     if (g_hash_table_lookup_extended(data_set, "toolbar_name", NULL, NULL)) {
@@ -298,10 +303,10 @@ MainWindow::MainWindow(QWidget *parent) :
 #endif
 {
     if (!gbl_cur_main_window_) {
-        connect(wsApp, SIGNAL(openStatCommandDialog(QString,const char*,void*)),
-                this, SLOT(openStatCommandDialog(QString,const char*,void*)));
-        connect(wsApp, SIGNAL(openTapParameterDialog(QString,const QString,void*)),
-                this, SLOT(openTapParameterDialog(QString,const QString,void*)));
+        connect(wsApp, SIGNAL(openStatCommandDialog(QString, const char*, void*)),
+                this, SLOT(openStatCommandDialog(QString, const char*, void*)));
+        connect(wsApp, SIGNAL(openTapParameterDialog(QString, const QString, void*)),
+                this, SLOT(openTapParameterDialog(QString, const QString, void*)));
     }
     gbl_cur_main_window_ = this;
 #ifdef HAVE_LIBPCAP
@@ -337,8 +342,8 @@ MainWindow::MainWindow(QWidget *parent) :
 
     qRegisterMetaType<FilterAction::Action>("FilterAction::Action");
     qRegisterMetaType<FilterAction::ActionType>("FilterAction::ActionType");
-    connect(this, SIGNAL(filterAction(QString,FilterAction::Action,FilterAction::ActionType)),
-            this, SLOT(queuedFilterAction(QString,FilterAction::Action,FilterAction::ActionType)),
+    connect(this, SIGNAL(filterAction(QString, FilterAction::Action, FilterAction::ActionType)),
+            this, SLOT(queuedFilterAction(QString, FilterAction::Action, FilterAction::ActionType)),
             Qt::QueuedConnection);
 
     //To prevent users use features before initialization complete
@@ -364,7 +369,7 @@ MainWindow::MainWindow(QWidget *parent) :
     connect(wsApp, SIGNAL(updateRecentCaptureStatus(const QString &, qint64, bool)), this, SLOT(updateRecentCaptures()));
     updateRecentCaptures();
 
-#ifdef HAVE_SOFTWARE_UPDATE
+#if defined(HAVE_SOFTWARE_UPDATE) && defined(Q_OS_WIN)
     connect(wsApp, SIGNAL(softwareUpdateRequested()), this, SLOT(softwareUpdateRequested()),
         Qt::BlockingQueuedConnection);
     connect(wsApp, SIGNAL(softwareUpdateClose()), this, SLOT(close()),
@@ -372,22 +377,11 @@ MainWindow::MainWindow(QWidget *parent) :
 #endif
 
     df_combo_box_ = new DisplayFilterCombo(this);
-    const DisplayFilterEdit *df_edit = qobject_cast<DisplayFilterEdit *>(df_combo_box_->lineEdit());
-    connect(df_edit, SIGNAL(pushFilterSyntaxStatus(const QString&)),
-            main_ui_->statusBar, SLOT(pushFilterStatus(const QString&)));
-    connect(df_edit, SIGNAL(popFilterSyntaxStatus()), main_ui_->statusBar, SLOT(popFilterStatus()));
-    connect(df_edit, SIGNAL(filterPackets(QString,bool)), this, SLOT(filterPackets(QString,bool)));
-    connect(df_edit, SIGNAL(showPreferencesDialog(QString)),
-            this, SLOT(showPreferencesDialog(QString)));
-    connect(wsApp, SIGNAL(preferencesChanged()), df_edit, SLOT(checkFilter()));
 
     funnel_statistics_ = new FunnelStatistics(this, capture_file_);
-    connect(df_edit, SIGNAL(textChanged(QString)), funnel_statistics_, SLOT(displayFilterTextChanged(QString)));
-    connect(funnel_statistics_, SIGNAL(setDisplayFilter(QString)), df_edit, SLOT(setText(QString)));
-    connect(funnel_statistics_, SIGNAL(applyDisplayFilter()), df_combo_box_, SLOT(applyDisplayFilter()));
-    connect(funnel_statistics_, SIGNAL(openCaptureFile(QString,QString)),
-            this, SLOT(openCaptureFile(QString,QString)));
-    connect(this, SIGNAL(displayFilterSuccess(bool)), df_edit, SLOT(displayFilterSuccess(bool)));
+    connect(funnel_statistics_, &FunnelStatistics::setDisplayFilter, this, &MainWindow::setDisplayFilter);
+    connect(funnel_statistics_, SIGNAL(openCaptureFile(QString, QString)),
+            this, SLOT(openCaptureFile(QString, QString)));
 
     file_set_dialog_ = new FileSetDialog(this);
     connect(file_set_dialog_, SIGNAL(fileSetOpenCaptureFile(QString)),
@@ -395,7 +389,7 @@ MainWindow::MainWindow(QWidget *parent) :
 
     initMainToolbarIcons();
 
-    main_ui_->displayFilterToolBar->insertWidget(main_ui_->actionDisplayFilterExpression, df_combo_box_);
+    main_ui_->displayFilterToolBar->insertWidget(main_ui_->actionNewDisplayFilterExpression, df_combo_box_);
 
     // Make sure filter expressions overflow into a menu instead of a
     // larger toolbar. We do this by adding them to a child toolbar.
@@ -408,10 +402,8 @@ MainWindow::MainWindow(QWidget *parent) :
     main_ui_->displayFilterToolBar->addWidget(filter_expression_toolbar_);
 
 #if defined(HAVE_LIBNL) && defined(HAVE_NL80211)
-    connect(wireless_frame_, SIGNAL(pushAdapterStatus(const QString&)),
-            main_ui_->statusBar, SLOT(pushTemporaryStatus(const QString&)));
-    connect (wireless_frame_, SIGNAL(showWirelessPreferences(QString)),
-             this, SLOT(showPreferencesDialog(QString)));
+    connect(wireless_frame_, SIGNAL(showWirelessPreferences(QString)),
+            this, SLOT(showPreferencesDialog(QString)));
 #endif
 
     main_ui_->goToFrame->hide();
@@ -422,21 +414,13 @@ MainWindow::MainWindow(QWidget *parent) :
     // https://bugreports.qt-project.org/browse/QTBUG-7174
 
     main_ui_->searchFrame->hide();
-    connect(main_ui_->searchFrame, SIGNAL(pushFilterSyntaxStatus(const QString&)),
-            main_ui_->statusBar, SLOT(pushTemporaryStatus(const QString&)));
     connect(main_ui_->searchFrame, SIGNAL(visibilityChanged(bool)),
             main_ui_->actionEditFindPacket, SLOT(setChecked(bool)));
 
     main_ui_->addressEditorFrame->hide();
     main_ui_->columnEditorFrame->hide();
-    connect(main_ui_->columnEditorFrame, SIGNAL(pushFilterSyntaxStatus(const QString&)),
-            main_ui_->statusBar, SLOT(pushTemporaryStatus(const QString&)));
     main_ui_->preferenceEditorFrame->hide();
-    connect(main_ui_->preferenceEditorFrame, SIGNAL(pushFilterSyntaxStatus(const QString&)),
-            main_ui_->statusBar, SLOT(pushTemporaryStatus(const QString&)));
     main_ui_->filterExpressionFrame->hide();
-    connect(main_ui_->filterExpressionFrame, SIGNAL(pushFilterSyntaxStatus(const QString&)),
-            main_ui_->statusBar, SLOT(pushTemporaryStatus(const QString&)));
 
 #ifndef HAVE_LIBPCAP
     main_ui_->menuCapture->setEnabled(false);
@@ -482,10 +466,10 @@ MainWindow::MainWindow(QWidget *parent) :
     main_ui_->wirelessTimelineWidget->setPacketList(packet_list_);
     connect(packet_list_, SIGNAL(frameSelected(int)),
             this, SIGNAL(frameSelected(int)));
+    connect(packet_list_, SIGNAL(framesSelected(QList<int>)),
+            this, SLOT(framesSelected(QList<int>)));
     connect(this, SIGNAL(frameSelected(int)),
             this, SLOT(setMenusForSelectedPacket()));
-    connect(packet_list_->packetListModel(), SIGNAL(bgColorizationProgress(int,int)),
-            main_ui_->wirelessTimelineWidget, SLOT(bgColorizationProgress(int,int)));
 
     proto_tree_ = new ProtoTree(&master_split_);
     proto_tree_->installEventFilter(this);
@@ -497,8 +481,6 @@ MainWindow::MainWindow(QWidget *parent) :
 
     connect(proto_tree_, SIGNAL(fieldSelected(FieldInformation *)),
             this, SIGNAL(fieldSelected(FieldInformation *)));
-    connect(this, SIGNAL(fieldSelected(FieldInformation *)),
-            proto_tree_, SLOT(selectedFieldChanged(FieldInformation *)));
     connect(packet_list_, SIGNAL(fieldSelected(FieldInformation *)),
             this, SIGNAL(fieldSelected(FieldInformation *)));
     connect(this, SIGNAL(fieldSelected(FieldInformation *)),
@@ -559,23 +541,17 @@ MainWindow::MainWindow(QWidget *parent) :
             this, SLOT(startCapture()));
     connect(welcome_page_, SIGNAL(recentFileActivated(QString)),
             this, SLOT(openCaptureFile(QString)));
-    connect(welcome_page_, SIGNAL(pushFilterSyntaxStatus(const QString&)),
-            main_ui_->statusBar, SLOT(pushFilterStatus(const QString&)));
-    connect(welcome_page_, SIGNAL(popFilterSyntaxStatus()),
-            main_ui_->statusBar, SLOT(popFilterStatus()));
 
-    connect(main_ui_->addressEditorFrame, SIGNAL(editAddressStatus(QString)),
-            main_ui_->statusBar, SLOT(pushTemporaryStatus(QString)));
-    connect(main_ui_->addressEditorFrame, SIGNAL(redissectPackets()),
-            this, SLOT(redissectPackets()));
-    connect(main_ui_->addressEditorFrame, SIGNAL(showNameResolutionPreferences(QString)),
-            this, SLOT(showPreferencesDialog(QString)));
-    connect(main_ui_->preferenceEditorFrame, SIGNAL(showProtocolPreferences(QString)),
-            this, SLOT(showPreferencesDialog(QString)));
-    connect(main_ui_->filterExpressionFrame, SIGNAL(showPreferencesDialog(QString)),
-            this, SLOT(showPreferencesDialog(QString)));
-    connect(main_ui_->filterExpressionFrame, SIGNAL(filterExpressionsChanged()),
-            filter_expression_toolbar_, SLOT(filterExpressionsChanged()));
+    connect(main_ui_->addressEditorFrame, &AddressEditorFrame::redissectPackets,
+            this, &MainWindow::redissectPackets);
+    connect(main_ui_->addressEditorFrame, &AddressEditorFrame::showNameResolutionPreferences,
+            this, &MainWindow::showPreferencesDialog);
+    connect(main_ui_->preferenceEditorFrame, &PreferenceEditorFrame::showProtocolPreferences,
+            this, &MainWindow::showPreferencesDialog);
+    connect(main_ui_->filterExpressionFrame, &FilterExpressionFrame::showPreferencesDialog,
+            this, &MainWindow::showPreferencesDialog);
+    connect(main_ui_->filterExpressionFrame, &FilterExpressionFrame::filterExpressionsChanged,
+            filter_expression_toolbar_, &FilterExpressionToolBar::filterExpressionsChanged);
 
     /* Connect change of capture file */
     connect(this, SIGNAL(setCaptureFile(capture_file*)),
@@ -626,8 +602,8 @@ MainWindow::MainWindow(QWidget *parent) :
             this, SLOT(showPreferencesDialog(QString)));
     connect(packet_list_, SIGNAL(showProtocolPreferences(QString)),
             this, SLOT(showPreferencesDialog(QString)));
-    connect(packet_list_, SIGNAL(editProtocolPreference(preference*,pref_module*)),
-            main_ui_->preferenceEditorFrame, SLOT(editPreference(preference*,pref_module*)));
+    connect(packet_list_, SIGNAL(editProtocolPreference(preference*, pref_module*)),
+            main_ui_->preferenceEditorFrame, SLOT(editPreference(preference*, pref_module*)));
     connect(packet_list_, SIGNAL(editColumn(int)), this, SLOT(showColumnEditor(int)));
     connect(main_ui_->columnEditorFrame, SIGNAL(columnEdited()),
             packet_list_, SLOT(columnsChanged()));
@@ -635,23 +611,13 @@ MainWindow::MainWindow(QWidget *parent) :
             this, SLOT(openPacketDialog()));
     connect(packet_list_, SIGNAL(packetListScrolled(bool)),
             main_ui_->actionGoAutoScroll, SLOT(setChecked(bool)));
-    connect(packet_list_->packetListModel(), SIGNAL(pushBusyStatus(QString)),
-            main_ui_->statusBar, SLOT(pushBusyStatus(QString)));
-    connect(packet_list_->packetListModel(), SIGNAL(popBusyStatus()),
-            main_ui_->statusBar, SLOT(popBusyStatus()));
-    connect(packet_list_->packetListModel(), SIGNAL(pushProgressStatus(QString,bool,bool,gboolean*)),
-            main_ui_->statusBar, SLOT(pushProgressStatus(QString,bool,bool,gboolean*)));
-    connect(packet_list_->packetListModel(), SIGNAL(updateProgressStatus(int)),
-            main_ui_->statusBar, SLOT(updateProgressStatus(int)));
-    connect(packet_list_->packetListModel(), SIGNAL(popProgressStatus()),
-            main_ui_->statusBar, SLOT(popProgressStatus()));
 
     connect(proto_tree_, SIGNAL(openPacketInNewWindow(bool)),
             this, SLOT(openPacketDialog(bool)));
     connect(proto_tree_, SIGNAL(showProtocolPreferences(QString)),
             this, SLOT(showPreferencesDialog(QString)));
-    connect(proto_tree_, SIGNAL(editProtocolPreference(preference*,pref_module*)),
-            main_ui_->preferenceEditorFrame, SLOT(editPreference(preference*,pref_module*)));
+    connect(proto_tree_, SIGNAL(editProtocolPreference(preference*, pref_module*)),
+            main_ui_->preferenceEditorFrame, SLOT(editPreference(preference*, pref_module*)));
 
     connect(main_ui_->statusBar, SIGNAL(showExpertInfo()),
             this, SLOT(on_actionAnalyzeExpertInfo_triggered()));
@@ -662,6 +628,11 @@ MainWindow::MainWindow(QWidget *parent) :
     connect(main_ui_->statusBar, SIGNAL(editCaptureComment()),
             this, SLOT(on_actionStatisticsCaptureFileProperties_triggered()));
 
+    connect(main_ui_->menuApplyAsFilter, &QMenu::aboutToShow,
+            this, &MainWindow::filterMenuAboutToShow);
+    connect(main_ui_->menuPrepareAFilter, &QMenu::aboutToShow,
+            this, &MainWindow::filterMenuAboutToShow);
+
 #ifdef HAVE_LIBPCAP
     QTreeWidget *iface_tree = findChild<QTreeWidget *>("interfaceTree");
     if (iface_tree) {
@@ -671,8 +642,8 @@ MainWindow::MainWindow(QWidget *parent) :
     connect(main_ui_->welcomePage, SIGNAL(captureFilterSyntaxChanged(bool)),
             this, SLOT(captureFilterSyntaxChanged(bool)));
 
-        connect(this->welcome_page_, SIGNAL(showExtcapOptions(QString&)),
-                this, SLOT(showExtcapOptionsDialog(QString&)));
+    connect(this->welcome_page_, SIGNAL(showExtcapOptions(QString&)),
+            this, SLOT(showExtcapOptionsDialog(QString&)));
 
 #endif // HAVE_LIBPCAP
 
@@ -729,14 +700,14 @@ QMenu *MainWindow::createPopupMenu()
 
     if (!main_ui_->menuInterfaceToolbars->actions().isEmpty()) {
         QMenu *submenu = menu->addMenu(main_ui_->menuInterfaceToolbars->title());
-        foreach (QAction *action, main_ui_->menuInterfaceToolbars->actions()) {
+        foreach(QAction *action, main_ui_->menuInterfaceToolbars->actions()) {
             submenu->addAction(action);
         }
     }
 
     if (!main_ui_->menuAdditionalToolbars->actions().isEmpty()) {
         QMenu *subMenu = menu->addMenu(main_ui_->menuAdditionalToolbars->title());
-        foreach (QAction *action, main_ui_->menuAdditionalToolbars->actions()) {
+        foreach(QAction *action, main_ui_->menuAdditionalToolbars->actions()) {
             subMenu->addAction(action);
         }
     }
@@ -753,7 +724,7 @@ QMenu *MainWindow::createPopupMenu()
 void MainWindow::addInterfaceToolbar(const iface_toolbar *toolbar_entry)
 {
     QMenu *menu = main_ui_->menuInterfaceToolbars;
-    bool visible = g_list_find_custom(recent.interface_toolbars, toolbar_entry->menu_title, (GCompareFunc) strcmp) ? true : false;
+    bool visible = g_list_find_custom(recent.interface_toolbars, toolbar_entry->menu_title, (GCompareFunc)strcmp) ? true : false;
 
     QString title = QString().fromUtf8(toolbar_entry->menu_title);
     QAction *action = new QAction(title, menu);
@@ -763,7 +734,7 @@ void MainWindow::addInterfaceToolbar(const iface_toolbar *toolbar_entry)
     action->setToolTip(tr("Show or hide the toolbar"));
 
     QAction *before = NULL;
-    foreach (QAction *action, menu->actions()) {
+    foreach(QAction *action, menu->actions()) {
         // Ensure we add the menu entries in sorted order
         if (action->text().compare(title, Qt::CaseInsensitive) > 0) {
             before = action;
@@ -800,7 +771,7 @@ void MainWindow::removeInterfaceToolbar(const gchar *menu_title)
     QMap<QAction *, QWidget *>::iterator i;
 
     QString title = QString().fromUtf8(menu_title);
-    foreach (action, menu->actions()) {
+    foreach(action, menu->actions()) {
         if (title.compare(action->text()) == 0) {
             break;
         }
@@ -877,6 +848,19 @@ bool MainWindow::eventFilter(QObject *obj, QEvent *event) {
     return QMainWindow::eventFilter(obj, event);
 }
 
+bool MainWindow::event(QEvent *event)
+{
+    switch (event->type()) {
+    case QEvent::ApplicationPaletteChange:
+        initMainToolbarIcons();
+        break;
+    default:
+        break;
+
+    }
+    return QMainWindow::event(event);
+}
+
 void MainWindow::keyPressEvent(QKeyEvent *event) {
 
     // Explicitly focus on the display filter combo.
@@ -930,7 +914,7 @@ void MainWindow::closeEvent(QCloseEvent *event) {
     delete welcome_page_;
 
     // One of the many places we assume one main window.
-    if(!wsApp->isInitialized()) {
+    if (!wsApp->isInitialized()) {
         // If we're still initializing, QCoreApplication::quit() won't
         // exit properly because we are not in the event loop. This
         // means that the application won't clean up after itself. We
@@ -960,14 +944,14 @@ void MainWindow::dragEnterEvent(QDragEnterEvent *event)
         // We could alternatively call setAcceptDrops(!capture_in_progress)
         // in setMenusForCaptureInProgress but that wouldn't provide feedback.
 
-        main_ui_->statusBar->pushTemporaryStatus(tr("Unable to drop files during capture."));
+        wsApp->pushStatus(WiresharkApplication::TemporaryStatus, tr("Unable to drop files during capture."));
         event->setDropAction(Qt::IgnoreAction);
         event->ignore();
         return;
     }
 
     bool have_files = false;
-    foreach (QUrl drag_url, event->mimeData()->urls()) {
+    foreach(QUrl drag_url, event->mimeData()->urls()) {
         if (!drag_url.toLocalFile().isEmpty()) {
             have_files = true;
             break;
@@ -990,7 +974,7 @@ void MainWindow::dropEvent(QDropEvent *event)
     QList<QByteArray> local_files;
     int max_dropped_files = 100; // Arbitrary
 
-    foreach (QUrl drop_url, event->mimeData()->urls()) {
+    foreach(QUrl drop_url, event->mimeData()->urls()) {
         QString drop_file = drop_url.toLocalFile();
         if (!drop_file.isEmpty()) {
             local_files << drop_file.toUtf8();
@@ -1064,7 +1048,7 @@ void MainWindow::loadWindowGeometry()
         }
 
 //        if (prefs.gui_geometry_save_position) {
-            move(recent_geom.topLeft());
+        move(recent_geom.topLeft());
 //        }
 
         if (// prefs.gui_geometry_save_size &&
@@ -1419,7 +1403,7 @@ bool MainWindow::saveAsCaptureFile(capture_file *cf, bool must_support_comments,
         /* If the file has comments, does the format the user selected
            support them?  If not, ask the user whether they want to
            discard the comments or choose a different format. */
-        switch(save_as_dlg.saveAs(file_name, must_support_comments)) {
+        switch (save_as_dlg.saveAs(file_name, must_support_comments)) {
 
         case SAVE:
             /* The file can be saved in the specified format as is;
@@ -1508,7 +1492,7 @@ void MainWindow::exportSelectedPackets() {
     packet_range_t range;
     cf_write_status_t status;
     gchar   *dirname;
-    gboolean discard_comments = FALSE;
+    bool discard_comments = false;
 
     if (!capture_file_.capFile())
         return;
@@ -1518,13 +1502,20 @@ void MainWindow::exportSelectedPackets() {
     range.process_filtered = TRUE;
     range.include_dependents = TRUE;
 
+    QList<int> rows = packet_list_->selectedRows(true);
+
+    QStringList entries;
+    foreach (int row, rows)
+        entries << QString::number(row);
+    QString selRange = entries.join(",");
+
     for (;;) {
         CaptureFileDialog esp_dlg(this, capture_file_.capFile());
 
         /* If the file has comments, does the format the user selected
            support them?  If not, ask the user whether they want to
            discard the comments or choose a different format. */
-        switch(esp_dlg.exportSelectedPackets(file_name, &range)) {
+        switch (esp_dlg.exportSelectedPackets(file_name, &range, selRange)) {
 
         case SAVE:
             /* The file can be saved in the specified format as is;
@@ -1629,8 +1620,17 @@ void MainWindow::exportDissections(export_type_e export_type) {
     capture_file *cf = capture_file_.capFile();
     g_return_if_fail(cf);
 
-    ExportDissectionDialog ed_dlg(this, cf, export_type);
-    ed_dlg.exec();
+    QList<int> rows = packet_list_->selectedRows(true);
+
+    QStringList entries;
+    foreach (int row, rows)
+        entries << QString::number(row);
+    QString selRange = entries.join(",");
+
+    ExportDissectionDialog *ed_dlg = new ExportDissectionDialog(this, cf, export_type, selRange);
+    ed_dlg->setWindowModality(Qt::ApplicationModal);
+    ed_dlg->setAttribute(Qt::WA_DeleteOnClose);
+    ed_dlg->show();
 }
 
 #ifdef Q_OS_WIN
@@ -1898,7 +1898,7 @@ bool MainWindow::testCaptureFileClose(QString before_what, FileCloseContext cont
                 if (capture_file_.capFile() && saveCaptureFile(capture_file_.capFile(), true) == false)
                     return false;
                 do_close_file = true;
-            } else if(msg_dialog.clickedButton() == discard_button) {
+            } else if (msg_dialog.clickedButton() == discard_button) {
                 /* Just close the file, discarding changes */
                 do_close_file = true;
             } else {
@@ -1953,7 +1953,7 @@ bool MainWindow::testCaptureFileClose(QString before_what, FileCloseContext cont
 void MainWindow::captureStop() {
     stopCapture();
 
-    while(capture_file_.capFile() && capture_file_.capFile()->state == FILE_READ_IN_PROGRESS) {
+    while (capture_file_.capFile() && capture_file_.capFile()->state == FILE_READ_IN_PROGRESS) {
         WiresharkApplication::processEvents();
     }
 }
@@ -2009,6 +2009,8 @@ void MainWindow::initMainToolbarIcons()
     main_ui_->actionViewZoomOut->setIcon(StockIcon("zoom-out"));
     main_ui_->actionViewNormalSize->setIcon(StockIcon("zoom-original"));
     main_ui_->actionViewResizeColumns->setIcon(StockIcon("x-resize-columns"));
+
+    main_ui_->actionNewDisplayFilterExpression->setIcon(StockIcon("list-add"));
 }
 
 void MainWindow::initShowHideMainWidgets()
@@ -2031,7 +2033,7 @@ void MainWindow::initShowHideMainWidgets()
     shmw_actions[main_ui_->actionViewPacketDetails] = proto_tree_;
     shmw_actions[main_ui_->actionViewPacketBytes] = byte_view_tab_;
 
-    foreach (QAction *shmwa, shmw_actions.keys()) {
+    foreach(QAction *shmwa, shmw_actions.keys()) {
         shmwa->setData(QVariant::fromValue(shmw_actions[shmwa]));
         show_hide_actions_->addAction(shmwa);
     }
@@ -2064,7 +2066,7 @@ void MainWindow::initTimeDisplayFormatMenu()
     td_actions[main_ui_->actionViewTimeDisplayFormatUTCDateYDOYandTimeOfDay] = TS_UTC_WITH_YDOY;
     td_actions[main_ui_->actionViewTimeDisplayFormatUTCTimeOfDay] = TS_UTC;
 
-    foreach (QAction* tda, td_actions.keys()) {
+    foreach(QAction* tda, td_actions.keys()) {
         tda->setData(QVariant::fromValue(td_actions[tda]));
         time_display_actions_->addAction(tda);
     }
@@ -2088,7 +2090,7 @@ void MainWindow::initTimePrecisionFormatMenu()
     tp_actions[main_ui_->actionViewTimeDisplayFormatPrecisionMicroseconds] = TS_PREC_FIXED_USEC;
     tp_actions[main_ui_->actionViewTimeDisplayFormatPrecisionNanoseconds] = TS_PREC_FIXED_NSEC;
 
-    foreach (QAction* tpa, tp_actions.keys()) {
+    foreach(QAction* tpa, tp_actions.keys()) {
         tpa->setData(QVariant::fromValue(tp_actions[tpa]));
         time_precision_actions_->addAction(tpa);
     }
@@ -2112,7 +2114,7 @@ void MainWindow::initFreezeActions()
             << main_ui_->actionEditSetTimeReference
             << main_ui_->actionEditUnsetAllTimeReferences;
 
-    foreach (QAction *action, freeze_actions) {
+    foreach(QAction *action, freeze_actions) {
         freeze_actions_ << QPair<QAction *, bool>(action, false);
     }
 }
@@ -2128,9 +2130,9 @@ void MainWindow::initConversationMenus()
             << main_ui_->actionViewColorizeConversation7 << main_ui_->actionViewColorizeConversation8
             << main_ui_->actionViewColorizeConversation9 << main_ui_->actionViewColorizeConversation10;
 
-    for (GList *conv_filter_list_entry = conv_filter_list; conv_filter_list_entry; conv_filter_list_entry = g_list_next(conv_filter_list_entry)) {
+    for (GList *conv_filter_list_entry = conv_filter_list; conv_filter_list_entry; conv_filter_list_entry = gxx_list_next(conv_filter_list_entry)) {
         // Main menu items
-        conversation_filter_t* conv_filter = (conversation_filter_t *)conv_filter_list_entry->data;
+        conversation_filter_t* conv_filter = gxx_list_data(conversation_filter_t *, conv_filter_list_entry);
         ConversationAction *conv_action = new ConversationAction(main_ui_->menuConversationFilter, conv_filter);
         main_ui_->menuConversationFilter->addAction(conv_action);
 
@@ -2143,7 +2145,7 @@ void MainWindow::initConversationMenus()
         QMenu *submenu = packet_list_->colorizeMenu()->addMenu(conv_action->text());
         i = 1;
 
-        foreach (QAction *cc_action, cc_actions) {
+        foreach(QAction *cc_action, cc_actions) {
             conv_action = new ConversationAction(submenu, conv_filter);
             conv_action->setText(cc_action->text());
             conv_action->setIcon(cc_action->icon());
@@ -2166,7 +2168,7 @@ void MainWindow::initConversationMenus()
     // Proto tree colorization items
     i = 1;
     ColorizeAction *colorize_action;
-    foreach (QAction *cc_action, cc_actions) {
+    foreach(QAction *cc_action, cc_actions) {
         colorize_action = new ColorizeAction(proto_tree_->colorizeMenu());
         colorize_action->setText(cc_action->text());
         colorize_action->setIcon(cc_action->icon());
@@ -2219,7 +2221,7 @@ void MainWindow::setTitlebarForCaptureFile()
             // "proxy icon".
             //
             setWindowFilePath(capture_file_.filePath());
-	}
+        }
         setWindowModified(cf_has_unsaved_data(capture_file_.capFile()));
     } else {
         /* We have no capture file. */
@@ -2354,7 +2356,7 @@ void MainWindow::setMenusForCaptureFile(bool force_disable)
     main_ui_->actionFileExportPDU->setEnabled(enable);
     main_ui_->actionFileExportTLSSessionKeys->setEnabled(enable);
 
-    foreach (QAction *eo_action, main_ui_->menuFileExportObjects->actions()) {
+    foreach(QAction *eo_action, main_ui_->menuFileExportObjects->actions()) {
         eo_action->setEnabled(enable);
     }
 
@@ -2384,7 +2386,7 @@ void MainWindow::setMenusForCaptureInProgress(bool capture_in_progress) {
     main_ui_->actionFileExportPDU->setEnabled(!capture_in_progress);
     main_ui_->actionFileExportTLSSessionKeys->setEnabled(capture_in_progress);
 
-    foreach (QAction *eo_action, main_ui_->menuFileExportObjects->actions()) {
+    foreach(QAction *eo_action, main_ui_->menuFileExportObjects->actions()) {
         eo_action->setEnabled(capture_in_progress);
     }
 
@@ -2488,12 +2490,12 @@ void MainWindow::changeEvent(QEvent* event)
             // make sure that the "Clear Menu" item is retranslated
             wsApp->emitAppSignal(WiresharkApplication::RecentCapturesChanged);
             break;
-        case QEvent::LocaleChange:{
+        case QEvent::LocaleChange: {
             QString locale = QLocale::system().name();
             locale.truncate(locale.lastIndexOf('_'));
             wsApp->loadLanguage(locale);
-            }
-            break;
+        }
+        break;
         case QEvent::WindowStateChange:
             main_ui_->actionViewFullScreen->setChecked(this->isFullScreen());
             break;
@@ -2522,7 +2524,7 @@ void MainWindow::setForCaptureInProgress(bool capture_in_progress, bool handle_t
 
     if (handle_toolbars) {
         QList<InterfaceToolbar *> toolbars = findChildren<InterfaceToolbar *>();
-        foreach (InterfaceToolbar *toolbar, toolbars) {
+        foreach(InterfaceToolbar *toolbar, toolbars) {
             if (capture_in_progress) {
                 toolbar->startCapture(ifaces);
             } else {
@@ -2550,7 +2552,7 @@ static QList<register_stat_group_t> menu_groups = QList<register_stat_group_t>()
 
 void MainWindow::addMenuActions(QList<QAction *> &actions, int menu_group)
 {
-    foreach (QAction *action, actions) {
+    foreach(QAction *action, actions) {
         switch (menu_group) {
         case REGISTER_ANALYZE_GROUP_UNSORTED:
         case REGISTER_STAT_GROUP_UNSORTED:
@@ -2615,7 +2617,7 @@ void MainWindow::addMenuActions(QList<QAction *> &actions, int menu_group)
 }
 void MainWindow::removeMenuActions(QList<QAction *> &actions, int menu_group)
 {
-    foreach (QAction *action, actions) {
+    foreach(QAction *action, actions) {
         switch (menu_group) {
         case REGISTER_ANALYZE_GROUP_UNSORTED:
         case REGISTER_STAT_GROUP_UNSORTED:
@@ -2671,7 +2673,7 @@ void MainWindow::addDynamicMenus()
     wsApp->addDynamicMenuGroupItem(REGISTER_STAT_GROUP_TELEPHONY, main_ui_->actionTelephonySipFlows);
 
     // Fill in each menu
-    foreach (register_stat_group_t menu_group, menu_groups) {
+    foreach(register_stat_group_t menu_group, menu_groups) {
         QList<QAction *>actions = wsApp->dynamicMenuGroupItems(menu_group);
         addMenuActions(actions, menu_group);
     }
@@ -2695,7 +2697,7 @@ void MainWindow::addDynamicMenus()
 
 void MainWindow::reloadDynamicMenus()
 {
-    foreach (register_stat_group_t menu_group, menu_groups) {
+    foreach(register_stat_group_t menu_group, menu_groups) {
         QList<QAction *>actions = wsApp->removedMenuGroupItems(menu_group);
         removeMenuActions(actions, menu_group);
 
@@ -2709,20 +2711,20 @@ void MainWindow::reloadDynamicMenus()
 
 void MainWindow::externalMenuHelper(ext_menu_t * menu, QMenu  * subMenu, gint depth)
 {
-    QAction * itemAction = NULL;
-    ext_menubar_t * item = NULL;
-    GList * children = NULL;
+    QAction * itemAction = Q_NULLPTR;
+    ext_menubar_t * item = Q_NULLPTR;
+    GList * children = Q_NULLPTR;
 
     /* There must exists an xpath parent */
-    g_assert(subMenu != NULL);
+    Q_ASSERT(subMenu != NULL);
 
     /* If the depth counter exceeds, something must have gone wrong */
-    g_assert(depth < EXT_MENUBAR_MAX_DEPTH);
+    Q_ASSERT(depth < EXT_MENUBAR_MAX_DEPTH);
 
     children = menu->children;
     /* Iterate the child entries */
     while (children && children->data) {
-        item = (ext_menubar_t *) children->data;
+        item = gxx_list_data(ext_menubar_t *, children);
 
         if (item->type == EXT_MENUBAR_MENU) {
             /* Handle Submenu entry */
@@ -2731,14 +2733,14 @@ void MainWindow::externalMenuHelper(ext_menu_t * menu, QMenu  * subMenu, gint de
             subMenu->addSeparator();
         } else if (item->type == EXT_MENUBAR_ITEM || item->type == EXT_MENUBAR_URL) {
             itemAction = subMenu->addAction(item->name);
-            itemAction->setData(QVariant::fromValue((void *)item));
+            itemAction->setData(QVariant::fromValue(static_cast<void *>(item)));
             itemAction->setText(item->label);
             connect(itemAction, SIGNAL(triggered()),
                     this, SLOT(externalMenuItem_triggered()));
         }
 
         /* Iterate Loop */
-        children = g_list_next(children);
+        children = gxx_list_next(children);
     }
 }
 
@@ -2750,7 +2752,7 @@ QMenu * MainWindow::searchSubMenu(QString objectName)
         QString searchName = QString("menu") + objectName;
 
         lst = main_ui_->menuBar->findChildren<QMenu*>();
-        foreach (QMenu* m, lst) {
+        foreach(QMenu* m, lst) {
             if (QString::compare(m->objectName(), searchName) == 0)
                 return m;
         }
@@ -2764,13 +2766,13 @@ void MainWindow::addPluginIFStructures()
     GList *user_menu = ext_menubar_get_entries();
 
     while (user_menu && user_menu->data) {
-        QMenu *subMenu = NULL;
-        ext_menu_t *menu = (ext_menu_t *) user_menu->data;
+        QMenu *subMenu = Q_NULLPTR;
+        ext_menu_t *menu = gxx_list_data(ext_menu_t *, user_menu);
 
         /* On this level only menu items should exist. Not doing an assert here,
          * as it could be an honest mistake */
         if (menu->type != EXT_MENUBAR_MENU) {
-            user_menu = g_list_next(user_menu);
+            user_menu = gxx_list_next(user_menu);
             continue;
         }
 
@@ -2789,7 +2791,7 @@ void MainWindow::addPluginIFStructures()
         this->externalMenuHelper(menu, subMenu, 0);
 
         /* Iterate Loop */
-        user_menu = g_list_next (user_menu);
+        user_menu = gxx_list_next(user_menu);
     }
 
     int cntToolbars = 0;
@@ -2797,14 +2799,14 @@ void MainWindow::addPluginIFStructures()
     QMenu *tbMenu = main_ui_->menuAdditionalToolbars;
     GList *if_toolbars = ext_toolbar_get_entries();
     while (if_toolbars && if_toolbars->data) {
-        ext_toolbar_t *toolbar = (ext_toolbar_t*) if_toolbars->data;
+        ext_toolbar_t *toolbar = gxx_list_data(ext_toolbar_t*, if_toolbars);
 
         if (toolbar->type != EXT_TOOLBAR_BAR) {
-            if_toolbars = g_list_next (if_toolbars);
+            if_toolbars = gxx_list_next(if_toolbars);
             continue;
         }
 
-        bool visible = g_list_find_custom(recent.gui_additional_toolbars, toolbar->name, (GCompareFunc) strcmp) ? true : false;
+        bool visible = g_list_find_custom(recent.gui_additional_toolbars, toolbar->name, reinterpret_cast<GCompareFunc>(strcmp)) ? true : false;
 
         AdditionalToolBar *ifToolBar = AdditionalToolBar::create(this, toolbar);
 
@@ -2819,9 +2821,9 @@ void MainWindow::addPluginIFStructures()
             iftbAction->setToolTip(tr("Show or hide the toolbar"));
             iftbAction->setData(VariantPointer<ext_toolbar_t>::asQVariant(toolbar));
 
-            QAction *before = 0;
+            QAction *before = Q_NULLPTR;
 
-            foreach (QAction *action, tbMenu->actions()) {
+            foreach(QAction *action, tbMenu->actions()) {
                 /* Ensure we add the menu entries in sorted order */
                 if (action->text().compare(toolbar->name, Qt::CaseInsensitive) > 0) {
                     before = action;
@@ -2840,7 +2842,7 @@ void MainWindow::addPluginIFStructures()
             cntToolbars++;
         }
 
-        if_toolbars = g_list_next (if_toolbars);
+        if_toolbars = gxx_list_next(if_toolbars);
     }
 
     if (cntToolbars)
@@ -2857,7 +2859,7 @@ void MainWindow::removeAdditionalToolbar(QString toolbarName)
         AdditionalToolBar *ifToolBar = dynamic_cast<AdditionalToolBar *>(tb);
 
         if (ifToolBar && ifToolBar->menuName().compare(toolbarName)) {
-            GList *entry = g_list_find_custom(recent.gui_additional_toolbars, qUtf8Printable(ifToolBar->menuName()), (GCompareFunc) strcmp);
+            GList *entry = g_list_find_custom(recent.gui_additional_toolbars, qUtf8Printable(ifToolBar->menuName()), reinterpret_cast<GCompareFunc>(strcmp));
             if (entry) {
                 recent.gui_additional_toolbars = g_list_remove(recent.gui_additional_toolbars, entry->data);
             }
@@ -2885,6 +2887,28 @@ void MainWindow::setMwFileName(QString fileName)
 {
     mwFileName_ = fileName;
     return;
+}
+
+bool MainWindow::hasSelection()
+{
+    if (packet_list_)
+        return packet_list_->multiSelectActive();
+    return false;
+}
+
+QList<int> MainWindow::selectedRows(bool useFrameNum)
+{
+    if (packet_list_)
+        return packet_list_->selectedRows(useFrameNum);
+    return QList<int>();
+}
+
+frame_data * MainWindow::frameDataForRow(int row) const
+{
+    if (packet_list_)
+        return packet_list_->getFDataForRow(row);
+
+    return Q_NULLPTR;
 }
 
 /*

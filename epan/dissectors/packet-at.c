@@ -112,6 +112,9 @@ static int hf_cgmr_revision_id                                             = -1;
 static int hf_gmi_manufacturer_id                                          = -1;
 static int hf_gmm_model_id                                                 = -1;
 static int hf_gmr_revision_id                                              = -1;
+static int hf_zpas_network                                                 = -1;
+static int hf_zpas_srv_domain                                              = -1;
+static int hf_zusim_usim_card                                              = -1;
 static int hf_indicator[20] = { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1};
 
 static expert_field ei_unknown_command                                = EI_INIT;
@@ -468,11 +471,17 @@ static const value_string csq_rssi_vals[] = {
     {   0, NULL }
 };
 
+static const value_string zusim_usim_card_vals[] = {
+    { 0,   "SIM" },
+    { 1,   "USIM" },
+    { 0, NULL }
+};
+
 extern value_string_ext csd_data_rate_vals_ext;
 
 typedef struct _at_cmd_t {
-    const guint8 *name;
-    const guint8 *long_name;
+    const gchar *name;
+    const gchar *long_name;
 
     gboolean (*check_command)(gint role, guint16 type);
     gboolean (*dissect_parameter)(tvbuff_t *tvb, packet_info *pinfo,
@@ -482,17 +491,12 @@ typedef struct _at_cmd_t {
 } at_cmd_t;
 
 
-static gchar* get_string_parameter(guint8 *parameter_stream, gint parameter_length)
-{
-    return wmem_strndup(wmem_packet_scope(), parameter_stream, parameter_length);
-}
-
 static guint32 get_uint_parameter(guint8 *parameter_stream, gint parameter_length)
 {
     guint32      value;
-    guint8      *val;
+    gchar       *val;
 
-    val = (guint8 *) wmem_alloc(wmem_packet_scope(), parameter_length + 1);
+    val = (gchar*) wmem_alloc(wmem_packet_scope(), parameter_length + 1);
     memcpy(val, parameter_stream, parameter_length);
     val[parameter_length] = '\0';
     value = (guint32) g_ascii_strtoull(val, NULL, 10);
@@ -718,6 +722,20 @@ static gboolean check_gsn(gint role, guint16 type) {
 
 static gboolean check_vts(gint role, guint16 type) {
     if (role == ROLE_DTE && (type == TYPE_ACTION || type == TYPE_TEST)) return TRUE;
+    if (role == ROLE_DCE && type == TYPE_RESPONSE) return TRUE;
+
+    return FALSE;
+}
+
+static gboolean check_zpas(gint role, guint16 type) {
+    if (role == ROLE_DTE && type == TYPE_READ) return TRUE;
+    if (role == ROLE_DCE && type == TYPE_RESPONSE) return TRUE;
+
+    return FALSE;
+}
+
+static gboolean check_zusim(gint role, guint16 type) {
+    if (role == ROLE_DTE && type == TYPE_TEST) return TRUE;
     if (role == ROLE_DCE && type == TYPE_RESPONSE) return TRUE;
 
     return FALSE;
@@ -970,7 +988,7 @@ dissect_cimi_parameter(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree,
      /* Only parameter is found in the response from DCE - the IMSI */
      pitem = proto_tree_add_item(tree, hf_cimi_imsi, tvb, offset, parameter_length, ENC_NA | ENC_ASCII);
      /* Hiding the AT IMSI item because we are showing the detailed E.212 item */
-     PROTO_ITEM_SET_HIDDEN(pitem);
+     proto_item_set_hidden(pitem);
      dissect_e212_utf8_imsi(tvb, pinfo, tree, offset, parameter_length);
 
      return TRUE;
@@ -1369,7 +1387,7 @@ dissect_cpin_parameter(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree,
             proto_item_append_text(pitem, " (MT is not pending for any password)");
         }
         else {
-            pin_type = get_string_parameter(parameter_stream, parameter_length);
+            pin_type = wmem_strndup(wmem_packet_scope(), parameter_stream, parameter_length);
             proto_item_append_text(pitem, " (MT is waiting %s to be given)", pin_type);
         }
         return TRUE;
@@ -1508,7 +1526,7 @@ dissect_csim_parameter(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree,
                     expert_add_info(pinfo, pitem, &ei_csim_invalid_hex);
                     return TRUE;
                 }
-                sscanf(pos, "%2hhx", &(final_arr[i]));
+                sscanf((char *)pos, "%2hhx", &(final_arr[i]));
                 pos += 2;
             }
             final_tvb = tvb_new_child_real_data(tvb, final_arr, bytes_count, bytes_count);
@@ -1626,6 +1644,49 @@ dissect_vts_parameter(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree,
 }
 
 static gboolean
+dissect_zpas_parameter(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree,
+        gint offset, gint role, guint16 type, guint8 *parameter_stream _U_,
+        guint parameter_number, gint parameter_length, void **data _U_)
+{
+    if (!(role == ROLE_DCE && type == TYPE_RESPONSE)) {
+        return FALSE;
+    }
+
+    if (parameter_number > 1) return FALSE;
+
+    switch(parameter_number)
+    {
+        case 0:
+            proto_tree_add_item(tree, hf_zpas_network, tvb, offset, parameter_length, ENC_NA | ENC_ASCII);
+            break;
+        case 1:
+            proto_tree_add_item(tree, hf_zpas_srv_domain, tvb, offset, parameter_length, ENC_NA | ENC_ASCII);
+            break;
+    }
+
+    return TRUE;
+}
+
+static gboolean
+dissect_zusim_parameter(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree,
+        gint offset, gint role, guint16 type, guint8 *parameter_stream _U_,
+        guint parameter_number, gint parameter_length, void **data _U_)
+{
+    guint32      value;
+
+    if (!(role == ROLE_DCE && type == TYPE_RESPONSE)) {
+        return FALSE;
+    }
+
+    if (parameter_number > 0) return FALSE;
+
+    value = get_uint_parameter(parameter_stream, parameter_length);
+    proto_tree_add_uint(tree, hf_zusim_usim_card, tvb, offset, parameter_length, value);
+
+    return TRUE;
+}
+
+static gboolean
 dissect_no_parameter(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_,
         gint offset _U_, gint role _U_, guint16 type _U_, guint8 *parameter_stream _U_,
         guint parameter_number _U_, gint parameter_length _U_, void **data _U_)
@@ -1669,7 +1730,9 @@ static const at_cmd_t at_cmds[] = {
     { "+GMM",       "Request model identification",                            check_gmm,  dissect_gmm_parameter },
     { "+GMR",       "Request revision identification",                         check_gmr,  dissect_gmr_parameter },
     { "+GSN",       "Request Product Serial Number Identification (ESN/IMEI)", check_gsn,  dissect_no_parameter },
-    { "+VTS",       "DTMF and tone generation",                                check_vts,  dissect_vts_parameter  },
+    { "+VTS",       "DTMF and tone generation",                                check_vts,  dissect_vts_parameter },
+    { "+ZPAS",      "Check Card Status",                                       check_zpas, dissect_zpas_parameter },
+    { "+ZUSIM",     "Check USIM Card Type",                                    check_zusim, dissect_zusim_parameter },
     { "ERROR",      "ERROR",                                                   check_only_dce_role, dissect_no_parameter },
     { "RING",       "Incoming Call Indication",                                check_only_dce_role, dissect_no_parameter },
     { "OK",         "OK",                                                      check_only_dce_role, dissect_no_parameter },
@@ -1690,9 +1753,8 @@ dissect_at_command(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree,
     proto_item      *command_tree = NULL;
     proto_tree      *parameters_item = NULL;
     proto_item      *parameters_tree = NULL;
-    guint8          *col_str = NULL;
-    guint8          *at_stream;
-    guint8          *at_command = NULL;
+    gchar           *at_stream;
+    gchar           *at_command = NULL;
     gint             i_char = 0;
     guint            i_char_fix = 0;
     gint             length;
@@ -1714,9 +1776,6 @@ dissect_at_command(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree,
 
     if (!command_number) {
         proto_tree_add_item(tree, hf_data, tvb, offset, length, ENC_NA | ENC_ASCII);
-        col_str = (guint8 *) wmem_alloc(wmem_packet_scope(), length + 1);
-        tvb_memcpy(tvb, col_str, offset, length);
-        col_str[length] = '\0';
     }
 
     at_stream = (guint8 *) wmem_alloc(wmem_packet_scope(), length + 1);
@@ -1725,10 +1784,6 @@ dissect_at_command(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree,
 
     while (at_stream[i_char]) {
         at_stream[i_char] = g_ascii_toupper(at_stream[i_char]);
-        if (!command_number) {
-            col_str[i_char] = g_ascii_toupper(col_str[i_char]);
-            if (!g_ascii_isgraph(col_str[i_char])) col_str[i_char] = ' ';
-        }
         i_char += 1;
     }
 
@@ -1857,7 +1912,7 @@ dissect_at_command(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree,
                 /* No suffix, assume line break (which translates to 'ACTION_SIMPLY') */
                 type = TYPE_ACTION_SIMPLY;
                 pitem = proto_tree_add_uint(command_tree, hf_at_cmd_type, tvb, offset, 0, type);
-                PROTO_ITEM_SET_GENERATED(pitem);
+                proto_item_set_generated(pitem);
             }
         }
 
@@ -2022,7 +2077,7 @@ static int dissect_at(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void*
 
     /* Show role in tree */
     item = proto_tree_add_uint(at_tree, hf_role, tvb, 0, 0, role);
-    PROTO_ITEM_SET_GENERATED(item);
+    proto_item_set_generated(item);
 
 
     /* Dissect command(s) */
@@ -2070,9 +2125,9 @@ static gboolean is_padded(tvbuff_t *tvb, gint captured_len, gint first_pad_offse
 /* Experimental approach based upon the one used for PPP */
 static gboolean heur_dissect_at(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *data)
 {
-    const gchar at_magic1[2] = {0x0d, 0x0a};
-    const gchar at_magic2[3] = {0x0d, 0x0d, 0x0a};
-    const gchar at_magic3[2] = {'A', 'T'};
+    const guint8 at_magic1[2] = {0x0d, 0x0a};
+    const guint8 at_magic2[3] = {0x0d, 0x0d, 0x0a};
+    const guint8 at_magic3[2] = {0x41, 0x54}; /* 'A' 'T' */
     gint len, allwd_chars_len;
     tvbuff_t *tvb_no_padding;
 
@@ -2549,6 +2604,22 @@ proto_register_at_command(void)
            FT_STRING, BASE_NONE, NULL, 0,
            NULL, HFILL}
         },
+        { &hf_zpas_network,
+           { "Network type",                      "at.zpas.network",
+           FT_STRING, BASE_NONE, NULL, 0,
+           NULL, HFILL}
+        },
+        { &hf_zpas_srv_domain,
+           { "Service domain",                    "at.zpas.srv_domain",
+           FT_STRING, BASE_NONE, NULL, 0,
+           NULL, HFILL}
+        },
+        { &hf_zusim_usim_card,
+           { "USIM card type",                    "at.zusim.usim_card",
+           FT_UINT8, BASE_DEC, VALS(zusim_usim_card_vals), 0,
+           "The type of the current (U)SIM card",
+           HFILL}
+        },
         { &hf_indicator[0],
            { "Indicator 1",                      "at.indicator.1",
            FT_STRING, BASE_NONE, NULL, 0,
@@ -2709,7 +2780,7 @@ proto_reg_handoff_at_command(void)
 }
 
 /*
- * Editor modelines  -  http://www.wireshark.org/tools/modelines.html
+ * Editor modelines  -  https://www.wireshark.org/tools/modelines.html
  *
  * Local variables:
  * c-basic-offset: 4

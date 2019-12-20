@@ -183,7 +183,7 @@ if(BUILD_dpauxmon AND HAVE_LIBNL3)
 endif()
 
 if(BUILD_sdjournal AND SYSTEMD_FOUND)
-	list(APPEND MAN1_INSTALL_FILES ${CMAKE_CURRENT_BINARY_DIR}/sdjournal.html)
+	list(APPEND HTML_INSTALL_FILES ${CMAKE_CURRENT_BINARY_DIR}/sdjournal.html)
 endif()
 
 if(MAXMINDDB_FOUND)
@@ -233,7 +233,7 @@ install(
 )
 
 #
-# Editor modelines  -  http://www.wireshark.org/tools/modelines.html
+# Editor modelines  -  https://www.wireshark.org/tools/modelines.html
 #
 # Local variables:
 # c-basic-offset: 8

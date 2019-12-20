@@ -91,11 +91,13 @@
 #define TREE_IDENTIFIER           8
 #define TREES_USED_IDENTIFIER     9
 #define INTERESTED_VLANS         10
+#define IPV6_TE_ROUTER_ID        12
 #define TRILL_VERSION            13
 #define VLAN_GROUP               14
 #define SEGMENT_ROUTING_ALG      19
 #define SEGMENT_ROUTING_LB       22
 #define NODE_MSD                 23            /* rfc8491 */
+#define SRV6_CAP                 25
 
 
 /*Sub-TLVs under Group Address TLV*/
@@ -120,8 +122,13 @@
 #define ISIS_ALG_SSPF 1
 
 /* IGP MSD Type (rfc8491) */
-#define ISIS_IGP_MSD_TYPE_RESERVED  0
-#define ISIS_IGP_MSD_TYPE_MPLS      1
+#define IGP_MSD_TYPE_RESERVED       0
+#define IGP_MSD_TYPE_MPLS           1
+#define IGP_MSD_TYPE_SEGMENT_LEFT   41
+#define IGP_MSD_TYPE_END_POP        42
+#define IGP_MSD_TYPE_T_INSERT       43
+#define IGP_MSD_TYPE_T_ENCAP        44
+#define IGP_MSD_TYPE_END_D          45
 
 /* Prefix Attribute Flags Sub-TLV (rfc7794)*/
 #define ISIS_LSP_PFX_ATTR_FLAG_X    0x80
@@ -389,8 +396,21 @@ static int hf_isis_lsp_clv_sr_cap_sid = -1;
 static int hf_isis_lsp_clv_sr_cap_label = -1;
 static int hf_isis_lsp_clv_sr_alg = -1;
 static int hf_isis_lsp_clv_sr_lb_flags = -1;
+static int hf_isis_lsp_clv_srv6_cap_flags = -1;
+static int hf_isis_lsp_clv_srv6_cap_flags_o = -1;
+static int hf_isis_lsp_clv_srv6_cap_flags_unused = -1;
 static int hf_isis_lsp_clv_igp_msd_type = -1;
 static int hf_isis_lsp_clv_igp_msd_value = -1;
+static int hf_isis_lsp_clv_srv6_endx_sid_system_id = -1;
+static int hf_isis_lsp_clv_srv6_endx_sid_flags = -1;
+static int hf_isis_lsp_clv_srv6_endx_sid_flags_b = -1;
+static int hf_isis_lsp_clv_srv6_endx_sid_flags_s = -1;
+static int hf_isis_lsp_clv_srv6_endx_sid_flags_p = -1;
+static int hf_isis_lsp_clv_srv6_endx_sid_alg = -1;
+static int hf_isis_lsp_clv_srv6_endx_sid_weight = -1;
+static int hf_isis_lsp_clv_srv6_endx_sid_endpoint_func = -1;
+static int hf_isis_lsp_clv_srv6_endx_sid_sid = -1;
+static int hf_isis_lsp_clv_srv6_endx_sid_subsubclvs_len = -1;
 static int hf_isis_lsp_area_address = -1;
 static int hf_isis_lsp_instance_identifier = -1;
 static int hf_isis_lsp_supported_itid = -1;
@@ -420,6 +440,20 @@ static int hf_isis_lsp_clv_bier_subsub_len = -1;
 static int hf_isis_lsp_clv_bier_subsub_mplsencap_maxsi= -1;
 static int hf_isis_lsp_clv_bier_subsub_mplsencap_bslen= -1;
 static int hf_isis_lsp_clv_bier_subsub_mplsencap_label= -1;
+static int hf_isis_lsp_srv6_loc_metric = -1;
+static int hf_isis_lsp_srv6_loc_flags = -1;
+static int hf_isis_lsp_srv6_loc_flags_d = -1;
+static int hf_isis_lsp_srv6_loc_flags_reserved = -1;
+static int hf_isis_lsp_srv6_loc_alg = -1;
+static int hf_isis_lsp_srv6_loc_size = -1;
+static int hf_isis_lsp_srv6_loc_locator = -1;
+static int hf_isis_lsp_srv6_loc_subclvs_len = -1;
+static int hf_isis_lsp_srv6_loc_sub_tlv_type = -1;
+static int hf_isis_lsp_srv6_loc_sub_tlv_length = -1;
+static int hf_isis_lsp_clv_srv6_end_sid_flags = -1;
+static int hf_isis_lsp_clv_srv6_end_sid_endpoint_func = -1;
+static int hf_isis_lsp_clv_srv6_end_sid_sid = -1;
+static int hf_isis_lsp_clv_srv6_end_sid_subsubclvs_len = -1;
 
 static gint ett_isis_lsp = -1;
 static gint ett_isis_lsp_info = -1;
@@ -472,6 +506,9 @@ static gint ett_isis_lsp_clv_sr_sid_label = -1;
 static gint ett_isis_lsp_clv_sr_alg = -1;
 static gint ett_isis_lsp_clv_sr_lb = -1;
 static gint ett_isis_lsp_clv_node_msd = -1;
+static gint ett_isis_lsp_clv_srv6_cap = -1;
+static gint ett_isis_lsp_clv_srv6_cap_flags = -1;
+static gint ett_isis_lsp_clv_ipv6_te_rtrid = -1;
 static gint ett_isis_lsp_clv_trill_version = -1;
 static gint ett_isis_lsp_clv_trees = -1;
 static gint ett_isis_lsp_clv_root_id = -1;
@@ -489,16 +526,23 @@ static gint ett_isis_lsp_sl_sub_tlv = -1;
 static gint ett_isis_lsp_sl_sub_tlv_flags = -1;
 static gint ett_isis_lsp_clv_ipv6_te_router_id = -1;
 static gint ett_isis_lsp_clv_bier_subsub_tlv = -1;
+static gint ett_isis_lsp_clv_srv6_locator = -1;
+static gint ett_isis_lsp_clv_srv6_loc_flags = -1;
+static gint ett_isis_lsp_clv_srv6_loc_sub_tlv = -1;
+static gint ett_isis_lsp_clv_srv6_endx_sid_flags = -1;
 
-static expert_field ie_isis_lsp_checksum_bad = EI_INIT;
-static expert_field ei_isis_lsp_short_packet = EI_INIT;
-static expert_field ei_isis_lsp_long_packet = EI_INIT;
+static expert_field ei_isis_lsp_short_pdu = EI_INIT;
+static expert_field ei_isis_lsp_long_pdu = EI_INIT;
+static expert_field ei_isis_lsp_bad_checksum = EI_INIT;
 static expert_field ei_isis_lsp_subtlv = EI_INIT;
 static expert_field ei_isis_lsp_authentication = EI_INIT;
+static expert_field ei_isis_lsp_short_clv = EI_INIT;
+static expert_field ei_isis_lsp_long_clv = EI_INIT;
 static expert_field ei_isis_lsp_clv_mt = EI_INIT;
 static expert_field ei_isis_lsp_clv_unknown = EI_INIT;
 static expert_field ei_isis_lsp_malformed_subtlv = EI_INIT;
 static expert_field ei_isis_lsp_reserved_not_zero = EI_INIT;
+static expert_field ei_isis_lsp_length_invalid = EI_INIT;
 
 static const value_string isis_lsp_istype_vals[] = {
     { ISIS_LSP_TYPE_UNUSED0,    "Unused 0x0 (invalid)"},
@@ -514,12 +558,66 @@ static const value_string isis_lsp_sl_sub_tlv_vals[] = {
     { ISIS_LSP_SL_SUB_LAN_ADJ_SID,"LAN-Adjacency SID"},
     { 0, NULL } };
 
+static const value_string srv6_endpoint_type_vals[] = {
+    { 1,     "End" },
+    { 2,     "End (PSP)" },
+    { 3,     "End (USP)" },
+    { 4,     "End (PSP/USP)" },
+    { 5,     "End.X" },
+    { 6,     "End.X (PSP)" },
+    { 7,     "End.X (USP)" },
+    { 8,     "End.X (PSP/USP)" },
+    { 9,     "End.T" },
+    { 10,    "End.T (PSP)" },
+    { 11,    "End.T (USP)" },
+    { 12,    "End.T (PSP/USP)" },
+    { 13,    "End.B6" },
+    { 14,    "End.B6.Encaps" },
+    { 15,    "End.BM" },
+    { 16,    "End.DX6" },
+    { 17,    "End.DX4" },
+    { 18,    "End.DT6" },
+    { 19,    "End.DT4" },
+    { 20,    "End.DT46" },
+    { 21,    "End.DX2" },
+    { 22,    "End.DX2V" },
+    { 23,    "End.DT2U" },
+    { 24,    "End.DT2M" },
+    { 25,    "End.S" },
+    { 26,    "End.B6.Red" },
+    { 27,    "End.B6.Encaps.Red" },
+    { 0, NULL }
+};
+
+static const value_string isis_lsp_srv6_loc_sub_tlv_vals[] = {
+    { 5,  "SRv6 End SID"},
+    { 0, NULL } };
+
 static const int * adj_sid_flags[] = {
     &hf_isis_lsp_adj_sid_family_flag,
     &hf_isis_lsp_adj_sid_backup_flag,
     &hf_isis_lsp_adj_sid_value_flag,
     &hf_isis_lsp_adj_sid_local_flag,
     &hf_isis_lsp_adj_sid_set_flag,
+    NULL,
+};
+
+static const int * srv6_cap_flags[] = {
+    &hf_isis_lsp_clv_srv6_cap_flags_o,
+    &hf_isis_lsp_clv_srv6_cap_flags_unused,
+    NULL,
+};
+
+static const int * srv6_locator_flags[] = {
+    &hf_isis_lsp_srv6_loc_flags_d,
+    &hf_isis_lsp_srv6_loc_flags_reserved,
+    NULL,
+};
+
+static const int * srv6_endx_sid_flags[] = {
+    &hf_isis_lsp_clv_srv6_endx_sid_flags_b,
+    &hf_isis_lsp_clv_srv6_endx_sid_flags_s,
+    &hf_isis_lsp_clv_srv6_endx_sid_flags_p,
     NULL,
 };
 
@@ -549,8 +647,13 @@ static const value_string isis_igp_alg_vals[] = {
 };
 
 static const value_string isis_lsp_igp_msd_types[] = {
-    { ISIS_IGP_MSD_TYPE_RESERVED,   "Reserved" },
-    { ISIS_IGP_MSD_TYPE_MPLS,       "Base MPLS Imposition MSD" },
+    { IGP_MSD_TYPE_RESERVED,        "Reserved" },
+    { IGP_MSD_TYPE_MPLS,            "Base MPLS Imposition" },
+    { IGP_MSD_TYPE_SEGMENT_LEFT,    "Maximum Segments Left" },
+    { IGP_MSD_TYPE_END_POP,         "Maximum End Pop" },
+    { IGP_MSD_TYPE_T_INSERT,        "Maximum T.Insert" },
+    { IGP_MSD_TYPE_T_ENCAP,         "Maximum T.Encaps" },
+    { IGP_MSD_TYPE_END_D,           "Maximum End D" },
     { 0, NULL }
 };
 
@@ -585,6 +688,8 @@ static const value_string isis_lsp_ext_is_reachability_code_vals[] = {
     { 30, "SPB-A-OALG" },
     { 31, "Adj-SID" },          /* Suggested Value */
     { 32, "LAN-Adj-SID" },      /* Suggested Value */
+    { 43, "SRv6 End.X SID" },       /* Suggested Value */
+    { 44, "SRv6 LAN End.X SID" },   /* Suggested Value */
     { 250, "Reserved for Cisco-specific extensions" },
     { 251, "Reserved for Cisco-specific extensions" },
     { 252, "Reserved for Cisco-specific extensions" },
@@ -732,7 +837,7 @@ dissect_lsp_ip_reachability_clv(tvbuff_t *tvb, packet_info* pinfo, proto_tree *t
 
     while ( length > 0 ) {
         if (length<12) {
-            proto_tree_add_expert_format(tree, pinfo, &ei_isis_lsp_short_packet, tvb, offset, -1,
+            proto_tree_add_expert_format(tree, pinfo, &ei_isis_lsp_short_clv, tvb, offset, -1,
                 "short IP reachability (%d vs 12)", length );
             return;
         }
@@ -1020,7 +1125,7 @@ dissect_lsp_ext_ip_reachability_clv(tvbuff_t *tvb, packet_info* pinfo, proto_tre
         bit_length = ctrl_info & 0x3f;
         byte_length = tvb_get_ipv4_addr_with_prefix_len(tvb, offset+5, prefix.addr_bytes, bit_length);
         if (byte_length == -1) {
-            proto_tree_add_expert_format(tree, pinfo, &ei_isis_lsp_short_packet, tvb, offset, -1,
+            proto_tree_add_expert_format(tree, pinfo, &ei_isis_lsp_short_clv, tvb, offset, -1,
                  "IPv4 prefix has an invalid length: %d bits", bit_length );
                 return;
             }
@@ -1413,6 +1518,15 @@ dissect_isis_trill_clv(tvbuff_t *tvb, packet_info* pinfo _U_,
 
         return(0);
 
+    case IPV6_TE_ROUTER_ID:
+        /* 12: IPv6 TE Router ID (rfc5316) */
+        rt_tree = proto_tree_add_subtree_format(tree, tvb, offset-2, sublen+2,
+                                                ett_isis_lsp_clv_ipv6_te_rtrid,
+                                                NULL, "IPv6 TE Router ID (t=%u, l=%u)",
+                                                subtype, sublen);
+        proto_tree_add_item(rt_tree, hf_isis_lsp_clv_ipv6_te_router_id, tvb, offset, 16, ENC_NA);
+        return (0);
+
     case TRILL_VERSION:
         rt_tree = proto_tree_add_subtree_format(tree, tvb, offset-2, sublen+2,
                     ett_isis_lsp_clv_trill_version, NULL, "TRILL version (t=%u, l=%u)", subtype, sublen);
@@ -1577,6 +1691,15 @@ dissect_isis_trill_clv(tvbuff_t *tvb, packet_info* pinfo _U_,
         }
         return(0);
 
+    case SRV6_CAP:
+        rt_tree = proto_tree_add_subtree_format(tree, tvb, offset-2, sublen+2,
+                                                ett_isis_lsp_clv_srv6_cap,
+                                                NULL, "SRv6 Capability (t=%u, l=%u)",
+                                                subtype, sublen);
+        proto_tree_add_bitmask(rt_tree, tvb, offset, hf_isis_lsp_clv_srv6_cap_flags,
+                               ett_isis_lsp_clv_srv6_cap_flags, srv6_cap_flags, ENC_NA);
+        return(0);
+
     case NODE_MSD:
         rt_tree = proto_tree_add_subtree_format(tree, tvb, offset-2, sublen+2,
                                                 ett_isis_lsp_clv_node_msd,
@@ -1639,7 +1762,7 @@ dissect_isis_rt_capable_clv(tvbuff_t *tvb, packet_info* pinfo _U_,
         offset += 2;
 
         if (subtlvlen > length) {
-            proto_tree_add_expert_format(tree, pinfo, &ei_isis_lsp_short_packet, tvb, offset-2, -1,
+            proto_tree_add_expert_format(tree, pinfo, &ei_isis_lsp_short_clv, tvb, offset-2, -1,
                                   "Short type %d TLV (%d vs %d)", subtype, subtlvlen, length);
             return;
         }
@@ -1697,7 +1820,7 @@ dissect_lsp_ipv6_reachability_clv(tvbuff_t *tvb, packet_info* pinfo, proto_tree 
         bit_length = tvb_get_guint8(tvb, offset+5);
         byte_length = tvb_get_ipv6_addr_with_prefix_len(tvb, offset+6, &prefix, bit_length);
         if (byte_length == -1) {
-            proto_tree_add_expert_format(tree, pinfo, &ei_isis_lsp_short_packet, tvb, offset, -1,
+            proto_tree_add_expert_format(tree, pinfo, &ei_isis_lsp_short_clv, tvb, offset, -1,
                 "IPv6 prefix has an invalid length: %d bits", bit_length );
                 return;
             }
@@ -1896,7 +2019,7 @@ static void
 dissect_lsp_te_router_id_clv(tvbuff_t *tvb, packet_info* pinfo, proto_tree *tree, int offset,
     int id_length _U_, int length)
 {
-    isis_dissect_te_router_id_clv(tree, pinfo, tvb, &ei_isis_lsp_short_packet, offset, length,
+    isis_dissect_te_router_id_clv(tree, pinfo, tvb, &ei_isis_lsp_short_clv, offset, length,
         hf_isis_lsp_clv_te_router_id );
 }
 
@@ -1922,7 +2045,7 @@ static void
 dissect_lsp_ip_int_addr_clv(tvbuff_t *tvb, packet_info* pinfo, proto_tree *tree, int offset,
     int id_length _U_, int length)
 {
-    isis_dissect_ip_int_clv(tree, pinfo, tvb, &ei_isis_lsp_short_packet, offset, length,
+    isis_dissect_ip_int_clv(tree, pinfo, tvb, &ei_isis_lsp_short_clv, offset, length,
         hf_isis_lsp_clv_ipv4_int_addr );
 }
 
@@ -1947,7 +2070,7 @@ static void
 dissect_lsp_ipv6_int_addr_clv(tvbuff_t *tvb, packet_info* pinfo, proto_tree *tree, int offset,
     int id_length _U_, int length)
 {
-    isis_dissect_ipv6_int_clv(tree, pinfo, tvb, &ei_isis_lsp_short_packet, offset, length,
+    isis_dissect_ipv6_int_clv(tree, pinfo, tvb, &ei_isis_lsp_short_clv, offset, length,
         hf_isis_lsp_clv_ipv6_int_addr );
 }
 
@@ -1978,7 +2101,7 @@ dissect_isis_lsp_clv_mt_cap_spb_instance(tvbuff_t *tvb, packet_info *pinfo,
     };
 
     if (sublen < FIXED_LEN) {
-        proto_tree_add_expert_format(tree, pinfo, &ei_isis_lsp_short_packet, tvb, offset, -1,
+        proto_tree_add_expert_format(tree, pinfo, &ei_isis_lsp_short_clv, tvb, offset, -1,
                               "Short SPB Digest subTLV (%d vs %d)", sublen, FIXED_LEN);
         return;
     }
@@ -2008,12 +2131,12 @@ dissect_isis_lsp_clv_mt_cap_spb_instance(tvbuff_t *tvb, packet_info *pinfo,
 
         /*************************/
         if (sublen != (num_trees * VLAN_ID_TUPLE_LEN)) {
-            proto_tree_add_expert_format( subtree, pinfo, &ei_isis_lsp_short_packet, tvb, subofs, 0, "SubTLV length doesn't match number of trees");
+            proto_tree_add_expert_format( subtree, pinfo, &ei_isis_lsp_short_clv, tvb, subofs, 0, "SubTLV length doesn't match number of trees");
             return;
         }
         while (sublen > 0 && num_trees > 0) {
             if (sublen < VLAN_ID_TUPLE_LEN) {
-                proto_tree_add_expert_format(subtree, pinfo, &ei_isis_lsp_short_packet, tvb, offset, -1,
+                proto_tree_add_expert_format(subtree, pinfo, &ei_isis_lsp_short_clv, tvb, offset, -1,
                                       "Short VLAN_ID entry (%d vs %d)", sublen, VLAN_ID_TUPLE_LEN);
                 return;
             }
@@ -2032,7 +2155,7 @@ dissect_isis_lsp_clv_mt_cap_spb_instance(tvbuff_t *tvb, packet_info *pinfo,
             }
         }
         if (num_trees) {
-            proto_tree_add_expert_format(subtree, pinfo, &ei_isis_lsp_short_packet, tvb, offset, -1,
+            proto_tree_add_expert_format(subtree, pinfo, &ei_isis_lsp_short_clv, tvb, offset, -1,
                                   "Short subTLV (%d vs %d)", sublen, num_trees * VLAN_ID_TUPLE_LEN);
             return;
         }
@@ -2069,7 +2192,7 @@ dissect_isis_lsp_clv_mt_cap_spbm_service_identifier(tvbuff_t *tvb, packet_info *
     };
 
     if (sublen < FIXED_LEN) {
-        proto_tree_add_expert_format(tree, pinfo, &ei_isis_lsp_short_packet, tvb, offset, -1,
+        proto_tree_add_expert_format(tree, pinfo, &ei_isis_lsp_short_clv, tvb, offset, -1,
                               "Short SPBM Service Identifier and Unicast Address subTLV (%d vs %d)", sublen, FIXED_LEN);
         return;
     }
@@ -2091,7 +2214,7 @@ dissect_isis_lsp_clv_mt_cap_spbm_service_identifier(tvbuff_t *tvb, packet_info *
         /*************************/
         while (sublen > 0) {
             if (sublen < ISID_LEN) {
-                proto_tree_add_expert_format(subtree, pinfo, &ei_isis_lsp_short_packet, tvb, offset, -1,
+                proto_tree_add_expert_format(subtree, pinfo, &ei_isis_lsp_short_clv, tvb, offset, -1,
                                       "Short ISID entry (%d vs %d)", sublen, 4);
                 return;
             }
@@ -2121,7 +2244,7 @@ dissect_isis_lsp_clv_mt_cap_spbv_mac_address(tvbuff_t *tvb, packet_info *pinfo,
 
 
     if (sublen < 2) {
-        proto_tree_add_expert_format(tree, pinfo, &ei_isis_lsp_short_packet, tvb, offset, -1,
+        proto_tree_add_expert_format(tree, pinfo, &ei_isis_lsp_short_clv, tvb, offset, -1,
                               "Short SPBV Mac Address subTLV (%d vs %d)", sublen, 2);
         return;
     }
@@ -2144,7 +2267,7 @@ dissect_isis_lsp_clv_mt_cap_spbv_mac_address(tvbuff_t *tvb, packet_info *pinfo,
         /*************************/
         while (sublen > 0) {
             if (sublen < 7) {
-                proto_tree_add_expert_format(subtree, pinfo, &ei_isis_lsp_short_packet, tvb, offset, -1,
+                proto_tree_add_expert_format(subtree, pinfo, &ei_isis_lsp_short_clv, tvb, offset, -1,
                                       "Short MAC Address entry (%d vs %d)", sublen, 7);
                 return;
             }
@@ -2196,7 +2319,7 @@ dissect_isis_lsp_clv_mt_cap(tvbuff_t *tvb, packet_info* pinfo, proto_tree *tree,
             length -= 2;
             offset += 2;
             if (subtlvlen > length) {
-                proto_tree_add_expert_format(tree, pinfo, &ei_isis_lsp_short_packet, tvb, offset-2, -1,
+                proto_tree_add_expert_format(tree, pinfo, &ei_isis_lsp_short_clv, tvb, offset-2, -1,
                                       "Short type %d TLV (%d vs %d)", subtype, subtlvlen, length);
                 return;
             }
@@ -2429,7 +2552,7 @@ static void
 dissect_lsp_area_address_clv(tvbuff_t *tvb, packet_info* pinfo, proto_tree *tree, int offset,
     int id_length _U_, int length)
 {
-    isis_dissect_area_address_clv(tree, pinfo, tvb, &ei_isis_lsp_short_packet, hf_isis_lsp_area_address, offset, length);
+    isis_dissect_area_address_clv(tree, pinfo, tvb, &ei_isis_lsp_short_clv, hf_isis_lsp_area_address, offset, length);
 }
 
 /*
@@ -2481,7 +2604,7 @@ dissect_lsp_eis_neighbors_clv_inner(tvbuff_t *tvb, packet_info *pinfo, proto_tre
 
     while ( length > 0 ) {
         if (length<tlen) {
-            proto_tree_add_expert_format(tree, pinfo, &ei_isis_lsp_short_packet, tvb, offset, -1,
+            proto_tree_add_expert_format(tree, pinfo, &ei_isis_lsp_short_clv, tvb, offset, -1,
                 "short E/IS reachability (%d vs %d)", length, tlen );
             return;
         }
@@ -2616,7 +2739,7 @@ static void
 dissect_lsp_instance_identifier_clv(tvbuff_t *tvb, packet_info* pinfo _U_,
     proto_tree *tree, int offset, int id_length _U_, int length)
 {
-    isis_dissect_instance_identifier_clv(tree, pinfo, tvb, &ei_isis_lsp_short_packet, hf_isis_lsp_instance_identifier, hf_isis_lsp_supported_itid, offset, length);
+    isis_dissect_instance_identifier_clv(tree, pinfo, tvb, &ei_isis_lsp_short_clv, hf_isis_lsp_instance_identifier, hf_isis_lsp_supported_itid, offset, length);
 }
 
 /*
@@ -2855,7 +2978,7 @@ dissect_subclv_spb_link_metric(tvbuff_t *tvb, packet_info *pinfo,
     const int SUBLEN     = 6;
 
     if (sublen != SUBLEN) {
-        proto_tree_add_expert_format(tree, pinfo, &ei_isis_lsp_short_packet, tvb, offset, -1,
+        proto_tree_add_expert_format(tree, pinfo, &ei_isis_lsp_short_clv, tvb, offset, -1,
                               "Short SPB Link Metric sub-TLV (%d vs %d)", sublen, SUBLEN);
         return;
     }
@@ -3044,6 +3167,33 @@ dissect_sub_clv_tlv_22_22_23_141_222_223(tvbuff_t *tvb, packet_info* pinfo, prot
             case 32:
                 dissect_subclv_adj_sid(tvb, pinfo, subtree, sub_tlv_offset+13+i, clv_code, clv_len);
             break;
+            case 43:
+                /* SRv6 End.X SID */
+                local_offset = sub_tlv_offset + 13 + i;
+                proto_tree_add_bitmask(subtree, tvb, local_offset,
+                                       hf_isis_lsp_clv_srv6_endx_sid_flags,
+                                       ett_isis_lsp_clv_srv6_endx_sid_flags,
+                                       srv6_endx_sid_flags, ENC_BIG_ENDIAN);
+                proto_tree_add_item(subtree, hf_isis_lsp_clv_srv6_endx_sid_alg, tvb, local_offset+1, 1, ENC_NA);
+                proto_tree_add_item(subtree, hf_isis_lsp_clv_srv6_endx_sid_weight, tvb, local_offset+2, 1, ENC_BIG_ENDIAN);
+                proto_tree_add_item(subtree, hf_isis_lsp_clv_srv6_endx_sid_endpoint_func, tvb, local_offset+3, 2, ENC_NA);
+                proto_tree_add_item(subtree, hf_isis_lsp_clv_srv6_endx_sid_sid, tvb, local_offset+5, 16, ENC_NA);
+                proto_tree_add_item(subtree, hf_isis_lsp_clv_srv6_endx_sid_subsubclvs_len, tvb, local_offset+21, 1, ENC_NA);
+                break;
+            case 44:
+                /* SRv6 LAN End.X SID */
+                local_offset = sub_tlv_offset + 13 + i;
+                proto_tree_add_item(subtree, hf_isis_lsp_clv_srv6_endx_sid_system_id, tvb, local_offset, 6, ENC_NA);
+                proto_tree_add_bitmask(subtree, tvb, local_offset+6,
+                                       hf_isis_lsp_clv_srv6_endx_sid_flags,
+                                       ett_isis_lsp_clv_srv6_endx_sid_flags,
+                                       srv6_endx_sid_flags, ENC_BIG_ENDIAN);
+                proto_tree_add_item(subtree, hf_isis_lsp_clv_srv6_endx_sid_alg, tvb, local_offset+7, 1, ENC_NA);
+                proto_tree_add_item(subtree, hf_isis_lsp_clv_srv6_endx_sid_weight, tvb, local_offset+8, 1, ENC_BIG_ENDIAN);
+                proto_tree_add_item(subtree, hf_isis_lsp_clv_srv6_endx_sid_endpoint_func, tvb, local_offset+9, 2, ENC_NA);
+                proto_tree_add_item(subtree, hf_isis_lsp_clv_srv6_endx_sid_sid, tvb, local_offset+11, 16, ENC_NA);
+                proto_tree_add_item(subtree, hf_isis_lsp_clv_srv6_endx_sid_subsubclvs_len, tvb, local_offset+27, 1, ENC_NA);
+                break;
             default:
                 proto_tree_add_item(subtree, hf_isis_lsp_ext_is_reachability_value, tvb, sub_tlv_offset+13+i, clv_len, ENC_NA);
             break;
@@ -3133,7 +3283,7 @@ dissect_lsp_mt_reachable_IPv4_prefx_clv(tvbuff_t *tvb, packet_info* pinfo,
         proto_tree *tree, int offset, int id_length _U_, int length)
 {
     if (length < 2) {
-        proto_tree_add_expert_format(tree, pinfo, &ei_isis_lsp_short_packet, tvb, offset, -1,
+        proto_tree_add_expert_format(tree, pinfo, &ei_isis_lsp_short_clv, tvb, offset, -1,
                 "short lsp multi-topology reachable IPv4 prefixes(%d vs %d)", length, 2 );
         return;
     }
@@ -3162,7 +3312,7 @@ dissect_lsp_mt_reachable_IPv6_prefx_clv(tvbuff_t *tvb, packet_info* pinfo,
         proto_tree *tree, int offset, int id_length _U_, int length)
 {
     if (length < 2) {
-        proto_tree_add_expert_format(tree, pinfo, &ei_isis_lsp_short_packet, tvb, offset, -1,
+        proto_tree_add_expert_format(tree, pinfo, &ei_isis_lsp_short_clv, tvb, offset, -1,
                 "short lsp multi-topology reachable IPv6 prefixes(%d vs %d)", length, 2 );
         return;
     }
@@ -3193,7 +3343,7 @@ dissect_lsp_mt_is_reachability_clv(tvbuff_t *tvb, packet_info* pinfo, proto_tree
     int id_length _U_, int length)
 {
     if (length < 2) {
-        proto_tree_add_expert_format(tree, pinfo, &ei_isis_lsp_short_packet, tvb, offset, -1,
+        proto_tree_add_expert_format(tree, pinfo, &ei_isis_lsp_short_clv, tvb, offset, -1,
                 "short lsp reachability(%d vs %d)", length, 2 );
         return;
     }
@@ -3232,7 +3382,7 @@ dissect_lsp_ori_buffersize_clv(tvbuff_t *tvb, packet_info* pinfo, proto_tree *tr
     int id_length, int length)
 {
     if ( length != 2 ) {
-        proto_tree_add_expert_format(tree, pinfo, &ei_isis_lsp_short_packet, tvb, offset, -1,
+        proto_tree_add_expert_format(tree, pinfo, &ei_isis_lsp_short_clv, tvb, offset, -1,
                 "short lsp partition DIS(%d vs %d)", length, id_length );
         return;
     }
@@ -3266,7 +3416,7 @@ dissect_lsp_partition_dis_clv(tvbuff_t *tvb, packet_info* pinfo, proto_tree *tre
     int id_length, int length)
 {
     if ( length < id_length ) {
-        proto_tree_add_expert_format(tree, pinfo, &ei_isis_lsp_short_packet, tvb, offset, -1,
+        proto_tree_add_expert_format(tree, pinfo, &ei_isis_lsp_short_clv, tvb, offset, -1,
                 "short lsp partition DIS(%d vs %d)", length, id_length );
         return;
     }
@@ -3278,7 +3428,7 @@ dissect_lsp_partition_dis_clv(tvbuff_t *tvb, packet_info* pinfo, proto_tree *tre
     length -= id_length;
     offset += id_length;
     if ( length > 0 ) {
-        proto_tree_add_expert_format(tree, pinfo, &ei_isis_lsp_long_packet, tvb, offset, -1,
+        proto_tree_add_expert_format(tree, pinfo, &ei_isis_lsp_long_clv, tvb, offset, -1,
                 "Long lsp partition DIS, %d left over", length );
         return;
     }
@@ -3310,7 +3460,7 @@ dissect_lsp_prefix_neighbors_clv(tvbuff_t *tvb, packet_info* pinfo, proto_tree *
     int mylen;
 
     if ( length < 4 ) {
-        proto_tree_add_expert_format(tree, pinfo, &ei_isis_lsp_short_packet, tvb, offset, -1,
+        proto_tree_add_expert_format(tree, pinfo, &ei_isis_lsp_short_clv, tvb, offset, -1,
             "Short lsp prefix neighbors (%d vs 4)", length );
         return;
     }
@@ -3333,12 +3483,12 @@ dissect_lsp_prefix_neighbors_clv(tvbuff_t *tvb, packet_info* pinfo, proto_tree *
         mylen = tvb_get_guint8(tvb, offset);
         length--;
         if (length<=0) {
-            proto_tree_add_expert_format(tree, pinfo, &ei_isis_lsp_short_packet, tvb, offset, -1,
+            proto_tree_add_expert_format(tree, pinfo, &ei_isis_lsp_short_clv, tvb, offset, -1,
                 "Zero payload space after length in prefix neighbor" );
             return;
         }
         if ( mylen > length*2) {
-            proto_tree_add_expert_format(tree, pinfo, &ei_isis_lsp_long_packet, tvb, offset, -1,
+            proto_tree_add_expert_format(tree, pinfo, &ei_isis_lsp_long_clv, tvb, offset, -1,
                 "Integral length of prefix neighbor too long (%d vs %d)", mylen, length*2 );
             return;
         }
@@ -3377,8 +3527,167 @@ static void
 dissect_lsp_ipv6_te_router_id_clv(tvbuff_t *tvb, packet_info* pinfo, proto_tree *tree, int offset,
     int id_length _U_, int length)
 {
-    isis_dissect_ipv6_int_clv(tree, pinfo, tvb, &ei_isis_lsp_short_packet, offset, length,
+    isis_dissect_ipv6_int_clv(tree, pinfo, tvb, &ei_isis_lsp_short_clv, offset, length,
         hf_isis_lsp_clv_ipv6_te_router_id );
+}
+
+/*
+ * Name: dissect_lsp_srv6_locator_subclv ()
+ *
+ * Description: parses IP reach subTLVs
+ *              Called by various IP Reachability dissectors.
+ *
+ * Input:
+ *   tvbuff_t * : tvbuffer for packet data
+ *   packet_info * : expert error misuse reporting
+ *   proto_tree * : protocol display tree to fill out.
+ *   int : offset into packet data where we are (beginning of the sub_clv value).
+ *
+ * Output:
+ *   void
+ */
+static void
+dissect_lsp_srv6_locator_subclv(tvbuff_t *tvb, packet_info *pinfo, proto_tree *subtree,
+                                int offset, int clv_code, int clv_len)
+{
+    switch (clv_code) {
+    case 5:
+        /* SRv6 End SID */
+        if (clv_len < 20) {
+            proto_tree_add_expert_format(subtree, pinfo, &ei_isis_lsp_malformed_subtlv, tvb, offset, clv_len,
+                                         "Invalid SubSub-TLV Length (%d vs 20)", clv_len);
+            break;
+        }
+        proto_tree_add_item(subtree, hf_isis_lsp_clv_srv6_end_sid_flags, tvb, offset, 1, ENC_NA);
+        proto_tree_add_item(subtree, hf_isis_lsp_clv_srv6_end_sid_endpoint_func, tvb, offset+1, 2, ENC_NA);
+        proto_tree_add_item(subtree, hf_isis_lsp_clv_srv6_end_sid_sid, tvb, offset+3, 16, ENC_NA);
+        proto_tree_add_item(subtree, hf_isis_lsp_clv_srv6_end_sid_subsubclvs_len, tvb, offset+19, 1, ENC_NA);
+        break;
+    default:
+        proto_tree_add_expert_format(subtree, pinfo, &ei_isis_lsp_subtlv, tvb,
+                                     offset, clv_len,
+                                     "Uknown Sub-TLV: Type: %u, Length: %u", clv_code, clv_len);
+        break;
+    }
+}
+
+/*
+ * Name: dissect_lsp_srv6_locator_clv()
+ *
+ * Description: Decode an SRv6 Locator CLV - code 27.
+ *
+ *   CALLED BY TLV 27 DISSECTOR
+ *
+ * Input:
+ *   tvbuff_t * : tvbuffer for packet data
+ *   packet_info * : expert error misuse reporting
+ *   proto_tree * : proto tree to build on (may be null)
+ *   int : current offset into packet data
+ *   int : length of IDs in packet.
+ *   int : length of this clv
+ *
+ * Output:
+ *   void, will modify proto_tree if not null.
+ */
+static void
+dissect_lsp_srv6_locator_clv(tvbuff_t *tvb, packet_info* pinfo, proto_tree *tree, int offset,
+                             int id_length _U_, int length)
+{
+    int min_tlv_len = 13;
+    ws_in6_addr prefix;
+    guint32 bit_length;
+    int byte_length;
+    int i, subtlv_length;
+    guint clv_code, clv_len;
+    int clv_offset;
+    proto_item *ti_subtree = NULL;
+    proto_tree *subtree = NULL;
+
+    if (length < min_tlv_len) {
+        proto_tree_add_expert_format(tree, pinfo, &ei_isis_lsp_short_clv, tvb, offset, length,
+                                     "Short LSP SRv6 locator (%d vs %d)",
+                                     length, min_tlv_len);
+        return;
+    }
+
+    /* MTID */
+    dissect_lsp_mt_id(tvb, tree, offset);
+    offset += 2;
+    length -= 2;
+
+    /* Metric */
+    proto_tree_add_item(tree, hf_isis_lsp_srv6_loc_metric, tvb, offset, 4, ENC_BIG_ENDIAN);
+    offset += 4;
+    length -= 4;
+
+    /* Flags */
+    proto_tree_add_bitmask(tree, tvb, offset, hf_isis_lsp_srv6_loc_flags,
+                           ett_isis_lsp_clv_srv6_loc_flags, srv6_locator_flags, ENC_NA);
+    offset++;
+    length--;
+
+    /* Algorithm */
+    proto_tree_add_item(tree, hf_isis_lsp_srv6_loc_alg, tvb, offset, 1, ENC_BIG_ENDIAN);
+    offset++;
+    length--;
+
+    /* Locator Size */
+    bit_length = tvb_get_guint8(tvb, offset);
+    proto_tree_add_item(tree, hf_isis_lsp_srv6_loc_size, tvb, offset, 1, ENC_BIG_ENDIAN);
+    offset++;
+    length--;
+
+    /* Locator */
+    byte_length = tvb_get_ipv6_addr_with_prefix_len(tvb, offset, &prefix, bit_length);
+    if (byte_length < 0) {
+        proto_tree_add_expert_format(tree, pinfo, &ei_isis_lsp_length_invalid, tvb, offset - 1, length,
+                                     "Invalid locator size %u", bit_length);
+        return;
+    }
+    if (length < byte_length + 1) { /* including Sub-tlv-len */
+        proto_tree_add_expert_format(tree, pinfo, &ei_isis_lsp_short_clv, tvb, offset, length,
+                                     "Invalid locator length %u (%d bytes left)",
+                                     byte_length, length);
+        return;
+    }
+    proto_tree_add_ipv6(tree, hf_isis_lsp_srv6_loc_locator, tvb, offset, byte_length, &prefix);
+    offset += byte_length;
+    length -= byte_length;
+
+    /* Sub-TLV Length */
+    subtlv_length = tvb_get_guint8(tvb, offset);
+    proto_tree_add_item(tree, hf_isis_lsp_srv6_loc_subclvs_len, tvb, offset, 1, ENC_NA);
+    offset++;
+    length--;
+
+    if (length < subtlv_length) {
+        proto_tree_add_expert_format(tree, pinfo, &ei_isis_lsp_malformed_subtlv, tvb, offset, length,
+                                     "Invalid Sub-TLV length %d (%d bytes left)",
+                                     subtlv_length, length);
+        return;
+    }
+
+    i = 0;
+    while (i < subtlv_length) {
+        clv_offset = offset + i;
+        clv_code = tvb_get_guint8(tvb, clv_offset);
+        clv_len  = tvb_get_guint8(tvb, clv_offset+1);
+        subtree = proto_tree_add_subtree(tree, tvb, clv_offset, clv_len + 2,
+                                         ett_isis_lsp_clv_srv6_loc_sub_tlv,
+                                         &ti_subtree, "subTLV");
+        proto_tree_add_item(subtree, hf_isis_lsp_srv6_loc_sub_tlv_type, tvb, clv_offset, 1, ENC_BIG_ENDIAN);
+        proto_tree_add_item(subtree, hf_isis_lsp_srv6_loc_sub_tlv_length, tvb, clv_offset+1, 1, ENC_BIG_ENDIAN);
+        proto_item_append_text(ti_subtree, ": %s (c=%u, l=%u)",
+                               val_to_str(clv_code, isis_lsp_srv6_loc_sub_tlv_vals, "Unknown"), clv_code, clv_len);
+        if (i + ((int)clv_len + 2) > subtlv_length) {
+            proto_tree_add_expert_format(subtree, pinfo, &ei_isis_lsp_malformed_subtlv, tvb, clv_offset+2, (subtlv_length-(i+2)),
+                                         "Invalid Sub-TLV length %u (%d bytes left)",
+                                         clv_len, subtlv_length-(i+2));
+            break;
+        }
+        dissect_lsp_srv6_locator_subclv(tvb, pinfo, subtree, clv_offset+2, clv_code, clv_len);
+        i += (clv_len + 2);
+    }
 }
 
 static const isis_clv_handle_t clv_l1_lsp_opts[] = {
@@ -3543,6 +3852,12 @@ static const isis_clv_handle_t clv_l1_lsp_opts[] = {
         "IPv6 TE Router ID",
         &ett_isis_lsp_clv_ipv6_te_router_id,
         dissect_lsp_ipv6_te_router_id_clv
+    },
+    {
+        ISIS_CLV_SRV6_LOCATOR,
+        "SRv6 Locator",
+        &ett_isis_lsp_clv_srv6_locator,
+        dissect_lsp_srv6_locator_clv
     },
     {
         0,
@@ -3716,6 +4031,12 @@ static const isis_clv_handle_t clv_l2_lsp_opts[] = {
         dissect_lsp_ipv6_te_router_id_clv
     },
     {
+        ISIS_CLV_SRV6_LOCATOR,
+        "SRv6 Locator",
+        &ett_isis_lsp_clv_srv6_locator,
+        dissect_lsp_srv6_locator_clv
+    },
+    {
         0,
         "",
         NULL,
@@ -3748,9 +4069,11 @@ dissect_isis_lsp(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, int offset
     proto_item    *ti;
     proto_tree    *lsp_tree, *info_tree;
     guint16        pdu_length, lifetime, checksum, cacl_checksum=0;
-    guint8        lsp_info;
-    int        len, offset_checksum;
-    char* system_id;
+    gboolean       pdu_length_too_short = FALSE;
+    gboolean       pdu_length_too_long = FALSE;
+    guint8         lsp_info;
+    int            offset_checksum;
+    char          *system_id;
 
     col_set_str(pinfo->cinfo, COL_PROTOCOL, "ISIS LSP");
 
@@ -3758,8 +4081,15 @@ dissect_isis_lsp(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, int offset
     lsp_tree = proto_item_add_subtree(ti, ett_isis_lsp);
 
     pdu_length = tvb_get_ntohs(tvb, offset);
-    proto_tree_add_uint(lsp_tree, hf_isis_lsp_pdu_length, tvb,
+    ti = proto_tree_add_uint(lsp_tree, hf_isis_lsp_pdu_length, tvb,
             offset, 2, pdu_length);
+    if (pdu_length < header_length) {
+        expert_add_info(pinfo, ti, &ei_isis_lsp_short_pdu);
+        pdu_length_too_short = TRUE;
+    } else if (pdu_length > tvb_reported_length(tvb) + header_length) {
+        expert_add_info(pinfo, ti, &ei_isis_lsp_long_pdu);
+        pdu_length_too_long = TRUE;
+    }
     offset += 2;
 
     proto_tree_add_item(lsp_tree, hf_isis_lsp_remaining_life,
@@ -3787,20 +4117,20 @@ dissect_isis_lsp(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, int offset
     checksum = lifetime ? tvb_get_ntohs(tvb, offset) : 0;
     if (checksum == 0) {
         /* No checksum present */
-        proto_tree_add_checksum(lsp_tree, tvb, offset, hf_isis_lsp_checksum, hf_isis_lsp_checksum_status, &ie_isis_lsp_checksum_bad, pinfo, 0, ENC_BIG_ENDIAN, PROTO_CHECKSUM_NOT_PRESENT);
+        proto_tree_add_checksum(lsp_tree, tvb, offset, hf_isis_lsp_checksum, hf_isis_lsp_checksum_status, &ei_isis_lsp_bad_checksum, pinfo, 0, ENC_BIG_ENDIAN, PROTO_CHECKSUM_NOT_PRESENT);
+    } else if (pdu_length_too_short || pdu_length_too_long) {
+        /* Length bogus, so we can't check the checksum */
+        proto_tree_add_checksum(lsp_tree, tvb, offset, hf_isis_lsp_checksum, hf_isis_lsp_checksum_status, &ei_isis_lsp_bad_checksum, pinfo, 0, ENC_BIG_ENDIAN, PROTO_CHECKSUM_NO_FLAGS);
     } else {
         if (osi_check_and_get_checksum(tvb, offset_checksum, pdu_length-12, offset, &cacl_checksum)) {
             /* Successfully processed checksum, verify it */
-            proto_tree_add_checksum(lsp_tree, tvb, offset, hf_isis_lsp_checksum, hf_isis_lsp_checksum_status, &ie_isis_lsp_checksum_bad, pinfo, cacl_checksum, ENC_BIG_ENDIAN, PROTO_CHECKSUM_VERIFY);
+            proto_tree_add_checksum(lsp_tree, tvb, offset, hf_isis_lsp_checksum, hf_isis_lsp_checksum_status, &ei_isis_lsp_bad_checksum, pinfo, cacl_checksum, ENC_BIG_ENDIAN, PROTO_CHECKSUM_VERIFY);
             if (cacl_checksum != checksum) {
                 col_append_str(pinfo->cinfo, COL_INFO, " [ISIS CHECKSUM INCORRECT]");
             }
-
         } else {
-            proto_tree_add_checksum(lsp_tree, tvb, offset, hf_isis_lsp_checksum, hf_isis_lsp_checksum_status, &ie_isis_lsp_checksum_bad, pinfo, 0, ENC_BIG_ENDIAN, PROTO_CHECKSUM_NO_FLAGS);
-            proto_tree_add_expert_format(tree, pinfo, &ei_isis_lsp_long_packet, tvb, offset, -1,
-                    "Packet length %d went beyond packet",
-                     tvb_reported_length_remaining(tvb, offset_checksum));
+            /* We didn't capture the entire packet, so we can't verify it */
+            proto_tree_add_checksum(lsp_tree, tvb, offset, hf_isis_lsp_checksum, hf_isis_lsp_checksum_status, &ei_isis_lsp_bad_checksum, pinfo, 0, ENC_BIG_ENDIAN, PROTO_CHECKSUM_NO_FLAGS);
         }
     }
     offset += 2;
@@ -3835,11 +4165,7 @@ dissect_isis_lsp(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, int offset
     }
     offset += 1;
 
-    len = pdu_length - header_length;
-    if (len < 0) {
-        proto_tree_add_expert_format(tree, pinfo, &ei_isis_lsp_long_packet, tvb, offset, -1,
-            "packet header length %d went beyond packet",
-             header_length );
+    if (pdu_length_too_short) {
         return;
     }
     /*
@@ -3847,7 +4173,8 @@ dissect_isis_lsp(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, int offset
      * our list of valid ones!
      */
     isis_dissect_clvs(tvb, pinfo, lsp_tree, offset,
-            opts, &ei_isis_lsp_short_packet, len, id_length, ett_isis_lsp_clv_unknown, hf_isis_lsp_clv_type, hf_isis_lsp_clv_length, ei_isis_lsp_clv_unknown);
+            opts, &ei_isis_lsp_short_clv, pdu_length - header_length,
+            id_length, ett_isis_lsp_clv_unknown, hf_isis_lsp_clv_type, hf_isis_lsp_clv_length, ei_isis_lsp_clv_unknown);
 }
 
 static int
@@ -5133,6 +5460,144 @@ proto_register_isis_lsp(void)
             FT_UINT8, BASE_HEX, NULL, 0x0,
             NULL, HFILL }
         },
+        { &hf_isis_lsp_clv_srv6_cap_flags,
+            { "Flags", "isis.lsp.srv6_cap.flags",
+              FT_UINT16, BASE_HEX, NULL, 0x0,
+              NULL, HFILL }
+        },
+        { &hf_isis_lsp_clv_srv6_cap_flags_o,
+            { "OAM flag", "isis.lsp.srv6_cap.flags.o",
+              FT_BOOLEAN, 16, TFS(&tfs_set_notset), 0x4000,
+              NULL, HFILL }
+        },
+        { &hf_isis_lsp_clv_srv6_cap_flags_unused,
+            { "Unused", "isis.lsp.srv6_cap.flags.unused",
+              FT_UINT16, BASE_HEX, NULL, 0xbfff,
+              NULL, HFILL }
+        },
+
+        { &hf_isis_lsp_srv6_loc_metric,
+            { "Metric", "isis.lsp.srv6_locator.metric",
+              FT_UINT32, BASE_DEC, NULL, 0x0,
+              NULL, HFILL }
+        },
+        { &hf_isis_lsp_srv6_loc_flags,
+            { "Flags", "isis.lsp.srv6_locator.flags",
+              FT_UINT8, BASE_HEX, NULL, 0x0,
+              NULL, HFILL }
+        },
+        { &hf_isis_lsp_srv6_loc_flags_d,
+            { "Down bit", "isis.lsp.srv6_locator.flags.d",
+              FT_BOOLEAN, 8, TFS(&tfs_set_notset), 0x80,
+              NULL, HFILL }
+        },
+        { &hf_isis_lsp_srv6_loc_flags_reserved,
+            { "Reserved", "isis.lsp.srv6_locator.flags.reserved",
+              FT_UINT8, BASE_HEX, NULL, 0x7f,
+              NULL, HFILL }
+        },
+        { &hf_isis_lsp_srv6_loc_alg,
+            { "Algorithm", "isis.lsp.srv6_locator.algorighm",
+              FT_UINT8, BASE_DEC, VALS(isis_igp_alg_vals), 0x0,
+              NULL, HFILL }
+        },
+        { &hf_isis_lsp_srv6_loc_size,
+            { "Locator Size", "isis.lsp.srv6_locator.locator_size",
+              FT_UINT8, BASE_DEC, NULL, 0x0,
+              NULL, HFILL }
+        },
+        { &hf_isis_lsp_srv6_loc_locator,
+            { "Locator", "isis.lsp.srv6_locator.locator",
+              FT_IPv6, BASE_NONE, NULL, 0x0,
+              NULL, HFILL }
+        },
+        { &hf_isis_lsp_srv6_loc_subclvs_len,
+            { "SubCLV Length", "isis.lsp.srv6_locator.subclvs_length",
+              FT_UINT8, BASE_DEC, NULL, 0x0,
+              NULL, HFILL }
+        },
+        { &hf_isis_lsp_srv6_loc_sub_tlv_type,
+            { "Code", "isis.lsp.srv6_locator.sub_tlv_type",
+              FT_UINT8, BASE_DEC, VALS(isis_lsp_srv6_loc_sub_tlv_vals), 0x0,
+              NULL, HFILL }
+        },
+        { &hf_isis_lsp_srv6_loc_sub_tlv_length,
+            { "Length", "isis.lsp.srv6_locator.sub_tlv_length",
+              FT_UINT8, BASE_DEC, NULL, 0x0,
+              NULL, HFILL }
+        },
+
+        { &hf_isis_lsp_clv_srv6_end_sid_flags,
+            { "Flags", "isis.lsp.srv6_end_sid.flags",
+              FT_UINT8, BASE_HEX, NULL, 0x0,
+              NULL, HFILL }
+        },
+        { &hf_isis_lsp_clv_srv6_end_sid_endpoint_func,
+            { "SRv6 Endpoint Function", "isis.lsp.srv6_end_sid.endpoint_function",
+              FT_UINT16, BASE_DEC, VALS(srv6_endpoint_type_vals), 0x0,
+              NULL, HFILL }
+        },
+        { &hf_isis_lsp_clv_srv6_end_sid_sid,
+            { "SID", "isis.lsp.srv6_end_sid.sid",
+              FT_IPv6, BASE_NONE, NULL, 0x0,
+              NULL, HFILL }
+        },
+        { &hf_isis_lsp_clv_srv6_end_sid_subsubclvs_len,
+            { "SubSubCLV Length", "isis.lsp.srv6_end_sid.subsubclvs_length",
+              FT_UINT8, BASE_DEC, NULL, 0x0,
+              NULL, HFILL }
+        },
+
+        { &hf_isis_lsp_clv_srv6_endx_sid_system_id,
+            { "System-ID", "isis.lsp.srv6_endx_sid.system_id",
+              FT_SYSTEM_ID, BASE_NONE, NULL, 0x0,
+              NULL, HFILL }
+        },
+        { &hf_isis_lsp_clv_srv6_endx_sid_flags,
+            { "Flags", "isis.lsp.srv6_endx_sid.flags",
+              FT_UINT8, BASE_HEX, NULL, 0x0,
+              NULL, HFILL }
+        },
+        { &hf_isis_lsp_clv_srv6_endx_sid_flags_b,
+            { "Backup flag", "isis.lsp.srv6_endx_sid.flags.b",
+              FT_BOOLEAN, 8, TFS(&tfs_set_notset), 0x80,
+              NULL, HFILL }
+        },
+        { &hf_isis_lsp_clv_srv6_endx_sid_flags_s,
+            { "Set flag", "isis.lsp.srv6_endx_sid.flags.s",
+              FT_BOOLEAN, 8, TFS(&tfs_set_notset), 0x40,
+              NULL, HFILL }
+        },
+        { &hf_isis_lsp_clv_srv6_endx_sid_flags_p,
+            { "Persistent flag", "isis.lsp.srv6_endx_sid.flags.p",
+              FT_BOOLEAN, 8, TFS(&tfs_set_notset), 0x20,
+              NULL, HFILL }
+        },
+        { &hf_isis_lsp_clv_srv6_endx_sid_alg,
+          { "Algorithm", "isis.lsp.srv6_endx_sid.algorithm",
+            FT_UINT8, BASE_DEC, VALS(isis_igp_alg_vals), 0x0,
+            NULL, HFILL }
+        },
+        { &hf_isis_lsp_clv_srv6_endx_sid_weight,
+            { "Weight", "isis.lsp.srv6_endx_sid.weight",
+              FT_UINT8, BASE_DEC, NULL, 0x0,
+              NULL, HFILL }
+        },
+        { &hf_isis_lsp_clv_srv6_endx_sid_endpoint_func,
+            { "SRv6 Endpoint Function", "isis.lsp.srv6_endx_sid.endpoint_function",
+              FT_UINT16, BASE_DEC, VALS(srv6_endpoint_type_vals), 0x0,
+              NULL, HFILL }
+        },
+        { &hf_isis_lsp_clv_srv6_endx_sid_sid,
+            { "SID", "isis.lsp.srv6_endx_sid.sid",
+              FT_IPv6, BASE_NONE, NULL, 0x0,
+              NULL, HFILL }
+        },
+        { &hf_isis_lsp_clv_srv6_endx_sid_subsubclvs_len,
+            { "SubSubCLV Length", "isis.lsp.srv6_endx_sid.subsubclvs_length",
+              FT_UINT8, BASE_DEC, NULL, 0x0,
+              NULL, HFILL }
+        },
 
         /* rfc8491 */
         { &hf_isis_lsp_clv_igp_msd_type,
@@ -5359,6 +5824,13 @@ proto_register_isis_lsp(void)
         &ett_isis_lsp_clv_sr_lb,
         &ett_isis_lsp_clv_bier_subsub_tlv,
         &ett_isis_lsp_clv_node_msd,
+        &ett_isis_lsp_clv_srv6_cap,
+        &ett_isis_lsp_clv_srv6_cap_flags,
+        &ett_isis_lsp_clv_ipv6_te_rtrid,
+        &ett_isis_lsp_clv_srv6_endx_sid_flags,
+        &ett_isis_lsp_clv_srv6_locator,
+        &ett_isis_lsp_clv_srv6_loc_flags,
+        &ett_isis_lsp_clv_srv6_loc_sub_tlv,
         &ett_isis_lsp_sl_flags,
         &ett_isis_lsp_sl_sub_tlv,
         &ett_isis_lsp_sl_sub_tlv_flags,
@@ -5366,15 +5838,18 @@ proto_register_isis_lsp(void)
     };
 
     static ei_register_info ei[] = {
-        { &ie_isis_lsp_checksum_bad, { "isis.lsp.checksum_bad.expert", PI_CHECKSUM, PI_ERROR, "Bad checksum", EXPFILL }},
-        { &ei_isis_lsp_short_packet, { "isis.lsp.short_packet", PI_MALFORMED, PI_ERROR, "Short packet", EXPFILL }},
-        { &ei_isis_lsp_long_packet, { "isis.lsp.long_packet", PI_MALFORMED, PI_ERROR, "Long packet", EXPFILL }},
+        { &ei_isis_lsp_short_pdu, { "isis.lsp.short_pdu", PI_MALFORMED, PI_ERROR, "PDU length less than header length", EXPFILL }},
+        { &ei_isis_lsp_long_pdu, { "isis.lsp.long_pdu", PI_MALFORMED, PI_ERROR, "PDU length greater than packet length", EXPFILL }},
+        { &ei_isis_lsp_bad_checksum, { "isis.lsp.bad_checksum", PI_CHECKSUM, PI_ERROR, "Bad checksum", EXPFILL }},
         { &ei_isis_lsp_subtlv, { "isis.lsp.subtlv.unknown", PI_PROTOCOL, PI_WARN, "Unknown SubTLV", EXPFILL }},
         { &ei_isis_lsp_authentication, { "isis.lsp.authentication.unknown", PI_PROTOCOL, PI_WARN, "Unknown authentication type", EXPFILL }},
+        { &ei_isis_lsp_short_clv, { "isis.lsp.short_clv", PI_MALFORMED, PI_ERROR, "Short CLV", EXPFILL }},
+        { &ei_isis_lsp_long_clv, { "isis.lsp.long_clv", PI_MALFORMED, PI_ERROR, "Long CLV", EXPFILL }},
         { &ei_isis_lsp_clv_mt, { "isis.lsp.clv_mt.malformed", PI_MALFORMED, PI_ERROR, "malformed MT-ID", EXPFILL }},
         { &ei_isis_lsp_clv_unknown, { "isis.lsp.clv.unknown", PI_UNDECODED, PI_NOTE, "Unknown option", EXPFILL }},
         { &ei_isis_lsp_malformed_subtlv, { "isis.lsp.subtlv.malformed", PI_MALFORMED, PI_ERROR, "malformed SubTLV", EXPFILL }},
         { &ei_isis_lsp_reserved_not_zero, { "isis.lsp.reserved_not_zero", PI_PROTOCOL, PI_WARN, "Reserve bit not 0", EXPFILL }},
+        { &ei_isis_lsp_length_invalid, { "isis.lsp.length.invalid", PI_PROTOCOL, PI_WARN, "Invalid length", EXPFILL }},
     };
 
     expert_module_t* expert_isis_lsp;
@@ -5396,7 +5871,7 @@ proto_reg_handoff_isis_lsp(void)
 }
 
 /*
- * Editor modelines  -  http://www.wireshark.org/tools/modelines.html
+ * Editor modelines  -  https://www.wireshark.org/tools/modelines.html
  *
  * Local variables:
  * c-basic-offset: 4

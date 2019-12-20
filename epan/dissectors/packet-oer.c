@@ -136,7 +136,7 @@ dissect_oer_length_determinant(tvbuff_t *tvb, guint32 offset, asn1_ctx_t *actx, 
         *length = oct;
         if (hf_index != -1) {
             item = proto_tree_add_item(tree, hf_index, tvb, offset, 1, ENC_BIG_ENDIAN);
-            if (!display_internal_oer_fields) PROTO_ITEM_SET_HIDDEN(item);
+            if (!display_internal_oer_fields) proto_item_set_hidden(item);
         }
         offset++;
 
@@ -176,6 +176,22 @@ dissect_oer_length_determinant(tvbuff_t *tvb, guint32 offset, asn1_ctx_t *actx, 
 
 }
 
+/* 9 Encoding of Boolean values */
+guint32 dissect_oer_boolean(tvbuff_t* tvb, guint32 offset, asn1_ctx_t* actx, proto_tree* tree, int hf_index, gboolean* bool_val)
+{
+    guint32 val = 0;
+    DEBUG_ENTRY("dissect_oer_boolean");
+
+    actx->created_item = proto_tree_add_item_ret_uint(tree, hf_index, tvb, offset, 1, ENC_BIG_ENDIAN, &val);
+    offset++;
+
+    if (bool_val) {
+        *bool_val = (gboolean)val;
+    }
+
+    return offset;
+}
+
 /* 10 Encoding of integer values */
 
 guint32
@@ -184,7 +200,6 @@ dissect_oer_constrained_integer(tvbuff_t *tvb, guint32 offset, asn1_ctx_t *actx,
     DEBUG_ENTRY("dissect_oer_constrained_integer");
     guint32 val = 0;
 
-    /* XXX We need to hndle negative numbers ?*/
     if (min >= 0) {
         /* 10.2 There are two main cases:
          *      a) The effective value constraint has a lower bound, and that lower bound is zero or positive.
@@ -208,7 +223,29 @@ dissect_oer_constrained_integer(tvbuff_t *tvb, guint32 offset, asn1_ctx_t *actx,
 
     } else {
         /* b) The effective value constraint has either a negative lower bound or no lower bound. */
-        dissect_oer_not_decoded_yet(tree, actx->pinfo, tvb, "constrained_integer negative value");
+        if ((min >= -128) && (max <= 127)) {
+            /* 10.4 a a) If the lower bound is greater than or equal to -2^7 (-128) and the upper bound is less than or equal to 2^7-1 (127),
+             * then every value of the integer type shall be encoded as a fixed-size signed number in a one-octet word;
+             */
+            proto_tree_add_item_ret_int(tree, hf_index, tvb, offset, 1, ENC_BIG_ENDIAN, &val);
+            offset++;
+        } else if ((min >= -32768) && (max <= 32767)) {
+            /* if the lower bound is greater than or equal to -2^15 (-32768) and the upper bound is less than or equal to 2^15-1 (32767),
+             * then every value of the integer type shall be encoded as a fixed-size signed number in a two octet word;
+             */
+            proto_tree_add_item_ret_int(tree, hf_index, tvb, offset, 2, ENC_BIG_ENDIAN, &val);
+            offset += 2;
+        } else if ((min >= -2147483648LL) && (max <= 2147483647)) {
+            /* if the lower bound is greater than or equal to -2^31 (-2147483648) and the upper bound is less than or equal to 2^31-1 (2147483647),
+             * then every value of the integer type shall be encoded as a fixed-size signed number in a four-octet word
+             */
+            proto_tree_add_item_ret_int(tree, hf_index, tvb, offset, 4, ENC_BIG_ENDIAN, &val);
+            offset += 4;
+        } else {
+            /* To large not handlet yet*/
+            dissect_oer_not_decoded_yet(tree, actx->pinfo, tvb, "constrained_integer to large value");
+        }
+
     }
 
     if (value) {
@@ -298,7 +335,7 @@ dissect_oer_constrained_integer_64b_no_ub(tvbuff_t *tvb, guint32 offset, asn1_ct
 guint32
 dissect_oer_integer(tvbuff_t *tvb, guint32 offset, asn1_ctx_t *actx, proto_tree *tree, int hf_index, gint32 *value)
 {
-    guint32 val, length;
+    guint32 val = 0, length;
     /* 10.4 e) (the effective value constraint has a lower bound less than -263, no lower bound,
      * an upper bound greater than 2 exp 63-1, or no upper bound) every value of the integer type
      * shall be encoded as a length determinant (see 8.6) followed by a variable-size signed number
@@ -345,7 +382,7 @@ dissect_oer_enumerated(tvbuff_t *tvb, guint32 offset, asn1_ctx_t *actx, proto_tr
  *  If the lower and upper bounds of the effective size constraint are identical, 13.2 applies, otherwise 13.3 applies.
  */
 guint32
-dissect_oer_bit_string(tvbuff_t *tvb, guint32 offset _U_, asn1_ctx_t *actx, proto_tree *tree, int hf_index _U_, int min_len _U_, int max_len _U_, gboolean has_extension _U_, tvbuff_t **value_tvb _U_, int *len _U_)
+dissect_oer_bit_string(tvbuff_t *tvb, guint32 offset _U_, asn1_ctx_t *actx, proto_tree *tree, int hf_index _U_, int min_len _U_, int max_len _U_, gboolean has_extension _U_, const int **named_bits _U_, gint num_named_bits _U_, tvbuff_t **value_tvb _U_, int *len _U_)
 {
     dissect_oer_not_decoded_yet(tree, actx->pinfo, tvb, "Encoding of bitstring values not handled yet");
 
@@ -442,7 +479,7 @@ dissect_oer_sequence(tvbuff_t *tvb, guint32 offset, asn1_ctx_t *actx, proto_tree
          */
         actx->created_item = proto_tree_add_bits_item(tree, hf_oer_extension_present_bit, tvb, bit_offset, 1, ENC_BIG_ENDIAN);
         bit_offset++;
-        if (!display_internal_oer_fields) PROTO_ITEM_SET_HIDDEN(actx->created_item);
+        if (!display_internal_oer_fields) proto_item_set_hidden(actx->created_item);
     }
     /* The presence bitmap is encoded as a bit string with a fixed size constraint (see 16.2.3),
     * and has one bit for each field of the sequence type that has the keyword OPTIONAL or DEFAULT,
@@ -466,7 +503,7 @@ dissect_oer_sequence(tvbuff_t *tvb, guint32 offset, asn1_ctx_t *actx, proto_tree
             proto_item_append_text(actx->created_item, " (%s %s present)",
                 index_get_optional_name(sequence, i), optional_field_flag ? "is" : "is NOT");
         }
-        if (!display_internal_oer_fields) PROTO_ITEM_SET_HIDDEN(actx->created_item);
+        if (!display_internal_oer_fields) proto_item_set_hidden(actx->created_item);
         if (optional_field_flag) {
             optional_mask[i >> 5] |= 0x80000000 >> (i & 0x1f);
         }
@@ -614,7 +651,7 @@ dissect_oer_choice(tvbuff_t *tvb, guint32 offset, asn1_ctx_t *actx, proto_tree *
 
     /* 8.7.2.1 Bits 8 and 7 of the first octet shall denote the tag class */
     item = proto_tree_add_bits_ret_val(tree, hf_oer_class, tvb, bit_offset, 2, &oer_class, ENC_BIG_ENDIAN);
-    if (!display_internal_oer_fields) PROTO_ITEM_SET_HIDDEN(item);
+    if (!display_internal_oer_fields) proto_item_set_hidden(item);
     bit_offset += 2;
 
     tag = tvb_get_bits8(tvb, bit_offset, 6);
@@ -631,12 +668,12 @@ dissect_oer_choice(tvbuff_t *tvb, guint32 offset, asn1_ctx_t *actx, proto_tree *
             /* Bits 7 to 1 of the first subsequent octet shall not be all set to 0.*/
             tag = oct;
             item = proto_tree_add_uint(tree, hf_oer_tag, tvb, offset, 1, tag);
-            if (!display_internal_oer_fields) PROTO_ITEM_SET_HIDDEN(item);
+            if (!display_internal_oer_fields) proto_item_set_hidden(item);
         }
     } else {
         /* Tag value in first octet */
         item = proto_tree_add_bits_item(tree, hf_oer_tag, tvb, bit_offset, 6, ENC_BIG_ENDIAN);
-        if (!display_internal_oer_fields) PROTO_ITEM_SET_HIDDEN(item);
+        if (!display_internal_oer_fields) proto_item_set_hidden(item);
     }
 
     /* 20.2 If the choice type contains an extension marker in the "AlternativeTypeLists" and the chosen alternative
@@ -667,7 +704,32 @@ dissect_oer_choice(tvbuff_t *tvb, guint32 offset, asn1_ctx_t *actx, proto_tree *
     return tvb_reported_length(tvb);
 }
 
-/* 27 Encoding of values of the restricted character string types */
+/* 27 Encoding of values of the restricted character string types
+ * 27.1 The encoding of a restricted character string type depends on whether the type is a known-multiplier character
+ * string type or not. The following types are known-multiplier character string types:
+ *  IA5String, VisibleString, ISO646String, PrintableString, NumericString, BMPString, and UniversalString.
+ */
+
+
+guint32
+dissect_oer_IA5String(tvbuff_t* tvb, guint32 offset, asn1_ctx_t* actx, proto_tree* tree, int hf_index, int min_len, int max_len, gboolean has_extension _U_)
+{
+    guint32 length = 0;
+
+    /* 27.2 For a known-multiplier character string type in which the lower and upper bounds of the effective size constraint
+     * are identical, the encoding shall consist of the series of octets specified in 27.4, with no length determinant.
+     */
+    if ((min_len == max_len) && (min_len != NO_BOUND )){
+        length = min_len;
+    }
+    else {
+        offset = dissect_oer_length_determinant(tvb, offset, actx, tree, hf_oer_length_determinant, &length);
+    }
+    actx->created_item = proto_tree_add_item(tree, hf_index, tvb, offset, length, ENC_ASCII | ENC_NA);
+
+    return offset + length;
+
+}
 
 guint32
 dissect_oer_UTF8String(tvbuff_t *tvb, guint32 offset, asn1_ctx_t *actx, proto_tree *tree, int hf_index, int min_len _U_, int max_len _U_, gboolean has_extension _U_)
@@ -759,7 +821,7 @@ void proto_reg_handoff_oer(void) {
 }
 
 /*
-* Editor modelines  -  http://www.wireshark.org/tools/modelines.html
+* Editor modelines  -  https://www.wireshark.org/tools/modelines.html
 *
 * Local variables:
 * c-basic-offset: 4

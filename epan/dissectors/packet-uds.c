@@ -794,7 +794,7 @@ proto_register_uds(void)
                     &hf_uds_rdbi_data_identifier,
                     {
                             "Data Identifier", "uds.rdbi.data_identifier",
-                            FT_UINT8, BASE_HEX,
+                            FT_UINT16, BASE_HEX,
                             NULL, 0x0,
                             NULL, HFILL
                     }
@@ -1103,7 +1103,7 @@ proto_reg_handoff_uds(void)
 }
 
 /*
- * Editor modelines  -  http://www.wireshark.org/tools/modelines.html
+ * Editor modelines  -  https://www.wireshark.org/tools/modelines.html
  *
  * Local variables:
  * c-basic-offset: 4

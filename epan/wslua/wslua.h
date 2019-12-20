@@ -102,6 +102,7 @@ struct _wslua_tvbrange {
 struct _wslua_tw {
     funnel_text_window_t* ws_tw;
     gboolean expired;
+    void* close_cb_data;
 };
 
 typedef struct _wslua_field_t {
@@ -423,36 +424,36 @@ extern int wslua_reg_attributes(lua_State *L, const wslua_attribute_table *t, gb
     /* pop the metatable */ \
     lua_pop(L, 1)
 
-#define __WSLUA_REGISTER_META(C, ATTRS_BLOCK) { \
+#define __WSLUA_REGISTER_META(C, ATTRS) { \
     const wslua_class C ## _class = { \
         .name               = #C, \
         .instance_meta      = C ## _meta, \
-        ATTRS_BLOCK \
+        .attrs              = ATTRS \
     }; \
     wslua_register_classinstance_meta(L, &C ## _class); \
     WSLUA_REGISTER_GC(C); \
 }
 
-#define WSLUA_REGISTER_META(C)  __WSLUA_REGISTER_META(C,)
+#define WSLUA_REGISTER_META(C)  __WSLUA_REGISTER_META(C, NULL)
 #define WSLUA_REGISTER_META_WITH_ATTRS(C) \
-    __WSLUA_REGISTER_META(C, .attrs = C ## _attributes)
+    __WSLUA_REGISTER_META(C, C ## _attributes)
 
-#define __WSLUA_REGISTER_CLASS(C, ATTRS_BLOCK) { \
+#define __WSLUA_REGISTER_CLASS(C, ATTRS) { \
     const wslua_class C ## _class = { \
         .name               = #C, \
         .class_methods      = C ## _methods, \
         .class_meta         = C ## _meta, \
         .instance_methods   = C ## _methods, \
         .instance_meta      = C ## _meta, \
-        ATTRS_BLOCK \
+        .attrs              = ATTRS \
     }; \
     wslua_register_class(L, &C ## _class); \
     WSLUA_REGISTER_GC(C); \
 }
 
-#define WSLUA_REGISTER_CLASS(C)  __WSLUA_REGISTER_CLASS(C,)
+#define WSLUA_REGISTER_CLASS(C)  __WSLUA_REGISTER_CLASS(C, NULL)
 #define WSLUA_REGISTER_CLASS_WITH_ATTRS(C) \
-    __WSLUA_REGISTER_CLASS(C, .attrs = C ## _attributes)
+    __WSLUA_REGISTER_CLASS(C, C ## _attributes)
 
 #define WSLUA_INIT(L) \
     luaL_openlibs(L); \
@@ -703,7 +704,6 @@ extern C shift##C(lua_State* L,int i)
 extern packet_info* lua_pinfo;
 extern TreeItem lua_tree;
 extern tvbuff_t* lua_tvb;
-extern dissector_handle_t lua_data_handle;
 extern gboolean lua_initialized;
 extern int lua_dissectors_table_ref;
 extern int lua_heur_dissectors_table_ref;
@@ -816,7 +816,7 @@ extern void wslua_deregister_menus(void);
 #endif
 
 /*
- * Editor modelines  -  http://www.wireshark.org/tools/modelines.html
+ * Editor modelines  -  https://www.wireshark.org/tools/modelines.html
  *
  * Local variables:
  * c-basic-offset: 4

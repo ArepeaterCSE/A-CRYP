@@ -24,6 +24,14 @@
         <translation>Анализатор сетевых протоколов</translation>
     </message>
     <message>
+        <source>Copy the version information to the clipboard</source>
+        <translation>Копировать данные о версии в буфер обмена</translation>
+    </message>
+    <message>
+        <source>Copy To Clipboard</source>
+        <translation>Копировать В Буфер</translation>
+    </message>
+    <message>
         <source>Authors</source>
         <translation>Авторы</translation>
     </message>
@@ -220,8 +228,8 @@
         <translation>Пометить Строку/Отменить Пометку</translation>
     </message>
     <message>
-        <source>CtrlM</source>
-        <translation>CtrlM</translation>
+        <source>Ctrl-M</source>
+        <translation>Ctrl-M</translation>
     </message>
     <message>
         <source>Mark/Unmark Cell</source>
@@ -263,7 +271,7 @@
         <translation>Версия LMP</translation>
     </message>
     <message>
-        <source>LMP Subverion</source>
+        <source>LMP Subversion</source>
         <translation>Подверсия LMP</translation>
     </message>
     <message>
@@ -363,8 +371,8 @@
         <translation>Пометить Строку/Убрать пометку строки</translation>
     </message>
     <message>
-        <source>CtrlM</source>
-        <translation>CtrlM</translation>
+        <source>Ctrl-M</source>
+        <translation>Ctrl-M</translation>
     </message>
     <message>
         <source>Mark/Unmark Cell</source>
@@ -474,8 +482,8 @@
         <translation>Пометить Строку/Убрать пометку строки</translation>
     </message>
     <message>
-        <source>CtrlM</source>
-        <translation>CtrlM</translation>
+        <source>Ctrl-M</source>
+        <translation>Ctrl-M</translation>
     </message>
     <message>
         <source>Mark/Unmark Cell</source>
@@ -1216,11 +1224,6 @@
         <translation>Файл:</translation>
     </message>
     <message>
-        <source>Create a new file automatically after…</source>
-        <oldsource>Create a new file automatically after...</oldsource>
-        <translation>Автоматически создать новый файл после...</translation>
-    </message>
-    <message>
         <source>megabytes</source>
         <oldsource>Megabytes</oldsource>
         <translation>мегабайты</translation>
@@ -1314,20 +1317,6 @@
         <translation>Захватывать в постоянный файл</translation>
     </message>
     <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Instead of using a single capture file, multiple files will be created.&lt;/p&gt;&lt;p&gt;The generated file names will contain an incrementing number and the start time of the capture.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Вместо использования одиночного файла захвата будет создано множество файлов.&lt;/p&gt;&lt;p&gt;Сгенерированные имена файлов будут содержать увеличивающееся на 1 значение и время начала захвата.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If the selected file size is exceeded, capturing switches to the next file.&lt;/p&gt;&lt;p&gt;PLEASE NOTE: One option MUST be selected.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Если выбранный размер файла будет превышен, запись захваченных данных продолжится в следующий файл.&lt;/p&gt;&lt;p&gt;ОБРАТИТЕ ВНИМАНИЕ: Одна опция ДОЛЖНА быть выбрана.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>If the selected file size is exceeded, capturing switches to the next file.
-PLEASE NOTE: One option MUST be selected.</source>
-        <translation>Если выбранный размер файла будет превышен, запись захваченных данных продолжится в следующий файл.
-ОБРАТИТЕ ВНИМАНИЕ: Одна опция ДОЛЖНА быть выбрана.</translation>
-    </message>
-    <message>
         <source>gigabytes</source>
         <oldsource>Gigabytes</oldsource>
         <translation>гигабайты</translation>
@@ -1335,6 +1324,36 @@ PLEASE NOTE: One option MUST be selected.</source>
     <message>
         <source>Switch to the next file after the specified number of packets have been captured.</source>
         <translation>Переключить на следующий файл после достижения указанного числа захваченных пакетов.</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Instead of using a single capture file, multiple files will be created.&lt;/p&gt;&lt;p&gt;The generated file names will contain an incrementing number and the start time of the capture.&lt;/p&gt;&lt;p&gt;NOTE: If enabled, at least one of the new-file criteria MUST be selected.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Вместо использования одиночного файла захвата будет создано множество файлов.&lt;/p&gt;&lt;p&gt;Сгенерированные имена файлов будут содержать увеличивающееся на 1 значение и время начала захвата.&lt;/p&gt;&lt;p&gt;ОБРАТИТЬ ВНИМАНИЕ: Если включено, минимум один из критериев нового файла ДОЛЖЕН быть выбран.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>Create a new file automatically…</source>
+        <translation>Автоматически создать новый файл...</translation>
+    </message>
+    <message>
+        <source>after</source>
+        <translation>после</translation>
+    </message>
+    <message>
+        <source>Switch to the next file after the file size exceeds the specified file size.</source>
+        <translation>Переключить на следующий файл после достижения размером файла указанного заранее размера.</translation>
+    </message>
+    <message>
+        <source>Switch to the next file when the time capturing to the current file exceeds the specified time.</source>
+        <translation>Переключить на следующий файл, когда время захвата в текущий файл превысит заранее указанное время.</translation>
+    </message>
+    <message>
+        <source>when time is a multiple of</source>
+        <translation>когда время - это множество</translation>
+    </message>
+    <message>
+        <source>Switch to the next file when the (wall clock) time is an even multiple of the specified interval.
+For example, use 1 hour to have a new file created every hour on the hour.</source>
+        <translation>Переключить на следующий файл, когда время (настенных часов) превысит указанный интервал.
+Например, используйте 1 час, чтобы получить новый файл, который создаётся на 1 час каждый час работы.</translation>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;After capturing has switched to the next file and the given number of files has exceeded, the oldest file will be removed.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
@@ -1601,10 +1620,6 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>Цветовые Правила %1</translation>
     </message>
     <message>
-        <source>Copy from</source>
-        <translation>Копировать из</translation>
-    </message>
-    <message>
         <source>Copy coloring rules from another profile.</source>
         <translation>Копировать цветовые правила из другого профиля.</translation>
     </message>
@@ -1635,6 +1650,10 @@ PLEASE NOTE: One option MUST be selected.</source>
 </context>
 <context>
     <name>ColoringRulesModel</name>
+    <message>
+        <source>New coloring rule</source>
+        <translation>Новое цветовое правило</translation>
+    </message>
     <message>
         <source>Unable to save coloring rules: %1</source>
         <translation>Невозможно сохранить цветовые правила: %1</translation>
@@ -1688,11 +1707,7 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
 </context>
 <context>
-    <name>ColumnPreferencesFrame</name>
-    <message>
-        <source>Frame</source>
-        <translation>Кадр</translation>
-    </message>
+    <name>ColumnListModel</name>
     <message>
         <source>Displayed</source>
         <translation>Показано</translation>
@@ -1707,13 +1722,38 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source>Fields</source>
-        <oldsource>Field Name</oldsource>
         <translation>Поля</translation>
     </message>
     <message>
-        <source>Field Occurrence</source>
-        <oldsource>Field occurrence</oldsource>
+        <source>Field Occurence</source>
         <translation>Вхождение Поля</translation>
+    </message>
+    <message>
+        <source>New Column</source>
+        <translation>Новый Столбец</translation>
+    </message>
+</context>
+<context>
+    <name>ColumnPreferencesFrame</name>
+    <message>
+        <source>Frame</source>
+        <translation>Кадр</translation>
+    </message>
+    <message>
+        <source>Add a new column</source>
+        <translation>Добавить новый столбец</translation>
+    </message>
+    <message>
+        <source>Delete selected column</source>
+        <translation>Удалить выбранный столбец</translation>
+    </message>
+    <message>
+        <source>Show displayed columns only</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Reset all changes</source>
+        <translation>Сбросить все изменения</translation>
     </message>
 </context>
 <context>
@@ -1761,6 +1801,63 @@ PLEASE NOTE: One option MUST be selected.</source>
     <message>
         <source>Conversation Hash Tables</source>
         <translation>Хэш-таблицы Диалогов</translation>
+    </message>
+</context>
+<context>
+    <name>CopyFromProfileButton</name>
+    <message>
+        <source>Copy from</source>
+        <translation>Копировать из</translation>
+    </message>
+    <message>
+        <source>Copy entries from another profile.</source>
+        <translation>Копировать записи из другого профиля.</translation>
+    </message>
+    <message>
+        <source>System default</source>
+        <translation>Системный по умолчанию</translation>
+    </message>
+</context>
+<context>
+    <name>CredentialsDialog</name>
+    <message>
+        <source>Wireshark - Credentials</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Credentials</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>CredentialsModel</name>
+    <message>
+        <source>Click to select the packet</source>
+        <translation>Щёлкните, чтобы выбрать пакет</translation>
+    </message>
+    <message>
+        <source>Click to select the packet with username</source>
+        <translation>Щёлкните, чтобы выбрать пакет с именем пользователя</translation>
+    </message>
+    <message>
+        <source>Username not available</source>
+        <translation>Имя пользователя недоступно</translation>
+    </message>
+    <message>
+        <source>Packet No.</source>
+        <translation>Пакет №</translation>
+    </message>
+    <message>
+        <source>Protocol</source>
+        <translation>Протокол</translation>
+    </message>
+    <message>
+        <source>Username</source>
+        <translation>Имя пользователя</translation>
+    </message>
+    <message>
+        <source>Additional Info</source>
+        <translation>Дополнительная Информация</translation>
     </message>
 </context>
 <context>
@@ -1902,10 +1999,6 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>Управлять сохранёнными закладками.</translation>
     </message>
     <message>
-        <source>Apply this filter string to the display.</source>
-        <translation>Применить эту строку фильтра к отображённому на экране.</translation>
-    </message>
-    <message>
         <source>Apply a display filter %1 &lt;%2/&gt;</source>
         <translation>Применить дисплейный фильтр %1 &lt;%2/&gt;</translation>
     </message>
@@ -1914,8 +2007,28 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>Введите дисплейный фильтр %1</translation>
     </message>
     <message>
+        <source>Clear display filter</source>
+        <translation>Очистить дисплейный фильтр</translation>
+    </message>
+    <message>
+        <source>Apply display filter</source>
+        <translation>Применить дисплейный фильтр</translation>
+    </message>
+    <message>
+        <source>Left align buttons</source>
+        <translation>Кнопки выравнивания по левой границе</translation>
+    </message>
+    <message>
+        <source>Display Filter Expression</source>
+        <translation>Выражение Дисплейного Фильтра</translation>
+    </message>
+    <message>
         <source>Apply a read filter %1</source>
         <translation>Применить фильтр чтения %1</translation>
+    </message>
+    <message>
+        <source>Current filter: %1</source>
+        <translation>Текущий фильтр: %1</translation>
     </message>
     <message>
         <source>Invalid filter: </source>
@@ -1934,8 +2047,8 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>Управлять Дисплейными Фильтрами</translation>
     </message>
     <message>
-        <source>Manage Filter Expressions</source>
-        <translation>Управлять Выражениями Фильтра</translation>
+        <source>Filter Button Preferences...</source>
+        <translation>Параметры Кнопки Фильтра…</translation>
     </message>
 </context>
 <context>
@@ -2082,6 +2195,10 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>Поиск:</translation>
     </message>
     <message>
+        <source>in</source>
+        <translation>в</translation>
+    </message>
+    <message>
         <source>Enable All</source>
         <translation>Включить Все</translation>
     </message>
@@ -2096,6 +2213,38 @@ PLEASE NOTE: One option MUST be selected.</source>
     <message>
         <source>Enabled Protocols</source>
         <translation>Разрешённые Протоколы</translation>
+    </message>
+    <message>
+        <source>Everywhere</source>
+        <translation>Везде</translation>
+    </message>
+    <message>
+        <source>Only Protocols</source>
+        <translation>Только Протоколы</translation>
+    </message>
+    <message>
+        <source>Only Description</source>
+        <translation>Только Описание</translation>
+    </message>
+    <message>
+        <source>Only enabled protocols</source>
+        <translation>Только разрешённые протоколы</translation>
+    </message>
+    <message>
+        <source>Only disabled protocols</source>
+        <translation>Только отключённые протоколы</translation>
+    </message>
+    <message>
+        <source>any protocol</source>
+        <translation>любой протокол</translation>
+    </message>
+    <message>
+        <source>non-heuristic protocols</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>heuristic protocols</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -2146,6 +2295,53 @@ PLEASE NOTE: One option MUST be selected.</source>
     <message>
         <source>Failed to save map file %1.</source>
         <translation>Не удалось сохранить файл карты %1.</translation>
+    </message>
+</context>
+<context>
+    <name>EthernetAddressModel</name>
+    <message>
+        <source>Type</source>
+        <translation>Тип</translation>
+    </message>
+    <message>
+        <source>Mac Address</source>
+        <translation>MAC-адрес</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Имя</translation>
+    </message>
+    <message>
+        <source>All entries</source>
+        <translation>Все записи</translation>
+    </message>
+    <message>
+        <source>IPv4 Hosts</source>
+        <translation>Хосты IPv4</translation>
+    </message>
+    <message>
+        <source>IPv4 Hash Table</source>
+        <translation>Хэш-таблица IPv4</translation>
+    </message>
+    <message>
+        <source>IPv6 Hosts</source>
+        <translation>Хосты IPv6</translation>
+    </message>
+    <message>
+        <source>IPv6 Hash Table</source>
+        <translation>Хэш-таблица IPv6</translation>
+    </message>
+    <message>
+        <source>Ethernet Addresses</source>
+        <translation>Адреса Ethernet</translation>
+    </message>
+    <message>
+        <source>Ethernet Manufacturers</source>
+        <translation>Производители Ethernet</translation>
+    </message>
+    <message>
+        <source>Ethernet Well-Known Addresses</source>
+        <translation type="unfinished">Широко известные Ethernet-адреса</translation>
     </message>
 </context>
 <context>
@@ -2427,8 +2623,8 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>Справка для extcap-интерфейса %1 не найдена. Указанный файл: %2</translation>
     </message>
     <message>
-        <source>Save parameters on capture start</source>
-        <translation>Сохранить параметры при старте захвата</translation>
+        <source>Save parameter(s) on capture start</source>
+        <translation>Сохранить параметр при старте захвата</translation>
     </message>
 </context>
 <context>
@@ -2498,18 +2694,21 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
 </context>
 <context>
+    <name>FilterAction</name>
+    <message>
+        <source>Selected</source>
+        <translation>Выбрано</translation>
+    </message>
+    <message>
+        <source>Not Selected</source>
+        <translation>Не Выбрано</translation>
+    </message>
+</context>
+<context>
     <name>FilterDialog</name>
     <message>
         <source>Dialog</source>
         <translation>Диалог</translation>
-    </message>
-    <message>
-        <source>Name</source>
-        <translation>Имя</translation>
-    </message>
-    <message>
-        <source>Filter</source>
-        <translation>Фильтр</translation>
     </message>
     <message>
         <source>Create a new filter.</source>
@@ -2536,10 +2735,6 @@ PLEASE NOTE: One option MUST be selected.</source>
     <message>
         <source>Open </source>
         <translation>Открыть</translation>
-    </message>
-    <message>
-        <source>New filter</source>
-        <translation>Новый фильтр</translation>
     </message>
     <message>
         <source>New capture filter</source>
@@ -2616,6 +2811,17 @@ PLEASE NOTE: One option MUST be selected.</source>
     <message>
         <source>Remove</source>
         <translation>Удалить</translation>
+    </message>
+</context>
+<context>
+    <name>FilterListModel</name>
+    <message>
+        <source>Filter Name</source>
+        <translation>Имя Фильтра</translation>
+    </message>
+    <message>
+        <source>Filter Expression</source>
+        <translation>Выражение Фильтра</translation>
     </message>
 </context>
 <context>
@@ -2771,12 +2977,16 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>Глобальные Плагины Lua</translation>
     </message>
     <message>
-        <source>Extcap path</source>
-        <translation>Путь Extcap</translation>
-    </message>
-    <message>
         <source>Extcap Plugins search path</source>
         <translation>Путь поиска Плагинов Extcap</translation>
+    </message>
+    <message>
+        <source>Personal Extcap path</source>
+        <translation>Персональный путь Extcap</translation>
+    </message>
+    <message>
+        <source>Global Extcap path</source>
+        <translation>Глобальный путь Extcap</translation>
     </message>
     <message>
         <source>MaxMind DB path</source>
@@ -2831,22 +3041,6 @@ PLEASE NOTE: One option MUST be selected.</source>
         <oldsource>Save as...</oldsource>
         <translation>Сохранить как</translation>
     </message>
-    <message numerus="yes">
-        <source>%Ln client pkt(s), </source>
-        <translation type="vanished">
-            <numerusform>%Ln пакет клиента, </numerusform>
-            <numerusform>%Ln пакетов клиента, </numerusform>
-            <numerusform>%Ln пакетов клиента, </numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln server pkt(s), </source>
-        <translation type="vanished">
-            <numerusform>%Ln пакет сервера, </numerusform>
-            <numerusform>%Ln пакеты сервера, </numerusform>
-            <numerusform>%Ln пакеты сервера, </numerusform>
-        </translation>
-    </message>
     <message>
         <source>ASCII</source>
         <translation>ASCII</translation>
@@ -2889,26 +3083,26 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message numerus="yes">
         <source>%Ln &lt;span style=&quot;color: %1; background-color:%2&quot;&gt;client&lt;/span&gt; pkt(s), </source>
-        <translation>
-            <numerusform>%Ln &lt;span style=&quot;color: %1; background-color:%2&quot;&gt;пакет &lt;/span&gt; клиента, </numerusform>
-            <numerusform>%Ln &lt;span style=&quot;color: %1; background-color:%2&quot;&gt;пакеты &lt;/span&gt; клиента, </numerusform>
-            <numerusform>%Ln &lt;span style=&quot;color: %1; background-color:%2&quot;&gt;пакеты &lt;/span&gt; клиента, </numerusform>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>%Ln &lt;span style=&quot;color: %1; background-color:%2&quot;&gt;server&lt;/span&gt; pkt(s), </source>
-        <translation>
-            <numerusform>%Ln &lt;span style=&quot;color: %1; background-color:%2&quot;&gt;пакет&lt;/span&gt; сервера, </numerusform>
-            <numerusform>%Ln &lt;span style=&quot;color: %1; background-color:%2&quot;&gt;пакеты&lt;/span&gt; сервера, </numerusform>
-            <numerusform>%Ln &lt;span style=&quot;color: %1; background-color:%2&quot;&gt;пакеты&lt;/span&gt; сервера, </numerusform>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>%Ln turn(s).</source>
-        <translation>
-            <numerusform>%Ln очередь.</numerusform>
-            <numerusform>%Ln очереди.</numerusform>
-            <numerusform>%Ln очереди.</numerusform>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
         </translation>
     </message>
     <message>
@@ -2943,6 +3137,14 @@ PLEASE NOTE: One option MUST be selected.</source>
         <source>Please make sure you have a %1 packet selected.</source>
         <translation>Пожалуйста, удостоверьтесь, что Вы выбрали пакет %1.</translation>
     </message>
+    <message numerus="yes">
+        <source>%Ln total sub stream(s).</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
     <message>
         <source>Entire conversation (%1)</source>
         <translation>Весь диалог (%1)</translation>
@@ -2965,10 +3167,10 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message numerus="yes">
         <source>%Ln total stream(s).</source>
-        <translation>
-            <numerusform>%Ln поток.</numerusform>
-            <numerusform>%Ln всего потоков.</numerusform>
-            <numerusform>%Ln всего потоков.</numerusform>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
         </translation>
     </message>
     <message>
@@ -2991,6 +3193,10 @@ PLEASE NOTE: One option MUST be selected.</source>
     <message>
         <source>Stream</source>
         <translation>Поток</translation>
+    </message>
+    <message>
+        <source>Substream</source>
+        <translation>Подпоток</translation>
     </message>
     <message>
         <source>Find:</source>
@@ -3020,6 +3226,14 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>Цвета:</translation>
     </message>
     <message>
+        <source>System Default</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Solid</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Sample ignored packet text</source>
         <translation>Образец проигнорированного текста пакета</translation>
     </message>
@@ -3034,14 +3248,6 @@ PLEASE NOTE: One option MUST be selected.</source>
     <message>
         <source>Style:</source>
         <translation>Стиль:</translation>
-    </message>
-    <message>
-        <source>Default</source>
-        <translation>По умолчанию</translation>
-    </message>
-    <message>
-        <source>Flat</source>
-        <translation>Плоский</translation>
     </message>
     <message>
         <source>Gradient</source>
@@ -3319,7 +3525,7 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source>Clear all graphs.</source>
-        <translation>Очистить все графики.</translation>
+        <translation>Очистить все графы.</translation>
     </message>
     <message>
         <source>Mouse</source>
@@ -3560,16 +3766,12 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>Время (с)</translation>
     </message>
     <message>
-        <source>IO Graphs</source>
-        <translation>Графики Ввода/Вывода</translation>
+        <source>I/O Graphs</source>
+        <translation>Графики ввода/вывода</translation>
     </message>
     <message>
         <source>Copy</source>
         <translation>Копировать</translation>
-    </message>
-    <message>
-        <source>Copy from</source>
-        <translation>Копировать из</translation>
     </message>
     <message>
         <source>Copy graphs from another profile.</source>
@@ -3580,6 +3782,10 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>1 мс</translation>
     </message>
     <message>
+        <source>5 ms</source>
+        <translation>5 мс</translation>
+    </message>
+    <message>
         <source>10 ms</source>
         <translation>10 мс</translation>
     </message>
@@ -3588,8 +3794,12 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>100 мс</translation>
     </message>
     <message>
-        <source>Wireshark IO Graphs: %1</source>
-        <translation>Графики Ввода/Вывода Wireshark: %1</translation>
+        <source>Wireshark I/O Graphs: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Filtered packets</source>
+        <translation>Отфильтрованные пакеты</translation>
     </message>
     <message>
         <source>All packets</source>
@@ -3967,10 +4177,6 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>Десятичный</translation>
     </message>
     <message>
-        <source>The format in which to parse timestamps in the text file (eg. %H:%M:%S.). Format specifiers are based on strptime(3)</source>
-        <translation>Формат, в котором анализировать временные метки в текстовом файле (например, %H:%M:%S.). Определители формата базируются на strptime(3)</translation>
-    </message>
-    <message>
         <source>Timestamp format:</source>
         <translation>Формат временной метки:</translation>
     </message>
@@ -4005,6 +4211,10 @@ PLEASE NOTE: One option MUST be selected.</source>
     <message>
         <source>None</source>
         <translation>Никакой</translation>
+    </message>
+    <message>
+        <source>The format in which to parse timestamps in the text file (e.g. %H:%M:%S.). Format specifiers are based on strptime(3)</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Encapsulation Type:</source>
@@ -4211,11 +4421,15 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message>
         <source>Interfaces not loaded (due to preference). Go to Capture </source>
-        <translation>Интерфейсы не загружены (ввиду предпочтения). Перейти к Захвату </translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>You don&apos;t have permission to capture. You can &lt;a href=&quot;file://%1&quot;&gt;install ChmodBPF to fix this&lt;/a&gt;.</source>
-        <translation>Вы не имеете  разрешения выполнять захват. Вы можете &lt;a href=&quot;file://%1&quot;&gt;установить ChmodBPF , чтобы исправить это&lt;/a&gt;.</translation>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Start capture</source>
+        <translation>Начать захват</translation>
     </message>
 </context>
 <context>
@@ -5641,19 +5855,20 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>Профиль: %1</translation>
     </message>
     <message>
-        <source>Manage Profiles</source>
-        <oldsource>Manage Profiles...</oldsource>
-        <translation>Управлять Профилями</translation>
+        <source>Import</source>
+        <translation>Импорт</translation>
     </message>
     <message>
-        <source>New</source>
-        <oldsource>New...</oldsource>
-        <translation>Новый</translation>
+        <source>from zip file</source>
+        <translation>из файла zip</translation>
     </message>
     <message>
-        <source>Edit</source>
-        <oldsource>Edit...</oldsource>
-        <translation>Редактировать</translation>
+        <source>from directory</source>
+        <translation>из каталога</translation>
+    </message>
+    <message>
+        <source>Export</source>
+        <translation>Экспорт</translation>
     </message>
     <message>
         <source>Delete</source>
@@ -5689,13 +5904,14 @@ PLEASE NOTE: One option MUST be selected.</source>
         <oldsource>No expert info</oldsource>
         <translation>Нет информации эксперта</translation>
     </message>
-    <message>
-        <source>, 1 byte</source>
-        <translation>, 1 байт</translation>
-    </message>
-    <message>
-        <source>, %1 bytes</source>
-        <translation>, %1 байты</translation>
+    <message numerus="yes">
+        <source>%Ln byte(s)</source>
+        <oldsource>, %1 bytes</oldsource>
+        <translation>
+            <numerusform>%Ln байт</numerusform>
+            <numerusform>%Ln байты</numerusform>
+            <numerusform>%Ln байты</numerusform>
+        </translation>
     </message>
     <message>
         <source>Byte %1</source>
@@ -5715,6 +5931,10 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>Пакеты: %1 %4 Показаны: %2 (%3%)</translation>
     </message>
     <message>
+        <source> %1 Selected: %2 (%3%)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source> %1 Marked: %2 (%3%)</source>
         <oldsource> %1 Dropped: %2</oldsource>
         <translation> %1 Помечены: %2 (%3%)</translation>
@@ -5728,12 +5948,36 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation> %1 Игнорировано: %2 (%3%)</translation>
     </message>
     <message>
+        <source> %1 Comments: %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source> %1  Load time: %2:%3.%4</source>
         <translation> %1  Время загрузки: %2:%3.%4</translation>
     </message>
     <message>
         <source>No Packets</source>
         <translation>Нет Пакетов</translation>
+    </message>
+    <message>
+        <source>Manage Profiles</source>
+        <translation>Управлять Профилями</translation>
+    </message>
+    <message>
+        <source>New</source>
+        <translation>Новый</translation>
+    </message>
+    <message>
+        <source>Edit</source>
+        <translation>Редактировать</translation>
+    </message>
+    <message>
+        <source>selected personal profile</source>
+        <translation>выбранный личный профиль</translation>
+    </message>
+    <message>
+        <source>all personal profiles</source>
+        <translation>все личные профили</translation>
     </message>
     <message>
         <source>Packets: %1</source>
@@ -6143,18 +6387,6 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>Как Фильтр</translation>
     </message>
     <message>
-        <source>&amp;Selected</source>
-        <translation>&amp;Выбрано</translation>
-    </message>
-    <message>
-        <source>&amp;Not Selected</source>
-        <translation>&amp;Не Выбрано</translation>
-    </message>
-    <message>
-        <source>Not Selected</source>
-        <translation>Не Выбрано</translation>
-    </message>
-    <message>
         <source>Close this capture file</source>
         <translation>Закрыть этот файл захвата</translation>
     </message>
@@ -6316,12 +6548,9 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>Найти предыдущий пакет</translation>
     </message>
     <message>
-        <source>&amp;Mark/Unmark Packet</source>
-        <translation>&amp;Выполнить/Отменить Пометку Пакета</translation>
-    </message>
-    <message>
-        <source>Mark or unmark this packet</source>
-        <translation>Пометить этот пакет или отменить пометку</translation>
+        <source>&amp;Mark/Unmark Packet(s)</source>
+        <oldsource>&amp;Mark/Unmark Packet</oldsource>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Mark All Displayed</source>
@@ -6352,12 +6581,9 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>Перейти к предыдущему помеченному пакету</translation>
     </message>
     <message>
-        <source>&amp;Ignore/Unignore Packet</source>
-        <translation>&amp;Игнорировать/Отменить Игнорирование Пакета</translation>
-    </message>
-    <message>
-        <source>Ignore or unignore this packet</source>
-        <translation>Игнорировать этот пакет или отменить игнорирование</translation>
+        <source>&amp;Ignore/Unignore Packet(s)</source>
+        <oldsource>&amp;Ignore/Unignore Packet</oldsource>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Ignore All Displayed</source>
@@ -6472,10 +6698,6 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>Пропускная способность</translation>
     </message>
     <message>
-        <source>TCP througput</source>
-        <translation>Пропускная способность TCP</translation>
-    </message>
-    <message>
         <source>Round Trip Time</source>
         <translation>Время Передачи От Отправителя К Получателю И Обратно</translation>
     </message>
@@ -6498,6 +6720,14 @@ PLEASE NOTE: One option MUST be selected.</source>
     <message>
         <source>HTTP Stream</source>
         <translation>Поток HTTP</translation>
+    </message>
+    <message>
+        <source>HTTP/2 Stream</source>
+        <translation>Поток HTTP/2</translation>
+    </message>
+    <message>
+        <source>QUIC Stream</source>
+        <translation>Поток QUIC</translation>
     </message>
     <message>
         <source>Time Sequence (tcptrace)</source>
@@ -6812,6 +7042,14 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>Общие сведения о Bluetooth HCI</translation>
     </message>
     <message>
+        <source>Display Filter &amp;Expression…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Display Filter Expression…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>No GSM statistics registered</source>
         <translation>Нет зарегистрированной статистики GSM</translation>
     </message>
@@ -6856,10 +7094,6 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>Показать статистику беспроводной локальной сети IEEE 802.11.</translation>
     </message>
     <message>
-        <source>Add a filter button</source>
-        <translation>Добавить кнопку фильтра</translation>
-    </message>
-    <message>
         <source>Add a display filter button.</source>
         <translation>Добавить кнопку дисплейного фильтра.</translation>
     </message>
@@ -6874,6 +7108,10 @@ PLEASE NOTE: One option MUST be selected.</source>
     <message>
         <source>&amp;Full Screen</source>
         <translation>&amp;Полный Экран</translation>
+    </message>
+    <message>
+        <source>Credentials</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>&amp;Options…</source>
@@ -6892,44 +7130,24 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>Как Обычный &amp;Текст…</translation>
     </message>
     <message>
+        <source>As Plain &amp;Text</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>As &amp;CSV</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>As &amp;YAML</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>All Visible Items</source>
         <translation>Все Видимые Пункты</translation>
     </message>
     <message>
         <source>All Visible Selected Tree Items</source>
         <translation>Все Видимые Пункты Выбранного Дерева</translation>
-    </message>
-    <message>
-        <source>…&amp;and Selected</source>
-        <translation>…&amp;и Выбранное</translation>
-    </message>
-    <message>
-        <source>…and Selected</source>
-        <translation>…и Выбранное</translation>
-    </message>
-    <message>
-        <source>…&amp;or Selected</source>
-        <translation>…&amp;или Выбранное</translation>
-    </message>
-    <message>
-        <source>…or Selected</source>
-        <translation>…или Выбранное</translation>
-    </message>
-    <message>
-        <source>…a&amp;nd not Selected</source>
-        <translation>…&amp;и не Выбранное</translation>
-    </message>
-    <message>
-        <source>…and not Selected</source>
-        <translation>…и не Выбранное</translation>
-    </message>
-    <message>
-        <source>…o&amp;r not Selected</source>
-        <translation>…&amp;или не Выбранное</translation>
-    </message>
-    <message>
-        <source>…or not Selected</source>
-        <translation>…или не Выбранное</translation>
     </message>
     <message>
         <source>Display Filter &amp;Macros…</source>
@@ -6948,6 +7166,14 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>Найти Пр&amp;едыдущий</translation>
     </message>
     <message>
+        <source>Mark or unmark each selected packet</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Ignore or unignore each selected packet</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Time Shift…</source>
         <translation>Временной Сдвиг…</translation>
     </message>
@@ -6958,6 +7184,10 @@ PLEASE NOTE: One option MUST be selected.</source>
     <message>
         <source>&amp;Preferences…</source>
         <translation>&amp;Параметры...</translation>
+    </message>
+    <message>
+        <source>TCP throughput</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>TCP Stream</source>
@@ -7254,14 +7484,6 @@ PLEASE NOTE: One option MUST be selected.</source>
     <message>
         <source>Show Linked Packet in New Window</source>
         <translation>Показать Связанный Пакет в Новом Окне</translation>
-    </message>
-    <message>
-        <source>&amp;Expression…</source>
-        <translation>&amp;Выражение...</translation>
-    </message>
-    <message>
-        <source>Expression…</source>
-        <translation>Выражение...</translation>
     </message>
     <message>
         <source>New Coloring Rule…</source>
@@ -7672,15 +7894,6 @@ PLEASE NOTE: One option MUST be selected.</source>
         <source>No Keys</source>
         <translation>Нет Ключей</translation>
     </message>
-    <message numerus="yes">
-        <source>Export SSL Session Keys (%Ln key(s))</source>
-        <oldsource>Export SSL Session Keys (%1 key%2</oldsource>
-        <translation type="vanished">
-            <numerusform>Экспортировать Ключи Сессии SSL (%Ln ключ)</numerusform>
-            <numerusform>Экспортировать Ключи Сессии SSL (%Ln ключи)</numerusform>
-            <numerusform>Экспортировать Ключи Сессии SSL (%Ln ключи)</numerusform>
-        </translation>
-    </message>
     <message>
         <source>Raw data (*.bin *.dat *.raw);;All Files (</source>
         <translation>Данные Raw (*.bin *.dat *.raw);;Все Файлы (</translation>
@@ -7731,10 +7944,10 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message numerus="yes">
         <source>Export TLS Session Keys (%Ln key(s))</source>
-        <translation>
-            <numerusform>Экспортировать Ключи Сессии TLS (%Ln ключ)</numerusform>
-            <numerusform>Экспортировать Ключи Сессии TLS (%Ln ключи)</numerusform>
-            <numerusform>Экспортировать Ключи Сессии TLS (%Ln ключи)</numerusform>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
         </translation>
     </message>
     <message>
@@ -8232,6 +8445,25 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>Итоги как Текст</translation>
     </message>
     <message>
+        <source>Decode As</source>
+        <translation>Декодировать Как</translation>
+    </message>
+    <message>
+        <source>Frame %1: %2
+
+</source>
+        <translation>Кадр %1: %2
+
+</translation>
+    </message>
+    <message>
+        <source>[ Comment text exceeds %1. Stopping. ]</source>
+        <translation>[ Текст комментария превышает %1. Остановка. ]</translation>
+    </message>
+</context>
+<context>
+    <name>PacketListHeader</name>
+    <message>
         <source>Align Left</source>
         <translation>Выровнять по Левой Стороне</translation>
     </message>
@@ -8252,36 +8484,32 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>Редактировать Столбец</translation>
     </message>
     <message>
-        <source>Resize To Contents</source>
+        <source>Resize to Contents</source>
         <translation>Изменить Размер В Соответствии с Содержимым</translation>
+    </message>
+    <message>
+        <source>Resize Column to Width</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Resolve Names</source>
         <translation>Разрешить Имена</translation>
     </message>
     <message>
-        <source>Remove This Column</source>
-        <translation>Удалить Этот Столбец</translation>
+        <source>Remove this Column</source>
+        <translation>Удалить этот Столбец</translation>
     </message>
     <message>
-        <source>Frame %1: %2
-
-</source>
-        <translation>Кадр %1: %2
-
-</translation>
+        <source>Column %1</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>[ Comment text exceeds %1. Stopping. ]</source>
-        <translation>[ Текст комментария превышает %1. Остановка. ]</translation>
+        <source>Width:</source>
+        <translation>Ширина:</translation>
     </message>
 </context>
 <context>
     <name>PacketListModel</name>
-    <message>
-        <source>Dissecting</source>
-        <translation>Анализ</translation>
-    </message>
     <message>
         <source>Sorting &quot;%1&quot;</source>
         <translation>Сортировка &quot;%1&quot;</translation>
@@ -8348,10 +8576,6 @@ PLEASE NOTE: One option MUST be selected.</source>
 <context>
     <name>PluginListModel</name>
     <message>
-        <source>extcap</source>
-        <translation>extcap</translation>
-    </message>
-    <message>
         <source>Name</source>
         <translation>Имя</translation>
     </message>
@@ -8366,6 +8590,41 @@ PLEASE NOTE: One option MUST be selected.</source>
     <message>
         <source>Path</source>
         <translation>Путь</translation>
+    </message>
+</context>
+<context>
+    <name>PortsModel</name>
+    <message>
+        <source>All entries</source>
+        <translation>Все записи</translation>
+    </message>
+    <message>
+        <source>tcp</source>
+        <translation>tcp</translation>
+    </message>
+    <message>
+        <source>udp</source>
+        <translation>udp</translation>
+    </message>
+    <message>
+        <source>sctp</source>
+        <translation>sctp</translation>
+    </message>
+    <message>
+        <source>dccp</source>
+        <translation>dccp</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Имя</translation>
+    </message>
+    <message>
+        <source>Port</source>
+        <translation>Порт</translation>
+    </message>
+    <message>
+        <source>Type</source>
+        <translation>Тип</translation>
     </message>
 </context>
 <context>
@@ -8406,7 +8665,6 @@ PLEASE NOTE: One option MUST be selected.</source>
     <name>PrefsModel</name>
     <message>
         <source>Advanced</source>
-        <extracomment>Names of special preferences handled by the GUI</extracomment>
         <translation>Улучшенный</translation>
     </message>
     <message>
@@ -8492,17 +8750,16 @@ PLEASE NOTE: One option MUST be selected.</source>
 <context>
     <name>ProfileDialog</name>
     <message>
-        <source>Name</source>
-        <translation>Имя</translation>
+        <source>Search for profile …</source>
+        <translation>Искать профиль …</translation>
     </message>
     <message>
         <source>Create a new profile using default settings.</source>
         <translation>Создать новый профиль, используя настройки по умолчанию.</translation>
     </message>
     <message>
-        <source>Remove this profile. System provided profiles cannot be removed.</source>
-        <oldsource>Remove this profile. The Default profile and system provided profiles cannot be removed.</oldsource>
-        <translation>Удалить этот профиль. Системные профили не могут быть удалены.</translation>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Remove this profile. System provided profiles cannot be removed. The default profile will be reset upon deletion.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Copy this profile.</source>
@@ -8513,52 +8770,253 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>Конфигурационные Профили</translation>
     </message>
     <message>
-        <source>Will be reset to default values</source>
-        <translation>Будет сброшено до значений по умолчанию</translation>
+        <source>Import</source>
+        <comment>noun</comment>
+        <translation type="unfinished">Импорт</translation>
     </message>
     <message>
-        <source>Created from %1</source>
-        <translation>Создано из %1</translation>
+        <source>Export</source>
+        <comment>noun</comment>
+        <translation type="unfinished">Экспорт</translation>
     </message>
     <message>
-        <source>(system provided)</source>
-        <translation>(системный)</translation>
-    </message>
-    <message>
-        <source>(deleted)</source>
-        <translation>(удалено)</translation>
-    </message>
-    <message>
-        <source>Created from default settings</source>
-        <translation>Создан из настроек по умолчанию</translation>
-    </message>
-    <message>
-        <source>Renamed from %1</source>
-        <translation>Переименовано из %1</translation>
-    </message>
-    <message>
-        <source>Go to %1</source>
-        <translation>Перейти к %1</translation>
-    </message>
-    <message>
-        <source>This is a system provided profile.</source>
-        <translation>Это системный профиль.</translation>
-    </message>
-    <message>
-        <source>A profile already exists with this name.</source>
-        <translation>Профиль с таким именем уже существует.</translation>
-    </message>
-    <message>
-        <source>A profile already exists with this name</source>
-        <translation>Профиль с таким именем уже существует</translation>
-    </message>
-    <message>
-        <source>The profile will be reset to default values.</source>
-        <translation>Профиль будет сброшен до значений по умолчанию.</translation>
+        <source>New profile</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Profile Error</source>
         <translation>Ошибка Профиля</translation>
+    </message>
+    <message>
+        <source>Exporting profiles</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No profiles found for export</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select zip file for export</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln selected personal profile(s)</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>An import of profiles is not allowed, while changes are pending</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>An import is pending to be saved. Additional imports are not allowed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>An export of profiles is only allowed for personal profiles</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>An export of profiles is not allowed, while changes are pending</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln profile(s) exported</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Select zip file for import</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select directory for import</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Zip File (*.zip)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>from zip file</source>
+        <translation type="unfinished">из файла zip</translation>
+    </message>
+    <message>
+        <source>from directory</source>
+        <translation type="unfinished">из каталога</translation>
+    </message>
+    <message>
+        <source>all personal profiles</source>
+        <translation type="unfinished">все личные профили</translation>
+    </message>
+    <message>
+        <source>Error</source>
+        <translation type="unfinished">Ошибка</translation>
+    </message>
+    <message>
+        <source>An error has occurred while exporting profiles</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No profiles found for import in %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln profile(s) imported</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>, %Ln profile(s) skipped</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Importing profiles</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln profile(s) selected</source>
+        <translation type="obsolete">
+            <numerusform>%Ln profile selected</numerusform>
+            <numerusform>%Ln profiles selected</numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>ProfileModel</name>
+    <message>
+        <source>Resetting to default</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Imported profile</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This is a system provided profile</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A profile change for this name is pending</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source> (See: %1)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This is an invalid profile definition</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A profile already exists with this name</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A profile with this name is being deleted</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Created from default settings</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>system provided</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>deleted</source>
+        <translation>удалено</translation>
+    </message>
+    <message>
+        <source>copy</source>
+        <comment>noun</comment>
+        <translation>копия</translation>
+    </message>
+    <message>
+        <source>Exporting profiles while changes are pending is not allowed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No profiles found to export</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Can&apos;t delete profile directory</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A profile name cannot contain the following characters: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A profile name cannot contain the &apos;/&apos; character</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A profile cannot start or end with a period (.)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <translation>По умолчанию</translation>
+    </message>
+    <message>
+        <source>Global</source>
+        <translation>Глобальный</translation>
+    </message>
+    <message>
+        <source>Personal</source>
+        <translation>Личный</translation>
+    </message>
+    <message>
+        <source>Renamed from: %1</source>
+        <translation>Переименовано из: %1</translation>
+    </message>
+    <message>
+        <source>Copied from: %1</source>
+        <translation>Скопировано из: %1</translation>
+    </message>
+    <message>
+        <source>renamed to %1</source>
+        <translation>переименовано в %1</translation>
+    </message>
+    <message>
+        <source>Profile</source>
+        <translation>Профиль</translation>
+    </message>
+    <message>
+        <source>Type</source>
+        <translation>Тип</translation>
+    </message>
+</context>
+<context>
+    <name>ProfileSortModel</name>
+    <message>
+        <source>All profiles</source>
+        <translation>Все профили</translation>
+    </message>
+    <message>
+        <source>Personal profiles</source>
+        <translation>Личные профили</translation>
+    </message>
+    <message>
+        <source>Global profiles</source>
+        <translation>Глобальные профили</translation>
     </message>
 </context>
 <context>
@@ -8573,6 +9031,66 @@ PLEASE NOTE: One option MUST be selected.</source>
     <message>
         <source>Packet details</source>
         <translation>Подробная информация о пакете</translation>
+    </message>
+    <message>
+        <source>Expand Subtrees</source>
+        <translation>Развернуть Подчинённые Деревья</translation>
+    </message>
+    <message>
+        <source>Collapse Subtrees</source>
+        <translation>Свернуть Подчинённые Деревья</translation>
+    </message>
+    <message>
+        <source>Expand All</source>
+        <translation type="unfinished">Развернуть Всё</translation>
+    </message>
+    <message>
+        <source>Collapse All</source>
+        <translation>Свернуть Всё</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Копировать</translation>
+    </message>
+    <message>
+        <source>All Visible Items</source>
+        <translation>Все Видимые Пункты</translation>
+    </message>
+    <message>
+        <source>All Visible Selected Tree Items</source>
+        <translation type="unfinished">Все Видимые Пункты Выбранного Дерева</translation>
+    </message>
+    <message>
+        <source>Description</source>
+        <translation>Описание</translation>
+    </message>
+    <message>
+        <source>Field Name</source>
+        <translation>Имя Поля</translation>
+    </message>
+    <message>
+        <source>Value</source>
+        <translation>Значение</translation>
+    </message>
+    <message>
+        <source>As Filter</source>
+        <translation>Как фильтр</translation>
+    </message>
+    <message>
+        <source>Wiki Protocol Page</source>
+        <translation type="unfinished">Wiki-страница Протокола</translation>
+    </message>
+    <message>
+        <source>Filter Field Reference</source>
+        <translation type="unfinished">Справка по Полю Фильтра</translation>
+    </message>
+    <message>
+        <source>Wiki Page for %1</source>
+        <translation type="unfinished">Страница Wiki для %1</translation>
+    </message>
+    <message>
+        <source>&lt;p&gt;The Wireshark Wiki is maintained by the community.&lt;/p&gt;&lt;p&gt;The page you are about to load might be wonderful, incomplete, wrong, or nonexistent.&lt;/p&gt;&lt;p&gt;Proceed to the wiki?&lt;/p&gt;</source>
+        <translation type="unfinished">&lt;p&gt;Wireshark Wiki поддерживается сообществом.&lt;/p&gt;&lt;p&gt;Страница, которую Вы пытаетесь загрузить, может быть качественной, незаконченной, ошибочной или несуществующей.&lt;/p&gt;&lt;p&gt;Продолжить работу с wiki?&lt;/p&gt;</translation>
     </message>
     <message>
         <source>Colorize with Filter</source>
@@ -8720,10 +9238,6 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>[нет файла захвата]</translation>
     </message>
     <message>
-        <source>New coloring rule</source>
-        <translation>Новое цветовое правило</translation>
-    </message>
-    <message>
         <source>Conversation</source>
         <translation>Диалог</translation>
     </message>
@@ -8782,6 +9296,10 @@ PLEASE NOTE: One option MUST be selected.</source>
     <message>
         <source>Any </source>
         <translation>Любой</translation>
+    </message>
+    <message>
+        <source>Prepare as Filter</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Don&apos;t show this message again.</source>
@@ -9184,6 +9702,26 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>Диалог</translation>
     </message>
     <message>
+        <source>Hosts</source>
+        <translation>Хосты</translation>
+    </message>
+    <message>
+        <source>Search for entry (min 3 characters)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Ports</source>
+        <translation>Порты</translation>
+    </message>
+    <message>
+        <source>Search for port or name</source>
+        <translation>Искать порт или имя</translation>
+    </message>
+    <message>
+        <source>Capture File Comments</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Comment</source>
         <translation>Комментарий</translation>
     </message>
@@ -9273,10 +9811,6 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>Разрешенные Адреса</translation>
     </message>
     <message>
-        <source>Show</source>
-        <translation>Показать</translation>
-    </message>
-    <message>
         <source># Resolved addresses found in %1</source>
         <translation># Разрешённые адреса найдены в %1</translation>
     </message>
@@ -9285,70 +9819,6 @@ PLEASE NOTE: One option MUST be selected.</source>
 #
 # </source>
         <translation># Комментарии
-#
-# </translation>
-    </message>
-    <message>
-        <source># Hosts
-#
-# </source>
-        <translation># Хосты
-#
-# </translation>
-    </message>
-    <message>
-        <source># IPv4 Hash Table
-#
-# </source>
-        <translation># Хэш-таблица IPv4
-#
-# </translation>
-    </message>
-    <message>
-        <source>
-
-</source>
-        <translation>
-
-</translation>
-    </message>
-    <message>
-        <source># IPv6 Hash Table
-#
-# </source>
-        <translation># Хэш-таблица IPv6
-#
-# </translation>
-    </message>
-    <message>
-        <source># Services
-#
-# </source>
-        <translation># Службы
-#
-# </translation>
-    </message>
-    <message>
-        <source># Ethernet addresses
-#
-# </source>
-        <translation># Адреса Ethernet
-#
-# </translation>
-    </message>
-    <message>
-        <source># Ethernet manufacturers
-#
-# </source>
-        <translation># Производители Ethernet
-#
-# </translation>
-    </message>
-    <message>
-        <source># Well known Ethernet addresses
-#
-# </source>
-        <translation># Широко известные Ethernet-адреса
 #
 # </translation>
     </message>
@@ -9771,12 +10241,40 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>Невозможно синхронизировать, если выбран лишь один канал</translation>
     </message>
     <message>
+        <source>None of channels was selected</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Save forward and reverse stream audio</source>
         <translation>Сохранить прямой и обратный аудиопотоки</translation>
     </message>
     <message>
         <source>Raw (*.raw)</source>
         <translation>Raw (*.raw)</translation>
+    </message>
+    <message>
+        <source>Information</source>
+        <translation>Информация</translation>
+    </message>
+    <message>
+        <source>Save was interrupted</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Save or read of file was failed during saving</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Codec is not supported, file is incomplete</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Codec rate is not supported, file is incomplete</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Unknown error occured</source>
+        <translation>Произошла неизвестная ошибка</translation>
     </message>
     <message>
         <source>SSRC value not found.</source>
@@ -9861,14 +10359,6 @@ PLEASE NOTE: One option MUST be selected.</source>
     <message>
         <source>Saving %1</source>
         <translation>Сохранение %1</translation>
-    </message>
-    <message>
-        <source>Can save audio with 8000 Hz clock rate only</source>
-        <translation>Возможно сохранение аудио только с тактовой частотой 8000 Гц</translation>
-    </message>
-    <message>
-        <source>Can save audio with PCM u-law or A-law encoding only</source>
-        <translation>Можно сохранить аудио, используя только кодирование PCM u-law или or A-law</translation>
     </message>
     <message>
         <source>Error</source>
@@ -11226,18 +11716,18 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message numerus="yes">
         <source>%Ln node(s)</source>
-        <translation>
-            <numerusform>%Ln узел</numerusform>
-            <numerusform>%Ln узлы</numerusform>
-            <numerusform>%Ln узлы</numerusform>
+        <translation type="unfinished">
+            <numerusform>%Ln node</numerusform>
+            <numerusform>%Ln nodes</numerusform>
+            <numerusform></numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>%Ln item(s)</source>
-        <translation>
-            <numerusform>%Ln пункт</numerusform>
-            <numerusform>%Ln пункты</numerusform>
-            <numerusform>%Ln пункты</numerusform>
+        <translation type="unfinished">
+            <numerusform>%Ln item</numerusform>
+            <numerusform>%Ln items</numerusform>
+            <numerusform></numerusform>
         </translation>
     </message>
     <message>
@@ -11368,10 +11858,6 @@ PLEASE NOTE: One option MUST be selected.</source>
     <message>
         <source>Network</source>
         <translation>Сеть</translation>
-    </message>
-    <message>
-        <source>Reset</source>
-        <translation>Сброс</translation>
     </message>
     <message>
         <source>Reset Diagram</source>
@@ -11573,10 +12059,10 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message numerus="yes">
         <source>Frame %1, %2, %Ln byte(s).</source>
-        <translation>
-            <numerusform>Кадр %1, %2, %Ln байт.</numerusform>
-            <numerusform>Кадр %1, %2, %Ln байты.</numerusform>
-            <numerusform>Кадр %1, %2, %Ln байты.</numerusform>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
         </translation>
     </message>
     <message>
@@ -11661,10 +12147,10 @@ PLEASE NOTE: One option MUST be selected.</source>
     </message>
     <message numerus="yes">
         <source>Displaying %Ln byte(s).</source>
-        <translation>
-            <numerusform>Показ %Ln байта.</numerusform>
-            <numerusform>Показ %Ln байтов.</numerusform>
-            <numerusform>Показ %Ln байтов.</numerusform>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
         </translation>
     </message>
     <message>
@@ -12598,14 +13084,6 @@ PLEASE NOTE: One option MUST be selected.</source>
         <translation>Неизвестная Таблица Доступа Пользователей</translation>
     </message>
     <message>
-        <source>Copy from</source>
-        <translation>Копировать из</translation>
-    </message>
-    <message>
-        <source>Copy entries from another profile.</source>
-        <translation>Копировать записи из другого профиля.</translation>
-    </message>
-    <message>
         <source>Open </source>
         <translation>Открыть</translation>
     </message>
@@ -12674,6 +13152,10 @@ PLEASE NOTE: One option MUST be selected.</source>
     <message>
         <source>Select all calls</source>
         <translation>Выбрать все звонки</translation>
+    </message>
+    <message>
+        <source>Display time as time of day</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Copy as CSV</source>
@@ -12833,11 +13315,11 @@ PLEASE NOTE: One option MUST be selected.</source>
         <source>&lt;html&gt;&lt;head&gt;
 &lt;style&gt;
 a:link {
-  color: inherit;
+  color: palette(text);
   text-decoration: none;
 }
 a:hover {
-  color: inherit;
+  color: palette(text);
   text-decoration: underline;
 }
 &lt;/style&gt;
@@ -12864,11 +13346,11 @@ a:hover {
         <translation>&lt;html&gt;&lt;head&gt;
 &lt;style&gt;
 a:link {
-  color: inherit;
+  color: palette(text);
   text-decoration: none;
 }
 a:hover {
-  color: inherit;
+  color: palette(text);
   text-decoration: underline;
 }
 &lt;/style&gt;
@@ -12907,10 +13389,10 @@ a:hover {
     </message>
     <message numerus="yes">
         <source>%n interface(s) shown, %1 hidden</source>
-        <translation>
-            <numerusform>%n интерфейс показан, %1 скрыто</numerusform>
-            <numerusform>%n интерфейсов показано, %1 скрыто</numerusform>
-            <numerusform>%n интерфейсов показано, %1 скрыто</numerusform>
+        <translation type="unfinished">
+            <numerusform>%n interface shown, %1 hidden</numerusform>
+            <numerusform>%n interfaces shown, %1 hidden</numerusform>
+            <numerusform></numerusform>
         </translation>
     </message>
     <message>

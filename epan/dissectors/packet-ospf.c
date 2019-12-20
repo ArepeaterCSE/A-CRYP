@@ -255,6 +255,7 @@ static const value_string grace_tlv_type_vals[] = {
 #define OPAQUE_TLV_SLR              9
 #define OPAQUE_TLV_NAT              10
 #define OPAQUE_TLV_SBD              11
+#define OPAQUE_TLV_NODE_MSD         12
 #define OPAQUE_TLV_SRLB             13
 #define OPAQUE_TLV_SRMS_PREF        14
 
@@ -271,6 +272,7 @@ static const value_string ri_tlv_type_vals[] = {
     {OPAQUE_TLV_SLR,                "SID/Label Range "                   },
     {OPAQUE_TLV_NAT,                "Node Admin Tag "                    },
     {OPAQUE_TLV_SBD,                "S-BFD Discriminator"                },
+    {OPAQUE_TLV_NODE_MSD,           "Node MSD"                           },
     {OPAQUE_TLV_SRLB,               "SR Local Block"                     },
     {OPAQUE_TLV_SRMS_PREF,          "SRMS Preference"                    },
     {0, NULL}
@@ -280,6 +282,26 @@ static const value_string ri_lsa_sa_tlv_type_vals[] = {
     {0,                             "Shortest Path First"                },
     {1,                             "Strict Shortest Path First"         },
     {0, NULL}
+};
+
+/* IGP MSD Type (rfc8491) */
+#define IGP_MSD_TYPE_RESERVED           0
+#define IGP_MSD_TYPE_MPLS               1
+#define IGP_MSD_TYPE_SEGMENT_LEFT       41
+#define IGP_MSD_TYPE_END_POP            42
+#define IGP_MSD_TYPE_T_INSERT           43
+#define IGP_MSD_TYPE_T_ENCAP            44
+#define IGP_MSD_TYPE_END_D              45
+
+static const value_string ospf_igp_msd_types[] = {
+    { IGP_MSD_TYPE_RESERVED,            "Reserved" },
+    { IGP_MSD_TYPE_MPLS,                "Base MPLS Imposition" },
+    { IGP_MSD_TYPE_SEGMENT_LEFT,        "Maximum Segments Left" },
+    { IGP_MSD_TYPE_END_POP,             "Maximum End Pop" },
+    { IGP_MSD_TYPE_T_INSERT,            "Maximum T.Insert" },
+    { IGP_MSD_TYPE_T_ENCAP,             "Maximum T.Encaps" },
+    { IGP_MSD_TYPE_END_D,               "Maximum End D" },
+    { 0, NULL }
 };
 
 static const value_string ls_type_vals[] = {
@@ -365,9 +387,15 @@ static const value_string ospf_v3_lsa_link_id_vals[] = {
     {0, NULL},
 };
 
+/* OSPFv3 LLS TLV Types */
+#define LLS_V2_EXT_OPT         1
+#define LLS_V2_CRYPTO_OPT      2
+#define LLS_V2_LI_ID_OPT       18
+
 static const value_string lls_tlv_type_vals[] = {
-    {1,                                   "Extended options TLV"         },
-    {2,                                   "Crypto Authentication TLV"    },
+    {LLS_V2_EXT_OPT,                      "Extended options TLV"         },
+    {LLS_V2_CRYPTO_OPT,                   "Crypto Authentication TLV"    },
+    {LLS_V2_LI_ID_OPT,                    "Local Interface ID"           },
     {0,                                   NULL                           }
 };
 
@@ -492,9 +520,13 @@ static const value_string ext_link_tlv_type_vals[] = {
     {0, NULL}
 };
 
-/* OSPF Externded Link Sub-TLV Registry */
+/* OSPF Extended Link Sub-TLV Registry */
 #define SR_STLV_ADJSID                    2
 #define SR_STLV_LAN_ADJSID                3
+#define SR_STLV_LINK_MSD                  6
+#define SR_STLV_GRACEFUL_LINK_SHUTDOWN    7
+#define SR_STLV_REMOTE_IPV4_ADDRESS       8
+#define SR_STLV_LOCAL_REMOTE_INTERFACE_ID 9
 
 #define SR_STLV_ADJSID_FLAG_B             0x80
 #define SR_STLV_ADJSID_FLAG_V             0x40
@@ -507,6 +539,10 @@ static const value_string ext_link_stlv_type_vals[] = {
     {SR_STLV_SID_LABEL,                   "SID/Label"                    },
     {SR_STLV_ADJSID,                      "Adj-SID"                      },
     {SR_STLV_LAN_ADJSID,                  "LAN Adj-SID"                  },
+    {SR_STLV_LINK_MSD,                    "Link MSD"                     },
+    {SR_STLV_GRACEFUL_LINK_SHUTDOWN,      "Graceful Link Shutdown"       },
+    {SR_STLV_REMOTE_IPV4_ADDRESS,         "Remote IPv4 Address"          },
+    {SR_STLV_LOCAL_REMOTE_INTERFACE_ID,   "Local/Remote Interface ID"    },
     {0, NULL}
 };
 
@@ -568,6 +604,7 @@ static gint ett_ospf_lsa_sa_tlv = -1;
 static gint ett_ospf_lsa_slr_tlv = -1;
 static gint ett_ospf_lsa_slr_stlv = -1;
 static gint ett_ospf_lsa_srms_tlv = -1;
+static gint ett_ospf_lsa_node_msd_tlv = -1;
 static gint ett_ospf_lsa_elink = -1;
 static gint ett_ospf_lsa_epfx = -1;
 static gint ett_ospf_lsa_elink_tlv = -1;
@@ -801,6 +838,11 @@ static int hf_ospf_ls_slr_stlv = -1;
 static int hf_ospf_ls_range_size = -1;
 static int hf_ospf_ls_sid_label = -1;
 static int hf_ospf_ls_preference = -1;
+static int hf_ospf_ls_igp_msd_type = -1;
+static int hf_ospf_ls_igp_msd_value = -1;
+static int hf_ospf_ls_remote_ipv4_addr = -1;
+static int hf_ospf_ls_local_interface_id = -1;
+static int hf_ospf_ls_remote_interface_id = -1;
 static int hf_ospf_unknown_tlv = -1;
 static int hf_ospf_v2_grace_tlv = -1;
 static int hf_ospf_v2_grace_period = -1;
@@ -904,6 +946,7 @@ static int hf_ospf_mpls_interface_mtu = -1;
 static int hf_ospf_v3_lsa_neighbor_interface_id = -1;
 static int hf_ospf_lsa_number_of_links = -1;
 static int hf_ospf_v2_lls_auth_data = -1;
+static int hf_ospf_v2_lls_li_id = -1;
 static int hf_ospf_oif_switching_cap = -1;
 static int hf_ospf_ls_number_of_lsas = -1;
 static int hf_ospf_v3_lls_neighbor = -1;
@@ -1261,7 +1304,7 @@ dissect_ospf(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U_
         hidden_item = proto_tree_add_item(ospf_header_tree,
                                           *hf_ospf_msg_type_array[ospf_msg_type_to_filter(packet_type)],
                                           tvb, 1, 1, ENC_BIG_ENDIAN);
-        PROTO_ITEM_SET_HIDDEN(hidden_item);
+        proto_item_set_hidden(hidden_item);
     }
     proto_tree_add_item(ospf_header_tree, hf_ospf_header_packet_length, tvb, 2, 2, ENC_BIG_ENDIAN);
     proto_tree_add_item(ospf_header_tree, hf_ospf_header_src_router, tvb, 4, 4, ENC_BIG_ENDIAN);
@@ -1461,13 +1504,15 @@ dissect_ospfv2_lls_tlv(tvbuff_t *tvb, int offset, proto_tree *tree)
     proto_tree_add_item(ospf_lls_tlv_tree, hf_ospf_tlv_length, tvb, offset + 2, 2, ENC_BIG_ENDIAN);
 
     switch(type) {
-    case 1:
+    case LLS_V2_EXT_OPT:
         proto_tree_add_bitmask(ospf_lls_tlv_tree, tvb, offset + 4, hf_ospf_lls_ext_options, ett_ospf_lls_ext_options, bf_lls_ext_options, ENC_BIG_ENDIAN);
         break;
-    case 2:
+    case LLS_V2_CRYPTO_OPT:
         proto_tree_add_item(ospf_lls_tlv_tree, hf_ospf_v2_lls_sequence_number, tvb, offset + 4, 4, ENC_BIG_ENDIAN);
         proto_tree_add_item(ospf_lls_tlv_tree, hf_ospf_v2_lls_auth_data, tvb, offset + 8, length - 4, ENC_NA);
         break;
+    case LLS_V2_LI_ID_OPT:
+        proto_tree_add_item(ospf_lls_tlv_tree, hf_ospf_v2_lls_li_id, tvb, offset + 4, 4, ENC_NA);
     }
 
     return offset + length + 4;
@@ -2027,7 +2072,7 @@ dissect_ospf_lsa_mpls(tvbuff_t *tvb, packet_info *pinfo, int offset, proto_tree 
                              ett_ospf_lsa_mpls, NULL, "MPLS Traffic Engineering LSA");
     hidden_item = proto_tree_add_item(tree, hf_ospf_ls_mpls,
                                       tvb, offset, 2, ENC_BIG_ENDIAN);
-    PROTO_ITEM_SET_HIDDEN(hidden_item);
+    proto_item_set_hidden(hidden_item);
 
     while (length != 0) {
         tlv_type = tvb_get_ntohs(tvb, offset);
@@ -2628,7 +2673,7 @@ dissect_ospf_lsa_opaque_ri(tvbuff_t *tvb, packet_info *pinfo, int offset, proto_
 
     int tlv_type;
     guint tlv_length;
-    int tlv_end_offset;
+    int tlv_offset, tlv_end_offset;
     guint16 stlv_type;
     guint16 stlv_length;
     int stlv_offset;
@@ -2713,6 +2758,7 @@ dissect_ospf_lsa_opaque_ri(tvbuff_t *tvb, packet_info *pinfo, int offset, proto_
                     stlv_tree = proto_tree_add_subtree_format(tlv_tree, tvb, stlv_offset, stlv_length + 4,
                                                               ett_ospf_lsa_slr_stlv, &ti_tree,
                                                               "%s Sub-TLV", stlv_name);
+                    proto_tree_add_item(stlv_tree, hf_ospf_ls_slr_stlv, tvb, stlv_offset, 2, ENC_BIG_ENDIAN);
                     ti = proto_tree_add_item(stlv_tree, hf_ospf_tlv_length, tvb, stlv_offset + 2, 2, ENC_BIG_ENDIAN);
                     if (stlv_length == 3) {
                         sid_label = tvb_get_ntoh24(tvb, stlv_offset + 4);
@@ -2724,7 +2770,6 @@ dissect_ospf_lsa_opaque_ri(tvbuff_t *tvb, packet_info *pinfo, int offset, proto_
                         proto_tree_add_item(stlv_tree, hf_ospf_tlv_value, tvb, stlv_offset + 4, stlv_length, ENC_NA);
                         break;
                     }
-                    proto_tree_add_item(stlv_tree, hf_ospf_ls_slr_stlv, tvb, stlv_offset, 2, ENC_BIG_ENDIAN);
                     proto_tree_add_item(stlv_tree, hf_ospf_ls_sid_label, tvb, stlv_offset + 4, stlv_length, ENC_BIG_ENDIAN);
                     proto_item_append_text(ti_tree, "  (SID/Label: %u)", sid_label);
                     break;
@@ -2751,6 +2796,20 @@ dissect_ospf_lsa_opaque_ri(tvbuff_t *tvb, packet_info *pinfo, int offset, proto_
             ti = proto_tree_add_item(tlv_tree, hf_ospf_header_reserved, tvb, offset + 5, 3, ENC_NA);
             if (reserved != 0) {
                 expert_add_info(pinfo, ti, &ei_ospf_header_reserved);
+            }
+            break;
+
+        case OPAQUE_TLV_NODE_MSD:
+            /* Node MSD (rfc8476) */
+            tlv_offset = offset + 4;
+            tlv_tree = proto_tree_add_subtree_format(ri_tree, tvb, offset, tlv_length + 4,
+                                                     ett_ospf_lsa_node_msd_tlv, &ti_tree, "%s", tlv_name);
+            proto_tree_add_item(tlv_tree, hf_ospf_tlv_type_opaque, tvb, offset, 2, ENC_BIG_ENDIAN);
+            proto_tree_add_item(tlv_tree, hf_ospf_tlv_length, tvb, offset + 2, 2, ENC_BIG_ENDIAN);
+            while (tlv_offset + 2 <= tlv_end_offset) {
+                proto_tree_add_item(tlv_tree, hf_ospf_ls_igp_msd_type, tvb, tlv_offset, 1, ENC_NA);
+                proto_tree_add_item(tlv_tree, hf_ospf_ls_igp_msd_value, tvb, tlv_offset+1, 1, ENC_NA);
+                tlv_offset += 2;
             }
             break;
 
@@ -2965,6 +3024,9 @@ dissect_ospf_lsa_ext_link(tvbuff_t *tvb, packet_info *pinfo, int offset, proto_t
     guint8 link_type;
     guint32 sid_label;
     guint32 reserved;
+    int local_offset;
+    guint16 local_length;
+    guint32 local_id = 0, remote_id = 0;
 
     el_tree = proto_tree_add_subtree(tree, tvb, offset, length,
                                      ett_ospf_lsa_elink, NULL, "OSPFv2 Extended Link Opaque LSA");
@@ -3001,18 +3063,18 @@ dissect_ospf_lsa_ext_link(tvbuff_t *tvb, packet_info *pinfo, int offset, proto_t
             stlv_offset = offset + 16;
 
             /* Walk down the sub-TLVs in Extended Link TLV */
-            while (stlv_offset < tlv_end_offset) {
+            while (stlv_offset + 4 <= tlv_end_offset) {
                 stlv_type = tvb_get_ntohs(tvb, stlv_offset);
                 stlv_length = tvb_get_ntohs(tvb, stlv_offset + 2);
                 stlv_name = val_to_str_const(stlv_type, ext_link_stlv_type_vals, "Unknown");
 
+                stlv_tree = proto_tree_add_subtree_format(tlv_tree, tvb, stlv_offset, stlv_length + 4,
+                                                          ett_ospf_lsa_elink_stlv, &ti_tree,
+                                                          "%s Sub-TLV", stlv_name);
+                proto_tree_add_item(stlv_tree, hf_ospf_ls_elink_stlv, tvb, stlv_offset, 2, ENC_BIG_ENDIAN);
+                ti = proto_tree_add_item(stlv_tree, hf_ospf_tlv_length, tvb, stlv_offset + 2, 2, ENC_BIG_ENDIAN);
                 switch (stlv_type) {
                 case SR_STLV_ADJSID:
-                    stlv_tree = proto_tree_add_subtree_format(tlv_tree, tvb, stlv_offset, stlv_length + 4,
-                                                              ett_ospf_lsa_elink_stlv, &ti_tree,
-                                                              "%s Sub-TLV", stlv_name);
-                    proto_tree_add_item(stlv_tree, hf_ospf_ls_elink_stlv, tvb, stlv_offset, 2, ENC_BIG_ENDIAN);
-                    ti = proto_tree_add_item(stlv_tree, hf_ospf_tlv_length, tvb, stlv_offset + 2, 2, ENC_BIG_ENDIAN);
                     if (stlv_length == 7) {
                         sid_label = tvb_get_ntoh24(tvb, stlv_offset + 8);
                     } else if (stlv_length == 8) {
@@ -3036,11 +3098,6 @@ dissect_ospf_lsa_ext_link(tvbuff_t *tvb, packet_info *pinfo, int offset, proto_t
                     break;
 
                 case SR_STLV_LAN_ADJSID:
-                    stlv_tree = proto_tree_add_subtree_format(tlv_tree, tvb, stlv_offset, stlv_length + 4,
-                                                              ett_ospf_lsa_elink_stlv, &ti_tree,
-                                                              "%s Sub-TLV", stlv_name);
-                    proto_tree_add_item(stlv_tree, hf_ospf_ls_elink_stlv, tvb, stlv_offset, 2, ENC_BIG_ENDIAN);
-                    ti = proto_tree_add_item(stlv_tree, hf_ospf_tlv_length, tvb, stlv_offset + 2, 2, ENC_BIG_ENDIAN);
                     if (stlv_length == 11) {
                         sid_label = tvb_get_ntoh24(tvb, stlv_offset + 12);
                     } else if (stlv_length == 12) {
@@ -3065,11 +3122,32 @@ dissect_ospf_lsa_ext_link(tvbuff_t *tvb, packet_info *pinfo, int offset, proto_t
                                            sid_label, tvb_ip_to_str(tvb, stlv_offset + 8));
                     break;
 
+                case SR_STLV_LINK_MSD:
+                    /* Link MSD Sub-TLV (rfc8476) */
+                    local_length = stlv_length;
+                    local_offset = stlv_offset + 4;
+                    while (local_length >= 2) {
+                        proto_tree_add_item(stlv_tree, hf_ospf_ls_igp_msd_type, tvb, local_offset, 1, ENC_NA);
+                        proto_tree_add_item(stlv_tree, hf_ospf_ls_igp_msd_value, tvb, local_offset+1, 1, ENC_NA);
+                        local_offset += 2;
+                        local_length -= 2;
+                    }
+                    break;
+
+                case SR_STLV_REMOTE_IPV4_ADDRESS:
+                    /* Remote IPv4 Address Sub-TLV (rfc8379) */
+                    proto_tree_add_item(stlv_tree, hf_ospf_ls_remote_ipv4_addr, tvb, stlv_offset + 4, 4, ENC_BIG_ENDIAN);
+                    proto_item_append_text(ti_tree, "  (%s)", tvb_ip_to_str(tvb, stlv_offset + 4));
+                    break;
+
+                case SR_STLV_LOCAL_REMOTE_INTERFACE_ID:
+                    /* Local/Remote Interface ID Sub-TLV (rfc8379) */
+                    proto_tree_add_item_ret_uint(stlv_tree, hf_ospf_ls_local_interface_id, tvb, stlv_offset + 4, 4, ENC_BIG_ENDIAN, &local_id);
+                    proto_tree_add_item_ret_uint(stlv_tree, hf_ospf_ls_remote_interface_id, tvb, stlv_offset + 8, 4, ENC_BIG_ENDIAN, &remote_id);
+                    proto_item_append_text(ti_tree, "  (Local: %u, Remote: %u)", local_id, remote_id);
+                    break;
+
                 default:
-                    stlv_tree = proto_tree_add_subtree_format(tlv_tree, tvb, stlv_offset, stlv_length + 4,
-                                                              ett_ospf_lsa_elink_stlv, NULL,
-                                                              "%s Sub-TLV: %u - Unknown", stlv_name, stlv_type);
-                    proto_tree_add_item(stlv_tree, hf_ospf_tlv_length, tvb, stlv_offset + 2, 2, ENC_BIG_ENDIAN);
                     proto_tree_add_item(stlv_tree, hf_ospf_tlv_value, tvb, stlv_offset + 4, stlv_length, ENC_NA);
                     break;
                 }
@@ -3183,7 +3261,7 @@ dissect_ospf_v2_lsa(tvbuff_t *tvb, packet_info *pinfo, int offset, proto_tree *t
         hidden_item = proto_tree_add_item(ospf_lsa_tree,
                                           *hf_ospf_ls_type_array[ospf_ls_type_to_filter(ls_type)], tvb,
                                           offset + 3, 1, ENC_BIG_ENDIAN);
-        PROTO_ITEM_SET_HIDDEN(hidden_item);
+        proto_item_set_hidden(hidden_item);
     }
 
     if (options & OSPF_V2_OPTIONS_MT) {
@@ -3441,7 +3519,7 @@ dissect_ospf_v3_lsa(tvbuff_t *tvb, packet_info *pinfo, int offset, proto_tree *t
         hidden_item = proto_tree_add_item(ospf_lsa_tree,
                                           *hf_ospf_v3_ls_type_array[ospf_v3_ls_type_to_filter(ls_type)], tvb,
                                           offset + 2, 2, ENC_BIG_ENDIAN);
-        PROTO_ITEM_SET_HIDDEN(hidden_item);
+        proto_item_set_hidden(hidden_item);
     }
 
     proto_tree_add_item(ospf_lsa_tree, hf_ospf_link_state_id, tvb, offset + 4, 4, ENC_BIG_ENDIAN);
@@ -4305,6 +4383,19 @@ proto_register_ospf(void)
          { "SID/Label", "ospf.tlv.sid_label", FT_UINT32, BASE_DEC, NULL, 0x0, NULL, HFILL }},
         {&hf_ospf_ls_preference,
          { "Preference", "ospf.tlv.preference", FT_UINT24, BASE_DEC, NULL, 0x0, NULL, HFILL }},
+        {&hf_ospf_ls_igp_msd_type,
+         { "MSD Type", "ospf.tlv.igp_msd_type", FT_UINT8, BASE_DEC, VALS(ospf_igp_msd_types), 0x0, NULL, HFILL }},
+        {&hf_ospf_ls_igp_msd_value,
+         { "MSD Value", "ospf.tlv.igp_msd_value", FT_UINT8, BASE_DEC, NULL, 0x0, NULL, HFILL }},
+        {&hf_ospf_ls_remote_ipv4_addr,
+         { "Remote IPv4 Address", "ospf.tlv.remote_ipv4_address", FT_IPv4, BASE_NONE,
+           NULL, 0x0, NULL, HFILL }},
+        {&hf_ospf_ls_local_interface_id,
+         { "Local Interface ID", "ospf.tlv.local_interface_id", FT_UINT32, BASE_DEC,
+           NULL, 0x0, NULL, HFILL }},
+        {&hf_ospf_ls_remote_interface_id,
+         { "Remote Interface ID", "ospf.tlv.remote_interface_id", FT_UINT32, BASE_DEC,
+           NULL, 0x0, NULL, HFILL }},
 
         /* the Unknown TLV of the Opaque RI LSA */
         {&hf_ospf_unknown_tlv,
@@ -4471,6 +4562,9 @@ proto_register_ospf(void)
         {&hf_ospf_v3_lls_fsf_tlv,
          { "Full State For TLV", "ospf.v3.lls.fsf.tlv", FT_NONE, BASE_NONE,
            NULL, 0x0, NULL, HFILL }},
+        {&hf_ospf_v2_lls_li_id,
+         { "Local Interface ID", "ospf.v3.lls.ll_id", FT_BYTES, BASE_NONE,
+           NULL, 0x0, NULL, HFILL }},
       /* Generated from convert_proto_tree_add_text.pl */
       { &hf_ospf_v2_lls_sequence_number, { "Sequence number", "ospf.v2.lls.sequence_number", FT_UINT32, BASE_HEX, NULL, 0x0, NULL, HFILL }},
       { &hf_ospf_v2_lls_auth_data, { "Auth Data", "ospf.v2.lls.auth_data", FT_BYTES, BASE_NONE, NULL, 0x0, NULL, HFILL }},
@@ -4570,6 +4664,7 @@ proto_register_ospf(void)
         &ett_ospf_lsa_slr_tlv,
         &ett_ospf_lsa_slr_stlv,
         &ett_ospf_lsa_srms_tlv,
+        &ett_ospf_lsa_node_msd_tlv,
         &ett_ospf_lsa_unknown_tlv,
         &ett_ospf_lsa_epfx,
         &ett_ospf_lsa_elink,

@@ -4,8 +4,9 @@
  *
  * For documentation of this protocol, see:
  *
+ * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-smb2/
+ * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-fscc/
  * https://wiki.wireshark.org/SMB2
- * https://msdn.microsoft.com/en-us/library/cc246482.aspx
  *
  * If you edit this file, keep the wiki updated as well.
  *
@@ -20,12 +21,14 @@
 
 
 #include <epan/packet.h>
+#include <epan/exceptions.h>
 #include <epan/prefs.h>
 #include <epan/expert.h>
 #include <epan/tap.h>
 #include <epan/srt_table.h>
 #include <epan/aftypes.h>
 #include <epan/to_str.h>
+#include <epan/strutil.h>
 #include <epan/asn1.h>
 #include <epan/reassemble.h>
 #include <epan/uat.h>
@@ -34,20 +37,27 @@
 #include "packet-ntlmssp.h"
 #include "packet-kerberos.h"
 #include "packet-windows-common.h"
-#include "packet-smb-common.h"
 #include "packet-dcerpc-nt.h"
 
 #include "read_keytab_file.h"
 
 #include <wsutil/wsgcrypt.h>
 
-#define NT_STATUS_PENDING	0x00000103
+#define NT_STATUS_PENDING		0x00000103
+#define NT_STATUS_BUFFER_TOO_SMALL	0xC0000023
+#define NT_STATUS_STOPPED_ON_SYMLINK	0x8000002D
+#define NT_STATUS_BAD_NETWORK_NAME	0xC00000CC
 
 void proto_register_smb2(void);
 void proto_reg_handoff_smb2(void);
 
+#define SMB2_NORM_HEADER 0xFE
+#define SMB2_ENCR_HEADER 0xFD
+#define SMB2_COMP_HEADER 0xFC
 static const char smb_header_label[] = "SMB2 Header";
 static const char smb_transform_header_label[] = "SMB2 Transform Header";
+static const char smb_comp_transform_header_label[] = "SMB2 Compression Transform Header";
+static const char smb_bad_header_label[] = "Bad SMB2 Header";
 
 static int proto_smb2 = -1;
 static int hf_smb2_cmd = -1;
@@ -121,10 +131,20 @@ static int hf_smb2_flags = -1;
 static int hf_smb2_required_buffer_size = -1;
 static int hf_smb2_getinfo_input_size = -1;
 static int hf_smb2_getinfo_input_offset = -1;
-static int hf_smb2_getinfo_additional = -1;
+static int hf_smb2_getsetinfo_additional = -1;
+static int hf_smb2_getsetinfo_additionals = -1;
+static int hf_smb2_getsetinfo_additional_owner = -1;
+static int hf_smb2_getsetinfo_additional_group = -1;
+static int hf_smb2_getsetinfo_additional_dacl = -1;
+static int hf_smb2_getsetinfo_additional_sacl = -1;
+static int hf_smb2_getsetinfo_additional_label = -1;
+static int hf_smb2_getsetinfo_additional_attribute = -1;
+static int hf_smb2_getsetinfo_additional_scope = -1;
+static int hf_smb2_getsetinfo_additional_backup = -1;
 static int hf_smb2_getinfo_flags = -1;
 static int hf_smb2_setinfo_size = -1;
 static int hf_smb2_setinfo_offset = -1;
+static int hf_smb2_setinfo_reserved = -1;
 static int hf_smb2_file_basic_info = -1;
 static int hf_smb2_file_standard_info = -1;
 static int hf_smb2_file_internal_info = -1;
@@ -169,6 +189,10 @@ static int hf_smb2_write_count = -1;
 static int hf_smb2_write_remaining = -1;
 static int hf_smb2_read_length = -1;
 static int hf_smb2_read_remaining = -1;
+static int hf_smb2_read_padding = -1;
+static int hf_smb2_read_flags = -1;
+static int hf_smb2_read_flags_unbuffered = -1;
+static int hf_smb2_read_flags_compressed = -1;
 static int hf_smb2_file_offset = -1;
 static int hf_smb2_qfr_length = -1;
 static int hf_smb2_qfr_usage = -1;
@@ -196,6 +220,9 @@ static int hf_smb2_salt_length = -1;
 static int hf_smb2_salt = -1;
 static int hf_smb2_cipher_count = -1;
 static int hf_smb2_cipher_id = -1;
+static int hf_smb2_comp_alg_count = -1;
+static int hf_smb2_comp_alg_id = -1;
+static int hf_smb2_netname_neg_id = -1;
 static int hf_smb2_ea_size = -1;
 static int hf_smb2_ea_flags = -1;
 static int hf_smb2_ea_name_len = -1;
@@ -285,10 +312,10 @@ static int hf_smb2_ioctl_network_interface_capabilities = -1;
 static int hf_smb2_ioctl_network_interface_capability_rss = -1;
 static int hf_smb2_ioctl_network_interface_capability_rdma = -1;
 static int hf_smb2_ioctl_network_interface_link_speed = -1;
-static int hf_smb2_ioctl_shadow_copy_num_volumes = -1;
-static int hf_smb2_ioctl_shadow_copy_num_labels = -1;
-static int hf_smb2_ioctl_shadow_copy_count = -1;
-static int hf_smb2_ioctl_shadow_copy_label = -1;
+static int hf_smb2_ioctl_enumerate_snapshots_num_snapshots = -1;
+static int hf_smb2_ioctl_enumerate_snapshots_num_snapshots_returned = -1;
+static int hf_smb2_ioctl_enumerate_snapshots_snapshot_array_size = -1;
+static int hf_smb2_ioctl_enumerate_snapshots_snapshot = -1;
 static int hf_smb2_compression_format = -1;
 static int hf_smb2_checksum_algorithm = -1;
 static int hf_smb2_integrity_reserved = -1;
@@ -455,17 +482,32 @@ static int hf_smb2_error_context_count = -1;
 static int hf_smb2_error_reserved = -1;
 static int hf_smb2_error_byte_count = -1;
 static int hf_smb2_error_data = -1;
+static int hf_smb2_error_context = -1;
+static int hf_smb2_error_context_length = -1;
+static int hf_smb2_error_context_id = -1;
+static int hf_smb2_error_min_buf_length = -1;
+static int hf_smb2_error_redir_context = -1;
+static int hf_smb2_error_redir_struct_size = -1;
+static int hf_smb2_error_redir_notif_type = -1;
+static int hf_smb2_error_redir_flags = -1;
+static int hf_smb2_error_redir_target_type = -1;
+static int hf_smb2_error_redir_ip_count = -1;
+static int hf_smb2_error_redir_ip_list = -1;
+static int hf_smb2_error_redir_res_name = -1;
 static int hf_smb2_reserved = -1;
 static int hf_smb2_reserved_random = -1;
 static int hf_smb2_transform_signature = -1;
 static int hf_smb2_transform_nonce = -1;
 static int hf_smb2_transform_msg_size = -1;
 static int hf_smb2_transform_reserved = -1;
-static int hf_smb2_encryption_aes128_ccm = -1;
 static int hf_smb2_transform_enc_alg = -1;
 static int hf_smb2_transform_encrypted_data = -1;
-static int hf_smb2_server_component_smb2 = -1;
-static int hf_smb2_server_component_smb2_transform = -1;
+static int hf_smb2_protocol_id = -1;
+static int hf_smb2_comp_transform_orig_size = -1;
+static int hf_smb2_comp_transform_comp_alg = -1;
+static int hf_smb2_comp_transform_reserved = -1;
+static int hf_smb2_comp_transform_offset = -1;
+static int hf_smb2_comp_transform_data = -1;
 static int hf_smb2_truncated = -1;
 static int hf_smb2_pipe_fragments = -1;
 static int hf_smb2_pipe_fragment = -1;
@@ -486,12 +528,19 @@ static int hf_smb2_cchunk_xfer_len = -1;
 static int hf_smb2_cchunk_chunks_written = -1;
 static int hf_smb2_cchunk_bytes_written = -1;
 static int hf_smb2_cchunk_total_written = -1;
+static int hf_smb2_reparse_data_buffer = -1;
+static int hf_smb2_reparse_tag = -1;
+static int hf_smb2_reparse_guid = -1;
+static int hf_smb2_reparse_data_length = -1;
+static int hf_smb2_nfs_type = -1;
+static int hf_smb2_nfs_symlink_target = -1;
+static int hf_smb2_nfs_chr_major = -1;
+static int hf_smb2_nfs_chr_minor = -1;
+static int hf_smb2_nfs_blk_major = -1;
+static int hf_smb2_nfs_blk_minor = -1;
 static int hf_smb2_symlink_error_response = -1;
 static int hf_smb2_symlink_length = -1;
 static int hf_smb2_symlink_error_tag = -1;
-static int hf_smb2_SYMBOLIC_LINK_REPARSE_DATA_BUFFER = -1;
-static int hf_smb2_reparse_tag = -1;
-static int hf_smb2_reparse_data_length = -1;
 static int hf_smb2_unparsed_path_length = -1;
 static int hf_smb2_symlink_substitute_name = -1;
 static int hf_smb2_symlink_print_name = -1;
@@ -502,6 +551,7 @@ static gint ett_smb2_olb = -1;
 static gint ett_smb2_ea = -1;
 static gint ett_smb2_header = -1;
 static gint ett_smb2_encrypted = -1;
+static gint ett_smb2_compressed = -1;
 static gint ett_smb2_command = -1;
 static gint ett_smb2_secblob = -1;
 static gint ett_smb2_negotiate_context_element = -1;
@@ -533,6 +583,7 @@ static gint ett_smb2_fs_info_06 = -1;
 static gint ett_smb2_fs_info_07 = -1;
 static gint ett_smb2_fs_objectid_info = -1;
 static gint ett_smb2_sec_info_00 = -1;
+static gint ett_smb2_additional_information_sec_mask = -1;
 static gint ett_smb2_quota_info = -1;
 static gint ett_smb2_query_quota_info = -1;
 static gint ett_smb2_tid_tree = -1;
@@ -585,7 +636,6 @@ static gint ett_smb2_full_directory_info = -1;
 static gint ett_smb2_file_name_info = -1;
 static gint ett_smb2_lock_info = -1;
 static gint ett_smb2_lock_flags = -1;
-static gint ett_smb2_transform_enc_alg = -1;
 static gint ett_smb2_buffercode = -1;
 static gint ett_smb2_ioctl_network_interface_capabilities = -1;
 static gint ett_qfr_entry = -1;
@@ -594,8 +644,12 @@ static gint ett_smb2_pipe_fragments = -1;
 static gint ett_smb2_cchunk_entry = -1;
 static gint ett_smb2_fsctl_odx_token = -1;
 static gint ett_smb2_symlink_error_response = -1;
-static gint ett_smb2_SYMBOLIC_LINK_REPARSE_DATA_BUFFER = -1;
+static gint ett_smb2_reparse_data_buffer = -1;
 static gint ett_smb2_error_data = -1;
+static gint ett_smb2_error_context = -1;
+static gint ett_smb2_error_redir_context = -1;
+static gint ett_smb2_error_redir_ip_list = -1;
+static gint ett_smb2_read_flags = -1;
 
 static expert_field ei_smb2_invalid_length = EI_INIT;
 static expert_field ei_smb2_bad_response = EI_INIT;
@@ -792,9 +846,13 @@ static const value_string smb2_find_info_levels[] = {
 
 #define SMB2_PREAUTH_INTEGRITY_CAPABILITIES 0x0001
 #define SMB2_ENCRYPTION_CAPABILITIES        0x0002
+#define SMB2_COMPRESSION_CAPABILITIES       0x0003
+#define SMB2_NETNAME_NEGOTIATE_CONTEXT_ID   0x0005
 static const value_string smb2_negotiate_context_types[] = {
 	{ SMB2_PREAUTH_INTEGRITY_CAPABILITIES,  "SMB2_PREAUTH_INTEGRITY_CAPABILITIES" },
 	{ SMB2_ENCRYPTION_CAPABILITIES,	"SMB2_ENCRYPTION_CAPABILITIES" },
+	{ SMB2_COMPRESSION_CAPABILITIES, "SMB2_COMPRESSION_CAPABILITIES" },
+	{ SMB2_NETNAME_NEGOTIATE_CONTEXT_ID, "SMB2_NETNAME_NEGOTIATE_CONTEXT_ID" },
 	{ 0, NULL }
 };
 
@@ -812,12 +870,97 @@ static const value_string smb2_cipher_types[] = {
 	{ 0, NULL }
 };
 
+#define SMB2_COMP_ALG_NONE        0x0000
+#define SMB2_COMP_ALG_LZNT1       0x0001
+#define SMB2_COMP_ALG_LZ77        0x0002
+#define SMB2_COMP_ALG_LZ77HUFF    0x0003
+static const value_string smb2_comp_alg_types[] = {
+	{ SMB2_COMP_ALG_NONE, "None" },
+	{ SMB2_COMP_ALG_LZNT1, "LZNT1" },
+	{ SMB2_COMP_ALG_LZ77, "LZ77" },
+	{ SMB2_COMP_ALG_LZ77HUFF, "LZ77+Huffman" },
+	{ 0, NULL }
+};
+
 static const val64_string unique_unsolicited_response[] = {
 	{ 0xffffffffffffffff, "unsolicited response" },
 	{ 0, NULL }
 };
 
+#define SMB2_ERROR_ID_DEFAULT 0x00000000
+#define SMB2_ERROR_ID_SHARE_REDIRECT 0x72645253
+static const value_string smb2_error_id_vals[] = {
+	{ SMB2_ERROR_ID_DEFAULT, "ERROR_ID_DEFAULT" },
+	{ SMB2_ERROR_ID_SHARE_REDIRECT, "ERROR_ID_SHARE_REDIRECT" },
+	{ 0, NULL }
+};
+
+#define REPARSE_TAG_RESERVED_ZERO      0x00000000 /* Reserved reparse tag value. */
+#define REPARSE_TAG_RESERVED_ONE       0x00000001 /* Reserved reparse tag value. */
+#define REPARSE_TAG_MOUNT_POINT        0xA0000003 /* Used for mount point */
+#define REPARSE_TAG_HSM                0xC0000004 /* Obsolete. Used by legacy Hierarchical Storage Manager Product. */
+#define REPARSE_TAG_DRIVER_EXTENDER    0x80000005 /* Home server drive extender. */
+#define REPARSE_TAG_HSM2               0x80000006 /* Obsolete. Used by legacy Hierarchical Storage Manager Product. */
+#define REPARSE_TAG_SIS                0x80000007 /* Used by single-instance storage (SIS) filter driver. */
+#define REPARSE_TAG_DFS                0x8000000A /* Used by the DFS filter. */
+#define REPARSE_TAG_FILTER_MANAGER     0x8000000B /* Used by filter manager test harness */
+#define REPARSE_TAG_SYMLINK            0xA000000C /* Used for symbolic link support. */
+#define REPARSE_TAG_DFSR               0x80000012 /* Used by the DFS filter. */
+#define REPARSE_TAG_NFS                0x80000014 /* Used by the Network File System (NFS) component. */
+static const value_string reparse_tag_vals[] = {
+	{ REPARSE_TAG_RESERVED_ZERO,   "REPARSE_TAG_RESERVED_ZERO"},
+	{ REPARSE_TAG_RESERVED_ONE,    "REPARSE_TAG_RESERVED_ONE"},
+	{ REPARSE_TAG_MOUNT_POINT,     "REPARSE_TAG_MOUNT_POINT"},
+	{ REPARSE_TAG_HSM,             "REPARSE_TAG_HSM"},
+	{ REPARSE_TAG_DRIVER_EXTENDER, "REPARSE_TAG_DRIVER_EXTENDER"},
+	{ REPARSE_TAG_HSM2,            "REPARSE_TAG_HSM2"},
+	{ REPARSE_TAG_SIS,             "REPARSE_TAG_SIS"},
+	{ REPARSE_TAG_DFS,             "REPARSE_TAG_DFS"},
+	{ REPARSE_TAG_FILTER_MANAGER,  "REPARSE_TAG_FILTER_MANAGER"},
+	{ REPARSE_TAG_SYMLINK,         "REPARSE_TAG_SYMLINK"},
+	{ REPARSE_TAG_DFSR,            "REPARSE_TAG_DFSR"},
+	{ REPARSE_TAG_NFS,             "REPARSE_TAG_NFS"},
+	{ 0, NULL }
+};
+
+#define NFS_SPECFILE_LNK 0x00000000014B4E4C
+#define NFS_SPECFILE_CHR 0x0000000000524843
+#define NFS_SPECFILE_BLK 0x00000000004B4C42
+#define NFS_SPECFILE_FIFO 0x000000004F464946
+#define NFS_SPECFILE_SOCK 0x000000004B434F53
+static const val64_string nfs_type_vals[] = {
+	{ NFS_SPECFILE_LNK,  "Symbolic Link" },
+	{ NFS_SPECFILE_CHR,  "Character Device" },
+	{ NFS_SPECFILE_BLK,  "Block Device" },
+	{ NFS_SPECFILE_FIFO, "FIFO" },
+	{ NFS_SPECFILE_SOCK, "UNIX Socket" },
+	{ 0, NULL }
+};
+
 #define SMB2_NUM_PROCEDURES     256
+#define MAX_UNCOMPRESSED_SIZE (1<<24) /* 16MB */
+
+#define SMB2_DIALECT_202  0x0202
+#define SMB2_DIALECT_210  0x0210
+#define SMB2_DIALECT_2FF  0x02FF
+#define SMB2_DIALECT_300  0x0300
+#define SMB2_DIALECT_302  0x0302
+#define SMB2_DIALECT_310  0x0310
+#define SMB2_DIALECT_311  0x0311
+
+static const value_string smb2_dialect_vals[] = {
+	{ SMB2_DIALECT_202, "SMB 2.0.2" },
+	{ SMB2_DIALECT_210, "SMB 2.1" },
+	{ SMB2_DIALECT_2FF, "SMB2 wildcard" },
+	{ SMB2_DIALECT_300, "SMB 3.0" },
+	{ SMB2_DIALECT_302, "SMB 3.0.2" },
+	{ SMB2_DIALECT_310, "SMB 3.1.0 (deprecated; should be 3.1.1)" },
+	{ SMB2_DIALECT_311, "SMB 3.1.1" },
+	{ 0, NULL }
+};
+
+static int dissect_windows_sockaddr_storage(tvbuff_t *, packet_info *, proto_tree *, int, int);
+static void dissect_smb2_error_data(tvbuff_t *, packet_info *, proto_tree *, int, int, smb2_info_t *);
 
 static void update_preauth_hash(void *buf, tvbuff_t *tvb)
 {
@@ -1173,25 +1316,25 @@ smb2_add_session_info(proto_tree *tree, tvbuff_t *tvb, gint start, smb2_sesid_in
 
 	if (ses->acct_name) {
 		item = proto_tree_add_string(tree, hf_smb2_acct_name, tvb, start, 0, ses->acct_name);
-		PROTO_ITEM_SET_GENERATED(item);
+		proto_item_set_generated(item);
 		proto_item_append_text(item, " Acct:%s", ses->acct_name);
 	}
 
 	if (ses->domain_name) {
 		item = proto_tree_add_string(tree, hf_smb2_domain_name, tvb, start, 0, ses->domain_name);
-		PROTO_ITEM_SET_GENERATED(item);
+		proto_item_set_generated(item);
 		proto_item_append_text(item, " Domain:%s", ses->domain_name);
 	}
 
 	if (ses->host_name) {
 		item = proto_tree_add_string(tree, hf_smb2_host_name, tvb, start, 0, ses->host_name);
-		PROTO_ITEM_SET_GENERATED(item);
+		proto_item_set_generated(item);
 		proto_item_append_text(item, " Host:%s", ses->host_name);
 	}
 
 	if (ses->auth_frame != (guint32)-1) {
 		item = proto_tree_add_uint(tree, hf_smb2_auth_frame, tvb, start, 0, ses->auth_frame);
-		PROTO_ITEM_SET_GENERATED(item);
+		proto_item_set_generated(item);
 	}
 }
 
@@ -1447,29 +1590,25 @@ dissect_smb2_olb_length_offset(tvbuff_t *tvb, int offset, offset_length_buffer_t
 
 #define OLB_TYPE_UNICODE_STRING		0x01
 #define OLB_TYPE_ASCII_STRING		0x02
-static const char *
+static const guint8 *
 dissect_smb2_olb_off_string(packet_info *pinfo, proto_tree *parent_tree, tvbuff_t *tvb, offset_length_buffer_t *olb, int base, int type)
 {
-	int         len, off;
-	proto_item *item = NULL;
-	proto_tree *tree = NULL;
-	const char *name = NULL;
-	guint16     bc;
-	int         offset;
+	int           len, off;
+	proto_item   *item = NULL;
+	proto_tree   *tree = NULL;
+	const guint8 *name = NULL;
 
 	olb->off += base;
 
-	offset = olb->off;
 	len = olb->len;
 	off = olb->off;
-	bc = tvb_captured_length_remaining(tvb, offset);
 
 
 	/* sanity check */
 	tvb_ensure_bytes_exist(tvb, off, len);
 	if (((off+len)<off)
 	|| ((off+len)>(off+tvb_reported_length_remaining(tvb, off)))) {
-		proto_tree_add_expert_format(tree, pinfo, &ei_smb2_invalid_length, tvb, offset, -1,
+		proto_tree_add_expert_format(tree, pinfo, &ei_smb2_invalid_length, tvb, off, -1,
 				    "Invalid offset/length. Malformed packet");
 
 		col_append_str(pinfo->cinfo, COL_INFO, " [Malformed packet]");
@@ -1480,26 +1619,16 @@ dissect_smb2_olb_off_string(packet_info *pinfo, proto_tree *parent_tree, tvbuff_
 
 	switch (type) {
 	case OLB_TYPE_UNICODE_STRING:
-		name = get_unicode_or_ascii_string(tvb, &off,
-			TRUE, &len, TRUE, TRUE, &bc);
-		if (!name) {
-			name = "";
-		}
-		if (parent_tree) {
-			item = proto_tree_add_string(parent_tree, olb->hfindex, tvb, offset, len, name);
-			tree = proto_item_add_subtree(item, ett_smb2_olb);
-		}
+		item = proto_tree_add_item_ret_string(parent_tree,
+		    olb->hfindex, tvb, off, len, ENC_UTF_16|ENC_LITTLE_ENDIAN,
+		    wmem_packet_scope(), &name);
+		tree = proto_item_add_subtree(item, ett_smb2_olb);
 		break;
 	case OLB_TYPE_ASCII_STRING:
-		name = get_unicode_or_ascii_string(tvb, &off,
-			FALSE, &len, TRUE, TRUE, &bc);
-		if (!name) {
-			name = "";
-		}
-		if (parent_tree) {
-			item = proto_tree_add_string(parent_tree, olb->hfindex, tvb, offset, len, name);
-			tree = proto_item_add_subtree(item, ett_smb2_olb);
-		}
+		item = proto_tree_add_item_ret_string(parent_tree,
+		    olb->hfindex, tvb, off, len, ENC_ASCII|ENC_NA,
+		    wmem_packet_scope(), &name);
+		tree = proto_item_add_subtree(item, ett_smb2_olb);
 		break;
 	}
 
@@ -1525,7 +1654,7 @@ dissect_smb2_olb_off_string(packet_info *pinfo, proto_tree *parent_tree, tvbuff_
 	return name;
 }
 
-static const char *
+static const guint8 *
 dissect_smb2_olb_string(packet_info *pinfo, proto_tree *parent_tree, tvbuff_t *tvb, offset_length_buffer_t *olb, int type)
 {
 	return dissect_smb2_olb_off_string(pinfo, parent_tree, tvb, olb, 0, type);
@@ -2149,8 +2278,6 @@ dissect_smb2_file_all_info(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *pa
 	proto_item *item = NULL;
 	proto_tree *tree = NULL;
 	int         length;
-	const char *name = "";
-	guint16     bc;
 	static const int *mode_fields[] = {
 		&hf_smb2_mode_file_write_through,
 		&hf_smb2_mode_file_sequential_only,
@@ -2238,16 +2365,10 @@ dissect_smb2_file_all_info(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *pa
 
 	/* file name */
 	if (length) {
-		bc = tvb_captured_length_remaining(tvb, offset);
-		name = get_unicode_or_ascii_string(tvb, &offset,
-			TRUE, &length, TRUE, TRUE, &bc);
-		if (name) {
-			proto_tree_add_string(tree, hf_smb2_filename, tvb,
-				offset, length, name);
-		}
-
+		proto_tree_add_item(tree, hf_smb2_filename,
+		    tvb, offset, length, ENC_UTF_16|ENC_LITTLE_ENDIAN);
+		offset += length;
 	}
-	offset += length;
 
 	return offset;
 }
@@ -2605,10 +2726,8 @@ dissect_smb2_file_full_ea_info(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree
 	}
 
 	while (1) {
-		int length;
-		const char *name = "";
-		const char *data = "";
-		guint16 bc;
+		char *name = NULL;
+		char *data = NULL;
 		int start_offset = offset;
 		proto_item *ea_item;
 		proto_tree *ea_tree;
@@ -2635,37 +2754,28 @@ dissect_smb2_file_full_ea_info(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree
 		offset += 2;
 
 		/* ea name */
-		length = ea_name_len;
-		if (length) {
-			bc = tvb_captured_length_remaining(tvb, offset);
-			name = get_unicode_or_ascii_string(tvb, &offset,
-				FALSE, &length, TRUE, TRUE, &bc);
-			if (name) {
-				proto_tree_add_string(ea_tree, hf_smb2_ea_name, tvb,
-					offset, length + 1, name);
-			}
+		if (ea_name_len) {
+			proto_tree_add_item_ret_display_string(ea_tree, hf_smb2_ea_name,
+				tvb, offset, ea_name_len, ENC_ASCII|ENC_NA,
+				wmem_packet_scope(), &name);
 		}
 
 		/* The name is terminated with a NULL */
 		offset += ea_name_len + 1;
 
 		/* ea data */
-		length = ea_data_len;
-		if (length) {
-			bc = tvb_captured_length_remaining(tvb, offset);
-			data = get_unicode_or_ascii_string(tvb, &offset,
-				FALSE, &length, TRUE, TRUE, &bc);
-			/*
-			 * We put the data here ...
-			 */
-			proto_tree_add_item(ea_tree, hf_smb2_ea_data, tvb,
-					offset, length, ENC_NA);
+		if (ea_data_len) {
+			proto_tree_add_item_ret_display_string(ea_tree, hf_smb2_ea_data,
+				tvb, offset, ea_data_len, ENC_NA,
+				wmem_packet_scope(), &data);
 		}
 		offset += ea_data_len;
 
 
 		if (ea_item) {
-			proto_item_append_text(ea_item, " %s := %s", name, data);
+			proto_item_append_text(ea_item, " %s := %s",
+			    name ? name : "",
+			    data ? data : "");
 		}
 		proto_item_set_len(ea_item, offset-start_offset);
 
@@ -2691,8 +2801,6 @@ dissect_smb2_file_rename_info(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree 
 	proto_item *item = NULL;
 	proto_tree *tree = NULL;
 	int         length;
-	const char *name = "";
-	guint16     bc;
 
 
 	if (parent_tree) {
@@ -2719,17 +2827,15 @@ dissect_smb2_file_rename_info(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree 
 
 	/* file name */
 	if (length) {
-		bc = tvb_captured_length_remaining(tvb, offset);
-		name = get_unicode_or_ascii_string(tvb, &offset,
-			TRUE, &length, TRUE, TRUE, &bc);
-		if (name) {
-			proto_tree_add_string(tree, hf_smb2_filename, tvb,
-				offset, length, name);
-		}
+		char *display_string;
 
-		col_append_fstr(pinfo->cinfo, COL_INFO, " NewName:%s", name);
+		proto_tree_add_item_ret_display_string(tree, hf_smb2_filename,
+		    tvb, offset, length, ENC_UTF_16|ENC_LITTLE_ENDIAN,
+		    wmem_packet_scope(), &display_string);
+		col_append_fstr(pinfo->cinfo, COL_INFO, " NewName:%s",
+		    display_string);
+		offset += length;
 	}
-	offset += length;
 
 	return offset;
 }
@@ -3118,7 +3224,7 @@ static void smb2_generate_decryption_keys(smb2_conv_info_t *conv, smb2_sesid_inf
 	if (memcmp(ses->session_key, zeros, NTLMSSP_KEY_LEN) == 0)
 		return;
 
-	if (conv->dialect == 0x300) {
+	if (conv->dialect == SMB2_DIALECT_300) {
 		smb2_key_derivation(ses->session_key,
 				    NTLMSSP_KEY_LEN,
 				    "SMB2AESCCM", 11,
@@ -3129,7 +3235,7 @@ static void smb2_generate_decryption_keys(smb2_conv_info_t *conv, smb2_sesid_inf
 				    "SMB2AESCCM", 11,
 				    "ServerOut", 10,
 				    ses->client_decryption_key);
-	} else if (conv->dialect >= 0x311) {
+	} else if (conv->dialect >= SMB2_DIALECT_311) {
 		smb2_key_derivation(ses->session_key,
 				    NTLMSSP_KEY_LEN,
 				    "SMBC2SCipherKey", 16,
@@ -3185,7 +3291,7 @@ dissect_smb2_session_setup_request(tvbuff_t *tvb, packet_info *pinfo, proto_tree
 		hash_item = proto_tree_add_bytes_with_length(tree, hf_smb2_preauth_hash, tvb,
 							     0, tvb_captured_length(tvb),
 							     ssi->preauth_hash_req, SMB2_PREAUTH_HASH_SIZE);
-		PROTO_ITEM_SET_GENERATED(hash_item);
+		proto_item_set_generated(hash_item);
 	}
 
 	/* buffer code */
@@ -3240,6 +3346,53 @@ dissect_smb2_session_setup_request(tvbuff_t *tvb, packet_info *pinfo, proto_tree
 }
 
 static void
+dissect_smb2_share_redirect_error(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *parent_tree, int offset, smb2_info_t *si _U_)
+{
+	proto_tree *tree;
+	proto_item *item;
+	proto_tree *ips_tree;
+	proto_item *ips_item;
+
+	offset_length_buffer_t res_olb;
+	guint32 i, ip_count;
+
+	item = proto_tree_add_item(parent_tree, hf_smb2_error_redir_context, tvb, offset, 0, ENC_NA);
+	tree = proto_item_add_subtree(item, ett_smb2_error_redir_context);
+
+	/* structure size */
+	proto_tree_add_item(tree, hf_smb2_error_redir_struct_size, tvb, offset, 4, ENC_LITTLE_ENDIAN);
+	offset += 4;
+
+	/* notification type */
+	proto_tree_add_item(tree, hf_smb2_error_redir_notif_type, tvb, offset, 4, ENC_LITTLE_ENDIAN);
+	offset += 4;
+
+	/* resource name offset/length */
+	offset = dissect_smb2_olb_length_offset(tvb, offset, &res_olb, OLB_O_UINT32_S_UINT32, hf_smb2_error_redir_res_name);
+
+	/* flags */
+	proto_tree_add_item(tree, hf_smb2_error_redir_flags, tvb, offset, 2, ENC_LITTLE_ENDIAN);
+	offset += 2;
+
+	/* target type */
+	proto_tree_add_item(tree, hf_smb2_error_redir_target_type, tvb, offset, 2, ENC_LITTLE_ENDIAN);
+	offset += 2;
+
+	/* ip addr count */
+	proto_tree_add_item_ret_uint(tree, hf_smb2_error_redir_ip_count, tvb, offset, 4, ENC_LITTLE_ENDIAN, &ip_count);
+	offset += 4;
+
+	/* ip addr list */
+	ips_item = proto_tree_add_item(tree, hf_smb2_error_redir_ip_list, tvb, offset, 0, ENC_NA);
+	ips_tree = proto_item_add_subtree(ips_item, ett_smb2_error_redir_ip_list);
+	for (i = 0; i < ip_count; i++)
+		offset += dissect_windows_sockaddr_storage(tvb, pinfo, ips_tree, offset, -1);
+
+	/* resource name */
+	dissect_smb2_olb_off_string(pinfo, tree, tvb, &res_olb, offset, OLB_TYPE_UNICODE_STRING);
+}
+
+static void
 dissect_smb2_STATUS_STOPPED_ON_SYMLINK(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *parent_tree, int offset, smb2_info_t *si _U_)
 {
 	proto_tree *tree;
@@ -3285,34 +3438,89 @@ dissect_smb2_STATUS_STOPPED_ON_SYMLINK(tvbuff_t *tvb, packet_info *pinfo _U_, pr
 	dissect_smb2_olb_off_string(pinfo, tree, tvb, &p_olb, offset, OLB_TYPE_UNICODE_STRING);
 }
 
+static int
+dissect_smb2_error_context(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *parent_tree, int offset, smb2_info_t *si _U_)
+{
+	proto_tree *tree;
+	proto_item *item;
+	tvbuff_t *sub_tvb;
+	guint32 length;
+	guint32 id;
+
+	item = proto_tree_add_item(parent_tree, hf_smb2_error_context, tvb, offset, -1, ENC_NA);
+	tree = proto_item_add_subtree(item, ett_smb2_error_context);
+
+	proto_tree_add_item_ret_uint(tree, hf_smb2_error_context_length, tvb, offset, 4, ENC_LITTLE_ENDIAN, &length);
+	offset += 4;
+
+	proto_tree_add_item_ret_uint(tree, hf_smb2_error_context_id, tvb, offset, 4, ENC_LITTLE_ENDIAN, &id);
+	offset += 4;
+
+	sub_tvb = tvb_new_subset_length(tvb, offset, length);
+	dissect_smb2_error_data(sub_tvb, pinfo, tree, 0, id, si);
+	offset += length;
+
+	return offset;
+}
+
+/*
+ * Assumes it is being called with a sub-tvb (dissects at offsets 0)
+ */
 static void
-dissect_smb2_error_data(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *parent_tree, int error_context_count, smb2_info_t *si _U_)
+dissect_smb2_error_data(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *parent_tree,
+			int error_context_count, int error_id,
+			smb2_info_t *si _U_)
 {
 	proto_tree *tree;
 	proto_item *item;
 
 	int offset = 0;
+	int i;
 
 	item = proto_tree_add_item(parent_tree, hf_smb2_error_data, tvb, offset, -1, ENC_NA);
 	tree = proto_item_add_subtree(item, ett_smb2_error_data);
 
 	if (error_context_count == 0) {
+		if (tvb_captured_length_remaining(tvb, offset) <= 1)
+			return;
 		switch (si->status) {
-		case 0x8000002D: /* STATUS_STOPPED_ON_SYMLINK */
+		case NT_STATUS_STOPPED_ON_SYMLINK:
 			dissect_smb2_STATUS_STOPPED_ON_SYMLINK(tvb, pinfo, tree, offset, si);
-
 			break;
+		case NT_STATUS_BUFFER_TOO_SMALL:
+			proto_tree_add_item(tree, hf_smb2_error_min_buf_length, tvb, offset, 4, ENC_LITTLE_ENDIAN);
+			break;
+		case NT_STATUS_BAD_NETWORK_NAME:
+			if (error_id == SMB2_ERROR_ID_SHARE_REDIRECT)
+				dissect_smb2_share_redirect_error(tvb, pinfo, tree, offset, si);
 		default:
 			break;
 		}
 	} else {
-		/* TODO SMB311 supports multiple error contexts */
+		for (i = 0; i < error_context_count; i++)
+			offset += dissect_smb2_error_context(tvb, pinfo, tree, offset, si);
 	}
 }
 
-/* This needs more fixes for cases when the original header had also the constant value of 9.
-   This should be fixed on caller side where it decides if it has to call this or not.
-*/
+/*
+ * SMB2 Error responses are a bit convoluted. Error data can be a list
+ * of error contexts which themselves can hold an error data field.
+ * See [MS-SMB2] 2.2.2.1.
+ *
+ * ERROR_RESP := ERROR_DATA
+ *
+ * ERROR_DATA := ( ERROR_CONTEXT + )
+ *             | ERROR_STATUS_STOPPED_ON_SYMLINK
+ *             | ERROR_ID_SHARE_REDIRECT
+ *             | ERROR_BUFFER_TOO_SMALL
+ *
+ * ERROR_CONTEXT := ... + ERROR_DATA
+ *                | ERROR_ID_SHARE_REDIRECT
+ *
+ * This needs more fixes for cases when the original header had also the constant value of 9.
+ * This should be fixed on caller side where it decides if it has to call this or not.
+ *
+ */
 static int
 dissect_smb2_error_response(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, int offset, smb2_info_t *si,
 							gboolean* continue_dissection)
@@ -3357,7 +3565,7 @@ dissect_smb2_error_response(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *t
 		sub_tvb = tvb_new_subset_length(tvb, offset, byte_count);
 		offset += byte_count;
 
-		dissect_smb2_error_data(sub_tvb, pinfo, tree, error_context_count, si);
+		dissect_smb2_error_data(sub_tvb, pinfo, tree, error_context_count, 0, si);
 	}
 
 	return offset;
@@ -3407,7 +3615,7 @@ dissect_smb2_session_setup_response(tvbuff_t *tvb, packet_info *pinfo, proto_tre
 		hash_item = proto_tree_add_bytes_with_length(tree, hf_smb2_preauth_hash, tvb,
 							     0, tvb_captured_length(tvb),
 							     ssi->preauth_hash_res, SMB2_PREAUTH_HASH_SIZE);
-		PROTO_ITEM_SET_GENERATED(hash_item);
+		proto_item_set_generated(hash_item);
 	}
 
 	/* session_setup is special and we don't use dissect_smb2_error_response() here! */
@@ -3454,7 +3662,7 @@ static int
 dissect_smb2_tree_connect_request(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, int offset, smb2_info_t *si _U_)
 {
 	offset_length_buffer_t olb;
-	const char *buf;
+	const guint8 *buf;
 
 	/* buffer code */
 	offset = dissect_smb2_buffercode(tree, tvb, offset, NULL);
@@ -3480,7 +3688,10 @@ dissect_smb2_tree_connect_request(tvbuff_t *tvb, packet_info *pinfo, proto_tree 
 		g_snprintf((char *)si->saved->extra_info,olb.len+1,"%s",buf);
 	}
 
-	col_append_fstr(pinfo->cinfo, COL_INFO, " Tree: %s", buf);
+	if (buf) {
+		col_append_fstr(pinfo->cinfo, COL_INFO, " Tree: %s",
+		    format_text(wmem_packet_scope(), buf, strlen(buf)));
+	}
 
 	return offset;
 }
@@ -3710,19 +3921,8 @@ dissect_smb2_notify_data_out(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *
 
 		/* file name */
 		if (length) {
-			const guchar *name = "";
-			guint16     bc;
-
-			bc = tvb_reported_length_remaining(tvb, offset);
-			name = get_unicode_or_ascii_string(tvb, &offset,
-					TRUE, &length, TRUE, TRUE, &bc);
-			if (name) {
-				proto_tree_add_string(tree, hf_smb2_filename,
-						      tvb, offset, length,
-						      name);
-			}
-
-			offset += length;
+			proto_tree_add_item(tree, hf_smb2_filename,
+			    tvb, offset, length, ENC_UTF_16|ENC_LITTLE_ENDIAN);
 		}
 
 		if (!next_offset) {
@@ -3767,7 +3967,7 @@ static int
 dissect_smb2_find_request(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, int offset, smb2_info_t *si)
 {
 	offset_length_buffer_t olb;
-	const char *buf;
+	const guint8 *buf;
 	guint8      il;
 	static const int *f_fields[] = {
 		&hf_smb2_find_flags_restart_scans,
@@ -3830,8 +4030,6 @@ static void dissect_smb2_file_directory_info(tvbuff_t *tvb, packet_info *pinfo _
 	int         offset = 0;
 	proto_item *item   = NULL;
 	proto_tree *tree   = NULL;
-	const char *name   = NULL;
-	guint16     bc;
 
 	while (tvb_reported_length_remaining(tvb, offset) > 4) {
 		int old_offset = offset;
@@ -3882,15 +4080,13 @@ static void dissect_smb2_file_directory_info(tvbuff_t *tvb, packet_info *pinfo _
 
 		/* file name */
 		if (file_name_len) {
-			bc = file_name_len;
-			name = get_unicode_or_ascii_string(tvb, &offset,
-				TRUE, &file_name_len, TRUE, TRUE, &bc);
-			if (name) {
-				proto_tree_add_string(tree, hf_smb2_filename, tvb,
-					offset, file_name_len, name);
-				proto_item_append_text(item, ": %s", name);
+			char *display_string;
 
-			}
+			proto_tree_add_item_ret_display_string(tree, hf_smb2_filename,
+			    tvb, offset, file_name_len, ENC_UTF_16|ENC_LITTLE_ENDIAN,
+			    wmem_packet_scope(), &display_string);
+			proto_item_append_text(item, ": %s", display_string);
+			offset += file_name_len;
 		}
 
 		proto_item_set_len(item, offset-old_offset);
@@ -3913,8 +4109,6 @@ static void dissect_smb2_full_directory_info(tvbuff_t *tvb, packet_info *pinfo _
 	int         offset = 0;
 	proto_item *item   = NULL;
 	proto_tree *tree   = NULL;
-	const char *name   = NULL;
-	guint16     bc;
 
 	while (tvb_reported_length_remaining(tvb, offset) > 4) {
 		int old_offset = offset;
@@ -3969,15 +4163,13 @@ static void dissect_smb2_full_directory_info(tvbuff_t *tvb, packet_info *pinfo _
 
 		/* file name */
 		if (file_name_len) {
-			bc = file_name_len;
-			name = get_unicode_or_ascii_string(tvb, &offset,
-				TRUE, &file_name_len, TRUE, TRUE, &bc);
-			if (name) {
-				proto_tree_add_string(tree, hf_smb2_filename, tvb,
-					offset, file_name_len, name);
-				proto_item_append_text(item, ": %s", name);
+			char *display_string;
 
-			}
+			proto_tree_add_item_ret_display_string(tree, hf_smb2_filename,
+			    tvb, offset, file_name_len, ENC_UTF_16|ENC_LITTLE_ENDIAN,
+			    wmem_packet_scope(), &display_string);
+			proto_item_append_text(item, ": %s", display_string);
+			offset += file_name_len;
 		}
 
 		proto_item_set_len(item, offset-old_offset);
@@ -4000,8 +4192,6 @@ static void dissect_smb2_both_directory_info(tvbuff_t *tvb, packet_info *pinfo _
 	int         offset = 0;
 	proto_item *item   = NULL;
 	proto_tree *tree   = NULL;
-	const char *name   = NULL;
-	guint16     bc;
 
 	while (tvb_reported_length_remaining(tvb, offset) > 4) {
 		int old_offset = offset;
@@ -4066,27 +4256,20 @@ static void dissect_smb2_both_directory_info(tvbuff_t *tvb, packet_info *pinfo _
 
 		/* short name */
 		if (short_name_len) {
-			bc = short_name_len;
-			name = get_unicode_or_ascii_string(tvb, &offset,
-				TRUE, &short_name_len, TRUE, TRUE, &bc);
-			if (name) {
-				proto_tree_add_string(tree, hf_smb2_short_name, tvb,
-					offset, short_name_len, name);
-			}
+			proto_tree_add_item(tree, hf_smb2_short_name,
+			    tvb, offset, short_name_len, ENC_UTF_16|ENC_LITTLE_ENDIAN);
 		}
 		offset += 24;
 
 		/* file name */
 		if (file_name_len) {
-			bc = file_name_len;
-			name = get_unicode_or_ascii_string(tvb, &offset,
-				TRUE, &file_name_len, TRUE, TRUE, &bc);
-			if (name) {
-				proto_tree_add_string(tree, hf_smb2_filename, tvb,
-					offset, file_name_len, name);
-				proto_item_append_text(item, ": %s", name);
+			char *display_string;
 
-			}
+			proto_tree_add_item_ret_display_string(tree, hf_smb2_filename,
+			    tvb, offset, file_name_len, ENC_UTF_16|ENC_LITTLE_ENDIAN,
+			    wmem_packet_scope(), &display_string);
+			proto_item_append_text(item, ": %s", display_string);
+			offset += file_name_len;
 		}
 
 		proto_item_set_len(item, offset-old_offset);
@@ -4109,8 +4292,6 @@ static void dissect_smb2_file_name_info(tvbuff_t *tvb, packet_info *pinfo _U_, p
 	int         offset = 0;
 	proto_item *item   = NULL;
 	proto_tree *tree   = NULL;
-	const char *name   = NULL;
-	guint16     bc;
 
 	while (tvb_reported_length_remaining(tvb, offset) > 4) {
 		int old_offset = offset;
@@ -4138,15 +4319,13 @@ static void dissect_smb2_file_name_info(tvbuff_t *tvb, packet_info *pinfo _U_, p
 
 		/* file name */
 		if (file_name_len) {
-			bc = file_name_len;
-			name = get_unicode_or_ascii_string(tvb, &offset,
-				TRUE, &file_name_len, TRUE, TRUE, &bc);
-			if (name) {
-				proto_tree_add_string(tree, hf_smb2_filename, tvb,
-					offset, file_name_len, name);
-				proto_item_append_text(item, ": %s", name);
+			char *display_string;
 
-			}
+			proto_tree_add_item_ret_display_string(tree, hf_smb2_filename,
+			    tvb, offset, file_name_len, ENC_UTF_16|ENC_LITTLE_ENDIAN,
+			    wmem_packet_scope(), &display_string);
+			proto_item_append_text(item, ": %s", display_string);
+			offset += file_name_len;
 		}
 
 		proto_item_set_len(item, offset-old_offset);
@@ -4169,8 +4348,6 @@ static void dissect_smb2_id_both_directory_info(tvbuff_t *tvb, packet_info *pinf
 	int         offset = 0;
 	proto_item *item   = NULL;
 	proto_tree *tree   = NULL;
-	const char *name   = NULL;
-	guint16     bc;
 
 	while (tvb_reported_length_remaining(tvb, offset) > 4) {
 		int old_offset = offset;
@@ -4235,13 +4412,8 @@ static void dissect_smb2_id_both_directory_info(tvbuff_t *tvb, packet_info *pinf
 
 		/* short name */
 		if (short_name_len) {
-			bc = short_name_len;
-			name = get_unicode_or_ascii_string(tvb, &offset,
-				TRUE, &short_name_len, TRUE, TRUE, &bc);
-			if (name) {
-				proto_tree_add_string(tree, hf_smb2_short_name, tvb,
-					offset, short_name_len, name);
-			}
+			proto_tree_add_item(tree, hf_smb2_short_name,
+			    tvb, offset, short_name_len, ENC_UTF_16|ENC_LITTLE_ENDIAN);
 		}
 		offset += 24;
 
@@ -4255,15 +4427,13 @@ static void dissect_smb2_id_both_directory_info(tvbuff_t *tvb, packet_info *pinf
 
 		/* file name */
 		if (file_name_len) {
-			bc = file_name_len;
-			name = get_unicode_or_ascii_string(tvb, &offset,
-				TRUE, &file_name_len, TRUE, TRUE, &bc);
-			if (name) {
-				proto_tree_add_string(tree, hf_smb2_filename, tvb,
-					offset, file_name_len, name);
-				proto_item_append_text(item, ": %s", name);
+			char *display_string;
 
-			}
+			proto_tree_add_item_ret_display_string(tree, hf_smb2_filename,
+			    tvb, offset, file_name_len, ENC_UTF_16|ENC_LITTLE_ENDIAN,
+			    wmem_packet_scope(), &display_string);
+			proto_item_append_text(item, ": %s", display_string);
+			offset += file_name_len;
 		}
 
 		proto_item_set_len(item, offset-old_offset);
@@ -4287,8 +4457,6 @@ static void dissect_smb2_id_full_directory_info(tvbuff_t *tvb, packet_info *pinf
 	int         offset = 0;
 	proto_item *item   = NULL;
 	proto_tree *tree   = NULL;
-	const char *name   = NULL;
-	guint16     bc;
 
 	while (tvb_reported_length_remaining(tvb, offset) > 4) {
 		int old_offset = offset;
@@ -4351,15 +4519,13 @@ static void dissect_smb2_id_full_directory_info(tvbuff_t *tvb, packet_info *pinf
 
 		/* file name */
 		if (file_name_len) {
-			bc = file_name_len;
-			name = get_unicode_or_ascii_string(tvb, &offset,
-				TRUE, &file_name_len, TRUE, TRUE, &bc);
-			if (name) {
-				proto_tree_add_string(tree, hf_smb2_filename, tvb,
-					offset, file_name_len, name);
-				proto_item_append_text(item, ": %s", name);
+			char *display_string;
 
-			}
+			proto_tree_add_item_ret_display_string(tree, hf_smb2_filename,
+			    tvb, offset, file_name_len, ENC_UTF_16|ENC_LITTLE_ENDIAN,
+			    wmem_packet_scope(), &display_string);
+			proto_item_append_text(item, ": %s", display_string);
+			offset += file_name_len;
 		}
 
 		proto_item_set_len(item, offset-old_offset);
@@ -4421,7 +4587,7 @@ dissect_smb2_find_response(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tr
 	if (si->saved) {
 		/* infolevel */
 		item = proto_tree_add_uint(tree, hf_smb2_find_info_level, tvb, offset, 0, si->saved->infolevel);
-		PROTO_ITEM_SET_GENERATED(item);
+		proto_item_set_generated(item);
 	}
 
 	if (!pinfo->fd->visited && si->saved && si->saved->extra_info_type == SMB2_EI_FINDPATTERN) {
@@ -4457,7 +4623,7 @@ dissect_smb2_negotiate_context(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree
 {
 	guint16 type;
 	const gchar *type_str;
-	guint32 i, data_length, salt_length, hash_count, cipher_count;
+	guint32 i, data_length, salt_length, hash_count, cipher_count, comp_count;
 	proto_item *sub_item;
 	proto_tree *sub_tree;
 
@@ -4505,9 +4671,36 @@ dissect_smb2_negotiate_context(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree
 
 			for (i = 0; i < cipher_count; i ++)
 			{
+				/* in SMB3.1.1 the first cipher returned by the server session encryption algorithm */
+				if (i == 0 && si && si->conv && (si->flags & SMB2_FLAGS_RESPONSE)) {
+					guint16 first_cipher = tvb_get_letohs(tvb, offset);
+					si->conv->enc_alg = first_cipher;
+				}
 				proto_tree_add_item(sub_tree, hf_smb2_cipher_id, tvb, offset, 2, ENC_LITTLE_ENDIAN);
 				offset += 2;
 			}
+			break;
+
+		case SMB2_COMPRESSION_CAPABILITIES:
+			proto_tree_add_item_ret_uint(sub_tree, hf_smb2_comp_alg_count, tvb, offset, 2, ENC_LITTLE_ENDIAN, &comp_count);
+			offset += 2;
+
+			/* padding */
+			offset += 2;
+
+			/* reserved */
+			offset += 4;
+
+			for (i = 0; i < comp_count; i ++) {
+				proto_tree_add_item(sub_tree, hf_smb2_comp_alg_id, tvb, offset, 2, ENC_LITTLE_ENDIAN);
+				offset += 2;
+			}
+			break;
+
+		case SMB2_NETNAME_NEGOTIATE_CONTEXT_ID:
+			proto_tree_add_item(sub_tree, hf_smb2_netname_neg_id, tvb, offset,
+					    data_length, ENC_UTF_16|ENC_LITTLE_ENDIAN);
+			offset += data_length;
 			break;
 
 		default:
@@ -4545,7 +4738,7 @@ dissect_smb2_negotiate_protocol_request(tvbuff_t *tvb, packet_info *pinfo, proto
 							     hf_smb2_preauth_hash, tvb,
 							     0, tvb_captured_length(tvb),
 							     ssi->preauth_hash_req, SMB2_PREAUTH_HASH_SIZE);
-		PROTO_ITEM_SET_GENERATED(hash_item);
+		proto_item_set_generated(hash_item);
 	}
 
 	/* buffer code */
@@ -4591,7 +4784,7 @@ dissect_smb2_negotiate_protocol_request(tvbuff_t *tvb, packet_info *pinfo, proto
 		proto_tree_add_item(tree, hf_smb2_dialect, tvb, offset, 2, ENC_LITTLE_ENDIAN);
 		offset += 2;
 
-		if (d >= 0x310) {
+		if (d >= SMB2_DIALECT_310) {
 			supports_smb_3_10 = TRUE;
 		}
 	}
@@ -4649,7 +4842,7 @@ dissect_smb2_negotiate_protocol_response(tvbuff_t *tvb, packet_info *pinfo, prot
 							     hf_smb2_preauth_hash, tvb,
 							     0, tvb_captured_length(tvb),
 							     ssi->preauth_hash_res, SMB2_PREAUTH_HASH_SIZE);
-		PROTO_ITEM_SET_GENERATED(hash_item);
+		proto_item_set_generated(hash_item);
 	}
 
 	switch (si->status) {
@@ -4713,7 +4906,7 @@ dissect_smb2_negotiate_protocol_response(tvbuff_t *tvb, packet_info *pinfo, prot
 
 	offset = dissect_smb2_olb_tvb_max_offset(offset, &s_olb);
 
-	if (si->conv->dialect < 0x310) {
+	if (si->conv->dialect < SMB2_DIALECT_310) {
 		ncc = 0;
 	}
 
@@ -4735,16 +4928,92 @@ dissect_smb2_negotiate_protocol_response(tvbuff_t *tvb, packet_info *pinfo, prot
 	return offset;
 }
 
+static const true_false_string tfs_additional_owner = {
+	"Requesting OWNER security information",
+	"NOT requesting owner security information",
+};
+
+static const true_false_string tfs_additional_group = {
+	"Requesting GROUP security information",
+	"NOT requesting group security information",
+};
+
+static const true_false_string tfs_additional_dacl = {
+	"Requesting DACL security information",
+	"NOT requesting DACL security information",
+};
+
+static const true_false_string tfs_additional_sacl = {
+	"Requesting SACL security information",
+	"NOT requesting SACL security information",
+};
+
+static const true_false_string tfs_additional_label = {
+	"Requesting integrity label security information",
+	"NOT requesting integrity label security information",
+};
+
+static const true_false_string tfs_additional_attribute = {
+	"Requesting resource attribute security information",
+	"NOT requesting resource attribute security information",
+};
+
+static const true_false_string tfs_additional_scope = {
+	"Requesting central access policy security information",
+	"NOT requesting central access policy security information",
+};
+
+static const true_false_string tfs_additional_backup = {
+	"Requesting backup operation security information",
+	"NOT requesting backup operation security information",
+};
+
+#ifndef _MSC_VER
+/*  Those macros are already defined by winnt.h for Windows build */
+#define OWNER_SECURITY_INFORMATION 0x00000001
+#define GROUP_SECURITY_INFORMATION 0x00000002
+#define DACL_SECURITY_INFORMATION 0x00000004
+#define SACL_SECURITY_INFORMATION 0x00000008
+#define LABEL_SECURITY_INFORMATION 0x00000010
+#define ATTRIBUTE_SECURITY_INFORMATION 0x00000020
+#define SCOPE_SECURITY_INFORMATION 0x00000040
+#define BACKUP_SECURITY_INFORMATION 0x00010000
+#endif
+
+static int
+dissect_additional_information_sec_mask(tvbuff_t *tvb, proto_tree *parent_tree, int offset)
+{
+	/*	Note that in SMB1 protocol some security flags were not defined yet - see dissect_security_information_mask()
+		So for SMB2 we have to use own dissector */
+	static const int * flags[] = {
+		&hf_smb2_getsetinfo_additional_owner,
+		&hf_smb2_getsetinfo_additional_group,
+		&hf_smb2_getsetinfo_additional_dacl,
+		&hf_smb2_getsetinfo_additional_sacl,
+		&hf_smb2_getsetinfo_additional_label,
+		&hf_smb2_getsetinfo_additional_attribute,
+		&hf_smb2_getsetinfo_additional_scope,
+		&hf_smb2_getsetinfo_additional_backup,
+		NULL
+	};
+
+	proto_tree_add_bitmask(parent_tree, tvb, offset, hf_smb2_getsetinfo_additionals,
+		ett_smb2_additional_information_sec_mask, flags, ENC_LITTLE_ENDIAN);
+	offset += 4;
+
+	return offset;
+}
+
 static int
 dissect_smb2_getinfo_parameters(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, int offset, smb2_info_t *si)
 {
 	/* Additional Info */
 	switch (si->saved->smb2_class) {
 	case SMB2_CLASS_SEC_INFO:
-		dissect_security_information_mask(tvb, tree, offset);
+		dissect_additional_information_sec_mask(tvb, tree, offset);
 		break;
 	default:
-		proto_tree_add_item(tree, hf_smb2_getinfo_additional, tvb, offset, 4, ENC_LITTLE_ENDIAN);
+		proto_tree_add_item(tree, hf_smb2_getsetinfo_additional, tvb, offset, 4, ENC_LITTLE_ENDIAN);
 	}
 	offset += 4;
 
@@ -4854,12 +5123,12 @@ dissect_smb2_class_infolevel(packet_info *pinfo, tvbuff_t *tvb, int offset, prot
 	/* class */
 	item = proto_tree_add_uint(tree, hf_smb2_class, tvb, offset, 1, cl);
 	if (si->flags & SMB2_FLAGS_RESPONSE) {
-		PROTO_ITEM_SET_GENERATED(item);
+		proto_item_set_generated(item);
 	}
 	/* infolevel */
 	item = proto_tree_add_uint(tree, hfindex, tvb, offset+1, 1, il);
 	if (si->flags & SMB2_FLAGS_RESPONSE) {
-		PROTO_ITEM_SET_GENERATED(item);
+		proto_item_set_generated(item);
 	}
 	offset += 2;
 
@@ -5135,7 +5404,7 @@ dissect_smb2_infolevel(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, 
 	if (si->status == 0x80000005) {
 		proto_item *item;
 		item = proto_tree_add_item(tree, hf_smb2_truncated, tvb, old_offset, 0, ENC_NA);
-		PROTO_ITEM_SET_GENERATED(item);
+		proto_item_set_generated(item);
 	}
 	return offset;
 }
@@ -5608,7 +5877,7 @@ dissect_file_data_smb2_pipe(tvbuff_t *raw_tvb, packet_info *pinfo, proto_tree *t
 		proto_item *item;
 		item = proto_tree_add_uint(top_tree, hf_smb2_pipe_reassembled_in,
 					   tvb, 0, 0, fd_head->reassembled_in);
-		PROTO_ITEM_SET_GENERATED(item);
+		proto_item_set_generated(item);
 		goto clean_up_and_exit;
 	}
 
@@ -5935,29 +6204,37 @@ dissect_smb2_FSCTL_PIPE_TRANSCEIVE(tvbuff_t *tvb, packet_info *pinfo, proto_tree
 static void
 dissect_smb2_FSCTL_PIPE_WAIT(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree _U_, int offset, proto_tree *top_tree, gboolean data_in _U_)
 {
-	guint8 timeout_specified = tvb_get_guint8(tvb, offset + 12);
-	guint32 name_len = tvb_get_letohs(tvb, offset + 8);
-	const gchar *name;
-	int off = offset + 14;
-	guint16 bc = tvb_captured_length_remaining(tvb, off);
-	int len = name_len;
+	int timeout_offset;
+	guint32 name_len;
+	guint8 timeout_specified;
+	char *display_string;
 
-	/* sanity check */
-	tvb_ensure_bytes_exist(tvb, off, name_len);
+	/* Timeout */
+	timeout_offset = offset;
+	offset += 8;
 
-	name = get_unicode_or_ascii_string(tvb, &off, TRUE, &len, TRUE, TRUE, &bc);
-	if (name == NULL) {
-		name = "";
+	/* Name length */
+	/* XXX - put the name length into the tree */
+	name_len = tvb_get_letohl(tvb, offset);
+	offset += 4;
+
+	/* Timeout specified */
+	timeout_specified = tvb_get_guint8(tvb, offset);
+	if (timeout_specified) {
+		proto_tree_add_item(top_tree, hf_smb2_fsctl_pipe_wait_timeout,
+		    tvb, timeout_offset, 8, ENC_LITTLE_ENDIAN);
 	}
+	offset += 1;
 
-	col_append_fstr(pinfo->cinfo, COL_INFO, " Pipe: %s", name);
+	/* Padding */
+	offset += 1;
 
-	if (top_tree) {
-		proto_tree_add_string(top_tree, hf_smb2_fsctl_pipe_wait_name, tvb, offset + 14, name_len, name);
-		if (timeout_specified) {
-			proto_tree_add_item(top_tree, hf_smb2_fsctl_pipe_wait_timeout, tvb, 0, 8, ENC_LITTLE_ENDIAN);
-		}
-	}
+	/* Name */
+	proto_tree_add_item_ret_display_string(top_tree, hf_smb2_fsctl_pipe_wait_name,
+	    tvb, offset, name_len, ENC_UTF_16|ENC_LITTLE_ENDIAN,
+	    wmem_packet_scope(), &display_string);
+
+	col_append_fstr(pinfo->cinfo, COL_INFO, " Pipe: %s", display_string);
 }
 
 static int
@@ -6232,7 +6509,7 @@ dissect_smb2_FSCTL_STORAGE_QOS_CONTROL(tvbuff_t *tvb, packet_info *pinfo, proto_
 	}
 }
 
-static void
+static int
 dissect_windows_sockaddr_in(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *parent_tree, int offset, int len)
 {
 	proto_item *sub_item;
@@ -6240,7 +6517,7 @@ dissect_windows_sockaddr_in(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *p
 	proto_item *parent_item;
 
 	if (len == -1) {
-		len = 16;
+		len = 8;
 	}
 
 	sub_tree = proto_tree_add_subtree(parent_tree, tvb, offset, len, ett_windows_sockaddr, &sub_item, "Socket Address");
@@ -6256,12 +6533,13 @@ dissect_windows_sockaddr_in(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *p
 
 	/* IPv4 address */
 	proto_tree_add_item(sub_tree, hf_windows_sockaddr_in_addr, tvb, offset, 4, ENC_LITTLE_ENDIAN);
-
 	proto_item_append_text(sub_item, ", IPv4: %s", tvb_ip_to_str(tvb, offset));
 	proto_item_append_text(parent_item, ", IPv4: %s", tvb_ip_to_str(tvb, offset));
+	offset += 4;
+	return offset;
 }
 
-static void
+static int
 dissect_windows_sockaddr_in6(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *parent_tree, int offset, int len)
 {
 	proto_item        *sub_item;
@@ -6269,7 +6547,7 @@ dissect_windows_sockaddr_in6(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *
 	proto_item        *parent_item;
 
 	if (len == -1) {
-		len = 16;
+		len = 26;
 	}
 
 	sub_tree = proto_tree_add_subtree(parent_tree, tvb, offset, len, ett_windows_sockaddr, &sub_item, "Socket Address");
@@ -6287,7 +6565,7 @@ dissect_windows_sockaddr_in6(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *
 	proto_tree_add_item(sub_tree, hf_windows_sockaddr_in6_flowinfo, tvb, offset, 2, ENC_LITTLE_ENDIAN);
 	offset += 4;
 
-	/* IPv4 address */
+	/* IPv6 address */
 	proto_tree_add_item(sub_tree, hf_windows_sockaddr_in6_addr, tvb, offset, 16, ENC_NA);
 	proto_item_append_text(sub_item, ", IPv6: %s", tvb_ip6_to_str(tvb, offset));
 	proto_item_append_text(parent_item, ", IPv6: %s", tvb_ip6_to_str(tvb, offset));
@@ -6295,12 +6573,14 @@ dissect_windows_sockaddr_in6(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *
 
 	/* sin6_scope_id */
 	proto_tree_add_item(sub_tree, hf_windows_sockaddr_in6_scope_id, tvb, offset, 2, ENC_LITTLE_ENDIAN);
+	offset += 2;
+
+	return offset;
 }
 
-static void
-dissect_windows_sockaddr_storage(tvbuff_t *tvb, packet_info *pinfo, proto_tree *parent_tree, int offset)
+static int
+dissect_windows_sockaddr_storage(tvbuff_t *tvb, packet_info *pinfo, proto_tree *parent_tree, int offset, int len)
 {
-	int         len         = 128;
 	proto_item *sub_item;
 	proto_tree *sub_tree;
 	proto_item *parent_item;
@@ -6309,11 +6589,9 @@ dissect_windows_sockaddr_storage(tvbuff_t *tvb, packet_info *pinfo, proto_tree *
 	family = tvb_get_letohs(tvb, offset);
 	switch (family) {
 	case WINSOCK_AF_INET:
-		dissect_windows_sockaddr_in(tvb, pinfo, parent_tree, offset, len);
-		return;
+		return dissect_windows_sockaddr_in(tvb, pinfo, parent_tree, offset, len);
 	case WINSOCK_AF_INET6:
-		dissect_windows_sockaddr_in6(tvb, pinfo, parent_tree, offset, len);
-		return;
+		return dissect_windows_sockaddr_in6(tvb, pinfo, parent_tree, offset, len);
 	}
 
 	sub_tree = proto_tree_add_subtree(parent_tree, tvb, offset, len, ett_windows_sockaddr, &sub_item, "Socket Address");
@@ -6323,10 +6601,7 @@ dissect_windows_sockaddr_storage(tvbuff_t *tvb, packet_info *pinfo, proto_tree *
 	proto_tree_add_item(sub_tree, hf_windows_sockaddr_family, tvb, offset, 2, ENC_LITTLE_ENDIAN);
 	proto_item_append_text(sub_item, ", Family: %d (0x%04x)", family, family);
 	proto_item_append_text(parent_item, ", Family: %d (0x%04x)", family, family);
-	/*offset += 2;*/
-
-	/* unknown */
-	/*offset += 126;*/
+	return offset + len;
 }
 
 #define NETWORK_INTERFACE_CAP_RSS 0x00000001
@@ -6407,7 +6682,7 @@ dissect_smb2_NETWORK_INTERFACE_INFO(tvbuff_t *tvb, packet_info *pinfo, proto_tre
 	offset += 8;
 
 	/* socket address */
-	dissect_windows_sockaddr_storage(tvb, pinfo, sub_tree, offset);
+	dissect_windows_sockaddr_storage(tvb, pinfo, sub_tree, offset, -1);
 
 	if (next_offset) {
 		tvbuff_t *next_tvb;
@@ -6515,42 +6790,33 @@ dissect_smb2_FSCTL_VALIDATE_NEGOTIATE_INFO(tvbuff_t *tvb, packet_info *pinfo _U_
 static void
 dissect_smb2_FSCTL_SRV_ENUMERATE_SNAPSHOTS(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, int offset, gboolean data_in)
 {
-	guint32 num_volumes;
+	guint32 num_snapshots;
 
 	/* There is no in data */
 	if (data_in) {
 		return;
 	}
 
-	/* num volumes */
-	num_volumes = tvb_get_letohl(tvb, offset);
-	proto_tree_add_item(tree, hf_smb2_ioctl_shadow_copy_num_volumes, tvb, offset, 4, ENC_LITTLE_ENDIAN);
+	/* NumberOfSnapShots */
+	proto_tree_add_item(tree, hf_smb2_ioctl_enumerate_snapshots_num_snapshots, tvb, offset, 4, ENC_LITTLE_ENDIAN);
 	offset += 4;
 
-	/* num labels */
-	proto_tree_add_item(tree, hf_smb2_ioctl_shadow_copy_num_labels, tvb, offset, 4, ENC_LITTLE_ENDIAN);
+	/* NumberOfSnapshotsReturned */
+	proto_tree_add_item_ret_uint(tree, hf_smb2_ioctl_enumerate_snapshots_num_snapshots_returned, tvb, offset, 4, ENC_LITTLE_ENDIAN, &num_snapshots);
 	offset += 4;
 
-	/* count */
-	proto_tree_add_item(tree, hf_smb2_ioctl_shadow_copy_count, tvb, offset, 4, ENC_LITTLE_ENDIAN);
+	/* SnapShotArraySize */
+	proto_tree_add_item(tree, hf_smb2_ioctl_enumerate_snapshots_snapshot_array_size, tvb, offset, 4, ENC_LITTLE_ENDIAN);
 	offset += 4;
 
-	while (num_volumes--) {
-		const char *name;
-		guint16 bc;
-		int len = 0;
+	while (num_snapshots--) {
+		gint len;
 		int old_offset = offset;
 
-		bc = tvb_captured_length_remaining(tvb, offset);
-		name = get_unicode_or_ascii_string(tvb, &offset,
-			TRUE, &len, TRUE, FALSE, &bc);
-		proto_tree_add_string(tree, hf_smb2_ioctl_shadow_copy_label, tvb, old_offset, len, name);
+		proto_tree_add_item_ret_length(tree, hf_smb2_ioctl_enumerate_snapshots_snapshot,
+			tvb, offset, -1, ENC_UTF_16|ENC_LITTLE_ENDIAN, &len);
 
 		offset = old_offset+len;
-
-		if (!len) {
-			break;
-		}
 	}
 }
 
@@ -6767,23 +7033,69 @@ dissect_smb2_FSCTL_SRV_COPYCHUNK(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tr
 }
 
 static void
+dissect_smb2_reparse_nfs(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, int offset, guint32 length)
+{
+	guint64 type;
+	int symlink_length;
+
+	type = tvb_get_letoh64(tvb, offset);
+	proto_tree_add_item(tree, hf_smb2_nfs_type, tvb, offset, 8, ENC_LITTLE_ENDIAN);
+	offset += 8;
+
+	switch (type) {
+	case NFS_SPECFILE_LNK:
+		/*
+		 * According to [MS-FSCC] 2.1.2.6 "length" contains
+		 * the 8-byte type plus the symlink target in Unicode
+		 * non-NULL terminated.
+		 */
+		if (length < 8) {
+			THROW(ReportedBoundsError);
+		}
+		symlink_length = length - 8;
+		proto_tree_add_item(tree, hf_smb2_nfs_symlink_target, tvb, offset,
+				      symlink_length, ENC_UTF_16|ENC_LITTLE_ENDIAN);
+		break;
+	case NFS_SPECFILE_CHR:
+		proto_tree_add_item(tree, hf_smb2_nfs_chr_major, tvb, offset, 4, ENC_LITTLE_ENDIAN);
+		offset += 4;
+		proto_tree_add_item(tree, hf_smb2_nfs_chr_minor, tvb, offset, 4, ENC_LITTLE_ENDIAN);
+		break;
+	case NFS_SPECFILE_BLK:
+		proto_tree_add_item(tree, hf_smb2_nfs_blk_major, tvb, offset, 4, ENC_LITTLE_ENDIAN);
+		offset += 4;
+		proto_tree_add_item(tree, hf_smb2_nfs_blk_minor, tvb, offset, 4, ENC_LITTLE_ENDIAN);
+		break;
+	case NFS_SPECFILE_FIFO:
+	case NFS_SPECFILE_SOCK:
+		/* no data */
+		break;
+	}
+}
+
+static void
 dissect_smb2_FSCTL_REPARSE_POINT(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *parent_tree, int offset)
 {
 	proto_item *item = NULL;
 	proto_tree *tree = NULL;
 
+	guint32 tag;
+	guint32 length;
 	offset_length_buffer_t  s_olb, p_olb;
 
-	/* SYMBOLIC_LINK_REPARSE_DATA_BUFFER */
+	/* REPARSE_DATA_BUFFER */
 	if (parent_tree) {
-		item = proto_tree_add_item(parent_tree, hf_smb2_SYMBOLIC_LINK_REPARSE_DATA_BUFFER, tvb, offset, -1, ENC_NA);
-		tree = proto_item_add_subtree(item, ett_smb2_SYMBOLIC_LINK_REPARSE_DATA_BUFFER);
+		item = proto_tree_add_item(parent_tree, hf_smb2_reparse_data_buffer, tvb, offset, -1, ENC_NA);
+		tree = proto_item_add_subtree(item, ett_smb2_reparse_data_buffer);
 	}
 
 	/* reparse tag */
+	tag = tvb_get_letohl(tvb, offset);
 	proto_tree_add_item(tree, hf_smb2_reparse_tag, tvb, offset, 4, ENC_LITTLE_ENDIAN);
 	offset += 4;
 
+	/* reparse data length */
+	length = tvb_get_letohs(tvb, offset);
 	proto_tree_add_item(tree, hf_smb2_reparse_data_length, tvb, offset, 2, ENC_LITTLE_ENDIAN);
 	offset += 2;
 
@@ -6791,21 +7103,37 @@ dissect_smb2_FSCTL_REPARSE_POINT(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tr
 	proto_tree_add_item(tree, hf_smb2_reserved, tvb, offset, 2, ENC_NA);
 	offset += 2;
 
-	/* substitute name  offset/length */
-	offset = dissect_smb2_olb_length_offset(tvb, offset, &s_olb, OLB_O_UINT16_S_UINT16, hf_smb2_symlink_substitute_name);
+	if (!(tag & 0x80000000)) {
+		/* if high bit is not set, this buffer has a GUID field */
+		/* reparse guid */
+		proto_tree_add_item(tree, hf_smb2_reparse_guid, tvb, offset, 16, ENC_NA);
+		offset += 16;
+	}
 
-	/* print name offset/length */
-	offset = dissect_smb2_olb_length_offset(tvb, offset, &p_olb, OLB_O_UINT16_S_UINT16, hf_smb2_symlink_print_name);
+	switch (tag) {
+	case REPARSE_TAG_SYMLINK:
+		/* substitute name  offset/length */
+		offset = dissect_smb2_olb_length_offset(tvb, offset, &s_olb, OLB_O_UINT16_S_UINT16, hf_smb2_symlink_substitute_name);
 
-	/* flags */
-	proto_tree_add_item(tree, hf_smb2_symlink_flags, tvb, offset, 4, ENC_LITTLE_ENDIAN);
-	offset += 4;
+		/* print name offset/length */
+		offset = dissect_smb2_olb_length_offset(tvb, offset, &p_olb, OLB_O_UINT16_S_UINT16, hf_smb2_symlink_print_name);
 
-	/* substitute name string */
-	dissect_smb2_olb_off_string(pinfo, tree, tvb, &s_olb, offset, OLB_TYPE_UNICODE_STRING);
+		/* flags */
+		proto_tree_add_item(tree, hf_smb2_symlink_flags, tvb, offset, 4, ENC_LITTLE_ENDIAN);
+		offset += 4;
 
-	/* print name string */
-	dissect_smb2_olb_off_string(pinfo, tree, tvb, &p_olb, offset, OLB_TYPE_UNICODE_STRING);
+		/* substitute name string */
+		dissect_smb2_olb_off_string(pinfo, tree, tvb, &s_olb, offset, OLB_TYPE_UNICODE_STRING);
+
+		/* print name string */
+		dissect_smb2_olb_off_string(pinfo, tree, tvb, &p_olb, offset, OLB_TYPE_UNICODE_STRING);
+		break;
+	case REPARSE_TAG_NFS:
+		dissect_smb2_reparse_nfs(tvb, pinfo, tree, offset, length);
+		break;
+	default:
+		proto_tree_add_item(tree, hf_smb2_unknown, tvb, offset, length, ENC_NA);
+	}
 }
 
 static void
@@ -7075,6 +7403,19 @@ dissect_smb2_ioctl_response(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree,
 }
 
 
+#define SMB2_READFLAG_READ_UNBUFFERED 0x01
+#define SMB2_READFLAG_READ_COMPRESSED 0x02
+
+static const true_false_string tfs_read_unbuffered = {
+	"Client is asking for UNBUFFERED read",
+	"Client is NOT asking for UNBUFFERED read"
+};
+
+static const true_false_string tfs_read_compressed = {
+	"Client is asking for COMPRESSED data",
+	"Client is NOT asking for COMPRESSED data"
+};
+
 static int
 dissect_smb2_read_request(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, int offset, smb2_info_t *si)
 {
@@ -7083,12 +7424,23 @@ dissect_smb2_read_request(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, i
 	guint32 len;
 	guint64 off;
 
+	static const int *flags[] = {
+	     &hf_smb2_read_flags_unbuffered,
+	     &hf_smb2_read_flags_compressed,
+	     NULL
+	};
+
 	/* buffer code */
 	offset = dissect_smb2_buffercode(tree, tvb, offset, NULL);
 
-	/* padding and reserved */
-	proto_tree_add_item(tree, hf_smb2_reserved, tvb, offset, 2, ENC_NA);
-	offset += 2;
+	/* padding */
+	proto_tree_add_item(tree, hf_smb2_read_padding, tvb, offset, 1, ENC_LITTLE_ENDIAN);
+	offset += 1;
+
+	/* flags */
+	proto_tree_add_bitmask(tree, tvb, offset, hf_smb2_read_flags,
+			       ett_smb2_read_flags, flags, ENC_LITTLE_ENDIAN);
+	offset += 1;
 
 	/* length */
 	len = tvb_get_letohl(tvb, offset);
@@ -7245,6 +7597,46 @@ dissect_smb2_SecD_buffer_response(tvbuff_t *tvb, packet_info *pinfo, proto_tree 
 	report_create_context_malformed_buffer(tvb, pinfo, tree, "SecD Response");
 }
 
+/*
+ * Add the timestamp to the info column and to the name of the file if
+ * we have not visited this packet before.
+ */
+static void
+add_timestamp_to_info_col(tvbuff_t *tvb, packet_info *pinfo, smb2_info_t *si,
+			  int offset)
+{
+	guint32 filetime_high, filetime_low;
+	guint64 ft;
+	nstime_t ts;
+
+	filetime_low = tvb_get_letohl(tvb, offset);
+	filetime_high = tvb_get_letohl(tvb, offset + 4);
+
+	ft = ((guint64)filetime_high << 32) | filetime_low;
+	if (!filetime_to_nstime(&ts, ft)) {
+		return;
+	}
+
+	col_append_fstr(pinfo->cinfo, COL_INFO, "@%s",
+            abs_time_to_str(wmem_packet_scope(), &ts, ABSOLUTE_TIME_UTC,
+		            FALSE));
+
+	/* Append the timestamp */
+	if (!pinfo->fd->visited) {
+		if (si->saved && si->saved->extra_info_type == SMB2_EI_FILENAME) {
+			gchar *saved_name = (gchar *)si->saved->extra_info;
+			gulong len = (gulong)strlen(saved_name);
+
+			si->saved->extra_info = (gchar *)wmem_alloc(wmem_file_scope(), len + 32 + 1);
+			g_snprintf((gchar *)si->saved->extra_info,
+				   len + 32 + 1 , "%s@%s", (char *)saved_name,
+				   abs_time_to_str(wmem_packet_scope(), &ts,
+					           ABSOLUTE_TIME_UTC, FALSE));
+			wmem_free(wmem_file_scope(), saved_name);
+		}
+	}
+}
+
 static void
 dissect_smb2_TWrp_buffer_request(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, smb2_info_t *si _U_)
 {
@@ -7253,6 +7645,7 @@ dissect_smb2_TWrp_buffer_request(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tr
 		item = proto_tree_get_parent(tree);
 		proto_item_append_text(item, ": Timestamp");
 	}
+	add_timestamp_to_info_col(tvb, pinfo, si, 0);
 	dissect_nt_64bit_time(tvb, tree, 0, hf_smb2_twrp_timestamp);
 }
 
@@ -8016,7 +8409,7 @@ dissect_smb2_create_extra_info(tvbuff_t *tvb, packet_info *pinfo, proto_tree *pa
 {
 	offset_length_buffer_t  tag_olb;
 	offset_length_buffer_t  data_olb;
-	const char *tag;
+	const guint8 *tag;
 	guint16     chain_offset;
 	int         offset      = 0;
 	int         len         = -1;
@@ -8095,7 +8488,7 @@ static int
 dissect_smb2_create_request(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, int offset, smb2_info_t *si)
 {
 	offset_length_buffer_t  f_olb, e_olb;
-	const char             *fname;
+	const guint8           *fname;
 
 	/* buffer code */
 	offset = dissect_smb2_buffercode(tree, tvb, offset, NULL);
@@ -8142,7 +8535,8 @@ dissect_smb2_create_request(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree,
 
 	/* filename string */
 	fname = dissect_smb2_olb_string(pinfo, tree, tvb, &f_olb, OLB_TYPE_UNICODE_STRING);
-	col_append_fstr(pinfo->cinfo, COL_INFO, " File: %s", fname);
+	col_append_fstr(pinfo->cinfo, COL_INFO, " File: %s",
+	    format_text(wmem_packet_scope(), fname, strlen(fname)));
 
 	/* save the name if it looks sane */
 	if (!pinfo->fd->visited) {
@@ -8289,16 +8683,27 @@ dissect_smb2_setinfo_request(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree
 	proto_tree_add_item(tree, hf_smb2_setinfo_offset, tvb, offset, 2, ENC_LITTLE_ENDIAN);
 	offset += 2;
 
-	/* some unknown bytes */
-	proto_tree_add_item(tree, hf_smb2_unknown, tvb, offset, 6, ENC_NA);
-	offset += 6;
+	/* reserved */
+	proto_tree_add_item(tree, hf_smb2_setinfo_reserved, tvb, offset, 2, ENC_LITTLE_ENDIAN);
+	offset += 2;
+
+	if (si->saved && si->saved->smb2_class == SMB2_CLASS_SEC_INFO) {
+		/* AdditionalInformation (4 bytes): Provides additional information to the server.
+			If security information is being set, this value MUST contain a 4-byte bit field
+			of flags indicating what security attributes MUST be applied.  */
+		offset = dissect_additional_information_sec_mask(tvb, tree, offset);
+	} else {
+		/* For all other set requests, this field MUST be 0. */
+		proto_tree_add_item(tree, hf_smb2_getsetinfo_additional, tvb, offset, 4, ENC_LITTLE_ENDIAN);
+		offset += 4;
+	}
 
 	/* fid */
 	dissect_smb2_fid(tvb, pinfo, tree, offset, si, FID_MODE_USE);
 
 	/* data */
 	if (si->saved)
-	  dissect_smb2_infolevel(tvb, pinfo, tree, setinfo_offset, si, si->saved->smb2_class, si->saved->infolevel);
+		dissect_smb2_infolevel(tvb, pinfo, tree, setinfo_offset, si, si->saved->smb2_class, si->saved->infolevel);
 	offset = setinfo_offset + setinfo_size;
 
 	return offset;
@@ -9063,7 +9468,216 @@ static smb2_function smb2_dissector[256] = {
 };
 
 
-#define ENC_ALG_aes128_ccm	0x0001
+#define SMB3_AES128CCM_NONCE	11
+#define SMB3_AES128GCM_NONCE	12
+
+#if GCRYPT_VERSION_NUMBER >= 0x010600 /* 1.6.0 */
+static guint8*
+decrypt_smb_payload(packet_info *pinfo,
+		    tvbuff_t *tvb, int offset,
+		    int offset_aad,
+		    smb2_transform_info_t *sti)
+{
+	gcry_error_t err;
+	gcry_cipher_hd_t cipher_hd = NULL;
+	const guint8 *aad = NULL;
+	guint8 *data = NULL;
+	guint8 *key = NULL;
+	int mode;
+	int iv_size;
+	int aad_size;
+	guint64 lengths[3];
+
+	/* AAD is the rest of transform header after the ProtocolID and Signature */
+	aad_size = 32;
+
+	if ((unsigned)tvb_captured_length_remaining(tvb, offset) < sti->size)
+		return NULL;
+
+	if (tvb_captured_length_remaining(tvb, offset_aad) < aad_size)
+		return NULL;
+
+	if (pinfo->destport == sti->session->server_port)
+		key = sti->session->server_decryption_key;
+	else
+		key = sti->session->client_decryption_key;
+
+	if (memcmp(key, zeros, NTLMSSP_KEY_LEN) == 0)
+		key = NULL;
+
+	if (!key)
+		return NULL;
+
+	/*
+	 * In SMB3.0 the transform header had a Algorithm field to
+	 * know which type of encryption was used but only CCM was
+	 * supported.
+	 *
+	 * SMB3.1.1 turned that field into a generic "Encrypted" flag
+	 * which cannot be used to determine the encryption
+	 * type. Instead the type is decided in the NegProt response,
+	 * within the Encryption Capability context which should only
+	 * have one element. That element is saved in the conversation
+	 * struct (si->conv) and checked here.
+	 */
+
+	/* g_warning("dialect 0x%x alg 0x%x conv alg 0x%x", sti->conv->dialect, sti->alg, sti->conv->enc_alg); */
+
+	if (sti->conv->dialect == SMB2_DIALECT_300) {
+		/* If we are decrypting in SMB3.0, it must be CCM */
+		sti->conv->enc_alg = SMB2_CIPHER_AES_128_CCM;
+	}
+
+	switch (sti->conv->enc_alg) {
+	case SMB2_CIPHER_AES_128_CCM:
+		mode = GCRY_CIPHER_MODE_CCM;
+		iv_size = SMB3_AES128CCM_NONCE;
+		break;
+	case SMB2_CIPHER_AES_128_GCM:
+		mode = GCRY_CIPHER_MODE_GCM;
+		iv_size = SMB3_AES128GCM_NONCE;
+		break;
+	default:
+		return NULL;
+	}
+
+	/* Open the cipher */
+	if ((err = gcry_cipher_open(&cipher_hd, GCRY_CIPHER_AES128, mode, 0))) {
+		/* g_warning("GCRY: open %s/%s\n", gcry_strsource(err), gcry_strerror(err)); */
+		return NULL;
+	}
+
+	/* Set the key */
+	if ((err = gcry_cipher_setkey(cipher_hd, key, NTLMSSP_KEY_LEN))) {
+		/* g_warning("GCRY: setkey %s/%s\n", gcry_strsource(err), gcry_strerror(err)); */
+		gcry_cipher_close(cipher_hd);
+		return NULL;
+	}
+
+	/* Set the initial value */
+	if ((err = gcry_cipher_setiv(cipher_hd, sti->nonce, iv_size))) {
+		/* g_warning("GCRY: setiv %s/%s\n", gcry_strsource(err), gcry_strerror(err)); */
+		gcry_cipher_close(cipher_hd);
+		return NULL;
+	}
+
+	aad = tvb_get_ptr(tvb, offset_aad, aad_size);
+
+	lengths[0] = sti->size; /* encrypted length */
+	lengths[1] = aad_size; /* AAD length */
+	lengths[2] = 16; /* tag length (signature size) */
+
+	if (mode == GCRY_CIPHER_MODE_CCM) {
+		if ((err = gcry_cipher_ctl(cipher_hd, GCRYCTL_SET_CCM_LENGTHS, lengths, sizeof(lengths)))) {
+			/* g_warning("GCRY: ctl %s/%s\n", gcry_strsource(err), gcry_strerror(err)); */
+			gcry_cipher_close(cipher_hd);
+			return NULL;
+		}
+	}
+
+	if ((err = gcry_cipher_authenticate(cipher_hd, aad, aad_size))) {
+		/* g_warning("GCRY: auth %s/%s\n", gcry_strsource(err), gcry_strerror(err)); */
+		gcry_cipher_close(cipher_hd);
+		return NULL;
+	}
+
+	data = (guint8 *)tvb_memdup(pinfo->pool, tvb, offset, sti->size);
+
+	if ((err = gcry_cipher_decrypt(cipher_hd, data, sti->size, NULL, 0))) {
+		/* g_warning("GCRY: decrypt %s/%s\n", gcry_strsource(err), gcry_strerror(err)); */
+		gcry_cipher_close(cipher_hd);
+		return NULL;
+	}
+
+	/* Done with the cipher */
+	gcry_cipher_close(cipher_hd);
+	return data;
+}
+#endif
+
+static int
+dissect_smb2_comp_transform_header(packet_info *pinfo, proto_tree *tree,
+				   tvbuff_t *tvb, int offset,
+				   smb2_comp_transform_info_t *scti,
+				   tvbuff_t **comp_tvb,
+				   tvbuff_t **plain_tvb)
+{
+	guint final_size;
+	guint8 *orig_data;
+	gint in_size;
+	tvbuff_t *uncomp_tvb = NULL;
+
+	*comp_tvb = NULL;
+	*plain_tvb = NULL;
+
+	/* SMB2_COMPRESSION_TRANSFORM marker */
+	proto_tree_add_item(tree, hf_smb2_protocol_id, tvb, offset, 4, ENC_BIG_ENDIAN);
+	offset += 4;
+
+	proto_tree_add_item_ret_uint(tree, hf_smb2_comp_transform_orig_size, tvb, offset, 4, ENC_LITTLE_ENDIAN, &scti->orig_size);
+	offset += 4;
+
+	proto_tree_add_item_ret_uint(tree, hf_smb2_comp_transform_comp_alg, tvb, offset, 2, ENC_LITTLE_ENDIAN, &scti->alg);
+	offset += 2;
+
+	proto_tree_add_item(tree, hf_smb2_comp_transform_reserved, tvb, offset, 2, ENC_NA);
+	offset += 2;
+
+	proto_tree_add_item_ret_uint(tree, hf_smb2_comp_transform_offset, tvb, offset, 4, ENC_LITTLE_ENDIAN, &scti->comp_offset);
+	offset += 4;
+
+	*comp_tvb = tvb_new_subset_length(tvb, offset, tvb_reported_length_remaining(tvb, offset));
+
+	if (scti->orig_size > MAX_UNCOMPRESSED_SIZE || scti->comp_offset > MAX_UNCOMPRESSED_SIZE) {
+		col_append_str(pinfo->cinfo, COL_INFO, "Comp. SMB3 (too big)");
+		goto out;
+	}
+
+	/* alloc enough space for partial normal packet + uncompressed segment */
+	final_size = scti->orig_size + scti->comp_offset;
+	orig_data = (guint8*)wmem_alloc0(pinfo->pool, final_size);
+
+	/* copy start of partial packet */
+	tvb_memcpy(tvb, orig_data, offset, scti->comp_offset);
+
+	in_size = tvb_reported_length_remaining(tvb, offset + scti->comp_offset);
+
+	/* decompress compressed segment */
+	switch (scti->alg) {
+	case SMB2_COMP_ALG_LZ77:
+		uncomp_tvb = tvb_uncompress_lz77(tvb, offset + scti->comp_offset, in_size);
+		break;
+	case SMB2_COMP_ALG_LZ77HUFF:
+		uncomp_tvb = tvb_uncompress_lz77huff(tvb, offset + scti->comp_offset, in_size);
+		break;
+	case SMB2_COMP_ALG_LZNT1:
+		uncomp_tvb = tvb_uncompress_lznt1(tvb, offset + scti->comp_offset, in_size);
+		break;
+	case SMB2_COMP_ALG_NONE:
+	default:
+		col_append_str(pinfo->cinfo, COL_INFO, "Comp. SMB3 (unknown)");
+		uncomp_tvb = NULL;
+		goto out;
+	}
+
+	if (!uncomp_tvb || tvb_reported_length(uncomp_tvb) != scti->orig_size) {
+		/* decompression error */
+		col_append_str(pinfo->cinfo, COL_INFO, "Comp. SMB3 (invalid)");
+		goto out;
+	}
+
+	/* write decompressed segment at the end of partial packet */
+
+	tvb_memcpy(uncomp_tvb, orig_data + scti->comp_offset, 0, scti->orig_size);
+	col_append_str(pinfo->cinfo, COL_INFO, "Decomp. SMB3");
+	*plain_tvb = tvb_new_child_real_data(tvb, orig_data, final_size, final_size);
+	add_new_data_source(pinfo, *plain_tvb, "Decomp. SMB3");
+
+ out:
+	if (uncomp_tvb)
+		tvb_free(uncomp_tvb);
+	return offset;
+}
 
 static int
 dissect_smb2_transform_header(packet_info *pinfo, proto_tree *tree,
@@ -9075,12 +9689,7 @@ dissect_smb2_transform_header(packet_info *pinfo, proto_tree *tree,
 	proto_tree        *sesid_tree     = NULL;
 	int                sesid_offset;
 	guint8            *plain_data     = NULL;
-	guint8            *decryption_key = NULL;
-
-	static const int *sf_fields[] = {
-		&hf_smb2_encryption_aes128_ccm,
-		NULL
-	};
+	int                offset_aad;
 
 	*enc_tvb = NULL;
 	*plain_tvb = NULL;
@@ -9088,6 +9697,8 @@ dissect_smb2_transform_header(packet_info *pinfo, proto_tree *tree,
 	/* signature */
 	proto_tree_add_item(tree, hf_smb2_transform_signature, tvb, offset, 16, ENC_NA);
 	offset += 16;
+
+	offset_aad = offset;
 
 	/* nonce */
 	proto_tree_add_item(tree, hf_smb2_transform_nonce, tvb, offset, 16, ENC_NA);
@@ -9104,7 +9715,7 @@ dissect_smb2_transform_header(packet_info *pinfo, proto_tree *tree,
 	offset += 2;
 
 	/* enc algorithm */
-	proto_tree_add_bitmask(tree, tvb, offset, hf_smb2_transform_enc_alg, ett_smb2_transform_enc_alg, sf_fields, ENC_LITTLE_ENDIAN);
+	proto_tree_add_item(tree, hf_smb2_transform_enc_alg, tvb, offset, 2, ENC_LITTLE_ENDIAN);
 	sti->alg = tvb_get_letohs(tvb, offset);
 	offset += 2;
 
@@ -9119,61 +9730,11 @@ dissect_smb2_transform_header(packet_info *pinfo, proto_tree *tree,
 	sti->session = smb2_get_session(sti->conv, sti->sesid, NULL, NULL);
 	smb2_add_session_info(sesid_tree, tvb, sesid_offset, sti->session);
 
-	if (sti->alg == ENC_ALG_aes128_ccm) {
-		if (pinfo->destport == sti->session->server_port) {
-			decryption_key = sti->session->server_decryption_key;
-		} else {
-			decryption_key = sti->session->client_decryption_key;
-		}
-
-		if (memcmp(decryption_key, zeros, NTLMSSP_KEY_LEN) == 0) {
-			decryption_key = NULL;
-		}
-	}
-
-	if (decryption_key != NULL) {
-		gcry_cipher_hd_t cipher_hd = NULL;
-		guint8 A_1[NTLMSSP_KEY_LEN] = {
-			3, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 1
-		};
-
-		memcpy(&A_1[1], sti->nonce, 15 - 4);
-
-		plain_data = (guint8 *)tvb_memdup(pinfo->pool, tvb, offset, sti->size);
-
-		/* Open the cipher. */
-		if (gcry_cipher_open(&cipher_hd, GCRY_CIPHER_AES128, GCRY_CIPHER_MODE_CTR, 0)) {
-			wmem_free(pinfo->pool, plain_data);
-			plain_data = NULL;
-			goto done_decryption;
-		}
-
-		/* Set the key and initial value. */
-		if (gcry_cipher_setkey(cipher_hd, decryption_key, NTLMSSP_KEY_LEN)) {
-			gcry_cipher_close(cipher_hd);
-			wmem_free(pinfo->pool, plain_data);
-			plain_data = NULL;
-			goto done_decryption;
-		}
-		if (gcry_cipher_setctr(cipher_hd, A_1, NTLMSSP_KEY_LEN)) {
-			gcry_cipher_close(cipher_hd);
-			wmem_free(pinfo->pool, plain_data);
-			plain_data = NULL;
-			goto done_decryption;
-		}
-
-		if (gcry_cipher_encrypt(cipher_hd, plain_data, sti->size, NULL, 0)) {
-			gcry_cipher_close(cipher_hd);
-			wmem_free(pinfo->pool, plain_data);
-			plain_data = NULL;
-			goto done_decryption;
-		}
-
-		/* Done with the cipher. */
-		gcry_cipher_close(cipher_hd);
-	}
-done_decryption:
+#if GCRYPT_VERSION_NUMBER >= 0x010600 /* 1.6.0 */
+	plain_data = decrypt_smb_payload(pinfo, tvb, offset, offset_aad, sti);
+#else
+	(void) offset_aad;
+#endif
 	*enc_tvb = tvb_new_subset_length(tvb, offset, sti->size);
 
 	if (plain_data != NULL) {
@@ -9275,14 +9836,14 @@ dissect_smb2_tid_sesid(packet_info *pinfo _U_, proto_tree *tree, tvbuff_t *tvb, 
 		if (!si->tree) return offset;
 
 		item = proto_tree_add_string(tid_tree, hf_smb2_tree, tvb, tid_offset, 4, si->tree->name);
-		PROTO_ITEM_SET_GENERATED(item);
+		proto_item_set_generated(item);
 		proto_item_append_text(tid_item, "  %s", si->tree->name);
 
 		item = proto_tree_add_uint(tid_tree, hf_smb2_share_type, tvb, tid_offset, 0, si->tree->share_type);
-		PROTO_ITEM_SET_GENERATED(item);
+		proto_item_set_generated(item);
 
 		item = proto_tree_add_uint(tid_tree, hf_smb2_tcon_frame, tvb, tid_offset, 0, si->tree->connect_frame);
-		PROTO_ITEM_SET_GENERATED(item);
+		proto_item_set_generated(item);
 	}
 
 	return offset;
@@ -9291,7 +9852,7 @@ dissect_smb2_tid_sesid(packet_info *pinfo _U_, proto_tree *tree, tvbuff_t *tvb, 
 static int
 dissect_smb2(tvbuff_t *tvb, packet_info *pinfo, proto_tree *parent_tree, gboolean first_in_chain)
 {
-	gboolean    smb2_transform_header = FALSE;
+	int msg_type;
 	proto_item *item		  = NULL;
 	proto_tree *tree		  = NULL;
 	proto_item *header_item		  = NULL;
@@ -9303,19 +9864,34 @@ dissect_smb2(tvbuff_t *tvb, packet_info *pinfo, proto_tree *parent_tree, gboolea
 	smb2_saved_info_t *ssi          = NULL, ssi_key;
 	smb2_info_t       *si;
 	smb2_transform_info_t *sti;
+	smb2_comp_transform_info_t *scti;
 	char		    *fid_name;
 	guint32		     open_frame,close_frame;
 	smb2_eo_file_info_t *eo_file_info;
 	e_ctx_hnd	    *policy_hnd_hashtablekey;
 
 	sti = wmem_new(wmem_packet_scope(), smb2_transform_info_t);
+	scti = wmem_new(wmem_packet_scope(), smb2_comp_transform_info_t);
 	si  = wmem_new0(wmem_packet_scope(), smb2_info_t);
 	si->top_tree = parent_tree;
 
-	if (tvb_get_guint8(tvb, 0) == 0xfd) {
-		smb2_transform_header = TRUE;
+	msg_type = tvb_get_guint8(tvb, 0);
+
+	switch (msg_type) {
+	case SMB2_COMP_HEADER:
+		label = smb_comp_transform_header_label;
+		break;
+	case SMB2_ENCR_HEADER:
 		label = smb_transform_header_label;
+		break;
+	case SMB2_NORM_HEADER:
+		label = smb_header_label;
+		break;
+	default:
+		label = smb_bad_header_label;
+		break;
 	}
+
 	/* find which conversation we are part of and get the data for that
 	 * conversation
 	 */
@@ -9349,6 +9925,7 @@ dissect_smb2(tvbuff_t *tvb, packet_info *pinfo, proto_tree *parent_tree, gboolea
 	}
 
 	sti->conv = si->conv;
+	scti->conv = si->conv;
 
 	col_set_str(pinfo->cinfo, COL_PROTOCOL, "SMB2");
 	if (first_in_chain) {
@@ -9365,9 +9942,9 @@ dissect_smb2(tvbuff_t *tvb, packet_info *pinfo, proto_tree *parent_tree, gboolea
 
 	/* Decode the header */
 
-	if (!smb2_transform_header) {
+	if (msg_type == SMB2_NORM_HEADER) {
 		/* SMB2 marker */
-		proto_tree_add_item(header_tree, hf_smb2_server_component_smb2, tvb, offset, 4, ENC_NA);
+		proto_tree_add_item(header_tree, hf_smb2_protocol_id, tvb, offset, 4, ENC_BIG_ENDIAN);
 		offset += 4;
 
 		/* we need the flags before we know how to parse the credits field */
@@ -9529,7 +10106,7 @@ dissect_smb2(tvbuff_t *tvb, packet_info *pinfo, proto_tree *parent_tree, gboolea
 				if (ssi->frame_res) {
 					proto_item *tmp_item;
 					tmp_item = proto_tree_add_uint(header_tree, hf_smb2_response_in, tvb, 0, 0, ssi->frame_res);
-					PROTO_ITEM_SET_GENERATED(tmp_item);
+					proto_item_set_generated(tmp_item);
 				}
 			} else {
 				if (ssi->frame_req) {
@@ -9537,12 +10114,12 @@ dissect_smb2(tvbuff_t *tvb, packet_info *pinfo, proto_tree *parent_tree, gboolea
 					nstime_t    t, deltat;
 
 					tmp_item = proto_tree_add_uint(header_tree, hf_smb2_response_to, tvb, 0, 0, ssi->frame_req);
-					PROTO_ITEM_SET_GENERATED(tmp_item);
+					proto_item_set_generated(tmp_item);
 					t = pinfo->abs_ts;
 					nstime_delta(&deltat, &t, &ssi->req_time);
 					tmp_item = proto_tree_add_time(header_tree, hf_smb2_time, tvb,
 					0, 0, &deltat);
-					PROTO_ITEM_SET_GENERATED(tmp_item);
+					proto_item_set_generated(tmp_item);
 				}
 			}
 			if (si->file != NULL) {
@@ -9559,13 +10136,13 @@ dissect_smb2(tvbuff_t *tvb, packet_info *pinfo, proto_tree *parent_tree, gboolea
 
 		/* Decode the payload */
 		offset                = dissect_smb2_command(pinfo, tree, tvb, offset, si);
-	} else {
+	} else if (msg_type == SMB2_ENCR_HEADER) {
 		proto_tree *enc_tree;
 		tvbuff_t   *enc_tvb   = NULL;
 		tvbuff_t   *plain_tvb = NULL;
 
 		/* SMB2_TRANSFORM marker */
-		proto_tree_add_item(header_tree, hf_smb2_server_component_smb2_transform, tvb, offset, 4, ENC_NA);
+		proto_tree_add_item(header_tree, hf_smb2_protocol_id, tvb, offset, 4, ENC_BIG_ENDIAN);
 		offset += 4;
 
 		offset = dissect_smb2_transform_header(pinfo, header_tree, tvb, offset, sti,
@@ -9584,6 +10161,38 @@ dissect_smb2(tvbuff_t *tvb, packet_info *pinfo, proto_tree *parent_tree, gboolea
 		if (tvb_reported_length_remaining(tvb, offset) > 0) {
 			chain_offset = offset;
 		}
+	} else if (msg_type == SMB2_COMP_HEADER) {
+		proto_tree *comp_tree;
+		tvbuff_t   *plain_tvb = NULL;
+		tvbuff_t   *comp_tvb = NULL;
+
+		offset = dissect_smb2_comp_transform_header(pinfo, tree, tvb, offset,
+							    scti, &comp_tvb, &plain_tvb);
+
+		if (plain_tvb) {
+			comp_tree = proto_tree_add_subtree(tree, plain_tvb, 0,
+							   tvb_reported_length_remaining(plain_tvb, 0),
+							   ett_smb2_compressed, NULL,
+							   "Compressed SMB3 data");
+			dissect_smb2(plain_tvb, pinfo, comp_tree, FALSE);
+		} else {
+			comp_tree = proto_tree_add_subtree(tree, tvb, offset,
+							   tvb_reported_length_remaining(tvb, offset),
+							   ett_smb2_compressed, NULL,
+							   "Compressed SMB3 data");
+			/* show the compressed payload only if we cant uncompress it */
+			proto_tree_add_item(comp_tree, hf_smb2_comp_transform_data,
+					    tvb, offset,
+					    tvb_reported_length_remaining(tvb, offset),
+					    ENC_NA);
+		}
+
+		offset += tvb_reported_length_remaining(tvb, offset);
+	} else {
+		col_append_str(pinfo->cinfo, COL_INFO, "Invalid header");
+
+		/* bad packet after decompressing/decrypting */
+		offset += tvb_reported_length_remaining(tvb, offset);
 	}
 
 	if (chain_offset > 0) {
@@ -9601,12 +10210,14 @@ dissect_smb2(tvbuff_t *tvb, packet_info *pinfo, proto_tree *parent_tree, gboolea
 static gboolean
 dissect_smb2_heur(tvbuff_t *tvb, packet_info *pinfo, proto_tree *parent_tree, void *data _U_)
 {
+	guint8 b;
 
 	/* must check that this really is a smb2 packet */
 	if (tvb_captured_length(tvb) < 4)
 		return FALSE;
 
-	if (((tvb_get_guint8(tvb, 0) != 0xfe) && (tvb_get_guint8(tvb, 0) != 0xfd))
+	b = tvb_get_guint8(tvb, 0);
+	if (((b != SMB2_COMP_HEADER) && (b != SMB2_ENCR_HEADER) && (b != SMB2_NORM_HEADER))
 	    || (tvb_get_guint8(tvb, 1) != 'S')
 	    || (tvb_get_guint8(tvb, 2) != 'M')
 	    || (tvb_get_guint8(tvb, 3) != 'B') ) {
@@ -9723,10 +10334,47 @@ proto_register_smb2(void)
 			NULL, 0, NULL, HFILL }
 		},
 
-		{ &hf_smb2_getinfo_additional,
-			{ "Additional Info", "smb2.getinfo_additional", FT_UINT32, BASE_HEX,
+		{ &hf_smb2_getsetinfo_additional,
+			{ "Additional Info", "smb2.getsetinfo_additional", FT_UINT32, BASE_HEX,
 			NULL, 0, NULL, HFILL }
 		},
+
+		{ &hf_smb2_getsetinfo_additionals,
+			{ "Additional Info", "smb2.getsetinfo_additionals", FT_UINT32, BASE_HEX,
+			NULL, 0, NULL, HFILL }
+		},
+
+		{ &hf_smb2_getsetinfo_additional_owner,
+			{ "Owner", "smb2.getsetinfo_additional_secinfo.owner", FT_BOOLEAN, 32,
+			TFS(&tfs_additional_owner), OWNER_SECURITY_INFORMATION, "Is owner security information being queried?", HFILL }},
+
+		{ &hf_smb2_getsetinfo_additional_group,
+			{ "Group", "smb2.getsetinfo_additional_secinfo.group", FT_BOOLEAN, 32,
+			TFS(&tfs_additional_group), GROUP_SECURITY_INFORMATION, "Is group security information being queried?", HFILL }},
+
+		{ &hf_smb2_getsetinfo_additional_dacl,
+			{ "DACL", "smb2.getsetinfo_additional_secinfo.dacl", FT_BOOLEAN, 32,
+			TFS(&tfs_additional_dacl), DACL_SECURITY_INFORMATION, "Is DACL security information being queried?", HFILL }},
+
+		{ &hf_smb2_getsetinfo_additional_sacl,
+			{ "SACL", "smb2.getsetinfo_additional_secinfo.sacl", FT_BOOLEAN, 32,
+			TFS(&tfs_additional_sacl), SACL_SECURITY_INFORMATION, "Is SACL security information being queried?", HFILL }},
+
+		{ &hf_smb2_getsetinfo_additional_label,
+			{ "Integrity label", "smb2.getsetinfo_additional_secinfo.label", FT_BOOLEAN, 32,
+			TFS(&tfs_additional_label), LABEL_SECURITY_INFORMATION, "Is integrity label security information being queried?", HFILL }},
+
+		{ &hf_smb2_getsetinfo_additional_attribute,
+			{ "Resource attribute", "smb2.getsetinfo_additional_secinfo.attribute", FT_BOOLEAN, 32,
+			TFS(&tfs_additional_attribute), ATTRIBUTE_SECURITY_INFORMATION, "Is resource attribute security information being queried?", HFILL }},
+
+		{ &hf_smb2_getsetinfo_additional_scope,
+			{ "Central access policy", "smb2.getsetinfo_additional_secinfo.scope", FT_BOOLEAN, 32,
+			TFS(&tfs_additional_scope), SCOPE_SECURITY_INFORMATION, "Is central access policy security information being queried?", HFILL }},
+
+		{ &hf_smb2_getsetinfo_additional_backup,
+			{ "Backup operation", "smb2.getsetinfo_additional_secinfo.backup", FT_BOOLEAN, 32,
+			TFS(&tfs_additional_backup), BACKUP_SECURITY_INFORMATION, "Is backup operation security information being queried?", HFILL }},
 
 		{ &hf_smb2_getinfo_flags,
 			{ "Flags", "smb2.getinfo_flags", FT_UINT32, BASE_HEX,
@@ -9740,6 +10388,11 @@ proto_register_smb2(void)
 
 		{ &hf_smb2_setinfo_offset,
 			{ "Setinfo Offset", "smb2.setinfo_offset", FT_UINT16, BASE_HEX,
+			NULL, 0, NULL, HFILL }
+		},
+
+		{ &hf_smb2_setinfo_reserved,
+			{ "Reserved", "smb2.setinfo_reserved", FT_UINT16, BASE_DEC,
 			NULL, 0, NULL, HFILL }
 		},
 
@@ -9805,12 +10458,12 @@ proto_register_smb2(void)
 		},
 
 		{ &hf_smb2_tree,
-			{ "Tree", "smb2.tree", FT_STRING, BASE_NONE,
+			{ "Tree", "smb2.tree", FT_STRING, STR_UNICODE,
 			NULL, 0, "Name of the Tree/Share", HFILL }
 		},
 
 		{ &hf_smb2_filename,
-			{ "Filename", "smb2.filename", FT_STRING, BASE_NONE,
+			{ "Filename", "smb2.filename", FT_STRING, STR_UNICODE,
 			NULL, 0, NULL, HFILL }
 		},
 
@@ -9839,7 +10492,7 @@ proto_register_smb2(void)
 		},
 
 		{ &hf_smb2_find_pattern,
-			{ "Search Pattern", "smb2.find.pattern", FT_STRING, BASE_NONE,
+			{ "Search Pattern", "smb2.find.pattern", FT_STRING, STR_UNICODE,
 			NULL, 0, "Find pattern", HFILL }
 		},
 
@@ -9941,6 +10594,26 @@ proto_register_smb2(void)
 		{ &hf_smb2_read_remaining,
 			{ "Read Remaining", "smb2.read_remaining", FT_UINT32, BASE_DEC,
 			NULL, 0, NULL, HFILL }
+		},
+
+		{ &hf_smb2_read_padding,
+			{ "Padding", "smb2.read_padding", FT_UINT8, BASE_HEX,
+			NULL, 0, NULL, HFILL }
+		},
+
+		{ &hf_smb2_read_flags,
+			{ "Flags", "smb2.read_flags", FT_UINT8, BASE_HEX,
+			NULL, 0, NULL, HFILL }
+		},
+
+		{ &hf_smb2_read_flags_unbuffered,
+			{ "Unbuffered", "smb2.read_flags.unbuffered", FT_BOOLEAN, 8,
+			TFS(&tfs_read_unbuffered), SMB2_READFLAG_READ_UNBUFFERED, "If client requests unbuffered read", HFILL }
+		},
+
+		{ &hf_smb2_read_flags_compressed,
+			{ "Compressed", "smb2.read_flags.compressed", FT_BOOLEAN, 8,
+			TFS(&tfs_read_compressed), SMB2_READFLAG_READ_COMPRESSED, "If client requests compressed response", HFILL }
 		},
 
 		{ &hf_smb2_create_flags,
@@ -10438,6 +11111,19 @@ proto_register_smb2(void)
 			{ "CipherId", "smb2.negotiate_context.cipher_id", FT_UINT16, BASE_HEX,
 			VALS(smb2_cipher_types), 0, NULL, HFILL }},
 
+		{ &hf_smb2_comp_alg_count,
+			{ "CompressionAlgorithmCount", "smb2.negotiate_context.comp_alg_count", FT_UINT16, BASE_DEC,
+			NULL, 0, NULL, HFILL }},
+
+		{ &hf_smb2_comp_alg_id,
+			{ "CompressionAlgorithmId", "smb2.negotiate_context.comp_alg_id", FT_UINT16, BASE_HEX,
+			VALS(smb2_comp_alg_types), 0, NULL, HFILL }},
+
+		{ &hf_smb2_netname_neg_id,
+			{ "Netname", "smb2.negotiate_context.netname", FT_STRING,
+			STR_UNICODE, NULL, 0x0, NULL, HFILL }
+		},
+
 		{ &hf_smb2_current_time,
 			{ "Current Time", "smb2.current_time", FT_ABSOLUTE_TIME, ABSOLUTE_TIME_LOCAL,
 			NULL, 0, "Current Time at server", HFILL }
@@ -10514,12 +11200,12 @@ proto_register_smb2(void)
 		},
 
 		{ &hf_smb2_ea_data,
-			{ "EA Data", "smb2.ea.data", FT_BYTES, BASE_NONE,
+			{ "EA Data", "smb2.ea.data", FT_BYTES, BASE_NONE|BASE_SHOW_ASCII_PRINTABLE,
 			NULL, 0, NULL, HFILL }
 		},
 
 		{ &hf_smb2_ea_name,
-			{ "EA Name", "smb2.ea.name", FT_STRING, BASE_NONE,
+			{ "EA Name", "smb2.ea.name", FT_STRING, STR_UNICODE,
 			NULL, 0, NULL, HFILL }
 		},
 
@@ -10559,7 +11245,7 @@ proto_register_smb2(void)
 		},
 
 		{ &hf_smb2_fsctl_pipe_wait_name,
-			{ "Name", "smb2.fsctl.wait.name", FT_STRING, BASE_NONE,
+			{ "Name", "smb2.fsctl.wait.name", FT_STRING, STR_UNICODE,
 			NULL, 0, "Pipe name", HFILL }
 		},
 
@@ -10704,12 +11390,12 @@ proto_register_smb2(void)
 		},
 
 		{ &hf_smb2_ioctl_sqos_initiator_name,
-			{ "InitiatorName", "smb2.ioctl.sqos.initiator_name", FT_STRING, BASE_NONE,
+			{ "InitiatorName", "smb2.ioctl.sqos.initiator_name", FT_STRING, STR_UNICODE,
 			NULL, 0x0, NULL, HFILL }
 		},
 
 		{ &hf_smb2_ioctl_sqos_initiator_node_name,
-			{ "InitiatorNodeName", "smb2.ioctl.sqos.initiator_node_name", FT_STRING, BASE_NONE,
+			{ "InitiatorNodeName", "smb2.ioctl.sqos.initiator_node_name", FT_STRING, STR_UNICODE,
 			NULL, 0x0, NULL, HFILL }
 		},
 
@@ -10826,7 +11512,7 @@ proto_register_smb2(void)
 
 		{ &hf_smb2_ioctl_network_interface_capabilities,
 			{ "Interface Cababilities", "smb2.ioctl.network_interfaces.capabilities", FT_UINT32, BASE_HEX,
-			NULL, 0, "The RSS queue count", HFILL }
+			NULL, 0, "The capabilities of the network interface", HFILL }
 		},
 
 		{ &hf_smb2_ioctl_network_interface_capability_rss,
@@ -10844,19 +11530,24 @@ proto_register_smb2(void)
 			NULL, 0, "The link speed of the interface", HFILL }
 		},
 
-		{ &hf_smb2_ioctl_shadow_copy_num_volumes,
-			{ "Num Volumes", "smb2.ioctl.shadow_copy.num_volumes", FT_UINT32, BASE_DEC,
-			NULL, 0, "Number of shadow copy volumes", HFILL }
+		{ &hf_smb2_ioctl_enumerate_snapshots_num_snapshots,
+			{ "Number of snapshots", "smb2.ioctl.enumerate_snapshots.num_snapshots", FT_UINT32, BASE_DEC,
+			NULL, 0, "Number of previous versions associated with the volume", HFILL }
 		},
 
-		{ &hf_smb2_ioctl_shadow_copy_num_labels,
-			{ "Num Labels", "smb2.ioctl.shadow_copy.num_labels", FT_UINT32, BASE_DEC,
-			NULL, 0, "Number of shadow copy labels", HFILL }
+		{ &hf_smb2_ioctl_enumerate_snapshots_num_snapshots_returned,
+			{ "Number of snapshots returned", "smb2.ioctl.enumerate_snapshots.num_snapshots_returned", FT_UINT32, BASE_DEC,
+			NULL, 0, "Number of previous version time stamps returned", HFILL }
 		},
 
-		{ &hf_smb2_ioctl_shadow_copy_label,
-			{ "Label", "smb2.ioctl.shadow_copy.label", FT_STRING, BASE_NONE,
-			NULL, 0, "Shadow copy label", HFILL }
+		{ &hf_smb2_ioctl_enumerate_snapshots_snapshot_array_size,
+			{ "Array size", "smb2.ioctl.enumerate_snapshots.array_size", FT_UINT32, BASE_DEC,
+			NULL, 0, "Number of bytes for snapshot time stamp strings", HFILL }
+		},
+
+		{ &hf_smb2_ioctl_enumerate_snapshots_snapshot,
+			{ "Snapshot", "smb2.ioctl.enumerate_snapshots.snapshot", FT_STRINGZ, STR_UNICODE,
+			NULL, 0, "Time stamp of previous version", HFILL }
 		},
 
 		{ &hf_smb2_compression_format,
@@ -10916,7 +11607,7 @@ proto_register_smb2(void)
 
 		{ &hf_smb2_dialect,
 			{ "Dialect", "smb2.dialect", FT_UINT16, BASE_HEX,
-			NULL, 0, NULL, HFILL }
+			VALS(smb2_dialect_vals), 0, NULL, HFILL }
 		},
 
 		{ &hf_smb2_security_mode,
@@ -10939,11 +11630,6 @@ proto_register_smb2(void)
 			NULL, 0, NULL, HFILL }
 		},
 
-		{ &hf_smb2_ioctl_shadow_copy_count,
-			{ "Count", "smb2.ioctl.shadow_copy.count", FT_UINT32, BASE_DEC,
-			NULL, 0, "Number of bytes for shadow copy label strings", HFILL }
-		},
-
 		{ &hf_smb2_auth_frame,
 			{ "Authenticated in Frame", "smb2.auth_frame", FT_UINT32, BASE_DEC,
 			NULL, 0, "Which frame this user was authenticated in", HFILL }
@@ -10955,22 +11641,22 @@ proto_register_smb2(void)
 		},
 
 		{ &hf_smb2_tag,
-			{ "Tag", "smb2.tag", FT_STRING, BASE_NONE,
+			{ "Tag", "smb2.tag", FT_STRING, STR_UNICODE,
 			NULL, 0, "Tag of chain entry", HFILL }
 		},
 
 		{ &hf_smb2_acct_name,
-			{ "Account", "smb2.acct", FT_STRING, BASE_NONE,
+			{ "Account", "smb2.acct", FT_STRING, STR_UNICODE,
 			NULL, 0, "Account Name", HFILL }
 		},
 
 		{ &hf_smb2_domain_name,
-			{ "Domain", "smb2.domain", FT_STRING, BASE_NONE,
+			{ "Domain", "smb2.domain", FT_STRING, STR_UNICODE,
 			NULL, 0, "Domain Name", HFILL }
 		},
 
 		{ &hf_smb2_host_name,
-			{ "Host", "smb2.host", FT_STRING, BASE_NONE,
+			{ "Host", "smb2.host", FT_STRING, STR_UNICODE,
 			NULL, 0, "Host Name", HFILL }
 		},
 
@@ -11134,7 +11820,7 @@ proto_register_smb2(void)
 		},
 
 		{ &hf_smb2_share_flags_allow_namespace_caching,
-			{ "Allow namepsace caching", "smb2.share_flags.allow_namespace_caching", FT_BOOLEAN, 32,
+			{ "Allow namespace caching", "smb2.share_flags.allow_namespace_caching", FT_BOOLEAN, 32,
 			NULL, SHARE_FLAGS_allow_namespace_caching, "Clients are allowed to cache the namespace of the specified share", HFILL }
 		},
 
@@ -11315,7 +12001,7 @@ proto_register_smb2(void)
 		},
 
 		{ &hf_smb2_short_name,
-			{ "Short Name", "smb2.shortname", FT_STRING, BASE_NONE,
+			{ "Short Name", "smb2.shortname", FT_STRING, STR_UNICODE,
 			NULL, 0, NULL, HFILL }
 		},
 
@@ -11371,6 +12057,66 @@ proto_register_smb2(void)
 
 		{ &hf_smb2_error_data,
 			{ "Error Data", "smb2.error.data", FT_BYTES, BASE_NONE,
+			NULL, 0, NULL, HFILL }
+		},
+
+		{ &hf_smb2_error_context,
+			{ "Error Context", "smb2.error.context", FT_BYTES, BASE_NONE,
+			NULL, 0, NULL, HFILL }
+		},
+
+		{ &hf_smb2_error_context_id,
+			{ "Type", "smb2.error.context.id", FT_UINT32, BASE_HEX,
+			VALS(smb2_error_id_vals), 0, NULL, HFILL }
+		},
+
+		{ &hf_smb2_error_context_length,
+			{ "Type", "smb2.error.context.length", FT_UINT32, BASE_DEC,
+			NULL, 0, NULL, HFILL }
+		},
+
+		{ &hf_smb2_error_min_buf_length,
+			{ "Minimum required buffer length", "smb2.error.min_buf_length", FT_UINT32, BASE_DEC,
+			NULL, 0, NULL, HFILL }
+		},
+
+		{ &hf_smb2_error_redir_context,
+			{ "Share Redirect", "smb2.error.share_redirect", FT_NONE, BASE_NONE,
+			NULL, 0, NULL, HFILL }
+		},
+
+		{ &hf_smb2_error_redir_struct_size,
+			{ "Struct Size", "smb2.error.share_redirect.struct_size", FT_UINT32, BASE_DEC,
+			NULL, 0, NULL, HFILL }
+		},
+
+		{ &hf_smb2_error_redir_notif_type,
+			{ "Notification Type", "smb2.error.share_redirect.notif_type", FT_UINT32, BASE_DEC,
+			NULL, 0, NULL, HFILL }
+		},
+
+		{ &hf_smb2_error_redir_flags,
+			{ "Flags", "smb2.error.share_redirect.flags", FT_UINT16, BASE_HEX,
+			NULL, 0, NULL, HFILL }
+		},
+
+		{ &hf_smb2_error_redir_target_type,
+			{ "Target Type", "smb2.error.share_redirect.target_type", FT_UINT16, BASE_HEX,
+			NULL, 0, NULL, HFILL }
+		},
+
+		{ &hf_smb2_error_redir_ip_count,
+			{ "IP Addr Count", "smb2.error.share_redirect.ip_count", FT_UINT32, BASE_DEC,
+			NULL, 0, NULL, HFILL }
+		},
+
+		{ &hf_smb2_error_redir_ip_list,
+			{ "IP Addr List", "smb2.error.share_redirect.ip_list", FT_NONE, BASE_NONE,
+			NULL, 0, NULL, HFILL }
+		},
+
+		{ &hf_smb2_error_redir_res_name,
+			{ "Resourse Name", "smb2.error.share_redirect.res_name", FT_STRING, STR_UNICODE,
 			NULL, 0, NULL, HFILL }
 		},
 
@@ -11475,7 +12221,7 @@ proto_register_smb2(void)
 		},
 
 		{ &hf_smb2_svhdx_open_device_context_initiator_host_name,
-			{ "HostName", "smb2.svhdx_open_device_context.host_name", FT_STRING, BASE_NONE,
+			{ "HostName", "smb2.svhdx_open_device_context.host_name", FT_STRING, STR_UNICODE,
 			 NULL, 0, NULL, HFILL }
 		},
 
@@ -11666,12 +12412,7 @@ proto_register_smb2(void)
 
 		{ &hf_smb2_transform_enc_alg,
 			{ "Encryption ALG", "smb2.header.transform.encryption_alg", FT_UINT16, BASE_HEX,
-			NULL, 0, NULL, HFILL }
-		},
-
-		{ &hf_smb2_encryption_aes128_ccm,
-			{ "SMB2_ENCRYPTION_AES128_CCM", "smb2.header.transform.enc_aes128_ccm", FT_BOOLEAN, 16,
-			NULL, ENC_ALG_aes128_ccm, NULL, HFILL }
+			  VALS(smb2_cipher_types), 0, NULL, HFILL }
 		},
 
 		{ &hf_smb2_transform_encrypted_data,
@@ -11679,13 +12420,33 @@ proto_register_smb2(void)
 			NULL, 0, NULL, HFILL }
 		},
 
-		{ &hf_smb2_server_component_smb2,
-			{ "Server Component: SMB2", "smb2.server_component_smb2", FT_NONE, BASE_NONE,
+		{ &hf_smb2_comp_transform_orig_size,
+			{ "OriginalSize", "smb2.header.comp_transform.original_size", FT_UINT32, BASE_DEC,
 			NULL, 0, NULL, HFILL }
 		},
 
-		{ &hf_smb2_server_component_smb2_transform,
-			{ "Server Component: SMB2_TRANSFORM", "smb2.server_component_smb2_transform", FT_NONE, BASE_NONE,
+		{ &hf_smb2_comp_transform_comp_alg,
+			{ "CompressionAlgorithm", "smb2.header.comp_transform.comp_alg", FT_UINT16, BASE_HEX,
+			VALS(smb2_comp_alg_types), 0, NULL, HFILL }
+		},
+
+		{ &hf_smb2_comp_transform_reserved,
+			{ "Reserved", "smb2.header.comp_transform.reserved", FT_BYTES, BASE_NONE,
+			NULL, 0, NULL, HFILL }
+		},
+
+		{ &hf_smb2_comp_transform_offset,
+			{ "Offset", "smb2.header.comp_transform.offset", FT_UINT32, BASE_HEX,
+			NULL, 0, NULL, HFILL }
+		},
+
+		{ &hf_smb2_comp_transform_data,
+		  { "CompressedData", "smb2.header.comp_transform.data", FT_BYTES, BASE_NONE,
+		    NULL, 0, NULL, HFILL }
+		},
+
+		{ &hf_smb2_protocol_id,
+			{ "ProtocolId", "smb2.protocol_id", FT_UINT32, BASE_HEX,
 			NULL, 0, NULL, HFILL }
 		},
 
@@ -11788,44 +12549,68 @@ proto_register_smb2(void)
 			{ "Total Bytes Written", "smb2.fsctl.cchunk.total_written", FT_UINT32, BASE_DEC,
 			NULL, 0x0, NULL, HFILL }
 		},
-
+		{ &hf_smb2_reparse_tag,
+			{ "Reparse Tag", "smb2.reparse_tag", FT_UINT32, BASE_HEX,
+			VALS(reparse_tag_vals), 0x0, NULL, HFILL }
+		},
+		{ &hf_smb2_reparse_guid,
+			{ "Reparse GUID", "smb2.reparse_guid", FT_NONE, BASE_NONE,
+			NULL, 0, NULL, HFILL }
+		},
+		{ &hf_smb2_reparse_data_length,
+			{ "Reparse Data Length", "smb2.reparse_data_length", FT_UINT16, BASE_DEC,
+			NULL, 0x0, NULL, HFILL }
+		},
+		{ &hf_smb2_reparse_data_buffer,
+			{ "Reparse Data Buffer", "smb2.reparse_data_buffer", FT_NONE, BASE_NONE,
+			NULL, 0, NULL, HFILL }
+		},
+		{ &hf_smb2_nfs_type,
+			{ "NFS file type", "smb2.nfs.type", FT_UINT64, BASE_HEX|BASE_VAL64_STRING,
+			VALS64(nfs_type_vals), 0x0, NULL, HFILL }
+		},
+		{ &hf_smb2_nfs_symlink_target,
+			{ "Symlink Target", "smb2.nfs.symlink.target", FT_STRING,
+			STR_UNICODE, NULL, 0x0, NULL, HFILL }
+		},
+		{ &hf_smb2_nfs_chr_major,
+			{ "Major", "smb2.nfs.char.major", FT_UINT32,
+			BASE_HEX, NULL, 0x0, NULL, HFILL }
+		},
+		{ &hf_smb2_nfs_chr_minor,
+			{ "Minor", "smb2.nfs.char.minor", FT_UINT32,
+			BASE_HEX, NULL, 0x0, NULL, HFILL }
+		},
+		{ &hf_smb2_nfs_blk_major,
+			{ "Major", "smb2.nfs.block.major", FT_UINT32,
+			BASE_HEX, NULL, 0x0, NULL, HFILL }
+		},
+		{ &hf_smb2_nfs_blk_minor,
+			{ "Minor", "smb2.nfs.block.minor", FT_UINT32,
+			BASE_HEX, NULL, 0x0, NULL, HFILL }
+		},
 		{ &hf_smb2_symlink_error_response,
 			{ "Symbolic Link Error Response", "smb2.symlink_error_response", FT_NONE, BASE_NONE,
 			NULL, 0, NULL, HFILL }
 		},
-
 		{ &hf_smb2_symlink_length,
 			{ "SymLink Length", "smb2.symlink.length", FT_UINT32,
 			BASE_DEC, NULL, 0x0, NULL, HFILL }
 		},
-
 		{ &hf_smb2_symlink_error_tag,
 			{ "SymLink Error Tag", "smb2.symlink.error_tag", FT_UINT32,
 			BASE_HEX, NULL, 0x0, NULL, HFILL }
-		},
-
-		{ &hf_smb2_SYMBOLIC_LINK_REPARSE_DATA_BUFFER,
-			{ "SYMBOLIC_LINK_REPARSE_DATA_BUFFER", "smb2.SYMBOLIC_LINK_REPARSE_DATA_BUFFER", FT_NONE, BASE_NONE,
-			NULL, 0, NULL, HFILL }
-		},
-		{ &hf_smb2_reparse_tag,
-			{ "Reparse Tag", "smb2.symlink.reparse_tag", FT_UINT32, BASE_HEX,
-			NULL, 0x0, NULL, HFILL }
-		},
-		{ &hf_smb2_reparse_data_length,
-			{ "Reparse Data Length", "smb2.symlink.reparse_data_length", FT_UINT16, BASE_DEC,
-			NULL, 0x0, NULL, HFILL }
 		},
 		{ &hf_smb2_unparsed_path_length,
 			{ "Unparsed Path Length", "smb2.symlink.unparsed_path_length", FT_UINT16, BASE_DEC,
 			NULL, 0x0, NULL, HFILL }
 		},
 		{ &hf_smb2_symlink_substitute_name,
-			{ "Substitute Name", "smb2.symlink.substitute_name", FT_STRING, BASE_NONE,
+			{ "Substitute Name", "smb2.symlink.substitute_name", FT_STRING, STR_UNICODE,
 			NULL, 0x0, NULL, HFILL }
 		},
 		{ &hf_smb2_symlink_print_name,
-			{ "Print Name", "smb2.symlink.print_name", FT_STRING, BASE_NONE,
+			{ "Print Name", "smb2.symlink.print_name", FT_STRING, STR_UNICODE,
 			NULL, 0x0, NULL, HFILL }
 		},
 		{ &hf_smb2_symlink_flags,
@@ -11840,6 +12625,7 @@ proto_register_smb2(void)
 		&ett_smb2_olb,
 		&ett_smb2_header,
 		&ett_smb2_encrypted,
+		&ett_smb2_compressed,
 		&ett_smb2_command,
 		&ett_smb2_secblob,
 		&ett_smb2_negotiate_context_element,
@@ -11871,6 +12657,7 @@ proto_register_smb2(void)
 		&ett_smb2_fs_info_07,
 		&ett_smb2_fs_objectid_info,
 		&ett_smb2_sec_info_00,
+		&ett_smb2_additional_information_sec_mask,
 		&ett_smb2_quota_info,
 		&ett_smb2_query_quota_info,
 		&ett_smb2_tid_tree,
@@ -11923,7 +12710,6 @@ proto_register_smb2(void)
 		&ett_smb2_aapl_create_context_response,
 		&ett_smb2_aapl_server_query_volume_caps,
 		&ett_smb2_integrity_flags,
-		&ett_smb2_transform_enc_alg,
 		&ett_smb2_buffercode,
 		&ett_smb2_ioctl_network_interface_capabilities,
 		&ett_qfr_entry,
@@ -11932,8 +12718,12 @@ proto_register_smb2(void)
 		&ett_smb2_cchunk_entry,
 		&ett_smb2_fsctl_odx_token,
 		&ett_smb2_symlink_error_response,
-		&ett_smb2_SYMBOLIC_LINK_REPARSE_DATA_BUFFER,
+		&ett_smb2_reparse_data_buffer,
 		&ett_smb2_error_data,
+		&ett_smb2_error_context,
+		&ett_smb2_error_redir_context,
+		&ett_smb2_error_redir_ip_list,
+		&ett_smb2_read_flags,
 	};
 
 	static ei_register_info ei[] = {
@@ -12022,7 +12812,7 @@ proto_reg_handoff_smb2(void)
 }
 
 /*
- * Editor modelines  -  http://www.wireshark.org/tools/modelines.html
+ * Editor modelines  -  https://www.wireshark.org/tools/modelines.html
  *
  * Local variables:
  * c-basic-offset: 8

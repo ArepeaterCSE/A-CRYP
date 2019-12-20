@@ -19,6 +19,7 @@
 #include <epan/packet.h>
 #include <epan/decode_as.h>
 #include <epan/uat-int.h>
+#include <ui/recent.h>
 
 #ifdef HAVE_LIBPCAP
 #include "capture_opts.h"
@@ -62,7 +63,7 @@ prefs_main_write(void)
                 g_strerror(errno));
         g_free(pf_dir_path);
     } else {
-        /* Write the preferencs out. */
+        /* Write the preferences out. */
         err = write_prefs(&pf_path);
         if (err != 0) {
             simple_dialog(ESD_TYPE_ERROR, ESD_BTN_OK,
@@ -70,6 +71,9 @@ prefs_main_write(void)
                     g_strerror(err));
             g_free(pf_path);
         }
+        /* Write recent and recent_common files out to ensure sync with prefs. */
+        write_profile_recent();
+        write_recent();
     }
 }
 
@@ -130,18 +134,18 @@ prefs_store_ext_multiple(const char * module, GHashTable * pref_values)
     if ( ! keys )
         return pref_changed;
 
-    while ( keys != NULL )
+    for ( GList * key = keys; key != NULL; key = g_list_next(key) )
     {
-        gchar * pref_name = (gchar *)keys->data;
-        gchar * pref_value = (gchar *) g_hash_table_lookup(pref_values, keys->data);
+        gchar * pref_name = (gchar *)key->data;
+        gchar * pref_value = (gchar *) g_hash_table_lookup(pref_values, key->data);
 
         if ( pref_name && pref_value )
         {
             if ( prefs_store_ext_helper(module, pref_name, pref_value) )
                 pref_changed = TRUE;
         }
-        keys = g_list_next(keys);
     }
+    g_list_free(keys);
 
     if ( pref_changed )
     {
@@ -154,7 +158,7 @@ prefs_store_ext_multiple(const char * module, GHashTable * pref_values)
 }
 
 gint
-column_prefs_add_custom(gint fmt, const gchar *title, const gchar *custom_fields, gint custom_occurrence)
+column_prefs_add_custom(gint fmt, const gchar *title, const gchar *custom_fields, gint position)
 {
     GList *clp;
     fmt_data *cfmt, *last_cfmt;
@@ -169,7 +173,7 @@ column_prefs_add_custom(gint fmt, const gchar *title, const gchar *custom_fields
     cfmt->title = g_strdup(title);
     cfmt->fmt = fmt;
     cfmt->custom_fields = g_strdup(custom_fields);
-    cfmt->custom_occurrence = custom_occurrence;
+    cfmt->custom_occurrence = 0;
     cfmt->resolved = TRUE;
 
     colnr = g_list_length(prefs.col_list);
@@ -178,7 +182,10 @@ column_prefs_add_custom(gint fmt, const gchar *title, const gchar *custom_fields
         cfmt->visible = TRUE;
         clp = g_list_last(prefs.col_list);
         last_cfmt = (fmt_data *) clp->data;
-        if (last_cfmt->fmt == COL_INFO) {
+        if (position > 0 && position <= colnr) {
+            /* Custom fields may be added at any position, depending on the given argument */
+            prefs.col_list = g_list_insert(prefs.col_list, cfmt, position);
+        } else if (last_cfmt->fmt == COL_INFO) {
             /* Last column is COL_INFO, add custom column before this */
             colnr -= 1;
             prefs.col_list = g_list_insert(prefs.col_list, cfmt, colnr);

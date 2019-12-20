@@ -21,6 +21,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdarg.h>
+#include <math.h>
 
 /*
  * Just make sure we include the prototype for strptime as well
@@ -88,6 +89,7 @@
 #define CANT_EXTRACT_PREFIX 2
 #define WRITE_ERROR 2
 #define DUMP_ERROR 2
+#define NANOSECS_PER_SEC 1000000000
 
 /*
  * Some globals so we can pass things to various routines
@@ -180,7 +182,8 @@ static const struct {
     const char *str;
     guint32     id;
 } secrets_types[] = {
-    { "tls", SECRETS_TYPE_TLS },
+    { "tls",    SECRETS_TYPE_TLS },
+    { "wg",     SECRETS_TYPE_WIREGUARD },
 };
 
 static int find_dct2000_real_data(guint8 *buf);
@@ -1045,15 +1048,17 @@ main(int argc, char *argv[])
     int           written_count      = 0;
     char         *filename           = NULL;
     gboolean      ts_okay;
-    guint32       secs_per_block     = 0;
+    nstime_t      secs_per_block     = NSTIME_INIT_UNSET;
     int           block_cnt          = 0;
-    nstime_t      block_start;
+    nstime_t      block_next         = NSTIME_INIT_UNSET;
     gchar        *fprefix            = NULL;
     gchar        *fsuffix            = NULL;
     guint32       change_offset      = 0;
     guint         max_packet_number  = 0;
     GArray       *dsb_types          = NULL;
     GPtrArray    *dsb_filenames      = NULL;
+    wtap_rec                     read_rec;
+    Buffer                       read_buf;
     const wtap_rec              *rec;
     wtap_rec                     temp_rec;
     wtap_dump_params             params = WTAP_DUMP_PARAMS_INIT;
@@ -1309,7 +1314,19 @@ main(int argc, char *argv[])
             break;
 
         case 'i': /* break capture file based on time interval */
-            secs_per_block = get_nonzero_guint32(optarg, "time interval");
+        {
+            double spb = get_positive_double(optarg, "time interval");
+            if (spb == 0.0) {
+              cmdarg_err("The specified interval is zero");
+              ret = INVALID_OPTION;
+              goto clean_exit;
+            }
+
+            double spb_int, spb_frac;
+            spb_frac = modf(spb, &spb_int);
+            secs_per_block.secs = (time_t) spb_int;
+            secs_per_block.nsecs = (int) (NANOSECS_PER_SEC * spb_frac);
+        }
             break;
 
         case 'I': /* ignored_bytes at the beginning of the frame for duplications removal */
@@ -1435,15 +1452,13 @@ main(int argc, char *argv[])
         stoptime = mktime(&stoptm);
     }
 
-    nstime_set_unset(&block_start);
-
     if (starttime > stoptime) {
         fprintf(stderr, "editcap: start time is after the stop time\n");
         ret = INVALID_OPTION;
         goto clean_exit;
     }
 
-    if (split_packet_count != 0 && secs_per_block != 0) {
+    if (split_packet_count != 0 && !nstime_is_unset(&secs_per_block)) {
         fprintf(stderr, "editcap: can't split on both packet count and time interval\n");
         fprintf(stderr, "editcap: at the same time\n");
         ret = INVALID_OPTION;
@@ -1566,17 +1581,19 @@ main(int argc, char *argv[])
     }
 
     /* Read all of the packets in turn */
-    while (wtap_read(wth, &read_err, &read_err_info, &data_offset)) {
+    wtap_rec_init(&read_rec);
+    ws_buffer_init(&read_buf, 1514);
+    while (wtap_read(wth, &read_rec, &read_buf, &read_err, &read_err_info, &data_offset)) {
         if (max_packet_number <= read_count)
             break;
 
         read_count++;
 
-        rec = wtap_get_rec(wth);
+        rec = &read_rec;
 
         /* Extra actions for the first packet */
         if (read_count == 1) {
-            if (split_packet_count != 0 || secs_per_block != 0) {
+            if (split_packet_count != 0 || !nstime_is_unset(&secs_per_block)) {
                 if (!fileset_extract_prefix_suffix(argv[optind+1], &fprefix, &fsuffix)) {
                     ret = CANT_EXTRACT_PREFIX;
                     goto clean_exit;
@@ -1605,27 +1622,26 @@ main(int argc, char *argv[])
         } /* first packet only handling */
 
 
-        buf = wtap_get_buf_ptr(wth);
+        buf = ws_buffer_start_ptr(&read_buf);
 
         /*
          * Not all packets have time stamps. Only process the time
          * stamp if we have one.
          */
         if (rec->presence_flags & WTAP_HAS_TS) {
-            if (nstime_is_unset(&block_start)) {
-                block_start = rec->ts;
-            }
-            if (secs_per_block != 0) {
-                while (((guint32)(rec->ts.secs - block_start.secs) >  secs_per_block)
-                       || ((guint32)(rec->ts.secs - block_start.secs) == secs_per_block
-                           && rec->ts.nsecs >= block_start.nsecs )) { /* time for the next file */
+            if (!nstime_is_unset(&secs_per_block)) {
+                if (nstime_is_unset(&block_next)) {
+                    block_next = rec->ts;
+                    nstime_add(&block_next, &secs_per_block);
+                }
+                while (nstime_cmp(&rec->ts, &block_next) > 0) { /* time for the next file */
 
                     if (!wtap_dump_close(pdh, &write_err)) {
                         cfile_close_failure_message(filename, write_err);
                         ret = WRITE_ERROR;
                         goto clean_exit;
                     }
-                    block_start.secs = block_start.secs +  secs_per_block; /* reset for next interval */
+                    nstime_add(&block_next, &secs_per_block); /* reset for next interval */
                     g_free(filename);
                     filename = fileset_get_filename_by_pattern(block_cnt++, rec, fprefix, fsuffix);
                     g_assert(filename);
@@ -1699,7 +1715,7 @@ main(int argc, char *argv[])
             /* We simply write it, perhaps after truncating it; we could
              * do other things, like modify it. */
 
-            rec = wtap_get_rec(wth);
+            rec = &read_rec;
 
             if (rec->presence_flags & WTAP_HAS_TS) {
                 /* Do we adjust timestamps to ensure strict chronological
@@ -2035,6 +2051,8 @@ main(int argc, char *argv[])
         }
         count++;
     }
+    wtap_rec_cleanup(&read_rec);
+    ws_buffer_free(&read_buf);
 
     g_free(fprefix);
     g_free(fsuffix);
@@ -2220,7 +2238,7 @@ handle_chopping(chop_t chop, wtap_packet_header *out_phdr,
 }
 
 /*
- * Editor modelines  -  http://www.wireshark.org/tools/modelines.html
+ * Editor modelines  -  https://www.wireshark.org/tools/modelines.html
  *
  * Local variables:
  * c-basic-offset: 4

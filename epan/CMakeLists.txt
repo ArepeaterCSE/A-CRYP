@@ -7,8 +7,6 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 #
 
-include(UseABICheck)
-
 if (HAVE_HFI_SECTION_INIT)
 	add_definitions(
 		-DHAVE_HFI_SECTION_INIT
@@ -16,6 +14,7 @@ if (HAVE_HFI_SECTION_INIT)
 endif()
 
 include_directories(
+		${BROTLI_INCLUDE_DIRS}
 		${GLIB2_INCLUDE_DIRS}
 		${CARES_INCLUDE_DIRS}
 		${GCRYPT_INCLUDE_DIRS}
@@ -25,10 +24,10 @@ include_directories(
 		${LUA_INCLUDE_DIRS}
 		${LZ4_INCLUDE_DIRS}
 		${NGHTTP2_INCLUDE_DIRS}
-		${PCAP_INCLUDE_DIRS}
 		${SMI_INCLUDE_DIRS}
 		${SNAPPY_INCLUDE_DIRS}
 		${ZLIB_INCLUDE_DIRS}
+		${ZSTD_INCLUDE_DIRS}
 		${LIBXML2_INCLUDE_DIRS}
 )
 
@@ -94,7 +93,7 @@ set(LIBWIRESHARK_PUBLIC_HEADERS
 	decode_as.h
 	diam_dict.h
 	disabled_protos.h
-	dissector_filters.h
+	conversation_filter.h
 	dtd.h
 	dtd_parse.h
 	dvb_chartbl.h
@@ -185,6 +184,10 @@ set(LIBWIRESHARK_PUBLIC_HEADERS
 	xdlc.h
 )
 
+set(LIBWIRESHARK_HEADER_FILES
+	${LIBWIRESHARK_PUBLIC_HEADERS}
+)
+
 set(LIBWIRESHARK_NONGENERATED_FILES
 	addr_and_mask.c
 	addr_resolv.c
@@ -207,7 +210,7 @@ set(LIBWIRESHARK_NONGENERATED_FILES
 	crc8-tvb.c
 	decode_as.c
 	disabled_protos.c
-	dissector_filters.c
+	conversation_filter.c
 	dvb_chartbl.c
 	epan.c
 	ex-opt.c
@@ -261,14 +264,20 @@ set(LIBWIRESHARK_NONGENERATED_FILES
 	tvbparse.c
 	tvbuff.c
 	tvbuff_base64.c
+	tvbuff_brotli.c
 	tvbuff_composite.c
 	tvbuff_real.c
 	tvbuff_subset.c
 	tvbuff_zlib.c
+	tvbuff_lz77.c
+	tvbuff_lz77huff.c
+	tvbuff_lznt1.c
 	uat.c
 	value_string.c
 	unit_strings.c
 	xdlc.c
+	protobuf-helper.c
+	protobuf_lang_tree.c
 	${CMAKE_CURRENT_BINARY_DIR}/ps.c
 )
 
@@ -280,10 +289,15 @@ add_lex_files(LEX_FILES LIBWIRESHARK_FILES
 	dtd_preparse.l
 	radius_dict.l
 	uat_load.l
+	protobuf_lang_scanner.l
 )
 
 add_lemon_files(LEMON_FILES LIBWIRESHARK_FILES
 	dtd_grammar.lemon
+)
+
+add_yacc_files(YACC_FILES LIBWIRESHARK_FILES
+	protobuf_lang.y
 )
 
 set_source_files_properties(
@@ -293,6 +307,9 @@ set_source_files_properties(
 )
 
 add_library(epan
+	#Included so that Visual Studio can properly put header files in solution
+	${LIBWIRESHARK_HEADER_FILES}
+
 	${LIBWIRESHARK_FILES}
 	$<TARGET_OBJECTS:crypt>
 	$<TARGET_OBJECTS:dfilter>
@@ -312,54 +329,10 @@ endif()
 set_target_properties(epan PROPERTIES
 	COMPILE_DEFINITIONS "WS_BUILD_DLL"
 	LINK_FLAGS "${WS_LINK_FLAGS}"
-	VERSION "12.0.7" SOVERSION 12
+	VERSION "13.0.0" SOVERSION 13
 	INSTALL_RPATH "${LIBRARY_INSTALL_RPATH}"
-)
-
-ABICHECK(libwireshark)
-
-set(TOP_LEVEL_HEADERS ${CMAKE_BINARY_DIR}/config.h)
-file(GLOB CRYPT_HEADERS crypt/*.h)
-file(GLOB DFILTER_HEADERS dfilter/*.h ../tools/lemon/cppmagic.h)
-file(GLOB D_HEADERS dissectors/*.h)
-file(GLOB FTYPES_HEADERS ftypes/*.h)
-file(GLOB WMEM_HEADERS wmem/*.h)
-
-add_custom_command(OUTPUT libwireshark.abi.tar.gz
-	COMMAND ${CMAKE_COMMAND} -E remove_directory ${ABICHECK_TMPDIR}
-	COMMAND ${CMAKE_COMMAND} -E make_directory ${ABICHECK_TMPDIR}
-	COMMAND ${CMAKE_COMMAND} -E make_directory ${ABICHECK_TMPDIR}/epan
-	COMMAND ${CMAKE_COMMAND} -E make_directory ${ABICHECK_TMPDIR}/crypt
-	COMMAND ${CMAKE_COMMAND} -E make_directory ${ABICHECK_TMPDIR}/dfilter
-	COMMAND ${CMAKE_COMMAND} -E make_directory ${ABICHECK_TMPDIR}/dissectors
-	COMMAND ${CMAKE_COMMAND} -E make_directory ${ABICHECK_TMPDIR}/ftypes
-	COMMAND ${CMAKE_COMMAND} -E make_directory ${ABICHECK_TMPDIR}/wmem
-	COMMAND ${ABI_COPY_COMMAND} ${TOP_LEVEL_HEADERS} ${ABICHECK_TMPDIR} ${ABI_COPY_FLAGS}
-	COMMAND ${ABI_COPY_COMMAND} ${ABICHECK_HEADERS} ${ABICHECK_TMPDIR}/epan ${ABI_COPY_FLAGS}
-	COMMAND ${ABI_COPY_COMMAND} ${CRYPT_HEADERS} ${ABICHECK_TMPDIR}/crypt ${ABI_COPY_FLAGS}
-	COMMAND ${ABI_COPY_COMMAND} ${DFILTER_HEADERS} ${ABICHECK_TMPDIR}/dfilter ${ABI_COPY_FLAGS}
-	COMMAND ${ABI_COPY_COMMAND} ${D_HEADERS} ${ABICHECK_TMPDIR}/dissectors ${ABI_COPY_FLAGS}
-	COMMAND ${ABI_COPY_COMMAND} ${FTYPES_HEADERS} ${ABICHECK_TMPDIR}/ftypes ${ABI_COPY_FLAGS}
-	COMMAND ${ABI_COPY_COMMAND} ${WMEM_HEADERS} ${ABICHECK_TMPDIR}/wmem ${ABI_COPY_FLAGS}
-	COMMAND rm -f ${ABICHECK_TMPDIR}/dissectors/x11-extension-implementation.h
-		${ABICHECK_TMPDIR}/dissectors/packet-rtps.h
-		${ABICHECK_TMPDIR}/dissectors/x11-glx-render-enum.h
-		${ABICHECK_TMPDIR}/dissectors/x11-register-info.h
-		${ABICHECK_TMPDIR}/dissectors/packet-idmp.h
-	COMMAND ${ABICHECK_COMMAND}
-	COMMAND cp ${CMAKE_CURRENT_BINARY_DIR}/abi_dumps/libwireshark/libwireshark_* ${CMAKE_CURRENT_BINARY_DIR}/libwireshark.abi.tar.gz
-	COMMAND rm -rf ${ABICHECK_TMPDIR} ${CMAKE_CURRENT_BINARY_DIR}/abi_dumps
-#	COMMAND rm -rf ${CMAKE_CURRENT_BINARY_DIR}/abi_dumps ${ABICHECK_TMPDIR}/config.h
-#		${ABICHECK_TMPDIR}/epan/* ${ABICHECK_TMPDIR}/crypt/*
-#		${ABICHECK_TMPDIR}/dfilter/* ${ABICHECK_TMPDIR}/dissectors/*
-#		${ABICHECK_TMPDIR}/ftypes/* ${ABICHECK_TMPDIR}/wmem/*
-	DEPENDS ${HEADERS}
-		${CRYPT_HEADERS} ${DFILTER_HEADERS} ${D_HEADERS}
-		${FTYPES_HEADERS} ${WMEM_HEADERS} epan)
-
-# By default the name for a library with target name epan will be libepan,
-# but Ethereal is now named Wireshark
-set_target_properties(epan PROPERTIES
+	# By default the name for a library with target name epan will be libepan,
+	# but Ethereal is now named Wireshark
 	OUTPUT_NAME "wireshark"
 	PREFIX "lib"
 	FOLDER "DLLs"
@@ -371,6 +344,7 @@ target_link_libraries(epan
 		wsutil
 		${GLIB2_LIBRARIES}
 	PRIVATE
+		${BROTLI_LIBRARIES}
 		${CARES_LIBRARIES}
 		${GCRYPT_LIBRARIES}
 		${GIO2_LIBRARIES}
@@ -381,12 +355,12 @@ target_link_libraries(epan
 		${LZ4_LIBRARIES}
 		${M_LIBRARIES}
 		${NGHTTP2_LIBRARIES}
-		${PCAP_LIBRARIES}
 		${SMI_LIBRARIES}
 		${SNAPPY_LIBRARIES}
 		${WIN_PSAPI_LIBRARY}
 		${LIBXML2_LIBRARIES}
 		${ZLIB_LIBRARIES}
+		${ZSTD_LIBRARIES}
 )
 
 target_include_directories(epan
@@ -451,7 +425,7 @@ CHECKAPI(
 )
 
 #
-# Editor modelines  -  http://www.wireshark.org/tools/modelines.html
+# Editor modelines  -  https://www.wireshark.org/tools/modelines.html
 #
 # Local variables:
 # c-basic-offset: 8

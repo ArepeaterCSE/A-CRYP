@@ -537,7 +537,8 @@ static const value_string flags_reception_type_vals[] = {
 };
 
 static const value_string dsb_secrets_types_vals[] = {
-    { SECRETS_TYPE_TLS, "TLS Key Log" },
+    { SECRETS_TYPE_TLS,         "TLS Key Log" },
+    { SECRETS_TYPE_WIREGUARD,   "WireGuard Key Log" },
     { 0, NULL }
 };
 
@@ -1236,7 +1237,7 @@ pcapng_add_timestamp(proto_tree *tree, packet_info *pinfo, tvbuff_t *tvb,
             timestamp.nsecs = (int)(ts - (ts / interface_description->timestamp_resolution) * interface_description->timestamp_resolution);
 
             ti = proto_tree_add_time(tree, hf_pcapng_timestamp, tvb, offset, 8, &timestamp);
-            PROTO_ITEM_SET_GENERATED(ti);
+            proto_item_set_generated(ti);
 
             pinfo->abs_ts = timestamp;
         }
@@ -2247,7 +2248,7 @@ proto_reg_handoff_pcapng(void)
 }
 
 /*
- * Editor modelines  -  http://www.wireshark.org/tools/modelines.html
+ * Editor modelines  -  https://www.wireshark.org/tools/modelines.html
  *
  * Local variables:
  * c-basic-offset: 4

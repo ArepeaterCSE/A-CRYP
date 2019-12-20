@@ -42,7 +42,7 @@ class CaptureFileDialog : public QFileDialog
     //
     // You can subclass QFileDialog (which we've done here) and add widgets as
     // described at
-    // http://developer.qt.nokia.com/faq/answer/how_can_i_add_widgets_to_my_qfiledialog_instance
+    // https://web.archive.org/web/20100528190736/http://developer.qt.nokia.com/faq/answer/how_can_i_add_widgets_to_my_qfiledialog_instance
     // However, Qt's idea of what a file dialog looks like isn't what Microsoft
     // and Apple think a file dialog looks like.
     //
@@ -103,7 +103,7 @@ private:
     QHash<QString, QStringList> type_suffixes_;
 
     void addGzipControls(QVBoxLayout &v_box);
-    void addRangeControls(QVBoxLayout &v_box, packet_range_t *range);
+    void addRangeControls(QVBoxLayout &v_box, packet_range_t *range, QString selRange = QString());
     QDialogButtonBox *addHelpButton(topic_action_e help_topic);
 
     QStringList buildFileSaveAsTypeList(bool must_support_comments);
@@ -132,7 +132,7 @@ public slots:
     int exec() Q_DECL_OVERRIDE;
     int open(QString &file_name, unsigned int &type);
     check_savability_t saveAs(QString &file_name, bool must_support_comments);
-    check_savability_t exportSelectedPackets(QString &file_name, packet_range_t *range);
+    check_savability_t exportSelectedPackets(QString &file_name, packet_range_t *range, QString selRange = QString());
     int merge(QString &file_name);
 
 private slots:

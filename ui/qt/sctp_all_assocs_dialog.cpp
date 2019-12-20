@@ -43,6 +43,7 @@ SCTPAllAssocsDialog::~SCTPAllAssocsDialog()
 
 void SCTPAllAssocsDialog::fillTable()
 {
+    const sctp_allassocs_info_t *sctp_assocs;
     GList *list;
     const sctp_assoc_info_t* assinfo;
     int numAssocs;
@@ -53,26 +54,26 @@ void SCTPAllAssocsDialog::fillTable()
     ui->assocList->setColumnWidth(3,  150);
     ui->assocList->setColumnWidth(4,  150);
 
-    sctp_assocs = (sctp_allassocs_info_t*)sctp_stat_get_info();
+    sctp_assocs = sctp_stat_get_info();
     if (sctp_assocs->is_registered == FALSE) {
         register_tap_listener_sctp_stat();
         /*  (redissect all packets) */
         cf_retap_packets(cap_file_);
     }
     numAssocs = 0;
-    ui->assocList->setRowCount(g_list_length(sctp_assocs->assoc_info_list));
+    ui->assocList->setRowCount(static_cast<int>(g_list_length(sctp_assocs->assoc_info_list)));
 
     list = g_list_first(sctp_assocs->assoc_info_list);
 
     while (list) {
-        assinfo = (const sctp_assoc_info_t*)(list->data);
+        assinfo = gxx_list_data(const sctp_assoc_info_t*, list);
         ui->assocList->setItem(numAssocs, 0, new QTableWidgetItem(QString("%1").arg(assinfo->assoc_id)));
         ui->assocList->setItem(numAssocs, 1, new QTableWidgetItem(QString("%1").arg(assinfo->port1)));
         ui->assocList->setItem(numAssocs, 2, new QTableWidgetItem(QString("%1").arg(assinfo->port2)));
         ui->assocList->setItem(numAssocs, 3, new QTableWidgetItem(QString("%1").arg(assinfo->n_packets)));
         ui->assocList->setItem(numAssocs, 4, new QTableWidgetItem(QString("%1").arg(assinfo->n_data_chunks)));
         ui->assocList->setItem(numAssocs, 5, new QTableWidgetItem(QString("%1").arg(assinfo->n_data_bytes)));
-        list = g_list_next(list);
+        list = gxx_list_next(list);
         numAssocs++;
     }
     ui->analyseButton->setEnabled(false);

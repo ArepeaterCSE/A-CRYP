@@ -79,6 +79,85 @@ class case_decrypt_80211(subprocesstest.SubprocessTestCase):
                 ))
         self.assertEqual(self.countOutput('ICMP.*Echo .ping'), 2)
 
+    def test_80211_wpa3_personal(self, cmd_tshark, capture_file):
+        '''IEEE 802.11 decode WPA3 personal / SAE'''
+        # Included in git sources test/captures/wpa3-sae.pcapng.gz
+        self.assertRun((cmd_tshark,
+                '-o', 'wlan.enable_decryption: TRUE',
+                '-r', capture_file('wpa3-sae.pcapng.gz'),
+                '-Y', 'wlan.analysis.tk == 20a2e28f4329208044f4d7edca9e20a6 || wlan.analysis.gtk == 1fc82f8813160031d6bf87bca22b6354',
+                ))
+        self.assertTrue(self.grepOutput('Who has 192.168.5.18'))
+        self.assertTrue(self.grepOutput('DHCP ACK'))
+
+    def test_80211_owe(self, cmd_tshark, capture_file):
+        '''IEEE 802.11 decode OWE'''
+        # Included in git sources test/captures/owe.pcapng.gz
+        self.assertRun((cmd_tshark,
+                '-o', 'wlan.enable_decryption: TRUE',
+                '-r', capture_file('owe.pcapng.gz'),
+                '-Y', 'wlan.analysis.tk == 10f3deccc00d5c8f629fba7a0fff34aa || wlan.analysis.gtk == 016b04ae9e6050bcc1f940dda9ffff2b',
+                ))
+        self.assertTrue(self.grepOutput('Who has 192.168.5.2'))
+        self.assertTrue(self.grepOutput('DHCP ACK'))
+
+    def test_80211_wpa3_suite_b_192(self, cmd_tshark, capture_file):
+        '''IEEE 802.11 decode WPA3 Suite B 192-bit'''
+        # Included in git sources test/captures/wpa3-suiteb-192.pcapng.gz
+        self.assertRun((cmd_tshark,
+                '-o', 'wlan.enable_decryption: TRUE',
+                '-r', capture_file('wpa3-suiteb-192.pcapng.gz'),
+                '-Tfields',
+                '-e' 'wlan.rsn.ie.gtk.key',
+                '-e' 'wlan.analysis.kck',
+                '-e' 'wlan.analysis.kek',
+                ))
+        # Verify that correct PTKs (KCK, KEK) are derived and GTK correctly dissected
+        self.assertEqual(self.countOutput('^29f92526ccda5a5dfa0ffa44c26f576ee2d45bae7c5f63369103b1edcab206ea\t' \
+                                          'f49ac1a15121f1a597a60a469870450a588ef1f73a1017b1\t' \
+                                          '0289b022b4f54262048d3493834ae591e811870c4520ee1395dd215a6092fbfb$'), 1)
+        self.assertEqual(self.countOutput('^29f92526ccda5a5dfa0ffa44c26f576ee2d45bae7c5f63369103b1edcab206ea\t' \
+                                          '1027c8d5b155ff574158bc50083e28f02e9636a2ac694901\t' \
+                                          'd4814a364419fa881a8593083f51497fe9e30556a91cc5d0b11cd2b3226038e1$'), 1)
+        self.assertEqual(self.countOutput('^29f92526ccda5a5dfa0ffa44c26f576ee2d45bae7c5f63369103b1edcab206ea\t' \
+                                          '35db5e208c9caff2a4e00a54c5346085abaa6f422ef6df81\t' \
+                                          'a14d0d683c01bc631bf142e82dc4995d87364eeacfab75d74cf470683bd10c51$'), 1)
+
+    def test_80211_wpa1_gtk_rekey(self, cmd_tshark, capture_file):
+        '''Decode WPA1 with multiple GTK rekeys'''
+        # Included in git sources test/captures/wpa1-gtk-rekey.pcapng.gz
+        self.assertRun((cmd_tshark,
+                '-o', 'wlan.enable_decryption: TRUE',
+                '-r', capture_file('wpa1-gtk-rekey.pcapng.gz'),
+                '-Y', 'wlan.analysis.tk == "d0e57d224c1bb8806089d8c23154074c" || wlan.analysis.gtk == "6eaf63f4ad7997ced353723de3029f4d" || wlan.analysis.gtk == "fb42811bcb59b7845376246454fbdab7"',
+                ))
+        self.assertTrue(self.grepOutput('DHCP Discover'))
+        self.assertEqual(self.countOutput('ICMP.*Echo .ping'), 8)
+
+    def test_80211_wpa_extended_key_id_rekey(self, cmd_tshark, capture_file):
+        '''WPA decode for Extended Key ID'''
+        # Included in git sources test/captures/wpa_ptk_extended_key_id.pcap.gz
+        self.assertRun((cmd_tshark,
+                '-o', 'wlan.enable_decryption: TRUE',
+                '-r', capture_file('wpa_ptk_extended_key_id.pcap.gz'),
+                '-Tfields',
+                '-e' 'wlan.fc.type_subtype',
+                '-e' 'wlan.ra',
+                '-e' 'wlan.analysis.tk',
+                '-e' 'wlan.analysis.gtk',
+                '-e' 'wlan.rsn.ie.ptk.keyid',
+                ))
+        # Verify frames are decoded with the correct key
+        self.assertEqual(self.countOutput('^32\t33:33:00:00:00:16\t\t234a9a6ddcca3cb728751cea49d01bb0\t$'), 5)
+        self.assertEqual(self.countOutput('^32\t33:33:ff:00:00:00\t\t234a9a6ddcca3cb728751cea49d01bb0\t$'), 1)
+        self.assertEqual(self.countOutput('^32\t33:33:ff:00:03:00\t\t234a9a6ddcca3cb728751cea49d01bb0\t$'), 1)
+        self.assertEqual(self.countOutput('^32\tff:ff:ff:ff:ff:ff\t\t234a9a6ddcca3cb728751cea49d01bb0\t$'), 4)
+        self.assertEqual(self.countOutput('^40\t02:00:00:00:03:00\t618b4d1829e2a496d7fd8c034a6d024d\t\t$'), 2)
+        self.assertEqual(self.countOutput('^40\t02:00:00:00:00:00\t618b4d1829e2a496d7fd8c034a6d024d\t\t$'), 1)
+        # Verify RSN PTK KeyID parsing
+        self.assertEqual(self.countOutput('^40\t02:00:00:00:00:00\t\t\t1$'), 1)
+        self.assertEqual(self.countOutput('^40\t02:00:00:00:00:00\tf31ecff5452f4c286cf66ef50d10dabe\t\t0$'), 1)
+        self.assertEqual(self.countOutput('^40\t02:00:00:00:00:00\t28dd851decf3f1c2a35df8bcc22fa1d2\t\t1$'), 1)
 
 @fixtures.mark_usefixtures('test_env')
 @fixtures.uses_fixtures
@@ -691,6 +770,31 @@ class case_decrypt_wireguard(subprocesstest.SubprocessTestCase):
         self.assertIn('17\t\t\t\t\t\t443', lines)
         self.assertIn('18\t\t\t\t\t\t49472', lines)
 
+    def test_decrypt_wg_full_initiator_dsb(self, run_wireguard_test):
+        """
+        Similar to test_decrypt_full_initiator, but using decryption keys
+        embedded in the pcapng file. The embedded secrets do not contain leading
+        spaces nor spaces around the '=' character.
+        """
+        lines = run_wireguard_test(self, [
+            '-Tfields',
+            '-e', 'frame.number',
+            '-e', 'wg.ephemeral.known_privkey',
+            '-e', 'wg.static',
+            '-e', 'wg.timestamp.nanoseconds',
+            '-e', 'wg.handshake_ok',
+            '-e', 'icmp.type',
+            '-e', 'tcp.dstport',
+        ], pcap_file='wireguard-ping-tcp-dsb.pcapng')
+        self.assertIn('1\t1\t%s\t%s\t\t\t' % (self.key_Spub_i, '356537872'), lines)
+        self.assertIn('2\t0\t\t\t1\t\t', lines)
+        self.assertIn('3\t\t\t\t\t8\t', lines)
+        self.assertIn('4\t\t\t\t\t0\t', lines)
+        self.assertIn('13\t1\t%s\t%s\t\t\t' % (self.key_Spub_i, '490514356'), lines)
+        self.assertIn('14\t0\t\t\t1\t\t', lines)
+        self.assertIn('17\t\t\t\t\t\t443', lines)
+        self.assertIn('18\t\t\t\t\t\t49472', lines)
+
     def test_decrypt_full_responder(self, run_wireguard_test):
         """Check for full handshake decryption using responder secrets."""
         lines = run_wireguard_test(self, [
@@ -1011,7 +1115,7 @@ class case_decrypt_smb2(subprocesstest.SubprocessTestCase):
                 '-o', 'uat:smb2_seskey_list:{},{}'.format(sesid, seskey),
                 '-Y', 'frame.number == 7',
         ))
-        self.assertIn('unknown', proc.stdout_str)
+        self.assertIn('Invalid header', proc.stdout_str)
 
     def test_smb311_bad_key(self, cmd_tshark, capture_file):
         seskey = 'ffffffffffffffffffffffffffffffff'
@@ -1021,7 +1125,7 @@ class case_decrypt_smb2(subprocesstest.SubprocessTestCase):
                 '-o', 'uat:smb2_seskey_list:{},{}'.format(sesid, seskey),
                 '-Y', 'frame.number == 7'
         ))
-        self.assertIn('unknown', proc.stdout_str)
+        self.assertIn('Invalid header', proc.stdout_str)
 
     def test_smb300_aes128ccm(self, cmd_tshark, capture_file):
         '''Check SMB 3.0 AES128CCM decryption.'''
@@ -1044,6 +1148,20 @@ class case_decrypt_smb2(subprocesstest.SubprocessTestCase):
         tree = r'\\dfsroot1.foo.test\IPC$'
         proc = self.assertRun((cmd_tshark,
                 '-r', capture_file('smb311-aes-128-ccm.pcap.gz'),
+                '-o', 'uat:smb2_seskey_list:{},{}'.format(sesid, seskey),
+                '-Tfields',
+                '-e', 'smb2.tree',
+                '-Y', 'smb2.tree == "{}"'.format(tree.replace('\\', '\\\\')),
+        ))
+        self.assertEqual(tree, proc.stdout_str.strip())
+
+    def test_smb311_aes128gcm(self, cmd_tshark, capture_file):
+        '''Check SMB 3.1.1 AES128GCM decryption.'''
+        sesid = '3900000000400000'
+        seskey = 'e79161ded03bda1449b2c8e58f753953'
+        tree = r'\\dfsroot1.foo.test\IPC$'
+        proc = self.assertRun((cmd_tshark,
+                '-r', capture_file('smb311-aes-128-gcm.pcap.gz'),
                 '-o', 'uat:smb2_seskey_list:{},{}'.format(sesid, seskey),
                 '-Tfields',
                 '-e', 'smb2.tree',

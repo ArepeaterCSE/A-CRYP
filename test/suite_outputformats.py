@@ -61,12 +61,16 @@ class case_outputformats(subprocesstest.SubprocessTestCase):
         '''Decode some captures into ek'''
         check_outputformat("ek", expected="dhcp.ek", multiline=True)
 
+    def test_outputformat_ek_raw(self, check_outputformat):
+        '''Decode some captures into ek, with raw data'''
+        check_outputformat("ek", expected="dhcp-raw.ek", multiline=True, extra_args=['-x'])
+
     def test_outputformat_json_select_field(self, check_outputformat):
         '''Checks that the -e option works with -Tjson.'''
         check_outputformat("json", extra_args=['-eframe.number', '-c1'], expected=[
             {
                 "_index": "packets-2004-12-05",
-                "_type": "pcap_file",
+                "_type": "doc",
                 "_score": None,
                 "_source": {
                     "layers": {
@@ -81,6 +85,11 @@ class case_outputformats(subprocesstest.SubprocessTestCase):
     def test_outputformat_ek_select_field(self, check_outputformat):
         '''Checks that the -e option works with -Tek.'''
         check_outputformat("ek", extra_args=['-eframe.number', '-c1'], expected=[
-            {"index": {"_index": "packets-2004-12-05", "_type": "pcap_file"}},
+            {"index": {"_index": "packets-2004-12-05", "_type": "doc"}},
             {"timestamp": "1102274184317", "layers": {"frame_number": ["1"]}}
         ], multiline=True)
+
+    def test_outputformat_ek_filter_field(self, check_outputformat):
+        ''' Check that the option -j works with -Tek.'''
+        check_outputformat("ek", extra_args=['-j', 'dhcp'], expected="dhcp-filter.ek",
+            multiline=True)

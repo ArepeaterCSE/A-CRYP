@@ -15,6 +15,7 @@
 #include "wsjson.h"
 
 #include <string.h>
+#include <errno.h>
 #include <wsutil/jsmn.h>
 #include <wsutil/str_util.h>
 #include <wsutil/unicode-utils.h>
@@ -29,6 +30,22 @@ json_validate(const guint8 *buf, const size_t len)
     jsmntok_t* t;
     jsmn_parser p;
     int rcode;
+
+    /*
+     * Make sure the buffer isn't empty and the first octet isn't a NUL;
+     * otherwise, the parser will immediately stop parsing and not validate
+     * anything after that, so it'll just think it was handed an empty string.
+     *
+     * XXX - should we check for NULs anywhere in the buffer?
+     */
+    if (len == 0) {
+        g_log(LOG_DOMAIN_MAIN, G_LOG_LEVEL_DEBUG, "jsmn: JSON string is empty");
+        return FALSE;
+    }
+    if (buf[0] == '\0') {
+        g_log(LOG_DOMAIN_MAIN, G_LOG_LEVEL_DEBUG, "jsmn: invalid character inside JSON string");
+        return FALSE;
+    }
 
     t = g_new0(jsmntok_t, max_tokens);
 
@@ -67,6 +84,76 @@ json_parse(const char *buf, jsmntok_t *tokens, unsigned int max_tokens)
 
     jsmn_init(&p);
     return jsmn_parse(&p, buf, strlen(buf), tokens, max_tokens);
+}
+
+static
+jsmntok_t *json_get_next_object(jsmntok_t *cur)
+{
+    int i;
+    jsmntok_t *next = cur+1;
+
+    for (i = 0; i < cur->size; i++) {
+        next = json_get_next_object(next);
+    }
+    return next;
+}
+
+jsmntok_t *json_get_object(const char *buf, jsmntok_t *parent, const gchar* name)
+{
+    int i;
+    jsmntok_t *cur = parent+1;
+
+    for (i = 0; i < parent->size; i++) {
+        if (cur->type == JSMN_STRING &&
+            !strncmp(&buf[cur->start], name, cur->end - cur->start)
+            && strlen(name) == (size_t)(cur->end - cur->start) &&
+            cur->size == 1 && (cur+1)->type == JSMN_OBJECT) {
+            return cur+1;
+        }
+        cur = json_get_next_object(cur);
+    }
+    return NULL;
+}
+
+char *json_get_string(char *buf, jsmntok_t *parent, const gchar* name)
+{
+    int i;
+    jsmntok_t *cur = parent+1;
+
+    for (i = 0; i < parent->size; i++) {
+        if (cur->type == JSMN_STRING &&
+            !strncmp(&buf[cur->start], name, cur->end - cur->start)
+            && strlen(name) == (size_t)(cur->end - cur->start) &&
+            cur->size == 1 && (cur+1)->type == JSMN_STRING) {
+            buf[(cur+1)->end] = '\0';
+            if (!json_decode_string_inplace(&buf[(cur+1)->start]))
+                return NULL;
+            return &buf[(cur+1)->start];
+        }
+        cur = json_get_next_object(cur);
+    }
+    return NULL;
+}
+
+gboolean json_get_double(char *buf, jsmntok_t *parent, const gchar* name, gdouble *val)
+{
+    int i;
+    jsmntok_t *cur = parent+1;
+
+    for (i = 0; i < parent->size; i++) {
+        if (cur->type == JSMN_STRING &&
+            !strncmp(&buf[cur->start], name, cur->end - cur->start)
+            && strlen(name) == (size_t)(cur->end - cur->start) &&
+            cur->size == 1 && (cur+1)->type == JSMN_PRIMITIVE) {
+            buf[(cur+1)->end] = '\0';
+            *val = g_ascii_strtod(&buf[(cur+1)->start], NULL);
+            if (errno != 0)
+                return FALSE;
+            return TRUE;
+        }
+        cur = json_get_next_object(cur);
+    }
+    return FALSE;
 }
 
 gboolean

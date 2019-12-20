@@ -413,6 +413,17 @@ void proto_report_dissector_bug(const char *format, ...)
 #define ENC_TIME_SECS_NTP      0x00000018
 #define ENC_TIME_RFC_3971      0x00000020
 #define ENC_TIME_MSEC_NTP      0x00000022
+#define ENC_TIME_MIP6          0x00000024
+
+/*
+ * This is a modifier for FT_UINT_STRING and FT_UINT_BYTES values;
+ * it indicates that the length field should be interpreted as per
+ * sections 2.5.2.11 Octet String through 2.5.2.14 Long Character
+ * String of the ZigBee Cluster Library Specification, where if all
+ * bits are set in the length field, the string has an invalid value,
+ * and the number of octets in the value is 0.
+ */
+#define ENC_ZIGBEE               0x40000000
 
 /*
  * Historically, the only place the representation mattered for strings
@@ -440,9 +451,12 @@ void proto_report_dissector_bug(const char *format, ...)
  * For display, perhaps we should also map control characters to the
  * Unicode glyphs showing the name of the control character in small
  * caps, diagonally.  (Unfortunately, those only exist for C0, not C1.)
+ *
+ * *DO NOT* add anything to this set that is not a character encoding!
  */
-#define ENC_CHARENCODING_MASK    0x7FFFFFFE  /* mask out byte-order bits */
+#define ENC_CHARENCODING_MASK    0x3FFFFFFE  /* mask out byte-order bits and Zigbee bits */
 #define ENC_ASCII                0x00000000
+#define ENC_ISO_646_IRV          ENC_ASCII   /* ISO 646 International Reference Version = ASCII */
 #define ENC_UTF_8                0x00000002
 #define ENC_UTF_16               0x00000004
 #define ENC_UCS_2                0x00000006
@@ -471,10 +485,11 @@ void proto_report_dissector_bug(const char *format, ...)
 #define ENC_ASCII_7BITS          0x00000034
 #define ENC_T61                  0x00000036
 #define ENC_EBCDIC_CP037         0x00000038
-#define ENC_ZIGBEE               0x0000003A
+#define ENC_WINDOWS_1252         0x0000003A
 #define ENC_WINDOWS_1251         0x0000003C
 #define ENC_CP855                0x0000003E
 #define ENC_CP866                0x00000040
+#define ENC_ISO_646_BASIC        0x00000042
 /*
  * TODO:
  *
@@ -524,6 +539,13 @@ void proto_report_dissector_bug(const char *format, ...)
  * See https://tools.ietf.org/html/draft-ietf-quic-transport-08#section-8.1
  */
 #define ENC_VARINT_QUIC          0x00000004
+ /*
+ * Use "zig-zag" varint format as described in Protobuf protocol
+ * See https://developers.google.com/protocol-buffers/docs/encoding?csw=1#types
+ */
+#define ENC_VARINT_ZIGZAG        0x00000008
+
+#define ENC_VARIANT_MASK         (ENC_VARINT_PROTOBUF|ENC_VARINT_QUIC|ENC_VARINT_ZIGZAG)
 
 /* For cases where a string encoding contains hex, bit-or one or more
  * of these for the allowed separator(s), as well as with ENC_STR_HEX.
@@ -603,15 +625,22 @@ typedef enum {
 
 /* Following constants have to be ORed with a field_display_e when dissector
  * want to use specials value-string MACROs for a header_field_info */
-#define BASE_RANGE_STRING     0x0100  /**< Use the supplied range string to convert the field to text */
-#define BASE_EXT_STRING       0x0200
-#define BASE_VAL64_STRING     0x0400
-#define BASE_ALLOW_ZERO       0x0800  /**< Display <none> instead of <MISSING> for zero sized byte array */
-#define BASE_UNIT_STRING      0x1000  /**< Add unit text to the field value */
-#define BASE_NO_DISPLAY_VALUE 0x2000  /**< Just display the field name with no value.  Intended for
-                                           byte arrays or header fields above a subtree */
-#define BASE_PROTOCOL_INFO    0x4000  /**< protocol_t in [FIELDCONVERT].  Internal use only. */
-#define BASE_SPECIAL_VALS     0x8000  /**< field will not display "Unknown" if value_string match is not found */
+#define BASE_RANGE_STRING         0x00000100  /**< Use the supplied range string to convert the field to text */
+#define BASE_EXT_STRING           0x00000200
+#define BASE_VAL64_STRING         0x00000400
+
+#define BASE_ALLOW_ZERO           0x00000800  /**< Display `<none>` instead of `<MISSING>` for zero sized byte array */
+
+#define BASE_UNIT_STRING          0x00001000  /**< Add unit text to the field value */
+
+#define BASE_NO_DISPLAY_VALUE     0x00002000  /**< Just display the field name with no value.  Intended for
+                                                   byte arrays or header fields above a subtree */
+
+#define BASE_PROTOCOL_INFO        0x00004000  /**< protocol_t in [FIELDCONVERT].  Internal use only. */
+
+#define BASE_SPECIAL_VALS         0x00008000  /**< field will not display "Unknown" if value_string match is not found */
+
+#define BASE_SHOW_ASCII_PRINTABLE 0x00010000 /**< show byte array as ASCII if it's all printable characters */
 
 /** BASE_ values that cause the field value to be displayed twice */
 #define IS_BASE_DUAL(b) ((b)==BASE_DEC_HEX||(b)==BASE_HEX_DEC)
@@ -834,53 +863,6 @@ typedef proto_node proto_item;
 
 /* add more, see https://wiki.wireshark.org/Development/ExpertInfo */
 
-
-/** is this protocol field hidden from the protocol tree display (used for filtering only)? */
-/* HIDING PROTOCOL FIELDS IS DEPRECATED, IT'S CONSIDERED TO BE BAD GUI DESIGN! */
-#define PROTO_ITEM_IS_HIDDEN(proto_item)        \
-    ((proto_item) ? FI_GET_FLAG(PITEM_FINFO(proto_item), FI_HIDDEN) : 0)
-/** mark this protocol field to be hidden from the protocol tree display (used for filtering only) */
-/* HIDING PROTOCOL FIELDS IS DEPRECATED, IT'S CONSIDERED TO BE BAD GUI DESIGN! */
-#define PROTO_ITEM_SET_HIDDEN(proto_item)       \
-  do { \
-    if (proto_item) \
-      FI_SET_FLAG(PITEM_FINFO(proto_item), FI_HIDDEN); \
-  } while(0)
-/** mark this protocol field to be visible from the protocol tree display */
-#define PROTO_ITEM_SET_VISIBLE(proto_item)       \
-  do { \
-    if (proto_item) \
-      FI_RESET_FLAG(PITEM_FINFO(proto_item), FI_HIDDEN); \
-  } while(0)
-
-/** is this protocol field generated by Wireshark (and not read from the packet data)? */
-#define PROTO_ITEM_IS_GENERATED(proto_item)     \
-    ((proto_item) ? FI_GET_FLAG(PITEM_FINFO(proto_item), FI_GENERATED) : 0)
-/** mark this protocol field as generated by Wireshark (and not read from the packet data) */
-#define PROTO_ITEM_SET_GENERATED(proto_item)    \
-    do { \
-      if (proto_item) \
-        FI_SET_FLAG(PITEM_FINFO(proto_item), FI_GENERATED); \
-    } while(0)
-/** is this protocol field actually a URL? */
-#define PROTO_ITEM_IS_URL(proto_item)   \
-    ((proto_item) ? FI_GET_FLAG(PITEM_FINFO(proto_item), FI_URL) : 0)
-/** mark this protocol field as a URL */
-#define PROTO_ITEM_SET_URL(proto_item)  \
-    do { \
-      if (proto_item) \
-        FI_SET_FLAG(PITEM_FINFO(proto_item), FI_URL); \
-    } while(0)
-
-typedef void (*proto_tree_foreach_func)(proto_node *, gpointer);
-typedef gboolean (*proto_tree_traverse_func)(proto_node *, gpointer);
-
-extern gboolean proto_tree_traverse_post_order(proto_tree *tree,
-    proto_tree_traverse_func func, gpointer data);
-
-WS_DLL_PUBLIC void proto_tree_children_foreach(proto_tree *tree,
-    proto_tree_foreach_func func, gpointer data);
-
 /** Retrieve the field_info from a proto_node */
 #define PNODE_FINFO(proto_node)  ((proto_node)->finfo)
 
@@ -895,6 +877,94 @@ WS_DLL_PUBLIC void proto_tree_children_foreach(proto_tree *tree,
 
 /** Retrieve the wmem_allocator_t from a proto_node */
 #define PNODE_POOL(proto_node)   ((proto_node)->tree_data->pinfo->pool)
+
+/** Is this protocol field hidden from the protocol tree display? Used for filtering only.
+ * Use with caution, HIDING PROTOCOL FIELDS IS CONSIDERED TO BE BAD GUI DESIGN!
+ * @param ti The item to check. May be NULL.
+ * @return TRUE if the item is hidden, FALSE otherwise.
+ */
+static inline gboolean proto_item_is_hidden(proto_item *ti) {
+    if (ti) {
+        return FI_GET_FLAG(PITEM_FINFO(ti), FI_HIDDEN);
+    }
+    return FALSE;
+}
+#define PROTO_ITEM_IS_HIDDEN(ti) proto_item_is_hidden((ti))
+
+/** Mark this protocol field to be hidden from the protocol tree display. Used for filtering only.
+ * Use with caution, HIDING PROTOCOL FIELDS IS CONSIDERED TO BE BAD GUI DESIGN!
+ * @param ti The item to hide. May be NULL.
+ */
+static inline void proto_item_set_hidden(proto_item *ti) {
+    if (ti) {
+        FI_SET_FLAG(PITEM_FINFO(ti), FI_HIDDEN);
+    }
+}
+#define PROTO_ITEM_SET_HIDDEN(ti) proto_item_set_hidden((ti))
+
+/** Mark this protocol field to be visible from the protocol tree display.
+ * @param ti The item to hide. May be NULL.
+ */
+static inline void proto_item_set_visible(proto_item *ti) {
+    if (ti) {
+        FI_RESET_FLAG(PITEM_FINFO(ti), FI_HIDDEN);
+    }
+}
+#define PROTO_ITEM_SET_VISIBLE(ti) proto_item_set_visible((ti))
+
+/** Is this protocol field generated by Wireshark (and not read from the packet data)?
+ * @param ti The item to check. May be NULL.
+ * @return TRUE if the item is generated, FALSE otherwise.
+ */
+static inline gboolean proto_item_is_generated(proto_item *ti) {
+    if (ti) {
+        return FI_GET_FLAG(PITEM_FINFO(ti), FI_GENERATED);
+    }
+    return FALSE;
+}
+#define PROTO_ITEM_IS_GENERATED(ti) proto_item_is_generated((ti))
+
+/** Mark this protocol field as generated by Wireshark (and not read from the packet data).
+ * @param ti The item to mark as generated. May be NULL.
+ */
+static inline void proto_item_set_generated(proto_item *ti) {
+    if (ti) {
+        FI_SET_FLAG(PITEM_FINFO(ti), FI_GENERATED);
+    }
+}
+#define PROTO_ITEM_SET_GENERATED(ti) proto_item_set_generated((ti))
+
+/** Is this protocol field actually a URL?
+ * @brief proto_item_is_url
+ * @param ti The item to check. May be NULL.
+ * @return TRUE if the item is a URL, FALSE otherwise.
+ */
+static inline gboolean proto_item_is_url(proto_item *ti) {
+    if (ti) {
+        return FI_GET_FLAG(PITEM_FINFO(ti), FI_URL);
+    }
+    return FALSE;
+}
+#define PROTO_ITEM_IS_URL(ti) proto_item_is_url((ti))
+
+/** Mark this protocol field as a URL
+* @param ti The item to mark as a URL. May be NULL.
+ */
+static inline void proto_item_set_url(proto_item *ti) {
+    if (ti) {
+        FI_SET_FLAG(PITEM_FINFO(ti), FI_URL);
+    }
+}
+#define PROTO_ITEM_SET_URL(ti) proto_item_set_url((ti))
+
+typedef void (*proto_tree_foreach_func)(proto_node *, gpointer);
+typedef gboolean (*proto_tree_traverse_func)(proto_node *, gpointer);
+
+extern gboolean proto_tree_traverse_post_order(proto_tree *tree,
+    proto_tree_traverse_func func, gpointer data);
+
+WS_DLL_PUBLIC void proto_tree_children_foreach(proto_tree *tree,
+    proto_tree_foreach_func func, gpointer data);
 
 #ifdef HAVE_PLUGINS
 typedef struct {
@@ -1132,6 +1202,10 @@ proto_tree_add_item_ret_int(proto_tree *tree, int hfindex, tvbuff_t *tvb,
     const gint start, gint length, const guint encoding, gint32 *retval);
 
 WS_DLL_PUBLIC proto_item *
+proto_tree_add_item_ret_int64(proto_tree *tree, int hfindex, tvbuff_t *tvb,
+    const gint start, gint length, const guint encoding, gint64 *retval);
+
+WS_DLL_PUBLIC proto_item *
 proto_tree_add_item_ret_uint(proto_tree *tree, int hfindex, tvbuff_t *tvb,
     const gint start, gint length, const guint encoding, guint32 *retval);
 
@@ -1212,6 +1286,76 @@ WS_DLL_PUBLIC proto_item *
 proto_tree_add_item_ret_string(proto_tree *tree, int hfindex, tvbuff_t *tvb,
     const gint start, gint length, const guint encoding,
     wmem_allocator_t *scope, const guint8 **retval);
+
+/** Add an string or byte array item to a proto_tree, using the
+text label registered to that item.
+
+This provides a string that is a display representation of the value,
+and the length of the item, similar to what
+proto_tree_add_item_ret_string_and_length() does.
+
+@param scope the wmem scope to use to allocate the string
+@param tree the tree to append this item to
+@param hfindex field
+@param tvb the tv buffer of the current data
+@param start start of data in tvb (cannot be negative)
+@param length length of data in tvb (for strings can be -1 for remaining)
+@param encoding data encoding (e.g, ENC_ASCII, ENC_UTF_8, etc.)
+@param[out] retval points to a guint8 * that will be set to point to the
+string value
+@param[out] lenretval points to a gint that will be set to the item length
+@return the newly created item, *retval is set to the display string,
+and *lenretval is set to the item length
+*/
+WS_DLL_PUBLIC proto_item *
+proto_tree_add_item_ret_display_string_and_length(proto_tree *tree, int hfindex,
+    tvbuff_t *tvb,
+    const gint start, gint length, const guint encoding,
+    wmem_allocator_t *scope, char **retval, gint *lenretval);
+
+/** Add an string or byte array item to a proto_tree, using the
+text label registered to that item.
+
+This provides a string that is a display representation of the value,
+similar to what proto_tree_add_item_ret_string() does.
+
+@param tree the tree to append this item to
+@param hfindex field
+@param tvb the tv buffer of the current data
+@param start start of data in tvb (cannot be negative)
+@param length length of data in tvb (for strings can be -1 for remaining)
+@param encoding data encoding (e.g, ENC_ASCII, ENC_UTF_8, etc.)
+@param scope the wmem scope to use to allocate the string
+@param[out] retval points to a guint8 * that will be set to point to the
+string value
+@return the newly created item, *retval is set to the display string
+*/
+WS_DLL_PUBLIC proto_item *
+proto_tree_add_item_ret_display_string(proto_tree *tree, int hfindex,
+    tvbuff_t *tvb,
+    const gint start, gint length, const guint encoding,
+    wmem_allocator_t *scope, char **retval);
+
+/** Add a time item to a proto_tree, using thetext label registered to that item.
+
+This provides a string that is a display representation of the time value
+
+@param tree the tree to append this item to
+@param hfindex field
+@param tvb the tv buffer of the current data
+@param start start of data in tvb (cannot be negative)
+@param length length of data in tvb (for strings can be -1 for remaining)
+@param encoding data encoding (e.g, ENC_ASCII, ENC_UTF_8, etc.)
+@param scope the wmem scope to use to allocate the string
+@param[out] retval points to a guint8 * that will be set to point to the
+string value
+@return the newly created item, *retval is set to the display string
+*/
+WS_DLL_PUBLIC proto_item *
+proto_tree_add_item_ret_time_string(proto_tree *tree, int hfindex,
+	tvbuff_t *tvb,
+	const gint start, gint length, const guint encoding,
+	wmem_allocator_t *scope, char **retval);
 
 /** (INTERNAL USE ONLY) Add a text-only node to a proto_tree.
  @param tree the tree to append this item to
@@ -1703,7 +1847,7 @@ proto_tree_add_guid_format(proto_tree *tree, int hfindex, tvbuff_t *tvb, gint st
  @param length length of data in tvb
  @param value_ptr data to display
  @return the newly created item */
-extern proto_item *
+WS_DLL_PUBLIC proto_item *
 proto_tree_add_oid(proto_tree *tree, int hfindex, tvbuff_t *tvb, gint start,
     gint length, const guint8* value_ptr);
 
@@ -1719,7 +1863,7 @@ proto_tree_add_oid(proto_tree *tree, int hfindex, tvbuff_t *tvb, gint start,
  @param format printf like format string
  @param ... printf like parameters
  @return the newly created item */
-extern proto_item *
+WS_DLL_PUBLIC proto_item *
 proto_tree_add_oid_format_value(proto_tree *tree, int hfindex, tvbuff_t *tvb,
     gint start, gint length, const guint8* value_ptr, const char *format,
     ...) G_GNUC_PRINTF(7,8);
@@ -1735,7 +1879,7 @@ proto_tree_add_oid_format_value(proto_tree *tree, int hfindex, tvbuff_t *tvb,
  @param format printf like format string
  @param ... printf like parameters
  @return the newly created item */
-extern proto_item *
+WS_DLL_PUBLIC proto_item *
 proto_tree_add_oid_format(proto_tree *tree, int hfindex, tvbuff_t *tvb, gint start,
     gint length, const guint8* value_ptr, const char *format, ...) G_GNUC_PRINTF(7,8);
 
@@ -2235,6 +2379,13 @@ proto_deregister_field (const int parent, gint hf_id);
  @param data a pointer to data to free */
 WS_DLL_PUBLIC void
 proto_add_deregistered_data (void *data);
+
+/** Free strings in a field.
+ @param field_type the field type (one of FT_ values)
+ @param field_display field display value (one of BASE_ values)
+ @param field_strings field strings */
+WS_DLL_PUBLIC void
+proto_free_field_strings (ftenum_t field_type, unsigned int field_display, const void *field_strings);
 
 /** Free fields deregistered in proto_deregister_field(). */
 WS_DLL_PUBLIC void

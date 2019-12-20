@@ -11,15 +11,15 @@
  * See RFC 1510, and various I-Ds and other documents showing additions,
  * e.g. ones listed under
  *
- *	http://www.isi.edu/people/bcn/krb-revisions/
+ *	http://clifford.neuman.name/krb-revisions/
  *
  * and
  *
- *	http://www.ietf.org/internet-drafts/draft-ietf-krb-wg-kerberos-clarifications-07.txt
+ *	https://tools.ietf.org/html/draft-ietf-krb-wg-kerberos-clarifications-07
  *
  * and
  *
- *      http://www.ietf.org/internet-drafts/draft-ietf-krb-wg-kerberos-referrals-05.txt
+ *      https://tools.ietf.org/html/draft-ietf-krb-wg-kerberos-referrals-05
  *
  * Some structures from RFC2630
  *
@@ -68,7 +68,6 @@
 #include "packet-dcerpc.h"
 
 #include "packet-gssapi.h"
-#include "packet-smb-common.h"
 #include "packet-x509af.h"
 
 void proto_register_kerberos(void);
@@ -112,6 +111,7 @@ static int dissect_kerberos_PA_AUTHENTICATION_SET(gboolean implicit_tag _U_, tvb
 static int dissect_kerberos_PA_FX_FAST_REQUEST(gboolean implicit_tag _U_, tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_);
 static int dissect_kerberos_EncryptedChallenge(gboolean implicit_tag _U_, tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_);
 static int dissect_kerberos_PA_FX_FAST_REPLY(gboolean implicit_tag _U_, tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_);
+static int dissect_kerberos_PA_PAC_OPTIONS(gboolean implicit_tag _U_, tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_);
 
 /* Desegment Kerberos over TCP messages */
 static gboolean krb_desegment = TRUE;
@@ -121,8 +121,7 @@ static gint proto_kerberos = -1;
 static gint hf_krb_rm_reserved = -1;
 static gint hf_krb_rm_reclen = -1;
 static gint hf_krb_provsrv_location = -1;
-static gint hf_krb_smb_nt_status = -1;
-static gint hf_krb_smb_unknown = -1;
+static gint hf_krb_pw_salt = -1;
 static gint hf_krb_address_ip = -1;
 static gint hf_krb_address_netbios = -1;
 static gint hf_krb_address_ipv6 = -1;
@@ -254,9 +253,8 @@ read_keytab_file_from_preferences(void)
 
 #if defined(HAVE_HEIMDAL_KERBEROS) || defined(HAVE_MIT_KERBEROS)
 #ifdef _WIN32
-/* prevent redefinition warnings in kfw-2.5\inc\win_mac.h */
-#undef HAVE_GETADDRINFO
-#undef HAVE_SYS_TYPES_H
+/* prevent redefinition warnings in krb5's win-mac.h */
+#define SSIZE_T_DEFINED
 #endif /* _WIN32 */
 #include <krb5.h>
 enc_key_t *enc_key_list=NULL;
@@ -826,7 +824,7 @@ decrypt_krb5_data(proto_tree *tree, packet_info *pinfo,
 /*
  * For KERB_ENCTYPE_RC4_HMAC and KERB_ENCTYPE_RC4_HMAC_EXP, see
  *
- *	http://www.ietf.org/internet-drafts/draft-brezak-win2k-krb-rc4-hmac-04.txt
+ *	https://tools.ietf.org/html/draft-brezak-win2k-krb-rc4-hmac-04
  *
  * unless it's expired.
  */
@@ -880,6 +878,7 @@ decrypt_krb5_data(proto_tree *tree, packet_info *pinfo,
 #define KRB5_PADATA_ENCRYPTED_CHALLENGE	138
 #define KRB5_PADATA_PKINIT_KX	147
 #define KRB5_ENCPADATA_REQ_ENC_PA_REP	149
+#define KRB5_PA_PAC_OPTIONS		167
 
 
 #define KRB5_PA_PROV_SRV_LOCATION 0xffffffff    /* (gint32)0xFF) packetcable stuff */
@@ -1128,7 +1127,7 @@ static const value_string krb5_preauthentication_types[] = {
 	{ KRB5_PADATA_S4U_X509_USER    , "PA-S4U-X509-USER" },
 	{ KRB5_PADATA_FX_COOKIE        , "PA-FX-COOKIE" },
 	{ KRB5_PA_AUTHENTICATION_SET   , "KRB5-PA-AUTHENTICATION-SET" },
-
+	{ KRB5_PA_PAC_OPTIONS          , "PA-PAC-OPTIONS" },
 	{ KRB5_PADATA_FX_FAST          , "PA-FX-FAST" },
 	{ KRB5_PADATA_FX_ERROR         , "PA-FX-ERROR" },
 	{ KRB5_PADATA_ENCRYPTED_CHALLENGE , "PA-ENCRYPTED-CHALLENGE" },
@@ -1534,34 +1533,18 @@ dissect_krb5_PA_PROV_SRV_LOCATION(gboolean implicit_tag _U_, tvbuff_t *tvb _U_, 
 static int
 dissect_krb5_PW_SALT(gboolean implicit_tag _U_, tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_)
 {
-	guint32 nt_status;
+	guint length;
 
 	/* Microsoft stores a special 12 byte blob here
 	 * guint32 NT_status
 	 * guint32 unknown
 	 * guint32 unknown
-	 * decode everything as this blob for now until we see if anyone
-	 * else ever uses it   or we learn how to tell whether this
-	 * is such an MS blob or not.
+	 * However RFC 4120 section 5.2.7.3 leaves it undefined.
+	 * Therefore we only print the hex value.
 	 */
-	proto_tree_add_item(tree, hf_krb_smb_nt_status, tvb, offset, 4,
-			ENC_LITTLE_ENDIAN);
-	nt_status=tvb_get_letohl(tvb, offset);
-	if(nt_status) {
-		col_append_fstr(actx->pinfo->cinfo, COL_INFO,
-			" NT Status: %s",
-			val_to_str(nt_status, NT_errors,
-			"Unknown error code %#x"));
-	}
-	offset += 4;
-
-	proto_tree_add_item(tree, hf_krb_smb_unknown, tvb, offset, 4,
-			ENC_LITTLE_ENDIAN);
-	offset += 4;
-
-	proto_tree_add_item(tree, hf_krb_smb_unknown, tvb, offset, 4,
-			ENC_LITTLE_ENDIAN);
-	offset += 4;
+	length = tvb_reported_length_remaining(tvb, offset);
+	proto_tree_add_item(tree, hf_krb_pw_salt, tvb, offset, length, ENC_NA);
+	offset += length;
 
 	return offset;
 }
@@ -1688,9 +1671,6 @@ dissect_krb5_PAC_UPN_DNS_INFO(proto_tree *parent_tree, tvbuff_t *tvb, int offset
 	proto_tree *tree;
 	guint16 dns_offset, dns_len;
 	guint16 upn_offset, upn_len;
-	const char *dn;
-	int dn_len;
-	guint16 bc;
 
 	item = proto_tree_add_item(parent_tree, hf_krb_pac_upn_dns_info, tvb, offset, -1, ENC_NA);
 	tree = proto_item_add_subtree(item, ett_krb_pac_upn_dns_info);
@@ -1715,20 +1695,12 @@ dissect_krb5_PAC_UPN_DNS_INFO(proto_tree *parent_tree, tvbuff_t *tvb, int offset
 	proto_tree_add_item(tree, hf_krb_pac_upn_flags, tvb, offset, 4, ENC_LITTLE_ENDIAN);
 
 	/* upn */
-	offset = upn_offset;
-	dn_len = upn_len;
-	bc = tvb_reported_length_remaining(tvb, offset);
-	dn = get_unicode_or_ascii_string(tvb, &offset, TRUE, &dn_len, TRUE, TRUE, &bc);
-	proto_tree_add_string(tree, hf_krb_pac_upn_upn_name, tvb, upn_offset, upn_len, dn);
+	proto_tree_add_item(tree, hf_krb_pac_upn_upn_name, tvb, upn_offset, upn_len, ENC_UTF_16|ENC_LITTLE_ENDIAN);
 
 	/* dns */
-	offset = dns_offset;
-	dn_len = dns_len;
-	bc = tvb_reported_length_remaining(tvb, offset);
-	dn = get_unicode_or_ascii_string(tvb, &offset, TRUE, &dn_len, TRUE, TRUE, &bc);
-	proto_tree_add_string(tree, hf_krb_pac_upn_dns_name, tvb, dns_offset, dns_len, dn);
+	proto_tree_add_item(tree, hf_krb_pac_upn_dns_name, tvb, dns_offset, dns_len, ENC_UTF_16|ENC_LITTLE_ENDIAN);
 
-	return offset;
+	return dns_offset;
 }
 
 static int
@@ -2131,11 +2103,8 @@ void proto_register_kerberos(void) {
 	{ &hf_krb_provsrv_location, {
 		"PROVSRV Location", "kerberos.provsrv_location", FT_STRING, BASE_NONE,
 		NULL, 0, "PacketCable PROV SRV Location", HFILL }},
-	{ &hf_krb_smb_nt_status,
-		{ "NT Status", "kerberos.smb.nt_status", FT_UINT32, BASE_HEX,
-		VALS(NT_errors), 0, "NT Status code", HFILL }},
-	{ &hf_krb_smb_unknown,
-		{ "Unknown", "kerberos.smb.unknown", FT_UINT32, BASE_HEX,
+	{ &hf_krb_pw_salt,
+		{ "pw-salt", "kerberos.pw_salt", FT_BYTES, BASE_NONE,
 		NULL, 0, NULL, HFILL }},
 	{ &hf_krb_address_ip, {
 		"IP Address", "kerberos.addr_ip", FT_IPv4, BASE_NONE,
@@ -2394,7 +2363,7 @@ proto_reg_handoff_kerberos(void)
 }
 
 /*
- * Editor modelines  -  http://www.wireshark.org/tools/modelines.html
+ * Editor modelines  -  https://www.wireshark.org/tools/modelines.html
  *
  * Local variables:
  * c-basic-offset: 8

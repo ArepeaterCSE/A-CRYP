@@ -17,6 +17,7 @@
 #include <wsutil/strtoi.h>
 #include <wsutil/filesystem.h>
 #include <wsutil/privileges.h>
+#include <wsutil/please_report_bug.h>
 #include <extcap/ssh-base.h>
 #include <writecap/pcapio.h>
 
@@ -175,7 +176,7 @@ static int wait_until_data(ssh_channel channel, const guint32 count)
 	return EXIT_SUCCESS;
 }
 
-static int parse_line(char* packet, unsigned* offset, char* line, int status)
+static int parse_line(guint8* packet, unsigned* offset, char* line, int status)
 {
 	char** parts;
 	char** part;
@@ -192,7 +193,7 @@ static int parse_line(char* packet, unsigned* offset, char* line, int status)
 	/* we got the packet header                                    */
 	/* The packet header is a line like:                           */
 	/* 16:09:37.171 ITA Mar 18 2016 : IPv4 LES CEF    : Gi0/1 None */
-	if (g_regex_match_simple("^\\d{2}:\\d{2}:\\d{2}.\\d+ .*", line, G_REGEX_CASELESS, G_REGEX_MATCH_ANCHORED)) {
+	if (g_regex_match_simple("^\\d{2}:\\d{2}:\\d{2}.\\d+ .*", line, (GRegexCompileFlags) (G_REGEX_CASELESS | G_REGEX_RAW), G_REGEX_MATCH_ANCHORED)) {
 		return CISCODUMP_PARSER_IN_HEADER;
 	}
 
@@ -226,7 +227,7 @@ static void ssh_loop_read(ssh_channel channel, FILE* fp, const guint32 count)
 	char chr;
 	unsigned offset = 0;
 	unsigned packet_size = 0;
-	char* packet;
+	guint8* packet;
 	time_t curtime = time(NULL);
 	int err;
 	guint64 bytes_written;
@@ -234,7 +235,7 @@ static void ssh_loop_read(ssh_channel channel, FILE* fp, const guint32 count)
 	int status = CISCODUMP_PARSER_STARTING;
 
 	/* This is big enough to put on the heap */
-	packet = (char*)g_malloc(PACKET_MAX_SIZE);
+	packet = (guint8*)g_malloc(PACKET_MAX_SIZE);
 
 	do {
 		if (ssh_channel_read_timeout(channel, &chr, 1, FALSE, SSH_READ_TIMEOUT) == SSH_ERROR) {
@@ -518,7 +519,7 @@ static int list_config(char *interface, unsigned int remote_port)
 
 int main(int argc, char *argv[])
 {
-	char* init_progfile_dir_error;
+	char* err_msg;
 	int result;
 	int option_idx = 0;
 	ssh_params_t* ssh_params = ssh_params_new();
@@ -530,10 +531,6 @@ int main(int argc, char *argv[])
 	char* help_url;
 	char* help_header = NULL;
 
-#ifdef _WIN32
-	WSADATA wsaData;
-#endif  /* _WIN32 */
-
 	/*
 	 * Get credential information for later use.
 	 */
@@ -543,11 +540,11 @@ int main(int argc, char *argv[])
 	 * Attempt to get the pathname of the directory containing the
 	 * executable file.
 	 */
-	init_progfile_dir_error = init_progfile_dir(argv[0]);
-	if (init_progfile_dir_error != NULL) {
+	err_msg = init_progfile_dir(argv[0]);
+	if (err_msg != NULL) {
 		g_warning("Can't get pathname of directory containing the captype program: %s.",
-			init_progfile_dir_error);
-		g_free(init_progfile_dir_error);
+			err_msg);
+		g_free(err_msg);
 	}
 
 	help_url = data_file_url("ciscodump.html");
@@ -688,13 +685,13 @@ int main(int argc, char *argv[])
 		goto end;
 	}
 
-#ifdef _WIN32
-	result = WSAStartup(MAKEWORD(1,1), &wsaData);
-	if (result != 0) {
-		g_warning("ERROR: WSAStartup failed with error: %d", result);
+	err_msg = ws_init_sockets();
+	if (err_msg != NULL) {
+		g_warning("ERROR: %s", err_msg);
+                g_free(err_msg);
+		g_warning("%s", please_report_bug());
 		goto end;
 	}
-#endif  /* _WIN32 */
 
 	if (extcap_conf->capture) {
 		if (!ssh_params->host) {

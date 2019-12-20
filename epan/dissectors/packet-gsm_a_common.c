@@ -760,7 +760,7 @@ static expert_field ei_gsm_a_format_not_supported = EI_INIT;
 static expert_field ei_gsm_a_mobile_identity_type = EI_INIT;
 static expert_field ei_gsm_a_ie_length_too_short = EI_INIT;
 
-sccp_assoc_info_t* sccp_assoc;
+sccp_assoc_info_t* sccp_assoc = NULL;
 
 #define NUM_GSM_COMMON_ELEM (sizeof(gsm_common_elem_strings)/sizeof(value_string))
 gint ett_gsm_common_elem[NUM_GSM_COMMON_ELEM];
@@ -974,8 +974,8 @@ dissect_geographical_description(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tr
         }
         osm_uri = wmem_strdup_printf(wmem_packet_scope(), "https://www.openstreetmap.org/?mlat=%s&mlon=%s&zoom=12", deg_lat_str, deg_lon_str);
         loc_uri_item = proto_tree_add_string(tree, hf_gsm_a_geo_loc_osm_uri, tvb, loc_offset, 6, osm_uri);
-        PROTO_ITEM_SET_URL(loc_uri_item);
-        PROTO_ITEM_SET_GENERATED(loc_uri_item);
+        proto_item_set_url(loc_uri_item);
+        proto_item_set_generated(loc_uri_item);
 
         break;
     case POLYGON:                   /* Polygon */
@@ -1197,6 +1197,9 @@ const char* get_gsm_a_msg_string(int pdu_type, int idx)
     case NAS_5GS_PDU_TYPE_SM:
         msg_string = val_to_str_ext(idx, &nas_5gs_sm_elem_strings_ext, "NAS_5GS_PDU_TYPE_SM (%u)");
         break;
+    case NAS_5GS_PDU_TYPE_UPDP:
+        msg_string = val_to_str_ext(idx, &nas_5gs_updp_elem_strings_ext, "NAS_5GS_PDU_TYPE_UPDP (%u)");
+        break;
     default:
         DISSECTOR_ASSERT_NOT_REACHED();
     }
@@ -1260,6 +1263,9 @@ static int get_hf_elem_id(int pdu_type)
         break;
     case NAS_5GS_PDU_TYPE_SM:
         hf_elem_id = hf_nas_5gs_sm_elem_id;
+        break;
+    case NAS_5GS_PDU_TYPE_UPDP:
+        hf_elem_id = hf_nas_5gs_updp_elem_id;
         break;
     default:
         DISSECTOR_ASSERT_NOT_REACHED();
@@ -4900,7 +4906,7 @@ proto_register_gsm_a_common(void)
 }
 
 /*
- * Editor modelines  -  http://www.wireshark.org/tools/modelines.html
+ * Editor modelines  -  https://www.wireshark.org/tools/modelines.html
  *
  * Local variables:
  * c-basic-offset: 4

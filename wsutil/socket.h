@@ -12,6 +12,8 @@
 #ifndef __SOCKET_H__
 #define __SOCKET_H__
 
+#include "ws_symbol_export.h"
+
 #if defined(_WIN32) && !defined(__CYGWIN__)
 	#include <windows.h>
 	#include <ws2tcpip.h>
@@ -44,6 +46,39 @@
 
 #ifdef HAVE_ARPA_INET_H
 	#include <arpa/inet.h>
+#endif
+
+#ifdef HAVE_NETINET_IN_H
+	#include <netinet/in.h>
+#endif
+
+#ifdef	__cplusplus
+extern "C" {
+#endif
+
+/*
+ * Initialize sockets.
+ *
+ * Returns NULL on success, a g_malloc()ed error message on failure.
+ */
+WS_DLL_PUBLIC gchar *ws_init_sockets(void);
+
+/*
+ * Clean up sockets.
+ */
+WS_DLL_PUBLIC void ws_cleanup_sockets(void);
+
+/*
+ * Convert the strings ipv4_address:port or [ipv6_address]:port to a
+ * sockaddr object. Ports are optional. Receives default port
+ * in host byte order.
+ */
+WS_DLL_PUBLIC int
+ws_socket_ptoa(struct sockaddr_storage *dst, const gchar *src,
+			guint16 def_port);
+
+#ifdef	__cplusplus
+}
 #endif
 
 #endif /* __SOCKET_H__ */

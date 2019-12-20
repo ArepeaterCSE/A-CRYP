@@ -114,6 +114,8 @@ if [ ! -d "$qt_frameworks_dir" ] ; then
 	exit 1
 fi
 
+sparkle_frameworks_dir="@SPARKLE_LIBRARIES@"
+
 #
 # Leave the Qt frameworks out of the special processing.
 #
@@ -134,7 +136,8 @@ pkgplugin="$bundle/Contents/PlugIns/wireshark/@PLUGIN_PATH_ID@"
 # binaries.
 #
 secondary_binary_list=$( find $pkgexec \! -name Wireshark -type f -perm -0555 -print | sort )
-bundle_binary_list="Wireshark $secondary_binary_list"
+plugin_library_list=$( find $pkgplugin -name "*.so" -type f -perm -0555 -print | sort )
+bundle_binary_list="Wireshark $secondary_binary_list $plugin_library_list"
 
 echo -e "\\nFixing up $bundle..."
 
@@ -173,6 +176,11 @@ while $endl; do
 	#    @rpath/libssh.4.dylib, rather than /usr/local/lib/libssh.4.dylib,
 	#    when built by tools/macos-setup.sh;
 	#
+	#    replace "\tlibbrotli" with "\t/usr/local/lib/libbrotli" so that
+	#    it isn't excluded from subsequent filtering.
+	#    libbrotli, for some reason, doesn't have a path prefix in its
+	#    "install name" when built by tools/macos-setup.sh;
+	#
 	#    strip out system libraries, as we don't bundle them with
 	#    Wireshark;
 	#
@@ -184,12 +192,13 @@ while $endl; do
 		| grep -F compatibility \
 		| cut -d\( -f1 \
 		| sed '1,$s;^	@rpath/libssh;	/usr/local/lib/libssh;' \
+		| sed '1,$s;^	libbrotli;	/usr/local/lib/libbrotli;' \
 		| grep -E -v "$exclude_prefixes" \
 		| sort \
 		| uniq \
 		)"
 	# shellcheck disable=SC2086
-	cp -vn $libs "$pkglib"
+	install -m 644 -C -v $libs "$pkglib"
 	(( a++ ))
 	# shellcheck disable=SC2012
 	nnfiles=$( ls "$pkglib" | wc -l )
@@ -220,6 +229,10 @@ fi
 # that entry from the Wireshark binary in the package.
 #
 /usr/bin/install_name_tool -delete_rpath "$qt_frameworks_dir" $pkgexec/Wireshark
+
+if [ -d "$sparkle_frameworks_dir" ] ; then
+	cp -R "$sparkle_frameworks_dir" "$pkglib" || exit 1
+fi
 
 # NOTE: we must rpathify *all* files, *including* Qt libraries etc.,
 #
@@ -366,7 +379,7 @@ rpathify_dir () {
 		#
 		# shellcheck disable=SC2086
 		files=$( ls $2 2>/dev/null )
-		if [ ! -z "$files" ]; then
+		if [ -n "$files" ]; then
 			for file in $files; do
 				rpathify_file "$file" "$( pwd )"
 			done
@@ -453,6 +466,7 @@ codesign_file () {
 	# https://developer.apple.com/documentation/security/hardened_runtime_entitlements?language=objc
 	codesign \
 		--sign "Developer ID Application: $CODE_SIGN_IDENTITY" \
+		--force \
 		--options runtime \
 		--entitlements "@CMAKE_SOURCE_DIR@/packaging/macosx/entitlements.plist" \
 		--timestamp \

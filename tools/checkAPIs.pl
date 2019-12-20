@@ -20,6 +20,8 @@
 #
 
 use strict;
+use Encode;
+use English;
 use Getopt::Long;
 use Text::Balanced qw(extract_bracketed);
 
@@ -41,9 +43,9 @@ my %APIs = (
                 # Microsoft provides lists of unsafe functions and their
                 # recommended replacements in "Security Development Lifecycle
                 # (SDL) Banned Function Calls"
-                # https://msdn.microsoft.com/en-us/library/bb288454.aspx
+                # https://docs.microsoft.com/en-us/previous-versions/bb288454(v=msdn.10)
                 # and "Deprecated CRT Functions"
-                # https://msdn.microsoft.com/en-us/library/ms235384.aspx
+                # https://docs.microsoft.com/en-us/previous-versions/ms235384(v=vs.100)
                 #
                 'atoi', # use wsutil/strtoi.h functions
                 'gets',
@@ -528,14 +530,14 @@ sub check_included_files($$)
                 }
         }
 
-        # only our wrapper file wsutils/wspcap.h may include pcap.h
+        # only our wrapper file wspcap.h may include pcap.h
         # all other files should include the wrapper
         if ($filename !~ /wspcap\.h/) {
                 foreach (@incFiles) {
                         if ( m#([<"]|/+)pcap\.h[>"]$# ) {
                                 print STDERR "Warning: ".$filename.
                                         " includes pcap.h directly. ".
-                                        "Include wsutil/wspcap.h instead.\n";
+                                        "Include wspcap.h instead.\n";
                                 last;
                         }
                 }
@@ -1016,7 +1018,7 @@ my $debug = 0;
 }  # block end
 
 # The below Regexp are based on those from:
-# http://aspn.activestate.com/ASPN/Cookbook/Rx/Recipe/59811
+# https://web.archive.org/web/20080614012925/http://aspn.activestate.com/ASPN/Cookbook/Rx/Recipe/59811
 # They are in the public domain.
 
 # 2. A regex which matches double-quoted strings.
@@ -1132,8 +1134,9 @@ while ($_ = pop @filelist)
         $line = 1;
         while (<FC>) {
                 $fileContents .= $_;
-                if ($_ =~ m{ [\x80-\xFF] }xo) {
-                        print STDERR "Error: Found non-ASCII characters on line " .$line. " of " .$filename."\n";
+                eval { decode( 'UTF-8', $_, Encode::FB_CROAK ) };
+                if ($EVAL_ERROR) {
+                        print STDERR "Error: Found an invalid UTF-8 sequence on line " .$line. " of " .$filename."\n";
                         $errorCount++;
                 }
                 $line++;
@@ -1297,7 +1300,7 @@ if (scalar @apiSummaryGroups > 0) {
 exit($errorCount > 120 ? 120 : $errorCount);
 
 #
-# Editor modelines  -  http://www.wireshark.org/tools/modelines.html
+# Editor modelines  -  https://www.wireshark.org/tools/modelines.html
 #
 # Local variables:
 # c-basic-offset: 8

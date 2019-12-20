@@ -67,14 +67,14 @@ static int failure = 0;
 #define ASSERT_EQ_POINTER(exp,act)  \
     if ((exp)!=(act)) {     \
         failure = 1;        \
-        printf("Assertion failed at line %i: %s==%s (%p==%p)\n", __LINE__, #exp, #act, (void *)exp, (void *)act);  \
+        printf("Assertion failed at line %i: %s==%s (%p==%p)\n", __LINE__, #exp, #act, (const void *)exp, (const void *)act);  \
         exit(1);            \
     }
 
 #define ASSERT_NE_POINTER(exp,act)  \
     if ((exp)==(act)) {     \
         failure = 1;        \
-        printf("Assertion failed at line %i: %s!=%s (%p!=%p)\n", __LINE__, #exp, #act, (void *)exp, (void *)act);  \
+        printf("Assertion failed at line %i: %s!=%s (%p!=%p)\n", __LINE__, #exp, #act, (const void *)exp, (const void *)act);  \
         exit(1);            \
     }
 
@@ -1585,7 +1585,7 @@ main(int argc _U_, char **argv _U_)
 }
 
 /*
- * Editor modelines  -  http://www.wireshark.org/tools/modelines.html
+ * Editor modelines  -  https://www.wireshark.org/tools/modelines.html
  *
  * Local variables:
  * c-basic-offset: 4

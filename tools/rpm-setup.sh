@@ -38,7 +38,8 @@ do
 	fi
 done
 
-BASIC_LIST="gcc \
+BASIC_LIST="cmake \
+	gcc \
 	gcc-c++ \
 	flex \
 	bison \
@@ -46,14 +47,11 @@ BASIC_LIST="gcc \
 	perl \
 	desktop-file-utils \
 	git \
-	git-review \
 	glib2-devel \
 	libpcap-devel \
 	zlib-devel"
 
-ADDITIONAL_LIST="libnl3-devel \
-	libnghttp2-devel \
-	libcap-devel \
+ADDITIONAL_LIST="libcap-devel \
 	libgcrypt-devel \
 	libssh-devel \
 	krb5-devel \
@@ -61,6 +59,7 @@ ADDITIONAL_LIST="libnl3-devel \
 	sbc-devel \
 	libsmi-devel \
 	snappy-devel \
+	minizip-devel \
 	lz4 \
 	doxygen \
 	libxml2-devel \
@@ -105,6 +104,19 @@ add_package() {
 
 	# package is found, append it to list
 	eval "${list}=\"\${${list}} \${pkgname}\""
+}
+
+# Adds packages $2-$n to list variable $1 if all the packages are found
+add_packages() {
+	local list="$1" pkgnames="${@:2}"
+
+	# fail if any package is not known
+	for pkgname in $pkgnames; do
+		$PM $PM_SEARCH "$pkgname" &> /dev/null || return 1
+	done
+
+	# all packages are found, append it to list
+	eval "${list}=\"\${${list}} \${pkgnames}\""
 }
 
 add_package BASIC_LIST cmake3 || add_package BASIC_LIST cmake ||
@@ -161,11 +173,13 @@ echo "perl-podlators unavailable" >&2
 add_package ADDITIONAL_LIST libcap || add_package ADDITIONAL_LIST libcap2 ||
 echo "libcap is unavailable" >&2
 
-add_package ADDITIONAL_LIST nghttp2 || add_package ADDITIONAL_LIST libnghttp2 ||
+add_package ADDITIONAL_LIST nghttp2-devel || add_package ADDITIONAL_LIST libnghttp2-devel ||
 echo "nghttp2 is unavailable" >&2
 
 add_package ADDITIONAL_LIST snappy || add_package ADDITIONAL_LIST libsnappy1 ||
 echo "snappy is unavailable" >&2
+
+add_package ADDITIONAL_LIST libzstd-devel || echo "zstd is unavailable" >&2
 
 add_package ADDITIONAL_LIST lz4-devel || add_package ADDITIONAL_LIST liblz4-devel ||
 echo "lz4 devel is unavailable" >&2
@@ -193,10 +207,22 @@ echo "ninja is unavailable" >&2
 add_package ADDITIONAL_LIST libxslt || add_package ADDITIONAL_LIST libxslt1 ||
 echo "xslt is unavailable" >&2
 
+add_package ADDITIONAL_LIST brotli-devel || add_packages ADDITIONAL_LIST libbrotli-devel libbrotlidec1 ||
+echo "brotli is unavailable" >&2
+
+add_package ADDITIONAL_LIST git-review ||
+echo "git-review is unavailabe" >&2
+
+add_package ADDITIONAL_LIST speexdsp-devel || add_package ADDITIONAL_LIST speex-devel ||
+echo "speex is unavailable" >&2
+
+add_package ADDITIONAL_LIST libnl3-devel || add_package ADDITIONAL_LIST libnl-devel ||
+echo "libnl3/libnl are unavailable" >&2
+
 ACTUAL_LIST=$BASIC_LIST
 
 # Now arrange for optional support libraries
-if [ $ADDITIONAL ]
+if [ $ADDITIONAL != 0 ]
 then
 	ACTUAL_LIST="$ACTUAL_LIST $ADDITIONAL_LIST"
 fi
@@ -204,7 +230,7 @@ fi
 $PM $PM_OPT install $ACTUAL_LIST $OPTIONS
 
 # Now arrange for optional support libraries
-if [ ! $ADDITIONAL ]
+if [ $ADDITIONAL == 0 ]
 then
 	echo -e "\n*** Optional packages not installed. Rerun with --install-optional to have them.\n"
 fi

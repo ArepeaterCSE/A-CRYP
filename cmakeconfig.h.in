@@ -79,9 +79,6 @@
 /* Define if you have the 'floorl' function. */
 #cmakedefine HAVE_FLOORL 1
 
-/* Define if you have the 'lrint' function. */
-#cmakedefine HAVE_LRINT 1
-
 /* Define to 1 if you have the getopt_long function. */
 #cmakedefine HAVE_GETOPT_LONG 1
 
@@ -136,6 +133,12 @@
 /* Define to use zlib library */
 #cmakedefine HAVE_ZLIB 1
 
+/* Define to use the minizip library */
+#cmakedefine HAVE_MINIZIP 1
+
+/* Define to use brotli library */
+#cmakedefine HAVE_BROTLI 1
+
 /* Define to use lz4 library */
 #cmakedefine HAVE_LZ4 1
 
@@ -144,6 +147,9 @@
 
 /* Define to use snappy library */
 #cmakedefine HAVE_SNAPPY 1
+
+/* Define to use zstd library */
+#cmakedefine HAVE_ZSTD 1
 
 /* Define to 1 if you have the <linux/sockios.h> header file. */
 #cmakedefine HAVE_LINUX_SOCKIOS_H 1
@@ -272,6 +278,9 @@
 /* Define to 1 if you have the bcg729 library. */
 #cmakedefine HAVE_BCG729 1
 
+/* Define to 1 if you have the speexdsp library. */
+#cmakedefine HAVE_SPEEXDSP 1
+
 /* Define to 1 if you have the lixbml2 library. */
 #cmakedefine HAVE_LIBXML2 1
 
@@ -281,7 +290,7 @@
 /* Define to 1 if you have the `setresuid' function. */
 #cmakedefine HAVE_SETRESUID 1
 
-/* Define to 1 if you have the WinSparkle library */
+/* Define to 1 if you have the Sparkle or WinSparkle library */
 #cmakedefine HAVE_SOFTWARE_UPDATE 1
 
 /* Define if you have the 'strptime' function. */
@@ -292,6 +301,9 @@
 
 /* Define if st_flags field exists in struct stat */
 #cmakedefine HAVE_STRUCT_STAT_ST_FLAGS 1
+
+/* Define if st_blksize field exists in struct stat */
+#cmakedefine HAVE_STRUCT_STAT_ST_BLKSIZE 1
 
 /* Define to 1 if `__st_birthtime' is a member of `struct stat'. */
 #cmakedefine HAVE_STRUCT_STAT___ST_BIRTHTIME 1

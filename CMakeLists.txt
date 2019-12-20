@@ -8,10 +8,13 @@
 #
 
 if(WIN32)
-	# Needed for GREATER_EQUAL operator
-	cmake_minimum_required(VERSION 3.7)
+	# Needed for add_custom_command() WORKING_DIRECTORY generator expressions
+	cmake_minimum_required(VERSION 3.13)
 else()
 	cmake_minimum_required(VERSION 3.5)
+endif()
+if(POLICY CMP0074)
+	cmake_policy(SET CMP0074 NEW)
 endif()
 if(POLICY CMP0083)
 	cmake_policy(SET CMP0083 NEW)
@@ -28,8 +31,8 @@ project(${_project_name} C CXX)
 # Updated by tools/make-version.pl
 set(GIT_REVISION 0)
 set(PROJECT_MAJOR_VERSION 3)
-set(PROJECT_MINOR_VERSION 0)
-set(PROJECT_PATCH_VERSION 7)
+set(PROJECT_MINOR_VERSION 2)
+set(PROJECT_PATCH_VERSION 0)
 set(PROJECT_BUILD_VERSION ${GIT_REVISION})
 set(PROJECT_VERSION_EXTENSION "")
 
@@ -42,6 +45,11 @@ set(PROJECT_VERSION "${PROJECT_MAJOR_VERSION}.${PROJECT_MINOR_VERSION}.${PROJECT
 set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")
 
 include( CMakeOptions.txt )
+
+# We require minimum C++11
+set(CMAKE_CXX_STANDARD 11)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
 
 message(STATUS "Generating build using CMake ${CMAKE_VERSION}")
 
@@ -91,7 +99,7 @@ if(WIN32)
 		file( TO_CMAKE_PATH "$ENV{WIRESHARK_LIB_DIR}" _PROJECT_LIB_DIR )
 	elseif( DEFINED ENV{WIRESHARK_BASE_DIR} )
 		file( TO_CMAKE_PATH "$ENV{WIRESHARK_BASE_DIR}" _WS_BASE_DIR )
-		set( _PROJECT_LIB_DIR "${_WS_BASE_DIR}/wireshark-${WIRESHARK_TARGET_PLATFORM}-libs-3.0" )
+		set( _PROJECT_LIB_DIR "${_WS_BASE_DIR}/wireshark-${WIRESHARK_TARGET_PLATFORM}-libs-3.2" )
 	else()
 		# Don't know what to do
 		message(FATAL_ERROR "Neither WIRESHARK_BASE_DIR or WIRESHARK_LIB_DIR are defined")
@@ -120,13 +128,6 @@ if(WIN32)
 	# on Windows can be slow.
 	set(HAVE_FCNTL_H TRUE)
 	set(HAVE_FLOORL TRUE)
-	set(HAVE_LRINT TRUE)
-
-	# It looks like we call check_type_size somewhere, which checks
-	# for these.
-	set(HAVE_SYS_TYPES_H TRUE)
-	set(HAVE_STDINT_H TRUE)
-	set(HAVE_STDDEF_H TRUE)
 endif(WIN32)
 
 include(UseCustomIncludes)
@@ -187,7 +188,7 @@ set(PROJECT_INSTALL_INCLUDEDIR "${CMAKE_INSTALL_INCLUDEDIR}/${PROJECT_NAME}")
 set(LIBRARY_INSTALL_RPATH "")
 set(EXECUTABLE_INSTALL_RPATH "")
 set(EXTCAP_INSTALL_RPATH "")
-if(NOT (WIN32 OR APPLE))
+if(NOT (WIN32 OR APPLE OR USE_STATIC))
 	# Try to set a RPATH for installed binaries if the library directory is
 	# not already included in the default search list.
 	list(FIND CMAKE_C_IMPLICIT_LINK_DIRECTORIES "${CMAKE_INSTALL_FULL_LIBDIR}" IS_SYSTEM_DIR)
@@ -197,7 +198,7 @@ if(NOT (WIN32 OR APPLE))
 		# https://www.lekensteyn.nl/rpath.html
 		if(CMAKE_SYSTEM_NAME MATCHES "^(Linux|SunOS|FreeBSD)$")
 			set(_enable_rpath_origin TRUE)
-			if(BUILD_dumpcap)
+			if(BUILD_dumpcap AND ENABLE_PCAP)
 				# dumpcap will most likely be installed with
 				# capabilities or setuid. Relative RPATHs that
 				# resolve to non-standard library directories
@@ -245,8 +246,8 @@ endif(WIN32)
 # Banner shown at top right of Qt welcome screen.
 if(DEFINED ENV{WIRESHARK_VERSION_FLAVOR})
 	set(VERSION_FLAVOR "$ENV{WIRESHARK_VERSION_FLAVOR}")
-# else()
-# 	set(VERSION_FLAVOR "Development Build")
+#else()
+#	set(VERSION_FLAVOR "Development Build")
 endif()
 
 # These are required in .rc files and manifests
@@ -326,6 +327,10 @@ if(OSS_FUZZ)
 		message(FATAL_ERROR "Cannot force libFuzzer when using oss-fuzz")
 	endif()
 	# Must not depend on external dependencies so statically link all libs.
+	set(USE_STATIC ON)
+endif()
+
+if(USE_STATIC)
 	set(CMAKE_FIND_LIBRARY_SUFFIXES ".a")
 endif()
 
@@ -376,9 +381,9 @@ if( CMAKE_C_COMPILER_ID MATCHES "MSVC")
 		#                                   versions should always call this function as GetProcessMemoryInfo. To ensure correct
 		#                                   resolution of symbols, add Psapi.lib to the TARGETLIBS macro and compile the program
 		#                                   with -DPSAPI_VERSION=1.To use run-time dynamic linking, load Psapi.dll.
-		#                                   http://msdn.microsoft.com/en-us/library/windows/desktop/ms683219(v=vs.85).aspx
+		#                                   https://docs.microsoft.com/en-us/windows/win32/api/psapi/nf-psapi-getprocessmemoryinfo
 		# -D_ALLOW_KEYWORD_MACROS           For VS2012 onwards the, C++ STL does not permit macro redefinitions of keywords
-		#                                   (see http://msdn.microsoft.com/en-us/library/bb531344(v=vs.110).aspx)
+		#                                   (see https://docs.microsoft.com/en-us/previous-versions/visualstudio/visual-studio-2012/bb531344(v=vs.110))
 		#                                   This definition prevents the complaint about the redefinition of inline by WinPCap
 		#                                   in pcap-stdinc.h when compiling C++ files, e.g. the Qt UI
 		/DPSAPI_VERSION=1
@@ -395,17 +400,17 @@ if( CMAKE_C_COMPILER_ID MATCHES "MSVC")
 
 	set(WS_LINK_FLAGS "/LARGEADDRESSAWARE /MANIFEST:NO /INCREMENTAL:NO /RELEASE")
 
-	# To do: Add /external:... See https://blogs.msdn.microsoft.com/vcblog/2017/12/13/broken-warnings-theory/
+	# To do: Add /external:... See https://devblogs.microsoft.com/cppblog/broken-warnings-theory/
 	#
 	# /Zo                               Enhanced debugging of optimised code
 	# /utf-8                            Set Source and Executable character sets to UTF-8
 	#                                   VS2015(MSVC14): On by default when /Zi or /Z7 used.
 	# /guard:cf                         Control Flow Guard (compile and link).
-	#                                   See https://msdn.microsoft.com/en-us/library/windows/desktop/mt637065.aspx
+	#                                   See https://docs.microsoft.com/en-us/windows/win32/secbp/control-flow-guard
 	#                                   Note: This requires CMake 3.9.0 or newer.
 	#                                   https://gitlab.kitware.com/cmake/cmake/commit/f973d49ab9d4c59b93f6dac812a94bb130200836
 	# /Qspectre                         Speculative execution attack mitigation
-	#                                   See https://blogs.msdn.microsoft.com/vcblog/2018/01/15/spectre-mitigations-in-msvc/
+	#                                   See https://devblogs.microsoft.com/cppblog/spectre-mitigations-in-msvc/
 	list(APPEND LOCAL_CFLAGS /Zo /utf-8 /guard:cf)
 	set(WS_LINK_FLAGS "${WS_LINK_FLAGS} /guard:cf")
 	# /Qspectre is not available for VS2015 or older VS2017. Test for its availability.
@@ -418,10 +423,11 @@ if( CMAKE_C_COMPILER_ID MATCHES "MSVC")
 	# Additional compiler warnings to be treated as "Level 3"
 	# when compiling Wireshark sources. (Selected from "level 4" warnings).
 	## 4295: array is too small to include a terminating null character
+	## 4100: unreferenced formal parameter
 	## 4189: local variable is initialized but not referenced
 	# Disable warnings about about use of flexible array members:
 	## 4200: nonstandard extension used : zero-sized array in struct/union
-	list(APPEND LOCAL_CFLAGS /w34295 /w34189 /wd4200)
+	list(APPEND LOCAL_CFLAGS /w34295 /w34100 /w34189 /wd4200)
 
 	# We've matched these to specific compiler versions using the
 	# checks above. There's no need to pass them to check_c_compiler_flag
@@ -588,7 +594,6 @@ else() # ! MSVC
 		# variables.  The autoconf script checked for that; we
 		# don't.
 		-Wshadow
-		-Wno-pointer-sign
 		-Wold-style-definition
 		-Wstrict-prototypes
 		#
@@ -659,11 +664,6 @@ else() # ! MSVC
 			#
 			-Wredundant-decls
 			#
-			# Some loops are safe, but it's hard to convince the
-			# compiler of that.
-			#
-			-Wunsafe-loop-optimizations
-			#
 			# All the registration functions block these for now.
 			#
 			-Wmissing-prototypes
@@ -697,6 +697,16 @@ else() # ! MSVC
 			-fno-delete-null-pointer-checks
 		)
 
+		#
+		# Some loops are safe, but it's hard to convince the compiler of
+		# that. Always disable the warning on GCC 7 due to a bug that
+		# cause lots of false positives.
+		# https://gcc.gnu.org/bugzilla/show_bug.cgi?id=81408
+		#
+		if(CMAKE_C_COMPILER_ID STREQUAL "GNU" AND NOT CMAKE_C_COMPILER_VERSION MATCHES "^7\\.")
+			list(APPEND WIRESHARK_COMMON_FLAGS -Wunsafe-loop-optimizations)
+		endif()
+
 		list(APPEND WIRESHARK_C_ONLY_FLAGS
 			# The following are C only, not C++
 			#
@@ -708,6 +718,20 @@ else() # ! MSVC
 		)
 
 		list(APPEND WIRESHARK_CXX_ONLY_FLAGS
+		)
+	else()
+		#
+		# -Wpointer-sign is a default test we get with -Wall and
+		# -W, but for some reason we were suppressing it -
+		# unconditionally.  Suppress it only without the extra
+		# warnings, so we can at least see how much we get.
+		# (This would have caught at least one error - the one
+		# in change https://code.wireshark.org/review/33234,
+		# which would have suggested that the wrong
+		# proto_tree_add_ret_ call was being used.)
+		#
+		list(APPEND WIRESHARK_C_ONLY_FLAGS
+			-Wno-pointer-sign
 		)
 	endif()
 
@@ -921,14 +945,14 @@ if(NOT CMAKE_C_COMPILER_ID MATCHES "MSVC" AND NOT OSS_FUZZ)
 	# independent may fail, the user can set CMAKE_EXE_LINKER_FLAGS=-no-pie
 	# as a workaround.
 	#
-	if(CMAKE_VERSION VERSION_GREATER "3.13.999")
-		include(CheckPIESupported)
-		check_pie_supported()
-	else()
+	if(CMAKE_VERSION VERSION_LESS "3.14")
 		check_c_linker_flag(-pie LINK_pie_VALID)
 		if(LINK_pie_VALID)
 			set(CMAKE_EXE_LINKER_FLAGS "-pie ${CMAKE_EXE_LINKER_FLAGS}")
 		endif()
+	else()
+		include(CheckPIESupported)
+		check_pie_supported()
 	endif()
 endif()
 
@@ -1065,6 +1089,7 @@ if(BUILD_wireshark)
 	)
 	if(APPLE)
 		list(APPEND QT_PACKAGELIST Qt5MacExtras)
+		ws_find_package(Sparkle ENABLE_SPARKLE HAVE_SOFTWARE_UPDATE)
 	endif()
 	if(WIN32)
 		list(APPEND QT_PACKAGELIST Qt5WinExtras)
@@ -1098,37 +1123,22 @@ ws_find_package(KERBEROS ENABLE_KERBEROS HAVE_KERBEROS)
 ws_find_package(CARES ENABLE_CARES HAVE_C_ARES "1.5.0")
 
 # Zlib compression
-if(ENABLE_ZLIB)
-	if (WIN32)
-		# On Windows we build our own version of zlib, so add the paths
-		set(ZLIB_SRC_DIR "${_PROJECT_LIB_DIR}/zlib-1.2.11-2-ws")
-		set(SKIP_INSTALL_STATIC True)
-		set(SKIP_INSTALL_HEADERS True)
-		set(SKIP_INSTALL_FILES True)
-		set(ZLIB_EXPORTS "WiresharkTargets")
-		add_subdirectory("${ZLIB_SRC_DIR}" "${CMAKE_BINARY_DIR}/zlib")
-		unset(SKIP_INSTALL_STATIC)
-		unset(SKIP_INSTALL_HEADERS)
-		unset(SKIP_INSTALL_FILES)
-		set(ZLIB_INCLUDE_DIR  "${ZLIB_SRC_DIR}" "${CMAKE_BINARY_DIR}/zlib")
-		set(ZLIB_LIBRARY zlib)
-		set(ZLIB_DLL "zlib1.dll")
-		set_target_properties(zlib PROPERTIES FOLDER "Libs/zlib")
-		# Annoyingly zlib also builds some other stuff we aren't interested in
-		set_target_properties(zlibstatic PROPERTIES
-			FOLDER "Libs/zlib"
-			EXCLUDE_FROM_ALL True
-			EXCLUDE_FROM_DEFAULT_BUILD True
-		)
-	endif()
-	ws_find_package(ZLIB ENABLE_ZLIB HAVE_ZLIB)
-endif()
+ws_find_package(ZLIB ENABLE_ZLIB HAVE_ZLIB)
+
+# Minizip compression
+ws_find_package(Minizip ENABLE_MINIZIP HAVE_MINIZIP)
+
+# Brotli compression
+ws_find_package(BROTLI ENABLE_BROTLI HAVE_BROTLI)
 
 # LZ4 compression
 ws_find_package(LZ4 ENABLE_LZ4 HAVE_LZ4)
 
 # Snappy compression
 ws_find_package(SNAPPY ENABLE_SNAPPY HAVE_SNAPPY)
+
+# zstd compression
+ws_find_package(ZSTD ENABLE_ZSTD HAVE_ZSTD "1.0.0")
 
 # Enhanced HTTP/2 dissection
 ws_find_package(NGHTTP2 ENABLE_NGHTTP2 HAVE_NGHTTP2)
@@ -1168,14 +1178,35 @@ if(NOT WIN32)
 	find_package(SETCAP)
 endif()
 
+# Include minizip include directories
+if(MINIZIP_FOUND)
+	include_directories(
+		${MINIZIP_INCLUDE_DIRS}
+	)
+else()
+	set(MINIZIP_LIBRARY "")
+endif()
+
 # Windows version updates
 ws_find_package(WINSPARKLE ENABLE_WINSPARKLE HAVE_SOFTWARE_UPDATE)
 
 find_package( Asciidoctor 1.5 )
 
-find_package(POD)
+find_package(POD REQUIRED)
 
 find_package(DOXYGEN)
+
+# The SpeexDSP resampler is required iff building wireshark or sharkd.
+if(BUILD_wireshark OR BUILD_sharkd)
+	find_package(SpeexDSP)
+	if(SpeexDSP_FOUND)
+		set(HAVE_SPEEXDSP 1)
+	else()
+		add_subdirectory(speexdsp)
+		set(SPEEXDSP_INCLUDE_DIRS "")
+		set(SPEEXDSP_LIBRARIES "speexresampler")
+	endif()
+endif()
 
 # dist target that prepares source dir
 # XXX Duplicated in the RPM section below.
@@ -1232,6 +1263,10 @@ if (QT_FOUND)
 			HINTS "${QT_BIN_PATH}"
 			DOC "Path to the windeployqt utility."
 		)
+		if(Qt5Widgets_VERSION VERSION_GREATER "5.5.999")
+			set(QT_WINDEPLOYQT_EXTRA_OPTS --pdb)
+		endif()
+
 	elseif(APPLE)
 		find_program(QT_MACDEPLOYQT_EXECUTABLE macdeployqt
 			HINTS "${QT_BIN_PATH}"
@@ -1269,7 +1304,7 @@ endif()
 #
 if(WIN32)
 	set(WIN_PSAPI_LIBRARY    psapi.lib)
-	set(WIN_WSOCK32_LIBRARY  wsock32.lib)
+	set(WIN_WS2_32_LIBRARY   ws2_32.lib)
 	set(WIN_COMCTL32_LIBRARY comctl32.lib )
 	set(WIN_VERSION_LIBRARY  version.lib)
 endif()
@@ -1292,7 +1327,7 @@ include(ConfigureChecks.cmake)
 set_property(GLOBAL PROPERTY USE_FOLDERS ON)
 
 if(ENABLE_CCACHE AND (CMAKE_COMPILER_IS_GNUCC OR CMAKE_C_COMPILER_ID MATCHES "Clang"))
-	# http://stackoverflow.com/a/24305849/82195
+	# https://stackoverflow.com/questions/1815688/how-to-use-ccache-with-cmake/24305849#24305849
 	find_program(CCACHE_EXECUTABLE ccache)
 	if(CCACHE_EXECUTABLE)
 		set_property(GLOBAL PROPERTY RULE_LAUNCH_COMPILE "${CCACHE_EXECUTABLE}")
@@ -1353,7 +1388,6 @@ set(PLUGIN_VERSION_DIR "plugins/${PLUGIN_PATH_ID}")
 
 add_subdirectory( capchild )
 add_subdirectory( caputils )
-add_subdirectory( codecs )
 add_subdirectory( doc )
 add_subdirectory( docbook EXCLUDE_FROM_ALL )
 add_subdirectory( epan )
@@ -1389,10 +1423,6 @@ set(DATAFILE_DIR ${_datafile_dir} CACHE INTERNAL "Build time data file location.
 # learn about the directory location.
 add_subdirectory( wsutil )
 
-if(NOT WIN32)
-	add_custom_target(dumpabi DEPENDS dumpabi-libwireshark dumpabi-libwiretap dumpabi-libwsutil)
-endif()
-
 if(BUILD_wireshark AND QT_FOUND)
 	add_subdirectory( ui/qt )
 endif()
@@ -1422,9 +1452,26 @@ if(ENABLE_PLUGINS)
 		plugins/epan/wimaxasncp
 		plugins/epan/wimaxmacphy
 		plugins/wiretap/usbdump
+		plugins/codecs/G711
 		plugins/codecs/l16_mono
 		${CUSTOM_PLUGIN_SRC_DIR}
 	)
+	if(SPANDSP_FOUND)
+		list(APPEND PLUGIN_SRC_DIRS
+			plugins/codecs/G722
+			plugins/codecs/G726
+		)
+	endif()
+	if(BCG729_FOUND)
+		list(APPEND PLUGIN_SRC_DIRS
+			plugins/codecs/G729
+		)
+	endif()
+	if(SBC_FOUND)
+		list(APPEND PLUGIN_SRC_DIRS
+			plugins/codecs/sbc
+		)
+	endif()
 
 	# Build demo plugin, only if asked explicitly
 	if(ENABLE_PLUGIN_IFDEMO)
@@ -1465,13 +1512,21 @@ include(gmxTestLargeFiles)
 gmx_test_large_files(GMX_LARGEFILES)
 
 set( VERSION ${PROJECT_VERSION} )
-add_custom_target(version
-	BYPRODUCTS version.h
-	COMMAND ${PERL_EXECUTABLE}
-		${CMAKE_SOURCE_DIR}/tools/make-version.pl
-		${CMAKE_SOURCE_DIR}
-)
-set_target_properties(version PROPERTIES FOLDER "Auxiliary")
+if(VCSVERSION_OVERRIDE)
+	# Allow distributors to override detection of the Git tag and version.
+	string(CONFIGURE "#define VCSVERSION \"@VCSVERSION_OVERRIDE@\"\n"
+		_version_h_contents ESCAPE_QUOTES)
+	file(WRITE "${CMAKE_BINARY_DIR}/version.h" "${_version_h_contents}")
+	message(STATUS "VCSVERSION_OVERRIDE: ${VCSVERSION_OVERRIDE}")
+else()
+	add_custom_target(version
+		BYPRODUCTS version.h
+		COMMAND ${PERL_EXECUTABLE}
+			${CMAKE_SOURCE_DIR}/tools/make-version.pl
+			${CMAKE_SOURCE_DIR}
+	)
+	set_target_properties(version PROPERTIES FOLDER "Auxiliary")
+endif()
 
 set( configure_input "Built with CMake ${CMAKE_VERSION}" )
 configure_file(${CMAKE_SOURCE_DIR}/cmakeconfig.h.in ${CMAKE_BINARY_DIR}/config.h)
@@ -1495,7 +1550,6 @@ set(CFG_OUT_FILES
 	image/libwireshark.rc
 	image/wireshark.rc
 	image/dumpcap.rc
-	image/libwscodecs.rc
 	image/libwsutil.rc
 	image/wiretap.rc
 	image/wireshark.exe.manifest
@@ -1518,7 +1572,7 @@ set_package_properties(SBC PROPERTIES
 )
 set_package_properties(SPANDSP PROPERTIES
 	DESCRIPTION "a library of many DSP functions for telephony"
-	URL "http://www.soft-switch.org/"
+	URL "https://www.soft-switch.org"
 	PURPOSE "Support for G.722 and G.726 codecs in RTP player"
 )
 set_package_properties(BCG729 PROPERTIES
@@ -1543,8 +1597,13 @@ set_package_properties(LZ4 PROPERTIES
 )
 set_package_properties(SNAPPY PROPERTIES
 	DESCRIPTION "A fast compressor/decompressor from Google"
-	URL "http://google.github.io/snappy/"
+	URL "https://google.github.io/snappy/"
 	PURPOSE "Snappy decompression in CQL and Kafka dissectors"
+)
+set_package_properties(ZSTD PROPERTIES
+	DESCRIPTION "A compressor/decompressor from Facebook providing better compression than Snappy at a cost of speed"
+	URL "https://facebook.github.io/zstd/"
+	PURPOSE "Zstd decompression in Kafka dissector"
 )
 set_package_properties(NGHTTP2 PROPERTIES
 	DESCRIPTION "HTTP/2 C library and tools"
@@ -1571,6 +1630,16 @@ set_package_properties(MaxMindDB PROPERTIES
 	DESCRIPTION "C library for the MaxMind DB file format"
 	PURPOSE "Support for GeoIP lookup"
 )
+set_package_properties(SpeexDSP PROPERTIES
+	URL "https://www.speex.org/"
+	DESCRIPTION "SpeexDSP is a patent-free, Open Source/Free Software DSP library"
+	PURPOSE "RTP audio resampling"
+)
+set_package_properties(Minizip PROPERTIES
+	URL "https://www.winimage.com/zLibDll/minizip.html"
+	DESCRIPTION "C library for supporting zip/unzip functionality"
+	PURPOSE "Support for profiles import/export"
+)
 
 string(TOUPPER "${CMAKE_BUILD_TYPE}" _build_type)
 message(STATUS "C-Flags: ${CMAKE_C_FLAGS} ${CMAKE_C_FLAGS_${_build_type}}")
@@ -1583,6 +1652,7 @@ endif()
 
 feature_summary(WHAT ALL)
 
+# Should this be part of libui?
 if(WIN32)
 	set(PLATFORM_UI_SRC
 		ui/win32/console_win32.c
@@ -1595,9 +1665,13 @@ elseif(APPLE)
 	set(PLATFORM_UI_SRC
 		ui/macosx/cocoa_bridge.mm
 	)
+	if (SPARKLE_FOUND)
+		list(APPEND PLATFORM_UI_SRC ui/macosx/sparkle_bridge.m)
+	endif()
 endif()
 
 set(TSHARK_TAP_SRC
+	${CMAKE_SOURCE_DIR}/ui/cli/tap-credentials.c
 	${CMAKE_SOURCE_DIR}/ui/cli/tap-camelsrt.c
 	${CMAKE_SOURCE_DIR}/ui/cli/tap-diameter-avp.c
 	${CMAKE_SOURCE_DIR}/ui/cli/tap-expert.c
@@ -1629,6 +1703,8 @@ set(TSHARK_TAP_SRC
 	${CMAKE_SOURCE_DIR}/ui/cli/tap-stats_tree.c
 	${CMAKE_SOURCE_DIR}/ui/cli/tap-sv.c
 	${CMAKE_SOURCE_DIR}/ui/cli/tap-wspstat.c
+	${CUSTOM_TSHARK_TAP_SRC}
+
 )
 
 set(INSTALL_DIRS
@@ -1640,19 +1716,11 @@ set(INSTALL_DIRS
 	wimaxasncp
 )
 
-# FIXME: The help files are textfified on Windows into the staging dir.
-# The DATAFILE_DIR depends on CMAKE_CFG_INTDIR therefore it cannot be
-# added to an install() command with build systems supporting multiple
-# configurations in the build tree (e.g.: Visual Studio).
-if(NOT WIN32)
-	list(APPEND INSTALL_DIRS "${DATAFILE_DIR}/help")
-endif()
-
-
 set(INSTALL_FILES
 	cfilters
 	colorfilters
 	dfilters
+	dfilter_macros
 	enterprises.tsv
 	ipmap.html
 	manuf
@@ -1726,15 +1794,14 @@ if(WIN32)
 	# XXX Can (and should) we iterate over these similar to the way
 	# the top-level CMakeLists.txt iterates over the package list?
 
-	# Required DLLs.
-	# The gio, gnutls, png, and other OBS-generated DLLs depend on
-	# zlib1.dll. We compile zlib locally but the Debug configuration
-	# (the default) creates zlibd1.dll.
+	# Required DLLs and their corresponding PDBs.
 	add_custom_command(TARGET copy_cli_dlls PRE_BUILD
 		COMMAND ${CMAKE_COMMAND} -E copy_if_different
-			${GLIB2_DLLS} $<$<CONFIG:Debug>:zlib1.dll>
+			"$<IF:$<CONFIG:Debug>,${GLIB2_DLLS_DEBUG},${GLIB2_DLLS_RELEASE}>"
+			"$<IF:$<CONFIG:Debug>,${GLIB2_PDBS_DEBUG},${GLIB2_PDBS_RELEASE}>"
 			"${_dll_output_dir}"
-		WORKING_DIRECTORY "${GLIB2_DLL_DIR}"
+		WORKING_DIRECTORY $<IF:$<CONFIG:Debug>,${GLIB2_DLL_DIR_DEBUG},${GLIB2_DLL_DIR_RELEASE}>
+		COMMAND_EXPAND_LISTS
 	)
 
 	# Optional DLLs and PDBs.
@@ -1767,7 +1834,11 @@ if(WIN32)
 	endif(LUA_FOUND)
 	if (LZ4_FOUND)
 		list (APPEND OPTIONAL_DLLS "${LZ4_DLL_DIR}/${LZ4_DLL}")
+		list (APPEND OPTIONAL_PDBS "${LZ4_DLL_DIR}/${LZ4_PDB}")
 	endif(LZ4_FOUND)
+	if (ZSTD_FOUND)
+		list (APPEND OPTIONAL_DLLS "${ZSTD_DLL_DIR}/${ZSTD_DLL}")
+	endif(ZSTD_FOUND)
 	if (NGHTTP2_FOUND)
 		list (APPEND OPTIONAL_DLLS "${NGHTTP2_DLL_DIR}/${NGHTTP2_DLL}")
 		list (APPEND OPTIONAL_PDBS "${NGHTTP2_DLL_DIR}/${NGHTTP2_PDB}")
@@ -1782,7 +1853,12 @@ if(WIN32)
 		list (APPEND OPTIONAL_DLLS "${BCG729_DLL_DIR}/${BCG729_DLL}")
 	endif(BCG729_FOUND)
 	if (LIBXML2_FOUND)
-		list (APPEND OPTIONAL_DLLS "${LIBXML2_DLL_DIR}/${LIBXML2_DLL}")
+		foreach( _dll ${LIBXML2_DLLS} )
+			list (APPEND OPTIONAL_DLLS "${LIBXML2_DLL_DIR}/${_dll}")
+		endforeach(_dll)
+		foreach( _pdb ${LIBXML2_PDBS} )
+			list (APPEND OPTIONAL_PDBS "${LIBXML2_DLL_DIR}/${_pdb}")
+		endforeach(_pdb)
 	endif(LIBXML2_FOUND)
 	if (SMI_FOUND)
 		list (APPEND OPTIONAL_DLLS "${SMI_DLL_DIR}/${SMI_DLL}")
@@ -1831,6 +1907,15 @@ if(WIN32)
 	if (WINSPARKLE_FOUND)
 		list (APPEND OPTIONAL_DLLS "${WINSPARKLE_DLL_DIR}/${WINSPARKLE_DLL}")
 	endif(WINSPARKLE_FOUND)
+	if (ZLIB_FOUND)
+		list (APPEND OPTIONAL_DLLS "${ZLIB_DLL_DIR}/${ZLIB_DLL}")
+		list (APPEND OPTIONAL_PDBS "${ZLIB_DLL_DIR}/${ZLIB_PDB}")
+	endif(ZLIB_FOUND)
+	if (BROTLI_FOUND)
+		foreach( _dll ${BROTLI_DLLS} )
+			list (APPEND OPTIONAL_DLLS "${BROTLI_DLL_DIR}/${_dll}")
+		endforeach(_dll)
+	endif(BROTLI_FOUND)
 
 	# With libs downloaded to c:/wireshark-win64-libs this currently
 	# (early 2018) expands to about 1900 characters.
@@ -1887,12 +1972,6 @@ endif(WIN32)
 # List of extra dependencies for the "copy_data_files" target
 set(copy_data_files_depends)
 
-# glob patterns relative to the source directory that should be copied to
-# ${DATAFILE_DIR} (including directory prefixes)
-set(DATA_FILES_SRC
-	"help/toc"
-)
-
 if(WIN32)
 	foreach(_text_file ${TEXTIFY_FILES})
 		add_custom_command(OUTPUT ${CMAKE_BINARY_DIR}/${_text_file}.txt
@@ -1933,45 +2012,6 @@ foreach(_install_file ${INSTALL_FILES})
 	list(APPEND copy_data_files_depends "${_output_file}")
 endforeach()
 
-# faq.txt is handled separately below.
-set(_help_source_files
-	help/capture_filters.txt
-	help/capturing.txt
-	help/display_filters.txt
-	help/getting_started.txt
-	help/overview.txt
-)
-
-if(WIN32)
-	file(TO_NATIVE_PATH "${DATAFILE_DIR}/help" _help_dest_dir)
-	foreach(_help_file IN LISTS _help_source_files)
-		add_custom_command(OUTPUT "${DATAFILE_DIR}/${_help_file}"
-			COMMAND ${CMAKE_COMMAND} -E make_directory "${DATAFILE_DIR}/help"
-			COMMAND ${POWERSHELL_COMMAND} "${CMAKE_SOURCE_DIR}/tools/textify.ps1"
-				-Destination "${_help_dest_dir}"
-				"${CMAKE_SOURCE_DIR}/${_help_file}"
-			DEPENDS
-				"${CMAKE_SOURCE_DIR}/${_help_file}"
-		)
-		list(APPEND copy_data_files_depends "${DATAFILE_DIR}/${_help_file}")
-	endforeach()
-else()
-	list(APPEND DATA_FILES_SRC ${_help_source_files})
-endif(WIN32)
-
-# Create help/faq.txt when missing
-add_custom_command(OUTPUT "${DATAFILE_DIR}/help/faq.txt"
-	COMMAND ${CMAKE_COMMAND} -E make_directory "${DATAFILE_DIR}/help"
-	COMMAND ${PYTHON_EXECUTABLE} ${CMAKE_SOURCE_DIR}/help/faq.py -b > faq.tmp.html
-	COMMAND ${PYTHON_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/html2text.py
-		faq.tmp.html > "${DATAFILE_DIR}/help/faq.txt"
-	COMMAND ${CMAKE_COMMAND} -E remove faq.tmp.html
-	DEPENDS
-		"${CMAKE_SOURCE_DIR}/help/faq.py"
-		"${CMAKE_SOURCE_DIR}/tools/html2text.py"
-)
-list(APPEND copy_data_files_depends "${DATAFILE_DIR}/help/faq.txt")
-
 # Install LUA files in staging directory such that LUA can used when Wireshark
 # is ran from the build directory. For install targets, see
 # epan/wslua/CMakeLists.txt
@@ -1997,8 +2037,10 @@ if(LUA_FOUND AND ENABLE_LUA)
 endif(LUA_FOUND AND ENABLE_LUA)
 # doc/*.html handled elsewhere.
 
+# Glob patterns relative to the source directory that should be copied to
+# ${DATAFILE_DIR} (including directory prefixes)
 # TODO shouldn't this use full (relative) paths instead of glob patterns?
-list(APPEND DATA_FILES_SRC
+set(DATA_FILES_SRC
 	"tpncp/tpncp.dat"
 	"wimaxasncp/*.dtd"
 	"wimaxasncp/*.xml"
@@ -2107,7 +2149,9 @@ set_target_properties(copy_data_files PROPERTIES FOLDER "Copy Tasks")
 # Shared code, build object files once for all users.
 add_library(version_info OBJECT version_info.c)
 target_include_directories(version_info SYSTEM PRIVATE ${VERSION_INFO_INCLUDE_DIRS})
-add_dependencies(version_info version)
+if(NOT VCSVERSION_OVERRIDE)
+	add_dependencies(version_info version)
+endif()
 # sources common for wireshark, tshark, rawshark and sharkd
 add_library(shark_common OBJECT
 	cfile.c
@@ -2128,7 +2172,6 @@ set_target_properties(version_info shark_common cli_main capture_opts
 
 if(BUILD_wireshark AND QT_FOUND)
 	set(WIRESHARK_SRC
-		capture_info.c
 		file.c
 		fileset.c
 		${PLATFORM_UI_SRC}
@@ -2221,7 +2264,6 @@ if(BUILD_wireshark AND QT_FOUND)
 		capchild
 		caputils
 		wiretap
-		wscodecs
 		epan
 		${QT_LIBRARIES}
 		${VERSION_INFO_LIBS}
@@ -2229,12 +2271,19 @@ if(BUILD_wireshark AND QT_FOUND)
 		${APPLE_APPKIT_LIBRARY}
 		${APPLE_CORE_FOUNDATION_LIBRARY}
 		${APPLE_SYSTEM_CONFIGURATION_LIBRARY}
+		${SPARKLE_LIBRARIES}
+		${WIN_WS2_32_LIBRARY}
 		${WIN_VERSION_LIBRARY}
 		${WINSPARKLE_LIBRARIES}
 		$<$<BOOL:${WIN32}>:UxTheme.lib>
+		${SPEEXDSP_LIBRARIES}
+		${MINIZIP_LIBRARIES}
 	)
 
 	add_executable(wireshark WIN32 MACOSX_BUNDLE ${wireshark_FILES} ${EXTRA_BUNDLE_FILES})
+	if(WIN32)
+		set_property(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT wireshark)
+	endif()
 	set(PROGLIST ${PROGLIST} wireshark)
 	set_target_properties(wireshark PROPERTIES
 		LINK_FLAGS "${WS_LINK_FLAGS}"
@@ -2255,15 +2304,21 @@ if(BUILD_wireshark AND QT_FOUND)
 			# Add a wrapper script which opens the bundle. This adds
 			# convenience but makes debugging more difficult.
 			# It is not created if using Xcode
+			# XXX Running run/Wireshark.app/Contents/MacOS/Wireshark works
+			# fine for me (Gerald) here on Mojave. Can we just make this a
+			# symlink?
 			file(REMOVE ${CMAKE_BINARY_DIR}/run/wireshark)
 			file(WRITE ${CMAKE_BINARY_DIR}/run/wireshark "#!/bin/sh\n")
 			file(APPEND ${CMAKE_BINARY_DIR}/run/wireshark "# Generated by ${CMAKE_CURRENT_LIST_FILE}\n")
+			file(APPEND ${CMAKE_BINARY_DIR}/run/wireshark "# Wrapper script which should work around the issue described at\n")
+			file(APPEND ${CMAKE_BINARY_DIR}/run/wireshark "# https://stackoverflow.com/questions/25318524/what-exactly-should-i-pass-to-nsapp-activateignoringotherapps-to-get-my-appl\n")
 			file(APPEND ${CMAKE_BINARY_DIR}/run/wireshark "exec ${CMAKE_BINARY_DIR}/run/Wireshark.app/Contents/MacOS/Wireshark \"\$\@\"\n")
 			execute_process(COMMAND chmod a+x ${CMAKE_BINARY_DIR}/run/wireshark)
 		endif()
 	endif()
 
 	target_link_libraries(wireshark ${wireshark_LIBS})
+	target_include_directories(wireshark SYSTEM PRIVATE ${SPARKLE_INCLUDE_DIRS})
 
 	install(
 		TARGETS wireshark
@@ -2284,6 +2339,7 @@ if(BUILD_wireshark AND QT_FOUND)
 				$<$<NOT:$<CONFIG:Debug>>:--release>
 				--no-compiler-runtime
 				--verbose 10
+				${QT_WINDEPLOYQT_EXTRA_OPTS}
 				"$<TARGET_FILE:wireshark>"
 		)
 		add_dependencies(copy_qt_dlls wireshark)
@@ -2317,13 +2373,14 @@ macro(set_extra_executable_properties _executable _folder)
 			set_target_properties(${_executable} PROPERTIES
 				RUNTIME_OUTPUT_DIRECTORY run/Wireshark.app/Contents/MacOS
 			)
-			# Add a wrapper script which runs each executable from the
-			# correct location. This adds convenience but makes debugging
-			# more difficult.
-			file(REMOVE ${CMAKE_BINARY_DIR}/run/${_executable})
-			file(WRITE ${CMAKE_BINARY_DIR}/run/${_executable} "#!/bin/sh\n")
-			file(APPEND ${CMAKE_BINARY_DIR}/run/${_executable} "exec ${CMAKE_BINARY_DIR}/run/Wireshark.app/Contents/MacOS/${_executable} \"\$\@\"\n")
-			execute_process(COMMAND chmod a+x ${CMAKE_BINARY_DIR}/run/${_executable})
+			# Create a convenience link from run/<name> to its respective
+			# target in the application bundle.
+			add_custom_target(${_executable}-symlink
+				COMMAND ln -s -f
+					Wireshark.app/Contents/MacOS/${_executable}
+					${CMAKE_BINARY_DIR}/run/${_executable}
+			)
+			add_dependencies(${_executable} ${_executable}-symlink)
 		endif()
 	endif()
 endmacro()
@@ -2342,6 +2399,7 @@ if(BUILD_tshark)
 		${VERSION_INFO_LIBS}
 		${APPLE_CORE_FOUNDATION_LIBRARY}
 		${APPLE_SYSTEM_CONFIGURATION_LIBRARY}
+		${WIN_WS2_32_LIBRARY}
 		${M_LIBRARIES}
 	)
 	set(tshark_FILES
@@ -2393,6 +2451,7 @@ if(BUILD_rawshark AND PCAP_FOUND)
 		${VERSION_INFO_LIBS}
 		${APPLE_CORE_FOUNDATION_LIBRARY}
 		${APPLE_SYSTEM_CONFIGURATION_LIBRARY}
+		${WIN_WS2_32_LIBRARY}
 	)
 	set(rawshark_FILES
 		$<TARGET_OBJECTS:cli_main>
@@ -2410,12 +2469,14 @@ endif()
 if(BUILD_sharkd)
 	set(sharkd_LIBS
 		ui
-		wscodecs
 		wiretap
 		epan
 		${VERSION_INFO_LIBS}
 		${APPLE_CORE_FOUNDATION_LIBRARY}
 		${APPLE_SYSTEM_CONFIGURATION_LIBRARY}
+		${WIN_WS2_32_LIBRARY}
+		${SPEEXDSP_LIBRARIES}
+		${M_LIBRARIES}
 	)
 	set(sharkd_FILES
 		#
@@ -2432,9 +2493,10 @@ if(BUILD_sharkd)
 	add_executable(sharkd ${sharkd_FILES})
 	set_extra_executable_properties(sharkd "Executables")
 	target_link_libraries(sharkd ${sharkd_LIBS})
-	if(WIN32)
-		target_link_libraries(sharkd "ws2_32.lib")
-	endif(WIN32)
+	target_include_directories(sharkd SYSTEM
+		PUBLIC
+			${SPEEXDSP_INCLUDE_DIRS}
+	)
 
 	install(TARGETS sharkd RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 endif()
@@ -2461,7 +2523,6 @@ if(BUILD_randpkt)
 		wiretap
 		wsutil
 		${M_LIBRARIES}
-		${PCAP_LIBRARIES}
 		${CARES_LIBRARIES}
 		${ZLIB_LIBRARIES}
 	)
@@ -2608,13 +2669,14 @@ if(BUILD_dumpcap AND PCAP_FOUND)
 		wsutil
 		caputils
 		ui
-		${PCAP_LIBRARIES}
+		pcap::pcap
 		${CAP_LIBRARIES}
 		${GLIB2_LIBRARIES}
 		${GTHREAD2_LIBRARIES}
 		${ZLIB_LIBRARIES}
 		${APPLE_CORE_FOUNDATION_LIBRARY}
 		${APPLE_SYSTEM_CONFIGURATION_LIBRARY}
+		${WIN_WS2_32_LIBRARY}
 	)
 	set(dumpcap_FILES
 		$<TARGET_OBJECTS:capture_opts>
@@ -2652,6 +2714,9 @@ if(BUILD_dumpcap AND PCAP_FOUND)
 			endif()"
 		)
 	endif()
+elseif(BUILD_dumpcap AND ENABLE_PCAP)
+	message(WARNING "Dumpcap was requested but libpcap dependency is not available. "
+		"Wireshark will be built without packet capture capability.")
 endif()
 
 # We have two idl2wrs utilities: this and the CORBA version in tools.
@@ -2715,11 +2780,15 @@ if (MAXMINDDB_FOUND)
 endif()
 
 if(ENABLE_APPLICATION_BUNDLE)
+	# --preserve-xattr is undocumented but ensures that we install
+	# a signed ChmodBPF script.
 	set (install_chmodbpf_component_pkg "${CMAKE_BINARY_DIR}/install.ChmodBPF.pkg")
 	add_custom_command(OUTPUT "${install_chmodbpf_component_pkg}"
+		COMMAND "${CMAKE_SOURCE_DIR}/packaging/macosx/osx-extras.sh"
 		COMMAND pkgbuild
 			--identifier org.wireshark.ChmodBPF.pkg
 			--version 1.1
+			--preserve-xattr
 			--root "${CMAKE_SOURCE_DIR}/packaging/macosx/ChmodBPF/root"
 			--scripts "${CMAKE_SOURCE_DIR}/packaging/macosx/ChmodBPF/install-scripts"
 			${install_chmodbpf_component_pkg}
@@ -2884,8 +2953,8 @@ if(RPMBUILD_EXECUTABLE)
 	if(CCACHE_EXECUTABLE)
 		list(APPEND _rpmbuild_with_args --with ccache)
 	endif()
-	if (BUILD_wireshark)
-		list(APPEND _rpmbuild_with_args --with qt5)
+	if(NOT BUILD_wireshark)
+		list(APPEND _rpmbuild_with_args --without qt5)
 	endif()
 	if (MAXMINDDB_FOUND)
 		list(APPEND _rpmbuild_with_args --with mmdbresolve)
@@ -2914,6 +2983,9 @@ if(RPMBUILD_EXECUTABLE)
 	if (SYSTEMD_FOUND)
 		list(APPEND _rpmbuild_with_args --with sdjournal)
 	endif()
+	if (BROTLI_FOUND)
+		list(APPEND _rpmbuild_with_args --with brotli)
+	endif()
 
 	execute_process(
 		COMMAND ${PERL_EXECUTABLE}
@@ -2935,6 +3007,7 @@ if(RPMBUILD_EXECUTABLE)
 			--define "_topdir ${CMAKE_BINARY_DIR}/packaging/rpm"
 			--define "_prefix ${CMAKE_INSTALL_PREFIX}"
 			${_rpmbuild_with_args}
+			-v
 			-ba SPECS/wireshark.spec
 		DEPENDS "${CMAKE_BINARY_DIR}/packaging/rpm/SOURCES/${_export_tarball}"
 		WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/packaging/rpm"
@@ -3341,7 +3414,7 @@ if(SHELLCHECK_EXECUTABLE)
 endif()
 
 #
-# Editor modelines  -  http://www.wireshark.org/tools/modelines.html
+# Editor modelines  -  https://www.wireshark.org/tools/modelines.html
 #
 # Local variables:
 # c-basic-offset: 8

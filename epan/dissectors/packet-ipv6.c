@@ -9,6 +9,8 @@
  *
  * MobileIPv6 support added by Tomislav Borosa <tomislav.borosa@siemens.hr>
  *
+ * Added support for new IPv6 Hop by Hop PMTU Option  <bob.hinden@gmail.com>
+ *
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
@@ -23,7 +25,7 @@
 #include <epan/maxmind_db.h>
 #include <epan/prefs.h>
 #include <epan/conversation_table.h>
-#include <epan/dissector_filters.h>
+#include <epan/conversation_filter.h>
 #include <epan/reassemble.h>
 #include <epan/ipproto.h>
 #include <epan/etypes.h>
@@ -66,6 +68,7 @@ void proto_reg_handoff_ipv6(void);
 #define IP6OPT_PDM                      0x0F    /* 00 0 01111 =  15 */
 #define IP6OPT_EXP_1E                   0x1E    /* 00 0 11110 =  30 */
 #define IP6OPT_QUICKSTART               0x26    /* 00 1 00110 =  38 */
+#define IP6OPT_PMTU                     0x30    /* 00 1 10000 =  48 */
 #define IP6OPT_EXP_3E                   0x3E    /* 00 1 11110 =  62 */
 #define IP6OPT_EXP_5E                   0x5E    /* 01 0 11110 =  94 */
 #define IP6OPT_RPL                      0x63    /* 01 1 00011 =  99 */
@@ -158,6 +161,9 @@ static int hf_ipv6_opt_pad1                     = -1;
 static int hf_ipv6_opt_padn                     = -1;
 static int hf_ipv6_opt_tel                      = -1;
 static int hf_ipv6_opt_rtalert                  = -1;
+static int hf_ipv6_opt_pmtu_min                 = -1;
+static int hf_ipv6_opt_pmtu_rtn                 = -1;
+static int hf_ipv6_opt_pmtu_rtn_flag            = -1;
 static int hf_ipv6_opt_jumbo                    = -1;
 static int hf_ipv6_opt_calipso_doi              = -1;
 static int hf_ipv6_opt_calipso_cmpt_length      = -1;
@@ -326,6 +332,7 @@ static expert_field ei_ipv6_opt_jumbo_fragment = EI_INIT;
 static expert_field ei_ipv6_opt_invalid_len = EI_INIT;
 static expert_field ei_ipv6_opt_unknown_data = EI_INIT;
 static expert_field ei_ipv6_opt_deprecated = EI_INIT;
+static expert_field ei_ipv6_opt_mpl_ipv6_src_seed_id = EI_INIT;
 static expert_field ei_ipv6_hopopts_not_first = EI_INIT;
 static expert_field ei_ipv6_plen_exceeds_framing = EI_INIT;
 static expert_field ei_ipv6_plen_zero = EI_INIT;
@@ -551,6 +558,7 @@ static const value_string ipv6_opt_type_vals[] = {
     { IP6OPT_PDM,           "Performance and Diagnostic Metrics" },
     { IP6OPT_EXP_1E,        "Experimental (0x1E)"           },
     { IP6OPT_QUICKSTART,    "Quick-Start"                   },
+    { IP6OPT_PMTU,          "Path MTU Option"               },
     { IP6OPT_EXP_3E,        "Experimental (0x3E)"           },
     { IP6OPT_EXP_5E,        "Experimental (0x5E)"           },
     { IP6OPT_RPL,           "RPL Option"                    },
@@ -616,6 +624,7 @@ enum {
 static const gint _ipv6_opt_type_hdr[][2] = {
     { IP6OPT_TEL,           IPv6_OPT_HDR_DST },
     { IP6OPT_RTALERT,       IPv6_OPT_HDR_HBH },
+    { IP6OPT_PMTU,          IPv6_OPT_HDR_HBH },
     { IP6OPT_CALIPSO,       IPv6_OPT_HDR_HBH },
     { IP6OPT_SMF_DPD,       IPv6_OPT_HDR_HBH },
     { IP6OPT_PDM,           IPv6_OPT_HDR_DST },
@@ -662,6 +671,14 @@ static const value_string routing_header_type[] = {
     { IPv6_RT_HEADER_SEGMENT_ROUTING,   "Segment Routing"  },
     { IPv6_RT_HEADER_EXP1,              "Experiment 1"     },
     { IPv6_RT_HEADER_EXP2,              "Experiment 2"     },
+    { 0, NULL }
+};
+
+static const value_string mpl_seed_id_len_vals[] = {
+    { 0, "0" },
+    { 1, "16-bit unsigned integer" },
+    { 2, "64-bit unsigned integer" },
+    { 3, "128-bit unsigned integer" },
     { 0, NULL }
 };
 
@@ -734,7 +751,7 @@ add_geoip_info_entry(proto_tree *tree, tvbuff_t *tvb, gint offset, const ws_in6_
     int addr_offset = offset + isdst ? IP6H_DST : IP6H_SRC;
     int dir_hf = isdst ? hf_geoip_dst_summary : hf_geoip_src_summary;
     proto_item *geoip_info_item = proto_tree_add_string(tree, dir_hf, tvb, addr_offset, 16, wmem_strbuf_finalize(summary));
-    PROTO_ITEM_SET_GENERATED(geoip_info_item);
+    proto_item_set_generated(geoip_info_item);
     proto_tree *geoip_info_tree = proto_item_add_subtree(geoip_info_item, ett_geoip_info);
 
     proto_item *item;
@@ -742,57 +759,57 @@ add_geoip_info_entry(proto_tree *tree, tvbuff_t *tvb, gint offset, const ws_in6_
     if (lookup->city) {
         dir_hf = isdst ? hf_geoip_dst_city : hf_geoip_src_city;
         item = proto_tree_add_string(geoip_info_tree, dir_hf, tvb, addr_offset, 16, lookup->city);
-        PROTO_ITEM_SET_GENERATED(item);
+        proto_item_set_generated(item);
         item = proto_tree_add_string(geoip_info_tree, hf_geoip_city, tvb, addr_offset, 16, lookup->city);
-        PROTO_ITEM_SET_GENERATED(item);
+        proto_item_set_generated(item);
     }
 
     if (lookup->country) {
         dir_hf = isdst ? hf_geoip_dst_country : hf_geoip_src_country;
         item = proto_tree_add_string(geoip_info_tree, dir_hf, tvb, addr_offset, 16, lookup->country);
-        PROTO_ITEM_SET_GENERATED(item);
+        proto_item_set_generated(item);
         item = proto_tree_add_string(geoip_info_tree, hf_geoip_country, tvb, addr_offset, 16, lookup->country);
-        PROTO_ITEM_SET_GENERATED(item);
+        proto_item_set_generated(item);
     }
 
     if (lookup->country_iso) {
         dir_hf = isdst ? hf_geoip_dst_country_iso : hf_geoip_src_country_iso;
         item = proto_tree_add_string(geoip_info_tree, dir_hf, tvb, addr_offset, 16, lookup->country_iso);
-        PROTO_ITEM_SET_GENERATED(item);
+        proto_item_set_generated(item);
         item = proto_tree_add_string(geoip_info_tree, hf_geoip_country_iso, tvb, addr_offset, 16, lookup->country_iso);
-        PROTO_ITEM_SET_GENERATED(item);
+        proto_item_set_generated(item);
     }
 
     if (lookup->as_number > 0) {
         dir_hf = isdst ? hf_geoip_dst_as_number : hf_geoip_src_as_number;
         item = proto_tree_add_uint(geoip_info_tree, dir_hf, tvb, addr_offset, 16, lookup->as_number);
-        PROTO_ITEM_SET_GENERATED(item);
+        proto_item_set_generated(item);
         item = proto_tree_add_uint(geoip_info_tree, hf_geoip_as_number, tvb, addr_offset, 16, lookup->as_number);
-        PROTO_ITEM_SET_GENERATED(item);
+        proto_item_set_generated(item);
     }
 
     if (lookup->as_org) {
         dir_hf = isdst ? hf_geoip_dst_as_org : hf_geoip_src_as_org;
         item = proto_tree_add_string(geoip_info_tree, dir_hf, tvb, addr_offset, 16, lookup->as_org);
-        PROTO_ITEM_SET_GENERATED(item);
+        proto_item_set_generated(item);
         item = proto_tree_add_string(geoip_info_tree, hf_geoip_as_org, tvb, addr_offset, 16, lookup->as_org);
-        PROTO_ITEM_SET_GENERATED(item);
+        proto_item_set_generated(item);
     }
 
     if (lookup->latitude >= -90.0 && lookup->latitude <= 90.0) {
         dir_hf = isdst ? hf_geoip_dst_latitude : hf_geoip_src_latitude;
         item = proto_tree_add_double(geoip_info_tree, dir_hf, tvb, addr_offset, 16, lookup->latitude);
-        PROTO_ITEM_SET_GENERATED(item);
+        proto_item_set_generated(item);
         item = proto_tree_add_double(geoip_info_tree, hf_geoip_latitude, tvb, addr_offset, 16, lookup->latitude);
-        PROTO_ITEM_SET_GENERATED(item);
+        proto_item_set_generated(item);
     }
 
     if (lookup->longitude >= -180.0 && lookup->longitude <= 180.0) {
         dir_hf = isdst ? hf_geoip_dst_longitude : hf_geoip_src_longitude;
         item = proto_tree_add_double(geoip_info_tree, dir_hf, tvb, addr_offset, 16, lookup->longitude);
-        PROTO_ITEM_SET_GENERATED(item);
+        proto_item_set_generated(item);
         item = proto_tree_add_double(geoip_info_tree, hf_geoip_longitude, tvb, addr_offset, 16, lookup->longitude);
-        PROTO_ITEM_SET_GENERATED(item);
+        proto_item_set_generated(item);
     }
 }
 
@@ -995,7 +1012,7 @@ dissect_routing6_rpl(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *
         rpl_addr_count = (((rt->hdr.ip6r_len * 8) - pad - (16 - cmprE)) / (16 - cmprI)) + 1;
     }
     ti = proto_tree_add_int(tree, hf_ipv6_routing_rpl_addr_count, tvb, offset, 2, rpl_addr_count);
-    PROTO_ITEM_SET_GENERATED(ti);
+    proto_item_set_generated(ti);
     if (rpl_addr_count < 0) {
         /* This error should always be reported */
         expert_add_info_format(pinfo, ti, &ei_ipv6_routing_rpl_addr_count_ge0, "Calculated total address count must be greater than or equal to 0, instead was %d", rpl_addr_count);
@@ -1023,7 +1040,7 @@ dissect_routing6_rpl(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *
             tvb_memcpy(tvb, &rpl_fulladdr.bytes[16-cmprX], offset, cmprX);
             ti = _proto_tree_add_ipv6_vector_address(tree, hf_ipv6_routing_rpl_fulladdr, tvb,
                                 offset, cmprX, &rpl_fulladdr, idx);
-            PROTO_ITEM_SET_GENERATED(ti);
+            proto_item_set_generated(ti);
             offset += cmprX;
 
             /* IPv6 Source and Destination addresses of the encapsulating datagram (MUST) not appear in the SRH*/
@@ -1139,7 +1156,7 @@ dissect_routing6_srh(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *
 
     rthdr_srh_addr_tree = proto_tree_add_subtree_format(tree, tvb, offstart, srh_addr_count * IPv6_ADDR_SIZE,
                             ett_ipv6_routing_srh_vect, &ti, "Segments in Traversal Order");
-    PROTO_ITEM_SET_GENERATED(ti);
+    proto_item_set_generated(ti);
     offset -= IPv6_ADDR_SIZE;
     for (idx = srh_first_seg; offset >= offstart; offset -= IPv6_ADDR_SIZE, idx--) {
         addr = tvb_get_ptr_ipv6(tvb, offset);
@@ -1199,9 +1216,9 @@ dissect_routing6(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *data
 
     proto_item_set_len(pi, total_len);
     ti = proto_tree_add_uint(rt_tree, hf_ipv6_routing_len_oct, tvb, offset, 1, total_len);
-    PROTO_ITEM_SET_GENERATED(ti);
+    proto_item_set_generated(ti);
     if (ipv6_exthdr_hide_len_oct_field) {
-        PROTO_ITEM_SET_HIDDEN(ti);
+        proto_item_set_hidden(ti);
         proto_item_append_text(ti_hdr_len, " (%d bytes)", total_len);
     }
     p_ipv6_pinfo_add_len(pinfo, total_len);
@@ -1416,6 +1433,70 @@ dissect_opt_tel(tvbuff_t *tvb, gint offset, packet_info *pinfo, proto_tree *opt_
 }
 
 /*
+ * IPv6 Minimum Path MTU Hop by Hop Option
+ *
+
+    Option    Option    Option
+     Type    Data Len   Data
+   +--------+--------+--------+--------+---------+-------+-+
+   |BBCTTTTT|00000100|     Min-PMTU    |     Rtn-PMTU    |R|
+   +--------+--------+--------+--------+---------+-------+-+
+
+     Option Type:
+
+     BB     00   Skip over this option and continue processing.
+
+     C       1   Option data can change en route to the packet's final
+                 destination.
+
+     TTTTT 10000 Option Type assigned from IANA [IANA-HBH].
+
+     Length:  4  The size of the each value field in Option Data
+                 field supports Path MTU values from 0 to 65,535 octets.
+
+     Min-PMTU: n 16-bits.  The minimum PMTU in octets, reflecting the
+                 smallest link MTU that the packet experienced across
+                 the path.  This is called the Reported PMTU.  A value
+                 less than the IPv6 minimum link MTU [RFC8200]
+                 should be ignored.
+
+     Rtn-PMTU: n 15-bits.  The returned mimimum PMTU, carrying the 15
+                 most significant bits of the latest received Min-PMTU
+                 field.  The value zero means that no Reported MTU is
+                 being returned.
+
+     R        n  1-bit.  R-Flag.   Set by the source to signal that
+                 the destination should include the received
+                 Reported PMTU in Rtn-PMTU field.
+
+   [IANA-HBH]
+              "Destination Options and Hop-by-Hop Options",
+              <https://www.iana.org/assignments/ipv6-parameters/
+              ipv6-parameters.xhtml#ipv6-parameters-2>
+*/
+static gint
+dissect_opt_pmtu(tvbuff_t *tvb, gint offset, packet_info *pinfo, proto_tree *opt_tree,
+                        struct opt_proto_item *opt_ti, guint8 opt_len)
+{
+    guint16 val;
+
+    if (opt_len != 4) {
+        expert_add_info_format(pinfo, opt_ti->len, &ei_ipv6_opt_invalid_len,
+                "PMTU Option: Invalid Length (%u bytes)", opt_len);
+    }
+
+    proto_tree_add_item(opt_tree, hf_ipv6_opt_pmtu_min, tvb, offset, 2, ENC_BIG_ENDIAN);
+    offset += 2;
+    val = tvb_get_ntohs(tvb, offset);
+    proto_tree_add_uint(opt_tree, hf_ipv6_opt_pmtu_rtn, tvb, offset, 2, val & 0xFFFE);
+    offset += 1;
+    proto_tree_add_boolean(opt_tree, hf_ipv6_opt_pmtu_rtn_flag, tvb, offset, 1, val & 0x0001);
+    offset += 1;
+
+    return offset;
+}
+
+/*
  * IPv6 Router Alert Option
  *
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -1482,7 +1563,7 @@ dissect_opt_quickstart(tvbuff_t *tvb, gint offset, packet_info *pinfo, proto_tre
 
             ttl_diff = (iph->ip6_hop - qs_ttl) % 256;
             ti = proto_tree_add_uint(opt_tree, hf_ipv6_opt_qs_ttl_diff, tvb, offset, 1, ttl_diff);
-            PROTO_ITEM_SET_GENERATED(ti);
+            proto_item_set_generated(ti);
             proto_item_append_text(pi, ", QS TTL diff %u", ttl_diff);
         }
         offset += 1;
@@ -1769,6 +1850,9 @@ dissect_opt_mpl(tvbuff_t *tvb, gint offset, packet_info *pinfo _U_, proto_tree *
         proto_tree_add_item(opt_tree, hf_ipv6_opt_mpl_seed_id, tvb, offset, seed_id_len, ENC_NA);
         offset += seed_id_len;
     }
+    else {
+        expert_add_info(pinfo, opt_ti->type, &ei_ipv6_opt_mpl_ipv6_src_seed_id);
+    }
 
     return offset;
 }
@@ -1878,9 +1962,9 @@ dissect_opts(tvbuff_t *tvb, int offset, proto_tree *tree, packet_info *pinfo, ws
 
     ti_len = proto_tree_add_item(exthdr_tree, hf_exthdr_item_len, tvb, offset, 1, ENC_BIG_ENDIAN);
     ti = proto_tree_add_uint(exthdr_tree, hf_exthdr_item_len_oct, tvb, offset, 1, len);
-    PROTO_ITEM_SET_GENERATED(ti);
+    proto_item_set_generated(ti);
     if (ipv6_exthdr_hide_len_oct_field) {
-        PROTO_ITEM_SET_HIDDEN(ti);
+        proto_item_set_hidden(ti);
         proto_item_append_text(ti_len, " (%d bytes)", len);
     }
     offset += 1;
@@ -1950,6 +2034,9 @@ dissect_opts(tvbuff_t *tvb, int offset, proto_tree *tree, packet_info *pinfo, ws
             break;
         case IP6OPT_RTALERT:
             offset = dissect_opt_rtalert(tvb, offset, pinfo, opt_tree, &opt_ti, opt_len);
+            break;
+        case IP6OPT_PMTU:
+            offset = dissect_opt_pmtu(tvb, offset, pinfo, opt_tree, &opt_ti, opt_len);
             break;
         case IP6OPT_QUICKSTART:
             offset = dissect_opt_quickstart(tvb, offset, pinfo, opt_tree, &opt_ti, opt_len, iph);
@@ -2075,23 +2162,23 @@ add_ipv6_address(proto_tree *tree, tvbuff_t *tvb, int offset,
 
     proto_tree_add_item(tree, hf_addr, tvb, offset, IPv6_ADDR_SIZE, ENC_NA);
     ti = proto_tree_add_item(tree, hf_ipv6_addr, tvb, offset, IPv6_ADDR_SIZE, ENC_NA);
-    PROTO_ITEM_SET_HIDDEN(ti);
+    proto_item_set_hidden(ti);
 
     set_address_ipv6_tvb(&addr, tvb, offset);
     name = address_to_display(wmem_packet_scope(), &addr);
 
     ti = proto_tree_add_string(tree, hf_host, tvb, offset, IPv6_ADDR_SIZE, name);
-    PROTO_ITEM_SET_GENERATED(ti);
-    PROTO_ITEM_SET_HIDDEN(ti);
+    proto_item_set_generated(ti);
+    proto_item_set_hidden(ti);
     ti = proto_tree_add_string(tree, hf_ipv6_host, tvb, offset, IPv6_ADDR_SIZE, name);
-    PROTO_ITEM_SET_GENERATED(ti);
-    PROTO_ITEM_SET_HIDDEN(ti);
+    proto_item_set_generated(ti);
+    proto_item_set_hidden(ti);
 }
 
 #define ADDRESS_SET_GENERATED_HIDDEN(ti) \
     G_STMT_START {                              \
-        PROTO_ITEM_SET_GENERATED(ti);           \
-        if (i > 0) PROTO_ITEM_SET_HIDDEN(ti);   \
+        proto_item_set_generated(ti);           \
+        if (i > 0) proto_item_set_hidden(ti);   \
     } G_STMT_END
 
 /* RFC 3056 section 2 */
@@ -2242,7 +2329,7 @@ dissect_ipv6(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U_
     pi = proto_tree_add_item(ipv6_tree, hf_ip_version, tvb,
                                  offset + IP6H_CTL_VFC, 1, ENC_BIG_ENDIAN);
     proto_item_append_text(pi, " [This field makes the filter match on \"ip.version == 6\" possible]");
-    PROTO_ITEM_SET_HIDDEN(pi);
+    proto_item_set_hidden(pi);
     if (version != 6) {
         col_add_fstr(pinfo->cinfo, COL_INFO,
                  "Bogus IPv6 version (%u, must be 6)", version);
@@ -2292,7 +2379,7 @@ dissect_ipv6(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U_
                                 "%u bytes (reported as 0, presumed to be because "
                                 "of \"TCP segmentation offload\" (TSO))",
                                 ip6_plen);
-        PROTO_ITEM_SET_GENERATED(pi);
+        proto_item_set_generated(pi);
     } else {
         ti_ipv6_plen = proto_tree_add_item(ipv6_tree, hf_ipv6_plen, tvb,
                                 offset + IP6H_CTL_PLEN, 2, ENC_BIG_ENDIAN);
@@ -2820,6 +2907,21 @@ proto_register_ipv6(void)
                 FT_BYTES, BASE_NONE|BASE_ALLOW_ZERO, NULL, 0x0,
                 "PadN Option", HFILL }
         },
+        { &hf_ipv6_opt_pmtu_min,
+            { "Minimum Reported PMTU", "ipv6.opt.pmtu.min",
+                FT_UINT16, BASE_DEC, NULL, 0x0,
+                "The minimum reported PMTU in octets", HFILL }
+        },
+        { &hf_ipv6_opt_pmtu_rtn,
+            { "Return Minimum PMTU", "ipv6.opt.pmtu.rtn",
+                FT_UINT16, BASE_DEC, NULL, 0x0,
+                "The Return Min-PMTU in octets", HFILL }
+        },
+        { &hf_ipv6_opt_pmtu_rtn_flag,
+            { "Return Flag", "ipv6.opt.pmtu.r_flag",
+                FT_BOOLEAN, BASE_NONE, NULL, 0x0,
+                "Destination should include the received reported PMTU", HFILL }
+        },
         { &hf_ipv6_opt_rtalert,
             { "Router Alert", "ipv6.opt.router_alert",
                 FT_UINT16, BASE_DEC, VALS(ipv6_opt_rtalert_vals), 0x0,
@@ -3017,7 +3119,7 @@ proto_register_ipv6(void)
         },
         { &hf_ipv6_opt_mpl_flag_s,
             { "Seed ID Length", "ipv6.opt.mpl.flag.s",
-                FT_UINT8, BASE_DEC, NULL, 0xC0,
+                FT_UINT8, BASE_DEC, VALS(mpl_seed_id_len_vals), 0xC0,
                 "Identifies the length of Seed ID", HFILL }
         },
         { &hf_ipv6_opt_mpl_flag_m,
@@ -3442,6 +3544,10 @@ proto_register_ipv6(void)
         { &ei_ipv6_opt_deprecated,
             { "ipv6.opt.deprecated", PI_DEPRECATED, PI_NOTE,
                 "Option type is deprecated", EXPFILL }
+        },
+        { &ei_ipv6_opt_mpl_ipv6_src_seed_id,
+            { "ipv6.opt.mpl.ipv6_src_seed_id", PI_PROTOCOL, PI_COMMENT,
+                "Seed ID is the IPv6 Source Address", EXPFILL }
         }
     };
 
@@ -3507,19 +3613,19 @@ proto_register_ipv6(void)
     static build_valid_func ipv6_da_build_value[1] = {ipv6_value};
     static decode_as_value_t ipv6_da_values = {ipv6_prompt, 1, ipv6_da_build_value};
 
-    static decode_as_t ipv6_da = {"ipv6", "Network", "ip.proto", 1, 0, &ipv6_da_values, NULL, NULL,
+    static decode_as_t ipv6_da = {"ipv6", "ip.proto", 1, 0, &ipv6_da_values, NULL, NULL,
                                   decode_as_default_populate_list, decode_as_default_reset, decode_as_default_change, NULL};
 
-    static decode_as_t ipv6_hopopts_da = {"ipv6.hopopts", "Network", "ip.proto", 1, 0, &ipv6_da_values, NULL, NULL,
+    static decode_as_t ipv6_hopopts_da = {"ipv6.hopopts", "ip.proto", 1, 0, &ipv6_da_values, NULL, NULL,
                                   decode_as_default_populate_list, decode_as_default_reset, decode_as_default_change, NULL};
 
-    static decode_as_t ipv6_routing_da = {"ipv6.routing", "Network", "ip.proto", 1, 0, &ipv6_da_values, NULL, NULL,
+    static decode_as_t ipv6_routing_da = {"ipv6.routing", "ip.proto", 1, 0, &ipv6_da_values, NULL, NULL,
                                   decode_as_default_populate_list, decode_as_default_reset, decode_as_default_change, NULL};
 
-    static decode_as_t ipv6_fraghdr_da = {"ipv6.fraghdr", "Network", "ip.proto", 1, 0, &ipv6_da_values, NULL, NULL,
+    static decode_as_t ipv6_fraghdr_da = {"ipv6.fraghdr", "ip.proto", 1, 0, &ipv6_da_values, NULL, NULL,
                                   decode_as_default_populate_list, decode_as_default_reset, decode_as_default_change, NULL};
 
-    static decode_as_t ipv6_dstopts_da = {"ipv6.dstopts", "Network", "ip.proto", 1, 0, &ipv6_da_values, NULL, NULL,
+    static decode_as_t ipv6_dstopts_da = {"ipv6.dstopts", "ip.proto", 1, 0, &ipv6_da_values, NULL, NULL,
                                   decode_as_default_populate_list, decode_as_default_reset, decode_as_default_change, NULL};
 
     module_t *ipv6_module;

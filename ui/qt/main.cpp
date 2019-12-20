@@ -32,10 +32,12 @@
 #include <ui/cmdarg_err.h>
 #include <wsutil/filesystem.h>
 #include <wsutil/privileges.h>
+#include <wsutil/socket.h>
 #ifdef HAVE_PLUGINS
 #include <wsutil/plugins.h>
 #endif
 #include <wsutil/report_message.h>
+#include <wsutil/please_report_bug.h>
 #include <wsutil/unicode-utils.h>
 #include <version_info.h>
 
@@ -53,7 +55,7 @@
 #include <epan/dissectors/packet-kerberos.h>
 #endif
 
-#include <codecs/codecs.h>
+#include <wsutil/codecs.h>
 
 #include <extcap.h>
 
@@ -88,12 +90,13 @@
 #include "ui/qt/service_response_time_dialog.h"
 #include "ui/qt/simple_dialog.h"
 #include "ui/qt/simple_statistics_dialog.h"
-#include "ui/qt/splash_overlay.h"
+#include <ui/qt/widgets/splash_overlay.h>
 #include "ui/qt/wireshark_application.h"
 
 #include "caputils/capture-pcap-util.h"
 
 #include <QMessageBox>
+#include <QScreen>
 
 #ifdef _WIN32
 #  include "caputils/capture-wpcap.h"
@@ -232,13 +235,58 @@ get_gui_compiled_info(GString *str)
 #endif
 #endif /* _WIN32 */
 
-    codec_get_compiled_version_info(str);
+#ifdef HAVE_SPEEXDSP
+    g_string_append(str, ", with SpeexDSP (using system library)");
+#else
+    g_string_append(str, ", with SpeexDSP (using bundled resampler)");
+#endif
+
+    /* SBC */
+#ifdef HAVE_SBC
+    g_string_append(str, ", with SBC");
+#else
+    g_string_append(str, ", without SBC");
+#endif
+
+    /* SpanDSP (G.722, G.726) */
+#ifdef HAVE_SPANDSP
+    g_string_append(str, ", with SpanDSP");
+#else
+    g_string_append(str, ", without SpanDSP");
+#endif
+
+    /* BCG729 (G.729) */
+#ifdef HAVE_BCG729
+    g_string_append(str, ", with bcg729");
+#else
+    g_string_append(str, ", without bcg729");
+#endif
 }
 
 // xxx copied from ../gtk/main.c
 void
 get_wireshark_runtime_info(GString *str)
 {
+    if (wsApp) {
+        // Display information
+        const char *display_mode = ColorUtils::themeIsDark() ? "dark" : "light";
+        g_string_append_printf(str, ", with %s display mode", display_mode);
+
+        int hidpi_count = 0;
+        foreach (QScreen *screen, wsApp->screens()) {
+            if (screen->devicePixelRatio() > 1.0) {
+                hidpi_count++;
+            }
+        }
+        if (hidpi_count == wsApp->screens().count()) {
+            g_string_append(str, ", with HiDPI");
+        } else if (hidpi_count) {
+            g_string_append(str, ", with mixed DPI");
+        } else {
+            g_string_append(str, ", without HiDPI");
+        }
+    }
+
 #ifdef HAVE_LIBPCAP
     /* Capture libraries */
     g_string_append(str, ", ");
@@ -260,14 +308,13 @@ g_log_message_handler(QtMsgType type, const QMessageLogContext &, const QString 
     GLogLevelFlags log_level = G_LOG_LEVEL_DEBUG;
 
     switch (type) {
-    case QtDebugMsg:
-    default:
-        break;
 #if (QT_VERSION >= QT_VERSION_CHECK(5, 5, 0))
     case QtInfoMsg:
         log_level = G_LOG_LEVEL_INFO;
         break;
 #endif
+    // We want qDebug() messages to show up at our default log level.
+    case QtDebugMsg:
     case QtWarningMsg:
         log_level = G_LOG_LEVEL_WARNING;
         break;
@@ -276,6 +323,8 @@ g_log_message_handler(QtMsgType type, const QMessageLogContext &, const QString 
         break;
     case QtFatalMsg:
         log_level = G_LOG_FLAG_FATAL;
+        break;
+    default:
         break;
     }
     g_log(LOG_DOMAIN_MAIN, log_level, "%s", qUtf8Printable(msg));
@@ -361,11 +410,6 @@ int main(int argc, char *qt_argv[])
 #endif
     int                  ret_val = EXIT_SUCCESS;
     char               **argv = qt_argv;
-
-#ifdef _WIN32
-    int                  result;
-    WSADATA              wsaData;
-#endif  /* _WIN32 */
 
     char                *rf_path;
     int                  rf_open_errno;
@@ -460,7 +504,7 @@ int main(int argc, char *qt_argv[])
         /* load the airpcap interfaces */
         g_airpcap_if_list = get_airpcap_interface_list(&err, &err_str);
 
-        if (g_airpcap_if_list == NULL || g_list_length(g_airpcap_if_list) == 0){
+        if (g_airpcap_if_list == NULL || g_list_length(g_airpcap_if_list) == 0) {
             if (err == CANT_GET_AIRPCAP_INTERFACE_LIST && err_str != NULL) {
                 simple_dialog(ESD_TYPE_ERROR, ESD_BTN_OK, "%s", "Failed to open Airpcap Adapters.");
                 g_free(err_str);
@@ -528,8 +572,8 @@ int main(int argc, char *qt_argv[])
     // in Info.plist.
     // Note that this enables Windows 8.1-style Per-monitor DPI
     // awareness but not Windows 10-style Per-monitor v2 awareness.
-    // http://doc.qt.io/qt-5/scalability.html
-    // http://doc.qt.io/qt-5/highdpi.html
+    // https://doc.qt.io/qt-5/scalability.html
+    // https://doc.qt.io/qt-5/highdpi.html
     // https://bugreports.qt.io/browse/QTBUG-53022 - The device pixel ratio is pretty much bogus on Windows.
     // https://bugreports.qt.io/browse/QTBUG-55510 - Windows have wrong size
 #if defined(Q_OS_WIN) && QT_VERSION >= QT_VERSION_CHECK(5, 6, 0)
@@ -548,15 +592,15 @@ int main(int argc, char *qt_argv[])
     QString cf_name;
     unsigned int in_file_type = WTAP_TYPE_AUTO;
 
-#ifdef _WIN32
-    /* Start windows sockets */
-    result = WSAStartup( MAKEWORD( 1, 1 ), &wsaData );
-    if (result != 0)
+    err_msg = ws_init_sockets();
+    if (err_msg != NULL)
     {
+        cmdarg_err("%s", err_msg);
+        g_free(err_msg);
+        cmdarg_err_cont("%s", please_report_bug());
         ret_val = INIT_FAILED;
         goto clean_exit;
     }
-#endif  /* _WIN32 */
 
     /* Read the profile dependent (static part) of the recent file. */
     /* Only the static part of it will be read, as we don't have the gui now to fill the */
@@ -842,7 +886,7 @@ int main(int argc, char *qt_argv[])
                filter. */
             start_requested_stats();
 
-            if(global_commandline_info.go_to_packet != 0) {
+            if (global_commandline_info.go_to_packet != 0) {
                 /* Jump to the specified frame number, kept for backward
                    compatibility. */
                 cf_goto_frame(CaptureFile::globalCapFile(), global_commandline_info.go_to_packet);
@@ -919,10 +963,9 @@ int main(int argc, char *qt_argv[])
 
     Dot11DecryptDestroyContext(&dot11decrypt_ctx);
 
-#ifdef _WIN32
-    /* Shutdown windows sockets */
-    WSACleanup();
+    ws_cleanup_sockets();
 
+#ifdef _WIN32
     /* For some unknown reason, the "atexit()" call in "create_console()"
        doesn't arrange that "destroy_console()" be called when we exit,
        so we call it here if a console was created. */

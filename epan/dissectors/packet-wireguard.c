@@ -24,11 +24,14 @@
 #include <epan/expert.h>
 #include <epan/prefs.h>
 #include <epan/proto_data.h>
+#include <epan/conversation.h>
 #include <epan/uat.h>
 #include <wsutil/file_util.h>
 #include <wsutil/filesystem.h>
 #include <wsutil/wsgcrypt.h>
 #include <wsutil/curve25519.h>
+#include <epan/secrets.h>
+#include <wiretap/secrets-types.h>
 
 #if GCRYPT_VERSION_NUMBER >= 0x010800 /* 1.8.0 */
 /* Decryption requires Curve25519, ChaCha20-Poly1305 (1.7) and Blake2s (1.8). */
@@ -81,6 +84,7 @@ static const char  *pref_keylog_file;
 
 static dissector_handle_t ip_handle;
 #endif /* WG_DECRYPTION_SUPPORTED */
+static dissector_handle_t wg_handle;
 
 
 // Length of AEAD authentication tag
@@ -629,6 +633,8 @@ wg_keylog_reset(void)
     }
 }
 
+static void wg_keylog_process_lines(const void *data, guint datalen);
+
 static void
 wg_keylog_read(void)
 {
@@ -675,43 +681,67 @@ wg_keylog_read(void)
             break;
         }
 
-        gsize bytes_read = strlen(buf);
-        /* fgets includes the \n at the end of the line. */
-        if (bytes_read > 0 && buf[bytes_read - 1] == '\n') {
-            buf[bytes_read - 1] = 0;
-            bytes_read--;
+        wg_keylog_process_lines((const guint8 *)buf, (guint)strlen(buf));
+    }
+}
+
+static void
+wg_keylog_process_lines(const void *data, guint datalen)
+{
+    const char *next_line = (const char *)data;
+    const char *line_end = next_line + datalen;
+    while (next_line && next_line < line_end) {
+        /* Note: line is NOT nul-terminated. */
+        const char *line = next_line;
+        next_line = (const char *)memchr(line, '\n', line_end - line);
+        gssize linelen;
+
+        if (next_line) {
+            linelen = next_line - line;
+            next_line++;    /* drop LF */
+        } else {
+            linelen = (gssize)(line_end - line);
         }
-        if (bytes_read > 0 && buf[bytes_read - 1] == '\r') {
-            buf[bytes_read - 1] = 0;
-            bytes_read--;
+        if (linelen > 0 && line[linelen - 1] == '\r') {
+            linelen--;      /* drop CR */
         }
 
-        g_debug("Read key log line: %s", buf);
+        g_debug("Read WG key log line: %.*s", (int)linelen, line);
 
         /* Strip leading spaces. */
-        char *p = buf;
-        while (*p == ' ') {
+        const char *p = line;
+        while (p < line_end && *p == ' ') {
             ++p;
         }
-        const char *key_type = p;
-        const char *key_value = NULL;
-        p = strchr(p, '=');
-        if (p && key_type != p) {
-            key_value = p + 1;
-            /* Strip '=' and spaces before it (after key type). */
-            do {
-                *p = '\0';
-                --p;
-            } while (*p == ' ');
-            /* Strip spaces after '=' (before key value) */
-            while (*key_value == ' ') {
-                ++key_value;
+        char key_type[sizeof("LOCAL_EPHEMERAL_PRIVATE_KEY")];
+        char key_value[45] = { 0 };
+        const char *p0 = p;
+        p = (const char *)memchr(p0, '=', line_end - p);
+        if (p && p0 != p) {
+            /* Extract "key-type" from "key-type = key-value" */
+            gsize key_type_len = p - p0;
+            while (key_type_len && p0[key_type_len - 1] == ' ') {
+                --key_type_len;
+            }
+            if (key_type_len && key_type_len < sizeof(key_type)) {
+                memcpy(key_type, p0, key_type_len);
+                key_type[key_type_len] = '\0';
+
+                /* Skip '=' and any spaces. */
+                p = p + 1;
+                while (p < line_end && *p == ' ') {
+                    ++p;
+                }
+                gsize key_value_len = (line + linelen) - p;
+                if (key_value_len && key_value_len < sizeof(key_value)) {
+                    memcpy(key_value, p, key_value_len);
+                }
             }
         }
 
         wg_qqword key;
-        if (!key_value || !decode_base64_key(&key, key_value)) {
-            g_debug("Unrecognized key log line: %s", buf);
+        if (!key_value[0] || !decode_base64_key(&key, key_value)) {
+            g_debug("Unrecognized key log line: %.*s", (int)linelen, line);
             continue;
         }
 
@@ -730,7 +760,7 @@ wg_keylog_read(void)
                 g_debug("Ignored PSK as no new ephemeral key was found");
             }
         } else {
-            g_debug("Unrecognized key log line: %s", buf);
+            g_debug("Unrecognized key log line: %.*s", (int)linelen, line);
         }
     }
 }
@@ -1115,8 +1145,12 @@ wg_mac1_key_probe(tvbuff_t *tvb, gboolean is_initiation)
         return NULL;
     }
 
-    const guint8 *mac1_msgdata = tvb_get_ptr(tvb, 0, mac1_offset);
+    guint8 *mac1_msgdata = (guint8 *)tvb_memdup(wmem_packet_scope(), tvb, 0, mac1_offset);
     const guint8 *mac1_output = tvb_get_ptr(tvb, mac1_offset, 16);
+
+    // MAC1 is computed over a message with three reserved bytes set to zero.
+    mac1_msgdata[1] = mac1_msgdata[2] = mac1_msgdata[3] = 0;
+
     // Find public key that matches the 16-byte MAC1 field.
     GHashTableIter iter;
     gpointer value;
@@ -1207,12 +1241,12 @@ wg_dissect_key_extra(proto_tree *tree, tvbuff_t *tvb, const wg_qqword *pubkey, g
         wg_skey_t *skey = (wg_skey_t *)g_hash_table_lookup(wg_static_keys, pubkey->data);
         has_private = skey && has_private_key(&skey->priv_key);
         ti = proto_tree_add_boolean(tree, hf_wg_static_known_pubkey, tvb, 0, 0, !!skey);
-        PROTO_ITEM_SET_GENERATED(ti);
+        proto_item_set_generated(ti);
     }
 
     int hf_known_privkey = is_ephemeral ? hf_wg_ephemeral_known_privkey : hf_wg_static_known_privkey;
     ti = proto_tree_add_boolean(tree, hf_known_privkey, tvb, 0, 0, has_private);
-    PROTO_ITEM_SET_GENERATED(ti);
+    proto_item_set_generated(ti);
 }
 #endif /* WG_DECRYPTION_SUPPORTED */
 
@@ -1319,10 +1353,10 @@ wg_dissect_mac1_pubkey(proto_tree *tree, tvbuff_t *tvb, const wg_skey_t *skey)
     }
 
     ti = proto_tree_add_string(tree, hf_wg_receiver_pubkey, tvb, 0, 0, pubkey_to_string(&skey->pub_key));
-    PROTO_ITEM_SET_GENERATED(ti);
+    proto_item_set_generated(ti);
     proto_tree *key_tree = proto_item_add_subtree(ti, ett_key_info);
     ti = proto_tree_add_boolean(key_tree, hf_wg_receiver_pubkey_known_privkey, tvb, 0, 0, !!has_private_key(&skey->priv_key));
-    PROTO_ITEM_SET_GENERATED(ti);
+    proto_item_set_generated(ti);
 }
 #endif /* WG_DECRYPTION_SUPPORTED */
 
@@ -1381,11 +1415,11 @@ wg_dissect_handshake_initiation(tvbuff_t *tvb, packet_info *pinfo, proto_tree *w
     wg_session_t *session = wg_pinfo->session;
     if (session) {
         ti = proto_tree_add_uint(wg_tree, hf_wg_stream, tvb, 0, 0, session->stream);
-        PROTO_ITEM_SET_GENERATED(ti);
+        proto_item_set_generated(ti);
     }
     if (session && session->response_frame) {
         ti = proto_tree_add_uint(wg_tree, hf_wg_response_in, tvb, 0, 0, session->response_frame);
-        PROTO_ITEM_SET_GENERATED(ti);
+        proto_item_set_generated(ti);
     }
 
     return 148;
@@ -1425,7 +1459,7 @@ wg_dissect_handshake_response(tvbuff_t *tvb, packet_info *pinfo, proto_tree *wg_
 #ifdef WG_DECRYPTION_SUPPORTED
     if (session && session->hs) {
         ti = proto_tree_add_boolean(wg_tree, hf_wg_handshake_ok, tvb, 0, 0, !!session->hs->empty_ok);
-        PROTO_ITEM_SET_GENERATED(ti);
+        proto_item_set_generated(ti);
     }
 #endif /* WG_DECRYPTION_SUPPORTED */
     proto_tree_add_item(wg_tree, hf_wg_mac1, tvb, 60, 16, ENC_NA);
@@ -1446,9 +1480,9 @@ wg_dissect_handshake_response(tvbuff_t *tvb, packet_info *pinfo, proto_tree *wg_
     }
     if (session) {
         ti = proto_tree_add_uint(wg_tree, hf_wg_stream, tvb, 0, 0, session->stream);
-        PROTO_ITEM_SET_GENERATED(ti);
+        proto_item_set_generated(ti);
         ti = proto_tree_add_uint(wg_tree, hf_wg_response_to, tvb, 0, 0, session->initiator_frame);
-        PROTO_ITEM_SET_GENERATED(ti);
+        proto_item_set_generated(ti);
     }
 
     return 92;
@@ -1480,10 +1514,10 @@ wg_dissect_handshake_cookie(tvbuff_t *tvb, packet_info *pinfo, proto_tree *wg_tr
     }
     if (session) {
         ti = proto_tree_add_uint(wg_tree, hf_wg_stream, tvb, 0, 0, session->stream);
-        PROTO_ITEM_SET_GENERATED(ti);
+        proto_item_set_generated(ti);
         /* XXX check for cookie reply from Initiator to Responder */
         ti = proto_tree_add_uint(wg_tree, hf_wg_response_to, tvb, 0, 0, session->initiator_frame);
-        PROTO_ITEM_SET_GENERATED(ti);
+        proto_item_set_generated(ti);
     }
 
     return 64;
@@ -1529,7 +1563,7 @@ wg_dissect_data(tvbuff_t *tvb, packet_info *pinfo, proto_tree *wg_tree, wg_packe
     }
     if (session) {
         ti = proto_tree_add_uint(wg_tree, hf_wg_stream, tvb, 0, 0, session->stream);
-        PROTO_ITEM_SET_GENERATED(ti);
+        proto_item_set_generated(ti);
     }
 
 #ifdef WG_DECRYPTION_SUPPORTED
@@ -1549,10 +1583,6 @@ dissect_wg(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *data _U_)
     guint32     message_type;
     const char *message_type_str;
     wg_packet_info_t *wg_pinfo;
-
-    /* Heuristics check: check for reserved bits (zeros) and message type. */
-    if (tvb_reported_length(tvb) < 4 || tvb_get_ntoh24(tvb, 1) != 0)
-        return 0;
 
     message_type = tvb_get_guint8(tvb, 0);
     message_type_str = try_val_to_str(message_type, wg_type_names);
@@ -1594,6 +1624,74 @@ dissect_wg(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *data _U_)
     DISSECTOR_ASSERT_NOT_REACHED();
 }
 
+static gboolean
+dissect_wg_heur(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *data _U_)
+{
+    /*
+     * Heuristics to detect the WireGuard protocol:
+     * - The first byte must be one of the valid four messages.
+     * - The total packet length depends on the message type, and is fixed for
+     *   three of them. The Data type has a minimum length however.
+     * - The next three bytes are reserved and zero in the official protocol.
+     *   Cloudflare's implementation however uses this field for load balancing
+     *   purposes, so this condition is not checked here for most messages.
+     *   It is checked for data messages to avoid false positives.
+     */
+    guint32     message_type;
+    gboolean    reserved_is_zeroes;
+
+    if (tvb_reported_length(tvb) < 4)
+        return FALSE;
+
+    message_type = tvb_get_guint8(tvb, 0);
+    reserved_is_zeroes = tvb_get_ntoh24(tvb, 1) == 0;
+
+    switch (message_type) {
+        case WG_TYPE_HANDSHAKE_INITIATION:
+            if (tvb_reported_length(tvb) != 148)
+                return FALSE;
+            break;
+
+        case WG_TYPE_HANDSHAKE_RESPONSE:
+            if (tvb_reported_length(tvb) != 92)
+                return FALSE;
+            break;
+
+        case WG_TYPE_COOKIE_REPLY:
+            if (tvb_reported_length(tvb) != 64)
+                return FALSE;
+            if (!reserved_is_zeroes)
+                return FALSE;
+            break;
+
+        case WG_TYPE_TRANSPORT_DATA:
+            if (tvb_reported_length(tvb) < 32)
+                return FALSE;
+            if (!reserved_is_zeroes)
+                return FALSE;
+            break;
+
+        default:
+            return FALSE;
+    }
+
+    /*
+     * Assuming that this is a new handshake, make sure that future messages are
+     * directed to our dissector. This ensures that cookie replies and data
+     * messages using non-zero reserved bytes are still properly recognized.
+     * An edge case occurs when the address or port change. In that case, Data
+     * messages using non-zero reserved bytes will not be recognized. The user
+     * can use Decode As for this case.
+     */
+    if (message_type == WG_TYPE_HANDSHAKE_INITIATION) {
+        conversation_t *conversation = find_or_create_conversation(pinfo);
+        conversation_set_dissector(conversation, wg_handle);
+    }
+
+    dissect_wg(tvb, pinfo, tree, NULL);
+    return TRUE;
+}
+
 static void
 wg_init(void)
 {
@@ -1617,7 +1715,7 @@ proto_register_wg(void)
         },
         { &hf_wg_reserved,
           { "Reserved", "wg.reserved",
-            FT_NONE, BASE_NONE, NULL, 0x0,
+            FT_BYTES, BASE_NONE, NULL, 0x0,
             NULL, HFILL }
         },
         { &hf_wg_sender,
@@ -1796,7 +1894,7 @@ proto_register_wg(void)
     expert_wg = expert_register_protocol(proto_wg);
     expert_register_field_array(expert_wg, ei, array_length(ei));
 
-    register_dissector("wg", dissect_wg, proto_wg);
+    wg_handle = register_dissector("wg", dissect_wg, proto_wg);
 
 #ifdef WG_DECRYPTION_SUPPORTED
     wg_module = prefs_register_protocol(proto_wg, NULL);
@@ -1837,6 +1935,8 @@ proto_register_wg(void)
         g_warning("%s: decryption will not be possible due to lack of algorithms support", G_STRFUNC);
     }
 
+    secrets_register_type(SECRETS_TYPE_WIREGUARD, wg_keylog_process_lines);
+
     wg_ephemeral_keys = wmem_map_new_autoreset(wmem_epan_scope(), wmem_file_scope(), g_int_hash, wg_pubkey_equal);
 #endif /* WG_DECRYPTION_SUPPORTED */
 
@@ -1850,7 +1950,8 @@ proto_register_wg(void)
 void
 proto_reg_handoff_wg(void)
 {
-    heur_dissector_add("udp", dissect_wg, "WireGuard", "wg", proto_wg, HEURISTIC_ENABLE);
+    dissector_add_uint_with_preference("udp.port", 0, wg_handle);
+    heur_dissector_add("udp", dissect_wg_heur, "WireGuard", "wg", proto_wg, HEURISTIC_ENABLE);
 
 #ifdef WG_DECRYPTION_SUPPORTED
     ip_handle = find_dissector("ip");

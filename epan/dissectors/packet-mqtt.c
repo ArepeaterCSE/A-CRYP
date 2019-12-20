@@ -514,6 +514,7 @@ static int hf_mqtt_will_topic_len = -1;
 static int hf_mqtt_will_topic = -1;
 static int hf_mqtt_will_msg_len = -1;
 static int hf_mqtt_will_msg = -1;
+static int hf_mqtt_will_msg_text = -1;
 static int hf_mqtt_username_len = -1;
 static int hf_mqtt_username = -1;
 static int hf_mqtt_passwd_len = -1;
@@ -695,6 +696,7 @@ static void mqtt_user_decode_message(proto_tree *tree, proto_tree *mqtt_tree, pa
         if (message_decode_entry->topic_regex)
         {
           GMatchInfo *match_info = NULL;
+          /* DISSECTOR_ASSERT(g_utf8_validate(topic_str, -1, NULL)); */
           g_regex_match(message_decode_entry->topic_regex, topic_str, (GRegexMatchFlags) 0, &match_info);
           match_found = g_match_info_matches(match_info);
           g_match_info_free(match_info);
@@ -721,7 +723,7 @@ static void mqtt_user_decode_message(proto_tree *tree, proto_tree *mqtt_tree, pa
     {
       proto_item *ti = proto_tree_add_string(mqtt_tree, hf_mqtt_pubmsg_decoded, msg_tvb, 0, -1,
                                              message_decode_entry->payload_proto_name);
-      PROTO_ITEM_SET_GENERATED(ti);
+      proto_item_set_generated(ti);
 
       call_dissector(message_decode_entry->payload_proto, msg_tvb, pinfo, tree);
     }
@@ -1030,7 +1032,14 @@ static int dissect_mqtt(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, voi
         proto_tree_add_item_ret_uint(mqtt_tree, hf_mqtt_will_msg_len, tvb, offset, 2, ENC_BIG_ENDIAN, &mqtt_str_len);
         offset += 2;
 
-        proto_tree_add_item(mqtt_tree, hf_mqtt_will_msg, tvb, offset, mqtt_str_len, ENC_UTF_8|ENC_NA);
+        if (show_msg_as_text)
+        {
+          proto_tree_add_item(mqtt_tree, hf_mqtt_will_msg_text, tvb, offset, mqtt_str_len, ENC_UTF_8|ENC_NA);
+        }
+        else
+        {
+          proto_tree_add_item(mqtt_tree, hf_mqtt_will_msg, tvb, offset, mqtt_str_len, ENC_NA);
+        }
         offset += mqtt_str_len;
       }
 
@@ -1088,6 +1097,7 @@ static int dissect_mqtt(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, voi
       proto_tree_add_item_ret_uint(mqtt_tree, hf_mqtt_topic_len, tvb, offset, 2, ENC_BIG_ENDIAN, &mqtt_str_len);
       offset += 2;
 
+      /* 'topic_regex' requires topic_str to be valid UTF-8. */
       proto_tree_add_item_ret_string(mqtt_tree, hf_mqtt_topic, tvb, offset, mqtt_str_len, ENC_UTF_8|ENC_NA,
                                      wmem_epan_scope(), &topic_str);
       offset += mqtt_str_len;
@@ -1412,6 +1422,10 @@ void proto_register_mqtt(void)
         NULL, HFILL }},
     { &hf_mqtt_will_msg,
       { "Will Message", "mqtt.willmsg",
+        FT_BYTES, BASE_NONE, NULL, 0,
+        NULL, HFILL }},
+    { &hf_mqtt_will_msg_text,
+      { "Will Message", "mqtt.willmsg_text",
         FT_STRING, BASE_NONE, NULL, 0,
         NULL, HFILL }},
     { &hf_mqtt_will_msg_len,
@@ -1439,7 +1453,7 @@ void proto_register_mqtt(void)
         FT_BYTES, BASE_NONE, NULL, 0,
         NULL, HFILL }},
     { &hf_mqtt_pubmsg_text,
-      { "Message", "mqtt.msg",
+      { "Message", "mqtt.msg_text",
         FT_STRING, BASE_NONE, NULL, 0,
         NULL, HFILL }},
     { &hf_mqtt_pubmsg_decoded,
@@ -1691,7 +1705,7 @@ void proto_reg_handoff_mqtt(void)
 }
 
 /*
- * Editor modelines  -  http://www.wireshark.org/tools/modelines.html
+ * Editor modelines  -  https://www.wireshark.org/tools/modelines.html
  *
  * Local variables:
  * c-basic-offset: 2

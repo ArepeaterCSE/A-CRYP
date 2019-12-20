@@ -109,6 +109,7 @@ typedef struct _rtps_dissector_data {
 
 #define RTPS_MAGIC_NUMBER   0x52545053 /* RTPS */
 #define RTPX_MAGIC_NUMBER   0x52545058 /* RTPX */
+#define RTPS_SEQUENCENUMBER_UNKNOWN     0xffffffff00000000 /* {-1,0} as uint64 */
 
 /* Traffic type */
 #define PORT_BASE                       (7400)
@@ -240,6 +241,7 @@ typedef struct _rtps_dissector_data {
 #define PID_KEY_HASH                            (0x0070)
 #define PID_STATUS_INFO                         (0x0071)
 #define PID_TYPE_OBJECT                         (0x0072)
+#define PID_DATA_REPRESENTATION                 (0x0073)
 #define PID_TYPE_CONSISTENCY                    (0x0074)
 #define PID_EQUIVALENT_TYPE_NAME                (0x0075)
 #define PID_BASE_TYPE_NAME                      (0x0076)
@@ -473,6 +475,13 @@ typedef struct _rtps_dissector_data {
 #define ENCAPSULATION_CDR_LE            (0x0001)
 #define ENCAPSULATION_PL_CDR_BE         (0x0002)
 #define ENCAPSULATION_PL_CDR_LE         (0x0003)
+#define ENCAPSULATION_CDR2_BE           (0x0006)
+#define ENCAPSULATION_CDR2_LE           (0x0007)
+#define ENCAPSULATION_D_CDR2_BE         (0x0008)
+#define ENCAPSULATION_D_CDR2_LE         (0x0009)
+#define ENCAPSULATION_PL_CDR2_BE        (0x000a)
+#define ENCAPSULATION_PL_CDR2_LE        (0x000b)
+
 
 /* Parameter Liveliness */
 #define LIVELINESS_AUTOMATIC            (0)
@@ -558,12 +567,15 @@ typedef struct _rtps_dissector_data {
 #define TOPIC_INFO_ADD_GUID                      (0x01)
 #define TOPIC_INFO_ADD_TYPE_NAME                 (0x02)
 #define TOPIC_INFO_ADD_TOPIC_NAME                (0x04)
-#define TOPIC_INFO_ADD_RELIABILITY               (0x08)
-#define TOPIC_INFO_ADD_DURABILITY                (0x10)
-#define TOPIC_INFO_ADD_OWNERSHIP                 (0x20)
-#define TOPIC_INFO_ALL_SET                       (0x3f)
+#define TOPIC_INFO_ALL_SET                       (0x07)
 
 #define NOT_A_FRAGMENT                           (-1)
+
+/*  */
+#define RTI_OSAPI_COMPRESSION_CLASS_ID_NONE      (0)
+#define RTI_OSAPI_COMPRESSION_CLASS_ID_ZLIB      (1)
+#define RTI_OSAPI_COMPRESSION_CLASS_ID_BZIP2     (2)
+#define RTI_OSAPI_COMPRESSION_CLASS_ID_AUTO      (G_MAXUINT32)
 
 /* Utilities to add elements to the protocol tree for packet-rtps.h and packet-rtps2.h */
 extern guint16 rtps_util_add_protocol_version(proto_tree *tree, tvbuff_t* tvb, gint offset);

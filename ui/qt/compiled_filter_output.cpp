@@ -13,7 +13,7 @@
 #include "compiled_filter_output.h"
 
 #ifdef HAVE_LIBPCAP
-#include <wsutil/wspcap.h>
+#include "wspcap.h"
 #endif
 
 #include "capture_opts.h"
@@ -117,7 +117,7 @@ void CompiledFilterOutput::copyFilterText()
 }
 
 //
-// Editor modelines  -  http://www.wireshark.org/tools/modelines.html
+// Editor modelines  -  https://www.wireshark.org/tools/modelines.html
 //
 // Local variables:
 // c-basic-offset: 4

@@ -48,6 +48,11 @@
 #include <ui/qt/utils/frame_information.h>
 #include <ui/qt/utils/variant_pointer.h>
 #include <ui/qt/models/pref_models.h>
+#include <ui/qt/widgets/packet_list_header.h>
+#include <ui/qt/utils/wireshark_mime_data.h>
+#include <ui/qt/widgets/drag_label.h>
+#include <ui/qt/filter_action.h>
+#include <ui/qt/decode_as_dialog.h>
 
 #include <QAction>
 #include <QActionGroup>
@@ -65,6 +70,9 @@
 #include <QTextEdit>
 #include <QTimerEvent>
 #include <QTreeWidget>
+#include <QWindow>
+#include <QJsonObject>
+#include <QJsonDocument>
 
 #ifdef Q_OS_WIN
 #include "wsutil/file_util.h"
@@ -86,20 +94,6 @@ const int max_comments_to_fetch_ = 20000000; // Arbitrary
 const int tail_update_interval_ = 100; // Milliseconds.
 const int overlay_update_interval_ = 100; // 250; // Milliseconds.
 
-guint
-packet_list_append(column_info *, frame_data *fdata)
-{
-    if (!gbl_cur_packet_list)
-        return 0;
-
-    /* fdata should be filled with the stuff we need
-     * strings are built at display time.
-     */
-    guint visible_pos;
-
-    visible_pos = gbl_cur_packet_list->packetListModel()->appendPacket(fdata);
-    return visible_pos;
-}
 
 // Copied from ui/gtk/packet_list.c
 void packet_list_resize_column(gint col)
@@ -124,10 +118,18 @@ packet_list_select_first_row(void)
 gboolean
 packet_list_select_row_from_data(frame_data *fdata_needle)
 {
-    gbl_cur_packet_list->packetListModel()->flushVisibleRows();
-    int row = gbl_cur_packet_list->packetListModel()->visibleIndexOf(fdata_needle);
+    if (! gbl_cur_packet_list || ! gbl_cur_packet_list->model())
+        return FALSE;
+
+    PacketListModel * model = qobject_cast<PacketListModel *>(gbl_cur_packet_list->model());
+
+    if (! model)
+        return FALSE;
+
+    model->flushVisibleRows();
+    int row = model->visibleIndexOf(fdata_needle);
     if (row >= 0) {
-        gbl_cur_packet_list->setCurrentIndex(gbl_cur_packet_list->packetListModel()->index(row,0));
+        gbl_cur_packet_list->selectionModel()->setCurrentIndex(model->index(row, 0), QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
         return TRUE;
     }
 
@@ -168,19 +170,11 @@ packet_list_thaw(void)
     packets_bar_update();
 }
 
-void
-packet_list_recreate_visible_rows(void)
-{
-    if (gbl_cur_packet_list && gbl_cur_packet_list->packetListModel()) {
-        gbl_cur_packet_list->packetListModel()->recreateVisibleRows();
-    }
-}
-
 frame_data *
 packet_list_get_row_data(gint row)
 {
-    if (gbl_cur_packet_list && gbl_cur_packet_list->packetListModel()) {
-        return gbl_cur_packet_list->packetListModel()->getRowFdata(row);
+    if (gbl_cur_packet_list) {
+        return gbl_cur_packet_list->getFDataForRow(row);
     }
     return NULL;
 }
@@ -211,23 +205,15 @@ packet_list_recent_write_all(FILE *rf) {
 
 #define MIN_COL_WIDTH_STR "MMMMMM"
 
-Q_DECLARE_METATYPE(PacketList::ColumnActions)
-
-enum copy_summary_type {
-    copy_summary_text_,
-    copy_summary_csv_,
-    copy_summary_yaml_
-};
-
 PacketList::PacketList(QWidget *parent) :
     QTreeView(parent),
     proto_tree_(NULL),
     cap_file_(NULL),
-    decode_as_(NULL),
     ctx_column_(-1),
     overlay_timer_id_(0),
     create_near_overlay_(true),
     create_far_overlay_(true),
+    mouse_pressed_at_(QModelIndex()),
     capture_in_progress_(false),
     tail_timer_id_(0),
     rows_inserted_(false),
@@ -243,6 +229,20 @@ PacketList::PacketList(QWidget *parent) :
     setUniformRowHeights(true);
     setAccessibleName("Packet list");
 
+    packet_list_header_ = new PacketListHeader(header()->orientation(), cap_file_);
+    connect(packet_list_header_, &PacketListHeader::resetColumnWidth, this, &PacketList::setRecentColumnWidth);
+    connect(packet_list_header_, &PacketListHeader::updatePackets, this, &PacketList::updatePackets);
+    connect(packet_list_header_, &PacketListHeader::showColumnPreferences, this, &PacketList::showProtocolPreferences);
+    connect(packet_list_header_, &PacketListHeader::editColumn, this, &PacketList::editColumn);
+    connect(packet_list_header_, &PacketListHeader::columnsChanged, this, &PacketList::columnsChanged);
+    setHeader(packet_list_header_);
+
+#if QT_VERSION >= QT_VERSION_CHECK(5, 11, 0)
+    header()->setFirstSectionMovable(true);
+#endif
+
+    setSelectionMode(QAbstractItemView::ExtendedSelection);
+
     // Shrink down to a small but nonzero size in the main splitter.
     int one_em = fontMetrics().height();
     setMinimumSize(one_em, one_em);
@@ -255,9 +255,7 @@ PacketList::PacketList(QWidget *parent) :
     packet_list_model_ = new PacketListModel(this, cap_file_);
     setModel(packet_list_model_);
 
-    initHeaderContextMenu();
-
-    g_assert(gbl_cur_packet_list == NULL);
+    Q_ASSERT(gbl_cur_packet_list == Q_NULLPTR);
     gbl_cur_packet_list = this;
 
     connect(packet_list_model_, SIGNAL(goToPacket(int)), this, SLOT(goToPacket(int)));
@@ -265,9 +263,6 @@ PacketList::PacketList(QWidget *parent) :
     connect(wsApp, SIGNAL(addressResolutionChanged()), this, SLOT(redrawVisiblePacketsDontSelectCurrent()));
     connect(wsApp, SIGNAL(columnDataChanged()), this, SLOT(redrawVisiblePacketsDontSelectCurrent()));
 
-    header()->setContextMenuPolicy(Qt::CustomContextMenu);
-    connect(header(), SIGNAL(customContextMenuRequested(QPoint)),
-            this, SLOT(showHeaderMenu(QPoint)));
     connect(header(), SIGNAL(sectionResized(int,int,int)),
             this, SLOT(sectionResized(int,int,int)));
     connect(header(), SIGNAL(sectionMoved(int,int,int)),
@@ -297,6 +292,23 @@ void PacketList::colorsChanged()
         "  color: %2;"
         "  background-color: qlineargradient(x1:0, y1:0, x2:0, y2:1 stop: 0 %4, stop: 0.5 %3, stop: 1 %4);"
         "}";
+
+    QString hover_style;
+#if !defined(Q_OS_WIN)
+#if defined(Q_OS_MAC)
+    QPalette default_pal = QApplication::palette();
+    default_pal.setCurrentColorGroup(QPalette::Active);
+    QColor hover_color = default_pal.highlight().color();
+#else
+    QColor hover_color = ColorUtils::alphaBlend(palette().window(), palette().highlight(), 0.5);
+#endif
+
+    hover_style = QString(
+        "QTreeView:item:hover {"
+        "  background-color: %1;"
+        "  color: palette(text);"
+        "}").arg(hover_color.name(QColor::HexArgb));
+#endif
 
     QString active_style   = QString();
     QString inactive_style = QString();
@@ -351,7 +363,31 @@ void PacketList::colorsChanged()
     }
 
     // Set the style sheet
-    setStyleSheet(active_style + inactive_style);
+    setStyleSheet(active_style + inactive_style + hover_style);
+}
+
+QString PacketList::joinSummaryRow(QStringList col_parts, int row, SummaryCopyType type)
+{
+    QString copy_text;
+    switch (type) {
+    case CopyAsCSV:
+        copy_text = "\"";
+        copy_text += col_parts.join("\",\"");
+        copy_text += "\"";
+        break;
+    case CopyAsYAML:
+        copy_text = "----\n";
+        copy_text += QString("# Packet %1 from %2\n").arg(row).arg(cap_file_->filename);
+        copy_text += "- ";
+        copy_text += col_parts.join("\n- ");
+        copy_text += "\n";
+        break;
+    case CopyAsText:
+    default:
+        copy_text = col_parts.join("\t");
+    }
+
+    return copy_text;
 }
 
 void PacketList::drawRow (QPainter *painter, const QStyleOptionViewItem &option, const QModelIndex &index) const
@@ -374,8 +410,48 @@ void PacketList::setProtoTree (ProtoTree *proto_tree) {
             &related_packet_delegate_, SLOT(addRelatedFrame(int,ft_framenum_type_t)));
 }
 
-PacketListModel *PacketList::packetListModel() const {
-    return packet_list_model_;
+bool PacketList::multiSelectActive()
+{
+    return selectionModel()->selectedRows(0).count() > 1 ? true : false;
+}
+
+QList<int> PacketList::selectedRows(bool useFrameNum)
+{
+    QList<int> rows;
+    if (selectionModel() && selectionModel()->hasSelection())
+    {
+        foreach (QModelIndex idx, selectionModel()->selectedRows(0))
+        {
+            if (idx.isValid())
+            {
+                if (! useFrameNum)
+                    rows << idx.row();
+                else if (useFrameNum)
+                {
+                    frame_data * frame = getFDataForRow(idx.row());
+                    if (frame)
+                        rows << frame->num;
+                }
+            }
+        }
+    }
+    else if (currentIndex().isValid())
+    {
+        //
+        // XXX - will we ever have a current index but not a selection
+        // model?
+        //
+        if (! useFrameNum)
+            rows << currentIndex().row();
+        else
+        {
+            frame_data *frame = getFDataForRow(currentIndex().row());
+            if (frame)
+                rows << frame->num;
+        }
+    }
+
+    return rows;
 }
 
 void PacketList::selectionChanged (const QItemSelection & selected, const QItemSelection & deselected)
@@ -385,13 +461,67 @@ void PacketList::selectionChanged (const QItemSelection & selected, const QItemS
     if (!cap_file_) return;
 
     int row = -1;
+    static bool multiSelect = false;
 
-    if (selected.isEmpty()) {
-        cf_unselect_packet(cap_file_);
-    } else {
-        row = selected.first().top();
-        cf_select_packet(cap_file_, row);
+    if (selectionModel())
+    {
+        QModelIndexList selRows = selectionModel()->selectedRows(0);
+        if (selRows.count() > 1)
+        {
+            QList<int> rows;
+            foreach (QModelIndex idx, selRows)
+            {
+                if (idx.isValid())
+                    rows << idx.row();
+            }
+
+            emit frameSelected(-1);
+            emit framesSelected(rows);
+            emit fieldSelected(0);
+            cf_unselect_packet(cap_file_);
+
+            /* We have to repaint the content while changing state, as some delegates react to multi-select */
+            if (! multiSelect)
+            {
+                related_packet_delegate_.clear();
+                viewport()->update();
+            }
+
+            multiSelect = true;
+
+            return;
+        }
+        else if (selRows.count() > 0 && selRows.at(0).isValid())
+        {
+            multiSelect = false;
+            row = selRows.at(0).row();
+        }
+
+        /* Handling empty selection */
+        if (selRows.count() <= 0)
+        {
+            /* Nothing selected, but multiSelect is still active */
+            if (multiSelect)
+            {
+                multiSelect = false;
+                if (currentIndex().isValid())
+                {
+                    selectionModel()->select(currentIndex(), QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows );
+                    return;
+                }
+            }
+            /* Nothing selected, so in WS <= 3.0 nothing was indicated as well */
+            else if (currentIndex().isValid())
+            {
+                setCurrentIndex(QModelIndex());
+            }
+        }
     }
+
+    if (row < 0)
+        cf_unselect_packet(cap_file_);
+    else
+        cf_select_packet(cap_file_, row);
 
     if (!in_history_ && cap_file_->current_frame) {
         cur_history_++;
@@ -404,6 +534,7 @@ void PacketList::selectionChanged (const QItemSelection & selected, const QItemS
     if (proto_tree_) proto_tree_->clear();
 
     emit frameSelected(row);
+    emit framesSelected(QList<int>() << row);
 
     if (!cap_file_->edt) {
         viewport()->update();
@@ -477,85 +608,83 @@ void PacketList::contextMenuEvent(QContextMenuEvent *event)
     proto_prefs_menu_.setModule(module_name);
 
     QModelIndex ctxIndex = indexAt(event->pos());
+
+    if (selectionModel() && selectionModel()->selectedRows(0).count() > 1)
+        selectionModel()->select(ctxIndex, QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
+
     // frameData will be owned by one of the submenus, see below.
     FrameInformation * frameData =
             new FrameInformation(new CaptureFile(this, cap_file_), packet_list_model_->getRowFdata(ctxIndex.row()));
 
-    ctx_menu_.clear();
+    QMenu * ctx_menu = new QMenu(this);
     // XXX We might want to reimplement setParent() and fill in the context
     // menu there.
-    ctx_menu_.addAction(window()->findChild<QAction *>("actionEditMarkPacket"));
-    ctx_menu_.addAction(window()->findChild<QAction *>("actionEditIgnorePacket"));
-    ctx_menu_.addAction(window()->findChild<QAction *>("actionEditSetTimeReference"));
-    ctx_menu_.addAction(window()->findChild<QAction *>("actionEditTimeShift"));
-    ctx_menu_.addAction(window()->findChild<QAction *>("actionEditPacketComment"));
+    ctx_menu->addAction(window()->findChild<QAction *>("actionEditMarkPacket"));
+    ctx_menu->addAction(window()->findChild<QAction *>("actionEditIgnorePacket"));
+    ctx_menu->addAction(window()->findChild<QAction *>("actionEditSetTimeReference"));
+    ctx_menu->addAction(window()->findChild<QAction *>("actionEditTimeShift"));
+    ctx_menu->addAction(window()->findChild<QAction *>("actionEditPacketComment"));
 
-    ctx_menu_.addSeparator();
+    ctx_menu->addSeparator();
 
-    ctx_menu_.addAction(window()->findChild<QAction *>("actionViewEditResolvedName"));
-    ctx_menu_.addSeparator();
+    ctx_menu->addAction(window()->findChild<QAction *>("actionViewEditResolvedName"));
+    ctx_menu->addSeparator();
 
-    QMenu *main_menu_item = window()->findChild<QMenu *>("menuApplyAsFilter");
-    QMenu *submenu = new QMenu(main_menu_item->title(), &ctx_menu_);
-    ctx_menu_.addMenu(submenu);
-    submenu->addAction(window()->findChild<QAction *>("actionAnalyzeAAFSelected"));
-    submenu->addAction(window()->findChild<QAction *>("actionAnalyzeAAFNotSelected"));
-    submenu->addAction(window()->findChild<QAction *>("actionAnalyzeAAFAndSelected"));
-    submenu->addAction(window()->findChild<QAction *>("actionAnalyzeAAFOrSelected"));
-    submenu->addAction(window()->findChild<QAction *>("actionAnalyzeAAFAndNotSelected"));
-    submenu->addAction(window()->findChild<QAction *>("actionAnalyzeAAFOrNotSelected"));
+    QString selectedfilter = getFilterFromRowAndColumn(currentIndex());
 
-    main_menu_item = window()->findChild<QMenu *>("menuPrepareAFilter");
-    submenu = new QMenu(main_menu_item->title(), &ctx_menu_);
-    ctx_menu_.addMenu(submenu);
-    submenu->addAction(window()->findChild<QAction *>("actionAnalyzePAFSelected"));
-    submenu->addAction(window()->findChild<QAction *>("actionAnalyzePAFNotSelected"));
-    submenu->addAction(window()->findChild<QAction *>("actionAnalyzePAFAndSelected"));
-    submenu->addAction(window()->findChild<QAction *>("actionAnalyzePAFOrSelected"));
-    submenu->addAction(window()->findChild<QAction *>("actionAnalyzePAFAndNotSelected"));
-    submenu->addAction(window()->findChild<QAction *>("actionAnalyzePAFOrNotSelected"));
+    if (! hasFocus() && cap_file_ && cap_file_->finfo_selected) {
+        char *tmp_field = proto_construct_match_selected_string(cap_file_->finfo_selected, cap_file_->edt);
+        selectedfilter = QString(tmp_field);
+        wmem_free(NULL, tmp_field);
+    }
+
+    bool have_filter_expr = !selectedfilter.isEmpty();
+    ctx_menu->addMenu(FilterAction::createFilterMenu(FilterAction::ActionApply, selectedfilter, have_filter_expr, ctx_menu));
+    ctx_menu->addMenu(FilterAction::createFilterMenu(FilterAction::ActionPrepare, selectedfilter, have_filter_expr, ctx_menu));
 
     const char *conv_menu_name = "menuConversationFilter";
-    main_menu_item = window()->findChild<QMenu *>(conv_menu_name);
+    QMenu * main_menu_item = window()->findChild<QMenu *>(conv_menu_name);
     conv_menu_.setTitle(main_menu_item->title());
     conv_menu_.setObjectName(conv_menu_name);
-    ctx_menu_.addMenu(&conv_menu_);
+    ctx_menu->addMenu(&conv_menu_);
 
     const char *colorize_menu_name = "menuColorizeConversation";
     main_menu_item = window()->findChild<QMenu *>(colorize_menu_name);
     colorize_menu_.setTitle(main_menu_item->title());
     colorize_menu_.setObjectName(colorize_menu_name);
-    ctx_menu_.addMenu(&colorize_menu_);
+    ctx_menu->addMenu(&colorize_menu_);
 
     main_menu_item = window()->findChild<QMenu *>("menuSCTP");
-    submenu = new QMenu(main_menu_item->title(), &ctx_menu_);
-    ctx_menu_.addMenu(submenu);
+    QMenu * submenu = new QMenu(main_menu_item->title(), ctx_menu);
+    ctx_menu->addMenu(submenu);
     submenu->addAction(window()->findChild<QAction *>("actionSCTPAnalyseThisAssociation"));
     submenu->addAction(window()->findChild<QAction *>("actionSCTPShowAllAssociations"));
     submenu->addAction(window()->findChild<QAction *>("actionSCTPFilterThisAssociation"));
 
     main_menu_item = window()->findChild<QMenu *>("menuFollow");
-    submenu = new QMenu(main_menu_item->title(), &ctx_menu_);
-    ctx_menu_.addMenu(submenu);
+    submenu = new QMenu(main_menu_item->title(), ctx_menu);
+    ctx_menu->addMenu(submenu);
     submenu->addAction(window()->findChild<QAction *>("actionAnalyzeFollowTCPStream"));
     submenu->addAction(window()->findChild<QAction *>("actionAnalyzeFollowUDPStream"));
     submenu->addAction(window()->findChild<QAction *>("actionAnalyzeFollowTLSStream"));
     submenu->addAction(window()->findChild<QAction *>("actionAnalyzeFollowHTTPStream"));
+    submenu->addAction(window()->findChild<QAction *>("actionAnalyzeFollowHTTP2Stream"));
+    submenu->addAction(window()->findChild<QAction *>("actionAnalyzeFollowQUICStream"));
 
-    ctx_menu_.addSeparator();
+    ctx_menu->addSeparator();
 
     main_menu_item = window()->findChild<QMenu *>("menuEditCopy");
-    submenu = new QMenu(main_menu_item->title(), &ctx_menu_);
-    ctx_menu_.addMenu(submenu);
+    submenu = new QMenu(main_menu_item->title(), ctx_menu);
+    ctx_menu->addMenu(submenu);
 
     QAction * action = submenu->addAction(tr("Summary as Text"));
-    action->setData(copy_summary_text_);
+    action->setData(CopyAsText);
     connect(action, SIGNAL(triggered()), this, SLOT(copySummary()));
     action = submenu->addAction(tr(UTF8_HORIZONTAL_ELLIPSIS "as CSV"));
-    action->setData(copy_summary_csv_);
+    action->setData(CopyAsCSV);
     connect(action, SIGNAL(triggered()), this, SLOT(copySummary()));
     action = submenu->addAction(tr(UTF8_HORIZONTAL_ELLIPSIS "as YAML"));
-    action->setData(copy_summary_yaml_);
+    action->setData(CopyAsYAML);
     connect(action, SIGNAL(triggered()), this, SLOT(copySummary()));
     submenu->addSeparator();
 
@@ -567,26 +696,36 @@ void PacketList::contextMenuEvent(QContextMenuEvent *event)
     copyEntries->setParent(submenu);
     frameData->setParent(submenu);
 
-    ctx_menu_.addSeparator();
-    ctx_menu_.addMenu(&proto_prefs_menu_);
-    decode_as_ = window()->findChild<QAction *>("actionAnalyzeDecodeAs");
-    ctx_menu_.addAction(decode_as_);
+    ctx_menu->addSeparator();
+    ctx_menu->addMenu(&proto_prefs_menu_);
+    action = ctx_menu->addAction(tr("Decode As" UTF8_HORIZONTAL_ELLIPSIS));
+    connect(action, &QAction::triggered, this, &PacketList::ctxDecodeAsDialog);
     // "Print" not ported intentionally
     action = window()->findChild<QAction *>("actionViewShowPacketInNewWindow");
-    ctx_menu_.addAction(action);
+    ctx_menu->addAction(action);
 
-    decode_as_->setData(QVariant::fromValue(true));
-    ctx_column_ = columnAt(event->x());
 
     // Set menu sensitivity for the current column and set action data.
-    if ( frameData )
-        emit frameSelected(frameData->frameNum());
+    if (frameData)
+        emit framesSelected(QList<int>() << frameData->frameNum());
     else
-        emit frameSelected(-1);
+        emit framesSelected(QList<int>());
 
-    ctx_menu_.exec(event->globalPos());
-    ctx_column_ = -1;
-    decode_as_->setData(QVariant());
+    ctx_menu->exec(event->globalPos());
+}
+
+void PacketList::ctxDecodeAsDialog()
+{
+    QAction *da_action = qobject_cast<QAction*>(sender());
+    if (! da_action)
+        return;
+    bool create_new = da_action->property("create_new").toBool();
+
+    DecodeAsDialog *da_dialog = new DecodeAsDialog(this, cap_file_, create_new);
+    connect(da_dialog, SIGNAL(destroyed(QObject*)), wsApp, SLOT(flushAppSignals()));
+    da_dialog->setWindowModality(Qt::ApplicationModal);
+    da_dialog->setAttribute(Qt::WA_DeleteOnClose);
+    da_dialog->show();
 }
 
 // Auto scroll if:
@@ -630,6 +769,129 @@ void PacketList::mousePressEvent (QMouseEvent *event)
     setAutoScroll(false);
     QTreeView::mousePressEvent(event);
     setAutoScroll(true);
+
+    QModelIndex curIndex = indexAt(event->pos());
+    mouse_pressed_at_ = curIndex;
+
+    bool midButton = (event->buttons() & Qt::MidButton) == Qt::MidButton;
+    if (midButton && cap_file_ && packet_list_model_)
+    {
+        packet_list_model_->toggleFrameMark(QModelIndexList() << curIndex);
+        create_far_overlay_ = true;
+        packets_bar_update();
+    }
+}
+
+void PacketList::mouseReleaseEvent(QMouseEvent *event) {
+    QTreeView::mouseReleaseEvent(event);
+
+    mouse_pressed_at_ = QModelIndex();
+}
+
+void PacketList::mouseMoveEvent (QMouseEvent *event)
+{
+    QModelIndex curIndex = indexAt(event->pos());
+    if (event->buttons() & Qt::LeftButton && curIndex.isValid() && curIndex == mouse_pressed_at_)
+    {
+        ctx_column_ = curIndex.column();
+        QMimeData * mimeData = new QMimeData();
+        QWidget * content = nullptr;
+
+        QString filter = getFilterFromRowAndColumn(curIndex);
+        QList<int> rows = selectedRows();
+        if (rows.count() > 1)
+        {
+            QStringList content;
+            foreach (int row, rows)
+            {
+                QModelIndex idx = model()->index(row, 0);
+                if (! idx.isValid())
+                    continue;
+
+                QString entry = createSummaryText(idx, CopyAsText);
+                content << entry;
+            }
+
+            if (content.count() > 0)
+                mimeData->setText(content.join("\n"));
+        }
+        else if (! filter.isEmpty())
+        {
+            QString abbrev;
+            QString name = model()->headerData(curIndex.column(), header()->orientation()).toString();
+
+            if (! filter.isEmpty())
+            {
+                abbrev = filter.left(filter.indexOf(' '));
+            }
+            else
+            {
+                filter = model()->data(curIndex).toString().toLower();
+                abbrev = filter;
+            }
+
+            mimeData->setText(filter);
+
+            QJsonObject filterData;
+            filterData["filter"] = filter;
+            filterData["name"] = abbrev;
+            filterData["description"] = name;
+
+            mimeData->setData(WiresharkMimeData::DisplayFilterMimeType, QJsonDocument(filterData).toJson());
+            content = new DragLabel(QString("%1\n%2").arg(name, abbrev), this);
+        }
+        else
+        {
+            QString text = model()->data(curIndex).toString();
+            if (! text.isEmpty())
+                mimeData->setText(text);
+        }
+
+        if (mimeData->hasText() || mimeData->hasFormat(WiresharkMimeData::DisplayFilterMimeType))
+        {
+            QDrag * drag = new QDrag(this);
+            drag->setMimeData(mimeData);
+            if (content)
+            {
+                qreal dpr = window()->windowHandle()->devicePixelRatio();
+                QPixmap pixmap= QPixmap(content->size() * dpr);
+                pixmap.setDevicePixelRatio(dpr);
+                content->render(&pixmap);
+                drag->setPixmap(pixmap);
+            }
+
+            drag->exec(Qt::CopyAction);
+        }
+    }
+}
+
+void PacketList::keyPressEvent(QKeyEvent *event)
+{
+    QTreeView::keyPressEvent(event);
+    if (event->matches(QKeySequence::Copy))
+    {
+        QStringList content;
+        if (model() && selectionModel() && selectionModel()->hasSelection())
+        {
+            QList<int> rows;
+            QModelIndexList selRows = selectionModel()->selectedRows(0);
+            foreach(QModelIndex row, selRows)
+                rows.append(row.row());
+
+            foreach(int row, rows)
+            {
+                QModelIndex idx = model()->index(row, 0);
+                if (! idx.isValid())
+                    continue;
+
+                QString entry = createSummaryText(idx, CopyAsText);
+                content << entry;
+            }
+        }
+
+        if (content.count() > 0)
+            wsApp->clipboard()->setText(content.join('\n'), QClipboard::Clipboard);
+    }
 }
 
 void PacketList::resizeEvent(QResizeEvent *event)
@@ -694,48 +956,12 @@ void PacketList::setRecentColumnWidth(int col)
     setColumnWidth(col, col_width);
 }
 
-void PacketList::initHeaderContextMenu()
-{
-    header_ctx_menu_.clear();
-    header_actions_.clear();
-
-    // Leave these out for now since Qt doesn't have a "no sort" option
-    // and the user can sort by left-clicking on the header.
-//    header_actions_[] = header_ctx_menu_.addAction(tr("Sort Ascending"));
-//    header_actions_[] = header_ctx_menu_.addAction(tr("Sort Descending"));
-//    header_actions_[] = header_ctx_menu_.addAction(tr("Do Not Sort"));
-//    header_ctx_menu_.addSeparator();
-    header_actions_[caAlignLeft] = header_ctx_menu_.addAction(tr("Align Left"));
-    header_actions_[caAlignCenter] = header_ctx_menu_.addAction(tr("Align Center"));
-    header_actions_[caAlignRight] = header_ctx_menu_.addAction(tr("Align Right"));
-    header_ctx_menu_.addSeparator();
-    header_actions_[caColumnPreferences] = header_ctx_menu_.addAction(tr("Column Preferences" UTF8_HORIZONTAL_ELLIPSIS));
-    header_actions_[caEditColumn] = header_ctx_menu_.addAction(tr("Edit Column")); // XXX Create frame instead of dialog
-    header_actions_[caResizeToContents] = header_ctx_menu_.addAction(tr("Resize To Contents"));
-    header_actions_[caResolveNames] = header_ctx_menu_.addAction(tr("Resolve Names"));
-    header_ctx_menu_.addSeparator();
-//    header_actions_[caDisplayedColumns] = header_ctx_menu_.addAction(tr("Displayed Columns"));
-    show_hide_separator_ = header_ctx_menu_.addSeparator();
-//    header_actions_[caHideColumn] = header_ctx_menu_.addAction(tr("Hide This Column"));
-    header_actions_[caRemoveColumn] = header_ctx_menu_.addAction(tr("Remove This Column"));
-
-    foreach (ColumnActions ca, header_actions_.keys()) {
-        header_actions_[ca]->setData(QVariant::fromValue(ca));
-        connect(header_actions_[ca], SIGNAL(triggered()), this, SLOT(headerMenuTriggered()));
-    }
-
-    checkable_actions_ = QList<ColumnActions>() << caAlignLeft << caAlignCenter << caAlignRight << caResolveNames;
-    foreach (ColumnActions ca, checkable_actions_) {
-        header_actions_[ca]->setCheckable(true);
-    }
-}
-
 void PacketList::drawCurrentPacket()
 {
     QModelIndex current_index = currentIndex();
-    setCurrentIndex(QModelIndex());
-    if (current_index.isValid()) {
-        setCurrentIndex(current_index);
+    if (selectionModel() && current_index.isValid()) {
+        selectionModel()->clearCurrentIndex();
+        selectionModel()->setCurrentIndex(current_index, QItemSelectionModel::SelectCurrent | QItemSelectionModel::Rows);
     }
 }
 
@@ -792,6 +1018,11 @@ bool PacketList::havePreviousHistory(bool update_cur)
         }
     }
     return false;
+}
+
+frame_data *PacketList::getFDataForRow(int row) const
+{
+    return packet_list_model_->getRowFdata(row);
 }
 
 // prefs.col_list has changed.
@@ -937,7 +1168,7 @@ void PacketList::freeze()
         frozen_row_ = -1;
     }
     selectionModel()->clear();
-    setModel(NULL);
+    setModel(Q_NULLPTR);
     // It looks like GTK+ sends a cursor-changed signal at this point but Qt doesn't
     // call selectionChanged.
     related_packet_delegate_.clear();
@@ -1008,13 +1239,19 @@ bool PacketList::contextMenuActive()
     return ctx_column_ >= 0 ? true : false;
 }
 
-QString PacketList::getFilterFromRowAndColumn()
+QString PacketList::getFilterFromRowAndColumn(QModelIndex idx)
 {
     frame_data *fdata;
     QString filter;
-    int row = currentIndex().row();
 
-    if (!cap_file_ || !packet_list_model_ || ctx_column_ < 0 || ctx_column_ >= cap_file_->cinfo.num_cols) return filter;
+    if (! idx.isValid())
+        return filter;
+
+    int row = idx.row();
+    int column = idx.column();
+
+    if (!cap_file_ || !packet_list_model_ || column < 0 || column >= cap_file_->cinfo.num_cols)
+        return filter;
 
     fdata = packet_list_model_->getRowFdata(row);
 
@@ -1024,8 +1261,8 @@ QString PacketList::getFilterFromRowAndColumn()
         Buffer buf;   /* Record data */
 
         wtap_rec_init(&rec);
-        ws_buffer_init(&buf, 1500);
-        if (!cf_read_record_r(cap_file_, fdata, &rec, &buf)) {
+        ws_buffer_init(&buf, 1514);
+        if (!cf_read_record(cap_file_, fdata, &rec, &buf)) {
             wtap_rec_cleanup(&rec);
             ws_buffer_free(&buf);
             return filter; /* error reading the record */
@@ -1039,8 +1276,8 @@ QString PacketList::getFilterFromRowAndColumn()
                          fdata, &cap_file_->cinfo);
         epan_dissect_fill_in_columns(&edt, TRUE, TRUE);
 
-        if ((cap_file_->cinfo.columns[ctx_column_].col_custom_occurrence) ||
-            (strchr (cap_file_->cinfo.col_expr.col_expr_val[ctx_column_], ',') == NULL))
+        if ((cap_file_->cinfo.columns[column].col_custom_occurrence) ||
+            (strchr (cap_file_->cinfo.col_expr.col_expr_val[column], ',') == NULL))
         {
             /* Only construct the filter when a single occurrence is displayed
              * otherwise we might end up with a filter like "ip.proto==1,6".
@@ -1049,20 +1286,20 @@ QString PacketList::getFilterFromRowAndColumn()
              * the filter might be calculated as "ip.proto==1 && ip.proto==6"
              * instead?
              */
-            if (strlen(cap_file_->cinfo.col_expr.col_expr[ctx_column_]) != 0 &&
-                strlen(cap_file_->cinfo.col_expr.col_expr_val[ctx_column_]) != 0) {
+            if (strlen(cap_file_->cinfo.col_expr.col_expr[column]) != 0 &&
+                strlen(cap_file_->cinfo.col_expr.col_expr_val[column]) != 0) {
                 gboolean is_string_value = FALSE;
-                if (cap_file_->cinfo.columns[ctx_column_].col_fmt == COL_CUSTOM) {
-                    header_field_info *hfi = proto_registrar_get_byname(cap_file_->cinfo.columns[ctx_column_].col_custom_fields);
+                if (cap_file_->cinfo.columns[column].col_fmt == COL_CUSTOM) {
+                    header_field_info *hfi = proto_registrar_get_byname(cap_file_->cinfo.columns[column].col_custom_fields);
                     if (hfi && hfi->parent == -1) {
                         /* Protocol only */
-                        filter.append(cap_file_->cinfo.col_expr.col_expr[ctx_column_]);
+                        filter.append(cap_file_->cinfo.col_expr.col_expr[column]);
                     } else if (hfi && hfi->type == FT_STRING) {
                         /* Custom string, add quotes */
                         is_string_value = TRUE;
                     }
                 } else {
-                    header_field_info *hfi = proto_registrar_get_byname(cap_file_->cinfo.col_expr.col_expr[ctx_column_]);
+                    header_field_info *hfi = proto_registrar_get_byname(cap_file_->cinfo.col_expr.col_expr[column]);
                     if (hfi && hfi->type == FT_STRING) {
                         /* Could be an address type such as usb.src which must be quoted. */
                         is_string_value = TRUE;
@@ -1072,12 +1309,12 @@ QString PacketList::getFilterFromRowAndColumn()
                 if (filter.isEmpty()) {
                     if (is_string_value) {
                         filter.append(QString("%1 == \"%2\"")
-                                      .arg(cap_file_->cinfo.col_expr.col_expr[ctx_column_])
-                                      .arg(cap_file_->cinfo.col_expr.col_expr_val[ctx_column_]));
+                                      .arg(cap_file_->cinfo.col_expr.col_expr[column])
+                                      .arg(cap_file_->cinfo.col_expr.col_expr_val[column]));
                     } else {
                         filter.append(QString("%1 == %2")
-                                      .arg(cap_file_->cinfo.col_expr.col_expr[ctx_column_])
-                                      .arg(cap_file_->cinfo.col_expr.col_expr_val[ctx_column_]));
+                                      .arg(cap_file_->cinfo.col_expr.col_expr[column])
+                                      .arg(cap_file_->cinfo.col_expr.col_expr_val[column]));
                     }
                 }
             }
@@ -1128,7 +1365,7 @@ void PacketList::setPacketComment(QString new_comment)
     if (!fdata) return;
 
     /* Check if we are clearing the comment */
-    if(new_comment.isEmpty()) {
+    if (new_comment.isEmpty()) {
         new_packet_comment = NULL;
     } else {
         new_packet_comment = qstring_strdup(new_comment);
@@ -1200,6 +1437,7 @@ void PacketList::setCaptureFile(capture_file *cf)
         }
     }
     packet_list_model_->setCaptureFile(cf);
+    packet_list_header_->setCaptureFile(cf);
     create_near_overlay_ = true;
     sortByColumn(-1, Qt::AscendingOrder);
 }
@@ -1219,10 +1457,10 @@ void PacketList::goNextPacket(void)
     }
 
     if (selectionModel()->hasSelection()) {
-        setCurrentIndex(moveCursor(MoveDown, Qt::NoModifier));
+        selectionModel()->setCurrentIndex(moveCursor(MoveDown, Qt::NoModifier), QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
     } else {
         // First visible packet.
-        setCurrentIndex(indexAt(viewport()->rect().topLeft()));
+        selectionModel()->setCurrentIndex(indexAt(viewport()->rect().topLeft()), QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
     }
 
     scrollViewChanged(false);
@@ -1237,12 +1475,12 @@ void PacketList::goPreviousPacket(void)
     }
 
     if (selectionModel()->hasSelection()) {
-        setCurrentIndex(moveCursor(MoveUp, Qt::NoModifier));
+        selectionModel()->setCurrentIndex(moveCursor(MoveUp, Qt::NoModifier), QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
     } else {
         // Last visible packet.
         QModelIndex last_idx = indexAt(viewport()->rect().bottomLeft());
         if (last_idx.isValid()) {
-            setCurrentIndex(last_idx);
+            selectionModel()->setCurrentIndex(last_idx, QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
         } else {
             goLastPacket();
         }
@@ -1253,7 +1491,7 @@ void PacketList::goPreviousPacket(void)
 
 void PacketList::goFirstPacket(bool user_selected) {
     if (packet_list_model_->rowCount() < 1) return;
-    setCurrentIndex(packet_list_model_->index(0, 0));
+    selectionModel()->setCurrentIndex(packet_list_model_->index(0, 0), QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
     scrollTo(currentIndex());
 
     if (user_selected) {
@@ -1263,27 +1501,25 @@ void PacketList::goFirstPacket(bool user_selected) {
 
 void PacketList::goLastPacket(void) {
     if (packet_list_model_->rowCount() < 1) return;
-    setCurrentIndex(packet_list_model_->index(packet_list_model_->rowCount() - 1, 0));
+    selectionModel()->setCurrentIndex(packet_list_model_->index(packet_list_model_->rowCount() - 1, 0), QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
     scrollTo(currentIndex());
 
     scrollViewChanged(false);
 }
 
 // XXX We can jump to the wrong packet if a display filter is applied
-void PacketList::goToPacket(int packet) {
-    if (!cf_goto_frame(cap_file_, packet)) return;
+void PacketList::goToPacket(int packet, int hf_id)
+{
+    if (!cf_goto_frame(cap_file_, packet))
+        return;
+
     int row = packet_list_model_->packetNumberToRow(packet);
     if (row >= 0) {
-        setCurrentIndex(packet_list_model_->index(row, 0));
+        selectionModel()->setCurrentIndex(packet_list_model_->index(row, 0), QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
+        proto_tree_->goToHfid(hf_id);
     }
 
     scrollViewChanged(false);
-}
-
-void PacketList::goToPacket(int packet, int hf_id)
-{
-    goToPacket(packet);
-    proto_tree_->goToHfid(hf_id);
 }
 
 void PacketList::goNextHistoryPacket()
@@ -1308,7 +1544,25 @@ void PacketList::markFrame()
 {
     if (!cap_file_ || !packet_list_model_) return;
 
-    packet_list_model_->toggleFrameMark(currentIndex());
+    QModelIndexList frames;
+
+    if (selectionModel() && selectionModel()->hasSelection())
+    {
+        QList<int> rows;
+        QModelIndexList selRows = selectionModel()->selectedRows(0);
+        foreach (QModelIndex idx, selRows)
+        {
+            if (idx.isValid())
+            {
+                frames << idx;
+                rows << idx.row();
+            }
+        }
+    }
+    else
+        frames << currentIndex();
+
+    packet_list_model_->toggleFrameMark(frames);
     create_far_overlay_ = true;
     packets_bar_update();
 }
@@ -1326,7 +1580,25 @@ void PacketList::ignoreFrame()
 {
     if (!cap_file_ || !packet_list_model_) return;
 
-    packet_list_model_->toggleFrameIgnore(currentIndex());
+    QModelIndexList frames;
+
+    if (selectionModel() && selectionModel()->hasSelection())
+    {
+        QList<int> rows;
+        foreach (QModelIndex idx, selectionModel()->selectedRows(0))
+        {
+            if (idx.isValid())
+            {
+                frames << idx;
+                rows << idx.row();
+            }
+        }
+    }
+    else
+        frames << currentIndex();
+
+
+    packet_list_model_->toggleFrameIgnore(frames);
     create_far_overlay_ = true;
     int sb_val = verticalScrollBar()->value(); // Surely there's a better way to keep our position?
     setUpdatesEnabled(false);
@@ -1360,110 +1632,13 @@ void PacketList::unsetAllTimeReferences()
 
 void PacketList::applyTimeShift()
 {
-    packet_list_model_->applyTimeShift();
+    packet_list_model_->resetColumns();
     redrawVisiblePackets();
     // XXX emit packetDissectionChanged(); ?
 }
 
-void PacketList::showHeaderMenu(QPoint pos)
+void PacketList::updatePackets(bool redraw)
 {
-    header_ctx_column_ = header()->logicalIndexAt(pos);
-    foreach (ColumnActions ca, checkable_actions_) {
-        header_actions_[ca]->setChecked(false);
-    }
-
-    switch (recent_get_column_xalign(header_ctx_column_)) {
-    case COLUMN_XALIGN_LEFT:
-        header_actions_[caAlignLeft]->setChecked(true);
-        break;
-    case COLUMN_XALIGN_CENTER:
-        header_actions_[caAlignCenter]->setChecked(true);
-        break;
-    case COLUMN_XALIGN_RIGHT:
-        header_actions_[caAlignRight]->setChecked(true);
-        break;
-    default:
-        break;
-    }
-
-    bool can_resolve = resolve_column(header_ctx_column_, cap_file_);
-    header_actions_[caResolveNames]->setChecked(can_resolve && get_column_resolved(header_ctx_column_));
-    header_actions_[caResolveNames]->setEnabled(can_resolve);
-
-    header_actions_[caRemoveColumn]->setEnabled(header_ctx_column_ >= 0 && header()->count() > 2);
-
-    foreach (QAction *action, show_hide_actions_) {
-        header_ctx_menu_.removeAction(action);
-        delete action;
-    }
-    show_hide_actions_.clear();
-    for (int i = 0; i < prefs.num_cols; i++) {
-        QAction *action = new QAction(get_column_title(i), &header_ctx_menu_);
-        action->setCheckable(true);
-        action->setChecked(get_column_visible(i));
-        action->setData(QVariant::fromValue(i));
-        connect(action, SIGNAL(triggered()), this, SLOT(columnVisibilityTriggered()));
-        header_ctx_menu_.insertAction(show_hide_separator_, action);
-        show_hide_actions_ << action;
-    }
-
-    header_ctx_menu_.popup(header()->viewport()->mapToGlobal(pos));
-}
-
-void PacketList::headerMenuTriggered()
-{
-    QAction *ha = qobject_cast<QAction*>(sender());
-    if (!ha) return;
-
-    bool checked = ha->isChecked();
-    bool redraw = false;
-
-    switch(ha->data().value<ColumnActions>()) {
-    case caAlignLeft:
-        recent_set_column_xalign(header_ctx_column_, checked ? COLUMN_XALIGN_LEFT : COLUMN_XALIGN_DEFAULT);
-        break;
-    case caAlignCenter:
-        recent_set_column_xalign(header_ctx_column_, checked ? COLUMN_XALIGN_CENTER : COLUMN_XALIGN_DEFAULT);
-        break;
-    case caAlignRight:
-        recent_set_column_xalign(header_ctx_column_, checked ? COLUMN_XALIGN_RIGHT : COLUMN_XALIGN_DEFAULT);
-        break;
-    case caColumnPreferences:
-        emit showColumnPreferences(PrefsModel::COLUMNS_PREFERENCE_TREE_NAME);
-        break;
-    case caEditColumn:
-        emit editColumn(header_ctx_column_);
-        break;
-    case caResolveNames:
-        set_column_resolved(header_ctx_column_, checked);
-        packet_list_model_->resetColumns();
-        prefs_main_write();
-        redraw = true;
-        break;
-    case caResizeToContents:
-        resizeColumnToContents(header_ctx_column_);
-        break;
-    case caDisplayedColumns:
-        // No-op
-        break;
-    case caHideColumn:
-        set_column_visible(header_ctx_column_, FALSE);
-        hideColumn(header_ctx_column_);
-        prefs_main_write();
-        break;
-    case caRemoveColumn:
-    {
-        if (header()->count() > 2) {
-            column_prefs_remove_nth(header_ctx_column_);
-            columnsChanged();
-            prefs_main_write();
-        }
-        break;
-    }
-    default:
-        break;
-    }
-
     if (redraw) {
         redrawVisiblePackets();
     } else {
@@ -1585,8 +1760,35 @@ void PacketList::updateRowHeights(const QModelIndex &ih_index)
     }
 
     if (max_height > 0) {
-        packet_list_model_->setMaximiumRowHeight(max_height);
+        packet_list_model_->setMaximumRowHeight(max_height);
     }
+}
+
+QString PacketList::createSummaryText(QModelIndex idx, SummaryCopyType type)
+{
+    if (! idx.isValid())
+        return "";
+
+    QStringList col_parts;
+    int row = idx.row();
+    for (int col = 0; col < packet_list_model_->columnCount(); col++) {
+        if (get_column_visible(col)) {
+            col_parts << packet_list_model_->data(packet_list_model_->index(row, col), Qt::DisplayRole).toString();
+        }
+    }
+    return joinSummaryRow(col_parts, row, type);
+}
+
+QString PacketList::createHeaderSummaryText(SummaryCopyType type)
+{
+    QStringList col_parts;
+    for (int col = 0; col < packet_list_model_->columnCount(); ++col)
+    {
+        if (get_column_visible(col)) {
+            col_parts << packet_list_model_->headerData(col, Qt::Orientation::Horizontal, Qt::DisplayRole).toString();
+        }
+    }
+    return joinSummaryRow(col_parts, 0, type);
 }
 
 void PacketList::copySummary()
@@ -1596,36 +1798,13 @@ void PacketList::copySummary()
     QAction *ca = qobject_cast<QAction*>(sender());
     if (!ca) return;
 
-    bool ok = false;
-    int copy_type = ca->data().toInt(&ok);
-    if (!ok) return;
+    QVariant type = ca->data();
+    if (! type.canConvert<SummaryCopyType>())
+        return;
+    SummaryCopyType copy_type = type.value<SummaryCopyType>();
 
-    QStringList col_parts;
-    int row = currentIndex().row();
-    for (int col = 0; col < packet_list_model_->columnCount(); col++) {
-        if (get_column_visible(col)) {
-            col_parts << packet_list_model_->data(packet_list_model_->index(row, col), Qt::DisplayRole).toString();
-        }
-    }
+    QString copy_text = createSummaryText(currentIndex(), copy_type);
 
-    QString copy_text;
-    switch (copy_type) {
-    case copy_summary_csv_:
-        copy_text = "\"";
-        copy_text += col_parts.join("\",\"");
-        copy_text += "\"";
-        break;
-    case copy_summary_yaml_:
-        copy_text = "----\n";
-        copy_text += QString("# Packet %1 from %2\n").arg(row).arg(cap_file_->filename);
-        copy_text += "- ";
-        copy_text += col_parts.join("\n- ");
-        copy_text += "\n";
-        break;
-    case copy_summary_text_:
-    default:
-        copy_text = col_parts.join("\t");
-    }
     wsApp->clipboard()->setText(copy_text);
 }
 
@@ -1676,7 +1855,6 @@ void PacketList::drawNearOverlay()
     int o_height = overlay_sb_->height() * dp_ratio;
     int o_rows = qMin(packet_list_model_->rowCount(), o_height);
     int o_width = (wsApp->fontMetrics().height() * 2 * dp_ratio) + 2; // 2ems + 1-pixel border on either side.
-    int selected_pos = -1;
 
     if (recent.packet_list_colorize && o_rows > 0) {
         QImage overlay(o_width, o_height, QImage::Format_ARGB32_Premultiplied);
@@ -1712,18 +1890,44 @@ void PacketList::drawNearOverlay()
 
         // If the selected packet is in the overlay set selected_pos
         // accordingly. Otherwise, pin it to either the top or bottom.
+        QList<int> positions;
         if (selectionModel()->hasSelection()) {
-            int sel_row = selectionModel()->currentIndex().row();
-            if (sel_row < start) {
-                selected_pos = 0;
-            } else if (sel_row >= end) {
-                selected_pos = overlay.height() - 1;
-            } else {
-                selected_pos = (sel_row - start) * o_height / o_rows;
+
+            QModelIndexList selRows = selectionModel()->selectedRows(0);
+            int last_row = -1;
+            int last_pos = -1;
+            foreach (QModelIndex idx, selRows)
+            {
+                int selected_pos = -1;
+                int sel_row = idx.row();
+                if (sel_row < start) {
+                    selected_pos = 0;
+                } else if (sel_row >= end) {
+                    selected_pos = overlay.height() - 1;
+                } else {
+                    selected_pos = (sel_row - start) * o_height / o_rows;
+                }
+
+                    /* Due to the difference in the display height, we sometimes get empty positions
+                     * inbetween consecutive valid rows. If those are detected, they are signaled as
+                     * being selected as well */
+                if (last_pos >= 0 && selected_pos > (last_pos + 1) && (last_row + 1) == sel_row)
+                {
+                    for (int pos = (last_pos + 1); pos < selected_pos; pos++)
+                    {
+                        if (! positions.contains(pos))
+                            positions << pos;
+                    }
+                }
+                else if (selected_pos != -1 && ! positions.contains(selected_pos))
+                    positions << selected_pos;
+
+                last_row = sel_row;
+                last_pos = selected_pos;
             }
         }
 
-        overlay_sb_->setNearOverlayImage(overlay, packet_list_model_->rowCount(), start, end, selected_pos);
+        overlay_sb_->setNearOverlayImage(overlay, packet_list_model_->rowCount(), start, end, positions);
     } else {
         QImage overlay;
         overlay_sb_->setNearOverlayImage(overlay);

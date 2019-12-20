@@ -1549,7 +1549,7 @@ dissect_rtp_data(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree,
                 rtp_tree_item = proto_tree_add_uint( tree, hf_rtp_reassembled_in,
                                      newtvb, deseg_offset, tvb_reported_length_remaining(newtvb, deseg_offset),
                                      fd_head->reassembled_in);
-                PROTO_ITEM_SET_GENERATED(rtp_tree_item);
+                proto_item_set_generated(rtp_tree_item);
 #ifdef DEBUG_FRAGMENTS
                 g_debug("\tReassembled in %d", fd_head->reassembled_in);
 #endif
@@ -2079,7 +2079,7 @@ dissect_rtp( tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *data _U_
         proto_tree_add_uint( rtp_tree, hf_rtp_seq_nr, tvb, offset, 2, seq_num );
         if(p_conv_data != NULL) {
             item = proto_tree_add_uint( rtp_tree, hf_rtp_ext_seq_nr, tvb, offset, 2, p_conv_data->extended_seqno );
-            PROTO_ITEM_SET_GENERATED(item);
+            proto_item_set_generated(item);
         }
         offset += 2;
 
@@ -2566,17 +2566,17 @@ show_setup_info(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree)
                        "", "Stream setup by %s (frame %u)",
                        p_conv_data->method,
                        p_conv_data->frame_number);
-        PROTO_ITEM_SET_GENERATED(ti);
+        proto_item_set_generated(ti);
         rtp_setup_tree = proto_item_add_subtree(ti, ett_rtp_setup);
         if (rtp_setup_tree)
         {
             /* Add details into subtree */
             proto_item* item = proto_tree_add_uint(rtp_setup_tree, hf_rtp_setup_frame,
                 tvb, 0, 0, p_conv_data->frame_number);
-            PROTO_ITEM_SET_GENERATED(item);
+            proto_item_set_generated(item);
             item = proto_tree_add_string(rtp_setup_tree, hf_rtp_setup_method,
                 tvb, 0, 0, p_conv_data->method);
-            PROTO_ITEM_SET_GENERATED(item);
+            proto_item_set_generated(item);
 
             if (p_conv_data->rtp_sdp_setup_info_list){
                 guint i;
@@ -2586,15 +2586,15 @@ show_setup_info(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree)
                     if (stored_setup_info->hf_id) {
                         if (stored_setup_info->hf_type == SDP_TRACE_ID_HF_TYPE_STR) {
                             item = proto_tree_add_string(rtp_setup_tree, stored_setup_info->hf_id, tvb, 0, 0, stored_setup_info->trace_id.str);
-                            PROTO_ITEM_SET_GENERATED(item);
+                            proto_item_set_generated(item);
                             if (stored_setup_info->add_hidden == TRUE) {
-                                PROTO_ITEM_SET_HIDDEN(item);
+                                proto_item_set_hidden(item);
                             }
                         } else if (stored_setup_info->hf_type == SDP_TRACE_ID_HF_TYPE_GUINT32) {
                             item = proto_tree_add_uint(rtp_setup_tree, stored_setup_info->hf_id, tvb, 0, 0, stored_setup_info->trace_id.num);
-                            PROTO_ITEM_SET_GENERATED(item);
+                            proto_item_set_generated(item);
                             if (stored_setup_info->add_hidden == TRUE) {
-                                PROTO_ITEM_SET_HIDDEN(item);
+                                proto_item_set_hidden(item);
                             }
                         }
                     }
@@ -3159,7 +3159,7 @@ proto_register_rtp(void)
     /* Decode As handling */
     static build_valid_func rtp_da_build_value[1] = {rtp_value};
     static decode_as_value_t rtp_da_values = {rtp_prompt, 1, rtp_da_build_value};
-    static decode_as_t rtp_da = {"rtp", "RTP payload type", "rtp.pt", 1, 0, &rtp_da_values, NULL, NULL,
+    static decode_as_t rtp_da = {"rtp", "rtp.pt", 1, 0, &rtp_da_values, NULL, NULL,
                                 decode_as_default_populate_list, decode_as_default_reset, decode_as_default_change, NULL};
 
     module_t *rtp_module;
@@ -3272,7 +3272,7 @@ proto_reg_handoff_rtp(void)
 }
 
 /*
- * Editor modelines  -  http://www.wireshark.org/tools/modelines.html
+ * Editor modelines  -  https://www.wireshark.org/tools/modelines.html
  *
  * Local variables:
  * c-basic-offset: 4

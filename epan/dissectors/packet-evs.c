@@ -65,20 +65,20 @@ static guint temp_dynamic_payload_type = 0;
 static const value_string evs_protected_payload_sizes_value[] = {
     {    48, "EVS Primary SID 2.4" },
     {    56, "Special case" },
-    {   136, "EVS AMR-WB IO" },
+    {   136, "EVS AMR-WB IO 6.6" },
     {   144, "EVS Primary 7.2" },
     {   160, "EVS Primary 8.0" },
-    {   184, "EVS AMR-WB IO" },
+    {   184, "EVS AMR-WB IO 8.85" },
     {   192, "EVS Primary 9.6" },
-    {   256, "EVS AMR-WB IO" },
+    {   256, "EVS AMR-WB IO 12.65" },
     {   264, "EVS Primary 13.2" },
-    {   288, "EVS AMR-WB IO" },
-    {   320, "EVS AMR-WB IO" },
+    {   288, "EVS AMR-WB IO 14.25" },
+    {   320, "EVS AMR-WB IO 15.85" },
     {   328, "EVS Primary 16.4" },
-    {   368, "EVS AMR-WB IO" },
-    {   400, "EVS AMR-WB IO" },
-    {   464, "EVS AMR-WB IO" },
-    {   480, "EVS Primary 24.0" },
+    {   368, "EVS AMR-WB IO 18.25" },
+    {   400, "EVS AMR-WB IO 19.85" },
+    {   464, "EVS AMR-WB IO 23.05" },
+    {   480, "EVS AMR-WB IO 23.85" },
     {   488, "EVS Primary 24.4" },
     {   640, "EVS Primary 32.0" },
     {   960, "EVS Primary 48.0" },
@@ -547,7 +547,7 @@ dissect_evs(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U_)
     if (str) {
         /* A.2.1 EVS codec Compact Format */
         proto_tree_add_subtree(evs_tree, tvb, offset, -1, ett_evs_header, &ti, "Framing Mode: Compact");
-        PROTO_ITEM_SET_GENERATED(ti);
+        proto_item_set_generated(ti);
 
         /* One of the protected payload sizes, no further dissection currently. XXX add handling of "Special case"*/
         col_append_fstr(pinfo->cinfo, COL_INFO, ", %s ", str);
@@ -643,7 +643,7 @@ dissect_evs(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U_)
 
     /* A.2.2 EVS codec Header-Full format */
     proto_tree_add_subtree(evs_tree, tvb, offset, -1, ett_evs_header, &ti, "Framing Mode: Header-full");
-    PROTO_ITEM_SET_GENERATED(ti);
+    proto_item_set_generated(ti);
 
     /*proto_tree_add_int_format(evs_tree, hf_evs_packet_length, tvb, offset, 1, packet_len * 8, "packet_len %i bits", packet_len * 8);*/
     oct = tvb_get_guint8(tvb, offset);
@@ -908,7 +908,7 @@ proto_reg_handoff_evs(void)
 }
 
 /*
- * Editor modelines  -  http://www.wireshark.org/tools/modelines.html
+ * Editor modelines  -  https://www.wireshark.org/tools/modelines.html
  *
  * Local variables:
  * c-basic-offset: 4

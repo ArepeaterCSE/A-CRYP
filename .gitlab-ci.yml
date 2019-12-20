@@ -2,7 +2,7 @@
   stage: build
   after_script:
     - for builddir in build/packaging/rpm/BUILD/wireshark-*/build build/packaging/rpm/BUILD/wireshark-* build; do [ ! -d "$builddir" ] || break; done
-    - if [ "$CI_JOB_NAME" = "rpm-opensuse-42.3" ]; then export LD_LIBRARY_PATH=$builddir/run; fi
+    - if [ "$CI_JOB_NAME" = "build:rpm-opensuse-42.3" ]; then export LD_LIBRARY_PATH=$builddir/run; fi
     - if [ -f $builddir/run/tshark ]; then $builddir/run/tshark --version; fi
 
 # The custom Ubuntu image pre-installs dependencies and compilers to speed up the build:
@@ -172,3 +172,20 @@ test:rpm-fedora-29:
   image: fedora:29
   dependencies:
     - build:rpm-fedora-29
+
+# Job to generate packages for Debian stable
+build:debian-stable:
+  image: debian:stable
+  stage: build
+  before_script:
+    - ./tools/debian-setup.sh --install-optional --install-test-deps -y --install-deb-deps
+  script:
+    # Shared GitLab runners limit the log size to 4M, so reduce verbosity. See
+    # https://gitlab.com/gitlab-com/support-forum/issues/2790
+    - DH_QUIET=1 dpkg-buildpackage -b --no-sign -jauto
+    - mkdir debian-packages
+    - mv ../*.deb debian-packages/
+  artifacts:
+    paths:
+      - debian-packages/*.deb
+    expire_in: 3 days
