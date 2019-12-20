@@ -24,6 +24,9 @@
  *     Application" (now RFC 4006)
  * draft-ietf-aaa-diameter-sip-app-01, "Diameter Session Initiation
  *     Protocol (SIP) Application" (now RFC 4740)
+ * RFC 5779, "Diameter Proxy Mobile IPv6: Mobile Access Gateway and
+ *     Local Mobility Anchor Interaction with Diameter Server"
+ * 3GPP TS 29.273, V15.2.0
  * http://www.ietf.org/html.charters/aaa-charter.html
  * http://www.iana.org/assignments/radius-types
  * http://www.iana.org/assignments/address-family-numbers
@@ -267,6 +270,21 @@ static int hf_framed_ipv6_prefix_bytes = -1;
 static int hf_framed_ipv6_prefix_ipv6 = -1;
 static int hf_diameter_3gpp2_exp_res = -1;
 static int hf_diameter_other_vendor_exp_res = -1;
+static int hf_diameter_mip6_feature_vector = -1;
+static int hf_diameter_mip6_feature_vector_mip6_integrated = -1;
+static int hf_diameter_mip6_feature_vector_local_home_agent_assignment = -1;
+static int hf_diameter_mip6_feature_vector_pmip6_supported = -1;
+static int hf_diameter_mip6_feature_vector_ip4_hoa_supported = -1;
+static int hf_diameter_mip6_feature_vector_local_mag_routing_supported = -1;
+static int hf_diameter_3gpp_mip6_feature_vector = -1;
+static int hf_diameter_3gpp_mip6_feature_vector_assign_local_ip = -1;
+static int hf_diameter_3gpp_mip6_feature_vector_mip4_supported = -1;
+static int hf_diameter_3gpp_mip6_feature_vector_optimized_idle_mode_mobility = -1;
+static int hf_diameter_3gpp_mip6_feature_vector_gtpv2_supported = -1;
+static int hf_diameter_user_equipment_info_imeisv = -1;
+static int hf_diameter_user_equipment_info_mac = -1;
+static int hf_diameter_user_equipment_info_eui64 = -1;
+static int hf_diameter_user_equipment_info_modified_eui64 = -1;
 
 static gint ett_diameter = -1;
 static gint ett_diameter_flags = -1;
@@ -274,7 +292,8 @@ static gint ett_diameter_avp_flags = -1;
 static gint ett_diameter_avpinfo = -1;
 static gint ett_unknown = -1;
 static gint ett_err = -1;
-
+static gint ett_diameter_mip6_feature_vector = -1;
+static gint ett_diameter_3gpp_mip6_feature_vector = -1;
 
 static expert_field ei_diameter_reserved_bit_set = EI_INIT;
 static expert_field ei_diameter_avp_len = EI_INIT;
@@ -282,11 +301,13 @@ static expert_field ei_diameter_avp_no_data = EI_INIT;
 static expert_field ei_diameter_application_id = EI_INIT;
 static expert_field ei_diameter_version = EI_INIT;
 static expert_field ei_diameter_avp_pad = EI_INIT;
+static expert_field ei_diameter_avp_pad_missing = EI_INIT;
 static expert_field ei_diameter_code = EI_INIT;
 static expert_field ei_diameter_avp_code = EI_INIT;
 static expert_field ei_diameter_avp_vendor_id = EI_INIT;
 static expert_field ei_diameter_invalid_ipv6_prefix_len = EI_INIT;
 static expert_field ei_diameter_invalid_avp_len = EI_INIT;
+static expert_field ei_diameter_invalid_user_equipment_info_value_len = EI_INIT;
 
 /* Tap for Diameter */
 static int diameter_tap = -1;
@@ -327,7 +348,12 @@ static const char *avpflags_str[] = {
 #define SUBSCRIPTION_ID_TYPE_NAI	3
 #define SUBSCRIPTION_ID_TYPE_PRIVATE	4
 #define SUBSCRIPTION_ID_TYPE_UNKNOWN (guint32)-1
-static guint32 subscription_id_type;
+
+#define USER_EQUIPMENT_INFO_TYPE_IMEISV			0
+#define USER_EQUIPMENT_INFO_TYPE_MAC			1
+#define USER_EQUIPMENT_INFO_TYPE_EUI64			2
+#define USER_EQUIPMENT_INFO_TYPE_MODIFIED_EUI64	3
+#define USER_EQUIPMENT_INFO_TYPE_UNKNOWN (guint32)-1
 
 static void
 export_diameter_pdu(packet_info *pinfo, tvbuff_t *tvb)
@@ -548,31 +574,83 @@ dissect_diameter_user_name(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, 
 	return 0;
 }
 
+/* AVP Code: 124 MIP6-Feature-Vector */
+/* RFC 5447, 5779 */
+/* 3GPP TS 29.273, V15.2.0 */
+static int
+dissect_diameter_mip6_feature_vector(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, void *data)
+{
+	const int *flags_rfc[] = {
+		&hf_diameter_mip6_feature_vector_mip6_integrated,
+		&hf_diameter_mip6_feature_vector_local_home_agent_assignment,
+		&hf_diameter_mip6_feature_vector_pmip6_supported,
+		&hf_diameter_mip6_feature_vector_ip4_hoa_supported,
+		&hf_diameter_mip6_feature_vector_local_mag_routing_supported,
+		NULL
+	};
+
+	const int *flags_3gpp[] = {
+	&hf_diameter_3gpp_mip6_feature_vector_assign_local_ip,
+	    &hf_diameter_3gpp_mip6_feature_vector_mip4_supported,
+	    &hf_diameter_3gpp_mip6_feature_vector_optimized_idle_mode_mobility,
+	    &hf_diameter_3gpp_mip6_feature_vector_gtpv2_supported,
+	    NULL
+	};
+
+	guint32 application_id = 0;
+	diam_sub_dis_t *diam_sub_dis_inf = (diam_sub_dis_t*)data;
+
+	if(diam_sub_dis_inf) {
+		application_id = diam_sub_dis_inf->application_id;
+	}
+
+	/* Hide the item created in packet-diameter.c and only show the one created here */
+	proto_item_set_hidden(diam_sub_dis_inf->item);
+
+	/* Dissect values defined in RFC 5447, 5779 */
+	proto_tree_add_bitmask(tree, tvb, 0, hf_diameter_mip6_feature_vector, ett_diameter_mip6_feature_vector, flags_rfc, ENC_BIG_ENDIAN);
+
+	switch (application_id) {
+	case DIAM_APPID_3GPP_STA:
+	case DIAM_APPID_3GPP_SWM:
+	case DIAM_APPID_3GPP_SWX:
+	case DIAM_APPID_3GPP_S6B:
+		/* Dissect values defined in TGPP TS 29.273, V15.2.0 */
+		proto_tree_add_bitmask(tree, tvb, 0, hf_diameter_3gpp_mip6_feature_vector, ett_diameter_3gpp_mip6_feature_vector, flags_3gpp, ENC_BIG_ENDIAN);
+		break;
+	}
+
+	return 8;
+}
+
 /* AVP Code: 443 Subscription-Id */
 static int
-dissect_diameter_subscription_id(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_)
+dissect_diameter_subscription_id(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data)
 {
 	/* Just reset our global subscription-id-type variable */
-	subscription_id_type = SUBSCRIPTION_ID_TYPE_UNKNOWN;
+	diam_sub_dis_t *diam_sub_dis_inf = (diam_sub_dis_t*)data;
+	diam_sub_dis_inf->subscription_id_type = SUBSCRIPTION_ID_TYPE_UNKNOWN;
 
 	return 0;
 }
 
 /* AVP Code: 450 Subscription-Id-Type */
 static int
-dissect_diameter_subscription_id_type(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_)
+dissect_diameter_subscription_id_type(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree _U_, void *data)
 {
-	/* Store the Type for use when we dissect Subscription-Id-Data */
-	subscription_id_type = tvb_get_ntohl(tvb, 0);
+	diam_sub_dis_t *diam_sub_dis_inf = (diam_sub_dis_t*)data;
+	diam_sub_dis_inf->subscription_id_type = tvb_get_ntohl(tvb, 0);
 
 	return 0;
 }
 
 /* AVP Code: 444 Subscription-Id-Data */
 static int
-dissect_diameter_subscription_id_data(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *data _U_)
+dissect_diameter_subscription_id_data(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *data)
 {
 	guint32 str_len;
+	diam_sub_dis_t *diam_sub_dis_inf = (diam_sub_dis_t*)data;
+	guint32 subscription_id_type = diam_sub_dis_inf->subscription_id_type;
 
 	switch (subscription_id_type) {
 	case SUBSCRIPTION_ID_TYPE_IMSI:
@@ -583,6 +661,74 @@ dissect_diameter_subscription_id_data(tvbuff_t *tvb, packet_info *pinfo, proto_t
 		str_len = tvb_reported_length(tvb);
 		dissect_e164_msisdn(tvb, tree, 0, str_len, E164_ENC_UTF8);
 		return str_len;
+	}
+
+	return 0;
+}
+
+/* AVP Code: 458 User-Equipment-Info */
+static int
+dissect_diameter_user_equipment_info(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data)
+{
+	/* Just reset our global subscription-id-type variable */
+	diam_sub_dis_t *diam_sub_dis_inf = (diam_sub_dis_t*)data;
+	diam_sub_dis_inf->user_equipment_info_type = USER_EQUIPMENT_INFO_TYPE_UNKNOWN;
+
+	return 0;
+}
+
+/* AVP Code: 459 User-Equipment-Info-Type */
+/* RFC 8506 section 8.50 */
+static int
+dissect_diameter_user_equipment_info_type(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree _U_, void *data)
+{
+	diam_sub_dis_t *diam_sub_dis_inf = (diam_sub_dis_t*)data;
+	diam_sub_dis_inf->user_equipment_info_type = tvb_get_ntohl(tvb, 0);
+
+	return 0;
+}
+
+/* AVP Code: 460 User-Equipment-Info-Value */
+/* RFC 8506 section 8.51 */
+static int
+dissect_diameter_user_equipment_info_value(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *data)
+{
+	guint32 len;
+	diam_sub_dis_t *diam_sub_dis_inf = (diam_sub_dis_t*)data;
+	guint32 user_equipment_info_type = diam_sub_dis_inf->user_equipment_info_type;
+
+	switch (user_equipment_info_type) {
+	case USER_EQUIPMENT_INFO_TYPE_IMEISV:
+		/* RFC 8506 section 8.53, 3GPP TS 23.003 */
+		len = tvb_reported_length(tvb);
+		proto_tree_add_item(tree, hf_diameter_user_equipment_info_imeisv, tvb, 0, len, ENC_ASCII|ENC_NA);
+		return len;
+	case USER_EQUIPMENT_INFO_TYPE_MAC:
+		/* RFC 8506 section 8.54, RFC 5777 section 4.1.7.8 */
+		len = tvb_reported_length(tvb);
+		if (len == 6) {
+			proto_tree_add_item(tree, hf_diameter_user_equipment_info_mac, tvb, 0, len, ENC_NA);
+			return len;
+		}
+		proto_tree_add_expert(tree, pinfo, &ei_diameter_invalid_user_equipment_info_value_len, tvb, 0, len);
+		break;
+	case USER_EQUIPMENT_INFO_TYPE_EUI64:
+		/* RFC 8506 section 8.55 */
+		len = tvb_reported_length(tvb);
+		if (len == 8) {
+			proto_tree_add_item(tree, hf_diameter_user_equipment_info_eui64, tvb, 0, len, ENC_BIG_ENDIAN);
+			return len;
+		}
+		proto_tree_add_expert(tree, pinfo, &ei_diameter_invalid_user_equipment_info_value_len, tvb, 0, len);
+		break;
+	case USER_EQUIPMENT_INFO_TYPE_MODIFIED_EUI64:
+		/* RFC 8506 section 8.56, RFC 4291 */
+		len = tvb_reported_length(tvb);
+		if (len == 16) {
+			proto_tree_add_item(tree, hf_diameter_user_equipment_info_modified_eui64, tvb, 0, len,  ENC_NA);
+			return len;
+		}
+		proto_tree_add_expert(tree, pinfo, &ei_diameter_invalid_user_equipment_info_value_len, tvb, 0, len);
 		break;
 	}
 
@@ -627,7 +773,7 @@ call_avp_subdissector(guint32 vendorid, guint32 code, tvbuff_t *subtvb, packet_i
 
 /* Dissect an AVP at offset */
 static int
-dissect_diameter_avp(diam_ctx_t *c, tvbuff_t *tvb, int offset, diam_sub_dis_t *diam_sub_dis_inf)
+dissect_diameter_avp(diam_ctx_t *c, tvbuff_t *tvb, int offset, diam_sub_dis_t *diam_sub_dis_inf, gboolean update_col_info)
 {
 	guint32 code           = tvb_get_ntohl(tvb,offset);
 	guint32 len            = tvb_get_ntohl(tvb,offset+4);
@@ -698,6 +844,13 @@ dissect_diameter_avp(diam_ctx_t *c, tvbuff_t *tvb, int offset, diam_sub_dis_t *d
 		return tvb_reported_length(tvb);
 	}
 
+	/*
+	 * Workaround for a MS-CHAPv2 capture from Bug 15603 that lacks padding.
+	 */
+	if (tvb_reported_length_remaining(tvb, offset + len) < pad_len) {
+		pad_len = (guint32)tvb_reported_length_remaining(tvb, offset + len);
+	}
+
 	/* Add root of tree for this AVP */
 	avp_item = proto_tree_add_item(c->tree, hf_diameter_avp, tvb, offset, len + pad_len, ENC_NA);
 	avp_tree = proto_item_add_subtree(avp_item, a->ett);
@@ -717,6 +870,9 @@ dissect_diameter_avp(diam_ctx_t *c, tvbuff_t *tvb, int offset, diam_sub_dis_t *d
 	offset += 4;
 
 	proto_item_set_text(avp_item,"AVP: %s(%u) l=%u f=%s", code_str, code, len, avpflags_str[flags_bits_idx]);
+	if (update_col_info) {
+		col_append_fstr(c->pinfo->cinfo, COL_INFO, " %s", code_str);
+	}
 
 	/* Flags */
 	{
@@ -823,6 +979,9 @@ dissect_diameter_avp(diam_ctx_t *c, tvbuff_t *tvb, int offset, diam_sub_dis_t *d
 				break;
 			}
 		}
+	}
+	if ((len + pad_len) % 4) {
+		proto_tree_add_expert(avp_tree, c->pinfo, &ei_diameter_avp_pad_missing, tvb, offset, pad_len);
 	}
 
 	return len+pad_len;
@@ -1002,7 +1161,7 @@ integer32_avp(diam_ctx_t *c, diam_avp_t *a, tvbuff_t *tvb, diam_sub_dis_t *diam_
 						"Error!  Bad Integer32 Length");
 		expert_add_info_format(c->pinfo, pi, &ei_diameter_avp_len,
 					"Bad Integer32 Length (%u)", length);
-		PROTO_ITEM_SET_GENERATED(pi);
+		proto_item_set_generated(pi);
 	}
 
 	return label;
@@ -1030,14 +1189,14 @@ integer64_avp(diam_ctx_t *c, diam_avp_t *a, tvbuff_t *tvb, diam_sub_dis_t *diam_
 						"Error!  Bad Integer64 Length");
 		expert_add_info_format(c->pinfo, pi, &ei_diameter_avp_len,
 				"Bad Integer64 Length (%u)", length);
-		PROTO_ITEM_SET_GENERATED(pi);
+		proto_item_set_generated(pi);
 	}
 
 	return label;
 }
 
 static const char *
-unsigned32_avp(diam_ctx_t *c, diam_avp_t *a, tvbuff_t *tvb, diam_sub_dis_t *diam_sub_dis_inf _U_)
+unsigned32_avp(diam_ctx_t *c, diam_avp_t *a, tvbuff_t *tvb, diam_sub_dis_t *diam_sub_dis_inf)
 {
 	char *label = NULL;
 	proto_item *pi;
@@ -1046,7 +1205,7 @@ unsigned32_avp(diam_ctx_t *c, diam_avp_t *a, tvbuff_t *tvb, diam_sub_dis_t *diam
 	gint length = tvb_reported_length(tvb);
 	if (length == 4) {
 		if (c->tree) {
-			pi= proto_tree_add_item(c->tree, a->hf_value, tvb, 0, length, ENC_BIG_ENDIAN);
+			diam_sub_dis_inf->item = pi = proto_tree_add_item(c->tree, a->hf_value, tvb, 0, length, ENC_BIG_ENDIAN);
 			label = (char *)wmem_alloc(wmem_packet_scope(), ITEM_LABEL_LENGTH+1);
 			proto_item_fill_label(PITEM_FINFO(pi), label);
 			label = strstr(label,": ")+2;
@@ -1058,7 +1217,7 @@ unsigned32_avp(diam_ctx_t *c, diam_avp_t *a, tvbuff_t *tvb, diam_sub_dis_t *diam
 						"Error!  Bad Unsigned32 Length");
 		expert_add_info_format(c->pinfo, pi, &ei_diameter_avp_len,
 					"Bad Unsigned32 Length (%u)", length);
-		PROTO_ITEM_SET_GENERATED(pi);
+		proto_item_set_generated(pi);
 	}
 
 	return label;
@@ -1086,7 +1245,7 @@ unsigned64_avp(diam_ctx_t *c, diam_avp_t *a, tvbuff_t *tvb, diam_sub_dis_t *diam
 						"Error!  Bad Unsigned64 Length");
 		expert_add_info_format(c->pinfo, pi, &ei_diameter_avp_len,
 				"Bad Unsigned64 Length (%u)", length);
-		PROTO_ITEM_SET_GENERATED(pi);
+		proto_item_set_generated(pi);
 	}
 
 	return label;
@@ -1114,7 +1273,7 @@ float32_avp(diam_ctx_t *c, diam_avp_t *a, tvbuff_t *tvb, diam_sub_dis_t *diam_su
 						"Error!  Bad Float32 Length");
 		expert_add_info_format(c->pinfo, pi, &ei_diameter_avp_len,
 				"Bad Float32 Length (%u)", length);
-		PROTO_ITEM_SET_GENERATED(pi);
+		proto_item_set_generated(pi);
 	}
 
 	return label;
@@ -1142,7 +1301,7 @@ float64_avp(diam_ctx_t *c, diam_avp_t *a, tvbuff_t *tvb, diam_sub_dis_t *diam_su
 						"Error!  Bad Float64 Length");
 		expert_add_info_format(c->pinfo, pi, &ei_diameter_avp_len,
 				"Bad Float64 Length (%u)", length);
-		PROTO_ITEM_SET_GENERATED(pi);
+		proto_item_set_generated(pi);
 	}
 
 	return label;
@@ -1161,7 +1320,7 @@ grouped_avp(diam_ctx_t *c, diam_avp_t *a, tvbuff_t *tvb, diam_sub_dis_t *diam_su
 	/* Set the flag that we are dissecting a grouped AVP */
 	diam_sub_dis_inf->dis_gouped = TRUE;
 	while (offset < len) {
-		offset += dissect_diameter_avp(c, tvb, offset, diam_sub_dis_inf);
+		offset += dissect_diameter_avp(c, tvb, offset, diam_sub_dis_inf, FALSE);
 	}
 	/* Clear info collected in grouped AVP */
 	diam_sub_dis_inf->vendor_id  = 0;
@@ -1213,6 +1372,10 @@ dissect_diameter_common(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, voi
 	proto_item *it;
 	nstime_t ns;
 	diam_sub_dis_t *diam_sub_dis_inf = wmem_new0(wmem_packet_scope(), diam_sub_dis_t);
+
+	/* Set default value Subscription-Id-Type and User-Equipment-Info-Type as XXX_UNKNOWN */
+	diam_sub_dis_inf->subscription_id_type = SUBSCRIPTION_ID_TYPE_UNKNOWN;
+	diam_sub_dis_inf->user_equipment_info_type = USER_EQUIPMENT_INFO_TYPE_UNKNOWN;
 
 	/* Load header fields if not already done */
 	if (hf_diameter_code == -1)
@@ -1392,19 +1555,19 @@ dissect_diameter_common(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, voi
 		if (diameter_pair->ans_frame) {
 			it = proto_tree_add_uint(diam_tree, hf_diameter_answer_in,
 					tvb, 0, 0, diameter_pair->ans_frame);
-			PROTO_ITEM_SET_GENERATED(it);
+			proto_item_set_generated(it);
 		}
 	} else {
 		/* This is an answer */
 		if (diameter_pair->req_frame) {
 			it = proto_tree_add_uint(diam_tree, hf_diameter_answer_to,
 					tvb, 0, 0, diameter_pair->req_frame);
-			PROTO_ITEM_SET_GENERATED(it);
+			proto_item_set_generated(it);
 
 			nstime_delta(&ns, &pinfo->abs_ts, &diameter_pair->req_time);
 			diameter_pair->srt_time = ns;
 			it = proto_tree_add_time(diam_tree, hf_diameter_answer_time, tvb, 0, 0, &ns);
-			PROTO_ITEM_SET_GENERATED(it);
+			proto_item_set_generated(it);
 			/* TODO: Populate result_code in tap record from AVP 268 */
 		}
 	}
@@ -1413,7 +1576,7 @@ dissect_diameter_common(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, voi
 
 	/* Dissect AVPs until the end of the packet is reached */
 	while (offset < packet_len) {
-		offset += dissect_diameter_avp(c, tvb, offset, diam_sub_dis_inf);
+		offset += dissect_diameter_avp(c, tvb, offset, diam_sub_dis_inf, FALSE);
 	}
 
 	/* Handle requests for which no answers were found and
@@ -1520,6 +1683,34 @@ dissect_diameter_tcp(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *
 	return tvb_reported_length(tvb);
 }
 
+static int
+dissect_diameter_avps(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *data _U_)
+{
+	proto_item *pi;
+	proto_tree *diam_tree;
+	int offset = 0;
+	diam_ctx_t *c = (diam_ctx_t *)wmem_alloc0(wmem_packet_scope(), sizeof(diam_ctx_t));
+	diam_sub_dis_t *diam_sub_dis_inf = wmem_new0(wmem_packet_scope(), diam_sub_dis_t);
+
+	/* Load header fields if not already done */
+	if (hf_diameter_code == -1)
+		proto_registrar_get_byname("diameter.code");
+
+	col_set_str(pinfo->cinfo, COL_PROTOCOL, "DIAMETER");
+	col_set_str(pinfo->cinfo, COL_INFO, "AVPs:");
+
+	pi = proto_tree_add_item(tree, proto_diameter, tvb, 0, -1, ENC_NA);
+	diam_tree = proto_item_add_subtree(pi, ett_diameter);
+	c->tree = diam_tree;
+	c->pinfo = pinfo;
+	c->version_rfc = TRUE;
+
+	/* Dissect AVPs until the end of the packet is reached */
+	while (tvb_reported_length_remaining(tvb, offset)) {
+		offset += dissect_diameter_avp(c, tvb, offset, diam_sub_dis_inf, TRUE);
+	}
+	return tvb_reported_length(tvb);
+}
 
 static char *
 alnumerize(char *name)
@@ -2241,7 +2432,48 @@ real_register_diameter_fields(void)
 		FT_UINT32, BASE_DEC, VALS(diameter_3gpp2_exp_res_vals), 0x0,	NULL, HFILL }},
 	{ &hf_diameter_other_vendor_exp_res,
 		{ "Experimental-Result-Code", "diameter.other_vendor.Experimental-Result-Code",
-		FT_UINT32, BASE_DEC, NULL, 0x0, NULL, HFILL }}
+		FT_UINT32, BASE_DEC, NULL, 0x0, NULL, HFILL }},
+	{ &hf_diameter_mip6_feature_vector,
+		{ "MIP6-Feature-Vector", "diameter.mip6_feature_vector",
+		 FT_UINT64, BASE_HEX, NULL, 0x0, NULL, HFILL }},
+	{ &hf_diameter_mip6_feature_vector_mip6_integrated,
+		{ "MIP6_INTEGRATED", "diameter.mip6_feature_vector.mip6_integrated.mip6_integrated",
+		FT_BOOLEAN, 64, TFS(&tfs_set_notset), 0x0000000000000001, NULL, HFILL }},
+	{ &hf_diameter_mip6_feature_vector_local_home_agent_assignment,
+		{ "LOCAL_HOME_AGENT_ASSIGNMENT", "diameter.mip6_feature_vector.local_home_agent_assignment",
+		FT_BOOLEAN, 64, TFS(&tfs_set_notset), 0x0000000000000002, NULL, HFILL }},
+	{ &hf_diameter_mip6_feature_vector_pmip6_supported,
+		{ "PMIP6_SUPPORTED", "diameter.mip6_feature_vector.pmip6_supported",
+		FT_BOOLEAN, 64, TFS(&tfs_set_notset), 0x0000010000000000, NULL, HFILL }},
+	{ &hf_diameter_mip6_feature_vector_ip4_hoa_supported,
+		{ "IP4_HOA_SUPPORTED", "diameter.mip6_feature_vector.ip4_hoa_supported",
+		FT_BOOLEAN, 64, TFS(&tfs_set_notset), 0x0000020000000000, NULL, HFILL }},
+	{ &hf_diameter_mip6_feature_vector_local_mag_routing_supported,
+		{ "LOCAL_MAG_ROUTING_SUPPORTED", "diameter.mip6_feature_vector.local_mag_routing_supported",
+		FT_BOOLEAN, 64, TFS(&tfs_set_notset), 0x0000040000000000,NULL, HFILL }},
+	{ &hf_diameter_3gpp_mip6_feature_vector,
+		{ "MIP6-Feature-Vector [3GPP]", "diameter.3gpp.mip6_feature_vector",
+		FT_UINT64, BASE_HEX, NULL, 0x0, NULL, HFILL }},
+	{ &hf_diameter_3gpp_mip6_feature_vector_assign_local_ip,
+		{ "MIP6_INTEGRATED", "diameter.3gpp.mip6_feature_vector.assign_local_ip",
+		FT_BOOLEAN, 64, TFS(&tfs_set_notset), 0x0000080000000000, NULL, HFILL }},
+	{ &hf_diameter_3gpp_mip6_feature_vector_mip4_supported,
+		{ "PMIP6_SUPPORTED", "diameter.3gpp.mip6_feature_vector.mip4_supported",
+		FT_BOOLEAN, 64, TFS(&tfs_set_notset), 0x0000100000000000, NULL, HFILL }},
+	{ &hf_diameter_3gpp_mip6_feature_vector_optimized_idle_mode_mobility,
+		{ "OPTIMIZED_IDLE_MODE_MOBILITY", "diameter.3gpp.mip6_feature_vector.optimized_idle_mode_mobility",
+		FT_BOOLEAN, 64, TFS(&tfs_set_notset), 0x0000200000000000, NULL, HFILL }},
+	{ &hf_diameter_3gpp_mip6_feature_vector_gtpv2_supported,
+		{ "GTPv2_SUPPORTED", "diameter.3gpp.mip6_feature_vector.gtpv2_supported",
+		FT_BOOLEAN, 64, TFS(&tfs_set_notset), 0x0000400000000000, NULL, HFILL }},
+	{ &hf_diameter_user_equipment_info_imeisv,
+		{ "IMEISV","diameter.user_equipment_info.imeisv", FT_STRING, BASE_NONE, NULL, 0x0, NULL, HFILL }},
+	{ &hf_diameter_user_equipment_info_mac,
+		{ "MAC","diameter.user_equipment_info.mac", FT_ETHER, BASE_NONE, NULL, 0x0, NULL, HFILL }},
+	{ &hf_diameter_user_equipment_info_eui64,
+		{ "EUI64","diameter.user_equipment_info.eui64", FT_EUI64, BASE_NONE, NULL, 0x0, NULL, HFILL }},
+	{ &hf_diameter_user_equipment_info_modified_eui64,
+		{ "Modified EUI64","diameter.user_equipment_info.modified_eui64", FT_BYTES, BASE_NONE, NULL, 0x0, NULL, HFILL }}
 	};
 
 	gint *ett_base[] = {
@@ -2251,6 +2483,8 @@ real_register_diameter_fields(void)
 		&ett_diameter_avpinfo,
 		&ett_unknown,
 		&ett_err,
+		&ett_diameter_mip6_feature_vector,
+	    &ett_diameter_3gpp_mip6_feature_vector,
 		&(unknown_avp.ett)
 	};
 
@@ -2260,12 +2494,14 @@ real_register_diameter_fields(void)
 		{ &ei_diameter_avp_vendor_id, { "diameter.unknown_vendor", PI_UNDECODED, PI_WARN, "Unknown Vendor, if you know whose this is you can add it to dictionary.xml", EXPFILL }},
 		{ &ei_diameter_avp_no_data, { "diameter.avp.no_data", PI_UNDECODED, PI_WARN, "Data is empty", EXPFILL }},
 		{ &ei_diameter_avp_pad, { "diameter.avp.pad.non_zero", PI_MALFORMED, PI_NOTE, "Padding is non-zero", EXPFILL }},
+		{ &ei_diameter_avp_pad_missing, { "diameter.avp.pad.missing", PI_MALFORMED, PI_NOTE, "Padding is missing", EXPFILL }},
 		{ &ei_diameter_avp_len, { "diameter.avp.invalid-len", PI_MALFORMED, PI_WARN, "Wrong length", EXPFILL }},
 		{ &ei_diameter_application_id, { "diameter.applicationId.unknown", PI_UNDECODED, PI_WARN, "Unknown Application Id, if you know what this is you can add it to dictionary.xml", EXPFILL }},
 		{ &ei_diameter_version, { "diameter.version.unknown", PI_UNDECODED, PI_WARN, "Unknown Diameter Version (decoding as RFC 3588)", EXPFILL }},
 		{ &ei_diameter_code, { "diameter.cmd.code.unknown", PI_UNDECODED, PI_WARN, "Unknown command, if you know what this is you can add it to dictionary.xml", EXPFILL }},
 		{ &ei_diameter_invalid_ipv6_prefix_len, { "diameter.invalid_ipv6_prefix_len", PI_MALFORMED, PI_ERROR, "Invalid IPv6 Prefix length", EXPFILL }},
-		{ &ei_diameter_invalid_avp_len,{ "diameter.invalid_avp_len", PI_MALFORMED, PI_ERROR, "Invalid AVP length", EXPFILL }}
+		{ &ei_diameter_invalid_avp_len,{ "diameter.invalid_avp_len", PI_MALFORMED, PI_ERROR, "Invalid AVP length", EXPFILL }},
+		{ &ei_diameter_invalid_user_equipment_info_value_len,{ "diameter.invalid_user_equipment_info_value_len", PI_MALFORMED, PI_ERROR, "Invalid User-Equipment-Info-Value length", EXPFILL }}
 	};
 
 	wmem_array_append(build_dict.hf, hf_base, array_length(hf_base));
@@ -2308,6 +2544,8 @@ proto_register_diameter(void)
 
 	/* Allow dissector to find be found by name. */
 	diameter_sctp_handle = register_dissector("diameter", dissect_diameter, proto_diameter);
+	/* Diameter AVPs without Diameter header, for EAP-TTLS (RFC 5281, Section 10) */
+	register_dissector("diameter_avps", dissect_diameter_avps, proto_diameter);
 
 	/* Delay registration of Diameter fields */
 	proto_register_prefix("diameter", register_diameter_fields);
@@ -2379,8 +2617,14 @@ proto_reg_handoff_diameter(void)
 		/* AVP Code: 1 User-Name */
 		dissector_add_uint("diameter.base", 1, create_dissector_handle(dissect_diameter_user_name, proto_diameter));
 
+		/* AVP Code: 79 EAP-Message (defined in RFC 2869, but used for EAP-TTLS, RFC 5281) */
+		dissector_add_uint("diameter.base", 79, create_dissector_handle(dissect_diameter_eap_payload, proto_diameter));
+
 		/* AVP Code: 97 Framed-IPv6-Address */
 		dissector_add_uint("diameter.base", 97, create_dissector_handle(dissect_diameter_base_framed_ipv6_prefix, proto_diameter));
+
+		/* AVP Code: 124 MIP6-Feature-Vector */
+		dissector_add_uint("diameter.base", 124, create_dissector_handle(dissect_diameter_mip6_feature_vector, proto_diameter));
 
 		/* AVP Code: 265 Supported-Vendor-Id */
 		dissector_add_uint("diameter.base", 265, create_dissector_handle(dissect_diameter_vendor_id, proto_diameter));
@@ -2396,6 +2640,15 @@ proto_reg_handoff_diameter(void)
 
 		/* AVP Code: 444 Subscription-Id-Data */
 		dissector_add_uint("diameter.base", 444, create_dissector_handle(dissect_diameter_subscription_id_data, proto_diameter));
+
+		/* AVP Code: 458 User-Equipment-Info */
+		dissector_add_uint("diameter.base", 458, create_dissector_handle(dissect_diameter_user_equipment_info, proto_diameter));
+
+		/* AVP Code: 459 User-Equipment-Info-Type */
+		dissector_add_uint("diameter.base", 459, create_dissector_handle(dissect_diameter_user_equipment_info_type, proto_diameter));
+
+		/* AVP Code: 460 User-Equipment-Info-Value */
+		dissector_add_uint("diameter.base", 460, create_dissector_handle(dissect_diameter_user_equipment_info_value, proto_diameter));
 
 		/* AVP Code: 462 EAP-Payload */
 		dissector_add_uint("diameter.base", 462, create_dissector_handle(dissect_diameter_eap_payload, proto_diameter));
@@ -2424,7 +2677,7 @@ proto_reg_handoff_diameter(void)
 
 
 /*
- * Editor modelines  -  http://www.wireshark.org/tools/modelines.html
+ * Editor modelines  -  https://www.wireshark.org/tools/modelines.html
  *
  * Local variables:
  * c-basic-offset: 8

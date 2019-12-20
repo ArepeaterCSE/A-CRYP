@@ -69,6 +69,9 @@
 
 #include <ui/qt/capture_file.h>
 
+#include <ui/qt/main_window.h>
+#include <ui_main_window.h>
+
 #include <QAction>
 #include <QApplication>
 #include <QColorDialog>
@@ -154,7 +157,7 @@ set_last_open_dir(const char *dirname)
  */
 /*
  * XXX - We might want to call SHAddToRecentDocs under Windows 7:
- * http://stackoverflow.com/questions/437212/how-do-you-register-a-most-recently-used-list-with-windows-in-preparation-for-win
+ * https://stackoverflow.com/questions/437212/how-do-you-register-a-most-recently-used-list-with-windows-in-preparation-for-win
  */
 extern "C" void
 add_menu_recent_capture_file(const gchar *cf_name) {
@@ -220,7 +223,7 @@ extern "C" void menu_recent_file_write_all(FILE *rf) {
     }
 }
 
-#ifdef HAVE_SOFTWARE_UPDATE
+#if defined(HAVE_SOFTWARE_UPDATE) && defined(Q_OS_WIN)
 /** Check to see if Wireshark can shut down safely (e.g. offer to save the
  *  current capture).
  */
@@ -233,7 +236,7 @@ extern "C" int software_update_can_shutdown_callback(void) {
 extern "C" void software_update_shutdown_request_callback(void) {
     wsApp->softwareUpdateShutdownRequest();
 }
-#endif // HAVE_SOFTWARE_UPDATE
+#endif // HAVE_SOFTWARE_UPDATE && Q_OS_WIN
 
 // Check each recent item in a separate thread so that we don't hang while
 // calling stat(). This is called periodically because files and entire
@@ -280,7 +283,7 @@ void WiresharkApplication::helpTopicAction(topic_action_e action)
 {
     QString url = gchar_free_to_qstring(topic_action_url(action));
 
-    if(!url.isEmpty()) {
+    if (!url.isEmpty()) {
         QDesktopServices::openUrl(QUrl(url));
     }
 }
@@ -304,7 +307,7 @@ void WiresharkApplication::setMonospaceFont(const char *font_string) {
         }
     }
 
-    // http://en.wikipedia.org/wiki/Category:Monospaced_typefaces
+    // https://en.wikipedia.org/wiki/Category:Monospaced_typefaces
     const char *win_default_font = "Consolas";
     const char *win_alt_font = "Lucida Console";
     // SF Mono might be a system font someday. Right now (Oct 2016) it appears
@@ -315,7 +318,7 @@ void WiresharkApplication::setMonospaceFont(const char *font_string) {
     const QStringList osx_alt_fonts = QStringList() << "Menlo" << "Monaco";
     // XXX Detect Ubuntu systems (e.g. via /etc/os-release and/or
     // /etc/lsb_release) and add "Ubuntu Mono Regular" there.
-    // http://font.ubuntu.com/
+    // https://design.ubuntu.com/font/
     const char *x11_default_font = "Liberation Mono";
     const QStringList x11_alt_fonts = QStringList() << "DejaVu Sans Mono" << "Bitstream Vera Sans Mono";
     const QStringList fallback_fonts = QStringList() << "Lucida Sans Typewriter" << "Inconsolata" << "Droid Sans Mono" << "Andale Mono" << "Courier New" << "monospace";
@@ -356,7 +359,7 @@ int WiresharkApplication::monospaceTextSize(const char *str)
 #endif
 }
 
-void WiresharkApplication::setConfigurationProfile(const gchar *profile_name, bool write_recent)
+void WiresharkApplication::setConfigurationProfile(const gchar *profile_name, bool write_recent_file)
 {
     char  *rf_path;
     int    rf_open_errno;
@@ -399,7 +402,7 @@ void WiresharkApplication::setConfigurationProfile(const gchar *profile_name, bo
     /* Get the current geometry, before writing it to disk */
     emit profileChanging();
 
-    if (write_recent && profile_exists(get_profile_name(), FALSE))
+    if (write_recent_file && profile_exists(get_profile_name(), FALSE))
     {
         /* Write recent file for profile we are leaving, if it still exists */
         write_profile_recent();
@@ -451,6 +454,9 @@ void WiresharkApplication::setConfigurationProfile(const gchar *profile_name, bo
 
     emit localInterfaceListChanged();
     emit packetDissectionChanged();
+
+    /* Write recent_common file to ensure last used profile setting is stored. */
+    write_recent();
 }
 
 void WiresharkApplication::reloadLuaPluginsDelayed()
@@ -525,11 +531,11 @@ void WiresharkApplication::storeCustomColorsInRecent()
 // Dell Backup and Recovery is awful and terrible.
 // https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=12036
 // https://bugreports.qt.io/browse/QTBUG-41416
-// http://en.community.dell.com/support-forums/software-os/f/3526/t/19634253
-// http://stackoverflow.com/a/33697140/82195
+// https://www.dell.com/community/Productivity-Software/Backup-and-Recovery-causing-applications-using-Qt5-DLLs-to-crash/m-p/4590325
+// https://stackoverflow.com/questions/30833889/dll-hell-with-sqlite/33697140#33697140
 //
 // According to https://www.portraitprofessional.com/support/?qid=79 , which
-// points to http://cloudfront.portraitprofessional.com/Tools/unregister_dell_backup.cmd
+// points to https://cloudfrontsecure.anthropics.com/Tools/unregister_dell_backup.cmd
 // DBAR's shell extension DLLs are named DBROverlayIconBackuped.dll,
 // DBROverlayIconNotBackuped.dll, and DBRShellExtension.dll.
 //
@@ -573,7 +579,7 @@ void WiresharkApplication::checkForDbar()
         << "DBRShellExtension.dll";
     // List of HKCR subkeys in which to look for "shellex\ContextMenuHandlers".
     // This may be incomplete.
-    // https://msdn.microsoft.com/en-us/library/windows/desktop/cc144110
+    // https://docs.microsoft.com/en-us/windows/win32/shell/reg-shell-exts
     QStringList hkcr_subkeys = QStringList()
         << "*"
         << "AllFileSystemObjects"
@@ -858,7 +864,7 @@ WiresharkApplication::WiresharkApplication(int &argc,  char **argv) :
     QPalette gui_pal = qApp->palette();
     prefs_set_gui_theme_is_dark(gui_pal.windowText().color().value() > gui_pal.window().color().value());
 
-#ifdef HAVE_SOFTWARE_UPDATE
+#if defined(HAVE_SOFTWARE_UPDATE) && defined(Q_OS_WIN)
     connect(this, SIGNAL(softwareUpdateQuit()), this, SLOT(quit()), Qt::QueuedConnection);
 #endif
 
@@ -1055,7 +1061,7 @@ void WiresharkApplication::clearRemovedMenuGroupItems()
 #ifdef HAVE_LIBPCAP
 
 static void
-iface_mon_event_cb(const char *iface, int up)
+iface_mon_event_cb(const char *iface, int added, int up)
 {
     int present = 0;
     guint ifs, j;
@@ -1082,6 +1088,7 @@ iface_mon_event_cb(const char *iface, int up)
         }
     }
 
+    wsApp->emitLocalInterfaceEvent(iface, added, up);
     if (present != up) {
         /*
          * We've been told that there's a new interface or that an old
@@ -1105,6 +1112,11 @@ void WiresharkApplication::ifChangeEventsAvailable()
      */
     iface_mon_event();
 #endif
+}
+
+void WiresharkApplication::emitLocalInterfaceEvent(const char *ifname, int added, int up)
+{
+    emit localInterfaceEvent(ifname, added, up);
 }
 
 void WiresharkApplication::refreshLocalInterfaces()
@@ -1172,12 +1184,6 @@ _e_prefs *WiresharkApplication::readConfigurationFiles(bool reset)
         create_console();
     }
 #endif
-
-    /* Read the capture filter file. */
-    read_filter_list(CFILTER_LIST);
-
-    /* Read the display filter file. */
-    read_filter_list(DFILTER_LIST);
 
     return prefs_p;
 }
@@ -1298,7 +1304,7 @@ void WiresharkApplication::zoomTextFont(int zoomLevel)
     emit zoomMonospaceFont(zoomed_font_);
 }
 
-#ifdef HAVE_SOFTWARE_UPDATE
+#if defined(HAVE_SOFTWARE_UPDATE) && defined(Q_OS_WIN)
 bool WiresharkApplication::softwareUpdateCanShutdown() {
     software_update_ok_ = true;
     // At this point the update is ready to install, but WinSparkle has
@@ -1334,7 +1340,7 @@ void WiresharkApplication::captureEventHandler(CaptureEvent ev)
 #ifdef HAVE_LIBPCAP
     case CaptureEvent::Update:
     case CaptureEvent::Fixed:
-        switch ( ev.eventType() )
+        switch (ev.eventType())
         {
         case CaptureEvent::Started:
             active_captures_++;
@@ -1352,7 +1358,7 @@ void WiresharkApplication::captureEventHandler(CaptureEvent ev)
     case CaptureEvent::File:
     case CaptureEvent::Reload:
     case CaptureEvent::Rescan:
-        switch ( ev.eventType() )
+        switch (ev.eventType())
         {
         case CaptureEvent::Started:
             QTimer::singleShot(TAP_UPDATE_DEFAULT_INTERVAL / 5, this, SLOT(updateTaps()));
@@ -1367,6 +1373,74 @@ void WiresharkApplication::captureEventHandler(CaptureEvent ev)
         break;
     default:
         break;
+    }
+}
+
+void WiresharkApplication::pushStatus(StatusInfo status, const QString &message, const QString &messagetip)
+{
+    if (! mainWindow() || ! qobject_cast<MainWindow *>(mainWindow()))
+        return;
+
+    MainWindow * mw = qobject_cast<MainWindow *>(mainWindow());
+    if (! mw->main_ui_ || ! mw->main_ui_->statusBar)
+        return;
+
+    MainStatusBar * bar = mw->main_ui_->statusBar;
+
+    switch(status)
+    {
+        case FilterSyntax:
+            bar->pushGenericStatus(MainStatusBar::STATUS_CTX_FILTER, message);
+            break;
+        case FieldStatus:
+            bar->pushGenericStatus(MainStatusBar::STATUS_CTX_FIELD, message);
+            break;
+        case FileStatus:
+            bar->pushGenericStatus(MainStatusBar::STATUS_CTX_FILE, message, messagetip);
+            break;
+        case ByteStatus:
+            bar->pushGenericStatus(MainStatusBar::STATUS_CTX_BYTE, message);
+            break;
+        case BusyStatus:
+            bar->pushGenericStatus(MainStatusBar::STATUS_CTX_PROGRESS, message, messagetip);
+            break;
+        case TemporaryStatus:
+            bar->pushGenericStatus(MainStatusBar::STATUS_CTX_TEMPORARY, message);
+            break;
+    }
+}
+
+void WiresharkApplication::popStatus(StatusInfo status)
+{
+    if (! mainWindow() || ! qobject_cast<MainWindow *>(mainWindow()))
+        return;
+
+    MainWindow * mw = qobject_cast<MainWindow *>(mainWindow());
+    if (! mw->main_ui_ || ! mw->main_ui_->statusBar)
+        return;
+
+    MainStatusBar * bar = mw->main_ui_->statusBar;
+
+    switch(status)
+    {
+        case FilterSyntax:
+            bar->popGenericStatus(MainStatusBar::STATUS_CTX_FILTER);
+            break;
+        case FieldStatus:
+            bar->popGenericStatus(MainStatusBar::STATUS_CTX_FIELD);
+            break;
+        case FileStatus:
+            bar->popGenericStatus(MainStatusBar::STATUS_CTX_FILE);
+            break;
+        case ByteStatus:
+            bar->popGenericStatus(MainStatusBar::STATUS_CTX_BYTE);
+            break;
+        case BusyStatus:
+            bar->popGenericStatus(MainStatusBar::STATUS_CTX_PROGRESS);
+            break;
+        case TemporaryStatus:
+            bar->popGenericStatus(MainStatusBar::STATUS_CTX_TEMPORARY);
+            break;
     }
 }
 

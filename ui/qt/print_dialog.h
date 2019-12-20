@@ -22,7 +22,7 @@
 #include <QPushButton>
 
 namespace Ui {
-class PrintDialog;
+    class PrintDialog;
 }
 
 class PrintDialog : public QDialog
@@ -30,17 +30,16 @@ class PrintDialog : public QDialog
     Q_OBJECT
 
 public:
-    explicit PrintDialog(QWidget *parent = 0, capture_file *cf = NULL);
+    explicit PrintDialog(QWidget *parent = 0, capture_file *cf = NULL, QString selRange = QString());
     ~PrintDialog();
+
     gboolean printHeader();
     gboolean printLine(int indent, const char *line);
 
 protected:
-    void keyPressEvent(QKeyEvent *event);
+    virtual void keyPressEvent(QKeyEvent *event) override;
 
 private:
-    void printPackets(QPrinter *printer = NULL, bool in_preview = false);
-
     Ui::PrintDialog *pd_ui_;
 
     QPrinter printer_;
@@ -50,12 +49,16 @@ private:
     QPushButton *print_bt_;
     QFont header_font_;
     QFont packet_font_;
+public:
     capture_file *cap_file_;
+private:
     print_args_t print_args_;
     print_stream_ops_t stream_ops_;
     print_stream_t stream_;
     int page_pos_;
     bool in_preview_;
+
+    void printPackets(QPrinter *printer = NULL, bool in_preview = false);
 
 private slots:
     void paintPreview(QPrinter *printer);

@@ -76,12 +76,15 @@ ADDITIONAL_LIST="libnl-3-dev \
 	libcap-dev \
 	liblz4-dev \
 	libsnappy-dev \
+	libzstd-dev \
 	libspandsp-dev \
 	libxml2-dev \
+	libminizip-dev \
 	git \
 	ninja-build \
 	doxygen \
-	xsltproc"
+	xsltproc \
+	libspeexdsp-dev"
 
 DEBDEPS_LIST="debhelper \
 	dh-python \
@@ -90,7 +93,8 @@ DEBDEPS_LIST="debhelper \
 	docbook-xsl \
 	docbook-xml \
 	libxml2-utils \
-	quilt"
+	quilt \
+	lsb-release"
 
 TESTDEPS_LIST=
 
@@ -113,6 +117,10 @@ add_package() {
 	# package is found, append it to list
 	eval "${list}=\"\${${list}} \${pkgname}\""
 }
+
+# apt-get update must be called before calling add_package
+# otherwise available packages appear as unavailable
+apt-get update || exit 2
 
 # cmake3 3.5.1: Ubuntu 14.04
 # cmake >= 3.5: Debian >= jessie-backports, Ubuntu >= 16.04
@@ -137,6 +145,10 @@ echo "libgnutls28-dev is unavailable" >&2
 add_package ADDITIONAL_LIST libmaxminddb-dev ||
 echo "libmaxminddb-dev is unavailable" >&2
 
+# Debian >= stretch-backports, Ubuntu >= 16.04
+add_package ADDITIONAL_LIST libbrotli-dev ||
+echo "libbrotli-dev is unavailable" >&2
+
 # libsystemd-journal-dev: Ubuntu 14.04
 # libsystemd-dev: Ubuntu >= 16.04
 add_package DEBDEPS_LIST libsystemd-dev ||
@@ -158,22 +170,21 @@ fi
 ACTUAL_LIST=$BASIC_LIST
 
 # Now arrange for optional support libraries
-if [ $ADDITIONAL ]
+if [ $ADDITIONAL != 0 ]
 then
 	ACTUAL_LIST="$ACTUAL_LIST $ADDITIONAL_LIST"
 fi
 
-if [ $DEBDEPS ]
+if [ $DEBDEPS != 0 ]
 then
 	ACTUAL_LIST="$ACTUAL_LIST $DEBDEPS_LIST"
 fi
 
-if [ $TESTDEPS ]
+if [ $TESTDEPS != 0 ]
 then
 	ACTUAL_LIST="$ACTUAL_LIST $TESTDEPS_LIST"
 fi
 
-apt-get update || exit 2
 # shellcheck disable=SC2086
 apt-get install $ACTUAL_LIST $OPTIONS || exit 2
 

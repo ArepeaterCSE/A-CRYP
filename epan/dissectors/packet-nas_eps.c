@@ -9,7 +9,7 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later
  *
- * References: 3GPP TS 24.301 V15.5.0 (2018-12)
+ * References: 3GPP TS 24.301 V16.1.1 (2019-06)
  */
 
 #include "config.h"
@@ -21,6 +21,7 @@
 #include <epan/exceptions.h>
 #include <epan/show_exception.h>
 #include <epan/to_str.h>
+#include <epan/proto_data.h>
 #include <wsutil/pow2.h>
 #include "packet-gsm_map.h"
 #include "packet-gsm_a_common.h"
@@ -283,6 +284,12 @@ static int hf_nas_eps_emm_switch_off = -1;
 static int hf_nas_eps_emm_detach_type_UL = -1;
 static int hf_nas_eps_emm_detach_type_DL = -1;
 
+static int hf_emm_5g_up_ciot_b3 = -1;
+static int hf_emm_5g_hc_cp_ciot = -1;
+static int hf_emm_n3_data = -1;
+static int hf_emm_5g_cp_ciot = -1;
+
+
 static int hf_nas_eps_esm_qci = -1;
 static int hf_nas_eps_esm_mbr_ul = -1;
 static int hf_nas_eps_esm_mbr_dl = -1;
@@ -319,7 +326,6 @@ static int hf_nas_eps_esm_remote_ue_context_list_ue_context_ipv6_prefix = -1;
 static int hf_nas_eps_esm_pkmf_address_type = -1;
 static int hf_nas_eps_esm_pkmf_ipv4 = -1;
 static int hf_nas_eps_esm_pkmf_ipv6 = -1;
-static int hf_nas_eps_esm_spare_bit0x80 = -1;
 static int hf_nas_eps_esm_hdr_comp_config_prof_0104 = -1;
 static int hf_nas_eps_esm_hdr_comp_config_prof_0103 = -1;
 static int hf_nas_eps_esm_hdr_comp_config_prof_0102 = -1;
@@ -373,6 +379,8 @@ static int hf_nas_eps_gen_msg_cont = -1;
 static int hf_nas_eps_cmn_add_info = -1;
 static int hf_nas_eps_esm_request_type = -1;
 
+static int hf_nas_eps_spare_b7_b4 = -1;
+
 /* ESM */
 static int hf_nas_eps_msg_esm_type = -1;
 int hf_nas_eps_esm_elem_id = -1;
@@ -404,8 +412,6 @@ static expert_field ei_nas_eps_missing_mandatory_elemen = EI_INIT;
 static gboolean g_nas_eps_dissect_plain = FALSE;
 static gboolean g_nas_eps_null_decipher = TRUE;
 static gboolean g_nas_eps_user_data_container_as_ip = TRUE;
-
-guint8 eps_nas_gen_msg_cont_type = 0;
 
 /* Table 9.8.1: Message types for EPS mobility management
  *  0   1   -   -   -   -   -   -       EPS mobility management messages
@@ -621,7 +627,7 @@ de_eps_cmn_add_info(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo,
 
     new_tvb = tvb_new_subset_length(tvb, offset, len);
 
-    switch (eps_nas_gen_msg_cont_type) {
+    switch (GPOINTER_TO_UINT(p_get_proto_data(pinfo->pool, pinfo, proto_nas_eps, 0))) {
         case 1:
             /* LPP */
             dissect_lcsap_Correlation_ID_PDU(new_tvb, pinfo, sub_tree, NULL);
@@ -862,6 +868,7 @@ static const value_string nas_emm_elem_strings[] = {
     { DE_EMM_UE_STATUS, "UE status" },                                         /* 9.9.3.54 UE status */
     { DE_EMM_ADD_INFO_REQ, "Additional information requested" },               /* 9.9.3.55 Additional information requested */
     { DE_EMM_CIPH_KEY_DATA, "Ciphering key data" },                            /* 9.9.3.56 Ciphering key data */
+    { DE_EMM_N1_UE_NETWORK_CAP, "N1 UE network capability" },                  /* 9.9.3.57 N1 UE network capability */
     { 0, NULL }
 };
 value_string_ext nas_emm_elem_strings_ext = VALUE_STRING_EXT_INIT(nas_emm_elem_strings);
@@ -947,6 +954,7 @@ typedef enum
     DE_EMM_UE_STATUS,           /* 9.9.3.54 UE status */
     DE_EMM_ADD_INFO_REQ         /* 9.9.3.55 Additional information requested */
     DE_EMM_CIPH_KEY_DATA,       /* 9.9.3.56 Ciphering key data */
+    DE_EMM_N1_UE_NETWORK_CAP,   /* 9.9.3.57 N1 UE network capability */
     DE_EMM_NONE                 /* NONE */
 }
 nas_emm_elem_idx_t;
@@ -1199,6 +1207,7 @@ const value_string nas_eps_emm_cause_values[] = {
     { 0x18, "Security mode rejected, unspecified"},
     { 0x19, "Not authorized for this CSG"},
     { 0x1a, "Non-EPS authentication unacceptable"},
+    { 0x1f, "Redirection to 5GCN required"},
     { 0x23, "Requested service option not authorized in this PLMN"},
     { 0x27, "CS service temporarily not available"},
     { 0x28, "No EPS bearer context activated"},
@@ -1348,47 +1357,49 @@ static const value_string nas_eps_emm_cs_lcs_vals[] = {
     { 3,    "reserved"},
     { 0, NULL }
 };
+
 static guint16
-de_emm_eps_net_feature_sup(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo _U_,
+de_emm_eps_net_feature_sup(tvbuff_t* tvb, proto_tree* tree, packet_info* pinfo _U_,
                            guint32 offset, guint len _U_,
-                           gchar *add_string _U_, int string_len _U_)
+                           gchar* add_string _U_, int string_len _U_)
 {
-    guint32 curr_offset, bit_offset;
+    guint32 curr_offset;
+
+    static const int* oct3_flags[] = {
+        &hf_nas_eps_emm_cp_ciot,
+        &hf_nas_eps_emm_er_wo_pdn,
+        &hf_nas_eps_emm_esr_ps,
+        &hf_nas_eps_emm_cs_lcs,
+        &hf_nas_eps_emm_epc_lcs,
+        &hf_nas_eps_emm_emc_bs,
+        &hf_nas_eps_emm_ims_vops,
+        NULL
+    };
+
+    static const int* oct4_flags[] = {
+        &hf_nas_eps_emm_15_bearers,
+        &hf_nas_eps_emm_iwkn26,
+        &hf_nas_eps_emm_restrict_dcnr,
+        &hf_nas_eps_emm_restrict_ec,
+        &hf_nas_eps_emm_epco,
+        &hf_nas_eps_emm_hc_cp_ciot,
+        &hf_nas_eps_emm_s1_u_data,
+        &hf_nas_eps_emm_up_ciot,
+        NULL
+    };
 
     curr_offset = offset;
-    bit_offset = curr_offset << 3;
+
     /* CP CIoT  ERw/oPDN    ESR PS  CS-LCS  EPC-LCS EMC BS  IMS VoPS */
-    proto_tree_add_bits_item(tree, hf_nas_eps_emm_cp_ciot, tvb, bit_offset, 1, ENC_BIG_ENDIAN);
-    bit_offset += 1;
-    proto_tree_add_bits_item(tree, hf_nas_eps_emm_er_wo_pdn, tvb, bit_offset, 1, ENC_BIG_ENDIAN);
-    bit_offset += 1;
-    proto_tree_add_bits_item(tree, hf_nas_eps_emm_esr_ps, tvb, bit_offset, 1, ENC_BIG_ENDIAN);
-    bit_offset += 1;
-    proto_tree_add_bits_item(tree, hf_nas_eps_emm_cs_lcs, tvb, bit_offset, 2, ENC_BIG_ENDIAN);
-    bit_offset += 2;
-    proto_tree_add_bits_item(tree, hf_nas_eps_emm_epc_lcs, tvb, bit_offset, 1, ENC_BIG_ENDIAN);
-    bit_offset += 1;
-    proto_tree_add_bits_item(tree, hf_nas_eps_emm_emc_bs, tvb, bit_offset, 1, ENC_BIG_ENDIAN);
-    bit_offset += 1;
-    proto_tree_add_bits_item(tree, hf_nas_eps_emm_ims_vops, tvb, bit_offset, 1, ENC_BIG_ENDIAN);
-    bit_offset += 1;
-    if (len >= 2) {
-        proto_tree_add_bits_item(tree, hf_nas_eps_emm_15_bearers, tvb, bit_offset, 1, ENC_BIG_ENDIAN);
-        bit_offset += 1;
-        proto_tree_add_bits_item(tree, hf_nas_eps_emm_iwkn26, tvb, bit_offset, 1, ENC_BIG_ENDIAN);
-        bit_offset += 1;
-        proto_tree_add_bits_item(tree, hf_nas_eps_emm_restrict_dcnr, tvb, bit_offset, 1, ENC_BIG_ENDIAN);
-        bit_offset += 1;
-        proto_tree_add_bits_item(tree, hf_nas_eps_emm_restrict_ec, tvb, bit_offset, 1, ENC_BIG_ENDIAN);
-        bit_offset += 1;
-        proto_tree_add_bits_item(tree, hf_nas_eps_emm_epco, tvb, bit_offset, 1, ENC_BIG_ENDIAN);
-        bit_offset += 1;
-        proto_tree_add_bits_item(tree, hf_nas_eps_emm_hc_cp_ciot, tvb, bit_offset, 1, ENC_BIG_ENDIAN);
-        bit_offset += 1;
-        proto_tree_add_bits_item(tree, hf_nas_eps_emm_s1_u_data, tvb, bit_offset, 1, ENC_BIG_ENDIAN);
-        bit_offset += 1;
-        proto_tree_add_bits_item(tree, hf_nas_eps_emm_up_ciot, tvb, bit_offset, 1, ENC_BIG_ENDIAN);
-    }
+    proto_tree_add_bitmask_list(tree, tvb, curr_offset, 1, oct3_flags, ENC_NA);
+    curr_offset++;
+
+    /* Following octets are optional */
+    if ((curr_offset - offset) >= len)
+        return (len);
+
+    proto_tree_add_bitmask_list(tree, tvb, curr_offset, 1, oct4_flags, ENC_NA);
+    curr_offset++;
 
     return len;
 }
@@ -1954,7 +1965,7 @@ de_emm_trac_area_id_lst(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo,
                 curr_offset+=2;
                 for (i = 1; i < n_elem; i++) {
                     it = proto_tree_add_uint(tree, hf_nas_eps_emm_tai_tac, tvb, curr_offset, 0, tac+i);
-                    PROTO_ITEM_SET_GENERATED(it);
+                    proto_item_set_generated(it);
                 }
                 break;
             case 2:
@@ -2323,7 +2334,6 @@ de_emm_ext_emerg_num_list(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo _U
                                      tvb, curr_offset, 1, ENC_NA, &length);
         curr_offset++;
         if (length > 0) {
-            /* What is the exact encoding? For now, assume 7bits GSM */
             proto_tree_add_ts_23_038_7bits_item(sub_tree, hf_eps_emm_ext_emerg_num_list_sub_serv_field,
                                                 tvb, curr_offset<<3, (length<<3)/7);
             curr_offset += length;
@@ -2427,16 +2437,16 @@ static const range_string nas_eps_emm_gen_msg_cont_type_vals[] = {
 };
 
 static guint16
-de_emm_gen_msg_cont_type(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo _U_,
+de_emm_gen_msg_cont_type(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo,
                          guint32 offset, guint len _U_,
                          gchar *add_string _U_, int string_len _U_)
 {
-    guint32 curr_offset;
+    guint32 curr_offset, msg_cont_type;
 
     curr_offset = offset;
 
-    eps_nas_gen_msg_cont_type = tvb_get_guint8(tvb, curr_offset);
-    proto_tree_add_item(tree, hf_nas_eps_emm_gen_msg_cont_type, tvb, curr_offset, 1, ENC_BIG_ENDIAN);
+    proto_tree_add_item_ret_uint(tree, hf_nas_eps_emm_gen_msg_cont_type, tvb, curr_offset, 1, ENC_BIG_ENDIAN, &msg_cont_type);
+    p_add_proto_data(pinfo->pool, pinfo, proto_nas_eps, 0, GUINT_TO_POINTER(msg_cont_type));
     curr_offset++;
 
     return(curr_offset - offset);
@@ -2458,7 +2468,7 @@ de_emm_gen_msg_cont(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo,
 
     new_tvb = tvb_new_subset_length(tvb, offset, len);
 
-    switch (eps_nas_gen_msg_cont_type) {
+    switch (GPOINTER_TO_UINT(p_get_proto_data(pinfo->pool, pinfo, proto_nas_eps, 0))) {
         case 1:
             /* LPP */
             if (lpp_handle) {
@@ -2582,7 +2592,7 @@ de_emm_network_policy(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo _U_, g
  * 9.9.3.53 UE additional security capability
  */
 guint16
-de_emm_ue_add_sec_cap(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo _U_, guint32 offset, guint len, gchar *add_string _U_, int string_len _U_)
+de_emm_ue_add_sec_cap(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo _U_, guint32 offset, guint len _U_, gchar *add_string _U_, int string_len _U_)
 {
     guint32 curr_offset;
 
@@ -2652,7 +2662,7 @@ de_emm_ue_add_sec_cap(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo _U_, g
     proto_tree_add_bitmask_list(tree, tvb, curr_offset, 1, oct6_flags, ENC_NA);
     curr_offset++;
 
-    return len;
+    return 4;
 }
 
 /*
@@ -2787,6 +2797,26 @@ de_emm_ciph_key_data(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo, guint3
     return len;
 }
 
+/*
+ * 9.9.3.57    N1 UE network capability
+ */
+static guint16
+de_emm_n1_ue_network_cap(tvbuff_t* tvb, proto_tree* tree, packet_info* pinfo _U_,
+    guint32 offset, guint len _U_, gchar* add_string _U_, int string_len _U_)
+{
+    static const int* flags_oct1[] = {
+        &hf_nas_eps_spare_b7_b4,
+        &hf_emm_5g_up_ciot_b3,
+        &hf_emm_5g_hc_cp_ciot,
+        &hf_emm_n3_data,
+        &hf_emm_5g_cp_ciot,
+        NULL
+    };
+
+    proto_tree_add_bitmask_list(tree, tvb, offset, 1, flags_oct1, ENC_NA);
+
+    return 1;
+}
 /*
  * 9.9.4    EPS Session Management (ESM) information elements
  */
@@ -3593,7 +3623,7 @@ de_esm_hdr_compr_config(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo _U_,
     guint32 curr_offset = offset;
 
     static const int * flags[] = {
-        &hf_nas_eps_esm_spare_bit0x80,
+        &hf_nas_eps_spare_b7,
         &hf_nas_eps_esm_hdr_comp_config_prof_0104,
         &hf_nas_eps_esm_hdr_comp_config_prof_0103,
         &hf_nas_eps_esm_hdr_comp_config_prof_0102,
@@ -3644,30 +3674,34 @@ de_esm_user_data_cont(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo _U_,
                       guint32 offset, guint len, gchar *add_string _U_, int string_len _U_)
 {
     proto_item *it;
-    proto_tree *subtree;
-    tvbuff_t *user_data_cont_tvb;
 
     it = proto_tree_add_item(tree, hf_nas_eps_esm_user_data_cont, tvb, offset, len, ENC_NA);
     if (g_nas_eps_user_data_container_as_ip) {
+        proto_tree *subtree;
+        tvbuff_t *user_data_cont_tvb;
+        volatile dissector_handle_t handle;
+        guint8 first_byte;
+
         subtree = proto_item_add_subtree(it, ett_nas_eps_esm_user_data_cont);
         user_data_cont_tvb = tvb_new_subset_length_caplen(tvb, offset, len, len);
-        switch (tvb_get_guint8(user_data_cont_tvb, 0) & 0xf0) {
-            case 0x40:
-                col_append_str(pinfo->cinfo, COL_PROTOCOL, "/");
-                col_set_fence(pinfo->cinfo, COL_PROTOCOL);
-                col_append_str(pinfo->cinfo, COL_INFO, ", ");
-                col_set_fence(pinfo->cinfo, COL_INFO);
-                call_dissector_only(ipv4_handle, user_data_cont_tvb, pinfo, subtree, NULL);
-                break;
-            case 0x60:
-                col_append_str(pinfo->cinfo, COL_PROTOCOL, "/");
-                col_set_fence(pinfo->cinfo, COL_PROTOCOL);
-                col_append_str(pinfo->cinfo, COL_INFO, ", ");
-                col_set_fence(pinfo->cinfo, COL_INFO);
-                call_dissector_only(ipv6_handle, user_data_cont_tvb, pinfo, subtree, NULL);
-                break;
-            default:
-                break;
+        first_byte = tvb_get_guint8(user_data_cont_tvb, 0);
+        if (first_byte >= 0x45 && first_byte <= 0x4f && len > 20)
+            handle = ipv4_handle;
+        else if ((first_byte & 0xf0) == 0x60 && len > 40)
+            handle = ipv6_handle;
+        else
+            handle = NULL;
+        if (handle) {
+            col_append_str(pinfo->cinfo, COL_PROTOCOL, "/");
+            col_set_fence(pinfo->cinfo, COL_PROTOCOL);
+            col_append_str(pinfo->cinfo, COL_INFO, ", ");
+            col_set_fence(pinfo->cinfo, COL_INFO);
+            TRY {
+                call_dissector_only(handle, user_data_cont_tvb, pinfo, subtree, NULL);
+            } CATCH_BOUNDS_ERRORS {
+                /* Dissection exception: message was probably non IP and heuristic was too weak */
+                show_exception(user_data_cont_tvb, pinfo, subtree, EXCEPT_CODE, GET_MESSAGE);
+            } ENDTRY
         }
     }
 
@@ -3835,7 +3869,7 @@ de_esm_ext_apn_agr_max_br(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo _U
 }
 
 /*
- * 9.9.4.29 Extended EPS quality of service
+ * 9.9.4.30 Extended EPS quality of service
  */
 static const range_string nas_eps_ext_eps_qos_unit_vals[] = {
     { 0x00, 0x00, "Not used" },
@@ -3994,6 +4028,7 @@ guint16 (*emm_elem_fcn[])(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo, g
     NULL,                       /* 9.9.3.54 UE status */
     de_emm_add_info_req,        /* 9.9.3.55 Additional information requested */
     de_emm_ciph_key_data,       /* 9.9.3.56 Ciphering key data */
+    de_emm_n1_ue_network_cap,   /* 9.9.3.57 N1 UE network capability */
     NULL,   /* NONE */
 };
 
@@ -4332,6 +4367,8 @@ nas_emm_attach_req(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo, guint32 
     ELEM_OPT_TLV(0x6D, NAS_5GS_PDU_TYPE_MM, DE_NAS_5GS_MM_UE_STATUS, NULL);
     /* 17   Additional information requested Additional information requested 9.9.3.55 O TV 2 */
     ELEM_OPT_TV(0x17, NAS_PDU_TYPE_EMM, DE_EMM_ADD_INFO_REQ, NULL);
+    /* 32    N1 UE network capability    N1 UE network capability 9.9.3.57    O    TLV    3-15 */
+    ELEM_OPT_TLV(0x32, NAS_PDU_TYPE_EMM, DE_EMM_N1_UE_NETWORK_CAP, NULL);
 
     EXTRANEOUS_DATA_CHECK(curr_len, 0, pinfo, &ei_nas_eps_extraneous_data);
 }
@@ -5100,6 +5137,8 @@ nas_emm_trac_area_upd_req(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo, g
     ELEM_OPT_TLV(0x6D, NAS_5GS_PDU_TYPE_MM, DE_NAS_5GS_MM_UE_STATUS, NULL);
     /* 17   Additional information requested Additional information requested 9.9.3.55 O TV 2 */
     ELEM_OPT_TV(0x17, NAS_PDU_TYPE_EMM, DE_EMM_ADD_INFO_REQ, NULL);
+    /* 32    N1 UE network capability    N1 UE network capability 9.9.3.57    O    TLV    3-15 */
+    ELEM_OPT_TLV(0x32, NAS_PDU_TYPE_EMM, DE_EMM_N1_UE_NETWORK_CAP, NULL);
 
     EXTRANEOUS_DATA_CHECK(curr_len, 0, pinfo, &ei_nas_eps_extraneous_data);
 }
@@ -5148,8 +5187,6 @@ nas_emm_dl_gen_nas_trans(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo, gu
     ELEM_OPT_TLV(0x65, NAS_PDU_TYPE_COMMON, DE_EPS_CMN_ADD_INFO, NULL);
 
     EXTRANEOUS_DATA_CHECK(curr_len, 0, pinfo, &ei_nas_eps_extraneous_data);
-
-    eps_nas_gen_msg_cont_type = 0;
 }
 
 /*
@@ -5175,8 +5212,6 @@ nas_emm_ul_gen_nas_trans(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo, gu
     ELEM_OPT_TLV(0x65, NAS_PDU_TYPE_COMMON, DE_EPS_CMN_ADD_INFO, NULL);
 
     EXTRANEOUS_DATA_CHECK(curr_len, 0, pinfo, &ei_nas_eps_extraneous_data);
-
-    eps_nas_gen_msg_cont_type = 0;
 }
 
 /*
@@ -6592,7 +6627,7 @@ proto_register_nas_eps(void)
         NULL, HFILL }
     },
     { &hf_nas_eps_spare_b7,
-        { "Spare", "nas_eps.spare.b7",
+        { "Spare bit(s)", "nas_eps.spare_bits",
         FT_UINT8, BASE_HEX, NULL, 0x80,
         NULL, HFILL }
     },
@@ -6748,77 +6783,77 @@ proto_register_nas_eps(void)
     },
     { &hf_nas_eps_emm_cp_ciot,
         { "Control plane CIoT EPS optimization","nas_eps.emm.cp_ciot",
-        FT_BOOLEAN ,BASE_NONE, TFS(&tfs_supported_not_supported), 0x0,
+        FT_BOOLEAN, 8, TFS(&tfs_supported_not_supported), 0x80,
         NULL, HFILL }
     },
     { &hf_nas_eps_emm_er_wo_pdn,
         { "EMM-REGISTERED w/o PDN connectivity","nas_eps.emm.er_wo_pdn",
-        FT_BOOLEAN ,BASE_NONE, TFS(&tfs_supported_not_supported), 0x0,
+        FT_BOOLEAN, 8, TFS(&tfs_supported_not_supported), 0x40,
         NULL, HFILL }
     },
     { &hf_nas_eps_emm_esr_ps,
         { "Support of EXTENDED SERVICE REQUEST for packet services","nas_eps.emm.esr_ps",
-        FT_BOOLEAN ,BASE_NONE, TFS(&tfs_supported_not_supported), 0x0,
+        FT_BOOLEAN, 8, TFS(&tfs_supported_not_supported), 0x20,
         NULL, HFILL }
     },
     { &hf_nas_eps_emm_cs_lcs,
         { "CS-LCS","nas_eps.emm.cs_lcs",
-        FT_UINT8, BASE_DEC, VALS(nas_eps_emm_cs_lcs_vals), 0x0,
+        FT_UINT8, BASE_DEC, VALS(nas_eps_emm_cs_lcs_vals), 0x18,
         "Location services indicator in CS", HFILL }
     },
     { &hf_nas_eps_emm_epc_lcs,
         { "Location services via EPC","nas_eps.emm.epc_lcs",
-        FT_BOOLEAN ,BASE_NONE, TFS(&tfs_supported_not_supported), 0x0,
+        FT_BOOLEAN, 8, TFS(&tfs_supported_not_supported), 0x04,
         NULL, HFILL }
     },
     { &hf_nas_eps_emm_emc_bs,
         { "Emergency bearer services in S1 mode","nas_eps.emm.emc_bs",
-        FT_BOOLEAN, BASE_NONE, TFS(&tfs_supported_not_supported), 0x0,
+        FT_BOOLEAN, 8, TFS(&tfs_supported_not_supported), 0x02,
         NULL, HFILL }
     },
     { &hf_nas_eps_emm_ims_vops,
         { "IMS voice over PS session in S1 mode","nas_eps.emm.ims_vops",
-        FT_BOOLEAN, BASE_NONE, TFS(&tfs_supported_not_supported), 0x0,
-        NULL, HFILL }
-    },
-    { &hf_nas_eps_emm_restrict_ec,
-        { "Restriction on enhanced coverage","nas_eps.emm.restrict_ec",
-        FT_BOOLEAN ,BASE_NONE, TFS(&tfs_restricted_not_restricted), 0x0,
+        FT_BOOLEAN, 8, TFS(&tfs_supported_not_supported), 0x01,
         NULL, HFILL }
     },
     { &hf_nas_eps_emm_15_bearers,
         { "Signalling for a maximum number of 15 EPS bearer contexts","nas_eps.emm.15_bearers",
-        FT_BOOLEAN ,BASE_NONE, TFS(&tfs_supported_not_supported), 0x0,
+        FT_BOOLEAN, 8, TFS(&tfs_supported_not_supported), 0x80,
         NULL, HFILL }
     },
     { &hf_nas_eps_emm_iwkn26,
         { "Interworking without N26 interface","nas_eps.emm.iwkn26",
-        FT_BOOLEAN ,BASE_NONE, TFS(&tfs_supported_not_supported), 0x0,
+        FT_BOOLEAN, 8, TFS(&tfs_supported_not_supported), 0x40,
         NULL, HFILL }
     },
     { &hf_nas_eps_emm_restrict_dcnr,
         { "Restriction on the use of dual connectivity with NR","nas_eps.emm.restrict_dcnr",
-        FT_BOOLEAN ,BASE_NONE, TFS(&tfs_restricted_not_restricted), 0x0,
+        FT_BOOLEAN, 8, TFS(&tfs_restricted_not_restricted), 0x20,
+        NULL, HFILL }
+    },
+    { &hf_nas_eps_emm_restrict_ec,
+        { "Restriction on enhanced coverage","nas_eps.emm.restrict_ec",
+        FT_BOOLEAN , 8, TFS(&tfs_restricted_not_restricted), 0x10,
         NULL, HFILL }
     },
     { &hf_nas_eps_emm_epco,
         { "Extended protocol configuration options","nas_eps.emm.epco",
-        FT_BOOLEAN ,BASE_NONE, TFS(&tfs_supported_not_supported), 0x0,
+        FT_BOOLEAN, 8, TFS(&tfs_supported_not_supported), 0x08,
         NULL, HFILL }
     },
     { &hf_nas_eps_emm_hc_cp_ciot,
         { "Header compression for control plane CIoT EPS optimization","nas_eps.emm.hc_cp_ciot",
-        FT_BOOLEAN ,BASE_NONE, TFS(&tfs_supported_not_supported), 0x0,
+        FT_BOOLEAN, 8, TFS(&tfs_supported_not_supported), 0x04,
         NULL, HFILL }
     },
     { &hf_nas_eps_emm_s1_u_data,
         { "S1-u data transfer","nas_eps.emm.s1_u_data",
-        FT_BOOLEAN ,BASE_NONE, TFS(&tfs_supported_not_supported), 0x0,
+        FT_BOOLEAN, 8, TFS(&tfs_supported_not_supported), 0x02,
         NULL, HFILL }
     },
     { &hf_nas_eps_emm_up_ciot,
         { "User plane CIoT EPS optimization","nas_eps.emm.up_ciot",
-        FT_BOOLEAN ,BASE_NONE, TFS(&tfs_supported_not_supported), 0x0,
+        FT_BOOLEAN, 8, TFS(&tfs_supported_not_supported), 0x01,
         NULL, HFILL }
     },
     { &hf_nas_eps_tsc,
@@ -7913,11 +7948,6 @@ proto_register_nas_eps(void)
         FT_IPv6, BASE_NONE, NULL, 0x0,
         NULL, HFILL }
     },
-    { &hf_nas_eps_esm_spare_bit0x80,
-        { "Spare bit(s)", "nas_eps.spare_bits",
-        FT_UINT8, BASE_HEX, NULL, 0x80,
-        NULL, HFILL }
-    },
     { &hf_nas_eps_esm_hdr_comp_config_prof_0104,
         { "RoHC profile 0x0104 (IP)", "nas_eps.esm.hdr_comp_config.prof_0104",
         FT_BOOLEAN, 8, TFS(&tfs_supported_not_supported), 0x40,
@@ -8019,7 +8049,7 @@ proto_register_nas_eps(void)
         NULL, HFILL }
     },
     { &hf_nas_eps_esm_spare_bits0x0100,
-        { "Spare bit", "nas_eps.spare_bits",
+        { "Spare bit(s)", "nas_eps.spare_bits",
         FT_UINT16, BASE_HEX, NULL, 0x0100,
         NULL, HFILL }
     },
@@ -8182,6 +8212,31 @@ proto_register_nas_eps(void)
     { &hf_nas_eps_esm_request_type,
         { "Request type", "nas_eps.esm_request_type",
         FT_UINT8, BASE_DEC, VALS(nas_eps_esm_request_type_values), 0x0,
+        NULL, HFILL }
+    },
+    { &hf_emm_5g_up_ciot_b3,
+        { "Control plane CIoT 5GS optimization", "nas_eps.emm.5g_up_ciot",
+        FT_BOOLEAN, 8, TFS(&tfs_supported_not_supported), 0x08,
+        NULL, HFILL }
+    },
+    { &hf_emm_5g_hc_cp_ciot,
+        { "Header compression for control plane CIoT 5GS optimization", "nas_eps.emm.5g_hc_cp_ciot",
+        FT_BOOLEAN, 8, TFS(&tfs_supported_not_supported), 0x04,
+        NULL, HFILL }
+    },
+    { &hf_emm_n3_data,
+        { "N3 data transfer", "nas_eps.emm.n3_data",
+        FT_BOOLEAN, 8, TFS(&tfs_supported_not_supported), 0x02,
+        NULL, HFILL }
+    },
+    { &hf_emm_5g_cp_ciot,
+        { "User plane CIoT 5GS optimization", "nas_eps.emm.5g_cp_ciot",
+        FT_BOOLEAN, 8, TFS(&tfs_supported_not_supported), 0x01,
+        NULL, HFILL }
+    },
+    { &hf_nas_eps_spare_b7_b4,
+        { "Spare bit(s)", "nas_eps.spare_bits",
+        FT_UINT8, BASE_HEX, NULL, 0xf0,
         NULL, HFILL }
     },
   };

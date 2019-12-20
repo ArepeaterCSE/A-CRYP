@@ -67,6 +67,7 @@
 #include "log.h"
 
 #include <wsutil/file_util.h>
+#include <wsutil/please_report_bug.h>
 
 #ifndef _WIN32
 #include <netinet/in.h>
@@ -84,14 +85,6 @@
 #include <net/if.h>
 #include <sys/sockio.h>
 #endif
-
-/*
- * Standard secondary message for unexpected errors.
- */
-static const char please_report[] =
-    "Please report this to the Wireshark developers.\n"
-    "https://bugs.wireshark.org/\n"
-    "(This is not a crash; please do not report it as such.)";
 
 /*
  * Given an interface name, find the "friendly name" and interface
@@ -307,7 +300,7 @@ if_info_get(const char *name)
 		 */
 		for (;;) {
 			g_free(description);
-			if ((description = g_malloc(descrlen)) != NULL) {
+			if ((description = (char*)g_malloc(descrlen)) != NULL) {
 				ifrdesc.ifr_buffer.buffer = description;
 				ifrdesc.ifr_buffer.length = descrlen;
 				if (ioctl(s, SIOCGIFDESCR, &ifrdesc) == 0) {
@@ -334,7 +327,7 @@ if_info_get(const char *name)
 		 * to get the description length - it's clamped
 		 * to a maximum of IFDESCRSIZE.
 		 */
-		if ((description = g_malloc(descrlen)) != NULL) {
+		if ((description = (char*)g_malloc(descrlen)) != NULL) {
 			ifrdesc.ifr_data = (caddr_t)description;
 			if (ioctl(s, SIOCGIFDESCR, &ifrdesc) != 0) {
 				/*
@@ -435,7 +428,7 @@ if_info_new(const char *name, const char *description, gboolean loopback)
 	 * Much digging failed to reveal any obvious way to get something
 	 * such as the SNMP MIB-II ifType value for an interface:
 	 *
-	 *    http://www.iana.org/assignments/ianaiftype-mib
+	 *    https://www.iana.org/assignments/ianaiftype-mib/ianaiftype-mib
 	 *
 	 * by making some NDIS request.  And even if there were such
 	 * a way, there's no guarantee that the ifType reflects an
@@ -830,12 +823,13 @@ linktype_name_to_val(const char *linktype)
  * rest-of-the-universe libpcap.
  */
 int
-get_pcap_datalink(pcap_t *pch, const char *devicename
-#ifndef _AIX
-    _U_)
+get_pcap_datalink(pcap_t *pch,
+#ifdef _AIX
+    const char* devicename
 #else
-    )
+    const char* devicename _U_
 #endif
+    )
 {
 	int datalink;
 #ifdef _AIX
@@ -977,7 +971,8 @@ set_pcap_datalink(pcap_t *pcap_h, int datalink, char *name,
 	 * tell the user to tell the Wireshark developers about it.
 	 */
 	if (strstr(set_datalink_err_str, "is not one of the DLTs supported by this device") == NULL)
-		g_snprintf(secondary_errmsg, (gulong) secondary_errmsg_len, please_report);
+		g_snprintf(secondary_errmsg, (gulong) secondary_errmsg_len,
+		           "%s", please_report_bug());
 	else
 		secondary_errmsg[0] = '\0';
 	return FALSE;
@@ -1263,11 +1258,11 @@ get_if_capabilities_pcap_create(interface_options *interface_opts,
 }
 
 pcap_t *
-open_capture_device_pcap_create(capture_options *capture_opts
-#if defined(HAVE_PCAP_SET_TSTAMP_PRECISION) || defined (HAVE_PCAP_SET_TSTAMP_TYPE)
-    ,
+open_capture_device_pcap_create(
+#if defined(HAVE_PCAP_SET_TSTAMP_PRECISION)
+    capture_options* capture_opts,
 #else
-    _U_,
+    capture_options* capture_opts _U_,
 #endif
     interface_options *interface_opts, int timeout,
     cap_device_open_err *open_err,
@@ -1614,7 +1609,7 @@ open_capture_device(capture_options *capture_opts,
 #endif /* HAVE_LIBPCAP */
 
 /*
- * Editor modelines  -  http://www.wireshark.org/tools/modelines.html
+ * Editor modelines  -  https://www.wireshark.org/tools/modelines.html
  *
  * Local variables:
  * c-basic-offset: 8

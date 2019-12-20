@@ -43,8 +43,6 @@
 TrafficTableDialog::TrafficTableDialog(QWidget &parent, CaptureFile &cf, const char *filter, const QString &table_name) :
     WiresharkDialog(parent, cf),
     ui(new Ui::TrafficTableDialog),
-    cap_file_(cf),
-    file_closed_(false),
     filter_(filter),
     nanosecond_timestamps_(false)
 {

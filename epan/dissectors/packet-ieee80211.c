@@ -57,6 +57,7 @@
 #include <epan/strutil.h>
 #include <epan/prefs.h>
 #include <epan/reassemble.h>
+#include "packet-eapol.h"
 #include "packet-ipx.h"
 #include "packet-llc.h"
 #include "packet-ieee80211.h"
@@ -85,11 +86,8 @@ void proto_register_wlan_rsna_eapol(void);
 typedef struct {
   DOT11DECRYPT_KEY_ITEM used_key;
   guint keydata_len;
-  guint8 keydata[0]; /* dynamic size */
+  guint8 *keydata;
 } proto_eapol_keydata_t;
-
-#define PROTO_EAPOL_KEYDATA_OFFSET (offsetof(proto_eapol_keydata_t, keydata))
-#define PROTO_EAPOL_MAX_SIZE (DOT11DECRYPT_MAX_CAPLEN + PROTO_EAPOL_KEYDATA_OFFSET)
 
 extern value_string_ext eap_type_vals_ext; /* from packet-eap.c */
 
@@ -126,6 +124,13 @@ static gint wlan_ignore_prot = WLAN_IGNORE_PROT_NO;
 /* The Key MIC len has been set by the user */
 static gboolean wlan_key_mic_len_enable = FALSE;
 static guint wlan_key_mic_len = 0;
+
+/* Counter incremented on each (re)association
+ * This value will be assiged to each packet's pinfo->srcport/pinfo->destport
+ * as a way to uniquely make a one to one mapping between conversations and
+ * associations
+ */
+static guint32 association_counter = 0;
 
 /* Table for reassembly of fragments. */
 static reassembly_table wlan_reassembly_table;
@@ -221,8 +226,17 @@ ieee_80211_add_tagged_parameters(tvbuff_t *tvb, int offset, packet_info *pinfo,
                                   proto_tree *tree, int tagged_parameters_len, int ftype,
                                   association_sanity_check_t *association_sanity_check);
 
+
+static void
+save_proto_data(tvbuff_t *tvb, packet_info *pinfo, int offset, size_t size, int key);
+
+static void
+save_proto_data_value(packet_info *pinfo, guint value, int key);
+
+static void try_scan_tdls_keys(tvbuff_t *tvb, packet_info *pinfo, int offset);
+
 static tvbuff_t *
-try_decrypt(tvbuff_t *tvb, packet_info *pinfo, guint offset, guint len, gboolean scan_keys,
+try_decrypt(tvbuff_t *tvb, packet_info *pinfo, guint offset, guint len,
             guint8 *algorithm, guint32 *sec_header, guint32 *sec_trailer,
             PDOT11DECRYPT_KEY_ITEM used_key);
 
@@ -247,6 +261,24 @@ typedef struct mimo_control
 #define IS_AP_KEY 2
 #define IS_CTRL_GRANT_OR_GRANT_ACK_KEY 2
 #define EAPOL_KEY 3
+#define PACKET_DATA_KEY 4
+#define ASSOC_COUNTER_KEY 5
+#define STA_KEY 6
+#define BSSID_KEY 7
+#define NONCE_KEY 8
+#define GROUP_CIPHER_KEY 9
+#define CIPHER_KEY 10
+#define AKM_KEY 11
+#define MIC_KEY 12
+#define MIC_LEN_KEY 13
+#define KEY_VERSION_KEY 14
+#define KEY_LEN_KEY 15
+#define KEY_IV_KEY 16
+#define KEY_DATA_KEY 17
+#define KEY_DATA_LEN_KEY 18
+#define GTK_KEY 19
+#define GTK_LEN_KEY 20
+
 /* ************************************************************************* */
 /*  Define some very useful macros that are used to analyze frame types etc. */
 /* ************************************************************************* */
@@ -347,209 +379,7 @@ typedef struct mimo_control
 /* ************************************************************************* */
 /*        Logical field codes (IEEE 802.11 encoding of tags)                 */
 /* ************************************************************************* */
-#define TAG_SSID                       0
-#define TAG_SUPP_RATES                 1
-#define TAG_FH_PARAMETER               2
-#define TAG_DS_PARAMETER               3
-#define TAG_CF_PARAMETER               4
-#define TAG_TIM                        5
-#define TAG_IBSS_PARAMETER             6
-#define TAG_COUNTRY_INFO               7
-#define TAG_FH_HOPPING_PARAMETER       8
-#define TAG_FH_HOPPING_TABLE           9
-#define TAG_REQUEST                   10
-#define TAG_QBSS_LOAD                 11
-#define TAG_EDCA_PARAM_SET            12
-#define TAG_TSPEC                     13
-#define TAG_TCLAS                     14
-#define TAG_SCHEDULE                  15
-#define TAG_CHALLENGE_TEXT            16
-
-#define TAG_POWER_CONSTRAINT          32
-#define TAG_POWER_CAPABILITY          33
-#define TAG_TPC_REQUEST               34
-#define TAG_TPC_REPORT                35
-#define TAG_SUPPORTED_CHANNELS        36
-#define TAG_CHANNEL_SWITCH_ANN        37
-#define TAG_MEASURE_REQ               38
-#define TAG_MEASURE_REP               39
-#define TAG_QUIET                     40
-#define TAG_IBSS_DFS                  41
-#define TAG_ERP_INFO                  42
-#define TAG_TS_DELAY                  43
-#define TAG_TCLAS_PROCESS             44
-#define TAG_HT_CAPABILITY             45 /* IEEE Stc 802.11n/D2.0 */
-#define TAG_QOS_CAPABILITY            46
-#define TAG_ERP_INFO_OLD              47 /* IEEE Std 802.11g/D4.0 */
-#define TAG_RSN_IE                    48
-/* Reserved 49 */
-#define TAG_EXT_SUPP_RATES            50
-#define TAG_AP_CHANNEL_REPORT         51
-#define TAG_NEIGHBOR_REPORT           52
-#define TAG_RCPI                      53
-#define TAG_MOBILITY_DOMAIN           54  /* IEEE Std 802.11r-2008 */
-#define TAG_FAST_BSS_TRANSITION       55  /* IEEE Std 802.11r-2008 */
-#define TAG_TIMEOUT_INTERVAL          56  /* IEEE Std 802.11r-2008 */
-#define TAG_RIC_DATA                  57  /* IEEE Std 802.11r-2008 */
-#define TAG_DSE_REG_LOCATION          58
-#define TAG_SUPPORTED_OPERATING_CLASSES             59 /* IEEE Std 802.11w-2009 */
-#define TAG_EXTENDED_CHANNEL_SWITCH_ANNOUNCEMENT    60 /* IEEE Std 802.11w-2009 */
-#define TAG_HT_INFO                   61  /* IEEE Stc 802.11n/D2.0 */
-#define TAG_SECONDARY_CHANNEL_OFFSET  62  /* IEEE Stc 802.11n/D1.10/D2.0 */
-#define TAG_BSS_AVG_ACCESS_DELAY      63
-#define TAG_ANTENNA                   64
-#define TAG_RSNI                      65
-#define TAG_MEASURE_PILOT_TRANS       66
-#define TAG_BSS_AVB_ADM_CAPACITY      67
-#define TAG_IE_68_CONFLICT            68  /* Conflict: WAPI Vs. IEEE */
-#define TAG_WAPI_PARAM_SET            68
-#define TAG_BSS_AC_ACCESS_DELAY       68
-#define TAG_TIME_ADV                  69  /* IEEE Std 802.11p-2010 */
-#define TAG_RM_ENABLED_CAPABILITY     70
-#define TAG_MULTIPLE_BSSID            71
-#define TAG_20_40_BSS_CO_EX           72  /* IEEE P802.11n/D6.0 */
-#define TAG_20_40_BSS_INTOL_CH_REP    73  /* IEEE P802.11n/D6.0 */
-#define TAG_OVERLAP_BSS_SCAN_PAR      74  /* IEEE P802.11n/D6.0 */
-#define TAG_RIC_DESCRIPTOR            75  /* IEEE Std 802.11r-2008 */
-#define TAG_MMIE                      76  /* IEEE Std 802.11w-2009 */
-#define TAG_EVENT_REQUEST             78
-#define TAG_EVENT_REPORT              79
-#define TAG_DIAGNOSTIC_REQUEST        80
-#define TAG_DIAGNOSTIC_REPORT         81
-#define TAG_LOCATION_PARAMETERS       82
-#define TAG_NO_BSSID_CAPABILITY       83
-#define TAG_SSID_LIST                 84
-#define TAG_MULTIPLE_BSSID_INDEX      85
-#define TAG_FMS_DESCRIPTOR            86
-#define TAG_FMS_REQUEST               87
-#define TAG_FMS_RESPONSE              88
-#define TAG_QOS_TRAFFIC_CAPABILITY    89
-#define TAG_BSS_MAX_IDLE_PERIOD       90
-#define TAG_TFS_REQUEST               91
-#define TAG_TFS_RESPONSE              92
-#define TAG_WNM_SLEEP_MODE            93
-#define TAG_TIM_BROADCAST_REQUEST     94
-#define TAG_TIM_BROADCAST_RESPONSE    95
-#define TAG_COLLOCATED_INTER_REPORT   96
-#define TAG_CHANNEL_USAGE             97
-#define TAG_TIME_ZONE                 98  /* IEEE Std 802.11v-2011 */
-#define TAG_DMS_REQUEST               99
-#define TAG_DMS_RESPONSE             100
-#define TAG_LINK_IDENTIFIER          101  /* IEEE Std 802.11z-2010 */
-#define TAG_WAKEUP_SCHEDULE          102  /* IEEE Std 802.11z-2010 */
-#define TAG_CHANNEL_SWITCH_TIMING    104  /* IEEE Std 802.11z-2010 */
-#define TAG_PTI_CONTROL              105  /* IEEE Std 802.11z-2010 */
-#define TAG_PU_BUFFER_STATUS         106  /* IEEE Std 802.11z-2010 */
-#define TAG_INTERWORKING             107  /* IEEE Std 802.11u-2011 */
-#define TAG_ADVERTISEMENT_PROTOCOL   108  /* IEEE Std 802.11u-2011 */
-#define TAG_EXPIDITED_BANDWIDTH_REQ  109  /* IEEE Std 802.11u-2011 */
-#define TAG_QOS_MAP_SET              110  /* IEEE Std 802.11u-2011 */
-#define TAG_ROAMING_CONSORTIUM       111  /* IEEE Std 802.11u-2011 */
-#define TAG_EMERGENCY_ALERT_ID       112  /* IEEE Std 802.11u-2011 */
-#define TAG_MESH_CONFIGURATION       113  /* IEEE Std 802.11s-2011 */
-#define TAG_MESH_ID                  114  /* IEEE Std 802.11s-2011 */
-#define TAG_MESH_LINK_METRIC_REPORT  115
-#define TAG_CONGESTION_NOTIFICATION  116
-#define TAG_MESH_PEERING_MGMT        117  /* IEEE Std 802.11s-2011 */
-#define TAG_MESH_CHANNEL_SWITCH      118
-#define TAG_MESH_AWAKE_WINDOW        119  /* IEEE Std 802.11s-2011 */
-#define TAG_BEACON_TIMING            120
-#define TAG_MCCAOP_SETUP_REQUEST     121
-#define TAG_MCCAOP_SETUP_REPLY       122
-#define TAG_MCCAOP_ADVERTISEMENT     123
-#define TAG_MCCAOP_TEARDOWN          124
-#define TAG_GANN                     125
-#define TAG_RANN                     126  /* IEEE Std 802.11s-2011 */
-#define TAG_EXTENDED_CAPABILITIES    127  /* IEEE Stc 802.11n/D1.10/D2.0 */
-#define TAG_AGERE_PROPRIETARY        128
-#define TAG_MESH_PREQ                130  /* IEEE Std 802.11s-2011 */
-#define TAG_MESH_PREP                131  /* IEEE Std 802.11s-2011 */
-#define TAG_MESH_PERR                132  /* IEEE Std 802.11s-2011 */
-#define TAG_CISCO_CCX1_CKIP          133  /* Cisco Compatible eXtensions v1 */
-#define TAG_CISCO_CCX2               136  /* Cisco Compatible eXtensions v2 */
-#define TAG_PXU                      137
-#define TAG_PXUC                     138
-#define TAG_AUTH_MESH_PEERING_EXCH   139
-#define TAG_MIC                      140
-#define TAG_DESTINATION_URI          141
-#define TAG_U_APSD_COEX              142
-#define TAG_WAKEUP_SCHEDULE_AD       143  /* IEEE Std 802.11ad */
-#define TAG_EXTENDED_SCHEDULE        144  /* IEEE Std 802.11ad */
-#define TAG_STA_AVAILABILITY         145  /* IEEE Std 802.11ad */
-#define TAG_DMG_TSPEC                146  /* IEEE Std 802.11ad */
-#define TAG_NEXT_DMG_ATI             147  /* IEEE Std 802.11ad */
-#define TAG_DMG_CAPABILITIES         148  /* IEEE Std 802.11ad */
-#define TAG_CISCO_CCX3               149  /* Cisco Compatible eXtensions v3 */
-#define TAG_CISCO_VENDOR_SPECIFIC    150  /* Cisco Compatible eXtensions */
-#define TAG_DMG_OPERATION            151  /* IEEE Std 802.11ad */
-#define TAG_DMG_BSS_PARAMETER_CHANGE 152  /* IEEE Std 802.11ad */
-#define TAG_DMG_BEAM_REFINEMENT      153  /* IEEE Std 802.11ad */
-#define TAG_CHANNEL_MEASURMENT_FB    154  /* IEEE Std 802.11ad */
-#define TAG_AWAKE_WINDOW             157  /* IEEE Std 802.11ad */
-#define TAG_MULTI_BAND               158  /* IEEE Std 802.11ad */
-#define TAG_ADDBA_EXT                159  /* IEEE Std 802.11ad */
-#define TAG_NEXTPCP_LIST             160  /* IEEE Std 802.11ad */
-#define TAG_PCP_HANDOVER             161  /* IEEE Std 802.11ad */
-#define TAG_DMG_LINK_MARGIN          162  /* IEEE Std 802.11ad */
-#define TAG_SWITCHING_STREAM         163  /* IEEE Std 802.11ad */
-#define TAG_SESSION_TRANSMISSION     164  /* IEEE Std 802.11ad */
-#define TAG_DYN_TONE_PAIR_REP        165  /* IEEE Std 802.11ad */
-#define TAG_CLUSTER_REP              166  /* IEEE Std 802.11ad */
-#define TAG_RELAY_CAPABILITIES       167  /* IEEE Std 802.11ad */
-#define TAG_RELAY_TRANSFER_PARAM     168  /* IEEE Std 802.11ad */
-#define TAG_BEAMLINK_MAINTENANCE     169  /* IEEE Std 802.11ad */
-#define TAG_MULTIPLE_MAC_SUBLAYERS   170  /* IEEE Std 802.11ad */
-#define TAG_U_PID                    171  /* IEEE Std 802.11ad */
-#define TAG_DMG_LINK_ADAPTION_ACK    172  /* IEEE Std 802.11ad */
-#define TAG_SYMBOL_PROPRIETARY       173
-#define TAG_MCCAOP_ADVERTISEMENT_OV  174
-#define TAG_QUIET_PERIOD_REQ         175  /* IEEE Std 802.11ad */
-#define TAG_QUIET_PERIOD_RES         177  /* IEEE Std 802.11ad */
-#define TAG_ECAPC_POLICY             182  /* IEEE Std 802.11ad */
-#define TAG_CLUSTER_TIME_OFFSET      183  /* IEEE Std 802.11ad */
-#define TAG_ANTENNA_SECTOR_ID        190  /* IEEE Std 802.11ad */
-#define TAG_VHT_CAPABILITY           191  /* IEEE Std 802.11ac/D3.1 */
-#define TAG_VHT_OPERATION            192  /* IEEE Std 802.11ac/D3.1 */
-#define TAG_EXT_BSS_LOAD             193  /* IEEE Std 802.11ac */
-#define TAG_WIDE_BW_CHANNEL_SWITCH   194  /* IEEE Std 802.11ac */
-#define TAG_VHT_TX_PWR_ENVELOPE      195  /* IEEE Std 802.11ac/D5.0 */
-#define TAG_CHANNEL_SWITCH_WRAPPER   196  /* IEEE Std 802.11ac */
-#define TAG_OPERATING_MODE_NOTIFICATION 199  /* IEEE Std 802.11ac */
-#define TAG_S1G_OPEN_LOOP_LINK_MARGIN_INDEX 207 /* IEEE Std 802.11ah */
-#define TAG_RPS                      208  /* IEEE Stf 802.11ah */
-#define TAG_PAGE_SLICE               209  /* IEEE Stf 802.11ah */
-#define TAG_AID_REQUEST              210  /* IEEE Stf 802.11ah */
-#define TAG_AID_RESPONSE             211  /* IEEE Stf 802.11ah */
-#define TAG_S1G_SECTOR_OPERATION     212  /* IEEE Stf 802.11ah */
-#define TAG_S1G_BEACON_COMPATIBILITY 213  /* IEEE Stf 802.11ah */
-#define TAG_SHORT_BEACON_INTERVAL    214  /* IEEE Stf 802.11ah */
-#define TAG_CHANGE_SEQUENCE          215  /* IEEE Stf 802.11ah */
-#define TAG_TWT                      216  /* IEEE Std 802.11ah */
-#define TAG_S1G_CAPABILITIES         217  /* IEEE Stf 802.11ah */
-#define TAG_SUBCHANNEL_SELECTIVE_TRANSMISSION 220  /* IEEE Stf 802.11ah */
-#define TAG_VENDOR_SPECIFIC_IE       221
-#define TAG_AUTHENTICATION_CONTROL   222  /* IEEE Stf 802.11ah */
-#define TAG_TSF_TIMER_ACCURACY       223  /* IEEE Stf 802.11ah */
-#define TAG_S1G_RELAY                224  /* IEEE Stf 802.11ah */
-#define TAG_REACHABLE_ADDRESS        225  /* IEEE Stf 802.11ah */
-#define TAG_S1G_RELAY_DISCOVERY      226  /* IEEE Stf 802.11ah */
-#define TAG_AID_ANNOUNCEMENT         228  /* IEEE Stf 802.11ah */
-#define TAG_PV1_PROBE_RESPONSE_OPTION 229  /* IEEE Stf 802.11ah */
-#define TAG_EL_OPERATION             230  /* IEEE Stf 802.11ah */
-#define TAG_SECTORIZED_GROUP_ID_LIST 231  /* IEEE Stf 802.11ah */
-#define TAG_S1G_OPERATION            232  /* IEEE Stf 802.11ah */
-#define TAG_HEADER_COMPRESSION       233  /* IEEE Stf 802.11ah */
-#define TAG_SST_OPERATION            234  /* IEEE Stf 802.11ah */
-#define TAG_MAD                      235  /* IEEE Stf 802.11ah */
-#define TAG_S1G_RELAY_ACTIVATION     236  /* IEEE Stf 802.11ah */
-#define TAG_CAG_NUMBER               237  /* IEEE Std 802.11ai */
-#define TAG_AP_CSN                   239  /* IEEE Std 802.11ai */
-#define TAG_FILS_INDICATION          240  /* IEEE Std 802.11ai */
-#define TAG_DIFF_INITIAL_LINK_SETUP  241  /* IEEE Std 802.11ai */
-#define TAG_FRAGMENT                 242  /* IEEE Std 802.11ai */
-#define TAG_ELEMENT_ID_EXTENSION     255  /* IEEE Std 802.11ai */
-
-static const value_string tag_num_vals[] = {
+const value_string ie_tag_num_vals[] = {
   { TAG_SSID,                                 "SSID parameter set" },
   { TAG_SUPP_RATES,                           "Supported Rates" },
   { TAG_FH_PARAMETER,                         "FH Parameter set" },
@@ -714,6 +544,7 @@ static const value_string tag_num_vals[] = {
   { TAG_VHT_TX_PWR_ENVELOPE,                  "VHT Tx Power Envelope" },
   { TAG_CHANNEL_SWITCH_WRAPPER,               "Channel Switch Wrapper" },
   { TAG_OPERATING_MODE_NOTIFICATION,          "Operating Mode Notification" },
+  { TAG_FINE_TIME_MEASUREMENT_PARAM,          "Fine Time Measurement Params" },
   { TAG_S1G_OPEN_LOOP_LINK_MARGIN_INDEX,      "S1G Open-Loop Link Margin Index" },
   { TAG_RPS,                                  "RPS" },
   { TAG_PAGE_SLICE,                           "Page Slice" },
@@ -749,7 +580,8 @@ static const value_string tag_num_vals[] = {
   { TAG_ELEMENT_ID_EXTENSION,                 "Element ID Extension" },
   { 0, NULL }
 };
-static value_string_ext tag_num_vals_ext = VALUE_STRING_EXT_INIT(tag_num_vals);
+
+static value_string_ext tag_num_vals_ext = VALUE_STRING_EXT_INIT(ie_tag_num_vals);
 
 #define ETAG_ASSOC_DELAY_INFO          1
 #define ETAG_FILS_REQ_PARAMS           2
@@ -816,6 +648,8 @@ static const value_string wfa_subtype_vals[] = {
   { WFA_SUBTYPE_HS20_INDICATION, "Hotspot 2.0 Indication" },
   { WFA_SUBTYPE_HS20_ANQP, "Hotspot 2.0 ANQP" },
   { WFA_SUBTYPE_OSEN, "OSU Server-only l2 Encryption Network" },
+  { WFA_SUBTYPE_NAN_IE, "NAN" },
+  { WFA_SUBTYPE_NAN_ACTION, "NAN Action" },
   { WFA_SUBTYPE_DPP, "Device Provisioning Protocol" },
   { WFA_SUBTYPE_IEEE1905_MULTI_AP, "IEEE1905 Multi-AP" },
   { WFA_SUBTYPE_OWE_TRANSITION_MODE, "OWE Transition Mode" },
@@ -946,7 +780,7 @@ static const value_string ieee80211_reason_code[] = {
   { 66, "The mesh STA performs channel switch with unspecified reason" },
   { 0,    NULL}
 };
-static value_string_ext ieee80211_reason_code_ext = VALUE_STRING_EXT_INIT(ieee80211_reason_code);
+value_string_ext ieee80211_reason_code_ext = VALUE_STRING_EXT_INIT(ieee80211_reason_code);
 
 /* ************************************************************************* */
 /*                         8.4.1.9 Status Code field                         */
@@ -1062,7 +896,7 @@ static const value_string ieee80211_status_code[] = {
   { 113, "Authentication rejected due to unknown Authentication Server" },
   { 0,    NULL}
 };
-static value_string_ext ieee80211_status_code_ext = VALUE_STRING_EXT_INIT(ieee80211_status_code);
+value_string_ext ieee80211_status_code_ext = VALUE_STRING_EXT_INIT(ieee80211_status_code);
 
 static const value_string ieee80211_transition_reasons[] = {
   { 0, "Unspecified" },
@@ -1277,6 +1111,8 @@ static value_string_ext aruba_mgt_typevals_ext = VALUE_STRING_EXT_INIT(aruba_mgt
 #define PA_LOCATION_TRACK_NOTIFICATION     15
 #define PA_QAB_REQUEST                     16
 #define PA_QAB_RESPONSE                    17
+#define PA_FTM_REQUEST                     32
+#define PA_FTM_RESPONSE                    33
 
 /* Keep in sync with PA_* defines */
 #define PPA_DSE_ENABLEMENT                   1
@@ -1814,8 +1650,13 @@ static const true_false_string csa_initiator_flags = {
 };
 
 static const true_false_string mesh_config_cap_power_save_level_flags = {
-   "One of the peer-specific mesh power modes is deep sleep mode",
-   "No one is in deep sleep mode"
+   "At least one of the peer-specific mesh power modes is deep sleep mode",
+   "None of the peer-specific mesh power modes is deep sleep mode"
+};
+
+static const true_false_string ieee80211_qos_mesh_ps = {
+  "deep sleep mode",
+  "light sleep mode"
 };
 
 static const value_string sta_cf_pollable[] = {
@@ -2111,6 +1952,8 @@ static const value_string ff_pa_action_codes[] = {
   {PA_LOCATION_TRACK_NOTIFICATION,     "Location Track Notification"},
   {PA_QAB_REQUEST,                     "QAB Request"},
   {PA_QAB_RESPONSE,                    "QAB Response"},
+  {PA_FTM_REQUEST,                     "FTM Request"},
+  {PA_FTM_RESPONSE,                    "FTM Response"},
   {0x00, NULL}
 };
 static value_string_ext ff_pa_action_codes_ext = VALUE_STRING_EXT_INIT(ff_pa_action_codes);
@@ -2552,6 +2395,7 @@ static const value_string vht_op_channel_width_flag[] = {
   {0x01, "80 MHz"},
   {0x02, "160 MHz"},
   {0x03, "80+80 MHz"},
+  {0x04, "Reserved"},
   {0x00, NULL}
 };
 
@@ -2940,11 +2784,12 @@ static const value_string bss_type[] = {
 
 static const value_string band_id[] = {
   {0x0, "TV white spaces"},
-  {0x1, "Sub-1 GHZ (excluding TV white spaces)"},
-  {0x2, "2.4 GHZ"},
-  {0x3, "3.6 GHZ"},
-  {0x4, "4.9 and 5 GHZ"},
-  {0x5, "60 GHZ"},
+  {0x1, "Sub-1 GHz (excluding TV white spaces)"},
+  {0x2, "2.4 GHz"},
+  {0x3, "3.6 GHz"},
+  {0x4, "4.9 and 5 GHz"},
+  {0x5, "60 GHz"},
+  {0x6, "45 GHz"},
   {0,   NULL}
 };
 
@@ -3158,6 +3003,42 @@ static const true_false_string twt_flow_type = {
   "TWT is announced, the TWT Requesting STA will send trigger frames",
 };
 
+static const value_string he_phy_device_class_vals[] = {
+  { 0, "Class A Device" },
+  { 1, "Class B Device" },
+  { 0, NULL }
+};
+
+static const value_string he_phy_midamble_rx_max_nsts_vals[] = {
+  { 0, "1 Space-Time Stream" },
+  { 1, "2 Space-Time Streams" },
+  { 2, "3 Space-Time Streams" },
+  { 3, "4 Space-Time Streams" },
+  { 0, NULL }
+};
+
+static const value_string he_phy_dcm_max_constellation_vals[] = {
+  { 0, "DCM is not supported" },
+  { 1, "BPSK" },
+  { 2, "QPSK" },
+  { 3, "16-QAM" },
+  { 0, NULL }
+};
+
+static const value_string he_phy_dcm_max_nss_vals[] = {
+  { 0, "1 Space-Time Stream" },
+  { 1, "2 Space-Time Streams" },
+  { 0, NULL }
+};
+
+static const value_string he_phy_nominal_packet_padding_vals[] = {
+  { 0, "0 µs for all Constellations" },
+  { 1, "8 µs for all Constellations" },
+  { 2, "16 µs for all Constellations" },
+  { 3, "Reserved" },
+  { 0, NULL }
+};
+
 static int proto_wlan = -1;
 static int proto_centrino = -1;
 static int proto_aggregate = -1;
@@ -3223,6 +3104,8 @@ static int hf_ieee80211_addr_staa_resolved = -1;  /* station address resolved*/
 static int hf_ieee80211_addr = -1;  /* Source or destination address subfield */
 static int hf_ieee80211_addr_resolved = -1;/*Src/dst address subfield resolved*/
 
+static int hf_ieee80211_mgt = -1;
+
 /* ************************************************************************* */
 /*                Header values for QoS control field                        */
 /* ************************************************************************* */
@@ -3240,6 +3123,11 @@ static int hf_ieee80211_qos_highest_pri_buf_ac = -1;
 static int hf_ieee80211_qos_qap_buf_load = -1;
 static int hf_ieee80211_qos_txop_dur_req = -1;
 static int hf_ieee80211_qos_queue_size = -1;
+static int hf_ieee80211_qos_mesh_ctl_present = -1;
+static int hf_ieee80211_qos_mesh_ps_rsvd = -1;
+static int hf_ieee80211_qos_mesh_ps_unicast = -1;
+static int hf_ieee80211_qos_mesh_ps_multicast = -1;
+static int hf_ieee80211_qos_mesh_rspi = -1;
 
 /* ************************************************************************* */
 /*                Header values for HT control field (+HTC) and HE control   */
@@ -3338,32 +3226,32 @@ static int hf_ieee80211_he_trigger_user_reserved = -1;
 static int hf_ieee80211_he_trigger_dep_basic_user_info = -1;
 static int hf_ieee80211_he_ndp_annc_token = -1;
 static int hf_ieee80211_he_ndp_annc_sta = -1;
-static int hf_he_ndp_sounding_dialog_token_number = -1;
-static int hf_he_ndp_annc_he_subfield = -1;
-static int hf_he_ndp_annc_reserved = -1;
-static int hf_he_ndp_annc_aid11 = -1;
-static int hf_he_ndp_annc_ru_start = -1;
-static int hf_he_ndp_annc_ru_end = -1;
-static int hf_he_ndp_annc_feedback_type_and_ng = -1;
-static int hf_he_ndp_annc_disambiguation = -1;
-static int hf_he_ndp_annc_codebook_size = -1;
-static int hf_he_ndp_annc_nc = -1;
-static int hf_he_qtp_control = -1;
-static int hf_he_qtp_setup_quiet_period_duration = -1;
-static int hf_he_qtp_setup_srv_specific_identif = -1;
-static int hf_he_qtp_request_dialog_token = -1;
-static int hf_he_qtp_request_quiet_period_offset = -1;
-static int hf_he_qtp_request_quiet_period_duration = -1;
-static int hf_he_qtp_request_quiet_period_interval = -1;
-static int hf_he_qtp_request_repetition_count = -1;
-static int hf_he_qtp_request_srv_specific_identif = -1;
-static int hf_he_qtp_response_dialog_token = -1;
-static int hf_he_qtp_response_status_code = -1;
-static int hf_he_qtp_response_quiet_period_offset = -1;
-static int hf_he_qtp_response_quiet_period_duration = -1;
-static int hf_he_qtp_response_quiet_period_interval = -1;
-static int hf_he_qtp_response_repetition_count = -1;
-static int hf_he_qtp_response_srv_specific_identif = -1;
+static int hf_ieee80211_he_ndp_sounding_dialog_token_number = -1;
+static int hf_ieee80211_he_ndp_annc_he_subfield = -1;
+static int hf_ieee80211_he_ndp_annc_reserved = -1;
+static int hf_ieee80211_he_ndp_annc_aid11 = -1;
+static int hf_ieee80211_he_ndp_annc_ru_start = -1;
+static int hf_ieee80211_he_ndp_annc_ru_end = -1;
+static int hf_ieee80211_he_ndp_annc_feedback_type_and_ng = -1;
+static int hf_ieee80211_he_ndp_annc_disambiguation = -1;
+static int hf_ieee80211_he_ndp_annc_codebook_size = -1;
+static int hf_ieee80211_he_ndp_annc_nc = -1;
+static int hf_ieee80211_he_qtp_control = -1;
+static int hf_ieee80211_he_qtp_setup_quiet_period_duration = -1;
+static int hf_ieee80211_he_qtp_setup_srv_specific_identif = -1;
+static int hf_ieee80211_he_qtp_request_dialog_token = -1;
+static int hf_ieee80211_he_qtp_request_quiet_period_offset = -1;
+static int hf_ieee80211_he_qtp_request_quiet_period_duration = -1;
+static int hf_ieee80211_he_qtp_request_quiet_period_interval = -1;
+static int hf_ieee80211_he_qtp_request_repetition_count = -1;
+static int hf_ieee80211_he_qtp_request_srv_specific_identif = -1;
+static int hf_ieee80211_he_qtp_response_dialog_token = -1;
+static int hf_ieee80211_he_qtp_response_status_code = -1;
+static int hf_ieee80211_he_qtp_response_quiet_period_offset = -1;
+static int hf_ieee80211_he_qtp_response_quiet_period_duration = -1;
+static int hf_ieee80211_he_qtp_response_quiet_period_interval = -1;
+static int hf_ieee80211_he_qtp_response_repetition_count = -1;
+static int hf_ieee80211_he_qtp_response_srv_specific_identif = -1;
 static int hf_ieee80211_htc_ht_lac = -1;
 static int hf_ieee80211_htc_lac_trq = -1;
 static int hf_ieee80211_htc_lac_mai_aseli = -1;
@@ -3445,6 +3333,11 @@ static int hf_ieee80211_ff_status_code = -1;         /* Status code             
 static int hf_ieee80211_ff_category_code = -1;       /* 8 bit Category code */
 static int hf_ieee80211_ff_action_code = -1;         /* 8 bit Action code */
 static int hf_ieee80211_ff_dialog_token = -1;        /* 8 bit Dialog token */
+static int hf_ieee80211_ff_trigger = -1;
+static int hf_ieee80211_ff_ftm_tod = -1;
+static int hf_ieee80211_ff_ftm_toa = -1;
+static int hf_ieee80211_ff_ftm_tod_err = -1;
+static int hf_ieee80211_ff_ftm_toa_err = -1;
 static int hf_ieee80211_ff_followup_dialog_token = -1;
 static int hf_ieee80211_ff_wme_action_code = -1;     /* Management notification action code */
 static int hf_ieee80211_ff_wme_status_code = -1;     /* Management notification setup response status code */
@@ -3625,14 +3518,14 @@ static int hf_ieee80211_ff_qos_info_ap_edca_param_set_counter = -1;
 static int hf_ieee80211_ff_qos_info_ap_q_ack = -1;
 static int hf_ieee80211_ff_qos_info_ap_queue_req = -1;
 static int hf_ieee80211_ff_qos_info_ap_txop_request = -1;
-static int hf_ieee80211_ff_qos_info_ap_reserved = -1;
+static int hf_ieee80211_ff_qos_info_ap_more_data_ack = -1;
 
 static const int *ieee80211_ff_qos_info_ap_fields[] = {
   &hf_ieee80211_ff_qos_info_ap_edca_param_set_counter,
   &hf_ieee80211_ff_qos_info_ap_q_ack,
   &hf_ieee80211_ff_qos_info_ap_queue_req,
   &hf_ieee80211_ff_qos_info_ap_txop_request,
-  &hf_ieee80211_ff_qos_info_ap_reserved,
+  &hf_ieee80211_ff_qos_info_ap_more_data_ack,
   NULL
 };
 
@@ -3692,6 +3585,26 @@ static int hf_ieee80211_ff_mimo_cntrl_codebook_info = -1;
 static int hf_ieee80211_ff_mimo_cntrl_remaining_matrix_segment = -1;
 static int hf_ieee80211_ff_mimo_cntrl_reserved = -1;
 static int hf_ieee80211_ff_mimo_cntrl_sounding_timestamp = -1;
+
+static int hf_ieee80211_ff_ftm_param_delim1 = -1;
+static int hf_ieee80211_ff_ftm_param_status_indication = -1;
+static int hf_ieee80211_ff_ftm_param_value = -1;
+static int hf_ieee80211_ff_ftm_param_reserved1 = -1;
+static int hf_ieee80211_ff_ftm_param_burst_exponent = -1;
+static int hf_ieee80211_ff_ftm_param_burst_duration = -1;
+
+static int hf_ieee80211_ff_ftm_param_delim2 = -1;
+static int hf_ieee80211_ff_ftm_param_min_delta_ftm = -1;
+static int hf_ieee80211_ff_ftm_param_partial_tsf_timer = -1;
+static int hf_ieee80211_ff_ftm_param_partial_tsf_no_pref = -1;
+static int hf_ieee80211_ff_ftm_param_asap_capable = -1;
+static int hf_ieee80211_ff_ftm_param_asap = -1;
+static int hf_ieee80211_ff_ftm_param_ftm_per_burst = -1;
+
+static int hf_ieee80211_ff_ftm_param_delim3 = -1;
+static int hf_ieee80211_ff_ftm_param_reserved2 = -1;
+static int hf_ieee80211_ff_ftm_param_format_and_bw = -1;
+static int hf_ieee80211_ff_ftm_param_burst_period = -1;
 
 static int hf_ieee80211_ff_ant_selection = -1;
 static int hf_ieee80211_ff_ant_selection_0 = -1;
@@ -3821,8 +3734,13 @@ static int hf_ieee80211_mesh_config_cap_forwarding = -1;
 static int hf_ieee80211_mesh_config_cap_mbca_enabled = -1;
 static int hf_ieee80211_mesh_config_cap_tbtt_adjusting = -1;
 static int hf_ieee80211_mesh_config_cap_power_save_level = -1;
+static int hf_ieee80211_mesh_config_cap_reserved = -1;
+static int hf_ieee80211_mesh_form_info_conn_to_mesh_gate = -1;
 static int hf_ieee80211_mesh_form_info_num_of_peerings = -1;
+static int hf_ieee80211_mesh_form_info_conn_to_as = -1;
 static int hf_ieee80211_mesh_awake_window = -1;
+static int hf_ieee80211_mesh_mic = -1;
+static int hf_ieee80211_mesh_ampe_encrypted_data = -1;
 
 static int hf_ieee80211_ff_public_action = -1;
 static int hf_ieee80211_ff_protected_public_action = -1;
@@ -4503,18 +4421,18 @@ static int hf_ieee80211_vht_compressed_beamforming_psi_angle = -1;
 
 static int hf_ieee80211_ff_he_action = -1;
 static int hf_ieee80211_ff_protected_he_action = -1;
-static int hf_he_mimo_control_nc_index = -1;
-static int hf_he_mimo_control_nr_index = -1;
-static int hf_he_mimo_control_bw = -1;
-static int hf_he_mimo_control_grouping = -1;
-static int hf_he_mimo_control_codebook_info = -1;
-static int hf_he_mimo_control_feedback_type = -1;
-static int hf_he_mimo_control_remaining_feedback_segs = -1;
-static int hf_he_mimo_control_first_feedback_seg = -1;
-static int hf_he_mimo_control_ru_start_index = -1;
-static int hf_he_mimo_control_ru_end_index = -1;
-static int hf_he_mimo_control_sounding_dialog_token_num = -1;
-static int hf_he_mimo_control_reserved = -1;
+static int hf_ieee80211_he_mimo_control_nc_index = -1;
+static int hf_ieee80211_he_mimo_control_nr_index = -1;
+static int hf_ieee80211_he_mimo_control_bw = -1;
+static int hf_ieee80211_he_mimo_control_grouping = -1;
+static int hf_ieee80211_he_mimo_control_codebook_info = -1;
+static int hf_ieee80211_he_mimo_control_feedback_type = -1;
+static int hf_ieee80211_he_mimo_control_remaining_feedback_segs = -1;
+static int hf_ieee80211_he_mimo_control_first_feedback_seg = -1;
+static int hf_ieee80211_he_mimo_control_ru_start_index = -1;
+static int hf_ieee80211_he_mimo_control_ru_end_index = -1;
+static int hf_ieee80211_he_mimo_control_sounding_dialog_token_num = -1;
+static int hf_ieee80211_he_mimo_control_reserved = -1;
 static int hf_ieee80211_he_mimo_control_field = -1;
 static int hf_ieee80211_he_compressed_beamforming_report_snr = -1;
 static int hf_ieee80211_he_compressed_beamform_scidx = -1;
@@ -4605,32 +4523,32 @@ static int hf_ieee80211_tag_obss_wctdf = -1;
 static int hf_ieee80211_tag_obss_sat = -1;
 
 /* IEEE Std 802.11-2012: 8.4.2.25.1 */
-static int hf_group_data_cipher_suite_oui = -1;
-static int hf_group_data_cipher_suite_type = -1;
-static int hf_osen_pairwise_cipher_suite_oui = -1;
-static int hf_osen_pairwise_cipher_suite_type = -1;
-static int hf_osen_pcs_count = -1;
-static int hf_osen_akm_count = -1;
-static int hf_osen_akm_cipher_suite_oui = -1;
-static int hf_osen_akm_cipher_suite_type = -1;
-static int hf_osen_rsn_cap_preauth = -1;
-static int hf_osen_rsn_cap_no_pairwise = -1;
-static int hf_osen_rsn_cap_ptksa_replay_counter = -1;
-static int hf_osen_rsn_cap_gtksa_replay_counter = -1;
-static int hf_osen_rsn_cap_mfpr = -1;
-static int hf_osen_rsn_cap_mfpc = -1;
-static int hf_osen_rsn_cap_jmr = -1;
-static int hf_osen_rsn_cap_peerkey = -1;
-static int hf_osen_rsn_spp_a_msdu_capable = -1;
-static int hf_osen_rsn_spp_a_msdu_required = -1;
-static int hf_osen_rsn_pbac = -1;
-static int hf_osen_extended_key_id_iaf = -1;
-static int hf_osen_reserved = -1;
-static int hf_osen_rsn_cap_flags = -1;
-static int hf_osen_pmkid_count = -1;
-static int hf_osen_pmkid = -1;
-static int hf_osen_group_management_cipher_suite_oui = -1;
-static int hf_osen_group_management_cipher_suite_type = -1;
+static int hf_ieee80211_group_data_cipher_suite_oui = -1;
+static int hf_ieee80211_group_data_cipher_suite_type = -1;
+static int hf_ieee80211_osen_pairwise_cipher_suite_oui = -1;
+static int hf_ieee80211_osen_pairwise_cipher_suite_type = -1;
+static int hf_ieee80211_osen_pcs_count = -1;
+static int hf_ieee80211_osen_akm_count = -1;
+static int hf_ieee80211_osen_akm_cipher_suite_oui = -1;
+static int hf_ieee80211_osen_akm_cipher_suite_type = -1;
+static int hf_ieee80211_osen_rsn_cap_preauth = -1;
+static int hf_ieee80211_osen_rsn_cap_no_pairwise = -1;
+static int hf_ieee80211_osen_rsn_cap_ptksa_replay_counter = -1;
+static int hf_ieee80211_osen_rsn_cap_gtksa_replay_counter = -1;
+static int hf_ieee80211_osen_rsn_cap_mfpr = -1;
+static int hf_ieee80211_osen_rsn_cap_mfpc = -1;
+static int hf_ieee80211_osen_rsn_cap_jmr = -1;
+static int hf_ieee80211_osen_rsn_cap_peerkey = -1;
+static int hf_ieee80211_osen_rsn_spp_a_msdu_capable = -1;
+static int hf_ieee80211_osen_rsn_spp_a_msdu_required = -1;
+static int hf_ieee80211_osen_rsn_pbac = -1;
+static int hf_ieee80211_osen_extended_key_id_iaf = -1;
+static int hf_ieee80211_osen_reserved = -1;
+static int hf_ieee80211_osen_rsn_cap_flags = -1;
+static int hf_ieee80211_osen_pmkid_count = -1;
+static int hf_ieee80211_osen_pmkid = -1;
+static int hf_ieee80211_osen_group_management_cipher_suite_oui = -1;
+static int hf_ieee80211_osen_group_management_cipher_suite_type = -1;
 
 /*WAPI-Specification 7.3.2.25 : WAPI Parameter Set*/
 static int hf_ieee80211_tag_wapi_param_set_version = -1;
@@ -4782,6 +4700,7 @@ static int hf_ieee80211_rsn_cap_mfpr = -1;
 static int hf_ieee80211_rsn_cap_mfpc = -1;
 static int hf_ieee80211_rsn_cap_jmr = -1;
 static int hf_ieee80211_rsn_cap_peerkey = -1;
+static int hf_ieee80211_rsn_cap_extended_key_id_iaf = -1;
 static int hf_ieee80211_rsn_pmkid_count = -1;
 static int hf_ieee80211_rsn_pmkid_list = -1;
 static int hf_ieee80211_rsn_pmkid = -1;
@@ -4900,10 +4819,16 @@ static int hf_ieee80211_vs_extreme_unknown = -1;
 static int hf_ieee80211_vs_extreme_ap_length = -1;
 static int hf_ieee80211_vs_extreme_ap_name = -1;
 
-static int hf_ieee80211_vs_aerohive_unknown = -1;
+static int hf_ieee80211_vs_aerohive_version = -1;
+static int hf_ieee80211_vs_aerohive_subtype = -1;
 static int hf_ieee80211_vs_aerohive_hostname_length = -1;
 static int hf_ieee80211_vs_aerohive_hostname = -1;
 static int hf_ieee80211_vs_aerohive_data = -1;
+
+static int hf_ieee80211_vs_mist_ap_name = -1;
+static int hf_ieee80211_vs_mist_data = -1;
+
+static int hf_ieee80211_rsn_ie_ptk_keyid = -1;
 
 static int hf_ieee80211_rsn_ie_gtk_keyid = -1;
 static int hf_ieee80211_rsn_ie_gtk_tx = -1;
@@ -5048,6 +4973,15 @@ static int hf_ieee80211_aruba_mtu = -1;
 static int hf_ieee80211_tag_vendor_oui_type = -1;
 static int hf_ieee80211_tag_vendor_data = -1;
 
+static int hf_ieee80211_symbp_extreme_assoc_clients = -1;
+static int hf_ieee80211_symbp_extreme_load_kbps = -1;
+static int hf_ieee80211_symbp_extreme_load_pps = -1;
+static int hf_ieee80211_symbp_extreme_client_tx_power = -1;
+static int hf_ieee80211_symbp_extreme_timestamp = -1;
+
+static int hf_ieee80211_tag_symbol_proprietary_oui = -1;
+static int hf_ieee80211_tag_symbol_proprietary_data = -1;
+
 /* IEEE Std 802.11z-2010 7.3.2.62 */
 static int hf_ieee80211_tag_link_id_bssid = -1;
 static int hf_ieee80211_tag_link_id_init_sta = -1;
@@ -5086,91 +5020,91 @@ static int hf_ieee80211_anqp_wfa_subtype = -1;
 static int hf_ieee80211_dpp_subtype = -1;
 
 /* Hotspot 2.0 */
-static int hf_hs20_indication_dgaf_disabled = -1;
-static int hf_hs20_indication_pps_mo_id_present = -1;
-static int hf_hs20_indication_anqp_domain_id_present = -1;
-static int hf_hs20_reserved = -1;
-static int hf_hs20_indication_release_number = -1;
-static int hf_hs20_indication_pps_mo_id = -1;
-static int hf_hs20_indication_anqp_domain_id = -1;
+static int hf_ieee80211_hs20_indication_dgaf_disabled = -1;
+static int hf_ieee80211_hs20_indication_pps_mo_id_present = -1;
+static int hf_ieee80211_hs20_indication_anqp_domain_id_present = -1;
+static int hf_ieee80211_hs20_reserved = -1;
+static int hf_ieee80211_hs20_indication_release_number = -1;
+static int hf_ieee80211_hs20_indication_pps_mo_id = -1;
+static int hf_ieee80211_hs20_indication_anqp_domain_id = -1;
 
-static int hf_hs20_anqp_subtype = -1;
-static int hf_hs20_anqp_reserved = -1;
-static int hf_hs20_anqp_payload = -1;
-static int hf_hs20_anqp_hs_query_list = -1;
-static int hf_hs20_anqp_hs_capability_list = -1;
-static int hf_hs20_anqp_ofn_length = -1;
-static int hf_hs20_anqp_ofn_language = -1;
-static int hf_hs20_anqp_ofn_name = -1;
-static int hf_hs20_anqp_wan_metrics_link_status = -1;
-static int hf_hs20_anqp_wan_metrics_symmetric_link = -1;
-static int hf_hs20_anqp_wan_metrics_at_capacity = -1;
-static int hf_hs20_anqp_wan_metrics_reserved = -1;
-static int hf_hs20_anqp_wan_metrics_downlink_speed = -1;
-static int hf_hs20_anqp_wan_metrics_uplink_speed = -1;
-static int hf_hs20_anqp_wan_metrics_downlink_load = -1;
-static int hf_hs20_anqp_wan_metrics_uplink_load = -1;
-static int hf_hs20_anqp_wan_metrics_lmd = -1;
-static int hf_hs20_anqp_cc_proto_ip_proto = -1;
-static int hf_hs20_anqp_cc_proto_port_num = -1;
-static int hf_hs20_anqp_cc_proto_status = -1;
-static int hf_hs20_anqp_nai_hrq_count = -1;
-static int hf_hs20_anqp_nai_hrq_encoding_type = -1;
-static int hf_hs20_anqp_nai_hrq_length = -1;
-static int hf_hs20_anqp_nai_hrq_realm_name = -1;
-static int hf_hs20_anqp_oper_class_indic = -1;
-static int hf_hs20_osu_friendly_names_len = -1;
-static int hf_hs20_osu_friendly_name_length = -1;
-static int hf_hs20_osu_friendly_name_language = -1;
-static int hf_hs20_osu_friendly_name_name = -1;
-static int hf_hs20_osu_server_uri_len = -1;
-static int hf_hs20_osu_server_uri = -1;
-static int hf_hs20_osu_method_list_len = -1;
-static int hf_hs20_osu_method_val = -1;
-static int hf_hs20_icons_avail_len = -1;
-static int hf_hs20_osu_providers_list_ssid_len = -1;
-static int hf_hs20_osu_providers_ssid = -1;
-static int hf_hs20_osu_providers_count = -1;
-static int hf_hs20_osu_prov_length = -1;
-static int hf_hs20_icon_request_filename = -1;
-static int hf_hs20_icon_binary_file_status = -1;
-static int hf_hs20_icon_type_length = -1;
-static int hf_hs20_icon_type = -1;
-static int hf_hs20_icon_binary_data_len = -1;
-static int hf_hs20_icon_binary_data = -1;
-static int hf_osu_icon_avail_width = -1;
-static int hf_osu_icon_avail_height = -1;
-static int hf_osu_icon_avail_lang_code = -1;
-static int hf_osu_icon_avail_icon_type_len = -1;
-static int hf_osu_icon_avail_icon_type = -1;
-static int hf_osu_icon_avail_filename_len = -1;
-static int hf_osu_icon_avail_filename = -1;
-static int hf_hs20_osu_nai_len = -1;
-static int hf_hs20_osu_nai = -1;
-static int hf_hs20_osu_service_desc_len = -1;
-static int hf_hs20_osu_service_desc_duple_len = -1;
-static int hf_hs20_osu_service_desc_lang = -1;
-static int hf_hs20_osu_service_desc = -1;
-static int hf_hs20_anqp_venue_url_length = -1;
-static int hf_hs20_anqp_venue_number = -1;
-static int hf_hs20_anqp_venue_url = -1;
-static int hf_hs20_anqp_advice_of_charge_length = -1;
-static int hf_hs20_anqp_advice_of_charge_type = -1;
-static int hf_hs20_anqp_aoc_nai_realm_encoding = -1;
-static int hf_hs20_anqp_aoc_nai_realm_len = -1;
-static int hf_hs20_anqp_aoc_nai_realm = -1;
-static int hf_hs20_anqp_aoc_plan_len = -1;
-static int hf_hs20_anqp_aoc_plan_lang = -1;
-static int hf_hs20_anqp_aoc_plan_curcy = -1;
-static int hf_hs20_anqp_aoc_plan_information = -1;
+static int hf_ieee80211_hs20_anqp_subtype = -1;
+static int hf_ieee80211_hs20_anqp_reserved = -1;
+static int hf_ieee80211_hs20_anqp_payload = -1;
+static int hf_ieee80211_hs20_anqp_hs_query_list = -1;
+static int hf_ieee80211_hs20_anqp_hs_capability_list = -1;
+static int hf_ieee80211_hs20_anqp_ofn_length = -1;
+static int hf_ieee80211_hs20_anqp_ofn_language = -1;
+static int hf_ieee80211_hs20_anqp_ofn_name = -1;
+static int hf_ieee80211_hs20_anqp_wan_metrics_link_status = -1;
+static int hf_ieee80211_hs20_anqp_wan_metrics_symmetric_link = -1;
+static int hf_ieee80211_hs20_anqp_wan_metrics_at_capacity = -1;
+static int hf_ieee80211_hs20_anqp_wan_metrics_reserved = -1;
+static int hf_ieee80211_hs20_anqp_wan_metrics_downlink_speed = -1;
+static int hf_ieee80211_hs20_anqp_wan_metrics_uplink_speed = -1;
+static int hf_ieee80211_hs20_anqp_wan_metrics_downlink_load = -1;
+static int hf_ieee80211_hs20_anqp_wan_metrics_uplink_load = -1;
+static int hf_ieee80211_hs20_anqp_wan_metrics_lmd = -1;
+static int hf_ieee80211_hs20_anqp_cc_proto_ip_proto = -1;
+static int hf_ieee80211_hs20_anqp_cc_proto_port_num = -1;
+static int hf_ieee80211_hs20_anqp_cc_proto_status = -1;
+static int hf_ieee80211_hs20_anqp_nai_hrq_count = -1;
+static int hf_ieee80211_hs20_anqp_nai_hrq_encoding_type = -1;
+static int hf_ieee80211_hs20_anqp_nai_hrq_length = -1;
+static int hf_ieee80211_hs20_anqp_nai_hrq_realm_name = -1;
+static int hf_ieee80211_hs20_anqp_oper_class_indic = -1;
+static int hf_ieee80211_hs20_osu_friendly_names_len = -1;
+static int hf_ieee80211_hs20_osu_friendly_name_length = -1;
+static int hf_ieee80211_hs20_osu_friendly_name_language = -1;
+static int hf_ieee80211_hs20_osu_friendly_name_name = -1;
+static int hf_ieee80211_hs20_osu_server_uri_len = -1;
+static int hf_ieee80211_hs20_osu_server_uri = -1;
+static int hf_ieee80211_hs20_osu_method_list_len = -1;
+static int hf_ieee80211_hs20_osu_method_val = -1;
+static int hf_ieee80211_hs20_icons_avail_len = -1;
+static int hf_ieee80211_hs20_osu_providers_list_ssid_len = -1;
+static int hf_ieee80211_hs20_osu_providers_ssid = -1;
+static int hf_ieee80211_hs20_osu_providers_count = -1;
+static int hf_ieee80211_hs20_osu_prov_length = -1;
+static int hf_ieee80211_hs20_icon_request_filename = -1;
+static int hf_ieee80211_hs20_icon_binary_file_status = -1;
+static int hf_ieee80211_hs20_icon_type_length = -1;
+static int hf_ieee80211_hs20_icon_type = -1;
+static int hf_ieee80211_hs20_icon_binary_data_len = -1;
+static int hf_ieee80211_hs20_icon_binary_data = -1;
+static int hf_ieee80211_osu_icon_avail_width = -1;
+static int hf_ieee80211_osu_icon_avail_height = -1;
+static int hf_ieee80211_osu_icon_avail_lang_code = -1;
+static int hf_ieee80211_osu_icon_avail_icon_type_len = -1;
+static int hf_ieee80211_osu_icon_avail_icon_type = -1;
+static int hf_ieee80211_osu_icon_avail_filename_len = -1;
+static int hf_ieee80211_osu_icon_avail_filename = -1;
+static int hf_ieee80211_hs20_osu_nai_len = -1;
+static int hf_ieee80211_hs20_osu_nai = -1;
+static int hf_ieee80211_hs20_osu_service_desc_len = -1;
+static int hf_ieee80211_hs20_osu_service_desc_duple_len = -1;
+static int hf_ieee80211_hs20_osu_service_desc_lang = -1;
+static int hf_ieee80211_hs20_osu_service_desc = -1;
+static int hf_ieee80211_hs20_anqp_venue_url_length = -1;
+static int hf_ieee80211_hs20_anqp_venue_number = -1;
+static int hf_ieee80211_hs20_anqp_venue_url = -1;
+static int hf_ieee80211_hs20_anqp_advice_of_charge_length = -1;
+static int hf_ieee80211_hs20_anqp_advice_of_charge_type = -1;
+static int hf_ieee80211_hs20_anqp_aoc_nai_realm_encoding = -1;
+static int hf_ieee80211_hs20_anqp_aoc_nai_realm_len = -1;
+static int hf_ieee80211_hs20_anqp_aoc_nai_realm = -1;
+static int hf_ieee80211_hs20_anqp_aoc_plan_len = -1;
+static int hf_ieee80211_hs20_anqp_aoc_plan_lang = -1;
+static int hf_ieee80211_hs20_anqp_aoc_plan_curcy = -1;
+static int hf_ieee80211_hs20_anqp_aoc_plan_information = -1;
 
-static int hf_hs20_subscription_remediation_url_len = -1;
-static int hf_hs20_subscription_remediation_server_url = -1;
-static int hf_hs20_subscription_remediation_server_method = -1;
-static int hf_hs20_deauth_reason_code = -1;
-static int hf_hs20_reauth_delay = -1;
-static int hf_hs20_deauth_reason_url_len = -1;
-static int hf_hs20_deauth_imminent_reason_url = -1;
+static int hf_ieee80211_hs20_subscription_remediation_url_len = -1;
+static int hf_ieee80211_hs20_subscription_remediation_server_url = -1;
+static int hf_ieee80211_hs20_subscription_remediation_server_method = -1;
+static int hf_ieee80211_hs20_deauth_reason_code = -1;
+static int hf_ieee80211_hs20_reauth_delay = -1;
+static int hf_ieee80211_hs20_deauth_reason_url_len = -1;
+static int hf_ieee80211_hs20_deauth_imminent_reason_url = -1;
 
 /* IEEE Std 802.11ad */
 static int hf_ieee80211_block_ack_RBUFCAP = -1;
@@ -5519,232 +5453,235 @@ static int hf_ieee80211_fils_nonce = -1;
 /* ************************************************************************* */
 /*                              802.11AX fields                              */
 /* ************************************************************************* */
-static int hf_he_mac_capabilities = -1;
-static int hf_he_htc_he_support = -1;
-static int hf_he_twt_requester_support = -1;
-static int hf_he_twt_responder_support = -1;
-static int hf_he_fragmentation_support = -1;
-static int hf_he_max_number_fragmented_msdus = -1;
-static int hf_he_min_fragment_size = -1;
-static int hf_he_trigger_frame_mac_padding_dur = -1;
-static int hf_he_multi_tid_aggregation_support = -1;
-static int hf_he_he_link_adaptation_support = -1;
-static int hf_he_all_ack_support = -1;
-static int hf_he_trs_support = -1;
-static int hf_he_bsr_support = -1;
-static int hf_he_broadcast_twt_support = -1;
-static int hf_he_32_bit_ba_bitmap_support = -1;
-static int hf_he_mu_cascading_support = -1;
-static int hf_he_ack_enabled_aggregation_support = -1;
-static int hf_he_reserved_b24 = -1;
-static int hf_he_om_control_support = -1;
-static int hf_he_ofdma_ra_support = -1;
-static int hf_he_max_a_mpdu_length_exponent_ext = -1;
-static int hf_he_a_msdu_fragmentation_support = -1;
-static int hf_he_flexible_twt_schedule_support = -1;
-static int hf_he_rx_control_frame_to_multibss = -1;
-static int hf_he_bsrp_bqrp_a_mpdu_aggregation = -1;
-static int hf_he_qtp_support = -1;
-static int hf_he_bqr_support = -1;
-static int hf_he_srp_responder = -1;
-static int hf_he_ndp_feedback_report_support = -1;
-static int hf_he_ops_support = -1;
-static int hf_he_a_msdu_in_a_mpdu_support = -1;
-static int hf_he_multi_tid_aggregation_tx_support = -1;
-static int hf_he_subchannel_selective_trans_support = -1;
-static int hf_he_2_996_tone_ru_support = -1;
-static int hf_he_om_control_ul_mu_data_disable_rx_support = -1;
-static int hf_he_reserved_bits_45_47 = -1;
-static int hf_he_reserved_bit_18 = -1;
-static int hf_he_reserved_bit_19 = -1;
-static int hf_he_reserved_bit_25 = -1;
-static int hf_he_reserved_bits_5_7 = -1;
-static int hf_he_reserved_bits_8_9 = -1;
-static int hf_he_reserved_bits_15_16 = -1;
-static int hf_he_phy_reserved_b0 = -1;
-static int hf_he_phy_cap_reserved_b0 = -1;
-static int hf_he_phy_chan_width_set = -1;
-static int hf_he_40mhz_channel_2_4ghz = -1;
-static int hf_he_40_and_80_mhz_5ghz = -1;
-static int hf_he_160_mhz_5ghz = -1;
-static int hf_he_160_80_plus_80_mhz_5ghz = -1;
-static int hf_he_242_tone_rus_in_2_4ghz = -1;
-static int hf_he_242_tone_rus_in_5ghz = -1;
-static int hf_he_chan_width_reserved = -1;
-static int hf_he_mcs_max_he_mcs_80_rx_1_ss = -1;
-static int hf_he_mcs_max_he_mcs_80_rx_2_ss = -1;
-static int hf_he_mcs_max_he_mcs_80_rx_3_ss = -1;
-static int hf_he_mcs_max_he_mcs_80_rx_4_ss = -1;
-static int hf_he_mcs_max_he_mcs_80_rx_5_ss = -1;
-static int hf_he_mcs_max_he_mcs_80_rx_6_ss = -1;
-static int hf_he_mcs_max_he_mcs_80_rx_7_ss = -1;
-static int hf_he_mcs_max_he_mcs_80_rx_8_ss = -1;
-static int hf_he_mcs_max_he_mcs_80_tx_1_ss = -1;
-static int hf_he_mcs_max_he_mcs_80_tx_2_ss = -1;
-static int hf_he_mcs_max_he_mcs_80_tx_3_ss = -1;
-static int hf_he_mcs_max_he_mcs_80_tx_4_ss = -1;
-static int hf_he_mcs_max_he_mcs_80_tx_5_ss = -1;
-static int hf_he_mcs_max_he_mcs_80_tx_6_ss = -1;
-static int hf_he_mcs_max_he_mcs_80_tx_7_ss = -1;
-static int hf_he_mcs_max_he_mcs_80_tx_8_ss = -1;
-static int hf_he_mcs_max_he_mcs_80p80_rx_1_ss = -1;
-static int hf_he_mcs_max_he_mcs_80p80_rx_2_ss = -1;
-static int hf_he_mcs_max_he_mcs_80p80_rx_3_ss = -1;
-static int hf_he_mcs_max_he_mcs_80p80_rx_4_ss = -1;
-static int hf_he_mcs_max_he_mcs_80p80_rx_5_ss = -1;
-static int hf_he_mcs_max_he_mcs_80p80_rx_6_ss = -1;
-static int hf_he_mcs_max_he_mcs_80p80_rx_7_ss = -1;
-static int hf_he_mcs_max_he_mcs_80p80_rx_8_ss = -1;
-static int hf_he_mcs_max_he_mcs_80p80_tx_1_ss = -1;
-static int hf_he_mcs_max_he_mcs_80p80_tx_2_ss = -1;
-static int hf_he_mcs_max_he_mcs_80p80_tx_3_ss = -1;
-static int hf_he_mcs_max_he_mcs_80p80_tx_4_ss = -1;
-static int hf_he_mcs_max_he_mcs_80p80_tx_5_ss = -1;
-static int hf_he_mcs_max_he_mcs_80p80_tx_6_ss = -1;
-static int hf_he_mcs_max_he_mcs_80p80_tx_7_ss = -1;
-static int hf_he_mcs_max_he_mcs_80p80_tx_8_ss = -1;
-static int hf_he_mcs_max_he_mcs_160_rx_1_ss = -1;
-static int hf_he_mcs_max_he_mcs_160_rx_2_ss = -1;
-static int hf_he_mcs_max_he_mcs_160_rx_3_ss = -1;
-static int hf_he_mcs_max_he_mcs_160_rx_4_ss = -1;
-static int hf_he_mcs_max_he_mcs_160_rx_5_ss = -1;
-static int hf_he_mcs_max_he_mcs_160_rx_6_ss = -1;
-static int hf_he_mcs_max_he_mcs_160_rx_7_ss = -1;
-static int hf_he_mcs_max_he_mcs_160_rx_8_ss = -1;
-static int hf_he_mcs_max_he_mcs_160_tx_1_ss = -1;
-static int hf_he_mcs_max_he_mcs_160_tx_2_ss = -1;
-static int hf_he_mcs_max_he_mcs_160_tx_3_ss = -1;
-static int hf_he_mcs_max_he_mcs_160_tx_4_ss = -1;
-static int hf_he_mcs_max_he_mcs_160_tx_5_ss = -1;
-static int hf_he_mcs_max_he_mcs_160_tx_6_ss = -1;
-static int hf_he_mcs_max_he_mcs_160_tx_7_ss = -1;
-static int hf_he_mcs_max_he_mcs_160_tx_8_ss = -1;
-static int hf_he_rx_he_mcs_map_lte_80 = -1;
-static int hf_he_tx_he_mcs_map_lte_80 = -1;
-static int hf_he_rx_he_mcs_map_160 = -1;
-static int hf_he_tx_he_mcs_map_160 = -1;
-static int hf_he_rx_he_mcs_map_80_80 = -1;
-static int hf_he_tx_he_mcs_map_80_80 = -1;
-static int hf_he_ppe_thresholds_nss = -1;
-static int hf_he_ppe_thresholds_ru_index_bitmask = -1;
-static int hf_he_ppe_ppet16 = -1;
-static int hf_he_ppe_ppet8 = -1;
-static int hf_he_phy_b8_to_b23 = -1;
-static int hf_he_phy_cap_punctured_preamble_rx = -1;
-static int hf_he_phy_cap_device_class = -1;
-static int hf_he_phy_cap_ldpc_coding_in_payload = -1;
-static int hf_he_phy_cap_he_su_ppdu_1x_he_ltf_08us = -1;
-static int hf_he_phy_cap_midamble_rx_max_nsts = -1;
-static int hf_he_phy_cap_ndp_with_4x_he_ltf_32us = -1;
-static int hf_he_phy_cap_stbc_tx_lt_80mhz = -1;
-static int hf_he_phy_cap_stbc_rx_lt_80mhz = -1;
-static int hf_he_phy_cap_doppler_tx = -1;
-static int hf_he_phy_cap_doppler_rx = -1;
-static int hf_he_phy_cap_full_bw_ul_mu_mimo = -1;
-static int hf_he_phy_cap_partial_bw_ul_mu_mimo = -1;
-static int hf_he_phy_b24_to_b39 = -1;
-static int hf_he_phy_cap_dcm_max_constellation_tx = -1;
-static int hf_he_phy_cap_dcm_max_nss_tx = -1;
-static int hf_he_phy_cap_dcm_max_constellation_rx = -1;
-static int hf_he_phy_cap_dcm_max_nss_rx = -1;
-static int hf_he_phy_cap_rx_he_muppdu_from_non_ap = -1;
-static int hf_he_phy_cap_su_beamformer = -1;
-static int hf_he_phy_cap_su_beamformee = -1;
-static int hf_he_phy_cap_mu_beamformer = -1;
-static int hf_he_phy_cap_beamformer_sts_lte_80mhz = -1;
-static int hf_he_phy_cap_beamformer_sts_gt_80mhz = -1;
-static int hf_he_phy_b40_to_b55 = -1;
-static int hf_he_phy_cap_number_of_sounding_dims_lte_80 = -1;
-static int hf_he_phy_cap_number_of_sounding_dims_gt_80 = -1;
-static int hf_he_phy_cap_ng_eq_16_su_fb = -1;
-static int hf_he_phy_cap_ng_eq_16_mu_fb = -1;
-static int hf_he_phy_cap_codebook_size_eq_4_2_fb = -1;
-static int hf_he_phy_cap_codebook_size_eq_7_5_fb = -1;
-static int hf_he_phy_cap_triggered_su_beamforming_fb = -1;
-static int hf_he_phy_cap_triggered_mu_beamforming_fb = -1;
-static int hf_he_phy_cap_triggered_cqi_fb = -1;
-static int hf_he_phy_cap_partial_bw_extended_range = -1;
-static int hf_he_phy_cap_partial_bw_dl_mu_mimo = -1;
-static int hf_he_phy_cap_ppe_threshold_present = -1;
-static int hf_he_phy_b56_to_b71 = -1;
-static int hf_he_phy_cap_srp_based_sr_support = -1;
-static int hf_he_phy_cap_power_boost_factor_ar_support = -1;
-static int hf_he_phy_cap_he_su_ppdu_etc_gi = -1;
-static int hf_he_phy_cap_max_nc = -1;
-static int hf_he_phy_cap_stbc_tx_gt_80_mhz = -1;
-static int hf_he_phy_cap_stbc_rx_gt_80_mhz = -1;
-static int hf_he_phy_cap_he_er_su_ppdu_4xxx_gi = -1;
-static int hf_he_phy_cap_20mhz_in_40mhz_24ghz_band = -1;
-static int hf_he_phy_cap_20mhz_in_160_80p80_ppdu = -1;
-static int hf_he_phy_cap_80mgz_in_160_80p80_ppdu = -1;
-static int hf_he_phy_cap_he_er_su_ppdu_1xxx_gi = -1;
-static int hf_he_phy_cap_midamble_rx_2x_xxx_ltf = -1;
-static int hf_he_phy_b72_to_b87 = -1;
-static int hf_he_phy_cap_dcm_max_bw = -1;
-static int hf_he_phy_cap_longer_than_16_he_sigb_ofdm_symbol_support = -1;
-static int hf_he_phy_cap_non_triggered_cqi_feedback = -1;
-static int hf_he_phy_cap_tx_1024_qam_242_tone_ru_support = -1;
-static int hf_he_phy_cap_rx_1024_qam_242_tone_ru_support = -1;
-static int hf_rx_full_bw_su_using_he_muppdu_w_compressed_sigb = -1;
-static int hf_rx_full_bw_su_using_he_muppdu_w_non_compressed_sigb = -1;
-static int hf_he_phy_cap_b78_b87_reserved = -1;
-static int hf_he_operation_parameter = -1;
-static int hf_he_operation_default_pe_duration = -1;
-static int hf_he_operation_twt_required = -1;
-static int hf_he_operation_txop_duration_rts_threshold = -1;
-static int hf_he_operation_vht_operation_information_present = -1;
-static int hf_he_operation_co_located_bss = -1;
-static int hf_he_operation_er_su_disable = -1;
-static int hf_he_operation_reserved_b17_b23 = -1;
-static int hf_he_bss_color_information = -1;
-static int hf_he_bss_color_info_bss_color = -1;
-static int hf_he_bss_color_partial_bss_color = -1;
-static int hf_he_bss_color_bss_color_disabled = -1;
-static int hf_he_operation_basic_mcs = -1;
-static int hf_he_oper_max_he_mcs_for_1_ss = -1;
-static int hf_he_oper_max_he_mcs_for_2_ss = -1;
-static int hf_he_oper_max_he_mcs_for_3_ss = -1;
-static int hf_he_oper_max_he_mcs_for_4_ss = -1;
-static int hf_he_oper_max_he_mcs_for_5_ss = -1;
-static int hf_he_oper_max_he_mcs_for_6_ss = -1;
-static int hf_he_oper_max_he_mcs_for_7_ss = -1;
-static int hf_he_oper_max_he_mcs_for_8_ss = -1;
-static int hf_he_operation_channel_width = -1;
-static int hf_he_operation_channel_center_freq_0 = -1;
-static int hf_he_operation_channel_center_freq_1 = -1;
-static int hf_he_operation_max_colocated_bssid_indicator = -1;
-static int hf_he_muac_aci_aifsn = -1;
-static int hf_he_muac_aifsn = -1;
-static int hf_he_muac_acm = -1;
-static int hf_he_muac_aci = -1;
-static int hf_he_muac_reserved = -1;
-static int hf_he_mu_edca_timer = -1;
-static int hf_he_muac_ecwmin_ecwmax = -1;
-static int hf_he_srp_disallowed = -1;
-static int hf_he_non_srg_obss_pd_sr_disallowed = -1;
-static int hf_he_non_srg_offset_present = -1;
-static int hf_he_srg_information_present = -1;
-static int hf_he_hesiga_spatial_reuse_value15_allowed = -1;
-static int hf_he_sr_control_reserved = -1;
-static int hf_he_spatial_reuse_sr_control = -1;
-static int hf_he_spatial_non_srg_obss_pd_max_offset = -1;
-static int hf_he_spatial_srg_obss_pd_min_offset = -1;
-static int hf_he_spatial_srg_obss_pd_max_offset = -1;
-static int hf_he_spatial_srg_bss_color_bitmap = -1;
-static int hf_he_spatial_srg_partial_bssid_bitmap = -1;
-static int hf_he_ess_report_planned_ess = -1;
-static int hf_he_ess_report_edge_of_ess = -1;
-static int hf_he_resource_request_buffer_thresh = -1;
-static int hf_he_bss_color_change_new_color_info = -1;
-static int hf_he_new_bss_color_info_color = -1;
-static int hf_he_new_bss_color_info_reserved = -1;
-static int hf_he_bss_color_change_switch_countdown = -1;
-static int hf_he_ess_report_info_field = -1;
-static int hf_he_ess_report_recommend_transition_thresh = -1;
-static int hf_he_uora_field = -1;
-static int hf_he_uora_eocwmin = -1;
-static int hf_he_uora_owcwmax = -1;
-static int hf_he_uora_reserved = -1;
+static int hf_ieee80211_he_mac_capabilities = -1;
+static int hf_ieee80211_he_htc_he_support = -1;
+static int hf_ieee80211_he_twt_requester_support = -1;
+static int hf_ieee80211_he_twt_responder_support = -1;
+static int hf_ieee80211_he_fragmentation_support = -1;
+static int hf_ieee80211_he_max_number_fragmented_msdus = -1;
+static int hf_ieee80211_he_min_fragment_size = -1;
+static int hf_ieee80211_he_trigger_frame_mac_padding_dur = -1;
+static int hf_ieee80211_he_multi_tid_aggregation_support = -1;
+static int hf_ieee80211_he_he_link_adaptation_support = -1;
+static int hf_ieee80211_he_all_ack_support = -1;
+static int hf_ieee80211_he_trs_support = -1;
+static int hf_ieee80211_he_bsr_support = -1;
+static int hf_ieee80211_he_broadcast_twt_support = -1;
+static int hf_ieee80211_he_32_bit_ba_bitmap_support = -1;
+static int hf_ieee80211_he_mu_cascading_support = -1;
+static int hf_ieee80211_he_ack_enabled_aggregation_support = -1;
+static int hf_ieee80211_he_reserved_b24 = -1;
+static int hf_ieee80211_he_om_control_support = -1;
+static int hf_ieee80211_he_ofdma_ra_support = -1;
+static int hf_ieee80211_he_max_a_mpdu_length_exponent_ext = -1;
+static int hf_ieee80211_he_a_msdu_fragmentation_support = -1;
+static int hf_ieee80211_he_flexible_twt_schedule_support = -1;
+static int hf_ieee80211_he_rx_control_frame_to_multibss = -1;
+static int hf_ieee80211_he_bsrp_bqrp_a_mpdu_aggregation = -1;
+static int hf_ieee80211_he_qtp_support = -1;
+static int hf_ieee80211_he_bqr_support = -1;
+static int hf_ieee80211_he_srp_responder = -1;
+static int hf_ieee80211_he_ndp_feedback_report_support = -1;
+static int hf_ieee80211_he_ops_support = -1;
+static int hf_ieee80211_he_a_msdu_in_a_mpdu_support = -1;
+static int hf_ieee80211_he_multi_tid_aggregation_tx_support = -1;
+static int hf_ieee80211_he_subchannel_selective_trans_support = -1;
+static int hf_ieee80211_he_2_996_tone_ru_support = -1;
+static int hf_ieee80211_he_om_control_ul_mu_data_disable_rx_support = -1;
+static int hf_ieee80211_he_dynamic_sm_power_save = -1;
+static int hf_ieee80211_he_punctured_sounding_support = -1;
+static int hf_ieee80211_he_ht_and_vht_trigger_frame_rx_support = -1;
+static int hf_ieee80211_he_reserved_bit_18 = -1;
+static int hf_ieee80211_he_reserved_bit_19 = -1;
+static int hf_ieee80211_he_reserved_bit_25 = -1;
+static int hf_ieee80211_he_reserved_bits_5_7 = -1;
+static int hf_ieee80211_he_reserved_bits_8_9 = -1;
+static int hf_ieee80211_he_reserved_bits_15_16 = -1;
+static int hf_ieee80211_he_phy_reserved_b0 = -1;
+static int hf_ieee80211_he_phy_cap_reserved_b0 = -1;
+static int hf_ieee80211_he_phy_chan_width_set = -1;
+static int hf_ieee80211_he_40mhz_channel_2_4ghz = -1;
+static int hf_ieee80211_he_40_and_80_mhz_5ghz = -1;
+static int hf_ieee80211_he_160_mhz_5ghz = -1;
+static int hf_ieee80211_he_160_80_plus_80_mhz_5ghz = -1;
+static int hf_ieee80211_he_242_tone_rus_in_2_4ghz = -1;
+static int hf_ieee80211_he_242_tone_rus_in_5ghz = -1;
+static int hf_ieee80211_he_chan_width_reserved = -1;
+static int hf_ieee80211_he_mcs_max_he_mcs_80_rx_1_ss = -1;
+static int hf_ieee80211_he_mcs_max_he_mcs_80_rx_2_ss = -1;
+static int hf_ieee80211_he_mcs_max_he_mcs_80_rx_3_ss = -1;
+static int hf_ieee80211_he_mcs_max_he_mcs_80_rx_4_ss = -1;
+static int hf_ieee80211_he_mcs_max_he_mcs_80_rx_5_ss = -1;
+static int hf_ieee80211_he_mcs_max_he_mcs_80_rx_6_ss = -1;
+static int hf_ieee80211_he_mcs_max_he_mcs_80_rx_7_ss = -1;
+static int hf_ieee80211_he_mcs_max_he_mcs_80_rx_8_ss = -1;
+static int hf_ieee80211_he_mcs_max_he_mcs_80_tx_1_ss = -1;
+static int hf_ieee80211_he_mcs_max_he_mcs_80_tx_2_ss = -1;
+static int hf_ieee80211_he_mcs_max_he_mcs_80_tx_3_ss = -1;
+static int hf_ieee80211_he_mcs_max_he_mcs_80_tx_4_ss = -1;
+static int hf_ieee80211_he_mcs_max_he_mcs_80_tx_5_ss = -1;
+static int hf_ieee80211_he_mcs_max_he_mcs_80_tx_6_ss = -1;
+static int hf_ieee80211_he_mcs_max_he_mcs_80_tx_7_ss = -1;
+static int hf_ieee80211_he_mcs_max_he_mcs_80_tx_8_ss = -1;
+static int hf_ieee80211_he_mcs_max_he_mcs_80p80_rx_1_ss = -1;
+static int hf_ieee80211_he_mcs_max_he_mcs_80p80_rx_2_ss = -1;
+static int hf_ieee80211_he_mcs_max_he_mcs_80p80_rx_3_ss = -1;
+static int hf_ieee80211_he_mcs_max_he_mcs_80p80_rx_4_ss = -1;
+static int hf_ieee80211_he_mcs_max_he_mcs_80p80_rx_5_ss = -1;
+static int hf_ieee80211_he_mcs_max_he_mcs_80p80_rx_6_ss = -1;
+static int hf_ieee80211_he_mcs_max_he_mcs_80p80_rx_7_ss = -1;
+static int hf_ieee80211_he_mcs_max_he_mcs_80p80_rx_8_ss = -1;
+static int hf_ieee80211_he_mcs_max_he_mcs_80p80_tx_1_ss = -1;
+static int hf_ieee80211_he_mcs_max_he_mcs_80p80_tx_2_ss = -1;
+static int hf_ieee80211_he_mcs_max_he_mcs_80p80_tx_3_ss = -1;
+static int hf_ieee80211_he_mcs_max_he_mcs_80p80_tx_4_ss = -1;
+static int hf_ieee80211_he_mcs_max_he_mcs_80p80_tx_5_ss = -1;
+static int hf_ieee80211_he_mcs_max_he_mcs_80p80_tx_6_ss = -1;
+static int hf_ieee80211_he_mcs_max_he_mcs_80p80_tx_7_ss = -1;
+static int hf_ieee80211_he_mcs_max_he_mcs_80p80_tx_8_ss = -1;
+static int hf_ieee80211_he_mcs_max_he_mcs_160_rx_1_ss = -1;
+static int hf_ieee80211_he_mcs_max_he_mcs_160_rx_2_ss = -1;
+static int hf_ieee80211_he_mcs_max_he_mcs_160_rx_3_ss = -1;
+static int hf_ieee80211_he_mcs_max_he_mcs_160_rx_4_ss = -1;
+static int hf_ieee80211_he_mcs_max_he_mcs_160_rx_5_ss = -1;
+static int hf_ieee80211_he_mcs_max_he_mcs_160_rx_6_ss = -1;
+static int hf_ieee80211_he_mcs_max_he_mcs_160_rx_7_ss = -1;
+static int hf_ieee80211_he_mcs_max_he_mcs_160_rx_8_ss = -1;
+static int hf_ieee80211_he_mcs_max_he_mcs_160_tx_1_ss = -1;
+static int hf_ieee80211_he_mcs_max_he_mcs_160_tx_2_ss = -1;
+static int hf_ieee80211_he_mcs_max_he_mcs_160_tx_3_ss = -1;
+static int hf_ieee80211_he_mcs_max_he_mcs_160_tx_4_ss = -1;
+static int hf_ieee80211_he_mcs_max_he_mcs_160_tx_5_ss = -1;
+static int hf_ieee80211_he_mcs_max_he_mcs_160_tx_6_ss = -1;
+static int hf_ieee80211_he_mcs_max_he_mcs_160_tx_7_ss = -1;
+static int hf_ieee80211_he_mcs_max_he_mcs_160_tx_8_ss = -1;
+static int hf_ieee80211_he_rx_he_mcs_map_lte_80 = -1;
+static int hf_ieee80211_he_tx_he_mcs_map_lte_80 = -1;
+static int hf_ieee80211_he_rx_he_mcs_map_160 = -1;
+static int hf_ieee80211_he_tx_he_mcs_map_160 = -1;
+static int hf_ieee80211_he_rx_he_mcs_map_80_80 = -1;
+static int hf_ieee80211_he_tx_he_mcs_map_80_80 = -1;
+static int hf_ieee80211_he_ppe_thresholds_nss = -1;
+static int hf_ieee80211_he_ppe_thresholds_ru_index_bitmask = -1;
+static int hf_ieee80211_he_ppe_ppet16 = -1;
+static int hf_ieee80211_he_ppe_ppet8 = -1;
+static int hf_ieee80211_he_phy_b8_to_b23 = -1;
+static int hf_ieee80211_he_phy_cap_punctured_preamble_rx = -1;
+static int hf_ieee80211_he_phy_cap_device_class = -1;
+static int hf_ieee80211_he_phy_cap_ldpc_coding_in_payload = -1;
+static int hf_ieee80211_he_phy_cap_he_su_ppdu_1x_he_ltf_08us = -1;
+static int hf_ieee80211_he_phy_cap_midamble_rx_max_nsts = -1;
+static int hf_ieee80211_he_phy_cap_ndp_with_4x_he_ltf_32us = -1;
+static int hf_ieee80211_he_phy_cap_stbc_tx_lt_80mhz = -1;
+static int hf_ieee80211_he_phy_cap_stbc_rx_lt_80mhz = -1;
+static int hf_ieee80211_he_phy_cap_doppler_tx = -1;
+static int hf_ieee80211_he_phy_cap_doppler_rx = -1;
+static int hf_ieee80211_he_phy_cap_full_bw_ul_mu_mimo = -1;
+static int hf_ieee80211_he_phy_cap_partial_bw_ul_mu_mimo = -1;
+static int hf_ieee80211_he_phy_b24_to_b39 = -1;
+static int hf_ieee80211_he_phy_cap_dcm_max_constellation_tx = -1;
+static int hf_ieee80211_he_phy_cap_dcm_max_nss_tx = -1;
+static int hf_ieee80211_he_phy_cap_dcm_max_constellation_rx = -1;
+static int hf_ieee80211_he_phy_cap_dcm_max_nss_rx = -1;
+static int hf_ieee80211_he_phy_cap_rx_he_muppdu_from_non_ap = -1;
+static int hf_ieee80211_he_phy_cap_su_beamformer = -1;
+static int hf_ieee80211_he_phy_cap_su_beamformee = -1;
+static int hf_ieee80211_he_phy_cap_mu_beamformer = -1;
+static int hf_ieee80211_he_phy_cap_beamformer_sts_lte_80mhz = -1;
+static int hf_ieee80211_he_phy_cap_beamformer_sts_gt_80mhz = -1;
+static int hf_ieee80211_he_phy_b40_to_b55 = -1;
+static int hf_ieee80211_he_phy_cap_number_of_sounding_dims_lte_80 = -1;
+static int hf_ieee80211_he_phy_cap_number_of_sounding_dims_gt_80 = -1;
+static int hf_ieee80211_he_phy_cap_ng_eq_16_su_fb = -1;
+static int hf_ieee80211_he_phy_cap_ng_eq_16_mu_fb = -1;
+static int hf_ieee80211_he_phy_cap_codebook_size_eq_4_2_fb = -1;
+static int hf_ieee80211_he_phy_cap_codebook_size_eq_7_5_fb = -1;
+static int hf_ieee80211_he_phy_cap_triggered_su_beamforming_fb = -1;
+static int hf_ieee80211_he_phy_cap_triggered_mu_beamforming_fb = -1;
+static int hf_ieee80211_he_phy_cap_triggered_cqi_fb = -1;
+static int hf_ieee80211_he_phy_cap_partial_bw_extended_range = -1;
+static int hf_ieee80211_he_phy_cap_partial_bw_dl_mu_mimo = -1;
+static int hf_ieee80211_he_phy_cap_ppe_threshold_present = -1;
+static int hf_ieee80211_he_phy_b56_to_b71 = -1;
+static int hf_ieee80211_he_phy_cap_srp_based_sr_support = -1;
+static int hf_ieee80211_he_phy_cap_power_boost_factor_ar_support = -1;
+static int hf_ieee80211_he_phy_cap_he_su_ppdu_etc_gi = -1;
+static int hf_ieee80211_he_phy_cap_max_nc = -1;
+static int hf_ieee80211_he_phy_cap_stbc_tx_gt_80_mhz = -1;
+static int hf_ieee80211_he_phy_cap_stbc_rx_gt_80_mhz = -1;
+static int hf_ieee80211_he_phy_cap_he_er_su_ppdu_4xxx_gi = -1;
+static int hf_ieee80211_he_phy_cap_20mhz_in_40mhz_24ghz_band = -1;
+static int hf_ieee80211_he_phy_cap_20mhz_in_160_80p80_ppdu = -1;
+static int hf_ieee80211_he_phy_cap_80mgz_in_160_80p80_ppdu = -1;
+static int hf_ieee80211_he_phy_cap_he_er_su_ppdu_1xxx_gi = -1;
+static int hf_ieee80211_he_phy_cap_midamble_rx_2x_xxx_ltf = -1;
+static int hf_ieee80211_he_phy_b72_to_b87 = -1;
+static int hf_ieee80211_he_phy_cap_dcm_max_bw = -1;
+static int hf_ieee80211_he_phy_cap_longer_than_16_he_sigb_ofdm_symbol_support = -1;
+static int hf_ieee80211_he_phy_cap_non_triggered_cqi_feedback = -1;
+static int hf_ieee80211_he_phy_cap_tx_1024_qam_242_tone_ru_support = -1;
+static int hf_ieee80211_he_phy_cap_rx_1024_qam_242_tone_ru_support = -1;
+static int hf_ieee80211_he_phy_cap_rx_full_bw_su_using_he_muppdu_w_compressed_sigb = -1;
+static int hf_ieee80211_he_phy_cap_rx_full_bw_su_using_he_muppdu_w_non_compressed_sigb = -1;
+static int hf_ieee80211_he_phy_cap_nominal_packet_padding = -1;
+static int hf_ieee80211_he_phy_cap_b80_b87_reserved = -1;
+static int hf_ieee80211_he_operation_parameter = -1;
+static int hf_ieee80211_he_operation_default_pe_duration = -1;
+static int hf_ieee80211_he_operation_twt_required = -1;
+static int hf_ieee80211_he_operation_txop_duration_rts_threshold = -1;
+static int hf_ieee80211_he_operation_vht_operation_information_present = -1;
+static int hf_ieee80211_he_operation_co_located_bss = -1;
+static int hf_ieee80211_he_operation_er_su_disable = -1;
+static int hf_ieee80211_he_operation_reserved_b17_b23 = -1;
+static int hf_ieee80211_he_bss_color_information = -1;
+static int hf_ieee80211_he_bss_color_info_bss_color = -1;
+static int hf_ieee80211_he_bss_color_partial_bss_color = -1;
+static int hf_ieee80211_he_bss_color_bss_color_disabled = -1;
+static int hf_ieee80211_he_operation_basic_mcs = -1;
+static int hf_ieee80211_he_oper_max_he_mcs_for_1_ss = -1;
+static int hf_ieee80211_he_oper_max_he_mcs_for_2_ss = -1;
+static int hf_ieee80211_he_oper_max_he_mcs_for_3_ss = -1;
+static int hf_ieee80211_he_oper_max_he_mcs_for_4_ss = -1;
+static int hf_ieee80211_he_oper_max_he_mcs_for_5_ss = -1;
+static int hf_ieee80211_he_oper_max_he_mcs_for_6_ss = -1;
+static int hf_ieee80211_he_oper_max_he_mcs_for_7_ss = -1;
+static int hf_ieee80211_he_oper_max_he_mcs_for_8_ss = -1;
+static int hf_ieee80211_he_operation_channel_width = -1;
+static int hf_ieee80211_he_operation_channel_center_freq_0 = -1;
+static int hf_ieee80211_he_operation_channel_center_freq_1 = -1;
+static int hf_ieee80211_he_operation_max_colocated_bssid_indicator = -1;
+static int hf_ieee80211_he_muac_aci_aifsn = -1;
+static int hf_ieee80211_he_muac_aifsn = -1;
+static int hf_ieee80211_he_muac_acm = -1;
+static int hf_ieee80211_he_muac_aci = -1;
+static int hf_ieee80211_he_muac_reserved = -1;
+static int hf_ieee80211_he_mu_edca_timer = -1;
+static int hf_ieee80211_he_muac_ecwmin_ecwmax = -1;
+static int hf_ieee80211_he_srp_disallowed = -1;
+static int hf_ieee80211_he_non_srg_obss_pd_sr_disallowed = -1;
+static int hf_ieee80211_he_non_srg_offset_present = -1;
+static int hf_ieee80211_he_srg_information_present = -1;
+static int hf_ieee80211_he_hesiga_spatial_reuse_value15_allowed = -1;
+static int hf_ieee80211_he_sr_control_reserved = -1;
+static int hf_ieee80211_he_spatial_reuse_sr_control = -1;
+static int hf_ieee80211_he_spatial_non_srg_obss_pd_max_offset = -1;
+static int hf_ieee80211_he_spatial_srg_obss_pd_min_offset = -1;
+static int hf_ieee80211_he_spatial_srg_obss_pd_max_offset = -1;
+static int hf_ieee80211_he_spatial_srg_bss_color_bitmap = -1;
+static int hf_ieee80211_he_spatial_srg_partial_bssid_bitmap = -1;
+static int hf_ieee80211_he_ess_report_planned_ess = -1;
+static int hf_ieee80211_he_ess_report_edge_of_ess = -1;
+static int hf_ieee80211_he_resource_request_buffer_thresh = -1;
+static int hf_ieee80211_he_bss_color_change_new_color_info = -1;
+static int hf_ieee80211_he_new_bss_color_info_color = -1;
+static int hf_ieee80211_he_new_bss_color_info_reserved = -1;
+static int hf_ieee80211_he_bss_color_change_switch_countdown = -1;
+static int hf_ieee80211_he_ess_report_info_field = -1;
+static int hf_ieee80211_he_ess_report_recommend_transition_thresh = -1;
+static int hf_ieee80211_he_uora_field = -1;
+static int hf_ieee80211_he_uora_eocwmin = -1;
+static int hf_ieee80211_he_uora_owcwmax = -1;
+static int hf_ieee80211_he_uora_reserved = -1;
 
 static int hf_ieee80211_ff_s1g_action = -1;
 static int hf_ieee80211_twt_bcast_flow = -1;
@@ -5776,8 +5713,8 @@ static int hf_ieee80211_tag_twt_channel = -1;
 /* ************************************************************************* */
 /*                              RFC 8110 fields                              */
 /* ************************************************************************* */
-static int hf_owe_dh_parameter_group = -1;
-static int hf_owe_dh_parameter_public_key = -1;
+static int hf_ieee80211_owe_dh_parameter_group = -1;
+static int hf_ieee80211_owe_dh_parameter_public_key = -1;
 
 /* ************************************************************************* */
 /*                               Protocol trees                              */
@@ -5888,6 +5825,10 @@ static gint ett_vht_upa = -1;
 static gint ett_ht_info_delimiter1_tree = -1;
 static gint ett_ht_info_delimiter2_tree = -1;
 static gint ett_ht_info_delimiter3_tree = -1;
+
+static gint ett_ff_ftm_param_delim1 = -1;
+static gint ett_ff_ftm_param_delim2 = -1;
+static gint ett_ff_ftm_param_delim3 = -1;
 
 static gint ett_tag_measure_request_mode_tree = -1;
 static gint ett_tag_measure_request_type_tree = -1;
@@ -6054,6 +5995,7 @@ static expert_field ei_ieee80211_twt_tear_down_bad_neg_type = EI_INIT;
 static expert_field ei_ieee80211_twt_setup_not_supported_neg_type = EI_INIT;
 static expert_field ei_ieee80211_twt_setup_bad_command = EI_INIT;
 static expert_field ei_ieee80211_invalid_control_word = EI_INIT;
+static expert_field ei_ieee80211_invalid_control_id = EI_INIT;
 
 /* 802.11ad trees */
 static gint ett_dynamic_alloc_tree = -1;
@@ -7225,7 +7167,7 @@ static void
 dissect_hs20_anqp_hs_capability_list(proto_tree *tree, tvbuff_t *tvb, int offset, int end)
 {
   while (offset < end) {
-    proto_tree_add_item(tree, hf_hs20_anqp_hs_capability_list,
+    proto_tree_add_item(tree, hf_ieee80211_hs20_anqp_hs_capability_list,
                         tvb, offset, 1, ENC_LITTLE_ENDIAN);
     offset++;
   }
@@ -7634,15 +7576,15 @@ dissect_hs20_subscription_remediation(tvbuff_t *tvb, packet_info *pinfo _U_,
   guint8 url_len = tvb_get_guint8(tvb, offset);
   proto_item *pi = NULL;
 
-  proto_tree_add_item(tree, hf_hs20_subscription_remediation_url_len, tvb, offset,
+  proto_tree_add_item(tree, hf_ieee80211_hs20_subscription_remediation_url_len, tvb, offset,
                         1, ENC_NA);
   offset++;
   if (tvb_reported_length_remaining(tvb, offset) >= url_len) {
-    pi = proto_tree_add_item(tree, hf_hs20_subscription_remediation_server_url,
+    pi = proto_tree_add_item(tree, hf_ieee80211_hs20_subscription_remediation_server_url,
                         tvb, offset, url_len, ENC_ASCII|ENC_NA);
     offset += url_len;
-    PROTO_ITEM_SET_URL(pi);
-    proto_tree_add_item(tree, hf_hs20_subscription_remediation_server_method,
+    proto_item_set_url(pi);
+    proto_tree_add_item(tree, hf_ieee80211_hs20_subscription_remediation_server_method,
                         tvb, offset, 1, ENC_NA);
     offset++;
   }
@@ -7658,23 +7600,23 @@ dissect_hs20_deauthentication_imminent(tvbuff_t *tvb, packet_info *pinfo _U_,
   guint8 url_len = 0;
   proto_item *pi = NULL;
 
-  proto_tree_add_item(tree, hf_hs20_deauth_reason_code, tvb, offset, 1, ENC_NA);
+  proto_tree_add_item(tree, hf_ieee80211_hs20_deauth_reason_code, tvb, offset, 1, ENC_NA);
   offset++;
 
-  proto_tree_add_item(tree, hf_hs20_reauth_delay, tvb, offset, 2,
+  proto_tree_add_item(tree, hf_ieee80211_hs20_reauth_delay, tvb, offset, 2,
                         ENC_LITTLE_ENDIAN);
   offset += 2;
 
   url_len = tvb_get_guint8(tvb, offset);
-  proto_tree_add_item(tree, hf_hs20_deauth_reason_url_len, tvb, offset, 1,
+  proto_tree_add_item(tree, hf_ieee80211_hs20_deauth_reason_url_len, tvb, offset, 1,
                         ENC_NA);
   offset++;
 
   if (tvb_reported_length_remaining(tvb, offset) >= url_len) {
-    pi = proto_tree_add_item(tree, hf_hs20_deauth_imminent_reason_url,
+    pi = proto_tree_add_item(tree, hf_ieee80211_hs20_deauth_imminent_reason_url,
                         tvb, offset, url_len, ENC_ASCII|ENC_NA);
     offset += url_len;
-    PROTO_ITEM_SET_URL(pi);
+    proto_item_set_url(pi);
   }
   return offset;
 }
@@ -7713,7 +7655,7 @@ static void
 dissect_hs20_anqp_hs_query_list(proto_tree *tree, tvbuff_t *tvb, int offset, int end)
 {
   while (offset < end) {
-    proto_tree_add_item(tree, hf_hs20_anqp_hs_query_list,
+    proto_tree_add_item(tree, hf_ieee80211_hs20_anqp_hs_query_list,
                         tvb, offset, 1, ENC_LITTLE_ENDIAN);
     offset++;
   }
@@ -7768,33 +7710,33 @@ dissect_hs20_anqp_wan_metrics(proto_tree *tree, tvbuff_t *tvb, int offset, gbool
   if (request)
     return;
 
-  proto_tree_add_item(tree, hf_hs20_anqp_wan_metrics_link_status,
+  proto_tree_add_item(tree, hf_ieee80211_hs20_anqp_wan_metrics_link_status,
                       tvb, offset, 1, ENC_LITTLE_ENDIAN);
-  proto_tree_add_item(tree, hf_hs20_anqp_wan_metrics_symmetric_link,
+  proto_tree_add_item(tree, hf_ieee80211_hs20_anqp_wan_metrics_symmetric_link,
                       tvb, offset, 1, ENC_LITTLE_ENDIAN);
-  proto_tree_add_item(tree, hf_hs20_anqp_wan_metrics_at_capacity,
+  proto_tree_add_item(tree, hf_ieee80211_hs20_anqp_wan_metrics_at_capacity,
                       tvb, offset, 1, ENC_LITTLE_ENDIAN);
-  proto_tree_add_item(tree, hf_hs20_anqp_wan_metrics_reserved,
+  proto_tree_add_item(tree, hf_ieee80211_hs20_anqp_wan_metrics_reserved,
                       tvb, offset, 1, ENC_LITTLE_ENDIAN);
   offset++;
 
-  proto_tree_add_item(tree, hf_hs20_anqp_wan_metrics_downlink_speed,
+  proto_tree_add_item(tree, hf_ieee80211_hs20_anqp_wan_metrics_downlink_speed,
                       tvb, offset, 4, ENC_LITTLE_ENDIAN);
   offset += 4;
 
-  proto_tree_add_item(tree, hf_hs20_anqp_wan_metrics_uplink_speed,
+  proto_tree_add_item(tree, hf_ieee80211_hs20_anqp_wan_metrics_uplink_speed,
                       tvb, offset, 4, ENC_LITTLE_ENDIAN);
   offset += 4;
 
-  proto_tree_add_item(tree, hf_hs20_anqp_wan_metrics_downlink_load,
+  proto_tree_add_item(tree, hf_ieee80211_hs20_anqp_wan_metrics_downlink_load,
                       tvb, offset, 1, ENC_LITTLE_ENDIAN);
   offset++;
 
-  proto_tree_add_item(tree, hf_hs20_anqp_wan_metrics_uplink_load,
+  proto_tree_add_item(tree, hf_ieee80211_hs20_anqp_wan_metrics_uplink_load,
                       tvb, offset, 1, ENC_LITTLE_ENDIAN);
   offset++;
 
-  proto_tree_add_item(tree, hf_hs20_anqp_wan_metrics_lmd,
+  proto_tree_add_item(tree, hf_ieee80211_hs20_anqp_wan_metrics_lmd,
                       tvb, offset, 2, ENC_LITTLE_ENDIAN);
 }
 
@@ -7823,13 +7765,13 @@ dissect_hs20_anqp_connection_capability(proto_tree *tree, tvbuff_t *tvb,
                                ip_proto, port_num,
                                val_to_str(status, hs20_cc_status_vals,
                                           "Reserved (%u)"));
-    proto_tree_add_item(tuple, hf_hs20_anqp_cc_proto_ip_proto,
+    proto_tree_add_item(tuple, hf_ieee80211_hs20_anqp_cc_proto_ip_proto,
                         tvb, offset, 1, ENC_LITTLE_ENDIAN);
     offset++;
-    proto_tree_add_item(tuple, hf_hs20_anqp_cc_proto_port_num,
+    proto_tree_add_item(tuple, hf_ieee80211_hs20_anqp_cc_proto_port_num,
                         tvb, offset, 2, ENC_LITTLE_ENDIAN);
     offset += 2;
-    proto_tree_add_item(tuple, hf_hs20_anqp_cc_proto_status,
+    proto_tree_add_item(tuple, hf_ieee80211_hs20_anqp_cc_proto_status,
                         tvb, offset, 1, ENC_LITTLE_ENDIAN);
     offset++;
   }
@@ -7842,23 +7784,23 @@ dissect_hs20_anqp_nai_home_realm_query(proto_tree *tree, tvbuff_t *tvb, packet_i
   guint8 len;
   proto_item *item;
 
-  proto_tree_add_item(tree, hf_hs20_anqp_nai_hrq_count,
+  proto_tree_add_item(tree, hf_ieee80211_hs20_anqp_nai_hrq_count,
                       tvb, offset, 1, ENC_LITTLE_ENDIAN);
   offset++;
 
   while (offset + 2 <= end) {
-    proto_tree_add_item(tree, hf_hs20_anqp_nai_hrq_encoding_type,
+    proto_tree_add_item(tree, hf_ieee80211_hs20_anqp_nai_hrq_encoding_type,
                         tvb, offset, 1, ENC_LITTLE_ENDIAN);
     offset++;
     len = tvb_get_guint8(tvb, offset);
-    item = proto_tree_add_item(tree, hf_hs20_anqp_nai_hrq_length,
+    item = proto_tree_add_item(tree, hf_ieee80211_hs20_anqp_nai_hrq_length,
                                tvb, offset, 1, ENC_LITTLE_ENDIAN);
     offset++;
     if (offset + len > end) {
       expert_add_info(pinfo, item, &ei_hs20_anqp_nai_hrq_length);
       break;
     }
-    proto_tree_add_item(tree, hf_hs20_anqp_nai_hrq_realm_name,
+    proto_tree_add_item(tree, hf_ieee80211_hs20_anqp_nai_hrq_realm_name,
                         tvb, offset, len, ENC_ASCII|ENC_NA);
     offset += len;
   }
@@ -7868,7 +7810,7 @@ static void
 dissect_hs20_anqp_oper_class_indic(proto_tree *tree, tvbuff_t *tvb, int offset, int end)
 {
   while (offset < end) {
-    proto_tree_add_item(tree, hf_hs20_anqp_oper_class_indic,
+    proto_tree_add_item(tree, hf_ieee80211_hs20_anqp_oper_class_indic,
                         tvb, offset, 1, ENC_LITTLE_ENDIAN);
     offset++;
   }
@@ -7878,13 +7820,13 @@ static int
 dissect_hs20_osu_friendly_names(proto_tree *tree, tvbuff_t *tvb,
   packet_info *pinfo, int offset, int end _U_)
 {
-  int osu_fn_hf_array[3] = {hf_hs20_osu_friendly_name_length,
-                            hf_hs20_osu_friendly_name_language,
-                            hf_hs20_osu_friendly_name_name };
+  int osu_fn_hf_array[3] = {hf_ieee80211_hs20_osu_friendly_name_length,
+                            hf_ieee80211_hs20_osu_friendly_name_language,
+                            hf_ieee80211_hs20_osu_friendly_name_name };
   guint16 osu_fn_count = tvb_get_letohs(tvb, offset);
   proto_tree *fn_tree = NULL;
 
-  proto_tree_add_item(tree, hf_hs20_osu_friendly_names_len, tvb, offset, 2,
+  proto_tree_add_item(tree, hf_ieee80211_hs20_osu_friendly_names_len, tvb, offset, 2,
                         ENC_LITTLE_ENDIAN);
   offset += 2;
 
@@ -7912,33 +7854,33 @@ dissect_hs20_osu_icon_available(proto_tree *tree, tvbuff_t *tvb,
                         ett_hs20_osu_icon_tree, &pi,
                         "Icon Available %d", icon_index);
 
-  proto_tree_add_item(icon_avail, hf_osu_icon_avail_width, tvb, offset, 2,
+  proto_tree_add_item(icon_avail, hf_ieee80211_osu_icon_avail_width, tvb, offset, 2,
                         ENC_LITTLE_ENDIAN);
   offset += 2;
 
-  proto_tree_add_item(icon_avail, hf_osu_icon_avail_height, tvb, offset, 2,
+  proto_tree_add_item(icon_avail, hf_ieee80211_osu_icon_avail_height, tvb, offset, 2,
                         ENC_LITTLE_ENDIAN);
   offset += 2;
 
-  proto_tree_add_item(icon_avail, hf_osu_icon_avail_lang_code, tvb, offset, 3,
+  proto_tree_add_item(icon_avail, hf_ieee80211_osu_icon_avail_lang_code, tvb, offset, 3,
                         ENC_ASCII|ENC_NA);
   offset += 3;
 
   icon_type_len = tvb_get_guint8(tvb, offset);
-  proto_tree_add_item(icon_avail, hf_osu_icon_avail_icon_type_len, tvb, offset,
+  proto_tree_add_item(icon_avail, hf_ieee80211_osu_icon_avail_icon_type_len, tvb, offset,
                         1, ENC_NA);
   offset++;
 
-  proto_tree_add_item(icon_avail, hf_osu_icon_avail_icon_type, tvb, offset,
+  proto_tree_add_item(icon_avail, hf_ieee80211_osu_icon_avail_icon_type, tvb, offset,
                         icon_type_len, ENC_ASCII|ENC_NA);
   offset += icon_type_len;
 
   icon_filename_len = tvb_get_guint8(tvb, offset);
-  proto_tree_add_item(icon_avail, hf_osu_icon_avail_filename_len, tvb, offset,
+  proto_tree_add_item(icon_avail, hf_ieee80211_osu_icon_avail_filename_len, tvb, offset,
                         1, ENC_NA);
   offset++;
 
-  proto_tree_add_item(icon_avail, hf_osu_icon_avail_filename, tvb, offset,
+  proto_tree_add_item(icon_avail, hf_ieee80211_osu_icon_avail_filename, tvb, offset,
                         icon_filename_len, ENC_ASCII|ENC_NA);
   offset += icon_filename_len;
 
@@ -7970,7 +7912,7 @@ dissect_hs20_osu_provider(proto_tree *tree, tvbuff_t *tvb,
                         ett_hs20_osu_provider_tree, &osupi,
                         "OSU Provider %d", provider_index);
 
-  proto_tree_add_item(prov_tree, hf_hs20_osu_prov_length, tvb, offset, 2,
+  proto_tree_add_item(prov_tree, hf_ieee80211_hs20_osu_prov_length, tvb, offset, 2,
                         ENC_LITTLE_ENDIAN);
   offset += 2;
 
@@ -7979,17 +7921,17 @@ dissect_hs20_osu_provider(proto_tree *tree, tvbuff_t *tvb,
   proto_item_set_len(osupi, offset - start_offset);
 
   osu_server_uri_len = tvb_get_guint8(tvb, offset);
-  proto_tree_add_item(prov_tree, hf_hs20_osu_server_uri_len, tvb, offset, 1,
+  proto_tree_add_item(prov_tree, hf_ieee80211_hs20_osu_server_uri_len, tvb, offset, 1,
                         ENC_NA);
   offset++;
 
-  uri_pi = proto_tree_add_item(prov_tree, hf_hs20_osu_server_uri, tvb, offset,
+  uri_pi = proto_tree_add_item(prov_tree, hf_ieee80211_hs20_osu_server_uri, tvb, offset,
                         osu_server_uri_len, ENC_ASCII|ENC_NA);
   offset += osu_server_uri_len;
-  PROTO_ITEM_SET_URL(uri_pi);
+  proto_item_set_url(uri_pi);
 
   osu_method_list_len = tvb_get_guint8(tvb, offset);
-  proto_tree_add_item(prov_tree, hf_hs20_osu_method_list_len, tvb, offset, 1,
+  proto_tree_add_item(prov_tree, hf_ieee80211_hs20_osu_method_list_len, tvb, offset, 1,
                         ENC_NA);
   offset++;
 
@@ -8005,7 +7947,7 @@ dissect_hs20_osu_provider(proto_tree *tree, tvbuff_t *tvb,
       proto_item *pi = NULL;
       guint8 method = tvb_get_guint8(tvb, offset);
 
-      pi = proto_tree_add_item(osu_method_list, hf_hs20_osu_method_val, tvb,
+      pi = proto_tree_add_item(osu_method_list, hf_ieee80211_hs20_osu_method_val, tvb,
                         offset, 1, ENC_NA);
       proto_item_append_text(pi, ": %s",
                                 val_to_str(method, osu_method_vals,
@@ -8016,7 +7958,7 @@ dissect_hs20_osu_provider(proto_tree *tree, tvbuff_t *tvb,
   }
 
   icons_avail = tvb_get_letohs(tvb, offset);
-  proto_tree_add_item(prov_tree, hf_hs20_icons_avail_len, tvb, offset, 2,
+  proto_tree_add_item(prov_tree, hf_ieee80211_hs20_icons_avail_len, tvb, offset, 2,
                         ENC_LITTLE_ENDIAN);
   offset += 2;
 
@@ -8040,17 +7982,17 @@ dissect_hs20_osu_provider(proto_tree *tree, tvbuff_t *tvb,
   }
 
   osu_nai_len = tvb_get_guint8(tvb, offset);
-  proto_tree_add_item(prov_tree, hf_hs20_osu_nai_len, tvb, offset, 1, ENC_NA);
+  proto_tree_add_item(prov_tree, hf_ieee80211_hs20_osu_nai_len, tvb, offset, 1, ENC_NA);
   offset++;
 
   if (osu_nai_len > 0) {
-    proto_tree_add_item(prov_tree, hf_hs20_osu_nai, tvb, offset,
+    proto_tree_add_item(prov_tree, hf_ieee80211_hs20_osu_nai, tvb, offset,
                         osu_nai_len, ENC_NA);
     offset += osu_nai_len;
   }
 
   osu_service_desc_len = tvb_get_letohs(tvb, offset);
-  proto_tree_add_item(prov_tree, hf_hs20_osu_service_desc_len, tvb, offset, 2,
+  proto_tree_add_item(prov_tree, hf_ieee80211_hs20_osu_service_desc_len, tvb, offset, 2,
                         ENC_LITTLE_ENDIAN);
   offset += 2;
 
@@ -8074,15 +8016,15 @@ dissect_hs20_osu_provider(proto_tree *tree, tvbuff_t *tvb,
                                 "OSU Service Description Duple %d",
                                 service_desc_index);
 
-      proto_tree_add_item(desc_duple, hf_hs20_osu_service_desc_duple_len, tvb,
+      proto_tree_add_item(desc_duple, hf_ieee80211_hs20_osu_service_desc_duple_len, tvb,
                                 offset, 1, ENC_NA);
       offset++;
 
-      proto_tree_add_item(desc_duple, hf_hs20_osu_service_desc_lang, tvb, offset,
+      proto_tree_add_item(desc_duple, hf_ieee80211_hs20_osu_service_desc_lang, tvb, offset,
                                 3, ENC_ASCII|ENC_NA);
       offset += 3;
 
-      proto_tree_add_item(desc_duple, hf_hs20_osu_service_desc, tvb, offset,
+      proto_tree_add_item(desc_duple, hf_ieee80211_hs20_osu_service_desc, tvb, offset,
                                 serv_desc_len - 3, ENC_ASCII|ENC_NA);
       offset += serv_desc_len - 3;
 
@@ -8102,16 +8044,16 @@ dissect_hs20_anqp_osu_providers_list(proto_tree *tree, tvbuff_t *tvb,
   guint8 ssid_len = tvb_get_guint8(tvb, offset);
   guint8 osu_prov_count = 0, osu_prov_index = 0;
 
-  proto_tree_add_item(tree, hf_hs20_osu_providers_list_ssid_len, tvb, offset, 1,
+  proto_tree_add_item(tree, hf_ieee80211_hs20_osu_providers_list_ssid_len, tvb, offset, 1,
                         ENC_NA);
   offset++;
 
-  proto_tree_add_item(tree, hf_hs20_osu_providers_ssid, tvb, offset, ssid_len,
+  proto_tree_add_item(tree, hf_ieee80211_hs20_osu_providers_ssid, tvb, offset, ssid_len,
                         ENC_UTF_8|ENC_NA);
   offset += ssid_len;
 
   osu_prov_count = tvb_get_guint8(tvb, offset);
-  proto_tree_add_item(tree, hf_hs20_osu_providers_count, tvb, offset, 1,
+  proto_tree_add_item(tree, hf_ieee80211_hs20_osu_providers_count, tvb, offset, 1,
                         ENC_NA);
   offset++;
 
@@ -8137,7 +8079,7 @@ static void
 dissect_hs20_anqp_icon_request(proto_tree *tree, tvbuff_t *tvb, int offset,
   int end)
 {
-  proto_tree_add_item(tree, hf_hs20_icon_request_filename, tvb, offset,
+  proto_tree_add_item(tree, hf_ieee80211_hs20_icon_request_filename, tvb, offset,
                         end - offset, ENC_UTF_8|ENC_NA);
 }
 
@@ -8157,7 +8099,7 @@ dissect_hs20_anqp_icon_binary_file(proto_tree *tree, tvbuff_t *tvb, int offset,
   guint8 icon_type_len = 0;
   guint16 icon_binary_data_len = 0;
 
-  pi = proto_tree_add_item(tree, hf_hs20_icon_binary_file_status, tvb, offset, 1,
+  pi = proto_tree_add_item(tree, hf_ieee80211_hs20_icon_binary_file_status, tvb, offset, 1,
                         ENC_NA);
   offset++;
   proto_item_append_text(pi, ": %s",
@@ -8166,19 +8108,19 @@ dissect_hs20_anqp_icon_binary_file(proto_tree *tree, tvbuff_t *tvb, int offset,
                                     "Reserved (%u)"));
 
   icon_type_len = tvb_get_guint8(tvb, offset);
-  proto_tree_add_item(tree, hf_hs20_icon_type_length, tvb, offset, 1, ENC_NA);
+  proto_tree_add_item(tree, hf_ieee80211_hs20_icon_type_length, tvb, offset, 1, ENC_NA);
   offset++;
 
-  proto_tree_add_item(tree, hf_hs20_icon_type, tvb, offset, icon_type_len,
+  proto_tree_add_item(tree, hf_ieee80211_hs20_icon_type, tvb, offset, icon_type_len,
                         ENC_UTF_8|ENC_NA);
   offset += icon_type_len;
 
   icon_binary_data_len = tvb_get_letohs(tvb, offset);
-  proto_tree_add_item(tree, hf_hs20_icon_binary_data_len, tvb, offset, 2,
+  proto_tree_add_item(tree, hf_ieee80211_hs20_icon_binary_data_len, tvb, offset, 2,
                         ENC_BIG_ENDIAN);
   offset += 2;
 
-  proto_tree_add_item(tree, hf_hs20_icon_binary_data, tvb, offset,
+  proto_tree_add_item(tree, hf_ieee80211_hs20_icon_binary_data, tvb, offset,
                         icon_binary_data_len, ENC_NA);
 }
 
@@ -8190,33 +8132,33 @@ dissect_hs20_anqp_operator_icon_metadata(proto_tree *tree, tvbuff_t *tvb,
   int start_offset = offset;
   guint8 icon_type_len = 0, icon_filename_len = 0;
 
-  proto_tree_add_item(tree, hf_osu_icon_avail_width, tvb, offset, 2,
+  proto_tree_add_item(tree, hf_ieee80211_osu_icon_avail_width, tvb, offset, 2,
                         ENC_LITTLE_ENDIAN);
   offset += 2;
 
-  proto_tree_add_item(tree, hf_osu_icon_avail_height, tvb, offset, 2,
+  proto_tree_add_item(tree, hf_ieee80211_osu_icon_avail_height, tvb, offset, 2,
                         ENC_LITTLE_ENDIAN);
   offset += 2;
 
-  proto_tree_add_item(tree, hf_osu_icon_avail_lang_code, tvb, offset, 3,
+  proto_tree_add_item(tree, hf_ieee80211_osu_icon_avail_lang_code, tvb, offset, 3,
                         ENC_ASCII|ENC_NA);
   offset += 3;
 
   icon_type_len = tvb_get_guint8(tvb, offset);
-  proto_tree_add_item(tree, hf_osu_icon_avail_icon_type_len, tvb, offset,
+  proto_tree_add_item(tree, hf_ieee80211_osu_icon_avail_icon_type_len, tvb, offset,
                         1, ENC_NA);
   offset++;
 
-  proto_tree_add_item(tree, hf_osu_icon_avail_icon_type, tvb, offset,
+  proto_tree_add_item(tree, hf_ieee80211_osu_icon_avail_icon_type, tvb, offset,
                         icon_type_len, ENC_ASCII|ENC_NA);
   offset += icon_type_len;
 
   icon_filename_len = tvb_get_guint8(tvb, offset);
-  proto_tree_add_item(tree, hf_osu_icon_avail_filename_len, tvb, offset,
+  proto_tree_add_item(tree, hf_ieee80211_osu_icon_avail_filename_len, tvb, offset,
                         1, ENC_NA);
   offset++;
 
-  proto_tree_add_item(tree, hf_osu_icon_avail_filename, tvb, offset,
+  proto_tree_add_item(tree, hf_ieee80211_osu_icon_avail_filename, tvb, offset,
                         icon_filename_len, ENC_ASCII|ENC_NA);
   offset += icon_filename_len;
 
@@ -8237,17 +8179,17 @@ dissect_anqp_venue_url(proto_tree *tree, tvbuff_t *tvb, int offset, int end)
                         url_duple_len + 1, ett_hs20_venue_url, NULL,
                         "Venue URL Duple %d", url_duple_index);
 
-    proto_tree_add_item(venue_url, hf_hs20_anqp_venue_url_length, tvb, offset,
+    proto_tree_add_item(venue_url, hf_ieee80211_hs20_anqp_venue_url_length, tvb, offset,
                         1, ENC_NA);
     offset++;
 
-    proto_tree_add_item(venue_url, hf_hs20_anqp_venue_number, tvb, offset, 1,
+    proto_tree_add_item(venue_url, hf_ieee80211_hs20_anqp_venue_number, tvb, offset, 1,
                         ENC_NA);
     offset++;
 
-    url_pi = proto_tree_add_item(venue_url, hf_hs20_anqp_venue_url, tvb, offset,
+    url_pi = proto_tree_add_item(venue_url, hf_ieee80211_hs20_anqp_venue_url, tvb, offset,
                         url_duple_len -1, ENC_ASCII|ENC_NA);
-    PROTO_ITEM_SET_URL(url_pi);
+    proto_item_set_url(url_pi);
 
     offset += (url_duple_len - 1);
 
@@ -8283,12 +8225,12 @@ dissect_hs20_anqp_advice_of_charge(proto_tree *tree, tvbuff_t *tvb, int offset,
     aoc_tree = proto_tree_add_subtree_format(tree, tvb, offset, -1,
                         ett_hs20_advice_of_charge, &pi,
                         "Advice of Charge Duple %d", toc_index);
-    proto_tree_add_item(aoc_tree, hf_hs20_anqp_advice_of_charge_length, tvb,
+    proto_tree_add_item(aoc_tree, hf_ieee80211_hs20_anqp_advice_of_charge_length, tvb,
                         offset, 2, ENC_LITTLE_ENDIAN);
     offset += 2;
 
     aoc_type = tvb_get_guint8(tvb, offset);
-    tpi = proto_tree_add_item(aoc_tree, hf_hs20_anqp_advice_of_charge_type, tvb,
+    tpi = proto_tree_add_item(aoc_tree, hf_ieee80211_hs20_anqp_advice_of_charge_type, tvb,
                         offset, 1, ENC_NA);
     offset++;
     proto_item_append_text(tpi, ": %s",
@@ -8296,16 +8238,16 @@ dissect_hs20_anqp_advice_of_charge(proto_tree *tree, tvbuff_t *tvb, int offset,
                                         advice_of_charge_type_vals,
                                         "Reserved (%u)"));
 
-    proto_tree_add_item(aoc_tree, hf_hs20_anqp_aoc_nai_realm_encoding, tvb,
+    proto_tree_add_item(aoc_tree, hf_ieee80211_hs20_anqp_aoc_nai_realm_encoding, tvb,
                         offset, 1, ENC_NA);
     offset++;
 
     nai_realm_len = tvb_get_guint8(tvb, offset);
-    proto_tree_add_item(aoc_tree, hf_hs20_anqp_aoc_nai_realm_len, tvb, offset,
+    proto_tree_add_item(aoc_tree, hf_ieee80211_hs20_anqp_aoc_nai_realm_len, tvb, offset,
                         1, ENC_NA);
     offset++;
 
-    proto_tree_add_item(aoc_tree, hf_hs20_anqp_aoc_nai_realm, tvb, offset,
+    proto_tree_add_item(aoc_tree, hf_ieee80211_hs20_anqp_aoc_nai_realm, tvb, offset,
                         nai_realm_len, ENC_UTF_8|ENC_NA);
     offset += nai_realm_len;
 
@@ -8319,19 +8261,19 @@ dissect_hs20_anqp_advice_of_charge(proto_tree *tree, tvbuff_t *tvb, int offset,
                                 plan_len + 2, ett_hs20_aoc_plan, NULL,
                                 "Plan #%u", plan_index);
 
-        proto_tree_add_item(plan_info_tree, hf_hs20_anqp_aoc_plan_len, tvb,
+        proto_tree_add_item(plan_info_tree, hf_ieee80211_hs20_anqp_aoc_plan_len, tvb,
                         offset, 2, ENC_LITTLE_ENDIAN);
         offset += 2;
 
-        proto_tree_add_item(plan_info_tree, hf_hs20_anqp_aoc_plan_lang, tvb,
+        proto_tree_add_item(plan_info_tree, hf_ieee80211_hs20_anqp_aoc_plan_lang, tvb,
                         offset, 3, ENC_ASCII|ENC_NA);
         offset += 3;
 
-        proto_tree_add_item(plan_info_tree, hf_hs20_anqp_aoc_plan_curcy, tvb,
+        proto_tree_add_item(plan_info_tree, hf_ieee80211_hs20_anqp_aoc_plan_curcy, tvb,
                         offset, 3, ENC_ASCII|ENC_NA);
         offset += 3;
 
-        proto_tree_add_item(plan_info_tree, hf_hs20_anqp_aoc_plan_information,
+        proto_tree_add_item(plan_info_tree, hf_ieee80211_hs20_anqp_aoc_plan_information,
                         tvb, offset, plan_len - 6, ENC_UTF_8|ENC_NA);
         offset += plan_len - 6;
 
@@ -8348,9 +8290,9 @@ static int
 dissect_hs20_anqp(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *data)
 {
   guint8 subtype;
-  int ofn_hf_array[3] = {hf_hs20_anqp_ofn_length,
-                         hf_hs20_anqp_ofn_language,
-                         hf_hs20_anqp_ofn_name };
+  int ofn_hf_array[3] = {hf_ieee80211_hs20_anqp_ofn_length,
+                         hf_ieee80211_hs20_anqp_ofn_language,
+                         hf_ieee80211_hs20_anqp_ofn_name };
 
   int end = tvb_reported_length(tvb);
   int offset = 0;
@@ -8369,11 +8311,11 @@ dissect_hs20_anqp(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *dat
   } else if (anqp_data->idx == 1) {
     col_append_str(pinfo->cinfo, COL_INFO, ", ..");
   }
-  proto_tree_add_item(tree, hf_hs20_anqp_subtype, tvb, offset, 1,
+  proto_tree_add_item(tree, hf_ieee80211_hs20_anqp_subtype, tvb, offset, 1,
                       ENC_LITTLE_ENDIAN);
   offset++;
 
-  proto_tree_add_item(tree, hf_hs20_anqp_reserved, tvb, offset, 1,
+  proto_tree_add_item(tree, hf_ieee80211_hs20_anqp_reserved, tvb, offset, 1,
                       ENC_LITTLE_ENDIAN);
   offset++;
 
@@ -8418,7 +8360,7 @@ dissect_hs20_anqp(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *dat
   default:
     if (offset == end)
       break;
-    proto_tree_add_item(tree, hf_hs20_anqp_payload, tvb, offset,
+    proto_tree_add_item(tree, hf_ieee80211_hs20_anqp_payload, tvb, offset,
                         end - offset, ENC_NA);
     break;
   }
@@ -8905,6 +8847,95 @@ add_ff_action_code(proto_tree *tree, tvbuff_t *tvb, packet_info *pinfo _U_, int 
   proto_tree_add_item(tree, hf_ieee80211_ff_action_code, tvb, offset, 1,
                       ENC_LITTLE_ENDIAN);
   return 1;
+}
+
+static guint
+add_ff_trigger(proto_tree *tree, tvbuff_t *tvb, packet_info *pinfo _U_, int offset)
+{
+  proto_tree_add_item(tree, hf_ieee80211_ff_trigger, tvb, offset, 1,
+                      ENC_LITTLE_ENDIAN);
+  return 1;
+}
+
+static guint
+add_ff_ftm_tod(proto_tree *tree, tvbuff_t *tvb, packet_info *pinfo _U_, int offset)
+{
+  proto_tree_add_item(tree, hf_ieee80211_ff_ftm_tod, tvb, offset, 6,
+                      ENC_LITTLE_ENDIAN);
+  return 6;
+}
+
+static guint
+add_ff_ftm_toa(proto_tree *tree, tvbuff_t *tvb, packet_info *pinfo _U_, int offset)
+{
+  proto_tree_add_item(tree, hf_ieee80211_ff_ftm_toa, tvb, offset, 6,
+                      ENC_LITTLE_ENDIAN);
+  return 6;
+}
+
+static guint
+add_ff_ftm_tod_err(proto_tree *tree, tvbuff_t *tvb, packet_info *pinfo _U_, int offset)
+{
+  proto_tree_add_item(tree, hf_ieee80211_ff_ftm_tod_err, tvb, offset, 2,
+                      ENC_LITTLE_ENDIAN);
+  return 2;
+}
+
+static guint
+add_ff_ftm_toa_err(proto_tree *tree, tvbuff_t *tvb, packet_info *pinfo _U_, int offset)
+{
+  proto_tree_add_item(tree, hf_ieee80211_ff_ftm_toa_err, tvb, offset, 2,
+                      ENC_LITTLE_ENDIAN);
+  return 2;
+}
+
+static int
+dissect_ftm_params(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, void* data _U_)
+{
+  int offset = 0;
+  int len = 0;
+  proto_tree *ftm_param_tree = tree;
+  static const int *ieee80211_ftm_params_fields1[] = {
+    &hf_ieee80211_ff_ftm_param_status_indication,
+    &hf_ieee80211_ff_ftm_param_value,
+    &hf_ieee80211_ff_ftm_param_reserved1,
+    &hf_ieee80211_ff_ftm_param_burst_exponent,
+    &hf_ieee80211_ff_ftm_param_burst_duration,
+    NULL};
+
+  static const int *ieee80211_ftm_params_fields2[] = {
+    &hf_ieee80211_ff_ftm_param_min_delta_ftm,
+    &hf_ieee80211_ff_ftm_param_partial_tsf_timer,
+    &hf_ieee80211_ff_ftm_param_partial_tsf_no_pref,
+    &hf_ieee80211_ff_ftm_param_asap_capable,
+    &hf_ieee80211_ff_ftm_param_asap,
+    &hf_ieee80211_ff_ftm_param_ftm_per_burst,
+    NULL};
+
+  static const int *ieee80211_ftm_params_fields3[] = {
+    &hf_ieee80211_ff_ftm_param_reserved2,
+    &hf_ieee80211_ff_ftm_param_format_and_bw,
+    &hf_ieee80211_ff_ftm_param_burst_period,
+    NULL};
+
+  len = tvb_captured_length(tvb);
+  if (len != 9)
+      return 0;
+
+  proto_tree_add_bitmask_with_flags(ftm_param_tree, tvb, offset, hf_ieee80211_ff_ftm_param_delim1,
+                                    ett_ff_ftm_param_delim1, ieee80211_ftm_params_fields1,
+                                    ENC_LITTLE_ENDIAN, BMT_NO_APPEND);
+  offset += 2;
+  proto_tree_add_bitmask_with_flags(ftm_param_tree, tvb, offset, hf_ieee80211_ff_ftm_param_delim2,
+                                    ett_ff_ftm_param_delim2, ieee80211_ftm_params_fields2,
+                                    ENC_LITTLE_ENDIAN, BMT_NO_APPEND);
+  offset += 4;
+  proto_tree_add_bitmask_with_flags(ftm_param_tree, tvb, offset, hf_ieee80211_ff_ftm_param_delim3,
+                                    ett_ff_ftm_param_delim3, ieee80211_ftm_params_fields3,
+                                    ENC_LITTLE_ENDIAN, BMT_NO_APPEND);
+  offset += 3;
+
+  return offset;
 }
 
 static guint
@@ -9899,6 +9930,17 @@ add_ff_action_public_fields(proto_tree *tree, tvbuff_t *tvb, packet_info *pinfo,
     offset += add_ff_req_ap_addr(tree, tvb, pinfo, offset);
     offset += add_ff_res_ap_addr(tree, tvb, pinfo, offset);
     break;
+  case PA_FTM_REQUEST:
+    offset += add_ff_trigger(tree, tvb, pinfo, offset);
+    break;
+  case PA_FTM_RESPONSE:
+    offset += add_ff_dialog_token(tree, tvb, pinfo, offset);
+    offset += add_ff_followup_dialog_token(tree, tvb, pinfo, offset);
+    offset += add_ff_ftm_tod(tree, tvb, pinfo, offset);
+    offset += add_ff_ftm_toa(tree, tvb, pinfo, offset);
+    offset += add_ff_ftm_tod_err(tree, tvb, pinfo, offset);
+    offset += add_ff_ftm_toa_err(tree, tvb, pinfo, offset);
+    break;
   }
 
   return offset - start;  /* Size of fixed fields */
@@ -10066,20 +10108,30 @@ add_ff_action_multihop(proto_tree *tree, tvbuff_t *tvb, packet_info *pinfo, int 
 }
 
 static guint
-add_ff_action_self_protected(proto_tree *tree, tvbuff_t *tvb, packet_info *pinfo, int offset)
+add_ff_action_self_protected(proto_tree *tree, tvbuff_t *tvb, packet_info *pinfo, int offset,
+                             association_sanity_check_t *association_sanity_check)
 {
   guint start = offset;
+  guint8 self_protected_action = tvb_get_guint8(tvb, start + 1);
 
   offset += add_ff_category_code(tree, tvb, pinfo, offset);
   offset += add_ff_selfprot_action(tree, tvb, pinfo, offset);
 
-  switch (tvb_get_guint8(tvb, start + 1)) {
+  switch (self_protected_action) {
   case SELFPROT_ACTION_MESH_PEERING_OPEN:
     offset += add_ff_cap_info(tree, tvb, pinfo, offset);
+    if (association_sanity_check)
+      association_sanity_check->ampe_frame = self_protected_action;
     break;
   case SELFPROT_ACTION_MESH_PEERING_CONFIRM:
     offset += add_ff_cap_info(tree, tvb, pinfo, offset);
     offset += add_ff_assoc_id(tree, tvb, pinfo, offset);
+    if (association_sanity_check)
+      association_sanity_check->ampe_frame = self_protected_action;
+    break;
+  case SELFPROT_ACTION_MESH_PEERING_CLOSE:
+    if (association_sanity_check)
+      association_sanity_check->ampe_frame = self_protected_action;
     break;
   }
 
@@ -10643,6 +10695,10 @@ add_ff_action_tdls(proto_tree *tree, tvbuff_t *tvb, packet_info *pinfo, int offs
 
   offset += add_ff_category_code(tree, tvb, pinfo, offset);
   code = tvb_get_guint8(tvb, offset);
+
+  /* Extract keys for dot11decrypt engine */
+  try_scan_tdls_keys(tvb, pinfo, offset);
+
   offset += add_ff_tdls_action_code(tree, tvb, pinfo, offset);
   switch (code) {
   case TDLS_SETUP_REQUEST:
@@ -12287,18 +12343,18 @@ dissect_he_feedback_matrix(proto_tree *tree, tvbuff_t *tvb, int offset,
 }
 
 static const int *he_mimo_control_headers[] = {
-  &hf_he_mimo_control_nc_index,
-  &hf_he_mimo_control_nr_index,
-  &hf_he_mimo_control_bw,
-  &hf_he_mimo_control_grouping,
-  &hf_he_mimo_control_codebook_info,
-  &hf_he_mimo_control_feedback_type,
-  &hf_he_mimo_control_remaining_feedback_segs,
-  &hf_he_mimo_control_first_feedback_seg,
-  &hf_he_mimo_control_ru_start_index,
-  &hf_he_mimo_control_ru_end_index,
-  &hf_he_mimo_control_sounding_dialog_token_num,
-  &hf_he_mimo_control_reserved,
+  &hf_ieee80211_he_mimo_control_nc_index,
+  &hf_ieee80211_he_mimo_control_nr_index,
+  &hf_ieee80211_he_mimo_control_bw,
+  &hf_ieee80211_he_mimo_control_grouping,
+  &hf_ieee80211_he_mimo_control_codebook_info,
+  &hf_ieee80211_he_mimo_control_feedback_type,
+  &hf_ieee80211_he_mimo_control_remaining_feedback_segs,
+  &hf_ieee80211_he_mimo_control_first_feedback_seg,
+  &hf_ieee80211_he_mimo_control_ru_start_index,
+  &hf_ieee80211_he_mimo_control_ru_end_index,
+  &hf_ieee80211_he_mimo_control_sounding_dialog_token_num,
+  &hf_ieee80211_he_mimo_control_reserved,
   NULL
 };
 
@@ -12430,61 +12486,61 @@ proto_tree *tree, int offset, int len _U_)
 {
   guint8 control = tvb_get_guint8(tvb, offset);
 
-  proto_tree_add_item(tree, hf_he_qtp_control, tvb, offset, 1, ENC_NA);
+  proto_tree_add_item(tree, hf_ieee80211_he_qtp_control, tvb, offset, 1, ENC_NA);
   offset += 1;
 
   switch (control)
   {
   case QTP_CONTROL_SETUP:
-    proto_tree_add_item(tree, hf_he_qtp_setup_quiet_period_duration, tvb, offset,
+    proto_tree_add_item(tree, hf_ieee80211_he_qtp_setup_quiet_period_duration, tvb, offset,
                 1, ENC_NA);
     offset += 1;
-    proto_tree_add_item(tree, hf_he_qtp_setup_srv_specific_identif, tvb, offset,
+    proto_tree_add_item(tree, hf_ieee80211_he_qtp_setup_srv_specific_identif, tvb, offset,
                 2, ENC_LITTLE_ENDIAN);
     offset += 2;
     break;
 
   case QTP_CONTROL_REQUEST:
-    proto_tree_add_item(tree, hf_he_qtp_request_dialog_token, tvb, offset, 2,
+    proto_tree_add_item(tree, hf_ieee80211_he_qtp_request_dialog_token, tvb, offset, 2,
                 ENC_LITTLE_ENDIAN);
     offset += 2;
-    proto_tree_add_item(tree, hf_he_qtp_request_quiet_period_offset, tvb, offset,
+    proto_tree_add_item(tree, hf_ieee80211_he_qtp_request_quiet_period_offset, tvb, offset,
                 1, ENC_NA);
     offset += 1;
-    proto_tree_add_item(tree, hf_he_qtp_request_quiet_period_duration, tvb, offset,
+    proto_tree_add_item(tree, hf_ieee80211_he_qtp_request_quiet_period_duration, tvb, offset,
                 2, ENC_LITTLE_ENDIAN);
     offset += 2;
-    proto_tree_add_item(tree, hf_he_qtp_request_quiet_period_interval, tvb, offset,
+    proto_tree_add_item(tree, hf_ieee80211_he_qtp_request_quiet_period_interval, tvb, offset,
                 1, ENC_NA);
     offset += 1;
-    proto_tree_add_item(tree, hf_he_qtp_request_repetition_count, tvb, offset, 1,
+    proto_tree_add_item(tree, hf_ieee80211_he_qtp_request_repetition_count, tvb, offset, 1,
                 ENC_NA);
     offset += 1;
-    proto_tree_add_item(tree, hf_he_qtp_request_srv_specific_identif, tvb, offset,
+    proto_tree_add_item(tree, hf_ieee80211_he_qtp_request_srv_specific_identif, tvb, offset,
                 2, ENC_LITTLE_ENDIAN);
     offset += 2;
     break;
 
   case QTP_CONTROL_RESPONSE:
-    proto_tree_add_item(tree, hf_he_qtp_response_dialog_token, tvb, offset, 2,
+    proto_tree_add_item(tree, hf_ieee80211_he_qtp_response_dialog_token, tvb, offset, 2,
                 ENC_LITTLE_ENDIAN);
     offset += 2;
-    proto_tree_add_item(tree, hf_he_qtp_response_status_code, tvb, offset, 1,
+    proto_tree_add_item(tree, hf_ieee80211_he_qtp_response_status_code, tvb, offset, 1,
                 ENC_NA);
     offset += 1;
-    proto_tree_add_item(tree, hf_he_qtp_response_quiet_period_offset, tvb, offset,
+    proto_tree_add_item(tree, hf_ieee80211_he_qtp_response_quiet_period_offset, tvb, offset,
                 1, ENC_NA);
     offset += 1;
-    proto_tree_add_item(tree, hf_he_qtp_response_quiet_period_duration, tvb, offset,
+    proto_tree_add_item(tree, hf_ieee80211_he_qtp_response_quiet_period_duration, tvb, offset,
                 2, ENC_LITTLE_ENDIAN);
     offset += 2;
-    proto_tree_add_item(tree, hf_he_qtp_response_quiet_period_interval, tvb, offset,
+    proto_tree_add_item(tree, hf_ieee80211_he_qtp_response_quiet_period_interval, tvb, offset,
                 1, ENC_NA);
     offset += 1;
-    proto_tree_add_item(tree, hf_he_qtp_response_repetition_count, tvb, offset,
+    proto_tree_add_item(tree, hf_ieee80211_he_qtp_response_repetition_count, tvb, offset,
                 1, ENC_NA);
     offset += 1;
-    proto_tree_add_item(tree, hf_he_qtp_response_srv_specific_identif, tvb, offset,
+    proto_tree_add_item(tree, hf_ieee80211_he_qtp_response_srv_specific_identif, tvb, offset,
                 2, ENC_LITTLE_ENDIAN);
     offset += 2;
     break;
@@ -12729,7 +12785,8 @@ add_ff_action_dmg(proto_tree *tree, tvbuff_t *tvb, packet_info *pinfo, int offse
 }
 
 static guint
-add_ff_action(proto_tree *tree, tvbuff_t *tvb, packet_info *pinfo, int offset)
+add_ff_action(proto_tree *tree, tvbuff_t *tvb, packet_info *pinfo, int offset,
+              association_sanity_check_t *association_sanity_check)
 {
   switch (tvb_get_guint8(tvb, offset) & 0x7f) {
   case CAT_SPECTRUM_MGMT: /* 0 */
@@ -12763,7 +12820,7 @@ add_ff_action(proto_tree *tree, tvbuff_t *tvb, packet_info *pinfo, int offset)
   case CAT_MULTIHOP: /* 14 */
     return add_ff_action_multihop(tree, tvb, pinfo, offset);
   case CAT_SELF_PROTECTED: /* 15 */
-    return add_ff_action_self_protected(tree, tvb, pinfo, offset);
+    return add_ff_action_self_protected(tree, tvb, pinfo, offset, association_sanity_check);
   case CAT_DMG: /* 16 */
     return add_ff_action_dmg(tree, tvb, pinfo, offset);
   case CAT_MGMT_NOTIFICATION:  /* Management notification frame - 17 */
@@ -12809,6 +12866,26 @@ static const value_string ieee80211_rsn_cipher_vals[] = {
   {13, "BIP (CMAC-256)" },
   {0, NULL}
 };
+
+#define AKMS_NONE                 0x000FAC00
+#define AKMS_WPA                  0x000FAC01
+#define AKMS_PSK                  0x000FAC02
+#define AKMS_FT_IEEE802_1X        0x000FAC03
+#define AKMS_FT_PSK               0x000FAC04
+#define AKMS_WPA_SHA256           0x000FAC05
+#define AKMS_PSK_SHA256           0x000FAC06
+#define AKMS_TDLS                 0x000FAC07
+#define AKMS_SAE                  0x000FAC08
+#define AKMS_FT_SAE               0x000FAC09
+#define AKMS_AP_PEER_KEY          0x000FAC0A
+#define AKMS_WPA_SHA256_SUITEB    0x000FAC0B
+#define AKMS_WPA_SHA384_SUITEB    0x000FAC0C
+#define AKMS_FT_IEEE802_1X_SHA384 0x000FAC0D
+#define AKMS_FILS_SHA256          0x000FAC0E
+#define AKMS_FILS_SHA384          0x000FAC0F
+#define AKMS_FT_FILS_SHA256       0x000FAC10
+#define AKMS_FT_FILS_SHA384       0x000FAC11
+#define AKMS_OWE                  0x000FAC12
 
 static const value_string ieee80211_rsn_keymgmt_vals[] = {
   {0, "NONE"},
@@ -13293,6 +13370,7 @@ dissect_vendor_ie_wpawme(proto_tree *tree, tvbuff_t *tvb, packet_info *pinfo, in
       if (tvb_get_ntoh24(tvb, offset) == OUI_WPAWME)
       {
         proto_tree_add_item(wpa_mcs_tree, hf_ieee80211_wfa_ie_wpa_mcs_wfa_type, tvb, offset + 3, 1, ENC_LITTLE_ENDIAN);
+        save_proto_data_value(pinfo, tvb_get_guint8(tvb, offset + 3), GROUP_CIPHER_KEY);
       } else {
         proto_tree_add_item(wpa_mcs_tree, hf_ieee80211_wfa_ie_wpa_mcs_type, tvb, offset + 3, 1, ENC_LITTLE_ENDIAN);
       }
@@ -13316,6 +13394,7 @@ dissect_vendor_ie_wpawme(proto_tree *tree, tvbuff_t *tvb, packet_info *pinfo, in
         {
           proto_tree_add_item(wpa_sub_ucs_tree, hf_ieee80211_wfa_ie_wpa_ucs_wfa_type, tvb, offset+3, 1, ENC_LITTLE_ENDIAN);
           proto_item_append_text(wpa_ucs_item, " %s", wpa_ucs_return(tvb_get_ntohl(tvb, offset)));
+          save_proto_data_value(pinfo, tvb_get_guint8(tvb, offset + 3), CIPHER_KEY);
         } else {
           proto_tree_add_item(wpa_sub_ucs_tree, hf_ieee80211_wfa_ie_wpa_ucs_type, tvb, offset+3, 1, ENC_LITTLE_ENDIAN);
         }
@@ -13481,38 +13560,38 @@ static int
 dissect_hs20_osen(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, void* data _U_)
 {
   int offset = 0;
-  int hf_array[2] = { hf_group_data_cipher_suite_oui,
-                       hf_group_data_cipher_suite_type };
+  int hf_array[2] = { hf_ieee80211_group_data_cipher_suite_oui,
+                       hf_ieee80211_group_data_cipher_suite_type };
   proto_tree *pwc_list = NULL;
   proto_item *pwcsi = NULL;
   guint16 pwc_count = 0, pwc_index = 0;
   guint16 akms_count = 0, akms_index = 0;
   static const int *osen_rsn_cap[] = {
-    &hf_osen_rsn_cap_preauth,
-    &hf_osen_rsn_cap_no_pairwise,
-    &hf_osen_rsn_cap_ptksa_replay_counter,
-    &hf_osen_rsn_cap_gtksa_replay_counter,
-    &hf_osen_rsn_cap_mfpr,
-    &hf_osen_rsn_cap_mfpc,
-    &hf_osen_rsn_cap_jmr,
-    &hf_osen_rsn_cap_peerkey,
-    &hf_osen_rsn_spp_a_msdu_capable,
-    &hf_osen_rsn_spp_a_msdu_required,
-    &hf_osen_rsn_pbac,
-    &hf_osen_extended_key_id_iaf,
-    &hf_osen_reserved,
+    &hf_ieee80211_osen_rsn_cap_preauth,
+    &hf_ieee80211_osen_rsn_cap_no_pairwise,
+    &hf_ieee80211_osen_rsn_cap_ptksa_replay_counter,
+    &hf_ieee80211_osen_rsn_cap_gtksa_replay_counter,
+    &hf_ieee80211_osen_rsn_cap_mfpr,
+    &hf_ieee80211_osen_rsn_cap_mfpc,
+    &hf_ieee80211_osen_rsn_cap_jmr,
+    &hf_ieee80211_osen_rsn_cap_peerkey,
+    &hf_ieee80211_osen_rsn_spp_a_msdu_capable,
+    &hf_ieee80211_osen_rsn_spp_a_msdu_required,
+    &hf_ieee80211_osen_rsn_pbac,
+    &hf_ieee80211_osen_extended_key_id_iaf,
+    &hf_ieee80211_osen_reserved,
     NULL
   };
   guint16 pmkid_count = 0, pmkid_index = 0;
-  int gmcs_array[2] = { hf_osen_group_management_cipher_suite_oui,
-                        hf_osen_group_management_cipher_suite_type };
+  int gmcs_array[2] = { hf_ieee80211_osen_group_management_cipher_suite_oui,
+                        hf_ieee80211_osen_group_management_cipher_suite_type };
 
   offset = dissect_group_data_cipher_suite(tvb, pinfo, tree, offset, hf_array,
                         ett_osen_group_data_cipher_suite,
                         "OSEN Group Data Cipher Suite");
 
   pwc_count = tvb_get_letohs(tvb, offset);
-  proto_tree_add_item(tree, hf_osen_pcs_count, tvb, offset,
+  proto_tree_add_item(tree, hf_ieee80211_osen_pcs_count, tvb, offset,
                       2, ENC_LITTLE_ENDIAN);
   offset += 2;
 
@@ -13524,8 +13603,8 @@ dissect_hs20_osen(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, void*
 
     while (pwc_count > 0) {
       if (tvb_reported_length_remaining(tvb, offset) >= 4) {
-        int hf_array2[2] = { hf_osen_pairwise_cipher_suite_oui,
-                            hf_osen_pairwise_cipher_suite_type };
+        int hf_array2[2] = { hf_ieee80211_osen_pairwise_cipher_suite_oui,
+                            hf_ieee80211_osen_pairwise_cipher_suite_type };
         char label[128];
 
         g_snprintf(label, sizeof(label), "OSEN Pairwise Cipher Suite %d", pwc_index);
@@ -13550,7 +13629,7 @@ dissect_hs20_osen(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, void*
 
   /* Now handle the AKM Suites */
   akms_count = tvb_get_letohs(tvb, offset);
-  proto_tree_add_item(tree, hf_osen_akm_count, tvb, offset, 2, ENC_LITTLE_ENDIAN);
+  proto_tree_add_item(tree, hf_ieee80211_osen_akm_count, tvb, offset, 2, ENC_LITTLE_ENDIAN);
   offset += 2;
 
   if (akms_count > 0) {
@@ -13564,8 +13643,8 @@ dissect_hs20_osen(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, void*
 
     while (akms_count > 0) {
       if (tvb_reported_length_remaining(tvb, offset) >= 4) {
-        int hf_array3[2] = { hf_osen_akm_cipher_suite_oui,
-                             hf_osen_akm_cipher_suite_type};
+        int hf_array3[2] = { hf_ieee80211_osen_akm_cipher_suite_oui,
+                             hf_ieee80211_osen_akm_cipher_suite_type};
         char label[128];
 
         g_snprintf(label, sizeof(label), "OSEN AKM Cipher Suite %d", akms_index);
@@ -13588,7 +13667,7 @@ dissect_hs20_osen(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, void*
     return tvb_captured_length(tvb);
   }
 
-  proto_tree_add_bitmask_with_flags(tree, tvb, offset, hf_osen_rsn_cap_flags,
+  proto_tree_add_bitmask_with_flags(tree, tvb, offset, hf_ieee80211_osen_rsn_cap_flags,
                                     ett_osen_rsn_cap_tree, osen_rsn_cap,
                                     ENC_LITTLE_ENDIAN, BMT_NO_APPEND);
   offset += 2;
@@ -13599,7 +13678,7 @@ dissect_hs20_osen(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, void*
   }
 
   pmkid_count = tvb_get_letohs(tvb, offset);
-  proto_tree_add_item(tree, hf_osen_pmkid_count, tvb, offset, 2, ENC_LITTLE_ENDIAN);
+  proto_tree_add_item(tree, hf_ieee80211_osen_pmkid_count, tvb, offset, 2, ENC_LITTLE_ENDIAN);
   offset += 2;
 
   if (pmkid_count > 0) {
@@ -13615,7 +13694,7 @@ dissect_hs20_osen(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, void*
       pmkid_tree = proto_tree_add_subtree_format(pmkid_list, tvb,offset, 16,
                                 ett_osen_pmkid_tree, NULL,
                                 "OSEN PKMID %d", pmkid_index);
-      proto_tree_add_item(pmkid_tree, hf_osen_pmkid, tvb, offset, 16,
+      proto_tree_add_item(pmkid_tree, hf_ieee80211_osen_pmkid, tvb, offset, 16,
                           ENC_NA);
       offset += 16;
       pmkid_index++;
@@ -13640,11 +13719,11 @@ static int
 dissect_hs20_indication(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, void* data _U_)
 {
   static const int *ieee80211_hs20_indication[] = {
-    &hf_hs20_indication_dgaf_disabled,
-    &hf_hs20_indication_pps_mo_id_present,
-    &hf_hs20_indication_anqp_domain_id_present,
-    &hf_hs20_reserved,
-    &hf_hs20_indication_release_number,
+    &hf_ieee80211_hs20_indication_dgaf_disabled,
+    &hf_ieee80211_hs20_indication_pps_mo_id_present,
+    &hf_ieee80211_hs20_indication_anqp_domain_id_present,
+    &hf_ieee80211_hs20_reserved,
+    &hf_ieee80211_hs20_indication_release_number,
     NULL
   };
   int len = tvb_captured_length(tvb);
@@ -13656,13 +13735,13 @@ dissect_hs20_indication(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree,
   offset++;
 
   if (len >= 3 && (indic & 0x02)) { /* Contains a PPS MO ID field ... display it. */
-      proto_tree_add_item(tree, hf_hs20_indication_pps_mo_id, tvb, offset,
+      proto_tree_add_item(tree, hf_ieee80211_hs20_indication_pps_mo_id, tvb, offset,
                           2, ENC_LITTLE_ENDIAN);
       offset += 2;
   }
 
   if ((len >= (offset + 2)) && (indic & 0x04)) {
-     proto_tree_add_item(tree, hf_hs20_indication_anqp_domain_id, tvb, offset,
+     proto_tree_add_item(tree, hf_ieee80211_hs20_indication_anqp_domain_id, tvb, offset,
                          2, ENC_LITTLE_ENDIAN);
      offset += 2;
   }
@@ -13726,7 +13805,8 @@ dissect_vendor_ie_wfa(packet_info *pinfo, proto_item *item, tvbuff_t *tag_tvb)
 }
 
 static void
-dissect_vendor_ie_rsn(proto_item * item, proto_tree * tree, tvbuff_t * tvb, int offset, guint32 tag_len)
+dissect_vendor_ie_rsn(proto_item * item, proto_tree * tree, tvbuff_t * tvb,
+                      int offset, guint32 tag_len, packet_info *pinfo)
 {
 
   switch(tvb_get_guint8(tvb, offset)){
@@ -13744,6 +13824,8 @@ dissect_vendor_ie_rsn(proto_item * item, proto_tree * tree, tvbuff_t * tvb, int 
       offset += 1;
       proto_tree_add_item(tree, hf_ieee80211_rsn_ie_gtk_key, tvb, offset, tag_len - 3, ENC_NA);
       proto_item_append_text(item, ": RSN GTK");
+      save_proto_data(tvb, pinfo, offset, tag_len - 3, GTK_KEY);
+      save_proto_data_value(pinfo, tag_len - 3, GTK_LEN_KEY);
       break;
     }
     case 4:
@@ -13767,6 +13849,15 @@ dissect_vendor_ie_rsn(proto_item * item, proto_tree * tree, tvbuff_t * tvb, int 
       offset += 6;
       proto_tree_add_item(tree, hf_ieee80211_rsn_ie_igtk_key, tvb, offset, tag_len - 9, ENC_NA);
       proto_item_append_text(item, ": RSN IGTK");
+      break;
+    }
+    case 10:
+    {
+      /* IEEE 802.11 - 2016 / Key Data Encapsulation / Data Type=10 - KeyID
+       * This is only used within EAPOL-Key frame Key Data when using Extended Key ID */
+      offset += 1;
+      proto_tree_add_item(tree, hf_ieee80211_rsn_ie_ptk_keyid, tvb, offset, 1, ENC_LITTLE_ENDIAN);
+      proto_item_append_text(item, ": RSN PTK");
       break;
     }
     default:
@@ -14092,7 +14183,8 @@ dissect_vendor_ie_aruba(proto_item *item, proto_tree *ietree,
   default:
     proto_tree_add_item(ietree, hf_ieee80211_vs_aruba_data, tvb, offset,
       tag_len, ENC_NA);
-    proto_item_append_text(item, " (Data: %s)", tvb_bytes_to_str(wmem_packet_scope(), tvb, offset, tag_len));
+    if (tag_len > 0)
+      proto_item_append_text(item, " (Data: %s)", tvb_bytes_to_str(wmem_packet_scope(), tvb, offset, tag_len));
     break;
   }
 }
@@ -14169,14 +14261,18 @@ dissect_vendor_ie_aerohive(proto_item *item _U_, proto_tree *ietree,
   offset += 1;
   tag_len -= 1;
 
+  proto_tree_add_item(ietree, hf_ieee80211_vs_aerohive_version, tvb, offset, 1, ENC_NA);
+  offset += 1;
+  tag_len -= 1;
+
   switch(type){
-    case AEROHIVE_HOSTNAME: /* Unknown (2 bytes) + Host Name Length (1 byte) + Host Name */
+    case AEROHIVE_HOSTNAME: /* Subtype (1 byte) + Host Name Length (1 byte) + Host Name */
 
       proto_item_append_text(item, ": %s", val_to_str_const(type, ieee80211_vs_aerohive_type_vals, "Unknown"));
 
-      proto_tree_add_item(ietree, hf_ieee80211_vs_aerohive_unknown, tvb, offset, 2, ENC_NA);
-      offset += 2;
-      tag_len -= 2;
+      proto_tree_add_item(ietree, hf_ieee80211_vs_aerohive_subtype, tvb, offset, 1, ENC_NA);
+      offset += 1;
+      tag_len -= 1;
 
       ti_len = proto_tree_add_item_ret_uint(ietree, hf_ieee80211_vs_aerohive_hostname_length, tvb, offset, 1, ENC_NA, &length);
       offset += 1;
@@ -14196,6 +14292,40 @@ dissect_vendor_ie_aerohive(proto_item *item _U_, proto_tree *ietree,
       proto_tree_add_item(ietree, hf_ieee80211_vs_aerohive_data, tvb, offset, tag_len, ENC_NA);
     break;
   }
+}
+
+#define MIST_APNAME 1
+static const value_string ieee80211_vs_mist_type_vals[] = {
+    { MIST_APNAME, "AP Name"},
+    { 0,           NULL }
+};
+static void
+dissect_vendor_ie_mist(proto_item *item _U_, proto_tree *ietree,
+                       tvbuff_t *tvb, int offset, guint32 tag_len)
+{
+    guint32 type, length;
+    const guint8* apname;
+
+    /* VS OUI Type */
+    type = tvb_get_guint8(tvb, offset);
+    offset += 1;
+    tag_len -= 1;
+
+    switch(type){
+        case MIST_APNAME:
+
+            proto_item_append_text(item, ": %s", val_to_str_const(type, ieee80211_vs_mist_type_vals, "Unknown"));
+
+            length = tag_len;
+            proto_tree_add_item_ret_string(ietree, hf_ieee80211_vs_mist_ap_name, tvb, offset, length, ENC_ASCII|ENC_NA, wmem_packet_scope(), &apname);
+            proto_item_append_text(item, " (%s)", apname);
+
+            break;
+
+        default:
+            proto_tree_add_item(ietree, hf_ieee80211_vs_mist_data, tvb, offset, tag_len, ENC_NA);
+            break;
+    }
 }
 
 enum vs_nintendo_type {
@@ -14393,6 +14523,47 @@ dissect_qos_capability(proto_tree *tree, tvbuff_t *tvb, packet_info *pinfo, int 
   return offset;
 }
 
+static ieee80211_packet_data_t* get_or_create_packet_data(packet_info *pinfo) {
+  ieee80211_packet_data_t *packet_data =
+    (ieee80211_packet_data_t*)p_get_proto_data(pinfo->pool, pinfo, proto_wlan, PACKET_DATA_KEY);
+  if (!packet_data) {
+    packet_data = wmem_new(pinfo->pool, ieee80211_packet_data_t);
+    p_add_proto_data(pinfo->pool, pinfo, proto_wlan, PACKET_DATA_KEY, packet_data);
+    memset(packet_data, 0, sizeof(ieee80211_packet_data_t));
+  }
+  return packet_data;
+}
+
+/* See ieee80211_rsn_keymgmt_vals */
+static gboolean is_ft_akm_suite(guint32 akm_suite)
+{
+  switch (akm_suite) {
+    case AKMS_FT_IEEE802_1X:
+    case AKMS_FT_PSK:
+    case AKMS_FT_SAE:
+    case AKMS_FT_IEEE802_1X_SHA384:
+    case AKMS_FT_FILS_SHA256:
+    case AKMS_FT_FILS_SHA384:
+      return TRUE;
+    default:
+      return FALSE;
+  }
+}
+
+static void
+save_proto_data(tvbuff_t *tvb, packet_info *pinfo, int offset, size_t size, int key)
+{
+  guint8 *data = (guint8 *)wmem_alloc(pinfo->pool, size);
+  tvb_memcpy(tvb, data, offset, size);
+  p_add_proto_data(pinfo->pool, pinfo, proto_wlan, key, data);
+}
+
+static void
+save_proto_data_value(packet_info *pinfo, guint value, int key)
+{
+  p_add_proto_data(pinfo->pool, pinfo, proto_wlan, key, GUINT_TO_POINTER(value));
+}
+
 /*
  * 7.3.2.25 RSNE information element. Common format with OSEN except the
  * verison... should refactor
@@ -14418,6 +14589,7 @@ dissect_rsn_ie(packet_info *pinfo, proto_tree *tree, tvbuff_t *tvb,
     &hf_ieee80211_rsn_cap_mfpc,
     &hf_ieee80211_rsn_cap_jmr,
     &hf_ieee80211_rsn_cap_peerkey,
+    &hf_ieee80211_rsn_cap_extended_key_id_iaf,
     NULL
   };
 
@@ -14436,6 +14608,7 @@ dissect_rsn_ie(packet_info *pinfo, proto_tree *tree, tvbuff_t *tvb,
   if (tvb_get_ntoh24(tvb, offset) == OUI_RSN)
   {
     proto_tree_add_item(rsn_gcs_tree, hf_ieee80211_rsn_gcs_80211_type, tvb, offset + 3, 1, ENC_LITTLE_ENDIAN);
+    save_proto_data_value(pinfo, tvb_get_guint8(tvb, offset + 3), GROUP_CIPHER_KEY);
   } else {
     proto_tree_add_item(rsn_gcs_tree, hf_ieee80211_rsn_gcs_type, tvb, offset + 3, 1, ENC_LITTLE_ENDIAN);
   }
@@ -14469,6 +14642,7 @@ dissect_rsn_ie(packet_info *pinfo, proto_tree *tree, tvbuff_t *tvb,
     {
       proto_tree_add_item(rsn_sub_pcs_tree, hf_ieee80211_rsn_pcs_80211_type, tvb, offset+3, 1, ENC_LITTLE_ENDIAN);
       proto_item_append_text(rsn_pcs_item, " %s", rsn_pcs_return(tvb_get_ntohl(tvb, offset)));
+      save_proto_data_value(pinfo, tvb_get_guint8(tvb, offset + 3), CIPHER_KEY);
     } else {
       proto_tree_add_item(rsn_sub_pcs_tree, hf_ieee80211_rsn_pcs_type, tvb, offset+3, 1, ENC_LITTLE_ENDIAN);
     }
@@ -14494,6 +14668,9 @@ dissect_rsn_ie(packet_info *pinfo, proto_tree *tree, tvbuff_t *tvb,
 
   rsn_akms_item = proto_tree_add_item(tree, hf_ieee80211_rsn_akms_list, tvb, offset, akms_count * 4, ENC_NA);
   rsn_akms_tree = proto_item_add_subtree(rsn_akms_item, ett_rsn_akms_tree);
+
+  ieee80211_packet_data_t *packet_data = get_or_create_packet_data(pinfo);
+
   for (ii = 0; ii < akms_count; ii++)
   {
     rsn_sub_akms_item = proto_tree_add_item(rsn_akms_tree, hf_ieee80211_rsn_akms, tvb, offset, 4, ENC_BIG_ENDIAN);
@@ -14505,12 +14682,14 @@ dissect_rsn_ie(packet_info *pinfo, proto_tree *tree, tvbuff_t *tvb,
     {
       proto_tree_add_item(rsn_sub_akms_tree, hf_ieee80211_rsn_akms_80211_type, tvb, offset+3, 1, ENC_LITTLE_ENDIAN);
       proto_item_append_text(rsn_akms_item, " %s", rsn_akms_return(tvb_get_ntohl(tvb, offset)));
+      save_proto_data_value(pinfo, tvb_get_guint8(tvb, offset + 3), AKM_KEY);
 
+      packet_data->last_akm_suite = tvb_get_ntohl(tvb, offset);
       if (association_sanity_check) {
         guint32 akm_suite = tvb_get_ntohl(tvb, offset);
         association_sanity_check->last_akm_suite = akm_suite;
 
-        if (akm_suite == 0x000FAC03 || akm_suite == 0x000FAC04 || akm_suite == 0x000FAC09 || akm_suite == 0x000FAC10 || akm_suite == 0x000FAC11) {
+        if (is_ft_akm_suite(akm_suite)) {
           /* This is an FT AKM suite */
           association_sanity_check->has_ft_akm_suite = TRUE;
           if (association_sanity_check->rsn_first_ft_akm_suite == NULL && rsn_sub_akms_tree != NULL) {
@@ -15061,11 +15240,122 @@ dissect_mobility_domain(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, voi
   return tvb_captured_length(tvb);
 }
 
+static guint16 get_mic_len_owe(guint16 group) {
+  switch(group) {
+    // FFC, len(p) <= 2048
+    case 1:
+    case 2:
+    case 5:
+    case 14:
+    case 22:
+    case 23:
+    case 24:
+    // ECC, len(p) <= 256
+    case 19:
+    case 25:
+    case 26:
+    case 27:
+    case 28:
+    case 31:
+      // HMAC-SHA-256
+      return 16;
+
+    // FFC, 2048 < len(p) <= 3072
+    case 15:
+    // ECC, 256 < len(p) <= 384
+    case 20:
+    case 29:
+      // HMAC-SHA-384
+      return 24;
+
+    // FCC, 3072 < len(p)
+    case 16:
+    case 17:
+    case 18:
+    // ECC, 384 < len(p)
+    case 21:
+    case 30:
+    case 32:
+      // HMAC-SHA-512
+      return 32;
+
+    default:
+      return 16;
+  }
+}
+
+static guint16 get_mic_len(guint32 akm_suite) {
+  switch(akm_suite) {
+    case AKMS_WPA_SHA384_SUITEB:
+    case AKMS_FT_IEEE802_1X_SHA384:
+      // HMAC-SHA-384
+      return 24;
+
+    case AKMS_FILS_SHA256:
+    case AKMS_FILS_SHA384:
+    case AKMS_FT_FILS_SHA256:
+    case AKMS_FT_FILS_SHA384:
+      // AES-SIV-256 and AES-SIV-512
+      return 0;
+
+    default:
+      // HMAC-SHA-1-128, AES-128-CMAC, HMAC-SHA-256
+      return 16;
+  }
+}
+
+static conversation_t *find_wlan_conversation_pinfo(packet_info *pinfo)
+{
+  /* HACK to avoid collision with conversation in EAP dissector */
+  pinfo->srcport = GPOINTER_TO_UINT(
+    p_get_proto_data(wmem_file_scope(), pinfo, proto_wlan, ASSOC_COUNTER_KEY));
+  pinfo->destport = pinfo->srcport;
+  return find_conversation_pinfo(pinfo, 0);
+}
+
+static guint16 determine_mic_len(packet_info *pinfo, gboolean assoc_frame) {
+  guint16 eapol_key_mic_len = 16; /* Default MIC length */
+  conversation_t *conversation = find_wlan_conversation_pinfo(pinfo);
+  ieee80211_conversation_data_t *conversation_data = NULL;
+  ieee80211_packet_data_t *packet_data =
+    (ieee80211_packet_data_t*)p_get_proto_data(pinfo->pool, pinfo, proto_wlan, PACKET_DATA_KEY);
+  if (conversation) {
+      conversation_data = (ieee80211_conversation_data_t*)conversation_get_proto_data(conversation, proto_wlan);
+  }
+
+  if (wlan_key_mic_len_enable) {
+    /* 1st - Use user overridden MIC length setting */
+    eapol_key_mic_len = wlan_key_mic_len;
+  }
+  else if (conversation_data && !assoc_frame) {
+    /* 2nd - Use AKMS negotiated during association to determine MIC length */
+    if (conversation_data->last_akm_suite == AKMS_OWE) {
+      /* For OWE the the length of MIC depends on the selected group */
+      eapol_key_mic_len = get_mic_len_owe(conversation_data->owe_group);
+    }
+    else {
+      eapol_key_mic_len = get_mic_len(conversation_data->last_akm_suite);
+    }
+  }
+  else if (packet_data) {
+    /* 3rd - Use AKMS from current packet to determine MIC length */
+    if (packet_data->last_akm_suite == AKMS_OWE) {
+      /* For OWE the the length of MIC depends on the selected group */
+      eapol_key_mic_len = get_mic_len_owe(packet_data->owe_group);
+    }
+    else {
+      eapol_key_mic_len = get_mic_len(packet_data->last_akm_suite);
+    }
+  }
+  return eapol_key_mic_len;
+}
+
 static int
 dissect_fast_bss_transition(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data)
 {
   int tag_len = tvb_reported_length(tvb);
   ieee80211_tagged_field_data_t* field_data = (ieee80211_tagged_field_data_t*)data;
+  gboolean assoc_frame = field_data->sanity_check != NULL;
   int offset = 0;
   if (tag_len < 82) {
     expert_add_info_format(pinfo, field_data->item_tag_length, &ei_ieee80211_tag_length,
@@ -15078,9 +15368,11 @@ dissect_fast_bss_transition(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree,
   proto_tree_add_item(tree, hf_ieee80211_tag_ft_element_count,
                       tvb, offset, 2, ENC_LITTLE_ENDIAN);
   offset += 2;
+
+  int mic_len = determine_mic_len(pinfo, assoc_frame);
   proto_tree_add_item(tree, hf_ieee80211_tag_ft_mic,
-                      tvb, offset, 16, ENC_NA);
-  offset += 16;
+                      tvb, offset, mic_len, ENC_NA);
+  offset += mic_len;
   proto_tree_add_item(tree, hf_ieee80211_tag_ft_anonce,
                       tvb, offset, 32, ENC_NA);
   offset += 32;
@@ -16365,6 +16657,12 @@ dissect_measurement_pilot_trans_ie(tvbuff_t *tvb, packet_info *pinfo _U_, proto_
     while (tag_len > 0) {
       guint8 elt_len;
 
+      if (tvb_reported_length_remaining(tvb, offset) < 2) {
+        proto_tree_add_expert_format(tree, pinfo, &ei_ieee80211_bad_length,
+             tvb, offset, tag_len - offset,
+             "Remaining data does not include the tag length");
+        break;
+      }
       elt_len = tvb_get_guint8(tvb, offset + 1);
 
       if(add_tagged_field(pinfo, tree, tvb, offset + 2, 0, ids, G_N_ELEMENTS(ids), NULL) == 0){
@@ -17323,7 +17621,7 @@ dissect_ht_control(packet_info* pinfo, proto_tree *tree, tvbuff_t *tvb, int offs
           start_bit_offset += 8;
           break;
         default:
-          /* Add an expert info ... */
+          expert_add_info(pinfo, a_control_tree, &ei_ieee80211_invalid_control_id);
           start_bit_offset += 32;  /* Abandon */
           break;
         }
@@ -17461,9 +17759,9 @@ dissect_frame_control(proto_tree *tree, tvbuff_t *tvb, guint32 option_flags,
   if(IS_FRAME_EXTENSION(fcf) == 0) {
     proto_tree_add_item(flag_tree, hf_ieee80211_fc_data_ds, tvb, offset, 1, ENC_NA);
     hidden_item = proto_tree_add_item(flag_tree, hf_ieee80211_fc_to_ds, tvb, offset, 1, ENC_NA);
-    PROTO_ITEM_SET_HIDDEN(hidden_item);
+    proto_item_set_hidden(hidden_item);
     hidden_item = proto_tree_add_item(flag_tree, hf_ieee80211_fc_from_ds, tvb, offset, 1, ENC_NA);
-    PROTO_ITEM_SET_HIDDEN(hidden_item);
+    proto_item_set_hidden(hidden_item);
     proto_tree_add_item(flag_tree, hf_ieee80211_fc_more_frag, tvb, offset, 1, ENC_NA);
     ti = proto_tree_add_item(flag_tree, hf_ieee80211_fc_retry, tvb, offset, 1, ENC_NA);
     if( IS_RETRY(flags) )
@@ -18330,7 +18628,7 @@ add_tagged_field(packet_info *pinfo, proto_tree *tree, tvbuff_t *tvb, int offset
 {
   tvbuff_t     *tag_tvb;
   guint32       tag_no, tag_len;
-  guint32       ext_tag_no, ext_tag_len;
+  guint32       ext_tag_no;
   proto_tree   *orig_tree = tree;
   proto_item   *ti        = NULL;
   proto_item   *ti_len, *ti_tag;
@@ -18357,9 +18655,8 @@ add_tagged_field(packet_info *pinfo, proto_tree *tree, tvbuff_t *tvb, int offset
   }
 
   if (tag_no == TAG_ELEMENT_ID_EXTENSION) {
-    ext_tag_len = tag_len - 1;
     proto_tree_add_item(tree, hf_ieee80211_tag_number, tvb, offset, 1, ENC_NA);
-    ti_len = proto_tree_add_uint(tree, hf_ieee80211_ext_tag_length, tvb, offset + 1, 1, ext_tag_len);
+    ti_len = proto_tree_add_uint(tree, hf_ieee80211_ext_tag_length, tvb, offset + 1, 1, tag_len - 1);
     ti_tag = proto_tree_add_item(tree, hf_ieee80211_ext_tag_number, tvb, offset + 2, 1, ENC_LITTLE_ENDIAN);
   } else {
     ti_tag = proto_tree_add_item(tree, hf_ieee80211_tag_number, tvb, offset, 1, ENC_LITTLE_ENDIAN);
@@ -19703,7 +20000,7 @@ ieee80211_tag_vendor_specific_ie(tvbuff_t *tvb, packet_info *pinfo, proto_tree *
       dissect_vendor_ie_wpawme(tree, tvb, pinfo, offset, tag_vs_len, field_data->ftype);
       break;
     case OUI_RSN:
-      dissect_vendor_ie_rsn(field_data->item_tag, tree, tvb, offset, tag_vs_len);
+      dissect_vendor_ie_rsn(field_data->item_tag, tree, tvb, offset, tag_vs_len, pinfo);
       break;
     case OUI_PRE11N:
       dissect_vendor_ie_ht(tvb, pinfo, tree, offset, field_data->item_tag, field_data->item_tag_length, tag_vs_len);
@@ -19740,8 +20037,65 @@ ieee80211_tag_vendor_specific_ie(tvbuff_t *tvb, packet_info *pinfo, proto_tree *
     case OUI_AEROHIVE:
       dissect_vendor_ie_aerohive(field_data->item_tag, tree, tvb, offset, tag_vs_len, pinfo);
       break;
+    case OUI_MIST:
+      dissect_vendor_ie_mist(field_data->item_tag, tree, tvb, offset, tag_vs_len);
+      break;
     default:
       proto_tree_add_item(tree, hf_ieee80211_tag_vendor_data, tvb, offset, tag_vs_len, ENC_NA);
+      break;
+  }
+
+  return tvb_captured_length(tvb);
+}
+
+static void
+dissect_symbol_proprietary_ie_extreme(proto_item *item _U_, proto_tree *ietree,
+                                      tvbuff_t *tvb, int offset, guint32 tag_len _U_,
+                                      packet_info *pinfo _U_)
+{
+  proto_tree_add_item(ietree, hf_ieee80211_symbp_extreme_assoc_clients, tvb, offset, 2, ENC_LITTLE_ENDIAN);
+  offset += 2;
+
+  proto_tree_add_item(ietree, hf_ieee80211_symbp_extreme_load_kbps, tvb, offset, 2, ENC_LITTLE_ENDIAN);
+  offset += 2;
+
+  proto_tree_add_item(ietree, hf_ieee80211_symbp_extreme_load_pps, tvb, offset, 2, ENC_LITTLE_ENDIAN);
+  offset += 2;
+
+  proto_tree_add_item(ietree, hf_ieee80211_symbp_extreme_client_tx_power, tvb, offset, 2, ENC_LITTLE_ENDIAN);
+  offset += 2;
+
+  proto_tree_add_item(ietree, hf_ieee80211_symbp_extreme_timestamp, tvb, offset, 4, ENC_TIME_SECS|ENC_LITTLE_ENDIAN);
+}
+
+static int
+ieee80211_tag_symbol_proprietary_ie(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data)
+{
+  int tag_len = tvb_reported_length(tvb);
+  ieee80211_tagged_field_data_t* field_data = (ieee80211_tagged_field_data_t*)data;
+  int offset = 0;
+  guint32 tag_vs_len = tag_len;
+  guint32       oui;
+
+  if (tag_len < 3)
+  {
+    expert_add_info_format(pinfo, field_data->item_tag_length, &ei_ieee80211_tag_length, "Tag Length %u wrong, must be >= 3", tag_len);
+    return tvb_captured_length(tvb);
+  }
+
+  proto_tree_add_item_ret_uint(tree, hf_ieee80211_tag_symbol_proprietary_oui, tvb, offset, 3, ENC_BIG_ENDIAN, &oui);
+  proto_item_append_text(field_data->item_tag, ": %s", uint_get_manuf_name_if_known(oui));
+
+  offset += 3;
+  tag_vs_len -= 3;
+
+  switch (oui) {
+    /* 802.11 specific vendor ids */
+    case OUI_ZEBRA_EXTREME:
+      dissect_symbol_proprietary_ie_extreme(field_data->item_tag, tree, tvb, offset, tag_vs_len, pinfo);
+      break;
+    default:
+      proto_tree_add_item(tree, hf_ieee80211_tag_symbol_proprietary_data, tvb, offset, tag_vs_len, ENC_NA);
       break;
   }
 
@@ -19825,204 +20179,166 @@ static const val64_string he_mimo_cntrl_feedback_vals[] = {
   { 0, NULL }
 };
 
-static const int *he_mac_headers[] = {
-  &hf_he_htc_he_support,                           /* 0 */
-  &hf_he_twt_requester_support,                    /* 1 */
-  &hf_he_twt_responder_support,                    /* 2 */
-  &hf_he_fragmentation_support,                    /* 3 */
-  &hf_he_max_number_fragmented_msdus,              /* 4 */
-  &hf_he_min_fragment_size,                        /* 5 */
-  &hf_he_trigger_frame_mac_padding_dur,            /* 6 */
-  &hf_he_multi_tid_aggregation_support,            /* 7 */
-  &hf_he_he_link_adaptation_support,               /* 8 */
-  &hf_he_all_ack_support,                          /* 9 */
-  &hf_he_trs_support,                              /* 10 */
-  &hf_he_bsr_support,                              /* 11 */
-  &hf_he_broadcast_twt_support,                    /* 12 */
-  &hf_he_32_bit_ba_bitmap_support,                 /* 13 */
-  &hf_he_mu_cascading_support,                     /* 14 */
-  &hf_he_ack_enabled_aggregation_support,          /* 15 */
-  &hf_he_reserved_b24,                             /* 16 */
-  &hf_he_om_control_support,                       /* 17 */
-  &hf_he_ofdma_ra_support,                         /* 18 */
-  &hf_he_max_a_mpdu_length_exponent_ext,           /* 19 */
-  &hf_he_a_msdu_fragmentation_support,             /* 20 */
-  &hf_he_flexible_twt_schedule_support,            /* 21 */
-  &hf_he_rx_control_frame_to_multibss,             /* 22 */
-  &hf_he_bsrp_bqrp_a_mpdu_aggregation,             /* 23 */
-  &hf_he_qtp_support,                              /* 24 */
-  &hf_he_bqr_support,                              /* 25 */
-  &hf_he_srp_responder,                            /* 26 */
-  &hf_he_ndp_feedback_report_support,              /* 27 */
-  &hf_he_ops_support,                              /* 28 */
-  &hf_he_a_msdu_in_a_mpdu_support,                 /* 29 */
-  &hf_he_multi_tid_aggregation_tx_support,         /* 30 */
-  &hf_he_subchannel_selective_trans_support,       /* 31 */
-  &hf_he_2_996_tone_ru_support,                    /* 32 */
-  &hf_he_om_control_ul_mu_data_disable_rx_support, /* 33 */
-  &hf_he_reserved_bits_45_47,                      /* 34 */
-  NULL
-};
-
 static const int *he_phy_first_byte_headers[] = {
-  &hf_he_phy_cap_reserved_b0,
+  &hf_ieee80211_he_phy_cap_reserved_b0,
   NULL,
 };
 
-static const int *he_phy_channel_width_set_headers[] _U_ = {
-  &hf_he_40mhz_channel_2_4ghz,
-  &hf_he_40_and_80_mhz_5ghz,
-  &hf_he_160_mhz_5ghz,
-  &hf_he_160_80_plus_80_mhz_5ghz,
-  &hf_he_242_tone_rus_in_2_4ghz,
-  &hf_he_242_tone_rus_in_5ghz,
-  &hf_he_chan_width_reserved,
+static const int *he_phy_channel_width_set_headers[] = {
+  &hf_ieee80211_he_40mhz_channel_2_4ghz,
+  &hf_ieee80211_he_40_and_80_mhz_5ghz,
+  &hf_ieee80211_he_160_mhz_5ghz,
+  &hf_ieee80211_he_160_80_plus_80_mhz_5ghz,
+  &hf_ieee80211_he_242_tone_rus_in_2_4ghz,
+  &hf_ieee80211_he_242_tone_rus_in_5ghz,
+  &hf_ieee80211_he_chan_width_reserved,
   NULL
 };
 
 static const int *he_phy_b8_to_b23_headers[] = {
-  &hf_he_phy_cap_punctured_preamble_rx,
-  &hf_he_phy_cap_device_class,
-  &hf_he_phy_cap_ldpc_coding_in_payload,
-  &hf_he_phy_cap_he_su_ppdu_1x_he_ltf_08us,
-  &hf_he_phy_cap_midamble_rx_max_nsts,
-  &hf_he_phy_cap_ndp_with_4x_he_ltf_32us,
-  &hf_he_phy_cap_stbc_tx_lt_80mhz,
-  &hf_he_phy_cap_stbc_rx_lt_80mhz,
-  &hf_he_phy_cap_doppler_tx,
-  &hf_he_phy_cap_doppler_rx,
-  &hf_he_phy_cap_full_bw_ul_mu_mimo,
-  &hf_he_phy_cap_partial_bw_ul_mu_mimo,
+  &hf_ieee80211_he_phy_cap_punctured_preamble_rx,
+  &hf_ieee80211_he_phy_cap_device_class,
+  &hf_ieee80211_he_phy_cap_ldpc_coding_in_payload,
+  &hf_ieee80211_he_phy_cap_he_su_ppdu_1x_he_ltf_08us,
+  &hf_ieee80211_he_phy_cap_midamble_rx_max_nsts,
+  &hf_ieee80211_he_phy_cap_ndp_with_4x_he_ltf_32us,
+  &hf_ieee80211_he_phy_cap_stbc_tx_lt_80mhz,
+  &hf_ieee80211_he_phy_cap_stbc_rx_lt_80mhz,
+  &hf_ieee80211_he_phy_cap_doppler_tx,
+  &hf_ieee80211_he_phy_cap_doppler_rx,
+  &hf_ieee80211_he_phy_cap_full_bw_ul_mu_mimo,
+  &hf_ieee80211_he_phy_cap_partial_bw_ul_mu_mimo,
   NULL
 };
 
 static const int *he_phy_b24_to_b39_headers[] = {
-  &hf_he_phy_cap_dcm_max_constellation_tx,
-  &hf_he_phy_cap_dcm_max_nss_tx,
-  &hf_he_phy_cap_dcm_max_constellation_rx,
-  &hf_he_phy_cap_dcm_max_nss_rx,
-  &hf_he_phy_cap_rx_he_muppdu_from_non_ap,
-  &hf_he_phy_cap_su_beamformer,
-  &hf_he_phy_cap_su_beamformee,
-  &hf_he_phy_cap_mu_beamformer,
-  &hf_he_phy_cap_beamformer_sts_lte_80mhz,
-  &hf_he_phy_cap_beamformer_sts_gt_80mhz,
+  &hf_ieee80211_he_phy_cap_dcm_max_constellation_tx,
+  &hf_ieee80211_he_phy_cap_dcm_max_nss_tx,
+  &hf_ieee80211_he_phy_cap_dcm_max_constellation_rx,
+  &hf_ieee80211_he_phy_cap_dcm_max_nss_rx,
+  &hf_ieee80211_he_phy_cap_rx_he_muppdu_from_non_ap,
+  &hf_ieee80211_he_phy_cap_su_beamformer,
+  &hf_ieee80211_he_phy_cap_su_beamformee,
+  &hf_ieee80211_he_phy_cap_mu_beamformer,
+  &hf_ieee80211_he_phy_cap_beamformer_sts_lte_80mhz,
+  &hf_ieee80211_he_phy_cap_beamformer_sts_gt_80mhz,
   NULL
 };
 
 static const int *he_phy_b40_to_b55_headers[] = {
-  &hf_he_phy_cap_number_of_sounding_dims_lte_80,
-  &hf_he_phy_cap_number_of_sounding_dims_gt_80,
-  &hf_he_phy_cap_ng_eq_16_su_fb,
-  &hf_he_phy_cap_ng_eq_16_mu_fb,
-  &hf_he_phy_cap_codebook_size_eq_4_2_fb,
-  &hf_he_phy_cap_codebook_size_eq_7_5_fb,
-  &hf_he_phy_cap_triggered_su_beamforming_fb,
-  &hf_he_phy_cap_triggered_mu_beamforming_fb,
-  &hf_he_phy_cap_triggered_cqi_fb,
-  &hf_he_phy_cap_partial_bw_extended_range,
-  &hf_he_phy_cap_partial_bw_dl_mu_mimo,
-  &hf_he_phy_cap_ppe_threshold_present,
+  &hf_ieee80211_he_phy_cap_number_of_sounding_dims_lte_80,
+  &hf_ieee80211_he_phy_cap_number_of_sounding_dims_gt_80,
+  &hf_ieee80211_he_phy_cap_ng_eq_16_su_fb,
+  &hf_ieee80211_he_phy_cap_ng_eq_16_mu_fb,
+  &hf_ieee80211_he_phy_cap_codebook_size_eq_4_2_fb,
+  &hf_ieee80211_he_phy_cap_codebook_size_eq_7_5_fb,
+  &hf_ieee80211_he_phy_cap_triggered_su_beamforming_fb,
+  &hf_ieee80211_he_phy_cap_triggered_mu_beamforming_fb,
+  &hf_ieee80211_he_phy_cap_triggered_cqi_fb,
+  &hf_ieee80211_he_phy_cap_partial_bw_extended_range,
+  &hf_ieee80211_he_phy_cap_partial_bw_dl_mu_mimo,
+  &hf_ieee80211_he_phy_cap_ppe_threshold_present,
   NULL
 };
 
 static const int *he_phy_b56_to_b71_headers[] = {
-  &hf_he_phy_cap_srp_based_sr_support,
-  &hf_he_phy_cap_power_boost_factor_ar_support,
-  &hf_he_phy_cap_he_su_ppdu_etc_gi,
-  &hf_he_phy_cap_max_nc,
-  &hf_he_phy_cap_stbc_tx_gt_80_mhz,
-  &hf_he_phy_cap_stbc_rx_gt_80_mhz,
-  &hf_he_phy_cap_he_er_su_ppdu_4xxx_gi,
-  &hf_he_phy_cap_20mhz_in_40mhz_24ghz_band,
-  &hf_he_phy_cap_20mhz_in_160_80p80_ppdu,
-  &hf_he_phy_cap_80mgz_in_160_80p80_ppdu,
-  &hf_he_phy_cap_he_er_su_ppdu_1xxx_gi,
-  &hf_he_phy_cap_midamble_rx_2x_xxx_ltf,
-  &hf_he_phy_cap_dcm_max_bw,
+  &hf_ieee80211_he_phy_cap_srp_based_sr_support,
+  &hf_ieee80211_he_phy_cap_power_boost_factor_ar_support,
+  &hf_ieee80211_he_phy_cap_he_su_ppdu_etc_gi,
+  &hf_ieee80211_he_phy_cap_max_nc,
+  &hf_ieee80211_he_phy_cap_stbc_tx_gt_80_mhz,
+  &hf_ieee80211_he_phy_cap_stbc_rx_gt_80_mhz,
+  &hf_ieee80211_he_phy_cap_he_er_su_ppdu_4xxx_gi,
+  &hf_ieee80211_he_phy_cap_20mhz_in_40mhz_24ghz_band,
+  &hf_ieee80211_he_phy_cap_20mhz_in_160_80p80_ppdu,
+  &hf_ieee80211_he_phy_cap_80mgz_in_160_80p80_ppdu,
+  &hf_ieee80211_he_phy_cap_he_er_su_ppdu_1xxx_gi,
+  &hf_ieee80211_he_phy_cap_midamble_rx_2x_xxx_ltf,
+  &hf_ieee80211_he_phy_cap_dcm_max_bw,
   NULL
 };
 
 static const int *he_phy_b72_to_b87_headers[] = {
-  &hf_he_phy_cap_longer_than_16_he_sigb_ofdm_symbol_support,
-  &hf_he_phy_cap_non_triggered_cqi_feedback,
-  &hf_he_phy_cap_tx_1024_qam_242_tone_ru_support,
-  &hf_he_phy_cap_rx_1024_qam_242_tone_ru_support,
-  &hf_rx_full_bw_su_using_he_muppdu_w_compressed_sigb,
-  &hf_rx_full_bw_su_using_he_muppdu_w_non_compressed_sigb,
-  &hf_he_phy_cap_b78_b87_reserved,
+  &hf_ieee80211_he_phy_cap_longer_than_16_he_sigb_ofdm_symbol_support,
+  &hf_ieee80211_he_phy_cap_non_triggered_cqi_feedback,
+  &hf_ieee80211_he_phy_cap_tx_1024_qam_242_tone_ru_support,
+  &hf_ieee80211_he_phy_cap_rx_1024_qam_242_tone_ru_support,
+  &hf_ieee80211_he_phy_cap_rx_full_bw_su_using_he_muppdu_w_compressed_sigb,
+  &hf_ieee80211_he_phy_cap_rx_full_bw_su_using_he_muppdu_w_non_compressed_sigb,
+  &hf_ieee80211_he_phy_cap_nominal_packet_padding,
+  &hf_ieee80211_he_phy_cap_b80_b87_reserved,
   NULL
 };
 
 static const int *he_mcs_map_80_rx_headers [] = {
-  &hf_he_mcs_max_he_mcs_80_rx_1_ss,
-  &hf_he_mcs_max_he_mcs_80_rx_2_ss,
-  &hf_he_mcs_max_he_mcs_80_rx_3_ss,
-  &hf_he_mcs_max_he_mcs_80_rx_4_ss,
-  &hf_he_mcs_max_he_mcs_80_rx_5_ss,
-  &hf_he_mcs_max_he_mcs_80_rx_6_ss,
-  &hf_he_mcs_max_he_mcs_80_rx_7_ss,
-  &hf_he_mcs_max_he_mcs_80_rx_8_ss,
+  &hf_ieee80211_he_mcs_max_he_mcs_80_rx_1_ss,
+  &hf_ieee80211_he_mcs_max_he_mcs_80_rx_2_ss,
+  &hf_ieee80211_he_mcs_max_he_mcs_80_rx_3_ss,
+  &hf_ieee80211_he_mcs_max_he_mcs_80_rx_4_ss,
+  &hf_ieee80211_he_mcs_max_he_mcs_80_rx_5_ss,
+  &hf_ieee80211_he_mcs_max_he_mcs_80_rx_6_ss,
+  &hf_ieee80211_he_mcs_max_he_mcs_80_rx_7_ss,
+  &hf_ieee80211_he_mcs_max_he_mcs_80_rx_8_ss,
   NULL
 };
 
 static const int *he_mcs_map_80_tx_headers [] = {
-  &hf_he_mcs_max_he_mcs_80_tx_1_ss,
-  &hf_he_mcs_max_he_mcs_80_tx_2_ss,
-  &hf_he_mcs_max_he_mcs_80_tx_3_ss,
-  &hf_he_mcs_max_he_mcs_80_tx_4_ss,
-  &hf_he_mcs_max_he_mcs_80_tx_5_ss,
-  &hf_he_mcs_max_he_mcs_80_tx_6_ss,
-  &hf_he_mcs_max_he_mcs_80_tx_7_ss,
-  &hf_he_mcs_max_he_mcs_80_tx_8_ss,
+  &hf_ieee80211_he_mcs_max_he_mcs_80_tx_1_ss,
+  &hf_ieee80211_he_mcs_max_he_mcs_80_tx_2_ss,
+  &hf_ieee80211_he_mcs_max_he_mcs_80_tx_3_ss,
+  &hf_ieee80211_he_mcs_max_he_mcs_80_tx_4_ss,
+  &hf_ieee80211_he_mcs_max_he_mcs_80_tx_5_ss,
+  &hf_ieee80211_he_mcs_max_he_mcs_80_tx_6_ss,
+  &hf_ieee80211_he_mcs_max_he_mcs_80_tx_7_ss,
+  &hf_ieee80211_he_mcs_max_he_mcs_80_tx_8_ss,
   NULL
 };
 
 static const int *he_mcs_map_80p80_rx_headers [] = {
-  &hf_he_mcs_max_he_mcs_80p80_rx_1_ss,
-  &hf_he_mcs_max_he_mcs_80p80_rx_2_ss,
-  &hf_he_mcs_max_he_mcs_80p80_rx_3_ss,
-  &hf_he_mcs_max_he_mcs_80p80_rx_4_ss,
-  &hf_he_mcs_max_he_mcs_80p80_rx_5_ss,
-  &hf_he_mcs_max_he_mcs_80p80_rx_6_ss,
-  &hf_he_mcs_max_he_mcs_80p80_rx_7_ss,
-  &hf_he_mcs_max_he_mcs_80p80_rx_8_ss,
+  &hf_ieee80211_he_mcs_max_he_mcs_80p80_rx_1_ss,
+  &hf_ieee80211_he_mcs_max_he_mcs_80p80_rx_2_ss,
+  &hf_ieee80211_he_mcs_max_he_mcs_80p80_rx_3_ss,
+  &hf_ieee80211_he_mcs_max_he_mcs_80p80_rx_4_ss,
+  &hf_ieee80211_he_mcs_max_he_mcs_80p80_rx_5_ss,
+  &hf_ieee80211_he_mcs_max_he_mcs_80p80_rx_6_ss,
+  &hf_ieee80211_he_mcs_max_he_mcs_80p80_rx_7_ss,
+  &hf_ieee80211_he_mcs_max_he_mcs_80p80_rx_8_ss,
   NULL
 };
 
 static const int *he_mcs_map_80p80_tx_headers [] = {
-  &hf_he_mcs_max_he_mcs_80p80_tx_1_ss,
-  &hf_he_mcs_max_he_mcs_80p80_tx_2_ss,
-  &hf_he_mcs_max_he_mcs_80p80_tx_3_ss,
-  &hf_he_mcs_max_he_mcs_80p80_tx_4_ss,
-  &hf_he_mcs_max_he_mcs_80p80_tx_5_ss,
-  &hf_he_mcs_max_he_mcs_80p80_tx_6_ss,
-  &hf_he_mcs_max_he_mcs_80p80_tx_7_ss,
-  &hf_he_mcs_max_he_mcs_80p80_tx_8_ss,
+  &hf_ieee80211_he_mcs_max_he_mcs_80p80_tx_1_ss,
+  &hf_ieee80211_he_mcs_max_he_mcs_80p80_tx_2_ss,
+  &hf_ieee80211_he_mcs_max_he_mcs_80p80_tx_3_ss,
+  &hf_ieee80211_he_mcs_max_he_mcs_80p80_tx_4_ss,
+  &hf_ieee80211_he_mcs_max_he_mcs_80p80_tx_5_ss,
+  &hf_ieee80211_he_mcs_max_he_mcs_80p80_tx_6_ss,
+  &hf_ieee80211_he_mcs_max_he_mcs_80p80_tx_7_ss,
+  &hf_ieee80211_he_mcs_max_he_mcs_80p80_tx_8_ss,
   NULL
 };
 
 static const int *he_mcs_map_160_rx_headers [] = {
-  &hf_he_mcs_max_he_mcs_160_rx_1_ss,
-  &hf_he_mcs_max_he_mcs_160_rx_2_ss,
-  &hf_he_mcs_max_he_mcs_160_rx_3_ss,
-  &hf_he_mcs_max_he_mcs_160_rx_4_ss,
-  &hf_he_mcs_max_he_mcs_160_rx_5_ss,
-  &hf_he_mcs_max_he_mcs_160_rx_6_ss,
-  &hf_he_mcs_max_he_mcs_160_rx_7_ss,
-  &hf_he_mcs_max_he_mcs_160_rx_8_ss,
+  &hf_ieee80211_he_mcs_max_he_mcs_160_rx_1_ss,
+  &hf_ieee80211_he_mcs_max_he_mcs_160_rx_2_ss,
+  &hf_ieee80211_he_mcs_max_he_mcs_160_rx_3_ss,
+  &hf_ieee80211_he_mcs_max_he_mcs_160_rx_4_ss,
+  &hf_ieee80211_he_mcs_max_he_mcs_160_rx_5_ss,
+  &hf_ieee80211_he_mcs_max_he_mcs_160_rx_6_ss,
+  &hf_ieee80211_he_mcs_max_he_mcs_160_rx_7_ss,
+  &hf_ieee80211_he_mcs_max_he_mcs_160_rx_8_ss,
   NULL
 };
 
 static const int *he_mcs_map_160_tx_headers [] = {
-  &hf_he_mcs_max_he_mcs_160_tx_1_ss,
-  &hf_he_mcs_max_he_mcs_160_tx_2_ss,
-  &hf_he_mcs_max_he_mcs_160_tx_3_ss,
-  &hf_he_mcs_max_he_mcs_160_tx_4_ss,
-  &hf_he_mcs_max_he_mcs_160_tx_5_ss,
-  &hf_he_mcs_max_he_mcs_160_tx_6_ss,
-  &hf_he_mcs_max_he_mcs_160_tx_7_ss,
-  &hf_he_mcs_max_he_mcs_160_tx_8_ss,
+  &hf_ieee80211_he_mcs_max_he_mcs_160_tx_1_ss,
+  &hf_ieee80211_he_mcs_max_he_mcs_160_tx_2_ss,
+  &hf_ieee80211_he_mcs_max_he_mcs_160_tx_3_ss,
+  &hf_ieee80211_he_mcs_max_he_mcs_160_tx_4_ss,
+  &hf_ieee80211_he_mcs_max_he_mcs_160_tx_5_ss,
+  &hf_ieee80211_he_mcs_max_he_mcs_160_tx_6_ss,
+  &hf_ieee80211_he_mcs_max_he_mcs_160_tx_7_ss,
+  &hf_ieee80211_he_mcs_max_he_mcs_160_tx_8_ss,
   NULL
 };
 
@@ -20053,6 +20369,47 @@ static void
 dissect_he_capabilities(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree,
   int offset, int len)
 {
+  int *he_mac_headers[] = {
+    &hf_ieee80211_he_htc_he_support,                           /* 0 */
+    &hf_ieee80211_he_twt_requester_support,                    /* 1 */
+    &hf_ieee80211_he_twt_responder_support,                    /* 2 */
+    &hf_ieee80211_he_fragmentation_support,                    /* 3 */
+    &hf_ieee80211_he_max_number_fragmented_msdus,              /* 4 */
+    &hf_ieee80211_he_min_fragment_size,                        /* 5 */
+    &hf_ieee80211_he_trigger_frame_mac_padding_dur,            /* 6 */
+    &hf_ieee80211_he_multi_tid_aggregation_support,            /* 7 */
+    &hf_ieee80211_he_he_link_adaptation_support,               /* 8 */
+    &hf_ieee80211_he_all_ack_support,                          /* 9 */
+    &hf_ieee80211_he_trs_support,                              /* 10 */
+    &hf_ieee80211_he_bsr_support,                              /* 11 */
+    &hf_ieee80211_he_broadcast_twt_support,                    /* 12 */
+    &hf_ieee80211_he_32_bit_ba_bitmap_support,                 /* 13 */
+    &hf_ieee80211_he_mu_cascading_support,                     /* 14 */
+    &hf_ieee80211_he_ack_enabled_aggregation_support,          /* 15 */
+    &hf_ieee80211_he_reserved_b24,                             /* 16 */
+    &hf_ieee80211_he_om_control_support,                       /* 17 */
+    &hf_ieee80211_he_ofdma_ra_support,                         /* 18 */
+    &hf_ieee80211_he_max_a_mpdu_length_exponent_ext,           /* 19 */
+    &hf_ieee80211_he_a_msdu_fragmentation_support,             /* 20 */
+    &hf_ieee80211_he_flexible_twt_schedule_support,            /* 21 */
+    &hf_ieee80211_he_rx_control_frame_to_multibss,             /* 22 */
+    &hf_ieee80211_he_bsrp_bqrp_a_mpdu_aggregation,             /* 23 */
+    &hf_ieee80211_he_qtp_support,                              /* 24 */
+    &hf_ieee80211_he_bqr_support,                              /* 25 */
+    &hf_ieee80211_he_srp_responder,                            /* 26 */
+    &hf_ieee80211_he_ndp_feedback_report_support,              /* 27 */
+    &hf_ieee80211_he_ops_support,                              /* 28 */
+    &hf_ieee80211_he_a_msdu_in_a_mpdu_support,                 /* 29 */
+    &hf_ieee80211_he_multi_tid_aggregation_tx_support,         /* 30 */
+    &hf_ieee80211_he_subchannel_selective_trans_support,       /* 31 */
+    &hf_ieee80211_he_2_996_tone_ru_support,                    /* 32 */
+    &hf_ieee80211_he_om_control_ul_mu_data_disable_rx_support, /* 33 */
+    &hf_ieee80211_he_dynamic_sm_power_save,                    /* 34 */
+    &hf_ieee80211_he_punctured_sounding_support,               /* 35 */
+    &hf_ieee80211_he_ht_and_vht_trigger_frame_rx_support,      /* 36 */
+    NULL
+  };
+
   guint64 he_mac_caps = tvb_get_letoh40(tvb, offset);
   guint8 phy_channel_width_set = 0;
   proto_tree *phy_cap_tree = NULL;
@@ -20064,53 +20421,61 @@ dissect_he_capabilities(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree,
 
   /* Change some header fields depending on HE_HTC_HE_SUPPORT and FRAGMENTATION */
   if (!(he_mac_caps & HE_HTC_HE_SUPPORT)) {
-    he_mac_headers[8] = &hf_he_reserved_bits_15_16;
-    he_mac_headers[10] = &hf_he_reserved_bit_18;
-    he_mac_headers[11] = &hf_he_reserved_bit_19;
-    he_mac_headers[17] = &hf_he_reserved_bit_25;
+    he_mac_headers[8] = &hf_ieee80211_he_reserved_bits_15_16;
+    he_mac_headers[10] = &hf_ieee80211_he_reserved_bit_18;
+    he_mac_headers[11] = &hf_ieee80211_he_reserved_bit_19;
+    he_mac_headers[17] = &hf_ieee80211_he_reserved_bit_25;
   }
   if (!(he_mac_caps & HE_FRAGMENTATION_SUPPORT)) {
-    he_mac_headers[4] = &hf_he_reserved_bits_5_7;
-    he_mac_headers[5] = &hf_he_reserved_bits_8_9;
+    he_mac_headers[4] = &hf_ieee80211_he_reserved_bits_5_7;
+    he_mac_headers[5] = &hf_ieee80211_he_reserved_bits_8_9;
   }
 
-  proto_tree_add_bitmask_with_flags(tree, tvb, offset, hf_he_mac_capabilities,
-                        ett_he_mac_capabilities, he_mac_headers,
+  proto_tree_add_bitmask_with_flags(tree, tvb, offset, hf_ieee80211_he_mac_capabilities,
+                        ett_he_mac_capabilities, (const int**)he_mac_headers,
                         ENC_LITTLE_ENDIAN, BMT_NO_APPEND);
   offset += 6;
 
   /* Get and isolate the phy channel witdth set */
   phy_channel_width_set = tvb_get_guint8(tvb, offset) >> 1;
-  phy_cap_tree = proto_tree_add_subtree(tree, tvb, offset, 9, ett_he_phy_capabilities,
+  phy_cap_tree = proto_tree_add_subtree(tree, tvb, offset, 11, ett_he_phy_capabilities,
                         NULL,
                         "HE Phy Capabilities Information");
+
   proto_tree_add_bitmask_with_flags(phy_cap_tree, tvb, offset,
-                        hf_he_phy_reserved_b0, ett_he_phy_cap_first_byte,
+                        hf_ieee80211_he_phy_reserved_b0, ett_he_phy_cap_first_byte,
                         he_phy_first_byte_headers, ENC_NA, BMT_NO_APPEND);
   proto_tree_add_bitmask_with_flags(phy_cap_tree, tvb, offset,
-                        hf_he_phy_chan_width_set,  ett_he_phy_cap_chan_width_set,
+                        hf_ieee80211_he_phy_chan_width_set, ett_he_phy_cap_chan_width_set,
                         he_phy_channel_width_set_headers, ENC_NA, BMT_NO_APPEND);
   offset++;
   proto_tree_add_bitmask_with_flags(phy_cap_tree, tvb, offset,
-                        hf_he_phy_b8_to_b23, ett_he_phy_cap_b8_to_b23,
+                        hf_ieee80211_he_phy_b8_to_b23, ett_he_phy_cap_b8_to_b23,
                         he_phy_b8_to_b23_headers, ENC_LITTLE_ENDIAN, BMT_NO_APPEND);
   offset += 2;
   proto_tree_add_bitmask_with_flags(phy_cap_tree, tvb, offset,
-                        hf_he_phy_b24_to_b39, ett_he_phy_cap_b24_to_b39,
+                        hf_ieee80211_he_phy_b24_to_b39, ett_he_phy_cap_b24_to_b39,
                         he_phy_b24_to_b39_headers, ENC_LITTLE_ENDIAN, BMT_NO_APPEND);
   offset += 2;
   proto_tree_add_bitmask_with_flags(phy_cap_tree, tvb, offset,
-                        hf_he_phy_b40_to_b55, ett_he_phy_cap_b40_to_b55,
+                        hf_ieee80211_he_phy_b40_to_b55, ett_he_phy_cap_b40_to_b55,
                         he_phy_b40_to_b55_headers, ENC_LITTLE_ENDIAN, BMT_NO_APPEND);
   offset += 2;
   proto_tree_add_bitmask_with_flags(phy_cap_tree, tvb, offset,
-                        hf_he_phy_b56_to_b71, ett_he_phy_cap_b56_to_b71,
+                        hf_ieee80211_he_phy_b56_to_b71, ett_he_phy_cap_b56_to_b71,
                         he_phy_b56_to_b71_headers, ENC_LITTLE_ENDIAN, BMT_NO_APPEND);
   offset += 2;
   proto_tree_add_bitmask_with_flags(phy_cap_tree, tvb, offset,
-                        hf_he_phy_b72_to_b87, ett_he_phy_cap_b72_to_b87,
+                        hf_ieee80211_he_phy_b72_to_b87, ett_he_phy_cap_b72_to_b87,
                         he_phy_b72_to_b87_headers, ENC_LITTLE_ENDIAN, BMT_NO_APPEND);
   offset += 2;
+
+  if (tvb_reported_length_remaining(tvb, offset) < 2) {
+    expert_add_info_format(pinfo, phy_cap_tree, &ei_ieee80211_tag_length,
+                           "Insufficient bytes for Phy Capabilities "
+                           "Rx and Tx Maps 80MHz!");
+    return;
+  }
 
   /* Need the length first */
   if (phy_channel_width_set & HE_CHANNEL_WIDTH_SET_B2)
@@ -20126,43 +20491,72 @@ dissect_he_capabilities(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree,
                         offset, 4, ett_he_rx_tx_he_mcs_map_lte_80, NULL,
                         "Rx and Tx MCS Maps <= 80 MHz");
   proto_tree_add_bitmask_with_flags(rx_tx_he_mcs_map_80, tvb, offset,
-                        hf_he_rx_he_mcs_map_lte_80,
+                        hf_ieee80211_he_rx_he_mcs_map_lte_80,
                         ett_he_rx_mcs_map_lte_80, he_mcs_map_80_rx_headers,
                         ENC_LITTLE_ENDIAN, BMT_NO_APPEND);
   offset += 2;
+
+  if (tvb_reported_length_remaining(tvb, offset) < 2) {
+    expert_add_info_format(pinfo, phy_cap_tree, &ei_ieee80211_tag_length,
+                           "Insufficient bytes for Phy Capabilities "
+                           "Tx Maps 80MHz!");
+    return;
+  }
+
   proto_tree_add_bitmask_with_flags(rx_tx_he_mcs_map_80, tvb, offset,
-                        hf_he_tx_he_mcs_map_lte_80,
+                        hf_ieee80211_he_tx_he_mcs_map_lte_80,
                         ett_he_tx_mcs_map_lte_80, he_mcs_map_80_tx_headers,
                         ENC_LITTLE_ENDIAN, BMT_NO_APPEND);
   offset += 2;
 
   if (phy_channel_width_set & HE_CHANNEL_WIDTH_SET_B2) {
+    if (tvb_reported_length_remaining(tvb, offset) < 2) {
+      expert_add_info_format(pinfo, phy_cap_tree, &ei_ieee80211_tag_length,
+                             "Insufficient bytes for Phy Capabilities "
+                             "Rx and Tx MCS Maps 160MHz!");
+      return;
+    }
     rx_tx_he_mcs_map_160 = proto_tree_add_subtree(sup_he_mcs_and_nss_tree,
                         tvb, offset, 4, ett_he_rx_tx_he_mcs_map_160, NULL,
                         "Rx and Tx MCS Maps 160 MHz");
     proto_tree_add_bitmask_with_flags(rx_tx_he_mcs_map_160, tvb, offset,
-                        hf_he_rx_he_mcs_map_160,
+                        hf_ieee80211_he_rx_he_mcs_map_160,
                         ett_he_rx_mcs_map_160, he_mcs_map_160_rx_headers,
                         ENC_LITTLE_ENDIAN, BMT_NO_APPEND);
     offset += 2;
+
+    if (tvb_reported_length_remaining(tvb, offset) < 2) {
+      expert_add_info_format(pinfo, phy_cap_tree, &ei_ieee80211_tag_length,
+                             "Insufficient bytes for Phy Capabilities "
+                             "Tx MCS Maps 160MHz!");
+      return;
+    }
+
     proto_tree_add_bitmask_with_flags(rx_tx_he_mcs_map_160, tvb, offset,
-                        hf_he_tx_he_mcs_map_160,
+                        hf_ieee80211_he_tx_he_mcs_map_160,
                         ett_he_tx_mcs_map_160, he_mcs_map_160_tx_headers,
                         ENC_LITTLE_ENDIAN, BMT_NO_APPEND);
     offset += 2;
   }
 
   if (phy_channel_width_set & HE_CHANNEL_WIDTH_SET_B3) {
+    if (tvb_reported_length_remaining(tvb, offset) < 2) {
+      expert_add_info_format(pinfo, phy_cap_tree, &ei_ieee80211_tag_length,
+                             "Insufficient bytes for Phy Capabilities "
+                             "Rx and Tx MCS Maps 80+80 MHz!");
+      return;
+    }
+
     rx_tx_he_mcs_map_80_80 = proto_tree_add_subtree(sup_he_mcs_and_nss_tree,
                         tvb, offset, 4, ett_he_rx_tx_he_mcs_map_80_80, NULL,
                         "Rx and Tx MCS Maps 80+80 MHz");
     proto_tree_add_bitmask_with_flags(rx_tx_he_mcs_map_80_80, tvb, offset,
-                        hf_he_rx_he_mcs_map_80_80,
+                        hf_ieee80211_he_rx_he_mcs_map_80_80,
                         ett_he_rx_mcs_map_80_80, he_mcs_map_80p80_rx_headers,
                         ENC_LITTLE_ENDIAN, BMT_NO_APPEND);
     offset += 2;
     proto_tree_add_bitmask_with_flags(rx_tx_he_mcs_map_80_80, tvb, offset,
-                        hf_he_tx_he_mcs_map_80_80,
+                        hf_ieee80211_he_tx_he_mcs_map_80_80,
                         ett_he_tx_mcs_map_80_80, he_mcs_map_80p80_tx_headers,
                         ENC_LITTLE_ENDIAN, BMT_NO_APPEND);
     offset += 2;
@@ -20179,9 +20573,9 @@ dissect_he_capabilities(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree,
     ppe_tree = proto_tree_add_subtree(tree, tvb, offset, len - offset + 1,
                         ett_he_ppe_threshold, NULL,
                         "PPE Thresholds");
-    proto_tree_add_item(ppe_tree, hf_he_ppe_thresholds_nss, tvb, offset,
+    proto_tree_add_item(ppe_tree, hf_ieee80211_he_ppe_thresholds_nss, tvb, offset,
                         1, ENC_NA);
-    proto_tree_add_item(ppe_tree, hf_he_ppe_thresholds_ru_index_bitmask, tvb,
+    proto_tree_add_item(ppe_tree, hf_ieee80211_he_ppe_thresholds_ru_index_bitmask, tvb,
                         offset, 1, ENC_NA);
 
     /*
@@ -20226,9 +20620,9 @@ dissect_he_capabilities(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree,
           /*
            * Now we have two three bit fields, use them.
            */
-          proto_tree_add_uint(ru_alloc_tree, hf_he_ppe_ppet16, tvb, ru_start_offset,
+          proto_tree_add_uint(ru_alloc_tree, hf_ieee80211_he_ppe_ppet16, tvb, ru_start_offset,
                               offset - ru_start_offset + 1, the_bits & 0x07);
-          proto_tree_add_uint(ru_alloc_tree, hf_he_ppe_ppet8, tvb, ru_start_offset,
+          proto_tree_add_uint(ru_alloc_tree, hf_ieee80211_he_ppe_ppet8, tvb, ru_start_offset,
                               offset - ru_start_offset + 1, the_bits >> 3);
 
           bit_offset = (bit_offset + 6) % 8;
@@ -20248,20 +20642,20 @@ dissect_he_capabilities(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree,
 }
 
 static const int *he_operation_headers[] = {
-  &hf_he_operation_default_pe_duration,
-  &hf_he_operation_twt_required,
-  &hf_he_operation_txop_duration_rts_threshold,
-  &hf_he_operation_vht_operation_information_present,
-  &hf_he_operation_co_located_bss,
-  &hf_he_operation_er_su_disable,
-  &hf_he_operation_reserved_b17_b23,
+  &hf_ieee80211_he_operation_default_pe_duration,
+  &hf_ieee80211_he_operation_twt_required,
+  &hf_ieee80211_he_operation_txop_duration_rts_threshold,
+  &hf_ieee80211_he_operation_vht_operation_information_present,
+  &hf_ieee80211_he_operation_co_located_bss,
+  &hf_ieee80211_he_operation_er_su_disable,
+  &hf_ieee80211_he_operation_reserved_b17_b23,
   NULL
 };
 
 static const int *he_bss_color_info_headers[] = {
-  &hf_he_bss_color_info_bss_color,
-  &hf_he_bss_color_partial_bss_color,
-  &hf_he_bss_color_bss_color_disabled,
+  &hf_ieee80211_he_bss_color_info_bss_color,
+  &hf_ieee80211_he_bss_color_partial_bss_color,
+  &hf_ieee80211_he_bss_color_bss_color_disabled,
   NULL
 };
 
@@ -20274,14 +20668,14 @@ static const value_string he_mcs_map_vals[] = {
 };
 
 static const int *he_basic_he_mcs_header[] = {
-  &hf_he_oper_max_he_mcs_for_1_ss,
-  &hf_he_oper_max_he_mcs_for_2_ss,
-  &hf_he_oper_max_he_mcs_for_3_ss,
-  &hf_he_oper_max_he_mcs_for_4_ss,
-  &hf_he_oper_max_he_mcs_for_5_ss,
-  &hf_he_oper_max_he_mcs_for_6_ss,
-  &hf_he_oper_max_he_mcs_for_7_ss,
-  &hf_he_oper_max_he_mcs_for_8_ss,
+  &hf_ieee80211_he_oper_max_he_mcs_for_1_ss,
+  &hf_ieee80211_he_oper_max_he_mcs_for_2_ss,
+  &hf_ieee80211_he_oper_max_he_mcs_for_3_ss,
+  &hf_ieee80211_he_oper_max_he_mcs_for_4_ss,
+  &hf_ieee80211_he_oper_max_he_mcs_for_5_ss,
+  &hf_ieee80211_he_oper_max_he_mcs_for_6_ss,
+  &hf_ieee80211_he_oper_max_he_mcs_for_7_ss,
+  &hf_ieee80211_he_oper_max_he_mcs_for_8_ss,
   NULL
 };
 
@@ -20303,17 +20697,17 @@ dissect_he_operation(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree,
     guint32 op_params = tvb_get_letoh24(tvb, offset);
 
     proto_tree_add_bitmask_with_flags(tree, tvb, offset,
-                        hf_he_operation_parameter, ett_he_operation_params,
+                        hf_ieee80211_he_operation_parameter, ett_he_operation_params,
                         he_operation_headers, ENC_LITTLE_ENDIAN, BMT_NO_APPEND);
     offset += 3;
 
     proto_tree_add_bitmask_with_flags(tree, tvb, offset,
-                        hf_he_bss_color_information, ett_he_bss_color_information,
+                        hf_ieee80211_he_bss_color_information, ett_he_bss_color_information,
                         he_bss_color_info_headers, ENC_LITTLE_ENDIAN, BMT_NO_APPEND);
     offset += 1;
 
     proto_tree_add_bitmask_with_flags(tree, tvb, offset,
-                        hf_he_operation_basic_mcs, ett_he_oper_basic_mcs,
+                        hf_ieee80211_he_operation_basic_mcs, ett_he_oper_basic_mcs,
                         he_basic_he_mcs_header, ENC_LITTLE_ENDIAN, BMT_NO_APPEND);
     offset += 2;
 
@@ -20324,7 +20718,7 @@ dissect_he_operation(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree,
       vht_op_info = proto_tree_add_subtree(tree, tvb, offset, 3,
                         ett_he_operation_vht_op_info, NULL,
                         "VHT Operation Information");
-      pi = proto_tree_add_item(vht_op_info, hf_he_operation_channel_width, tvb,
+      pi = proto_tree_add_item(vht_op_info, hf_ieee80211_he_operation_channel_width, tvb,
                         offset, 1, ENC_NA);
       proto_item_append_text(pi, ": %s",
                         val_to_str(tvb_get_guint8(tvb, offset),
@@ -20332,26 +20726,26 @@ dissect_he_operation(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree,
                                 "Reserved %u"));
       offset++;
 
-      proto_tree_add_item(vht_op_info, hf_he_operation_channel_center_freq_0,
+      proto_tree_add_item(vht_op_info, hf_ieee80211_he_operation_channel_center_freq_0,
                         tvb, offset, 1, ENC_NA);
       offset++;
 
-      proto_tree_add_item(vht_op_info, hf_he_operation_channel_center_freq_1,
+      proto_tree_add_item(vht_op_info, hf_ieee80211_he_operation_channel_center_freq_1,
                         tvb, offset, 1, ENC_NA);
       offset++;
     }
 
     if (op_params & CO_LOCATED_BSS) {
-      proto_tree_add_item(tree, hf_he_operation_max_colocated_bssid_indicator,
+      proto_tree_add_item(tree, hf_ieee80211_he_operation_max_colocated_bssid_indicator,
                         tvb, offset, 1, ENC_NA);
       offset++;
     }
 }
 
 static const int *uora_headers[] = {
-  &hf_he_uora_eocwmin,
-  &hf_he_uora_owcwmax,
-  &hf_he_uora_reserved,
+  &hf_ieee80211_he_uora_eocwmin,
+  &hf_ieee80211_he_uora_owcwmax,
+  &hf_ieee80211_he_uora_reserved,
   NULL
 };
 
@@ -20360,16 +20754,16 @@ dissect_uora_parameter_set(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tr
   int offset)
 {
   proto_tree_add_bitmask_with_flags(tree, tvb, offset,
-                        hf_he_uora_field, ett_he_uora_tree, uora_headers,
+                        hf_ieee80211_he_uora_field, ett_he_uora_tree, uora_headers,
                         ENC_NA, BMT_NO_APPEND);
   offset++;
 }
 
 static const int *muac_aci_aifsn_headers[] = {
-  &hf_he_muac_aifsn,
-  &hf_he_muac_acm,
-  &hf_he_muac_aci,
-  &hf_he_muac_reserved,
+  &hf_ieee80211_he_muac_aifsn,
+  &hf_ieee80211_he_muac_acm,
+  &hf_ieee80211_he_muac_aci,
+  &hf_ieee80211_he_muac_reserved,
   NULL
 };
 
@@ -20377,14 +20771,14 @@ static int
 dissect_muac_param_record(tvbuff_t *tvb, proto_tree *tree, int offset)
 {
   proto_tree_add_bitmask_with_flags(tree, tvb, offset,
-                        hf_he_muac_aci_aifsn, ett_he_aic_aifsn,
+                        hf_ieee80211_he_muac_aci_aifsn, ett_he_aic_aifsn,
                         muac_aci_aifsn_headers, ENC_NA, BMT_NO_APPEND);
   offset++;
 
-  proto_tree_add_item(tree, hf_he_muac_ecwmin_ecwmax, tvb, offset, 1, ENC_NA);
+  proto_tree_add_item(tree, hf_ieee80211_he_muac_ecwmin_ecwmax, tvb, offset, 1, ENC_NA);
   offset++;
 
-  proto_tree_add_item(tree, hf_he_mu_edca_timer, tvb, offset, 1, ENC_NA);
+  proto_tree_add_item(tree, hf_ieee80211_he_mu_edca_timer, tvb, offset, 1, ENC_NA);
   offset++;
 
   return offset;
@@ -20428,12 +20822,12 @@ dissect_mu_edca_parameter_set(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree 
 #define HESIGA_SPATIAL_REUSE_VAL15_ALLOWED 0x10
 
 static const int *sr_control_field_headers[] = {
-  &hf_he_srp_disallowed,
-  &hf_he_non_srg_obss_pd_sr_disallowed,
-  &hf_he_non_srg_offset_present,
-  &hf_he_srg_information_present,
-  &hf_he_hesiga_spatial_reuse_value15_allowed,
-  &hf_he_sr_control_reserved,
+  &hf_ieee80211_he_srp_disallowed,
+  &hf_ieee80211_he_non_srg_obss_pd_sr_disallowed,
+  &hf_ieee80211_he_non_srg_offset_present,
+  &hf_ieee80211_he_srg_information_present,
+  &hf_ieee80211_he_hesiga_spatial_reuse_value15_allowed,
+  &hf_ieee80211_he_sr_control_reserved,
   NULL
 };
 
@@ -20443,29 +20837,29 @@ dissect_spatial_reuse_parameter_set(tvbuff_t *tvb, packet_info *pinfo _U_,
 {
   guint8 sr_control = tvb_get_guint8(tvb, offset);
 
-  proto_tree_add_bitmask_with_flags(tree, tvb, offset, hf_he_spatial_reuse_sr_control,
+  proto_tree_add_bitmask_with_flags(tree, tvb, offset, hf_ieee80211_he_spatial_reuse_sr_control,
                                     ett_he_spatial_reuse_control,
                                     sr_control_field_headers,
                                     ENC_LITTLE_ENDIAN, BMT_NO_APPEND);
   offset++;
 
   if (sr_control & NON_SRG_OFFSET_PRESENT) {
-    proto_tree_add_item(tree, hf_he_spatial_non_srg_obss_pd_max_offset,
+    proto_tree_add_item(tree, hf_ieee80211_he_spatial_non_srg_obss_pd_max_offset,
                         tvb, offset, 1, ENC_NA);
     offset++;
   }
 
   if (sr_control & SRG_INFORMATION_PRESENT) {
-    proto_tree_add_item(tree, hf_he_spatial_srg_obss_pd_min_offset, tvb,
+    proto_tree_add_item(tree, hf_ieee80211_he_spatial_srg_obss_pd_min_offset, tvb,
                         offset, 1, ENC_NA);
     offset++;
-    proto_tree_add_item(tree, hf_he_spatial_srg_obss_pd_max_offset, tvb,
+    proto_tree_add_item(tree, hf_ieee80211_he_spatial_srg_obss_pd_max_offset, tvb,
                         offset, 1, ENC_NA);
     offset++;
-    proto_tree_add_item(tree, hf_he_spatial_srg_bss_color_bitmap, tvb,
+    proto_tree_add_item(tree, hf_ieee80211_he_spatial_srg_bss_color_bitmap, tvb,
                         offset, 8, ENC_NA);
     offset += 8;
-    proto_tree_add_item(tree, hf_he_spatial_srg_partial_bssid_bitmap,
+    proto_tree_add_item(tree, hf_ieee80211_he_spatial_srg_partial_bssid_bitmap,
                         tvb, offset, 8, ENC_NA);
     offset += 8;
   }
@@ -20477,13 +20871,13 @@ static void
 dissect_ndp_feedback_report_set(tvbuff_t *tvb, packet_info *pinfo _U_,
   proto_tree *tree, int offset, int len _U_)
 {
-  proto_tree_add_item(tree, hf_he_resource_request_buffer_thresh, tvb, offset,
+  proto_tree_add_item(tree, hf_ieee80211_he_resource_request_buffer_thresh, tvb, offset,
                         1, ENC_NA);
 }
 
 static const int *bss_new_color_headers[] = {
-  &hf_he_new_bss_color_info_color,
-  &hf_he_new_bss_color_info_reserved,
+  &hf_ieee80211_he_new_bss_color_info_color,
+  &hf_ieee80211_he_new_bss_color_info_reserved,
   NULL
 };
 
@@ -20491,19 +20885,19 @@ static void
 dissect_bss_color_change(tvbuff_t *tvb, packet_info *pinfo _U_,
   proto_tree *tree, int offset, int len _U_)
 {
-  proto_tree_add_item(tree, hf_he_bss_color_change_switch_countdown, tvb, offset,
+  proto_tree_add_item(tree, hf_ieee80211_he_bss_color_change_switch_countdown, tvb, offset,
                         1, ENC_NA);
   offset++;
 
   proto_tree_add_bitmask_with_flags(tree, tvb, offset,
-                                hf_he_bss_color_change_new_color_info,
+                                hf_ieee80211_he_bss_color_change_new_color_info,
                                 ett_he_bss_new_color_info, bss_new_color_headers,
                                 ENC_NA, BMT_NO_APPEND);
 }
 
 static const int *ess_info_field_headers[] = {
-  &hf_he_ess_report_planned_ess,
-  &hf_he_ess_report_edge_of_ess,
+  &hf_ieee80211_he_ess_report_planned_ess,
+  &hf_ieee80211_he_ess_report_edge_of_ess,
   NULL
 };
 
@@ -20514,17 +20908,17 @@ dissect_ess_report(tvbuff_t *tvb, packet_info *pinfo _U_,
   guint8 bss_trans_thresh = tvb_get_guint8(tvb, offset) >> 2;
 
 
-  proto_tree_add_bitmask_with_flags(tree, tvb, offset, hf_he_ess_report_info_field,
+  proto_tree_add_bitmask_with_flags(tree, tvb, offset, hf_ieee80211_he_ess_report_info_field,
                                     ett_he_ess_report_info_field,
                                     ess_info_field_headers,
                                     ENC_LITTLE_ENDIAN, BMT_NO_APPEND);
   if (bss_trans_thresh == 63)
-    proto_tree_add_int_format(tree, hf_he_ess_report_recommend_transition_thresh,
+    proto_tree_add_int_format(tree, hf_ieee80211_he_ess_report_recommend_transition_thresh,
                         tvb, offset, 1, bss_trans_thresh,
                         "Recommended BSS Transition Threshold: %d (No recommendation)",
                         bss_trans_thresh);
   else
-    proto_tree_add_int_format(tree, hf_he_ess_report_recommend_transition_thresh, tvb,
+    proto_tree_add_int_format(tree, hf_ieee80211_he_ess_report_recommend_transition_thresh, tvb,
                         offset, 1, bss_trans_thresh,
                         "Recommended BSS Transition Threshold: %d (%ddBm)",
                         bss_trans_thresh, -100 + bss_trans_thresh);
@@ -20634,7 +21028,7 @@ static const value_string owe_dh_parameter_group_vals[] = {
 };
 
 static int
-dissect_owe_dh_parameter(tvbuff_t *tvb, packet_info *pinfo _U_,
+dissect_owe_dh_parameter(tvbuff_t *tvb, packet_info *pinfo,
   proto_tree *tree, int offset, int len _U_, association_sanity_check_t* sanity_check)
 {
   if (len < 2) {
@@ -20644,13 +21038,15 @@ dissect_owe_dh_parameter(tvbuff_t *tvb, packet_info *pinfo _U_,
     return offset + len;
   }
 
+  ieee80211_packet_data_t *packet_data = get_or_create_packet_data(pinfo);
+  packet_data->owe_group = tvb_get_guint16(tvb, offset, ENC_LITTLE_ENDIAN);
   if (sanity_check != NULL) {
     sanity_check->owe_group = tvb_get_guint16(tvb, offset, ENC_LITTLE_ENDIAN);
   }
 
-  proto_tree_add_item(tree, hf_owe_dh_parameter_group, tvb, offset,
+  proto_tree_add_item(tree, hf_ieee80211_owe_dh_parameter_group, tvb, offset,
                         2, ENC_LITTLE_ENDIAN);
-  proto_tree_add_item(tree, hf_owe_dh_parameter_public_key, tvb, offset + 2,
+  proto_tree_add_item(tree, hf_ieee80211_owe_dh_parameter_public_key, tvb, offset + 2,
                         len - 2, ENC_NA);
   offset += len;
 
@@ -20952,16 +21348,22 @@ ieee80211_tag_ie_68_conflict(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree
 }
 
 static int
-ieee80211_tag_mesh_peering_mgmt(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U_)
+ieee80211_tag_mesh_peering_mgmt(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data)
 {
+  ieee80211_tagged_field_data_t* field_data = (ieee80211_tagged_field_data_t*)data;
   int tag_len = tvb_reported_length(tvb);
   int offset = 0;
+  int ampe_frame = 0;
 
   proto_tree_add_item(tree, hf_ieee80211_mesh_peering_proto, tvb, offset, 2, ENC_LITTLE_ENDIAN);
   offset += 2;
   proto_tree_add_item(tree, hf_ieee80211_mesh_peering_local_link_id, tvb, offset, 2, ENC_LITTLE_ENDIAN);
   offset += 2;
-  switch (tvb_get_guint8(tvb, 1))
+
+  if (field_data && field_data->sanity_check)
+    ampe_frame = field_data->sanity_check->ampe_frame;
+
+  switch (ampe_frame)
   {                                         /* Self-protected action field */
     case SELFPROT_ACTION_MESH_PEERING_OPEN:
       break;
@@ -20994,6 +21396,15 @@ ieee80211_tag_mesh_peering_mgmt(tvbuff_t *tvb, packet_info *pinfo, proto_tree *t
 static int
 ieee80211_tag_mesh_configuration(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, void* data _U_)
 {
+
+  ieee80211_tagged_field_data_t* field_data = (ieee80211_tagged_field_data_t*)data;
+  int tag_len = tvb_reported_length(tvb);
+  if (tag_len != 7)
+  {
+    expert_add_info_format(pinfo, field_data->item_tag_length, &ei_ieee80211_tag_length, "Tag Length %u wrong, must be = 7", tag_len);
+    return tvb_captured_length(tvb);
+  }
+
   int offset = 0;
   proto_item *item;
   proto_tree *subtree;
@@ -21005,6 +21416,7 @@ ieee80211_tag_mesh_configuration(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tr
     &hf_ieee80211_mesh_config_cap_mbca_enabled,
     &hf_ieee80211_mesh_config_cap_tbtt_adjusting,
     &hf_ieee80211_mesh_config_cap_power_save_level,
+    &hf_ieee80211_mesh_config_cap_reserved,
     NULL
   };
 
@@ -21015,7 +21427,9 @@ ieee80211_tag_mesh_configuration(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tr
   proto_tree_add_item(tree, hf_ieee80211_mesh_config_auth_protocol, tvb, offset + 4, 1, ENC_LITTLE_ENDIAN);
   item = proto_tree_add_item(tree, hf_ieee80211_mesh_config_formation_info, tvb, offset + 5, 1, ENC_LITTLE_ENDIAN);
   subtree = proto_item_add_subtree(item, ett_mesh_formation_info_tree);
+  proto_tree_add_item(subtree, hf_ieee80211_mesh_form_info_conn_to_mesh_gate, tvb, offset + 5, 1, ENC_LITTLE_ENDIAN);
   proto_tree_add_item(subtree, hf_ieee80211_mesh_form_info_num_of_peerings, tvb, offset + 5, 1, ENC_LITTLE_ENDIAN);
+  proto_tree_add_item(subtree, hf_ieee80211_mesh_form_info_conn_to_as, tvb, offset + 5, 1, ENC_LITTLE_ENDIAN);
 
   proto_tree_add_bitmask_with_flags(tree, tvb, offset + 6, hf_ieee80211_mesh_config_capability,
                                     ett_mesh_config_cap_tree, ieee80211_mesh_config_cap,
@@ -21149,6 +21563,23 @@ ieee80211_tag_mesh_perr(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, voi
     }
     offset += add_ff_reason_code(tree, tvb, pinfo, offset);
   }
+  return tvb_captured_length(tvb);
+}
+
+static int
+ieee80211_tag_mic(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data)
+{
+  int tag_len = tvb_reported_length(tvb);
+  ieee80211_tagged_field_data_t* field_data = (ieee80211_tagged_field_data_t*)data;
+
+  if (tag_len != 16)
+  {
+    expert_add_info_format(pinfo, field_data->item_tag_length, &ei_ieee80211_tag_length,
+                           "MIC Tag Length %u wrong, must be = 16", tag_len);
+    return tvb_captured_length(tvb);
+  }
+
+  proto_tree_add_item(tree, hf_ieee80211_mesh_mic, tvb, 0, 16, ENC_NA);
   return tvb_captured_length(tvb);
 }
 
@@ -22018,6 +22449,8 @@ ieee_80211_add_tagged_parameters(tvbuff_t *tvb, int offset, packet_info *pinfo,
   int next_len;
   beacon_padding = 0; /* this is for the beacon padding confused with ssid fix */
   while (tagged_parameters_len > 0) {
+    guint8 tag_no = tvb_get_guint8(tvb, offset);
+
     /* TODO make callers optionally specify the list of valid IE IDs? */
     if ((next_len=add_tagged_field (pinfo, tree, tvb, offset, ftype, NULL, 0, association_sanity_check)) == 0)
       break;
@@ -22031,6 +22464,12 @@ ieee_80211_add_tagged_parameters(tvbuff_t *tvb, int offset, packet_info *pinfo,
     /* If FILS is used, all data after the FILS Session tag in a (re)association message is encrypted */
     if (association_sanity_check != NULL && association_sanity_check->has_fils_session) {
       proto_tree_add_item(tree, hf_ieee80211_fils_encrypted_data, tvb, offset, tagged_parameters_len, ENC_NA);
+      break;
+    }
+
+    /* In an AMPE frame the data following the MIC element is encrypted */
+    if ((tag_no == TAG_MIC) && (association_sanity_check != NULL) && association_sanity_check->ampe_frame) {
+      proto_tree_add_item(tree, hf_ieee80211_mesh_ampe_encrypted_data, tvb, offset, tagged_parameters_len, ENC_NA);
       break;
     }
   }
@@ -22055,6 +22494,15 @@ ieee_80211_do_association_sanity_check(packet_info *pinfo, association_sanity_ch
                              "FT AKM suite is prohibited for non-FT association request");
     }
   }
+}
+
+static conversation_t *find_or_create_wlan_conversation(packet_info *pinfo)
+{
+  /* HACK to avoid collision with conversation in EAP dissector */
+  pinfo->srcport = GPOINTER_TO_UINT(
+    p_get_proto_data(wmem_file_scope(), pinfo, proto_wlan, ASSOC_COUNTER_KEY));
+  pinfo->destport = pinfo->srcport;
+  return find_or_create_conversation(pinfo);
 }
 
 static ieee80211_conversation_data_t* get_or_create_conversation_data(conversation_t *conversation) {
@@ -22088,7 +22536,7 @@ dissect_ieee80211_mgt(guint16 fcf, tvbuff_t *tvb, packet_info *pinfo, proto_tree
 
   ieee80211_tvb_invalid = FALSE;
 
-  ti = proto_tree_add_item(tree, proto_wlan, tvb, 0, -1, ENC_NA);
+  ti = proto_tree_add_item(tree, hf_ieee80211_mgt, tvb, 0, -1, ENC_NA);
   mgt_tree = proto_item_add_subtree(ti, ett_80211_mgt);
 
   switch (COMPOSE_FRAME_TYPE(fcf))
@@ -22108,7 +22556,12 @@ dissect_ieee80211_mgt(guint16 fcf, tvbuff_t *tvb, packet_info *pinfo, proto_tree
           tagged_parameter_tree_len, MGT_ASSOC_REQ, &association_sanity_check);
       ieee_80211_do_association_sanity_check(pinfo, &association_sanity_check);
 
-      conversation = find_or_create_conversation(pinfo);
+      if (!pinfo->fd->visited) {
+        association_counter++;
+        p_add_proto_data(wmem_file_scope(), pinfo, proto_wlan, ASSOC_COUNTER_KEY,
+                         GUINT_TO_POINTER(association_counter));
+      }
+      conversation = find_or_create_wlan_conversation(pinfo);
       conversation_data = get_or_create_conversation_data(conversation);
       conversation_data->last_akm_suite = association_sanity_check.last_akm_suite;
       conversation_data->owe_group = association_sanity_check.owe_group;
@@ -22146,7 +22599,12 @@ dissect_ieee80211_mgt(guint16 fcf, tvbuff_t *tvb, packet_info *pinfo, proto_tree
           tagged_parameter_tree_len, MGT_REASSOC_REQ, &association_sanity_check);
       ieee_80211_do_association_sanity_check(pinfo, &association_sanity_check);
 
-      conversation = find_or_create_conversation(pinfo);
+      if (!pinfo->fd->visited) {
+        association_counter++;
+        p_add_proto_data(wmem_file_scope(), pinfo, proto_wlan, ASSOC_COUNTER_KEY,
+                         GUINT_TO_POINTER(association_counter));
+      }
+      conversation = find_or_create_wlan_conversation(pinfo);
       conversation_data = get_or_create_conversation_data(conversation);
       conversation_data->last_akm_suite = association_sanity_check.last_akm_suite;
       conversation_data->owe_group = association_sanity_check.owe_group;
@@ -22240,7 +22698,7 @@ dissect_ieee80211_mgt(guint16 fcf, tvbuff_t *tvb, packet_info *pinfo, proto_tree
                                          tagged_parameter_tree_len, MGT_DISASS, NULL);
       }
 
-      conversation = find_conversation_pinfo(pinfo, proto_wlan);
+      conversation = find_wlan_conversation_pinfo(pinfo);
       if (conversation) {
         conversation_delete_proto_data(conversation, proto_wlan);
       }
@@ -22282,7 +22740,7 @@ dissect_ieee80211_mgt(guint16 fcf, tvbuff_t *tvb, packet_info *pinfo, proto_tree
                                          tagged_parameter_tree_len, MGT_DEAUTHENTICATION, NULL);
       }
 
-      conversation = find_conversation_pinfo(pinfo, proto_wlan);
+      conversation = find_wlan_conversation_pinfo(pinfo);
       if (conversation) {
         conversation_delete_proto_data(conversation, proto_wlan);
       }
@@ -22293,7 +22751,7 @@ dissect_ieee80211_mgt(guint16 fcf, tvbuff_t *tvb, packet_info *pinfo, proto_tree
       proto_item *lcl_fixed_hdr;
       proto_tree *lcl_fixed_tree;
       lcl_fixed_tree = proto_tree_add_subtree(mgt_tree, tvb, 0, 0, ett_fixed_parameters, &lcl_fixed_hdr, "Fixed parameters");
-      offset += add_ff_action(lcl_fixed_tree, tvb, pinfo, 0);
+      offset += add_ff_action(lcl_fixed_tree, tvb, pinfo, 0, &association_sanity_check);
 
       proto_item_set_len(lcl_fixed_hdr, offset);
       if (ieee80211_tvb_invalid)
@@ -22302,9 +22760,9 @@ dissect_ieee80211_mgt(guint16 fcf, tvbuff_t *tvb, packet_info *pinfo, proto_tree
       if (tagged_parameter_tree_len > 0)
       {
         tagged_tree = get_tagged_parameter_tree(mgt_tree, tvb, offset,
-          tagged_parameter_tree_len);
+                                                tagged_parameter_tree_len);
         ieee_80211_add_tagged_parameters(tvb, offset, pinfo, tagged_tree,
-          tagged_parameter_tree_len, MGT_ACTION, NULL);
+                                         tagged_parameter_tree_len, MGT_ACTION, &association_sanity_check);
       }
       break;
     }
@@ -22314,7 +22772,7 @@ dissect_ieee80211_mgt(guint16 fcf, tvbuff_t *tvb, packet_info *pinfo, proto_tree
       proto_tree *lcl_fixed_tree;
       lcl_fixed_tree = proto_tree_add_subtree(mgt_tree, tvb, 0, 0, ett_fixed_parameters, &lcl_fixed_hdr, "Fixed parameters");
 
-      offset += add_ff_action(lcl_fixed_tree, tvb, pinfo, 0);
+      offset += add_ff_action(lcl_fixed_tree, tvb, pinfo, 0, NULL);
 
       proto_item_set_len(lcl_fixed_hdr, offset);
       if (ieee80211_tvb_invalid)
@@ -22480,13 +22938,13 @@ dissect_ieee80211_block_ack_details(tvbuff_t *tvb, packet_info *pinfo _U_,
                             ett_block_ack_bitmap);
         for (i = 0; i < 256; i += 64) {
           bmap = tvb_get_letoh64(tvb, offset + i/8);
-          for (f = i; f <  i + 64; f++) {
+          for (f = 0; f < 64; f++) {
             if (bmap & (G_GUINT64_CONSTANT(1) << f))
               continue;
             proto_tree_add_uint_format_value(ba_bitmap_tree,
                           hf_ieee80211_block_ack_bitmap_missing_frame,
-                          tvb, offset + (f/8), 1, ssn + f, "%u",
-                          (ssn + f) & 0x0fff);
+                          tvb, offset + ((i + f)/8), 1, ssn + i + f, "%u",
+                          (ssn + i + f) & 0x0fff);
           }
         }
         offset += 32;
@@ -22666,13 +23124,13 @@ dissect_ieee80211_block_ack(tvbuff_t *tvb, packet_info *pinfo _U_,
   proto_tree_add_item(tree, hf_ieee80211_addr_ta, tvb, offset, 6, ENC_NA);
   hidden_item = proto_tree_add_string(tree, hf_ieee80211_addr_ta_resolved, tvb,
                         offset, 6, ether_name);
-  PROTO_ITEM_SET_HIDDEN(hidden_item);
+  proto_item_set_hidden(hidden_item);
   hidden_item = proto_tree_add_item(tree, hf_ieee80211_addr, tvb, offset, 6,
                         ENC_NA);
-  PROTO_ITEM_SET_HIDDEN(hidden_item);
+  proto_item_set_hidden(hidden_item);
   hidden_item = proto_tree_add_string(tree, hf_ieee80211_addr_resolved, tvb,
                         offset, 6, ether_name);
-  PROTO_ITEM_SET_HIDDEN(hidden_item);
+  proto_item_set_hidden(hidden_item);
   offset += 6;
 
   dissect_ieee80211_block_ack_details(tvb, pinfo, tree, offset, isDMG, is_req, has_fcs);
@@ -23087,13 +23545,13 @@ dissect_ieee80211_he_trigger(tvbuff_t *tvb, packet_info *pinfo _U_,
   proto_tree_add_item(tree, hf_ieee80211_addr_ta, tvb, offset, 6, ENC_NA);
   hidden_item = proto_tree_add_string(tree, hf_ieee80211_addr_ta_resolved,
                         tvb, offset, 6, ether_name);
-  PROTO_ITEM_SET_HIDDEN(hidden_item);
+  proto_item_set_hidden(hidden_item);
   hidden_item = proto_tree_add_item(tree, hf_ieee80211_addr, tvb, offset, 6,
                         ENC_NA);
-  PROTO_ITEM_SET_HIDDEN(hidden_item);
+  proto_item_set_hidden(hidden_item);
   hidden_item = proto_tree_add_string(tree, hf_ieee80211_addr_resolved, tvb,
                         offset, 6, ether_name);
-  PROTO_ITEM_SET_HIDDEN(hidden_item);
+  proto_item_set_hidden(hidden_item);
 
   offset += 6;
   length += 6;
@@ -23188,20 +23646,20 @@ dissect_ieee80211_vht_ndp_annc(tvbuff_t *tvb, packet_info *pinfo _U_,
 }
 
 static const int *he_ndp_headers[] = {
-  &hf_he_ndp_annc_reserved,
-  &hf_he_ndp_annc_he_subfield,
-  &hf_he_ndp_sounding_dialog_token_number,
+  &hf_ieee80211_he_ndp_annc_reserved,
+  &hf_ieee80211_he_ndp_annc_he_subfield,
+  &hf_ieee80211_he_ndp_sounding_dialog_token_number,
   NULL
 };
 
 static const int *he_ndp_sta_headers[] = {
-  &hf_he_ndp_annc_aid11,
-  &hf_he_ndp_annc_ru_start,
-  &hf_he_ndp_annc_ru_end,
-  &hf_he_ndp_annc_feedback_type_and_ng,
-  &hf_he_ndp_annc_disambiguation,
-  &hf_he_ndp_annc_codebook_size,
-  &hf_he_ndp_annc_nc,
+  &hf_ieee80211_he_ndp_annc_aid11,
+  &hf_ieee80211_he_ndp_annc_ru_start,
+  &hf_ieee80211_he_ndp_annc_ru_end,
+  &hf_ieee80211_he_ndp_annc_feedback_type_and_ng,
+  &hf_ieee80211_he_ndp_annc_disambiguation,
+  &hf_ieee80211_he_ndp_annc_codebook_size,
+  &hf_ieee80211_he_ndp_annc_nc,
   NULL
 };
 
@@ -23255,13 +23713,13 @@ dissect_ieee80211_vht_he_ndp_annc(tvbuff_t *tvb, packet_info *pinfo _U_,
   proto_tree_add_item(tree, hf_ieee80211_addr_ta, tvb, offset, 6, ENC_NA);
   hidden_item = proto_tree_add_string(tree, hf_ieee80211_addr_ta_resolved, tvb,
                         offset, 6, ether_name);
-  PROTO_ITEM_SET_HIDDEN(hidden_item);
+  proto_item_set_hidden(hidden_item);
   hidden_item = proto_tree_add_item(tree, hf_ieee80211_addr, tvb, offset, 6,
                         ENC_NA);
-  PROTO_ITEM_SET_HIDDEN(hidden_item);
+  proto_item_set_hidden(hidden_item);
   hidden_item = proto_tree_add_string(tree, hf_ieee80211_addr_resolved, tvb,
                         offset, 6, ether_name);
-  PROTO_ITEM_SET_HIDDEN(hidden_item);
+  proto_item_set_hidden(hidden_item);
   offset += 6;
 
   dialog_token = tvb_get_guint8(tvb, offset);
@@ -23384,11 +23842,15 @@ dissect_ieee80211_common(tvbuff_t *tvb, packet_info *pinfo,
   guint32 sec_header=0;
   guint32 sec_trailer=0;
 
-  DOT11DECRYPT_KEY_ITEM  used_key;
-
   p_add_proto_data(wmem_file_scope(), pinfo, proto_wlan, IS_DMG_KEY, GINT_TO_POINTER(isDMG));
 
   whdr= &whdrs[0];
+
+  /* Handling for one-one mapping between assocations and conversations */
+  if (!pinfo->fd->visited) {
+    p_add_proto_data(wmem_file_scope(), pinfo, proto_wlan, ASSOC_COUNTER_KEY,
+                     GUINT_TO_POINTER(association_counter));
+  }
 
   col_set_str(pinfo->cinfo, COL_PROTOCOL, "802.11");
   col_clear(pinfo->cinfo, COL_INFO);
@@ -23577,9 +24039,9 @@ dissect_ieee80211_common(tvbuff_t *tvb, packet_info *pinfo,
           }
         }
       }
+      /* failed to find a mesh header */
+      meshctl_len = 0;
     }
-    /* failed to find a mesh header */
-    meshctl_len = 0;
     break;
 
   case EXTENSION_FRAME:
@@ -23654,11 +24116,11 @@ dissect_ieee80211_common(tvbuff_t *tvb, packet_info *pinfo,
     const gchar *ether_name = tvb_get_ether_name(tvb, 4);
     proto_tree_add_item(hdr_tree, hf_ieee80211_addr_ra, tvb, 4, 6, ENC_NA);
     hidden_item = proto_tree_add_string(hdr_tree, hf_ieee80211_addr_ra_resolved, tvb, 4, 6, ether_name);
-    PROTO_ITEM_SET_HIDDEN(hidden_item);
+    proto_item_set_hidden(hidden_item);
     hidden_item = proto_tree_add_item(hdr_tree, hf_ieee80211_addr, tvb, 4, 6, ENC_NA);
-    PROTO_ITEM_SET_HIDDEN(hidden_item);
+    proto_item_set_hidden(hidden_item);
     hidden_item = proto_tree_add_string(hdr_tree, hf_ieee80211_addr_resolved, tvb, 4, 6, ether_name);
-    PROTO_ITEM_SET_HIDDEN(hidden_item);
+    proto_item_set_hidden(hidden_item);
   }
 
   switch (FCF_FRAME_TYPE (fcf))
@@ -23695,18 +24157,18 @@ dissect_ieee80211_common(tvbuff_t *tvb, packet_info *pinfo,
         ra_da_name = tvb_get_ether_name(tvb, 4);
         proto_tree_add_item(hdr_tree, hf_ieee80211_addr_da, tvb, 4, 6, ENC_NA);
         hidden_item = proto_tree_add_string(hdr_tree, hf_ieee80211_addr_da_resolved, tvb, 4, 6, ra_da_name);
-        PROTO_ITEM_SET_HIDDEN(hidden_item);
+        proto_item_set_hidden(hidden_item);
         proto_tree_add_item(hdr_tree, hf_ieee80211_addr_ta, tvb, 10, 6, ENC_NA);
         ta_sa_name = tvb_get_ether_name(tvb, 10);
         hidden_item = proto_tree_add_string(hdr_tree, hf_ieee80211_addr_ta_resolved, tvb, 10, 6, ta_sa_name);
-        PROTO_ITEM_SET_HIDDEN(hidden_item);
+        proto_item_set_hidden(hidden_item);
         proto_tree_add_item(hdr_tree, hf_ieee80211_addr_sa, tvb, 10, 6, ENC_NA);
         hidden_item = proto_tree_add_string(hdr_tree, hf_ieee80211_addr_sa_resolved, tvb, 10, 6, ta_sa_name);
-        PROTO_ITEM_SET_HIDDEN(hidden_item);
+        proto_item_set_hidden(hidden_item);
         proto_tree_add_item(hdr_tree, hf_ieee80211_addr_bssid, tvb, 16, 6, ENC_NA);
         bssid_name = tvb_get_ether_name(tvb, 16);
         hidden_item = proto_tree_add_string(hdr_tree, hf_ieee80211_addr_bssid_resolved, tvb, 16, 6, bssid_name);
-        PROTO_ITEM_SET_HIDDEN(hidden_item);
+        proto_item_set_hidden(hidden_item);
 
         /* FIXME: With mgmt frames FROM_TO_DS is always 0, perhaps compare address to bssid instead? */
         if ((flags & FROM_TO_DS) == FLAG_FROM_DS) { /* Receiver address */
@@ -23718,17 +24180,17 @@ dissect_ieee80211_common(tvbuff_t *tvb, packet_info *pinfo,
           proto_tree_add_item(hdr_tree, hf_ieee80211_addr_staa, tvb, sta_addr_offset, 6, ENC_NA);
           station_name = tvb_get_ether_name(tvb, sta_addr_offset);
           hidden_item = proto_tree_add_string(hdr_tree, hf_ieee80211_addr_staa_resolved, tvb, sta_addr_offset, 6, station_name);
-          PROTO_ITEM_SET_HIDDEN(hidden_item);
+          proto_item_set_hidden(hidden_item);
         }
         /* add items for wlan.addr filter */
         hidden_item = proto_tree_add_item(hdr_tree, hf_ieee80211_addr, tvb, 10, 6, ENC_NA);
-        PROTO_ITEM_SET_HIDDEN(hidden_item);
+        proto_item_set_hidden(hidden_item);
         hidden_item = proto_tree_add_string(hdr_tree, hf_ieee80211_addr_resolved, tvb, 10, 6, ta_sa_name);
-        PROTO_ITEM_SET_HIDDEN(hidden_item);
+        proto_item_set_hidden(hidden_item);
         hidden_item = proto_tree_add_item(hdr_tree, hf_ieee80211_addr, tvb, 16, 6, ENC_NA);
-        PROTO_ITEM_SET_HIDDEN(hidden_item);
+        proto_item_set_hidden(hidden_item);
         hidden_item = proto_tree_add_string(hdr_tree, hf_ieee80211_addr_resolved, tvb, 16, 6, bssid_name);
-        PROTO_ITEM_SET_HIDDEN(hidden_item);
+        proto_item_set_hidden(hidden_item);
         proto_tree_add_item(hdr_tree, hf_ieee80211_frag_number, tvb, 22, 2, ENC_LITTLE_ENDIAN);
         proto_tree_add_item(hdr_tree, hf_ieee80211_seq_number, tvb, 22, 2, ENC_LITTLE_ENDIAN);
       }
@@ -23770,7 +24232,7 @@ dissect_ieee80211_common(tvbuff_t *tvb, packet_info *pinfo,
           const gchar *ether_name = tvb_get_ether_name(tvb, 4);
           proto_tree_add_item(hdr_tree, hf_ieee80211_addr_bssid, tvb, 4, 6, ENC_NA);
           hidden_item = proto_tree_add_string(hdr_tree, hf_ieee80211_addr_bssid_resolved, tvb, 4, 6, ether_name);
-          PROTO_ITEM_SET_HIDDEN(hidden_item);
+          proto_item_set_hidden(hidden_item);
         }
       }
 
@@ -23808,11 +24270,11 @@ dissect_ieee80211_common(tvbuff_t *tvb, packet_info *pinfo,
             const gchar *ether_name = tvb_get_ether_name(tvb, offset);
             proto_tree_add_item(hdr_tree, hf_ieee80211_addr_ta, tvb, offset, 6, ENC_NA);
             hidden_item = proto_tree_add_string(hdr_tree, hf_ieee80211_addr_ta_resolved, tvb, offset, 6, ether_name);
-            PROTO_ITEM_SET_HIDDEN(hidden_item);
+            proto_item_set_hidden(hidden_item);
             hidden_item = proto_tree_add_item(hdr_tree, hf_ieee80211_addr, tvb, offset, 6, ENC_NA);
-            PROTO_ITEM_SET_HIDDEN(hidden_item);
+            proto_item_set_hidden(hidden_item);
             hidden_item = proto_tree_add_string(hdr_tree, hf_ieee80211_addr_resolved, tvb, offset, 6, ether_name);
-            PROTO_ITEM_SET_HIDDEN(hidden_item);
+            proto_item_set_hidden(hidden_item);
             offset += 6;
           }
           break;
@@ -23830,16 +24292,16 @@ dissect_ieee80211_common(tvbuff_t *tvb, packet_info *pinfo,
             if (isDMG) {
               proto_tree_add_item(hdr_tree, hf_ieee80211_addr_ta, tvb, offset, 6, ENC_NA);
               hidden_item = proto_tree_add_string(hdr_tree, hf_ieee80211_addr_ta_resolved, tvb, offset, 6, ether_name);
-              PROTO_ITEM_SET_HIDDEN(hidden_item);
+              proto_item_set_hidden(hidden_item);
             } else {
               proto_tree_add_item(hdr_tree, hf_ieee80211_addr_bssid, tvb, offset, 6, ENC_NA);
               hidden_item = proto_tree_add_string(hdr_tree, hf_ieee80211_addr_bssid_resolved, tvb, offset, 6, ether_name);
-              PROTO_ITEM_SET_HIDDEN(hidden_item);
+              proto_item_set_hidden(hidden_item);
             }
             hidden_item = proto_tree_add_item(hdr_tree, hf_ieee80211_addr, tvb, offset, 6, ENC_NA);
-            PROTO_ITEM_SET_HIDDEN(hidden_item);
+            proto_item_set_hidden(hidden_item);
             hidden_item = proto_tree_add_string(hdr_tree, hf_ieee80211_addr_resolved, tvb, offset, 6, ether_name);
-            PROTO_ITEM_SET_HIDDEN(hidden_item);
+            proto_item_set_hidden(hidden_item);
             offset += 6;
           }
           break;
@@ -23864,11 +24326,11 @@ dissect_ieee80211_common(tvbuff_t *tvb, packet_info *pinfo,
 
             proto_tree_add_item(hdr_tree, hf_ieee80211_addr_ta, tvb, offset, 6, ENC_NA);
             hidden_item = proto_tree_add_string(hdr_tree, hf_ieee80211_addr_ta_resolved, tvb, offset, 6, ether_name);
-            PROTO_ITEM_SET_HIDDEN(hidden_item);
+            proto_item_set_hidden(hidden_item);
             hidden_item = proto_tree_add_item(hdr_tree, hf_ieee80211_addr, tvb, offset, 6, ENC_NA);
-            PROTO_ITEM_SET_HIDDEN(hidden_item);
+            proto_item_set_hidden(hidden_item);
             hidden_item = proto_tree_add_string(hdr_tree, hf_ieee80211_addr_resolved, tvb, offset, 6, ether_name);
-            PROTO_ITEM_SET_HIDDEN(hidden_item);
+            proto_item_set_hidden(hidden_item);
             offset += 6;
 
             proto_tree_add_item(hdr_tree, hf_ieee80211_beamform_feedback_seg_retrans_bitmap, tvb, offset, 1, ENC_NA);
@@ -23898,11 +24360,11 @@ dissect_ieee80211_common(tvbuff_t *tvb, packet_info *pinfo,
             const gchar *ether_name = tvb_get_ether_name(tvb, offset);
             proto_tree_add_item(hdr_tree, hf_ieee80211_addr_ta, tvb, offset, 6, ENC_NA);
             hidden_item = proto_tree_add_string(hdr_tree, hf_ieee80211_addr_ta_resolved, tvb, offset, 6, ether_name);
-            PROTO_ITEM_SET_HIDDEN(hidden_item);
+            proto_item_set_hidden(hidden_item);
             hidden_item = proto_tree_add_item(hdr_tree, hf_ieee80211_addr, tvb, offset, 6, ENC_NA);
-            PROTO_ITEM_SET_HIDDEN(hidden_item);
+            proto_item_set_hidden(hidden_item);
             hidden_item = proto_tree_add_string(hdr_tree, hf_ieee80211_addr_resolved, tvb, offset, 6, ether_name);
-            PROTO_ITEM_SET_HIDDEN(hidden_item);
+            proto_item_set_hidden(hidden_item);
             offset += 6;
           }
           break;
@@ -24044,20 +24506,39 @@ dissect_ieee80211_common(tvbuff_t *tvb, packet_info *pinfo,
           DISSECTOR_ASSERT_NOT_REACHED();
       }
 
-
-
-      set_address_tvb(&pinfo->dl_src, wlan_address_type, 6, tvb, src_offset);
-      copy_address_shallow(&pinfo->src, &pinfo->dl_src);
-      set_address_tvb(&pinfo->dl_dst, wlan_address_type, 6, tvb, dst_offset);
-      copy_address_shallow(&pinfo->dst, &pinfo->dl_dst);
-
-      /* for tap */
-      if (bssid_offset) {
-        set_address_tvb(&whdr->bssid, wlan_bssid_address_type, 6, tvb, bssid_offset);
+      if (src_offset) {
+        set_address_tvb(&pinfo->dl_src, wlan_address_type, 6, tvb, src_offset);
+        copy_address_shallow(&pinfo->src, &pinfo->dl_src);
+      }
+      if (dst_offset) {
+        set_address_tvb(&pinfo->dl_dst, wlan_address_type, 6, tvb, dst_offset);
+        copy_address_shallow(&pinfo->dst, &pinfo->dl_dst);
       }
 
-      copy_address_shallow(&whdr->src, &pinfo->dl_src);
-      copy_address_shallow(&whdr->dst, &pinfo->dl_dst);
+      if (bssid_offset) {
+        /* for tap */
+        set_address_tvb(&whdr->bssid, wlan_bssid_address_type, 6, tvb, bssid_offset);
+        /* for dot11decrypt */
+        save_proto_data(tvb, pinfo, bssid_offset, 6, BSSID_KEY);
+      }
+
+      if (src_offset) {
+        copy_address_shallow(&whdr->src, &pinfo->dl_src);
+      }
+      if (dst_offset) {
+        copy_address_shallow(&whdr->dst, &pinfo->dl_dst);
+      }
+
+      if ((flags & FROM_TO_DS) == FLAG_FROM_DS) { /* Receiver address */
+        sta_addr_offset = 4;
+      } else if ((flags & FROM_TO_DS) == FLAG_TO_DS) { /* Transmitter address */
+        sta_addr_offset = ta_offset;
+      }
+
+      /* for dot11decrypt */
+      if (sta_addr_offset > 0) {
+        save_proto_data(tvb, pinfo, sta_addr_offset, 6, STA_KEY);
+      }
 
       seq_control = tvb_get_letohs(tvb, 22);
       frag_number = SEQCTL_FRAGMENT_NUMBER(seq_control);
@@ -24080,51 +24561,46 @@ dissect_ieee80211_common(tvbuff_t *tvb, packet_info *pinfo,
             proto_tree_add_item(hdr_tree, hf_ieee80211_addr_ta, tvb, ta_offset, 6, ENC_NA);
             ta_name = tvb_get_ether_name(tvb, ta_offset);
             hidden_item = proto_tree_add_string(hdr_tree, hf_ieee80211_addr_ta_resolved, tvb, ta_offset, 6, ta_name);
-            PROTO_ITEM_SET_HIDDEN(hidden_item);
+            proto_item_set_hidden(hidden_item);
             /* TA is always in the wlan.addr filter */
             hidden_item = proto_tree_add_item(hdr_tree, hf_ieee80211_addr, tvb, ta_offset, 6, ENC_NA);
-            PROTO_ITEM_SET_HIDDEN(hidden_item);
+            proto_item_set_hidden(hidden_item);
             hidden_item = proto_tree_add_string(hdr_tree, hf_ieee80211_addr_resolved, tvb, ta_offset, 6, ta_name);
-            PROTO_ITEM_SET_HIDDEN(hidden_item);
+            proto_item_set_hidden(hidden_item);
 
             if (da_offset) {
               proto_tree_add_item(hdr_tree, hf_ieee80211_addr_da, tvb, da_offset, 6, ENC_NA);
               da_name = tvb_get_ether_name(tvb, da_offset);
               hidden_item = proto_tree_add_string(hdr_tree, hf_ieee80211_addr_da_resolved, tvb, da_offset, 6, da_name);
-              PROTO_ITEM_SET_HIDDEN(hidden_item);
+              proto_item_set_hidden(hidden_item);
             }
 
             if (sa_offset) {
               proto_tree_add_item(hdr_tree, hf_ieee80211_addr_sa, tvb, sa_offset, 6, ENC_NA);
               sa_name = tvb_get_ether_name(tvb, sa_offset);
               hidden_item = proto_tree_add_string(hdr_tree, hf_ieee80211_addr_sa_resolved, tvb, sa_offset, 6, sa_name);
-              PROTO_ITEM_SET_HIDDEN(hidden_item);
+              proto_item_set_hidden(hidden_item);
             }
 
             if (bssid_offset) {
               proto_tree_add_item(hdr_tree, hf_ieee80211_addr_bssid, tvb, bssid_offset, 6, ENC_NA);
               bssid_name = tvb_get_ether_name(tvb, bssid_offset);
               hidden_item = proto_tree_add_string(hdr_tree, hf_ieee80211_addr_bssid_resolved, tvb, bssid_offset, 6, bssid_name);
-              PROTO_ITEM_SET_HIDDEN(hidden_item);
+              proto_item_set_hidden(hidden_item);
             }
 
             if (addr_type == DATA_ADDR_T4 && is_amsdu) {
               proto_tree_add_item(hdr_tree, hf_ieee80211_addr_bssid, tvb, 24, 6, ENC_NA);
               bssid2_name = tvb_get_ether_name(tvb, 24);
               hidden_item = proto_tree_add_string(hdr_tree, hf_ieee80211_addr_bssid_resolved, tvb, 24, 6, bssid2_name);
-              PROTO_ITEM_SET_HIDDEN(hidden_item);
+              proto_item_set_hidden(hidden_item);
             }
 
-            if ((flags & FROM_TO_DS) == FLAG_FROM_DS) { /* Receiver address */
-              sta_addr_offset = 4;
-            } else if ((flags & FROM_TO_DS) == FLAG_TO_DS) { /* Transmitter address */
-              sta_addr_offset = ta_offset;
-            }
             if (sta_addr_offset > 0) {
               proto_tree_add_item(hdr_tree, hf_ieee80211_addr_staa, tvb, sta_addr_offset, 6, ENC_NA);
               station_name = tvb_get_ether_name(tvb, sta_addr_offset);
               hidden_item = proto_tree_add_string(hdr_tree, hf_ieee80211_addr_staa_resolved, tvb, sta_addr_offset, 6, station_name);
-              PROTO_ITEM_SET_HIDDEN(hidden_item);
+              proto_item_set_hidden(hidden_item);
             }
             proto_tree_add_item(hdr_tree, hf_ieee80211_frag_number, tvb, 22, 2, ENC_LITTLE_ENDIAN);
             proto_tree_add_item(hdr_tree, hf_ieee80211_seq_number, tvb, 22, 2, ENC_LITTLE_ENDIAN);
@@ -24132,27 +24608,27 @@ dissect_ieee80211_common(tvbuff_t *tvb, packet_info *pinfo,
             /* add 3rd and 4th address for wlan.addr filter */
             if (sa_offset >= 16) {
               hidden_item = proto_tree_add_item(hdr_tree, hf_ieee80211_addr, tvb, sa_offset, 6, ENC_NA);
-              PROTO_ITEM_SET_HIDDEN(hidden_item);
+              proto_item_set_hidden(hidden_item);
               hidden_item = proto_tree_add_string(hdr_tree, hf_ieee80211_addr_resolved, tvb, sa_offset, 6, sa_name);
-              PROTO_ITEM_SET_HIDDEN(hidden_item);
+              proto_item_set_hidden(hidden_item);
             }
             if (da_offset >= 16 && da_offset != sa_offset) {
               hidden_item = proto_tree_add_item(hdr_tree, hf_ieee80211_addr, tvb, da_offset, 6, ENC_NA);
-              PROTO_ITEM_SET_HIDDEN(hidden_item);
+              proto_item_set_hidden(hidden_item);
               hidden_item = proto_tree_add_string(hdr_tree, hf_ieee80211_addr_resolved, tvb, da_offset, 6, da_name);
-              PROTO_ITEM_SET_HIDDEN(hidden_item);
+              proto_item_set_hidden(hidden_item);
             }
             if (bssid_offset >= 16 && bssid_offset != sa_offset && bssid_offset != da_offset) {
               hidden_item = proto_tree_add_item(hdr_tree, hf_ieee80211_addr, tvb, bssid_offset, 6, ENC_NA);
-              PROTO_ITEM_SET_HIDDEN(hidden_item);
+              proto_item_set_hidden(hidden_item);
               hidden_item = proto_tree_add_string(hdr_tree, hf_ieee80211_addr_resolved, tvb, bssid_offset, 6, bssid_name);
-              PROTO_ITEM_SET_HIDDEN(hidden_item);
+              proto_item_set_hidden(hidden_item);
             }
             if (addr_type == DATA_ADDR_T4 && is_amsdu) {
               hidden_item = proto_tree_add_item(hdr_tree, hf_ieee80211_addr, tvb, 24, 6, ENC_NA);
-              PROTO_ITEM_SET_HIDDEN(hidden_item);
+              proto_item_set_hidden(hidden_item);
               hidden_item = proto_tree_add_string(hdr_tree, hf_ieee80211_addr_resolved, tvb, 24, 6, bssid2_name);
-              PROTO_ITEM_SET_HIDDEN(hidden_item);
+              proto_item_set_hidden(hidden_item);
             }
             break;
         }
@@ -24167,7 +24643,7 @@ dissect_ieee80211_common(tvbuff_t *tvb, packet_info *pinfo,
           if (tree) {
             proto_tree_add_item(hdr_tree, hf_ieee80211_addr_bssid, tvb, 4, 6, ENC_NA);
             hidden_item = proto_tree_add_item(hdr_tree, hf_ieee80211_addr, tvb, 4, 6, ENC_NA);
-            PROTO_ITEM_SET_HIDDEN(hidden_item);
+            proto_item_set_hidden(hidden_item);
           }
           break;
         }
@@ -24275,7 +24751,7 @@ dissect_ieee80211_common(tvbuff_t *tvb, packet_info *pinfo,
         proto_tree_add_item(qos_tree, hf_ieee80211_qos_tid, tvb, qosoff, 2, ENC_LITTLE_ENDIAN);
 
         qos_ti = proto_tree_add_item(qos_tree, hf_ieee80211_qos_priority, tvb, qosoff, 2, ENC_LITTLE_ENDIAN);
-        PROTO_ITEM_SET_GENERATED(qos_ti);
+        proto_item_set_generated(qos_ti);
 
         if (FLAGS_DS_STATUS(flags) == (FLAG_FROM_DS|FLAG_TO_DS)) {
           /* mesh frame */
@@ -24290,11 +24766,23 @@ dissect_ieee80211_common(tvbuff_t *tvb, packet_info *pinfo,
 
         proto_tree_add_item(qos_tree, hf_ieee80211_qos_ack_policy, tvb, qosoff, 2, ENC_LITTLE_ENDIAN);
 
-        if (flags & FLAG_FROM_DS) {
-          if (!DATA_FRAME_IS_NULL(frame_type_subtype)) {
-            proto_tree_add_item(qos_tree, hf_ieee80211_qos_amsdu_present, tvb, qosoff, 2, ENC_LITTLE_ENDIAN);
-            is_amsdu = QOS_AMSDU_PRESENT(qos_control);
+        if (!DATA_FRAME_IS_NULL(frame_type_subtype)) {
+          proto_tree_add_item(qos_tree, hf_ieee80211_qos_amsdu_present, tvb, qosoff, 2, ENC_LITTLE_ENDIAN);
+          is_amsdu = QOS_AMSDU_PRESENT(qos_control);
+        }
+
+        if (meshctl_len) {
+          proto_tree_add_item(qos_tree, hf_ieee80211_qos_mesh_ctl_present, tvb, qosoff, 2, ENC_LITTLE_ENDIAN);
+          if (POWER_MGT_STATUS(flags)) {
+            if (tvb_get_guint8(tvb, 4) & 0x1)
+              proto_tree_add_item(qos_tree, hf_ieee80211_qos_mesh_ps_multicast, tvb, qosoff, 2, ENC_LITTLE_ENDIAN);
+            else
+              proto_tree_add_item(qos_tree, hf_ieee80211_qos_mesh_ps_unicast, tvb, qosoff, 2, ENC_LITTLE_ENDIAN);
+          } else {
+            proto_tree_add_item(qos_tree, hf_ieee80211_qos_mesh_ps_rsvd, tvb, qosoff, 2, ENC_LITTLE_ENDIAN);
           }
+          proto_tree_add_item(qos_tree, hf_ieee80211_qos_mesh_rspi, tvb, qosoff, 2, ENC_LITTLE_ENDIAN);
+        } else if (flags & FLAG_FROM_DS) {
           if (DATA_FRAME_IS_CF_POLL(frame_type_subtype)) {
             /* txop limit */
               qos_ti = proto_tree_add_item(qos_tree, hf_ieee80211_qos_txop_limit, tvb, qosoff, 2, ENC_LITTLE_ENDIAN);
@@ -24332,10 +24820,6 @@ dissect_ieee80211_common(tvbuff_t *tvb, packet_info *pinfo,
             }
           }
         } else {
-          if (!DATA_FRAME_IS_NULL(frame_type_subtype)) {
-            proto_tree_add_item(qos_tree, hf_ieee80211_qos_amsdu_present, tvb, qosoff, 2, ENC_LITTLE_ENDIAN);
-            is_amsdu = QOS_AMSDU_PRESENT(qos_control);
-          }
           /*
            * Only QoS Data, Qos CF-ACK and NULL frames To-DS have a Queue Size
            * field.
@@ -24439,20 +24923,14 @@ dissect_ieee80211_common(tvbuff_t *tvb, packet_info *pinfo,
 
             item=proto_tree_add_none_format(hdr_tree, hf_ieee80211_fc_analysis_retransmission, tvb, 0, 0,
                                             "Retransmitted frame");
-            PROTO_ITEM_SET_GENERATED(item);
+            proto_item_set_generated(item);
             item=proto_tree_add_uint(hdr_tree, hf_ieee80211_fc_analysis_retransmission_frame, tvb, 0, 0, fnum);
-            PROTO_ITEM_SET_GENERATED(item);
+            proto_item_set_generated(item);
           }
           next_tvb = tvb_new_subset_length_caplen(tvb, hdr_len, len, reported_len);
           call_data_dissector(next_tvb, pinfo, tree);
           goto end_of_wlan;
         }
-      }
-
-      if (enable_decryption && !pinfo->fd->visited && (len == reported_len)) {
-        /* The processing will take care of 4-way handshake sessions for WPA and WPA2 decryption */
-        next_tvb = try_decrypt(tvb, pinfo, hdr_len, reported_len, TRUE,
-                               &algorithm, &sec_header, &sec_trailer, &used_key);
       }
       break;
 
@@ -24477,17 +24955,16 @@ dissect_ieee80211_common(tvbuff_t *tvb, packet_info *pinfo,
     gboolean    can_decrypt = FALSE;
     proto_tree *wep_tree    = NULL;
     guint32     iv;
-    guint8      key, keybyte;
+    guint8      wep_key, keybyte;
+    DOT11DECRYPT_KEY_ITEM  used_key;
 
-    if (next_tvb) {
-      /* Already decrypted when searching for keys above. No need to decrypt again */
-    } else if (len == reported_len) {
-      next_tvb = try_decrypt(tvb, pinfo, hdr_len, reported_len, FALSE,
+    if (len == reported_len) {
+      next_tvb = try_decrypt(tvb, pinfo, hdr_len, reported_len,
                              &algorithm, &sec_header, &sec_trailer, &used_key);
     }
 
     keybyte = tvb_get_guint8(tvb, hdr_len + 3);
-    key = KEY_OCTET_WEP_KEY(keybyte);
+    wep_key = KEY_OCTET_WEP_KEY(keybyte);
     if ((keybyte & KEY_EXTIV) && (len >= EXTIV_LEN)) {
       /* Extended IV; this frame is likely encrypted with TKIP or CCMP */
       if (tree) {
@@ -24528,7 +25005,7 @@ dissect_ieee80211_common(tvbuff_t *tvb, packet_info *pinfo,
               EXTIV_LEN, out_buff);
         }
 
-        proto_tree_add_uint(wep_tree, hf_ieee80211_wep_key, tvb, hdr_len + 3, 1, key);
+        proto_tree_add_uint(wep_tree, hf_ieee80211_wep_key, tvb, hdr_len + 3, 1, wep_key);
       }
 
       /* Subtract out the length of the IV. */
@@ -24537,6 +25014,9 @@ dissect_ieee80211_common(tvbuff_t *tvb, packet_info *pinfo,
       ivlen         = EXTIV_LEN;
       /* It is unknown whether this is TKIP or CCMP, so let's not even try to
        * parse TKIP Michael MIC+ICV or CCMP MIC. */
+
+      const guint8 *key = NULL;
+      int key_len;
 
       /* checking for the trailer                            */
       if (next_tvb!=NULL) {
@@ -24558,22 +25038,25 @@ dissect_ieee80211_common(tvbuff_t *tvb, packet_info *pinfo,
           can_decrypt   = TRUE;
 
           /* Add Key information to packet */
-          bytes_to_hexstr(out_buff, used_key.KeyData.Wpa.Ptk+32, DOT11DECRYPT_TK_LEN); /* TK is stored in PTK at offset 32 bytes and 16 bytes long */
-          out_buff[2*DOT11DECRYPT_TK_LEN] = '\0';
-
-          if (key == 0) { /* encrypted with pairwise key */
+          if (!tvb_get_bits8(tvb, 39, 1)) { /* RA is unicast, encrypted with pairwise key */
+            key_len = Dot11DecryptGetTK(&used_key, &key);
+            bytes_to_hexstr(out_buff, key, key_len);
+            out_buff[2 * key_len] = '\0';
             ti = proto_tree_add_string(wep_tree, hf_ieee80211_fc_analysis_tk, tvb, 0, 0, out_buff);
-            PROTO_ITEM_SET_GENERATED(ti);
+            proto_item_set_generated(ti);
 
             /* Also add the PMK used to to decrypt the packet. (PMK==PSK) */
-            bytes_to_hexstr(out_buff, used_key.KeyData.Wpa.Psk, DOT11DECRYPT_WPA_PSK_LEN); /* 32 bytes */
-            out_buff[2*DOT11DECRYPT_WPA_PSK_LEN] = '\0';
+            bytes_to_hexstr(out_buff, used_key.KeyData.Wpa.Psk, used_key.KeyData.Wpa.PskLen);
+            out_buff[2*used_key.KeyData.Wpa.PskLen] = '\0';
             ti = proto_tree_add_string(wep_tree, hf_ieee80211_fc_analysis_pmk, tvb, 0, 0, out_buff);
-            PROTO_ITEM_SET_GENERATED(ti);
+            proto_item_set_generated(ti);
 
           } else { /* Encrypted with Group Key */
-            ti = proto_tree_add_string(wep_tree, hf_ieee80211_fc_analysis_gtk, tvb, 0, 0, out_buff); /* GTK is stored in PTK at offset 32 bytes and 16 bytes long */
-            PROTO_ITEM_SET_GENERATED(ti);
+            key_len = Dot11DecryptGetGTK(&used_key, &key);
+            bytes_to_hexstr(out_buff, key, key_len);
+            out_buff[2 * key_len] = '\0';
+            ti = proto_tree_add_string(wep_tree, hf_ieee80211_fc_analysis_gtk, tvb, 0, 0, out_buff);
+            proto_item_set_generated(ti);
           }
         }
       }
@@ -24603,7 +25086,7 @@ dissect_ieee80211_common(tvbuff_t *tvb, packet_info *pinfo,
         }
       }
       if (tree)
-        proto_tree_add_uint(wep_tree, hf_ieee80211_wep_key, tvb, hdr_len + 3, 1, key);
+        proto_tree_add_uint(wep_tree, hf_ieee80211_wep_key, tvb, hdr_len + 3, 1, wep_key);
 
       /* Subtract out the length of the IV. */
       len          -= 4;
@@ -24857,12 +25340,12 @@ dissect_ieee80211_common(tvbuff_t *tvb, packet_info *pinfo,
           resolve_name = tvb_get_ether_name(next_tvb, msdu_offset);
           hidden_item = proto_tree_add_string(hdr_tree, hf_ieee80211_addr_da_resolved, next_tvb, msdu_offset, 6,
             resolve_name);
-          PROTO_ITEM_SET_HIDDEN(hidden_item);
+          proto_item_set_hidden(hidden_item);
           proto_tree_add_item(subframe_tree, hf_ieee80211_addr_sa, next_tvb, msdu_offset+6, 6, ENC_NA);
           resolve_name = tvb_get_ether_name(next_tvb, msdu_offset+6);
           hidden_item = proto_tree_add_string(hdr_tree, hf_ieee80211_addr_sa_resolved, next_tvb, msdu_offset+6, 6,
             resolve_name);
-          PROTO_ITEM_SET_HIDDEN(hidden_item);
+          proto_item_set_hidden(hidden_item);
           proto_tree_add_item(subframe_tree, hf_ieee80211_amsdu_length, next_tvb, msdu_offset+12, 2, ENC_BIG_ENDIAN);
 
           msdu_offset += 14;
@@ -25209,70 +25692,6 @@ static gint ett_wlan_rsna_eapol_keydes_data = -1;
 
 static const true_false_string keyinfo_key_type_tfs = { "Pairwise Key", "Group Key" };
 
-static guint16 get_mic_len_owe(guint16 group) {
-  switch(group) {
-    // FFC, len(p) <= 2048
-    case 1:
-    case 2:
-    case 5:
-    case 14:
-    case 22:
-    case 23:
-    case 24:
-    // ECC, len(p) <= 256
-    case 19:
-    case 25:
-    case 26:
-    case 27:
-    case 28:
-    case 31:
-      // HMAC-SHA-256
-      return 16;
-
-    // FFC, 2048 < len(p) <= 3072
-    case 15:
-    // ECC, 256 < len(p) <= 384
-    case 20:
-    case 29:
-      // HMAC-SHA-384
-      return 24;
-
-    // FCC, 3072 < len(p)
-    case 16:
-    case 17:
-    case 18:
-    // ECC, 384 < len(p)
-    case 21:
-    case 30:
-    case 32:
-      // HMAC-SHA-512
-      return 32;
-
-    default:
-      return 16;
-  }
-}
-
-static guint16 get_mic_len(guint32 akm_suite) {
-  switch(akm_suite) {
-    case 0x000FAC0C:
-    case 0x000FAC0D:
-      // HMAC-SHA-384
-      return 24;
-
-    case 0x000FAC0E:
-    case 0x000FAC0F:
-    case 0x000FAC10:
-    case 0x000FAC11:
-      // AES-SIV-256 and AES-SIV-512
-      return 0;
-
-    default:
-      // HMAC-SHA-1-128, AES-128-CMAC, HMAC-SHA-256
-      return 16;
-  }
-}
-
 static int
 keydata_padding_len(tvbuff_t *tvb)
 {
@@ -25287,6 +25706,110 @@ keydata_padding_len(tvbuff_t *tvb)
     return keydata_len - len_no_padding;
   }
   return 0;
+}
+
+static void
+get_eapol_parsed(packet_info *pinfo, PDOT11DECRYPT_EAPOL_PARSED eapol_parsed)
+{
+  if (!eapol_parsed) {
+    return;
+  }
+
+  proto_eapol_key_frame_t *eapol_key =
+    (proto_eapol_key_frame_t *)p_get_proto_data(pinfo->pool, pinfo, proto_eapol,
+                                                EAPOL_KEY_FRAME_KEY);
+  if (!eapol_key) {
+    return;
+  }
+  eapol_parsed->len = eapol_key->len;
+  eapol_parsed->key_type = eapol_key->type;
+  eapol_parsed->key_version = (guint8)
+    GPOINTER_TO_UINT(p_get_proto_data(pinfo->pool, pinfo, proto_wlan, KEY_VERSION_KEY));
+  eapol_parsed->key_len = (guint16)
+    GPOINTER_TO_UINT(p_get_proto_data(pinfo->pool, pinfo, proto_wlan, KEY_LEN_KEY));
+  eapol_parsed->key_iv = (guint8 *)p_get_proto_data(pinfo->pool, pinfo, proto_wlan, KEY_IV_KEY);
+  eapol_parsed->key_data = (guint8 *)p_get_proto_data(pinfo->pool, pinfo, proto_wlan, KEY_DATA_KEY);
+  eapol_parsed->key_data_len = (guint16)
+    GPOINTER_TO_UINT(p_get_proto_data(pinfo->pool, pinfo, proto_wlan, KEY_DATA_LEN_KEY));
+  eapol_parsed->nonce = (guint8 *)p_get_proto_data(pinfo->pool, pinfo, proto_wlan, NONCE_KEY);
+  eapol_parsed->group_cipher = (guint8)
+    GPOINTER_TO_UINT(p_get_proto_data(pinfo->pool, pinfo, proto_wlan, GROUP_CIPHER_KEY));
+  eapol_parsed->cipher = (guint8)
+    GPOINTER_TO_UINT(p_get_proto_data(pinfo->pool, pinfo, proto_wlan, CIPHER_KEY));
+  eapol_parsed->akm = (guint8)
+    GPOINTER_TO_UINT(p_get_proto_data(pinfo->pool, pinfo, proto_wlan, AKM_KEY));
+  eapol_parsed->mic = (guint8 *)p_get_proto_data(pinfo->pool, pinfo, proto_wlan, MIC_KEY);
+  eapol_parsed->mic_len =
+    GPOINTER_TO_UINT(p_get_proto_data(pinfo->pool, pinfo, proto_wlan, MIC_LEN_KEY));
+  eapol_parsed->gtk = (guint8 *)p_get_proto_data(pinfo->pool, pinfo, proto_wlan, GTK_KEY);
+  eapol_parsed->gtk_len = (guint16)
+    GPOINTER_TO_UINT(p_get_proto_data(pinfo->pool, pinfo, proto_wlan, GTK_LEN_KEY));
+}
+
+static void
+try_decrypt_keydata(packet_info *pinfo)
+{
+  guint32 dec_caplen;
+  guchar dec_data[DOT11DECRYPT_EAPOL_MAX_LEN];
+  DOT11DECRYPT_EAPOL_PARSED eapol_parsed;
+  DOT11DECRYPT_KEY_ITEM used_key;
+
+  if (!enable_decryption) {
+    return;
+  }
+
+  guint8 *bssid = (guint8 *)p_get_proto_data(pinfo->pool, pinfo, proto_wlan, BSSID_KEY);
+  guint8 *sta = (guint8 *)p_get_proto_data(pinfo->pool, pinfo, proto_wlan, STA_KEY);
+  if (!bssid || !sta) {
+    return;
+  }
+
+  memset(&eapol_parsed, 0, sizeof(eapol_parsed));
+  get_eapol_parsed(pinfo, &eapol_parsed);
+
+  gint ret = Dot11DecryptDecryptKeyData(&dot11decrypt_ctx,
+                                        &eapol_parsed,
+                                        bssid, sta,
+                                        dec_data, &dec_caplen,
+                                        &used_key);
+  if (ret == DOT11DECRYPT_RET_SUCCESS && dec_caplen > 0) {
+    proto_eapol_keydata_t *eapol = wmem_new(wmem_file_scope(), proto_eapol_keydata_t);
+    eapol->used_key = used_key;
+    eapol->keydata_len = dec_caplen;
+    eapol->keydata = (guint8 *)wmem_memdup(wmem_file_scope(), dec_data, dec_caplen);
+
+    /* Save decrypted eapol keydata for rsna dissector */
+    p_add_proto_data(wmem_file_scope(), pinfo, proto_wlan, EAPOL_KEY, eapol);
+  }
+}
+
+static void
+try_scan_eapol_keys(packet_info *pinfo, DOT11DECRYPT_HS_MSG_TYPE msg_type)
+{
+  DOT11DECRYPT_EAPOL_PARSED eapol_parsed;
+
+  if (!enable_decryption) {
+    return;
+  }
+
+  proto_eapol_key_frame_t *eapol_key =
+    (proto_eapol_key_frame_t *)p_get_proto_data(pinfo->pool, pinfo, proto_eapol,
+                                                EAPOL_KEY_FRAME_KEY);
+  guint8 *bssid = (guint8 *)p_get_proto_data(pinfo->pool, pinfo, proto_wlan, BSSID_KEY);
+  guint8 *sta = (guint8 *)p_get_proto_data(pinfo->pool, pinfo, proto_wlan, STA_KEY);
+
+  if (!eapol_key || !bssid || !sta) {
+    return;
+  }
+
+  memset(&eapol_parsed, 0, sizeof(eapol_parsed));
+  get_eapol_parsed(pinfo, &eapol_parsed);
+  eapol_parsed.msg_type = msg_type;
+
+  Dot11DecryptScanEapolForKeys(&dot11decrypt_ctx,
+                               &eapol_parsed,
+                               eapol_key->data, eapol_key->len,
+                               bssid, sta);
 }
 
 static int
@@ -25312,35 +25835,10 @@ dissect_wlan_rsna_eapol_wpa_or_rsn_key(tvbuff_t *tvb, packet_info *pinfo, proto_
     NULL
   };
   guint16 eapol_data_offset = 76;  /* 92 - 16 */
-  guint16 eapol_key_mic_len = 16; // Default MIC length
-
-  conversation_t *conversation = find_conversation_pinfo(pinfo, 0);
-  ieee80211_packet_data_t *packet_data = (ieee80211_packet_data_t*)p_get_proto_data(wmem_file_scope(), pinfo, proto_wlan, 0);
-
-  if (wlan_key_mic_len_enable) {
-    eapol_key_mic_len = wlan_key_mic_len;
-  } else if (packet_data) {
-    eapol_key_mic_len = packet_data->mic_len;
-  } else if (conversation) {
-    ieee80211_conversation_data_t *conversation_data = (ieee80211_conversation_data_t*)conversation_get_proto_data(conversation, proto_wlan);
-
-    if (conversation_data) {
-      if (conversation_data->last_akm_suite == 0x000FAC12) {
-        /* For OWE the the length of MIC depends on the selected group */
-        eapol_key_mic_len = get_mic_len_owe(conversation_data->owe_group);
-      } else {
-        eapol_key_mic_len = get_mic_len(conversation_data->last_akm_suite);
-      }
-    }
-  }
-
-  if (!packet_data) {
-    packet_data = wmem_new(wmem_file_scope(), ieee80211_packet_data_t);
-    packet_data->mic_len = eapol_key_mic_len;
-    p_add_proto_data(wmem_file_scope(), pinfo, proto_wlan, 0, packet_data);
-  }
-
+  guint16 eapol_key_mic_len = determine_mic_len(pinfo, FALSE);
+  save_proto_data_value(pinfo, eapol_key_mic_len, MIC_LEN_KEY);
   eapol_data_offset += eapol_key_mic_len;
+  DOT11DECRYPT_HS_MSG_TYPE msg_type = DOT11DECRYPT_HS_MSG_TYPE_INVALID;
 
   /*
    * RSNA key descriptors.
@@ -25364,6 +25862,7 @@ dissect_wlan_rsna_eapol_wpa_or_rsn_key(tvbuff_t *tvb, packet_info *pinfo, proto_
       ti = proto_tree_add_uint(tree, hf_wlan_rsna_eapol_wpa_keydes_msgnr, tvb, offset, 0, 1);
 
       col_set_str(pinfo->cinfo, COL_INFO, "Key (Message 1 of 4)");
+      msg_type = DOT11DECRYPT_HS_MSG_TYPE_4WHS_1;
       break;
     }
 
@@ -25372,6 +25871,7 @@ dissect_wlan_rsna_eapol_wpa_or_rsn_key(tvbuff_t *tvb, packet_info *pinfo, proto_
       ti = proto_tree_add_uint(tree, hf_wlan_rsna_eapol_wpa_keydes_msgnr, tvb, offset, 0, 3);
 
       col_set_str(pinfo->cinfo, COL_INFO, "Key (Message 3 of 4)");
+      msg_type = DOT11DECRYPT_HS_MSG_TYPE_4WHS_3;
       break;
     }
 
@@ -25387,10 +25887,12 @@ dissect_wlan_rsna_eapol_wpa_or_rsn_key(tvbuff_t *tvb, packet_info *pinfo, proto_
         ti = proto_tree_add_uint(tree, hf_wlan_rsna_eapol_wpa_keydes_msgnr, tvb, offset, 0, 2);
 
         col_set_str(pinfo->cinfo, COL_INFO, "Key (Message 2 of 4)");
+        msg_type = DOT11DECRYPT_HS_MSG_TYPE_4WHS_2;
       } else {
         ti = proto_tree_add_uint(tree, hf_wlan_rsna_eapol_wpa_keydes_msgnr, tvb, offset, 0, 4);
 
         col_set_str(pinfo->cinfo, COL_INFO, "Key (Message 4 of 4)");
+        msg_type = DOT11DECRYPT_HS_MSG_TYPE_4WHS_4;
       }
       break;
     }
@@ -25399,16 +25901,18 @@ dissect_wlan_rsna_eapol_wpa_or_rsn_key(tvbuff_t *tvb, packet_info *pinfo, proto_
       ti = proto_tree_add_uint(tree, hf_wlan_rsna_eapol_wpa_keydes_msgnr, tvb, offset, 0, 1);
 
       col_set_str(pinfo->cinfo, COL_INFO, "Key (Group Message 1 of 2)");
+      msg_type = DOT11DECRYPT_HS_MSG_TYPE_GHS_1;
     } else {
       ti = proto_tree_add_uint(tree, hf_wlan_rsna_eapol_wpa_keydes_msgnr, tvb, offset, 0, 2);
 
       col_set_str(pinfo->cinfo, COL_INFO, "Key (Group Message 2 of 2)");
+      msg_type = DOT11DECRYPT_HS_MSG_TYPE_GHS_2;
     }
   }
-
-  PROTO_ITEM_SET_GENERATED(ti);
+  proto_item_set_generated(ti);
 
   guint16 keydes_version = tvb_get_ntohs(tvb, offset) & KEY_INFO_KEYDES_VERSION_MASK;
+  save_proto_data_value(pinfo, keydes_version, KEY_VERSION_KEY);
   proto_tree_add_bitmask_with_flags(tree, tvb, offset, hf_wlan_rsna_eapol_wpa_keydes_keyinfo,
                                     ett_keyinfo, wlan_rsna_eapol_wpa_keydes_keyinfo,
                                     ENC_BIG_ENDIAN, BMT_NO_APPEND);
@@ -25416,15 +25920,19 @@ dissect_wlan_rsna_eapol_wpa_or_rsn_key(tvbuff_t *tvb, packet_info *pinfo, proto_
 
   proto_tree_add_item(tree, hf_wlan_rsna_eapol_keydes_key_len, tvb, offset,
                       2, ENC_BIG_ENDIAN);
+  save_proto_data_value(pinfo, tvb_get_ntohs(tvb, offset), KEY_LEN_KEY);
   offset += 2;
   proto_tree_add_item(tree, hf_wlan_rsna_eapol_keydes_replay_counter, tvb,
                       offset, 8, ENC_BIG_ENDIAN);
   offset += 8;
   proto_tree_add_item(tree, hf_wlan_rsna_eapol_wpa_keydes_nonce, tvb, offset,
                       32, ENC_NA);
+  save_proto_data(tvb, pinfo, offset, 32, NONCE_KEY);
+
   offset += 32;
   proto_tree_add_item(tree, hf_wlan_rsna_eapol_keydes_key_iv, tvb,
                       offset, 16, ENC_NA);
+  save_proto_data(tvb, pinfo, offset, 16, KEY_IV_KEY);
   offset += 16;
   proto_tree_add_item(tree, hf_wlan_rsna_eapol_wpa_keydes_rsc, tvb, offset,
                       8, ENC_NA);
@@ -25436,12 +25944,18 @@ dissect_wlan_rsna_eapol_wpa_or_rsn_key(tvbuff_t *tvb, packet_info *pinfo, proto_
   if (eapol_key_mic_len > 0) {
     proto_tree_add_item(tree, hf_wlan_rsna_eapol_wpa_keydes_mic, tvb, offset,
                         eapol_key_mic_len, ENC_NA);
+    save_proto_data(tvb, pinfo, offset, eapol_key_mic_len, MIC_KEY);
     offset += eapol_key_mic_len;
   }
 
   proto_tree_add_item(tree, hf_wlan_rsna_eapol_wpa_keydes_data_len, tvb,
                       offset, 2, ENC_BIG_ENDIAN);
+  save_proto_data_value(pinfo, tvb_get_ntohs(tvb, offset), KEY_DATA_LEN_KEY);
   offset += 2;
+
+  if (eapol_data_len != 0) {
+    save_proto_data(tvb, pinfo, offset, eapol_data_len, KEY_DATA_KEY);
+  }
   if (eapol_data_len != 0) {
     ti = proto_tree_add_item(tree, hf_wlan_rsna_eapol_wpa_keydes_data,
                              tvb, offset, eapol_data_len, ENC_NA);
@@ -25449,10 +25963,14 @@ dissect_wlan_rsna_eapol_wpa_or_rsn_key(tvbuff_t *tvb, packet_info *pinfo, proto_
         !(keyinfo & KEY_INFO_KEY_TYPE_MASK)) {
       /* RSN: EAPOL-Key Key Data is encrypted.
        * WPA: Group Keys use encrypted Key Data.
-       * Decryption engine has already tried to decrypt this. If decrypted it's
-       * stored in EAPOL_KEY proto data.
        * IEEE 802.11i-2004 8.5.2.
+       * Let decryption engine try to decrypt this and if successful it's
+       * stored in EAPOL_KEY proto data.
        */
+      if (!pinfo->fd->visited) {
+        try_decrypt_keydata(pinfo);
+      }
+
       proto_eapol_keydata_t *eapol;
       eapol = (proto_eapol_keydata_t*)p_get_proto_data(wmem_file_scope(), pinfo, proto_wlan, EAPOL_KEY);
 
@@ -25460,13 +25978,14 @@ dissect_wlan_rsna_eapol_wpa_or_rsn_key(tvbuff_t *tvb, packet_info *pinfo, proto_
         int keydata_len = eapol->keydata_len;
         tvbuff_t *next_tvb = tvb_new_child_real_data(tvb, eapol->keydata,
                                                      keydata_len, keydata_len);
-
         char out_buff[SHORT_STR];
         keydes_tree = proto_item_add_subtree(ti, ett_wlan_rsna_eapol_keydes_data);
 
         if (keydes_version == KEYDES_VER_TYPE1) {
           add_new_data_source(pinfo, next_tvb, "Decrypted RC4 keydata");
-        } else if (keydes_version == KEYDES_VER_TYPE2) {
+          save_proto_data(next_tvb, pinfo, 0, keydata_len, GTK_KEY);
+          save_proto_data_value(pinfo, keydata_len, GTK_LEN_KEY);
+        } else {
           add_new_data_source(pinfo, next_tvb, "Decrypted AES keydata");
           int padding_len = keydata_padding_len(next_tvb);
           ieee_80211_add_tagged_parameters(next_tvb, 0, pinfo, keydes_tree,
@@ -25477,19 +25996,20 @@ dissect_wlan_rsna_eapol_wpa_or_rsn_key(tvbuff_t *tvb, packet_info *pinfo, proto_
                                 next_tvb, keydata_len - padding_len,
                                 padding_len, ENC_NA);
           }
-        } else {
-          /* TODO? */
         }
         /* Also add the PTK used to to decrypt and validate the keydata. */
-        bytes_to_hexstr(out_buff, eapol->used_key.KeyData.Wpa.Ptk, 16); /* KCK is stored in PTK at offset 0 */
-        out_buff[2*16] = '\0';
+        const guint8 *key = NULL;
+        int len = Dot11DecryptGetKCK(&eapol->used_key, &key);
+        bytes_to_hexstr(out_buff, key, len);
+        out_buff[2 * len] = '\0';
         ti = proto_tree_add_string(keydes_tree, hf_ieee80211_fc_analysis_kck, tvb, 0, 0, out_buff);
-        PROTO_ITEM_SET_GENERATED(ti);
+        proto_item_set_generated(ti);
 
-        bytes_to_hexstr(out_buff, eapol->used_key.KeyData.Wpa.Ptk+16, 16); /* KEK is stored in PTK at offset 16 */
-        out_buff[2*16] = '\0';
+        len = Dot11DecryptGetKEK(&eapol->used_key, &key);
+        bytes_to_hexstr(out_buff, key, len);
+        out_buff[2 * len] = '\0';
         ti = proto_tree_add_string(keydes_tree, hf_ieee80211_fc_analysis_kek, tvb, 0, 0, out_buff);
-        PROTO_ITEM_SET_GENERATED(ti);
+        proto_item_set_generated(ti);
       }
     } else {
       keydes_tree = proto_item_add_subtree(ti, ett_wlan_rsna_eapol_keydes_data);
@@ -25498,12 +26018,31 @@ dissect_wlan_rsna_eapol_wpa_or_rsn_key(tvbuff_t *tvb, packet_info *pinfo, proto_
                                        -1, NULL);
     }
   }
+  if (!pinfo->fd->visited && msg_type != DOT11DECRYPT_HS_MSG_TYPE_INVALID) {
+    /* Key data at this pointer was either not encrypted or dot11decrypt
+     * engine has tried to decrypt keydata. Try to extract the keys now that
+     * all fields from the EAPOL frame have been parsed.
+     */
+    try_scan_eapol_keys(pinfo, msg_type);
+  }
   return tvb_captured_length(tvb);
+}
+
+static void try_scan_tdls_keys(tvbuff_t *tvb, packet_info *pinfo _U_, int offset)
+{
+  if (!enable_decryption) {
+    return;
+  }
+  int len = tvb_captured_length(tvb) - offset;
+  const guint8 *action = tvb_get_ptr(tvb, offset, len);
+  if (action) {
+    Dot11DecryptScanTdlsForKeys(&dot11decrypt_ctx, action, len);
+  }
 }
 
 /* It returns the algorithm used for decryption and the header and trailer lengths. */
 static tvbuff_t *
-try_decrypt(tvbuff_t *tvb, packet_info *pinfo, guint offset, guint len, gboolean scan_keys,
+try_decrypt(tvbuff_t *tvb, packet_info *pinfo, guint offset, guint len,
             guint8 *algorithm, guint32 *sec_header, guint32 *sec_trailer,
             PDOT11DECRYPT_KEY_ITEM used_key)
 {
@@ -25518,9 +26057,9 @@ try_decrypt(tvbuff_t *tvb, packet_info *pinfo, guint offset, guint len, gboolean
   /* get the entire packet                                  */
   enc_data = tvb_get_ptr(tvb, 0, len+offset);
 
-  /*  process packet with Dot11Decrypt                              */
-  gint ret = Dot11DecryptPacketProcess(&dot11decrypt_ctx, enc_data, offset, offset+len,
-                                       dec_data, &dec_caplen, used_key, scan_keys);
+  /* decrypt packet with Dot11Decrypt */
+  gint ret = Dot11DecryptDecryptPacket(&dot11decrypt_ctx, enc_data, offset, offset+len,
+                                       dec_data, &dec_caplen, used_key);
   if (ret == DOT11DECRYPT_RET_SUCCESS) {
     guint8 *tmp;
     *algorithm=used_key->KeyType;
@@ -25548,18 +26087,7 @@ try_decrypt(tvbuff_t *tvb, packet_info *pinfo, guint offset, guint len, gboolean
         /* decrypt successful, let's set up a new data tvb. */
         decr_tvb = tvb_new_child_real_data(tvb, tmp, len, len);
     }
-  } else if (ret == DOT11DECRYPT_RET_SUCCESS_HANDSHAKE && dec_caplen > 0) {
-      proto_eapol_keydata_t *eapol;
-      eapol = (proto_eapol_keydata_t *)wmem_alloc(wmem_file_scope(),
-                                                  dec_caplen + PROTO_EAPOL_KEYDATA_OFFSET);
-      memcpy(&eapol->used_key, used_key, sizeof(*used_key));
-      memcpy(eapol->keydata, dec_data, dec_caplen);
-      eapol->keydata_len = dec_caplen;
-
-      /* Save decrypted eapol keydata for rsna dissector */
-      p_add_proto_data(wmem_file_scope(), pinfo, proto_wlan, EAPOL_KEY, eapol);
   }
-
   return decr_tvb;
 }
 
@@ -25628,9 +26156,10 @@ set_dot11decrypt_keys(void)
         hex_str_to_bytes(dk->key->str, bytes, FALSE);
 
         /* XXX - Pass the correct array of bytes... */
-        if (bytes->len <= DOT11DECRYPT_WPA_PSK_LEN) {
+        if (bytes->len <= DOT11DECRYPT_WPA_PWD_PSK_LEN ||
+            bytes->len == DOT11DECRYPT_WPA_PMK_MAX_LEN) {
           memcpy(key.KeyData.Wpa.Psk, bytes->data, bytes->len);
-
+          key.KeyData.Wpa.PskLen = bytes->len;
           keys->Keys[keys->nKeys] = key;
           keys->nKeys += 1;
         }
@@ -25739,7 +26268,7 @@ dissect_data_encap(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* da
   case 2:
     col_set_str(pinfo->cinfo, COL_PROTOCOL, "TDLS");
     col_clear(pinfo->cinfo, COL_INFO);
-    offset += add_ff_action(tree, tvb, pinfo, offset);
+    offset += add_ff_action(tree, tvb, pinfo, offset, NULL);
     tagged_parameter_tree_len = tvb_reported_length_remaining(tvb, offset);
     if (tagged_parameter_tree_len > 0) {
       tagged_tree = get_tagged_parameter_tree(tree, tvb, offset,
@@ -26009,6 +26538,31 @@ proto_register_ieee80211(void)
       FT_UINT16, BASE_DEC, NULL, 0xFF00,
       NULL, HFILL }},
 
+    {&hf_ieee80211_qos_mesh_ctl_present,
+     {"Mesh Control Present", "wlan.qos.mesh_ctl_present",
+      FT_UINT16, BASE_DEC, NULL, 0x0100,
+      NULL, HFILL }},
+
+    {&hf_ieee80211_qos_mesh_ps_rsvd,
+     {"Mesh Power Save Level (reserved)", "wlan.qos.mesh_ps.reserved",
+      FT_UINT16, BASE_DEC, NULL, 0x0200,
+      NULL, HFILL }},
+
+    {&hf_ieee80211_qos_mesh_ps_unicast,
+     {"Mesh Power Save Level (for the receiving peer)", "wlan.qos.mesh_ps.unicast",
+      FT_BOOLEAN, 16, TFS(&ieee80211_qos_mesh_ps), 0x0200,
+      NULL, HFILL }},
+
+    {&hf_ieee80211_qos_mesh_ps_multicast,
+     {"Mesh Power Save Level (for all receiving peers)", "wlan.qos.mesh_ps.multicast",
+      FT_BOOLEAN, 16, TFS(&mesh_config_cap_power_save_level_flags), 0x0200,
+      NULL, HFILL }},
+
+    {&hf_ieee80211_qos_mesh_rspi,
+     {"Receiver Service Period Initiated (RSPI)", "wlan.qos.mesh_rspi",
+      FT_UINT16, BASE_DEC, NULL, 0x0400,
+      NULL, HFILL }},
+
     {&hf_ieee80211_fcs,
      {"Frame check sequence", "wlan.fcs",
       FT_UINT32, BASE_HEX, NULL, 0,
@@ -26122,6 +26676,11 @@ proto_register_ieee80211(void)
     {&hf_ieee80211_fc_analysis_gtk,
      {"GTK", "wlan.analysis.gtk",
       FT_STRING, BASE_NONE, NULL, 0x0,
+      NULL, HFILL }},
+
+    {&hf_ieee80211_mgt,
+     {"IEEE 802.11 Wireless Management", "wlan.mgt",
+      FT_PROTOCOL, BASE_NONE, NULL, 0x0,
       NULL, HFILL }},
 
     {&hf_ieee80211_block_ack_control,
@@ -27725,55 +28284,55 @@ proto_register_ieee80211(void)
        FT_UINT8, BASE_RANGE_STRING | BASE_DEC, RVALS(protected_he_action_rvals), 0,
        NULL, HFILL }},
 
-    {&hf_he_mimo_control_nc_index,
+    {&hf_ieee80211_he_mimo_control_nc_index,
      {"Nc Index", "wlan.he.mimo.nc_index",
       FT_UINT40, BASE_DEC|BASE_VAL64_STRING, VALS64(he_mimo_cntrl_nc_index_vals),
       0x0000000007, NULL, HFILL }},
 
-    {&hf_he_mimo_control_nr_index,
+    {&hf_ieee80211_he_mimo_control_nr_index,
      {"Nr Index", "wlan.he.mimo.nr_index",
       FT_UINT40, BASE_DEC|BASE_VAL64_STRING, VALS64(he_mimo_cntrl_nr_index_vals),
       0x0000000038, NULL, HFILL }},
 
-    {&hf_he_mimo_control_bw,
+    {&hf_ieee80211_he_mimo_control_bw,
      {"BW", "wlan.he.mimo.bw",
       FT_UINT40, BASE_DEC, NULL, 0x00000000C0, NULL, HFILL }},
 
-    {&hf_he_mimo_control_grouping,
+    {&hf_ieee80211_he_mimo_control_grouping,
      {"Grouping", "wlan.he.mimo.grouping",
       FT_UINT40, BASE_DEC|BASE_VAL64_STRING, VALS64(he_mimo_cntrl_grouping_flags),
       0x0000000100, NULL, HFILL }},
 
-    {&hf_he_mimo_control_codebook_info,
+    {&hf_ieee80211_he_mimo_control_codebook_info,
      {"Codebook Information", "wlan.he.mimo.codebook_info",
       FT_UINT40, BASE_DEC, NULL, 0x0000000200, NULL, HFILL }},
 
-    {&hf_he_mimo_control_feedback_type,
+    {&hf_ieee80211_he_mimo_control_feedback_type,
      {"Feedback Type", "wlan.he.mimo.feedback_type",
       FT_UINT40, BASE_DEC|BASE_VAL64_STRING, VALS64(he_mimo_cntrl_feedback_vals),
       0x0000000C00, NULL, HFILL }},
 
-    {&hf_he_mimo_control_remaining_feedback_segs,
+    {&hf_ieee80211_he_mimo_control_remaining_feedback_segs,
      {"Remaining Feedback Segments", "wlan.he.mimo.remaining_feedback_segs",
       FT_UINT40, BASE_DEC, NULL, 0x0000007000, NULL, HFILL }},
 
-    {&hf_he_mimo_control_first_feedback_seg,
+    {&hf_ieee80211_he_mimo_control_first_feedback_seg,
      {"First Feedback Segment", "wlan.he.mimo.first_feedback_seg",
       FT_UINT40, BASE_DEC, NULL, 0x0000008000, NULL, HFILL }},
 
-    {&hf_he_mimo_control_ru_start_index,
+    {&hf_ieee80211_he_mimo_control_ru_start_index,
      {"RU Start Index", "wlan.he.mimo.ru_start_index",
       FT_UINT40, BASE_HEX, NULL, 0x00007F0000, NULL, HFILL }},
 
-    {&hf_he_mimo_control_ru_end_index,
+    {&hf_ieee80211_he_mimo_control_ru_end_index,
      {"RU End Index", "wlan.he.mimo.ru_end_index",
       FT_UINT40, BASE_HEX, NULL, 0x003F800000, NULL, HFILL }},
 
-    {&hf_he_mimo_control_sounding_dialog_token_num,
+    {&hf_ieee80211_he_mimo_control_sounding_dialog_token_num,
      {"Sounding Dialog Token Number", "wlan.he.mimo.sounding_dialog_token_num",
       FT_UINT40, BASE_DEC, NULL, 0x0FC0000000, NULL, HFILL }},
 
-    {&hf_he_mimo_control_reserved,
+    {&hf_ieee80211_he_mimo_control_reserved,
      {"Reserved", "wlan.he.mimo.reserved",
       FT_UINT40, BASE_DEC, NULL, 0xF000000000, NULL, HFILL }},
 
@@ -28233,8 +28792,8 @@ proto_register_ieee80211(void)
       FT_BOOLEAN, 8, TFS(&ff_qos_info_ap_txop_request_flag), 0x40,
       "Transmit Opportunity (TXOP) Request", HFILL }},
 
-    {&hf_ieee80211_ff_qos_info_ap_reserved,
-     {"Reserved", "wlan.fixed.qosinfo.ap.reserved",
+    {&hf_ieee80211_ff_qos_info_ap_more_data_ack,
+     {"More Data Ack", "wlan.fixed.qosinfo.ap.more_data_ack",
       FT_BOOLEAN, 8, NULL, 0x80,
       NULL, HFILL }},
 
@@ -28371,6 +28930,91 @@ proto_register_ieee80211(void)
     {&hf_ieee80211_ff_mimo_cntrl_sounding_timestamp,
      {"Sounding Timestamp", "wlan.fixed.mimo.control.soundingtime",
       FT_UINT32, BASE_HEX, 0, 0,
+      NULL, HFILL }},
+
+    {&hf_ieee80211_ff_ftm_param_delim1,
+     {"FTM Params (Subset 1 of 3)", "wlan.fixed.ftm.param.delim1",
+      FT_UINT16, BASE_HEX, 0, 0x0,
+      NULL, HFILL }},
+
+    {&hf_ieee80211_ff_ftm_param_status_indication,
+     {"Status Indication", "wlan.fixed.ftm.param.status_indication",
+      FT_UINT16, BASE_HEX, 0, 0x0003,
+      NULL, HFILL }},
+
+    {&hf_ieee80211_ff_ftm_param_value,
+     {"Value", "wlan.fixed.ftm.param.value",
+      FT_UINT16, BASE_HEX, 0, 0x007C,
+      NULL, HFILL }},
+
+    {&hf_ieee80211_ff_ftm_param_reserved1,
+     {"Reserved1", "wlan.fixed.ftm.param.reserved1",
+      FT_UINT16, BASE_HEX, 0, 0x0080,
+      NULL, HFILL }},
+
+    {&hf_ieee80211_ff_ftm_param_burst_exponent,
+     {"Number of Burst Exponent", "wlan.fixed.ftm.param.burst_exponent",
+      FT_UINT16, BASE_HEX, 0, 0x0F00,
+      NULL, HFILL }},
+
+    {&hf_ieee80211_ff_ftm_param_burst_duration,
+     {"Burst Duration", "wlan.fixed.ftm.param.burst_duration",
+      FT_UINT16, BASE_HEX, 0, 0xF000,
+      NULL, HFILL }},
+
+    {&hf_ieee80211_ff_ftm_param_delim2,
+     {"FTM Params (Subset 2 of 3)", "wlan.fixed.ftm.param.delim2",
+      FT_UINT32, BASE_HEX, 0, 0x0,
+      NULL, HFILL }},
+
+    {&hf_ieee80211_ff_ftm_param_min_delta_ftm,
+     {"Min Delta FTM", "wlan.fixed.ftm.param.min_delta_ftm",
+      FT_UINT32, BASE_HEX, 0, 0x000000FF,
+      NULL, HFILL }},
+
+    {&hf_ieee80211_ff_ftm_param_partial_tsf_timer,
+     {"Partial TSF timer", "wlan.fixed.ftm.param.partial_tsf_timer",
+      FT_UINT32, BASE_HEX, 0, 0x00FFFF00,
+      NULL, HFILL }},
+
+    {&hf_ieee80211_ff_ftm_param_partial_tsf_no_pref,
+     {"Partial TSF no pref", "wlan.fixed.ftm.param.partial_tsf_no_pref",
+      FT_UINT32, BASE_HEX, 0, 0x01000000,
+      NULL, HFILL }},
+
+    {&hf_ieee80211_ff_ftm_param_asap_capable,
+     {"ASAP Capable", "wlan.fixed.ftm.param.asap_capable",
+      FT_UINT32, BASE_HEX, 0, 0x02000000,
+      NULL, HFILL }},
+
+    {&hf_ieee80211_ff_ftm_param_asap,
+     {"ASAP", "wlan.fixed.ftm.param.asap",
+      FT_UINT32, BASE_HEX, 0, 0x04000000,
+      NULL, HFILL }},
+
+    {&hf_ieee80211_ff_ftm_param_ftm_per_burst,
+     {"FTM per burst", "wlan.fixed.ftm.param.ftm_per_burst",
+      FT_UINT32, BASE_HEX, 0, 0xF8000000,
+      NULL, HFILL }},
+
+    {&hf_ieee80211_ff_ftm_param_delim3,
+     {"FTM Params (Subset 3 of 3)", "wlan.fixed.ftm.param.delim3",
+      FT_UINT24, BASE_HEX, 0, 0x0,
+      NULL, HFILL }},
+
+    {&hf_ieee80211_ff_ftm_param_reserved2,
+     {"Reserved2", "wlan.fixed.ftm.param.reserved2",
+      FT_UINT24, BASE_HEX, 0, 0x000003,
+      NULL, HFILL }},
+
+    {&hf_ieee80211_ff_ftm_param_format_and_bw,
+     {"Format and Bandwidth", "wlan.fixed.ftm.param.format_and_bw",
+      FT_UINT24, BASE_HEX, 0, 0x0000FC,
+      NULL, HFILL }},
+
+    {&hf_ieee80211_ff_ftm_param_burst_period,
+     {"Burst Period", "wlan.fixed.ftm.param.burst_period",
+      FT_UINT24, BASE_HEX, 0, 0xFFFF00,
       NULL, HFILL }},
 
     {&hf_ieee80211_ff_psmp_sta_info,
@@ -28677,6 +29321,31 @@ proto_register_ieee80211(void)
       FT_UINT8, BASE_HEX, NULL, 0,
       "Management action dialog token", HFILL }},
 
+    {&hf_ieee80211_ff_trigger,
+     {"Trigger", "wlan.fixed.trigger",
+      FT_UINT8, BASE_HEX, NULL, 0,
+      "Management action trigger", HFILL }},
+
+    {&hf_ieee80211_ff_ftm_tod,
+     {"FTM TOD", "wlan.fixed.ftm_tod",
+      FT_UINT48, BASE_DEC, NULL, 0,
+      "Management action FTM TOD", HFILL }},
+
+    {&hf_ieee80211_ff_ftm_toa,
+     {"FTM TOA", "wlan.fixed.ftm_toa",
+      FT_UINT48, BASE_DEC, NULL, 0,
+      "Management action FTM TOA", HFILL }},
+
+    {&hf_ieee80211_ff_ftm_tod_err,
+     {"FTM TOD Error", "wlan.fixed.ftm_tod_err",
+      FT_UINT16, BASE_DEC, NULL, 0,
+      "Management action FTM TOD Error", HFILL }},
+
+    {&hf_ieee80211_ff_ftm_toa_err,
+     {"FTM TOA Error", "wlan.fixed.ftm_toa_err",
+      FT_UINT16, BASE_DEC, NULL, 0,
+      "Management action FTM TOA Error", HFILL }},
+
     {&hf_ieee80211_ff_followup_dialog_token,
      {"Followup Dialog token", "wlan.fixed.followup_dialog_token",
       FT_UINT8, BASE_HEX, NULL, 0,
@@ -28937,9 +29606,19 @@ proto_register_ieee80211(void)
       FT_UINT8, BASE_HEX, NULL, 0,
       "Mesh Configuration Formation Info", HFILL }},
 
+    {&hf_ieee80211_mesh_form_info_conn_to_mesh_gate,
+     {"Connected to Mesh Gate", "wlan.mesh.formation_info.connect_to_mesh_gate",
+      FT_BOOLEAN, 8, TFS(&tfs_yes_no), 0x01,
+      NULL, HFILL }},
+
     {&hf_ieee80211_mesh_form_info_num_of_peerings,
      {"Number of Peerings", "wlan.mesh.config.formation_info.num_peers",
       FT_UINT8, BASE_DEC, NULL, 0x7E,
+      NULL, HFILL }},
+
+    {&hf_ieee80211_mesh_form_info_conn_to_as,
+     {"Connected to AS", "wlan.mesh.formation_info.connect_to_as",
+      FT_BOOLEAN, 8, TFS(&tfs_yes_no), 0x80,
       NULL, HFILL }},
 
     {&hf_ieee80211_mesh_config_capability,
@@ -28982,10 +29661,23 @@ proto_register_ieee80211(void)
       FT_BOOLEAN, 8, TFS(&mesh_config_cap_power_save_level_flags), 0x40,
       NULL, HFILL }},
 
+    {&hf_ieee80211_mesh_config_cap_reserved,
+     {"Reserved", "wlan.mesh.config.cap.reserved",
+      FT_UINT8, BASE_HEX, NULL, 0x80,
+      NULL, HFILL }},
+
     {&hf_ieee80211_mesh_id,
      {"Mesh ID", "wlan.mesh.id",
       FT_STRING, BASE_NONE, NULL, 0,
       NULL, HFILL }},
+
+    {&hf_ieee80211_mesh_mic,
+     {"Mesh Peering Management MIC", "wlan.mesh.mic",
+      FT_BYTES, BASE_NONE, NULL, 0, NULL, HFILL }},
+
+    {&hf_ieee80211_mesh_ampe_encrypted_data,
+     {"Authenticated Mesh Peering Exchange Encrypted Data", "wlan.mesh.ampe.encrypted_data",
+      FT_BYTES, BASE_NONE, NULL, 0x0, NULL, HFILL }},
 
     {&hf_ieee80211_rann_flags,
      {"RANN Flags", "wlan.rann.flags",
@@ -29418,347 +30110,347 @@ proto_register_ieee80211(void)
      {"DPP Subtype", "wlan.wfa.dpp.subtype",
       FT_UINT8, BASE_DEC, VALS(dpp_subtype_vals), 0, NULL, HFILL }},
 
-    {&hf_hs20_indication_dgaf_disabled,
+    {&hf_ieee80211_hs20_indication_dgaf_disabled,
      {"DGAF Disabled", "wlan.hs20.indication.dgaf_disabled",
       FT_UINT8, BASE_DEC, NULL, 0x01, NULL, HFILL }},
 
-    {&hf_hs20_indication_pps_mo_id_present,
+    {&hf_ieee80211_hs20_indication_pps_mo_id_present,
      {"PPS MO ID Present", "wlan.hs20.indication.pps_mo_id_present",
       FT_BOOLEAN, 8, TFS(&tfs_present_not_present), 0x02, NULL, HFILL }},
 
-    {&hf_hs20_indication_anqp_domain_id_present,
+    {&hf_ieee80211_hs20_indication_anqp_domain_id_present,
      {"ANQP Domain ID Present", "wlan.hs20.indication.anqp_domain_id_present",
       FT_BOOLEAN, 8, TFS(&tfs_present_not_present), 0x04, NULL, HFILL }},
 
-    {&hf_hs20_reserved,
+    {&hf_ieee80211_hs20_reserved,
       { "Reserved", "wlan.hs20.indication.reserved",
        FT_BOOLEAN, 8, TFS(&tfs_set_notset), 0x80, NULL, HFILL }},
 
-    {&hf_hs20_indication_release_number,
+    {&hf_ieee80211_hs20_indication_release_number,
      {"Release Number", "wlan.hs20.indication.release_number",
       FT_UINT8, BASE_DEC, VALS(hs20_indication_release_number_vals), 0xF0, NULL, HFILL }},
 
-    {&hf_hs20_indication_pps_mo_id,
+    {&hf_ieee80211_hs20_indication_pps_mo_id,
      {"PPS MO ID", "wlan.hs20.indication.pps_mo_id",
       FT_UINT16, BASE_DEC, NULL, 0, NULL, HFILL }},
 
-    {&hf_hs20_indication_anqp_domain_id,
+    {&hf_ieee80211_hs20_indication_anqp_domain_id,
      {"ANQP Domain ID", "wlan.hs20.indication.domain_id",
       FT_UINT16, BASE_DEC, NULL, 0, NULL, HFILL }},
 
-    {&hf_hs20_anqp_subtype,
+    {&hf_ieee80211_hs20_anqp_subtype,
      {"Subtype", "wlan.hs20.anqp.subtype",
       FT_UINT8, BASE_DEC, VALS(hs20_anqp_subtype_vals), 0,
       "Hotspot 2.0 ANQP Subtype", HFILL }},
 
-    {&hf_hs20_anqp_reserved,
+    {&hf_ieee80211_hs20_anqp_reserved,
      {"Reserved", "wlan.hs20.anqp.reserved",
       FT_UINT8, BASE_DEC, NULL, 0, NULL, HFILL }},
 
-    {&hf_hs20_anqp_payload,
+    {&hf_ieee80211_hs20_anqp_payload,
      {"Payload", "wlan.hs20.anqp.payload",
       FT_BYTES, BASE_NONE, NULL, 0,
       "Hotspot 2.0 ANQP Payload", HFILL }},
 
-    {&hf_hs20_anqp_hs_query_list,
+    {&hf_ieee80211_hs20_anqp_hs_query_list,
      {"Queried Subtype", "wlan.hs20.anqp.hs_query_list",
       FT_UINT8, BASE_DEC, VALS(hs20_anqp_subtype_vals), 0,
       "Queried HS 2.0 Element Subtype", HFILL }},
 
-    {&hf_hs20_anqp_hs_capability_list,
+    {&hf_ieee80211_hs20_anqp_hs_capability_list,
      {"Capability", "wlan.hs20.anqp.hs_capability_list",
       FT_UINT8, BASE_DEC, VALS(hs20_anqp_subtype_vals), 0,
       "Hotspot 2.0 ANQP Subtype Capability", HFILL }},
 
-    {&hf_hs20_anqp_ofn_length,
+    {&hf_ieee80211_hs20_anqp_ofn_length,
      {"Length", "wlan.hs20.anqp.ofn.length",
       FT_UINT8, BASE_DEC, NULL, 0,
       "Operator Friendly Name Length", HFILL }},
 
-    {&hf_hs20_anqp_ofn_language,
+    {&hf_ieee80211_hs20_anqp_ofn_language,
      {"Language Code", "wlan.hs20.anqp.ofn.language",
       FT_STRING, BASE_NONE, NULL, 0,
       "Operator Friendly Name Language Code", HFILL }},
 
-    {&hf_hs20_anqp_ofn_name,
+    {&hf_ieee80211_hs20_anqp_ofn_name,
      {"Operator Friendly Name", "wlan.hs20.anqp.ofn.name",
       FT_STRING, BASE_NONE, NULL, 0,
       NULL, HFILL }},
 
-    {&hf_hs20_anqp_wan_metrics_link_status,
+    {&hf_ieee80211_hs20_anqp_wan_metrics_link_status,
      {"Link Status", "wlan.hs20.anqp.wan_metrics.link_status",
       FT_UINT8, BASE_DEC, VALS(hs20_wm_link_status_vals), 0x03, NULL, HFILL }},
 
-    {&hf_hs20_anqp_wan_metrics_symmetric_link,
+    {&hf_ieee80211_hs20_anqp_wan_metrics_symmetric_link,
      {"Symmetric Link", "wlan.hs20.anqp.wan_metrics.symmetric_link",
       FT_UINT8, BASE_DEC, NULL, 0x04, NULL, HFILL }},
 
-    {&hf_hs20_anqp_wan_metrics_at_capacity,
+    {&hf_ieee80211_hs20_anqp_wan_metrics_at_capacity,
      {"At Capacity", "wlan.hs20.anqp.wan_metrics.at_capacity",
       FT_UINT8, BASE_DEC, NULL, 0x08, NULL, HFILL }},
 
-    {&hf_hs20_anqp_wan_metrics_reserved,
+    {&hf_ieee80211_hs20_anqp_wan_metrics_reserved,
      {"Reserved", "wlan.hs20.anqp.wan_metrics.reserved",
       FT_UINT8, BASE_DEC, NULL, 0xf0, NULL, HFILL }},
 
-    {&hf_hs20_anqp_wan_metrics_downlink_speed,
+    {&hf_ieee80211_hs20_anqp_wan_metrics_downlink_speed,
      {"Downlink Speed", "wlan.hs20.anqp.wan_metrics.downlink_speed",
       FT_UINT32, BASE_DEC, NULL, 0, NULL, HFILL }},
 
-    {&hf_hs20_anqp_wan_metrics_uplink_speed,
+    {&hf_ieee80211_hs20_anqp_wan_metrics_uplink_speed,
      {"Uplink Speed", "wlan.hs20.anqp.wan_metrics.uplink_speed",
       FT_UINT32, BASE_DEC, NULL, 0, NULL, HFILL }},
 
-    {&hf_hs20_anqp_wan_metrics_downlink_load,
+    {&hf_ieee80211_hs20_anqp_wan_metrics_downlink_load,
      {"Downlink Load", "wlan.hs20.anqp.wan_metrics.downlink_load",
       FT_UINT8, BASE_DEC, NULL, 0, NULL, HFILL }},
 
-    {&hf_hs20_anqp_wan_metrics_uplink_load,
+    {&hf_ieee80211_hs20_anqp_wan_metrics_uplink_load,
      {"Uplink Load", "wlan.hs20.anqp.wan_metrics.uplink_load",
       FT_UINT8, BASE_DEC, NULL, 0, NULL, HFILL }},
 
-    {&hf_hs20_anqp_wan_metrics_lmd,
+    {&hf_ieee80211_hs20_anqp_wan_metrics_lmd,
      {"LMD", "wlan.hs20.anqp.wan_metrics.lmd",
       FT_UINT16, BASE_DEC, NULL, 0, "Load Measurement Duration", HFILL }},
 
-    {&hf_hs20_anqp_cc_proto_ip_proto,
+    {&hf_ieee80211_hs20_anqp_cc_proto_ip_proto,
      {"IP Protocol", "wlan.hs20.anqp.cc.ip_proto",
       FT_UINT8, BASE_DEC, NULL, 0,
       "ProtoPort Tuple - IP Protocol", HFILL }},
 
-    {&hf_hs20_anqp_cc_proto_port_num,
+    {&hf_ieee80211_hs20_anqp_cc_proto_port_num,
      {"Port Number", "wlan.hs20.anqp.cc.port_num",
       FT_UINT16, BASE_DEC, NULL, 0,
       "ProtoPort Tuple - Port Number", HFILL }},
 
-    {&hf_hs20_anqp_cc_proto_status,
+    {&hf_ieee80211_hs20_anqp_cc_proto_status,
      {"Status", "wlan.hs20.anqp.cc.status",
       FT_UINT8, BASE_DEC, VALS(hs20_cc_status_vals), 0,
       "ProtoPort Tuple - Status", HFILL }},
 
-    {&hf_hs20_anqp_nai_hrq_count,
+    {&hf_ieee80211_hs20_anqp_nai_hrq_count,
      {"NAI Home Realm Count", "wlan.hs20.anqp.nai_hrq.count",
       FT_UINT8, BASE_DEC, NULL, 0, NULL, HFILL }},
 
-    {&hf_hs20_anqp_nai_hrq_encoding_type,
+    {&hf_ieee80211_hs20_anqp_nai_hrq_encoding_type,
      {"NAI Home Realm Encoding Type",
       "wlan.hs20.anqp.nai_hrq.encoding_type",
       FT_UINT8, BASE_DEC, VALS(nai_realm_encoding_vals),
       0x01, NULL, HFILL }},
 
-    {&hf_hs20_anqp_nai_hrq_length,
+    {&hf_ieee80211_hs20_anqp_nai_hrq_length,
      {"NAI Home Realm Name Length", "wlan.hs20.anqp.nai_hrq.length",
       FT_UINT8, BASE_DEC, NULL, 0, NULL, HFILL }},
 
-    {&hf_hs20_anqp_nai_hrq_realm_name,
+    {&hf_ieee80211_hs20_anqp_nai_hrq_realm_name,
      {"NAI Home Realm Name", "wlan.hs20.anqp.nai_hrq.name",
       FT_STRING, BASE_NONE, NULL, 0, NULL, HFILL }},
 
-    {&hf_hs20_anqp_oper_class_indic,
+    {&hf_ieee80211_hs20_anqp_oper_class_indic,
      {"Operating Class", "wlan.hs20.anqp.oper_class_indic.oper_class",
       FT_UINT8, BASE_DEC, NULL, 0, NULL, HFILL }},
 
-    {&hf_hs20_osu_friendly_names_len,
+    {&hf_ieee80211_hs20_osu_friendly_names_len,
      {"OSU Friendly Name Length", "wlan.hs20.osu_friendly_names_len",
       FT_UINT16, BASE_DEC, NULL, 0, NULL, HFILL }},
 
-    {&hf_hs20_osu_friendly_name_length,
+    {&hf_ieee80211_hs20_osu_friendly_name_length,
      {"Length", "wlan.hs20.osu_friendly_name.len",
       FT_UINT8, BASE_DEC, NULL, 0, NULL, HFILL }},
 
-    {&hf_hs20_osu_friendly_name_language,
+    {&hf_ieee80211_hs20_osu_friendly_name_language,
      {"Language Code", "wlan.hs20.osu_friendly_name.language",
       FT_STRING, BASE_NONE, NULL, 0, NULL, HFILL }},
 
-    {&hf_hs20_osu_friendly_name_name,
+    {&hf_ieee80211_hs20_osu_friendly_name_name,
      {"OSU Friendly Name", "wlan.hs20.osu_friendly_name.name",
      FT_STRING, BASE_NONE, NULL, 0, NULL, HFILL }},
 
-    {&hf_hs20_osu_server_uri_len,
+    {&hf_ieee80211_hs20_osu_server_uri_len,
      {"OSU Server URI Length", "wlan.hs20.osu_server_uri_len",
       FT_UINT8, BASE_DEC, NULL, 0, NULL, HFILL }},
 
-    {&hf_hs20_osu_server_uri,
+    {&hf_ieee80211_hs20_osu_server_uri,
      {"OSU Server URI", "wlan.hs20.osu_server_uri",
       FT_STRING, BASE_NONE, NULL, 0, NULL, HFILL }},
 
-    {&hf_hs20_osu_method_list_len,
+    {&hf_ieee80211_hs20_osu_method_list_len,
      {"OSU Method List Length", "wlan.hs20.osu_method_list_len",
       FT_UINT8, BASE_DEC, NULL, 0, NULL, HFILL }},
 
-    {&hf_hs20_osu_method_val,
+    {&hf_ieee80211_hs20_osu_method_val,
      {"OSU Method", "wlan.hs20.osu_method_list.method",
       FT_UINT8, BASE_DEC, NULL, 0, NULL, HFILL }},
 
-    {&hf_hs20_icons_avail_len,
+    {&hf_ieee80211_hs20_icons_avail_len,
      {"Icons Available Length", "wlan.hs20.osu_icons_avail_len",
       FT_UINT8, BASE_DEC, NULL, 0, NULL, HFILL }},
 
-    {&hf_hs20_osu_providers_list_ssid_len,
+    {&hf_ieee80211_hs20_osu_providers_list_ssid_len,
      {"SSID Length", "wlan.hs20.anqp_osu_prov_list.ssid_len",
       FT_UINT8, BASE_DEC, NULL, 0, NULL, HFILL }},
 
-    {&hf_hs20_osu_providers_ssid,
+    {&hf_ieee80211_hs20_osu_providers_ssid,
      {"SSID", "wlan.hs20.anqp_osu_prov_list.ssid",
       FT_STRING, BASE_NONE, NULL, 0, NULL, HFILL }},
 
-    {&hf_hs20_osu_providers_count,
+    {&hf_ieee80211_hs20_osu_providers_count,
      {"Number of OSU Providers", "wlan.hs20.anqp_osu_prov_list.number",
       FT_UINT8, BASE_DEC, NULL, 0, NULL, HFILL }},
 
-    {&hf_hs20_osu_prov_length,
+    {&hf_ieee80211_hs20_osu_prov_length,
      {"OSU Provider Length", "wlan.hs20.anqp_osu_prov.len",
       FT_UINT16, BASE_DEC, NULL, 0, NULL, HFILL }},
 
-    {&hf_hs20_icon_request_filename,
+    {&hf_ieee80211_hs20_icon_request_filename,
      {"Icon Filename", "wlan.hs20.anqp_icon_request.icon_filename",
       FT_STRING, BASE_NONE, NULL, 0, NULL, HFILL }},
 
-    {&hf_osu_icon_avail_width,
+    {&hf_ieee80211_osu_icon_avail_width,
      {"Icon Width", "wlan.hs20.osu_icons_avail.icon_width",
       FT_UINT16, BASE_DEC, NULL, 0, NULL, HFILL }},
 
-    {&hf_osu_icon_avail_height,
+    {&hf_ieee80211_osu_icon_avail_height,
      {"Icon Height", "wlan.hs20.osu_icons_avail.icon_height",
       FT_UINT16, BASE_DEC, NULL, 0, NULL, HFILL }},
 
-    {&hf_osu_icon_avail_lang_code,
+    {&hf_ieee80211_osu_icon_avail_lang_code,
      {"Language Code", "wlan.hs20.osu_icons_avail.lang_code",
       FT_STRING, BASE_NONE, NULL, 0, NULL, HFILL }},
 
-    {&hf_osu_icon_avail_icon_type_len,
+    {&hf_ieee80211_osu_icon_avail_icon_type_len,
      {"Icon Type Length", "wlan.hs20.osu_icons_avail.icon_type_len",
       FT_UINT8, BASE_DEC, NULL, 0, NULL, HFILL }},
 
-    {&hf_osu_icon_avail_icon_type,
+    {&hf_ieee80211_osu_icon_avail_icon_type,
      {"Icon Type", "wlan.hs20.osu_icons_avail.icon_type",
       FT_STRING, BASE_NONE, NULL, 0, NULL, HFILL }},
 
-    {&hf_osu_icon_avail_filename_len,
+    {&hf_ieee80211_osu_icon_avail_filename_len,
      {"Icon Filename Length", "wlan.hs20.osu_icons_avail.icon_filename_len",
       FT_UINT8, BASE_DEC, NULL, 0, NULL, HFILL }},
 
-    {&hf_osu_icon_avail_filename,
+    {&hf_ieee80211_osu_icon_avail_filename,
      {"Icon Filename", "wlan.hs20.osu_icons_avail.icon_filename",
       FT_STRING, BASE_NONE, NULL, 0, NULL, HFILL }},
 
-    {&hf_hs20_osu_nai_len,
+    {&hf_ieee80211_hs20_osu_nai_len,
      {"OSU_NAI Length", "wlan.hs20.osu_nai.len",
       FT_UINT8, BASE_DEC, NULL, 0, NULL, HFILL }},
 
-    {&hf_hs20_osu_nai,
+    {&hf_ieee80211_hs20_osu_nai,
      {"OSU_NAI", "wlan.hs20.osu_nai",
       FT_BYTES, BASE_NONE, NULL, 0, NULL, HFILL }},
 
-    {&hf_hs20_osu_service_desc_len,
+    {&hf_ieee80211_hs20_osu_service_desc_len,
      {"OSU Service Desctription Length", "wlan.hs20.osu_service_desc_len",
       FT_UINT16, BASE_DEC, NULL, 0, NULL, HFILL }},
 
-    {&hf_hs20_osu_service_desc_duple_len,
+    {&hf_ieee80211_hs20_osu_service_desc_duple_len,
      {"Length", "wlan.hs20.osu_service_desc.duple.len",
       FT_UINT8, BASE_DEC, NULL, 0, NULL, HFILL }},
 
-    {&hf_hs20_osu_service_desc_lang,
+    {&hf_ieee80211_hs20_osu_service_desc_lang,
      {"Language Code", "wlan.hs20.osu_service_desc.duple.lang",
       FT_STRING, BASE_NONE, NULL, 0, NULL, HFILL }},
 
-    {&hf_hs20_osu_service_desc,
+    {&hf_ieee80211_hs20_osu_service_desc,
      {"OSU Service Description", "wlan.hs20.osu_service_desc.duple.desc",
       FT_STRING, BASE_NONE, NULL, 0, NULL, HFILL }},
 
-    {&hf_hs20_icon_binary_file_status,
+    {&hf_ieee80211_hs20_icon_binary_file_status,
      {"Download Status Code", "wlan.hs20.anqp_icon_request.download_status",
       FT_UINT8, BASE_DEC, NULL, 0, NULL, HFILL }},
 
-    {&hf_hs20_icon_type_length,
+    {&hf_ieee80211_hs20_icon_type_length,
      {"Icon Type Length", "wlan.hs20.anqp_icon_request.icon_type_len",
       FT_UINT8, BASE_DEC, NULL, 0, NULL, HFILL }},
 
-    {&hf_hs20_icon_type,
+    {&hf_ieee80211_hs20_icon_type,
      {"Icon Type", "wlan.hs20.anqp_icon_request.icon_type",
       FT_STRING, BASE_NONE, NULL, 0, NULL, HFILL }},
 
-    {&hf_hs20_icon_binary_data_len,
+    {&hf_ieee80211_hs20_icon_binary_data_len,
      {"Icon Binary Data Length", "wlan.anqp_icon_request.icon_binary_data_len",
       FT_UINT16, BASE_DEC, NULL, 0, NULL, HFILL }},
 
-    {&hf_hs20_icon_binary_data,
+    {&hf_ieee80211_hs20_icon_binary_data,
      {"Icon Binary Data", "wlan.h220.anqp_icon_request.icon_binary_data",
       FT_BYTES, BASE_NONE, NULL, 0, NULL, HFILL }},
 
-    {&hf_hs20_subscription_remediation_url_len,
+    {&hf_ieee80211_hs20_subscription_remediation_url_len,
      {"Server URL Length", "wlan.hs20.subs_remediation.server_url_len",
       FT_UINT8, BASE_DEC, NULL, 0, NULL, HFILL }},
 
-    {&hf_hs20_subscription_remediation_server_url,
+    {&hf_ieee80211_hs20_subscription_remediation_server_url,
      {"Server URL", "wlan.hs20.subs_remediation.server_url",
       FT_STRING, BASE_NONE, NULL, 0, NULL, HFILL }},
 
-    {&hf_hs20_subscription_remediation_server_method,
+    {&hf_ieee80211_hs20_subscription_remediation_server_method,
      {"Server Method", "wlan.hs20.subs_remediation.server_method",
       FT_UINT8, BASE_DEC, NULL, 0, NULL, HFILL }},
 
-    {&hf_hs20_deauth_reason_code,
+    {&hf_ieee80211_hs20_deauth_reason_code,
      {"De-Auth Reason Code", "wlan.hs20.deauth.reason_code",
       FT_UINT8, BASE_DEC, NULL, 0, NULL, HFILL }},
 
-    {&hf_hs20_reauth_delay,
+    {&hf_ieee80211_hs20_reauth_delay,
      {"Re-Auth Delay", "wlan.hs20.deauth.reauth_delay",
       FT_UINT16, BASE_DEC|BASE_UNIT_STRING, &units_seconds, 0, NULL, HFILL }},
 
-    {&hf_hs20_deauth_reason_url_len,
+    {&hf_ieee80211_hs20_deauth_reason_url_len,
      {"Reason URL Length", "wlan.hs20.deauth.reason_url_len",
       FT_UINT8, BASE_DEC, NULL, 0, NULL, HFILL }},
 
-    {&hf_hs20_deauth_imminent_reason_url,
+    {&hf_ieee80211_hs20_deauth_imminent_reason_url,
      {"Reason URL", "wlan.hs20.deauth.reason_url",
       FT_STRING, BASE_NONE, NULL, 0, NULL, HFILL }},
 
-    {&hf_hs20_anqp_venue_url_length,
+    {&hf_ieee80211_hs20_anqp_venue_url_length,
      {"Length", "wlan.hs20.venue_url.len",
       FT_UINT8, BASE_DEC, NULL, 0, NULL, HFILL }},
 
-    {&hf_hs20_anqp_venue_number,
+    {&hf_ieee80211_hs20_anqp_venue_number,
      {"Venue number", "wlan.hs20.venue_url.venue_num",
       FT_UINT8, BASE_DEC, NULL, 0, NULL, HFILL }},
 
-    {&hf_hs20_anqp_venue_url,
+    {&hf_ieee80211_hs20_anqp_venue_url,
      {"Venue URL", "wlan.hs20.venue_url.url",
       FT_STRING, BASE_NONE, NULL, 0, NULL, HFILL }},
 
-    {&hf_hs20_anqp_advice_of_charge_length,
+    {&hf_ieee80211_hs20_anqp_advice_of_charge_length,
      {"Length", "wlan.hs20.advice_of_charge.len",
       FT_UINT16, BASE_DEC, NULL, 0, NULL, HFILL }},
 
-    {&hf_hs20_anqp_advice_of_charge_type,
+    {&hf_ieee80211_hs20_anqp_advice_of_charge_type,
      {"Advice of Charge Type", "wlan.hs20.advice_of_charge.type",
       FT_UINT8, BASE_DEC, NULL, 0, NULL, HFILL }},
 
-    {&hf_hs20_anqp_aoc_nai_realm_encoding,
+    {&hf_ieee80211_hs20_anqp_aoc_nai_realm_encoding,
      {"NAI Realm Encoding", "wlan.hs20.advice_of_charge.nai_realm_enc",
       FT_UINT8, BASE_HEX, NULL, 0, NULL, HFILL }},
 
-    {&hf_hs20_anqp_aoc_nai_realm_len,
+    {&hf_ieee80211_hs20_anqp_aoc_nai_realm_len,
      {"NAI Realm Length", "wlan.hs20.advice_of_charge.nai_realm_len",
       FT_UINT8, BASE_DEC, NULL, 0, NULL, HFILL }},
 
-    {&hf_hs20_anqp_aoc_nai_realm,
+    {&hf_ieee80211_hs20_anqp_aoc_nai_realm,
      {"NAI Realm", "wlan.hs20.advice_of_charge.nai_realm",
       FT_STRING, BASE_NONE, NULL, 0, NULL, HFILL }},
 
-    {&hf_hs20_anqp_aoc_plan_len,
+    {&hf_ieee80211_hs20_anqp_aoc_plan_len,
      {"Plan length", "wlan.hs20.advice_of_charge.plan_info_tuples.plan_len",
       FT_UINT16, BASE_DEC, NULL, 0, NULL, HFILL }},
 
-    {&hf_hs20_anqp_aoc_plan_lang,
+    {&hf_ieee80211_hs20_anqp_aoc_plan_lang,
      {"Plan language", "wlan.hs20.advice_of_charge.plan_info_tuples.plan_lang",
       FT_STRING, BASE_NONE, NULL, 0, NULL, HFILL }},
 
-    {&hf_hs20_anqp_aoc_plan_curcy,
+    {&hf_ieee80211_hs20_anqp_aoc_plan_curcy,
      {"Plan currency", "wlan.hs20.advice_of_charge.plan_info_tuples.plan_curcy",
       FT_STRING, BASE_NONE, NULL, 0, NULL, HFILL }},
 
-    {&hf_hs20_anqp_aoc_plan_information,
+    {&hf_ieee80211_hs20_anqp_aoc_plan_information,
      {"Plan information", "wlan.hs20.advice_of_charge.plan_info_tuples.info",
       FT_STRING, BASE_NONE, NULL, 0, NULL, HFILL }},
 
@@ -29826,6 +30518,41 @@ proto_register_ieee80211(void)
      {"Vendor Specific Data", "wlan.tag.vendor.data",
       FT_BYTES, BASE_NONE, NULL, 0,
       "Unknown/undecoded Vendor Specific Data", HFILL }},
+
+    {&hf_ieee80211_symbp_extreme_assoc_clients,
+     {"Associated clients", "wlan.tag.symbol_proprietary.extreme.assoc_clients",
+      FT_UINT16, BASE_DEC, NULL, 0,
+      NULL, HFILL }},
+
+    {&hf_ieee80211_symbp_extreme_load_kbps,
+     {"Load", "wlan.tag.symbol_proprietary.extreme.load_kbps",
+      FT_UINT16, BASE_DEC|BASE_UNIT_STRING, &units_kbps, 0,
+      NULL, HFILL }},
+
+    {&hf_ieee80211_symbp_extreme_load_pps,
+     {"Load", "wlan.tag.symbol_proprietary.extreme.load_pps",
+      FT_UINT16, BASE_DEC|BASE_UNIT_STRING, &units_pkts_per_sec, 0,
+      NULL, HFILL }},
+
+    {&hf_ieee80211_symbp_extreme_client_tx_power,
+     {"Desired client Tx power", "wlan.tag.symbol_proprietary.extreme.client_txpower",
+      FT_UINT16, BASE_DEC, NULL, 0,
+      NULL, HFILL }},
+
+    {&hf_ieee80211_symbp_extreme_timestamp,
+     {"Timestamp", "wlan.tag.symbol_proprietary.extreme.timestamp",
+      FT_ABSOLUTE_TIME, ABSOLUTE_TIME_LOCAL, NULL, 0,
+      NULL, HFILL }},
+
+    {&hf_ieee80211_tag_symbol_proprietary_oui,
+     {"Symbol Propritary OUI", "wlan.tag.symbol_proprietary.oui",
+      FT_UINT24, BASE_OUI, NULL, 0,
+      NULL, HFILL }},
+
+    {&hf_ieee80211_tag_symbol_proprietary_data,
+     {"Symbol Proprietary Data", "wlan.tag.symbol_proprietary.data",
+      FT_BYTES, BASE_NONE, NULL, 0,
+      "Unknown/undecoded Symbol Proprietary Data", HFILL }},
 
     {&hf_ieee80211_tim_dtim_count,
      {"DTIM count", "wlan.tim.dtim_count",
@@ -30229,6 +30956,11 @@ proto_register_ieee80211(void)
      {"PeerKey Enabled", "wlan.rsn.capabilities.peerkey",
       FT_BOOLEAN, 16, NULL, 0x0200,
       NULL, HFILL }},
+
+    {&hf_ieee80211_rsn_cap_extended_key_id_iaf,
+     {"Extended Key ID for Individually Addressed Frames",
+      "wlan.rsn.capabilities.extended_key_id_iaf",
+      FT_BOOLEAN, 16, TFS(&tfs_supported_not_supported), 0x2000, NULL, HFILL }},
 
     {&hf_ieee80211_rsn_pmkid_count,
      {"PMKID Count", "wlan.rsn.pmkid.count",
@@ -31298,7 +32030,7 @@ proto_register_ieee80211(void)
       NULL, HFILL }},
 
     {&hf_ieee80211_tag_bss_avb_adm_cap_bitmask_up6,
-     {"UP0 (bit6)", "wlan.bss_avb_adm_cap.bitmask.up6",
+     {"UP6 (bit6)", "wlan.bss_avb_adm_cap.bitmask.up6",
       FT_BOOLEAN, 16, TFS(&tfs_set_notset), BSS_BITMASK_UP6,
       NULL, HFILL }},
 
@@ -31915,18 +32647,18 @@ proto_register_ieee80211(void)
       NULL, HFILL }},
 
     {&hf_ieee80211_tag_measure_report_mode_late,
-     {"Measurement Report Mode Field", "wlan.measure.rep.repmode.late",
-      FT_BOOLEAN, 8, TFS(&tfs_enabled_disabled), 0x01,
+     {"Late", "wlan.measure.rep.repmode.late",
+      FT_BOOLEAN, 8, TFS(&tfs_yes_no), 0x01,
       NULL, HFILL }},
 
     {&hf_ieee80211_tag_measure_report_mode_incapable,
-     {"Measurement Reports", "wlan.measure.rep.repmode.incapable",
-      FT_BOOLEAN, 8, TFS(&tfs_accepted_not_accepted), 0x02,
+     {"Incapable", "wlan.measure.rep.repmode.incapable",
+      FT_BOOLEAN, 8, TFS(&tfs_yes_no), 0x02,
       NULL, HFILL }},
 
     {&hf_ieee80211_tag_measure_report_mode_refused,
-     {"Autonomous Measurement Reports", "wlan.measure.rep.repmode.refused",
-      FT_BOOLEAN, 8, TFS(&tfs_accepted_not_accepted), 0x04,
+     {"Refused", "wlan.measure.rep.repmode.refused",
+      FT_BOOLEAN, 8, TFS(&tfs_yes_no), 0x04,
       NULL, HFILL }},
 
     {&hf_ieee80211_tag_measure_report_mode_reserved,
@@ -32489,12 +33221,12 @@ proto_register_ieee80211(void)
       "The SSID in this BSS is interpreted using UTF-8 encoding", HFILL }},
 
     {&hf_ieee80211_tag_extended_capabilities_b49,
-     {"QMFActivated", "wlan.extcap.b49",
+     {"QMF Activated", "wlan.extcap.b49",
       FT_BOOLEAN, 8, NULL, 0x02,
       NULL, HFILL }},
 
     {&hf_ieee80211_tag_extended_capabilities_b50,
-     {"QMFReconfigurationActivated", "wlan.extcap.b50",
+     {"QMF Reconfiguration Activated", "wlan.extcap.b50",
       FT_BOOLEAN, 8, NULL, 0x04,
       NULL, HFILL }},
 
@@ -33217,6 +33949,11 @@ proto_register_ieee80211(void)
       FT_UINT16, BASE_DEC, NULL, 0,
       NULL, HFILL }},
 
+    {&hf_ieee80211_rsn_ie_ptk_keyid,
+     {"KeyID", "wlan.rsn.ie.ptk.keyid",
+      FT_UINT8, BASE_DEC, NULL, 0x03,
+      NULL, HFILL }},
+
     {&hf_ieee80211_rsn_ie_gtk_key,
      {"GTK", "wlan.rsn.ie.gtk.key",
       FT_BYTES, BASE_NONE, NULL, 0,
@@ -33618,9 +34355,14 @@ proto_register_ieee80211(void)
       NULL, HFILL }},
 
     /* Vendor Specific : Aerohive */
-    {&hf_ieee80211_vs_aerohive_unknown,
-     {"Unknown", "wlan.vs.aerohive.unknown",
-      FT_BYTES, BASE_NONE, NULL, 0,
+    {&hf_ieee80211_vs_aerohive_version,
+     {"Version", "wlan.vs.aerohive.version",
+      FT_UINT8, BASE_DEC, NULL, 0,
+      NULL, HFILL }},
+
+    {&hf_ieee80211_vs_aerohive_subtype,
+     {"Subtype", "wlan.vs.aerohive.subtype",
+      FT_UINT8, BASE_DEC, NULL, 0,
       NULL, HFILL }},
 
     {&hf_ieee80211_vs_aerohive_hostname_length,
@@ -33637,6 +34379,17 @@ proto_register_ieee80211(void)
      {"Data", "wlan.vs.aerohive.data",
       FT_BYTES, BASE_NONE, NULL, 0,
       NULL, HFILL }},
+
+    /* Vendor Specific : Mist */
+    {&hf_ieee80211_vs_mist_ap_name,
+     {"AP Name", "wlan.vs.mist.apname",
+       FT_STRING, BASE_NONE, NULL, 0,
+       NULL, HFILL }},
+
+    {&hf_ieee80211_vs_mist_data,
+     {"Data", "wlan.vs.mist.data",
+       FT_BYTES, BASE_NONE, NULL, 0,
+       NULL, HFILL }},
 
     {&hf_ieee80211_tsinfo,
      {"Traffic Stream (TS) Info", "wlan.ts_info",
@@ -34222,100 +34975,100 @@ proto_register_ieee80211(void)
      {"Reserved", "wlan.trigger.he.user_reserved",
       FT_UINT40, BASE_HEX, NULL, 0x8000000000, NULL, HFILL }},
 
-    {&hf_he_qtp_control,
+    {&hf_ieee80211_he_qtp_control,
      {"Control", "wlan.ext_tag.quiet_time_period.control",
       FT_UINT8, BASE_RANGE_STRING | BASE_HEX, RVALS(quiet_time_period_control_rvals), 0,
       "Type of Quiet Time Period Element", HFILL } },
 
-    {&hf_he_qtp_setup_quiet_period_duration,
+    {&hf_ieee80211_he_qtp_setup_quiet_period_duration,
      {"Quiet Period Duration", "wlan.ext_tag.quiet_time_period.setup.duration",
       FT_UINT8, BASE_DEC, NULL, 0,
       "Quiet Period Duration in units of 32us", HFILL } },
 
-    {&hf_he_qtp_setup_srv_specific_identif,
+    {&hf_ieee80211_he_qtp_setup_srv_specific_identif,
      {"Service Specific Identifier", "wlan.ext_tag.quiet_time_period.setup.srv_specific_identif",
       FT_UINT16, BASE_HEX, NULL, 0,
       "Service Specific peer-to-peer operation", HFILL } },
 
-    {&hf_he_qtp_request_dialog_token,
+    {&hf_ieee80211_he_qtp_request_dialog_token,
      {"Dialog Token", "wlan.ext_tag.quiet_time_period.request.dialog_token",
       FT_UINT16, BASE_DEC, NULL, 0,
       "Quite Time Periords Response suptype to which request subtype corresponds",
       HFILL } },
 
-    {&hf_he_qtp_request_quiet_period_offset,
+    {&hf_ieee80211_he_qtp_request_quiet_period_offset,
      {"Quiet Period Offset", "wlan.ext_tag.quiet_time_period.request.offset",
       FT_UINT8, BASE_DEC, NULL, 0,
       "Offset of the first quiet period from the TBTT in TUs", HFILL } },
 
-    {&hf_he_qtp_request_quiet_period_duration,
+    {&hf_ieee80211_he_qtp_request_quiet_period_duration,
      {"Quiet Period Duration", "wlan.ext_tag.quiet_time_period.request.duration",
       FT_UINT16, BASE_DEC, NULL, 0,
       "Quiet Period Duration in units of 32us", HFILL } },
 
-    {&hf_he_qtp_request_quiet_period_interval,
+    {&hf_ieee80211_he_qtp_request_quiet_period_interval,
      {"Quiet Period Interval", "wlan.ext_tag.quiet_time_period.request.interval",
       FT_UINT8, BASE_DEC, NULL, 0,
       "Interval between the start of two consecutive quite time periods, in TUs",
       HFILL } },
 
-    {&hf_he_qtp_request_repetition_count,
+    {&hf_ieee80211_he_qtp_request_repetition_count,
      {"Repetition Count", "wlan.ext_tag.quiet_time_period.request.repetition_count",
       FT_UINT8, BASE_DEC, NULL, 0,
       "Number of requested quiet time periods", HFILL } },
 
-    {&hf_he_qtp_request_srv_specific_identif,
+    {&hf_ieee80211_he_qtp_request_srv_specific_identif,
      {"Service Specific Identifier", "wlan.ext_tag.quiet_time_period.request.srv_specific_identif",
       FT_UINT16, BASE_HEX, NULL, 0,
       "Specified peer-to-peer operation for which participating HE STAs might transmit frames during the quiet time period", HFILL } },
 
-    {&hf_he_qtp_response_dialog_token,
+    {&hf_ieee80211_he_qtp_response_dialog_token,
      {"Dialog Token", "wlan.ext_tag.quiet_time_period.response.dialog_token",
       FT_UINT16, BASE_DEC, NULL, 0,
       "The quiet time period request subtype to which this response corresponds",
       HFILL } },
 
-    {&hf_he_qtp_response_status_code,
+    {&hf_ieee80211_he_qtp_response_status_code,
      {"Status Code", "wlan.ext_tag.quiet_time_period.response.status_code",
       FT_UINT8, BASE_DEC, NULL, 0,
       "Status of the requested operation", HFILL } },
 
-    {&hf_he_qtp_response_quiet_period_offset,
+    {&hf_ieee80211_he_qtp_response_quiet_period_offset,
      {"Quiet Period Offset", "wlan.ext_tag.quiet_time_period.response.offset",
        FT_UINT8, BASE_DEC, NULL, 0,
       "Offset of the start of the first quiet time period", HFILL } },
 
-    {&hf_he_qtp_response_quiet_period_duration,
+    {&hf_ieee80211_he_qtp_response_quiet_period_duration,
      {"Quiet Period Duration", "wlan.ext_tag.quiet_time_period.response.duration",
       FT_UINT16, BASE_DEC, NULL, 0,
       "Quiet Period Duration in units of 32us", HFILL } },
 
-    {&hf_he_qtp_response_quiet_period_interval,
+    {&hf_ieee80211_he_qtp_response_quiet_period_interval,
      {"Quiet Period Interval", "wlan.ext_tag.quiet_time_period.response.interval",
       FT_UINT8, BASE_DEC, NULL, 0,
       "Interval between the start of two consecutive quiet time periods", HFILL } },
 
-    {&hf_he_qtp_response_repetition_count,
+    {&hf_ieee80211_he_qtp_response_repetition_count,
      {"Repetition Count", "wlan.ext_tag.quiet_time_period.response.repetition_count",
       FT_UINT8, BASE_DEC, NULL, 0,
       "Number of requested quiet time periods", HFILL } },
 
-    {&hf_he_qtp_response_srv_specific_identif,
+    {&hf_ieee80211_he_qtp_response_srv_specific_identif,
      {"Service Specific Identifier", "wlan.ext_tag.quiet_time_period.response.srv_specific_identif",
       FT_UINT16, BASE_HEX, NULL, 0,
       "Identifier of a peer-to-peer operation for which participating HE STAs might transmit frames",
       HFILL } },
 
-    {&hf_he_ndp_sounding_dialog_token_number,
+    {&hf_ieee80211_he_ndp_sounding_dialog_token_number,
      {"Sounding Dialog Token Number", "wlan.he_ndp.token.number",
       FT_UINT8, BASE_DEC, NULL, 0xFC,
       NULL, HFILL }},
 
-    {&hf_he_ndp_annc_he_subfield,
+    {&hf_ieee80211_he_ndp_annc_he_subfield,
      {"HE", "wlan.vht_he.token.he",
       FT_BOOLEAN, 8, TFS(&he_ndp_annc_he_subfield_vals), 0x02, NULL, HFILL }},
 
-    {&hf_he_ndp_annc_reserved,
+    {&hf_ieee80211_he_ndp_annc_reserved,
      {"Reserved", "wlan.he_ndp.token.reserved",
       FT_UINT8, BASE_HEX, NULL, 0x01,
       NULL, HFILL }},
@@ -34328,33 +35081,33 @@ proto_register_ieee80211(void)
      {"STA Info", "wlan.he_ndp.sta_info",
       FT_UINT32, BASE_HEX, NULL, 0, NULL, HFILL }},
 
-    {&hf_he_ndp_annc_aid11,
+    {&hf_ieee80211_he_ndp_annc_aid11,
      {"AID11", "wlan.he_ndp.sta_info.aid11",
       FT_UINT32, BASE_HEX, NULL, 0x000007FF, NULL, HFILL }},
 
-    {&hf_he_ndp_annc_ru_start,
+    {&hf_ieee80211_he_ndp_annc_ru_start,
      {"RU Start Index", "wlan.he_ndp.sta_info.ru_start",
       FT_UINT32, BASE_HEX, NULL, 0x3F800,
       "26-tone RU start index of the target STA", HFILL }},
 
-    {&hf_he_ndp_annc_ru_end,
+    {&hf_ieee80211_he_ndp_annc_ru_end,
      {"RU End Index", "wlan.he_ndp.sta_info.ru_end",
       FT_UINT32, BASE_HEX, NULL, 0x1FC0000,
       "26-tone RU end index  of the target STA", HFILL }},
 
-    {&hf_he_ndp_annc_feedback_type_and_ng,
+    {&hf_ieee80211_he_ndp_annc_feedback_type_and_ng,
      {"Feedback Type and Ng", "wlan.he_ndp.sta_info.feedback_type_and_ng",
       FT_UINT32, BASE_HEX, NULL, 0x06000000, NULL, HFILL }},
 
-    {&hf_he_ndp_annc_disambiguation,
+    {&hf_ieee80211_he_ndp_annc_disambiguation,
      {"Disambiguation", "wlan.he_ndp.sta_info.disambiguation",
       FT_UINT32, BASE_HEX, NULL, 0x08000000, NULL, HFILL }},
 
-    {&hf_he_ndp_annc_codebook_size,
+    {&hf_ieee80211_he_ndp_annc_codebook_size,
      {"Codebook Size", "wlan.he_ndp.sta_info.codebook_size",
       FT_UINT32, BASE_HEX, NULL, 0x10000000, NULL, HFILL }},
 
-    {&hf_he_ndp_annc_nc,
+    {&hf_ieee80211_he_ndp_annc_nc,
      {"Nc", "wlan.he_ndp.sta_info.nc",
       FT_UINT32, BASE_HEX, NULL, 0xE0000000, NULL, HFILL }},
 
@@ -34696,111 +35449,111 @@ proto_register_ieee80211(void)
       FT_UINT16, BASE_DEC, NULL, 0, NULL, HFILL }},
 
     /* Group Data Cypher Suite: 802.11-2012: 8.4.2.25.1 */
-    {&hf_group_data_cipher_suite_oui,
+    {&hf_ieee80211_group_data_cipher_suite_oui,
      {"Group Data Cypher Suite OUI", "wlan.osen.gdcs.oui",
       FT_UINT24, BASE_OUI, NULL, 0, NULL, HFILL }},
 
     /* TODO: List the suite names ... */
-    {&hf_group_data_cipher_suite_type,
+    {&hf_ieee80211_group_data_cipher_suite_type,
      {"Group Data Cypher Suite type", "wlan.osen.gdcs.type",
       FT_UINT8, BASE_DEC, NULL, 0, NULL, HFILL }},
 
-    {&hf_osen_pcs_count,
+    {&hf_ieee80211_osen_pcs_count,
      {"OSEN Pairwise Cipher Suite Count", "wlan.osen.pwcs.count",
       FT_UINT16, BASE_DEC, NULL, 0, NULL, HFILL }},
 
-    {&hf_osen_pairwise_cipher_suite_oui,
+    {&hf_ieee80211_osen_pairwise_cipher_suite_oui,
      {"OSEN Pairwise Cypher Suite OUI", "wlan.osen.pwcs.oui",
       FT_UINT24, BASE_OUI, NULL, 0, NULL, HFILL }},
 
-    {&hf_osen_pairwise_cipher_suite_type,
+    {&hf_ieee80211_osen_pairwise_cipher_suite_type,
      {"OSEN Pairwise Cypher Suite type", "wlan.osen.pwcs.type",
       FT_UINT8, BASE_DEC, NULL, 0, NULL, HFILL }},
 
-    {&hf_osen_akm_count,
+    {&hf_ieee80211_osen_akm_count,
      {"OSEN AKM Cipher Suite Count", "wlan.osen.akms.count",
       FT_UINT8, BASE_DEC, NULL, 0, NULL, HFILL }},
 
-    {&hf_osen_akm_cipher_suite_oui,
+    {&hf_ieee80211_osen_akm_cipher_suite_oui,
      {"OSEN AKM Cipher Suite OUI", "wlan.osen.akms.oui",
       FT_UINT24, BASE_OUI, NULL, 0, NULL, HFILL }},
 
-    {&hf_osen_akm_cipher_suite_type,
+    {&hf_ieee80211_osen_akm_cipher_suite_type,
      {"OSEN AKM Cipher Suite Type", "wlan.osen.akms.type",
       FT_UINT8, BASE_DEC, NULL, 0, NULL, HFILL }},
 
-    {&hf_osen_rsn_cap_preauth,
+    {&hf_ieee80211_osen_rsn_cap_preauth,
      {"RSN Pre-Auth capabilities", "wlan.osen.rsn.capabilities.preauth",
       FT_BOOLEAN, 16, TFS(&rsn_preauth_flags), 0x0001, NULL, HFILL }},
 
-    {&hf_osen_rsn_cap_no_pairwise,
+    {&hf_ieee80211_osen_rsn_cap_no_pairwise,
      {"RSN No Pairwise capabilities", "wlan.osen.rsn.capabilities.no_pairwise",
       FT_BOOLEAN, 16, TFS(&rsn_no_pairwise_flags), 0x0002, NULL, HFILL }},
 
-    {&hf_osen_rsn_cap_ptksa_replay_counter,
+    {&hf_ieee80211_osen_rsn_cap_ptksa_replay_counter,
      {"RSN PTKSA Replay Counter capabilities",
                 "wlan.osen.rsn.capabilities.ptksa_replay_counter",
       FT_UINT16, BASE_HEX, VALS(rsn_cap_replay_counter), 0x000C, NULL, HFILL }},
 
-    {&hf_osen_rsn_cap_gtksa_replay_counter,
+    {&hf_ieee80211_osen_rsn_cap_gtksa_replay_counter,
      {"RSN GTKSA Replay Counter capabilities",
                 "wlan.osen.rsn.capabilities.gtksa_replay_counter",
       FT_UINT16, BASE_HEX, VALS(rsn_cap_replay_counter), 0x0030, NULL, HFILL }},
 
-    {&hf_osen_group_management_cipher_suite_oui,
+    {&hf_ieee80211_osen_group_management_cipher_suite_oui,
      {"OSEN Group Management Cipher Suite OUI", "wlan.osen.gmcs.oui",
       FT_UINT24, BASE_OUI, NULL, 0, NULL, HFILL }},
 
-    {&hf_osen_group_management_cipher_suite_type,
+    {&hf_ieee80211_osen_group_management_cipher_suite_type,
      {"OSEN Group Management Cipher Suite Type", "wlan.osen.gmcs.type",
       FT_UINT8, BASE_DEC, NULL, 0, NULL, HFILL }},
 
-    {&hf_osen_rsn_cap_mfpr,
+    {&hf_ieee80211_osen_rsn_cap_mfpr,
      {"Management Frame Protection Required", "wlan.osen.rsn.capabilities.mfpr",
       FT_BOOLEAN, 16, TFS(&tfs_required_not_required), 0x0040, NULL, HFILL }},
 
-    {&hf_osen_rsn_cap_mfpc,
+    {&hf_ieee80211_osen_rsn_cap_mfpc,
      {"Management Frame Protection Capable", "wlan.osen.rsn.capabilities.mfpc",
       FT_BOOLEAN, 16, TFS(&tfs_capable_not_capable), 0x0080, NULL, HFILL }},
 
-    {&hf_osen_rsn_cap_jmr,
+    {&hf_ieee80211_osen_rsn_cap_jmr,
      {"Joint Multi-band RSNA", "wlan.osen.rsn.capabilities.jmr",
       FT_BOOLEAN, 16, TFS(&tfs_supported_not_supported), 0x0100, NULL, HFILL }},
 
-    {&hf_osen_rsn_cap_peerkey,
+    {&hf_ieee80211_osen_rsn_cap_peerkey,
      {"PeerKey Enabled", "wlan.osen.rsn.capabilities.peerkey",
       FT_BOOLEAN, 16, TFS(&tfs_enabled_disabled), 0x200, NULL, HFILL }},
 
-    {&hf_osen_rsn_cap_flags,
+    {&hf_ieee80211_osen_rsn_cap_flags,
      {"RSN Capability Flags", "wlan.osen.rsn.cabailities.flags",
       FT_UINT16, BASE_HEX, NULL, 0, NULL, HFILL }},
 
-    {&hf_osen_rsn_spp_a_msdu_capable,
+    {&hf_ieee80211_osen_rsn_spp_a_msdu_capable,
      {"SPP A-MSDU Capable", "wlan.osen.rsn.capabilities.spp_a_msdu_cap",
       FT_BOOLEAN, 16, TFS(&tfs_capable_not_capable), 0x0400, NULL, HFILL }},
 
-    {&hf_osen_rsn_spp_a_msdu_required,
+    {&hf_ieee80211_osen_rsn_spp_a_msdu_required,
      {"SPP A-MSDU Required", "wlan.osen.rsn.capabilities.spp_a_msdu_req",
       FT_BOOLEAN, 16, TFS(&tfs_required_not_required), 0x0800, NULL, HFILL }},
 
-    {&hf_osen_rsn_pbac,
+    {&hf_ieee80211_osen_rsn_pbac,
      {"Protected Block Ack Agreement Capable", "wlan.osen.rsn.capabilities.pbac",
       FT_BOOLEAN, 16, TFS(&tfs_capable_not_capable), 0x1000, NULL, HFILL }},
 
-    {&hf_osen_extended_key_id_iaf,
+    {&hf_ieee80211_osen_extended_key_id_iaf,
      {"Extended Key ID for Individually Addressed Frames",
-                "wlan.osn.rsn.extended_key_id_iaf",
+      "wlan.osn.rsn.extended_key_id_iaf",
       FT_BOOLEAN, 16, TFS(&tfs_supported_not_supported), 0x2000, NULL, HFILL }},
 
-    {&hf_osen_reserved,
+    {&hf_ieee80211_osen_reserved,
      {"Reserved", "wlan.osen.rsn.capabilities.reserved",
       FT_UINT16, BASE_HEX, NULL, 0xC000, NULL, HFILL }},
 
-    {&hf_osen_pmkid_count,
+    {&hf_ieee80211_osen_pmkid_count,
      {"OSEN PMKID Count", "wlan.osen.pmkid.count",
       FT_UINT16, BASE_DEC, NULL, 0x0, NULL, HFILL }},
 
-    {&hf_osen_pmkid,
+    {&hf_ieee80211_osen_pmkid,
      {"OSEN PKMID", "wlan.osen.pmkid.bytes",
       FT_BYTES, BASE_NONE, NULL, 0, NULL, HFILL }},
 
@@ -35413,948 +36166,963 @@ proto_register_ieee80211(void)
       FT_BYTES, BASE_NONE, NULL, 0x0,
       NULL, HFILL }},
 
-    {&hf_he_mac_capabilities,
+    {&hf_ieee80211_he_mac_capabilities,
      {"HE MAC Capabilities Information", "wlan.ext_tag.he_mac_caps",
       FT_UINT48, BASE_HEX, NULL, 0x0, NULL, HFILL }},
 
-    {&hf_he_htc_he_support,
+    {&hf_ieee80211_he_htc_he_support,
      {"+HTC HE Support", "wlan.ext_tag.he_mac_cap.htc_he_support",
       FT_BOOLEAN, 48, TFS(&tfs_supported_not_supported), 0x000000000001,
       NULL, HFILL }},
 
-    {&hf_he_twt_requester_support,
+    {&hf_ieee80211_he_twt_requester_support,
      {"TWT Requester Support", "wlan.ext_tag.he_mac_cap.twt_req_support",
       FT_BOOLEAN, 48, TFS(&tfs_supported_not_supported), 0x000000000002,
       NULL, HFILL }},
 
-    {&hf_he_twt_responder_support,
+    {&hf_ieee80211_he_twt_responder_support,
      {"TWT Responder Support", "wlan.ext_tag.he_mac_cap.twt_rsp_support",
       FT_BOOLEAN, 48, TFS(&tfs_supported_not_supported), 0x000000000004,
       NULL, HFILL }},
 
-    {&hf_he_fragmentation_support,
+    {&hf_ieee80211_he_fragmentation_support,
      {"Fragmentation Support", "wlan.ext_tag.he_mac_cap.fragmentation_support",
       FT_UINT48, BASE_DEC|BASE_VAL64_STRING,
       VALS64(he_fragmentation_support_vals), 0x000000000018,
       NULL, HFILL }},
 
-    {&hf_he_max_number_fragmented_msdus,
+    {&hf_ieee80211_he_max_number_fragmented_msdus,
      {"Maximum Number of Fragmented MSDUs", "wlan.ext_tag.he_mac_cap.max_frag_msdus",
       FT_UINT48, BASE_CUSTOM, CF_FUNC(max_frag_msdus_base_custom), 0x0000000000E0,
       NULL, HFILL }},
 
-    {&hf_he_min_fragment_size,
+    {&hf_ieee80211_he_min_fragment_size,
      {"Minimum Fragment Size", "wlan.ext_tag.he_mac_cap.min_frag_size",
       FT_UINT48, BASE_DEC|BASE_VAL64_STRING,
       VALS64(he_minimum_fragmentation_size_vals), 0x000000000300,
       NULL, HFILL }},
 
-    {&hf_he_trigger_frame_mac_padding_dur,
+    {&hf_ieee80211_he_trigger_frame_mac_padding_dur,
      {"Trigger Frame MAC Padding Duration", "wlan.ext_tag.he_mac_cap.trig_frm_mac_padding_dur",
       FT_UINT48, BASE_DEC, NULL, 0x000000000C00, NULL, HFILL }},
 
-    {&hf_he_multi_tid_aggregation_support,
+    {&hf_ieee80211_he_multi_tid_aggregation_support,
      {"Multi-TID Aggregation Support", "wlan.ext_tag.he_mac_cap.multi_tid_agg_support",
       FT_UINT48, BASE_DEC, NULL, 0x000000007000, NULL, HFILL }},
 
-    {&hf_he_he_link_adaptation_support,
+    {&hf_ieee80211_he_he_link_adaptation_support,
      {"HE Link Adaptation Support", "wlan.ext_tag.he_mac_cap.he_link_adaptation_support",
       FT_UINT48, BASE_DEC|BASE_VAL64_STRING,
       VALS64(he_link_adaptation_support_vals), 0x000000018000,
       NULL, HFILL }},
 
-    {&hf_he_all_ack_support,
+    {&hf_ieee80211_he_all_ack_support,
      {"All Ack Support", "wlan.ext_tag.he_mac_cap.all_ack_support",
       FT_BOOLEAN, 48, TFS(&tfs_supported_not_supported), 0x000000020000,
       NULL, HFILL }},
 
-    {&hf_he_trs_support,
+    {&hf_ieee80211_he_trs_support,
      {"TRS Support", "wlan.ext_tag.he_mac_cap.Trs_support",
       FT_BOOLEAN, 48, TFS(&tfs_supported_not_supported), 0x0000040000,
       NULL, HFILL }},
 
-    {&hf_he_bsr_support,
+    {&hf_ieee80211_he_bsr_support,
      {"BSR Support", "wlan.ext_tag.he_mac_cap.bsr_support",
       FT_BOOLEAN, 48, TFS(&tfs_supported_not_supported), 0x000000080000,
       NULL, HFILL }},
 
-    {&hf_he_broadcast_twt_support,
+    {&hf_ieee80211_he_broadcast_twt_support,
      {"Broadcast TWT Support", "wlan.ext_tag.he_mac_cap.broadcast_twt_support",
       FT_BOOLEAN, 48, TFS(&tfs_supported_not_supported), 0x000000100000,
       NULL, HFILL }},
 
-    {&hf_he_32_bit_ba_bitmap_support,
+    {&hf_ieee80211_he_32_bit_ba_bitmap_support,
      {"32-bit BA Bitmap Support", "wlan.ext_tag.he_mac_cap.32_bit_ba_bitmap_support",
       FT_BOOLEAN, 48, TFS(&tfs_supported_not_supported), 0x000000200000,
       NULL, HFILL }},
 
-    {&hf_he_mu_cascading_support,
+    {&hf_ieee80211_he_mu_cascading_support,
      {"MU Cascading Support", "wlan.ext_tag.he_mac_cap.mu_cascading_support",
       FT_BOOLEAN, 48, TFS(&tfs_supported_not_supported), 0x000000400000,
       NULL, HFILL }},
 
-    {&hf_he_ack_enabled_aggregation_support,
+    {&hf_ieee80211_he_ack_enabled_aggregation_support,
      {"Ack-Enabled Aggregation Support", "wlan.ext_tag.he_mac_cap.ack_enabled_agg_support",
       FT_BOOLEAN, 48, TFS(&tfs_supported_not_supported), 0x000000800000,
       NULL, HFILL }},
 
-    {&hf_he_reserved_b24,
+    {&hf_ieee80211_he_reserved_b24,
      {"Reserved", "wlan.ext_tag.he_mac_cap.reserved_b24",
       FT_UINT48, BASE_HEX, NULL, 0x000001000000,
       NULL, HFILL }},
 
-    {&hf_he_om_control_support,
+    {&hf_ieee80211_he_om_control_support,
      {"OM Control Support", "wlan.ext_tag.he_mac_cap.om_control_support",
       FT_BOOLEAN, 48, TFS(&tfs_supported_not_supported), 0x000002000000,
       NULL, HFILL }},
 
-    {&hf_he_ofdma_ra_support,
+    {&hf_ieee80211_he_ofdma_ra_support,
      {"OFDMA RA Support", "wlan.ext_tag.he_mac_cap.ofdma_ra_support",
       FT_BOOLEAN, 48, TFS(&tfs_supported_not_supported), 0x000004000000,
       NULL, HFILL }},
 
-    {&hf_he_max_a_mpdu_length_exponent_ext,
+    {&hf_ieee80211_he_max_a_mpdu_length_exponent_ext,
      {"Maximum A-MPDU Length Exponent Extension",
       "wlan.ext_tag.he_mac_cap.max_a_mpdu_len_exp_ext",
       FT_UINT48, BASE_DEC, NULL, 0x000018000000, NULL, HFILL }},
 
-    {&hf_he_a_msdu_fragmentation_support,
+    {&hf_ieee80211_he_a_msdu_fragmentation_support,
      {"A-MSDU Fragmentation Support", "wlan.ext_tag.he_mac_cap.a_msdu_frag_support",
       FT_BOOLEAN, 48, TFS(&tfs_supported_not_supported), 0x000020000000,
       NULL, HFILL }},
 
-    {&hf_he_flexible_twt_schedule_support,
+    {&hf_ieee80211_he_flexible_twt_schedule_support,
      {"Flexible TWT Schedule Support", "wlan.ext_tag.he_mac_cap.flexible_twt_sched_support",
       FT_BOOLEAN, 48, TFS(&tfs_supported_not_supported), 0x000040000000,
       NULL, HFILL }},
 
-    {&hf_he_rx_control_frame_to_multibss,
+    {&hf_ieee80211_he_rx_control_frame_to_multibss,
      {"Rx Control Frame to MultiBSS", "wlan.ext_tag.he_mac_cap.rx_ctl_frm_multibss",
       FT_BOOLEAN, 48, TFS(&tfs_supported_not_supported), 0x000080000000,
       NULL, HFILL }},
 
-    {&hf_he_bsrp_bqrp_a_mpdu_aggregation,
+    {&hf_ieee80211_he_bsrp_bqrp_a_mpdu_aggregation,
      {"BSRP BQRP A-MPDU Aggregation", "wlan.ext_tag.he_mac_cap.bsrp_bqrp_a_mpdu_agg",
       FT_BOOLEAN, 48, TFS(&tfs_supported_not_supported), 0x000100000000,
       NULL, HFILL }},
 
-    {&hf_he_qtp_support,
+    {&hf_ieee80211_he_qtp_support,
      {"QTP Support", "wlan.ext_tag.he_mac_cap.qtp_support",
       FT_BOOLEAN, 48, TFS(&tfs_supported_not_supported), 0x000200000000,
       NULL, HFILL }},
 
-    {&hf_he_bqr_support,
+    {&hf_ieee80211_he_bqr_support,
      {"BQR Support", "wlan.ext_tag.he_mac_cap.bqr_support",
       FT_BOOLEAN, 48, TFS(&tfs_supported_not_supported), 0x000400000000,
       NULL, HFILL }},
 
-    {&hf_he_srp_responder,
+    {&hf_ieee80211_he_srp_responder,
      {"SRP Responder Role", "wlan.ext_tag.he_mac_cap.sr_responder",
       FT_BOOLEAN, 48, TFS(&tfs_supported_not_supported), 0x0800000000,
       NULL, HFILL }},
 
-    {&hf_he_ndp_feedback_report_support,
+    {&hf_ieee80211_he_ndp_feedback_report_support,
      {"NDP Feedback Report Support", "wlan.ext_tag.he_mac_cap.ndp_feedback_report_support",
       FT_BOOLEAN, 48, TFS(&tfs_supported_not_supported), 0x001000000000,
       NULL, HFILL }},
 
-    {&hf_he_ops_support,
+    {&hf_ieee80211_he_ops_support,
      {"OPS Support", "wlan.ext_tag.he_mac_cap.ops_support",
       FT_BOOLEAN, 48, TFS(&tfs_supported_not_supported), 0x002000000000,
       NULL, HFILL }},
 
-    {&hf_he_a_msdu_in_a_mpdu_support,
+    {&hf_ieee80211_he_a_msdu_in_a_mpdu_support,
      {"A-MSDU in A-MPDU Support", "wlan.ext_tag.he_mac_cap.a_msdu_in_a_mpdu_support",
       FT_BOOLEAN, 48, TFS(&tfs_supported_not_supported), 0x004000000000,
       NULL, HFILL }},
 
-    {&hf_he_multi_tid_aggregation_tx_support,
+    {&hf_ieee80211_he_multi_tid_aggregation_tx_support,
      {"Multi-TID Aggregation TX Support", "wlan.ext_tag.he_mac_cap.multi_tid_agg_support",
        FT_UINT48, BASE_DEC, NULL, 0x38000000000, NULL, HFILL }},
 
-    {&hf_he_subchannel_selective_trans_support,
+    {&hf_ieee80211_he_subchannel_selective_trans_support,
      {"HE Subchannel Selective Transmission Support", "wlan.ext_tag.he_mac_cap.subchannel_selective_xmit_support",
       FT_BOOLEAN, 48, TFS(&tfs_supported_not_supported),
       0x40000000000, NULL, HFILL }},
 
-    {&hf_he_2_996_tone_ru_support,
+    {&hf_ieee80211_he_2_996_tone_ru_support,
      {"UL 2x996-tone RU Support", "wlan.ext_tag.he_mac_cap.ul_2_996_tone_ru_support",
       FT_BOOLEAN, 48, TFS(&tfs_supported_not_supported),
       0x80000000000, NULL, HFILL }},
 
-    {&hf_he_om_control_ul_mu_data_disable_rx_support,
+    {&hf_ieee80211_he_om_control_ul_mu_data_disable_rx_support,
      {"OM Control UL MU Data Disable RX Support", "wlan.ext_tag.he_mac_cap.om_cntl_ul_mu_data_disble_rx_support",
       FT_BOOLEAN, 48, TFS(&tfs_supported_not_supported),
       0x100000000000, NULL, HFILL }},
 
-    {&hf_he_reserved_bits_45_47,
-     {"Reserved", "wlan.ext_tag.he_mac_cap.reserved_bit_45_47",
-      FT_UINT48, BASE_HEX, NULL, 0xE00000000000, NULL, HFILL }},
+    {&hf_ieee80211_he_dynamic_sm_power_save,
+     {"HE Dynamic SM Power Save", "wlan.ext_tag.he_dynamic_sm_power_save",
+      FT_BOOLEAN, 48, TFS(&tfs_supported_not_supported),
+      0x200000000000, NULL, HFILL }},
 
-    {&hf_he_reserved_bits_5_7,
+    {&hf_ieee80211_he_punctured_sounding_support,
+     {"Punctured Sounding Support", "wlan.ext_tag.he_punctured_sounding_support",
+      FT_BOOLEAN, 48, TFS(&tfs_supported_not_supported),
+      0x400000000000, NULL, HFILL }},
+
+    {&hf_ieee80211_he_ht_and_vht_trigger_frame_rx_support,
+     {"HT And VHT Trigger Frame RX Support", "wlan.ext_tag.he_ht_and_vht_trigger_frame_rx_support",
+      FT_BOOLEAN, 48, TFS(&tfs_supported_not_supported),
+      0x800000000000, NULL, HFILL }},
+
+    {&hf_ieee80211_he_reserved_bits_5_7,
      {"Reserved", "wlan.ext_tag.he_mac_cap.reserved_bits_5_7",
       FT_UINT48, BASE_HEX, NULL, 0x0000000000E0, NULL, HFILL }},
 
-    {&hf_he_reserved_bits_8_9,
+    {&hf_ieee80211_he_reserved_bits_8_9,
      {"Reserved", "wlan.ext_tag.he_mac_cap.reserved_bits_8_9",
       FT_UINT48, BASE_HEX, NULL, 0x000000000300, NULL, HFILL }},
 
-    {&hf_he_reserved_bits_15_16,
+    {&hf_ieee80211_he_reserved_bits_15_16,
      {"Reserved", "wlan.ext_tag.he_mac_cap.reserved_bits_15_16",
       FT_UINT48, BASE_HEX, NULL, 0x000000018000, NULL, HFILL }},
 
-    {&hf_he_reserved_bit_18,
+    {&hf_ieee80211_he_reserved_bit_18,
      {"Reserved", "wlan.ext_tag.he_mac_cap.reserved_bit_18",
       FT_UINT48, BASE_HEX, NULL, 0x000000040000, NULL, HFILL }},
 
-    {&hf_he_reserved_bit_19,
+    {&hf_ieee80211_he_reserved_bit_19,
      {"Reserved", "wlan.ext_tag.he_mac_cap.reserved_bit_19",
       FT_UINT48, BASE_HEX, NULL, 0x000000080000, NULL, HFILL }},
 
-    {&hf_he_reserved_bit_25,
+    {&hf_ieee80211_he_reserved_bit_25,
      {"Reserved", "wlan.ext_tag.he_mac_cap.reserved_bit_25",
       FT_UINT48, BASE_HEX, NULL, 0x000002000000, NULL, HFILL }},
 
-    {&hf_he_phy_reserved_b0,
+    {&hf_ieee80211_he_phy_reserved_b0,
      {"Reserved", "wlan.ext_tag.he_phy_cap.reserved_b0",
       FT_UINT8, BASE_HEX, NULL, 0x01, NULL, HFILL }},
 
-    {&hf_he_phy_cap_reserved_b0,
+    {&hf_ieee80211_he_phy_cap_reserved_b0,
      {"Reserved", "wlan.ext_tag.he_phy_cap.fbyte.reserved_b0",
       FT_UINT8, BASE_HEX, NULL, 0x01,
       NULL, HFILL }},
 
-    {&hf_he_phy_chan_width_set,
+    {&hf_ieee80211_he_phy_chan_width_set,
      {"Channel Width Set", "wlan.ext_tag.he_phy_cap.fbytes",
       FT_UINT8, BASE_HEX, NULL, 0xFE, NULL, HFILL }},
 
-    {&hf_he_40mhz_channel_2_4ghz,
+    {&hf_ieee80211_he_40mhz_channel_2_4ghz,
      {"40MHz in 2.4GHz band", "wlan.ext_tag.he_phy_cap.chan_width_set.40mhz_in_2_4ghz",
       FT_BOOLEAN, 8, TFS(&tfs_supported_not_supported), 0x02, NULL, HFILL }},
 
-    {&hf_he_40_and_80_mhz_5ghz,
+    {&hf_ieee80211_he_40_and_80_mhz_5ghz,
      {"40 & 80MHz in the 5GHz band", "wlan.ext_tag.he_phy_cap.chan_width_set.40_80_in_5ghz",
       FT_BOOLEAN, 8, TFS(&tfs_supported_not_supported), 0x04, NULL, HFILL }},
 
-    {&hf_he_160_mhz_5ghz,
+    {&hf_ieee80211_he_160_mhz_5ghz,
      {"160MHz in the 5GHz band", "wlan.ext_tag.he_phy_cap.chan_width_set.160_in_5ghz",
       FT_BOOLEAN, 8, TFS(&tfs_supported_not_supported), 0x08, NULL, HFILL }},
 
-    {&hf_he_160_80_plus_80_mhz_5ghz,
+    {&hf_ieee80211_he_160_80_plus_80_mhz_5ghz,
      {"160/80+80MHz in the 5GHz band", "wlan.ext_tag.he_phy_cap.chan_width_set.160_80_80_in_5ghz",
       FT_BOOLEAN, 8, TFS(&tfs_supported_not_supported), 0x10, NULL, HFILL }},
 
-    {&hf_he_242_tone_rus_in_2_4ghz,
+    {&hf_ieee80211_he_242_tone_rus_in_2_4ghz,
      {"242 tone RUs in the 2.4GHz band", "wlan.ext_tag.he_phy_cap.chan_width_set.242_tone_in_2_4ghz",
       FT_BOOLEAN, 8, TFS(&tfs_supported_not_supported), 0x20, NULL, HFILL }},
 
-    {&hf_he_242_tone_rus_in_5ghz,
+    {&hf_ieee80211_he_242_tone_rus_in_5ghz,
      {"242 tone RUs in the 5GHz band", "wlan.ext_tag.he_phy_cap.chan_width_set.242_tone_in_5ghz",
       FT_BOOLEAN, 8, TFS(&tfs_supported_not_supported), 0x40, NULL, HFILL }},
 
-    {&hf_he_chan_width_reserved,
+    {&hf_ieee80211_he_chan_width_reserved,
      {"Reserved", "wlan.ext_tag.he_phy_cap.chan_width_set.reserved",
       FT_UINT8, BASE_HEX, NULL, 0x80, NULL, HFILL }},
 
-    {&hf_he_phy_b8_to_b23,
+    {&hf_ieee80211_he_phy_b8_to_b23,
      {"Bits 8 to 23", "wlan.ext_tag.he_phy_cap.bits_8_to_23",
       FT_UINT16, BASE_HEX, NULL, 0x0, NULL, HFILL }},
 
-    {&hf_he_phy_cap_punctured_preamble_rx,
-     {"Punctured Preamble RX", "wlan.ext_tag.he_phy_cap.nbytes.punc_preamble_rx",
+    {&hf_ieee80211_he_phy_cap_punctured_preamble_rx,
+     {"Punctured Preamble RX", "wlan.ext_tag.he_phy_cap.punc_preamble_rx",
       FT_UINT16, BASE_HEX, NULL, 0x000F, NULL, HFILL }},
 
-    {&hf_he_phy_cap_device_class,
-     {"Device Class", "wlan.ext_tag.he_phy_cap.nbytes.device_class",
-      FT_UINT16, BASE_HEX, NULL, 0x0010, NULL, HFILL }},
+    {&hf_ieee80211_he_phy_cap_device_class,
+     {"Device Class", "wlan.ext_tag.he_phy_cap.device_class",
+      FT_UINT16, BASE_HEX, VALS(he_phy_device_class_vals), 0x0010, NULL, HFILL }},
 
-    {&hf_he_phy_cap_ldpc_coding_in_payload,
-     {"LDPC Coding In Payload", "wlan.ext_tag.he_phy_cap.nbytes.ldpc_coding_in_payload",
+    {&hf_ieee80211_he_phy_cap_ldpc_coding_in_payload,
+     {"LDPC Coding In Payload", "wlan.ext_tag.he_phy_cap.ldpc_coding_in_payload",
       FT_BOOLEAN, 16, TFS(&tfs_supported_not_supported), 0x0020, NULL, HFILL }},
 
-    {&hf_he_phy_cap_he_su_ppdu_1x_he_ltf_08us,
+    {&hf_ieee80211_he_phy_cap_he_su_ppdu_1x_he_ltf_08us,
      {"HE SU PPDU With 1x HE-LTF and 0.8us GI",
-      "wlan.ext_tag.he_phy_cap.nbytes.he_su_ppdu_with_1x_he_ltf_08us",
+      "wlan.ext_tag.he_phy_cap.he_su_ppdu_with_1x_he_ltf_08us",
       FT_BOOLEAN, 16, TFS(&tfs_supported_not_supported), 0x0040, NULL, HFILL }},
 
-    {&hf_he_phy_cap_midamble_rx_max_nsts,
-     {"Midamble Rx Max NSTS", "wlan.ext_tag.he_phy_cap.mbytes.midamble_rx_max_nsts",
-      FT_UINT16, BASE_HEX, NULL, 0x0180, NULL, HFILL }},
+    {&hf_ieee80211_he_phy_cap_midamble_rx_max_nsts,
+     {"Midamble Rx Max NSTS", "wlan.ext_tag.he_phy_cap.midamble_rx_max_nsts",
+      FT_UINT16, BASE_HEX, VALS(he_phy_midamble_rx_max_nsts_vals), 0x0180, NULL, HFILL }},
 
-    {&hf_he_phy_cap_ndp_with_4x_he_ltf_32us,
+    {&hf_ieee80211_he_phy_cap_ndp_with_4x_he_ltf_32us,
      {"NDP With 4x HE-LTF and 3.2us GI",
-      "wlan.ext_tag.he_phy_cap.nbytes.ndp_with_4x_he_ltf_4x_3.2us",
+      "wlan.ext_tag.he_phy_cap.ndp_with_4x_he_ltf_4x_3.2us",
       FT_BOOLEAN, 16, TFS(&tfs_supported_not_supported), 0x0200, NULL, HFILL }},
 
-    {&hf_he_phy_cap_stbc_tx_lt_80mhz,
-     {"STBC Tx <= 80 MHz", "wlan.ext_tag.he_phy_cap.nbytes.stbc_tx_lt_80mhz",
+    {&hf_ieee80211_he_phy_cap_stbc_tx_lt_80mhz,
+     {"STBC Tx <= 80 MHz", "wlan.ext_tag.he_phy_cap.stbc_tx_lt_80mhz",
       FT_BOOLEAN, 16, TFS(&tfs_supported_not_supported), 0x0400, NULL, HFILL }},
 
-    {&hf_he_phy_cap_stbc_rx_lt_80mhz,
-     {"STBC Rx <= 80 MHz", "wlan.ext_tag.he_phy_cap.nbytes.stbc_rx_lt_80mhz",
+    {&hf_ieee80211_he_phy_cap_stbc_rx_lt_80mhz,
+     {"STBC Rx <= 80 MHz", "wlan.ext_tag.he_phy_cap.stbc_rx_lt_80mhz",
       FT_BOOLEAN, 16, TFS(&tfs_supported_not_supported), 0x0800, NULL, HFILL }},
 
-    {&hf_he_phy_cap_doppler_tx,
-     {"Doppler Tx", "wlan.ext_tag.he_phy_cap.nbytes.doppler_tx",
+    {&hf_ieee80211_he_phy_cap_doppler_tx,
+     {"Doppler Tx", "wlan.ext_tag.he_phy_cap.doppler_tx",
       FT_BOOLEAN, 16, TFS(&tfs_supported_not_supported), 0x1000, NULL, HFILL }},
 
-    {&hf_he_phy_cap_doppler_rx,
-     {"Doppler Rx", "wlan.ext_tag.he_phy_cap.nbytes.doppler_rx",
+    {&hf_ieee80211_he_phy_cap_doppler_rx,
+     {"Doppler Rx", "wlan.ext_tag.he_phy_cap.doppler_rx",
       FT_BOOLEAN, 16, TFS(&tfs_supported_not_supported), 0x2000, NULL, HFILL }},
 
-    {&hf_he_phy_cap_full_bw_ul_mu_mimo,
-     {"Full Bandwidth UL MU-MIMO", "wlan.ext_tag.he_phy_cap.nbytes.full_bw_ul_mu_mimo",
+    {&hf_ieee80211_he_phy_cap_full_bw_ul_mu_mimo,
+     {"Full Bandwidth UL MU-MIMO", "wlan.ext_tag.he_phy_cap.full_bw_ul_mu_mimo",
       FT_BOOLEAN, 16, TFS(&tfs_supported_not_supported), 0x4000, NULL, HFILL }},
 
-    {&hf_he_phy_cap_partial_bw_ul_mu_mimo,
-     {"Partial Bandwidth UL MU-MIMO", "wlan.ext_tag.he_phy_cap.nbytes.partial_bw_ul_mu_mimo",
+    {&hf_ieee80211_he_phy_cap_partial_bw_ul_mu_mimo,
+     {"Partial Bandwidth UL MU-MIMO", "wlan.ext_tag.he_phy_cap.partial_bw_ul_mu_mimo",
       FT_BOOLEAN, 16, TFS(&tfs_supported_not_supported), 0x8000, NULL, HFILL }},
 
-    {&hf_he_phy_b24_to_b39,
+    {&hf_ieee80211_he_phy_b24_to_b39,
      {"Bits 24 to 39", "wlan.ext_tag.he_phy_cap.bits_24_to_39",
       FT_UINT16, BASE_HEX, NULL, 0x0, NULL, HFILL }},
 
-    {&hf_he_phy_cap_dcm_max_constellation_tx,
-     {"DCM Max Constellation Tx", "wlan.ext_tag.he_phy_cap.nbytes.dcm_max_const_tx",
-      FT_UINT16, BASE_HEX, NULL, 0x0003, NULL, HFILL }},
+    {&hf_ieee80211_he_phy_cap_dcm_max_constellation_tx,
+     {"DCM Max Constellation Tx", "wlan.ext_tag.he_phy_cap.dcm_max_const_tx",
+      FT_UINT16, BASE_HEX, VALS(he_phy_dcm_max_constellation_vals), 0x0003, NULL, HFILL }},
 
-    {&hf_he_phy_cap_dcm_max_nss_tx,
-     {"DCM Max NSS Tx", "wlan.ext_tag.he_phy_cap.nbytes.dcm_max_nss_tx",
-      FT_UINT16, BASE_HEX, NULL, 0x0004, NULL, HFILL }},
+    {&hf_ieee80211_he_phy_cap_dcm_max_nss_tx,
+     {"DCM Max NSS Tx", "wlan.ext_tag.he_phy_cap.dcm_max_nss_tx",
+      FT_UINT16, BASE_HEX, VALS(he_phy_dcm_max_nss_vals), 0x0004, NULL, HFILL }},
 
-    {&hf_he_phy_cap_dcm_max_constellation_rx,
-     {"DCM Max Constellation Rx", "wlan.ext_tag.he_phy_cap.nbytes.dcm_max_const_rx",
-      FT_UINT16, BASE_HEX, NULL, 0x0018, NULL, HFILL }},
+    {&hf_ieee80211_he_phy_cap_dcm_max_constellation_rx,
+     {"DCM Max Constellation Rx", "wlan.ext_tag.he_phy_cap.dcm_max_const_rx",
+      FT_UINT16, BASE_HEX, VALS(he_phy_dcm_max_constellation_vals), 0x0018, NULL, HFILL }},
 
-    {&hf_he_phy_cap_dcm_max_nss_rx,
-     {"DCM Max NSS Rx", "wlan.ext_tag.he_phy_cap.nbytes.dcm_max_nss_tx",
-      FT_UINT16, BASE_HEX, NULL, 0x0020, NULL, HFILL }},
+    {&hf_ieee80211_he_phy_cap_dcm_max_nss_rx,
+     {"DCM Max NSS Rx", "wlan.ext_tag.he_phy_cap.dcm_max_nss_tx",
+      FT_UINT16, BASE_HEX, VALS(he_phy_dcm_max_nss_vals), 0x0020, NULL, HFILL }},
 
-    {&hf_he_phy_cap_rx_he_muppdu_from_non_ap,
-     {"Rx HE MU PPDU from Non-AP STA", "wlan.ext_tag.he_phy_cap.nbytes.rx_he_mu_ppdu",
+    {&hf_ieee80211_he_phy_cap_rx_he_muppdu_from_non_ap,
+     {"Rx HE MU PPDU from Non-AP STA", "wlan.ext_tag.he_phy_cap.rx_he_mu_ppdu",
       FT_BOOLEAN, 16, TFS(&tfs_supported_not_supported), 0x0040, NULL, HFILL }},
 
-    {&hf_he_phy_cap_su_beamformer,
-     {"SU Beamformer", "wlan.ext_tag.he_phy_cap.nbytes.su_beamformer",
+    {&hf_ieee80211_he_phy_cap_su_beamformer,
+     {"SU Beamformer", "wlan.ext_tag.he_phy_cap.su_beamformer",
       FT_BOOLEAN, 16, TFS(&tfs_supported_not_supported), 0x0080, NULL, HFILL }},
 
-    {&hf_he_phy_cap_su_beamformee,
-     {"SU Beamformee", "wlan.ext_tag.he_phy_cap.nbytes.su_beamformee",
+    {&hf_ieee80211_he_phy_cap_su_beamformee,
+     {"SU Beamformee", "wlan.ext_tag.he_phy_cap.su_beamformee",
       FT_BOOLEAN, 16, TFS(&tfs_supported_not_supported), 0x0100, NULL, HFILL }},
 
-    {&hf_he_phy_cap_mu_beamformer,
-     {"MU Beamformer", "wlan.ext_tag.he_phy_cap.nbytes.mu_beamformer",
+    {&hf_ieee80211_he_phy_cap_mu_beamformer,
+     {"MU Beamformer", "wlan.ext_tag.he_phy_cap.mu_beamformer",
       FT_BOOLEAN, 16, TFS(&tfs_supported_not_supported), 0x0200, NULL, HFILL }},
 
-    {&hf_he_phy_cap_beamformer_sts_lte_80mhz,
-     {"Beamformee STS <= 80 MHz", "wlan.ext_tag.he_phy_cap.nbytes.beamformee_sts_lte_80mhz",
+    {&hf_ieee80211_he_phy_cap_beamformer_sts_lte_80mhz,
+     {"Beamformee STS <= 80 MHz", "wlan.ext_tag.he_phy_cap.beamformee_sts_lte_80mhz",
       FT_UINT16, BASE_HEX, NULL, 0x1C00, NULL, HFILL }},
 
-    {&hf_he_phy_cap_beamformer_sts_gt_80mhz,
-     {"Beamformee STS > 80 MHz", "wlan.ext_tag.he_phy_cap.nbytes.beamformee_sts_gt_80mhz",
+    {&hf_ieee80211_he_phy_cap_beamformer_sts_gt_80mhz,
+     {"Beamformee STS > 80 MHz", "wlan.ext_tag.he_phy_cap.beamformee_sts_gt_80mhz",
       FT_UINT16, BASE_HEX, NULL, 0xE000, NULL, HFILL }},
 
-    {&hf_he_phy_b40_to_b55,
+    {&hf_ieee80211_he_phy_b40_to_b55,
      {"Bits 40 to 55", "wlan.ext_tag.he_phy_cap.bits_40_to_55",
       FT_UINT16, BASE_HEX, NULL, 0x0, NULL, HFILL }},
 
-    {&hf_he_phy_cap_number_of_sounding_dims_lte_80,
-     {"Number Of Sounding Dimensions <= 80 MHz", "wlan.ext_tag.he_phy_cap.nbytes.no_sounding_dims_lte_80",
+    {&hf_ieee80211_he_phy_cap_number_of_sounding_dims_lte_80,
+     {"Number Of Sounding Dimensions <= 80 MHz", "wlan.ext_tag.he_phy_cap.no_sounding_dims_lte_80",
       FT_UINT16, BASE_DEC, NULL, 0x0007, NULL, HFILL }},
 
-    {&hf_he_phy_cap_number_of_sounding_dims_gt_80,
-     {"Number Of Sounding Dimensions > 80 MHz", "wlan.ext_tag.he_phy_cap.nbytes.no_sounding_dims_gt_80",
+    {&hf_ieee80211_he_phy_cap_number_of_sounding_dims_gt_80,
+     {"Number Of Sounding Dimensions > 80 MHz", "wlan.ext_tag.he_phy_cap.no_sounding_dims_gt_80",
       FT_UINT16, BASE_DEC, NULL, 0x0038, NULL, HFILL }},
 
-    {&hf_he_phy_cap_ng_eq_16_su_fb,
-     {"Ng = 16 SU Feedback", "wlan.ext_tag.he_phy_cap.nbytes.ng_eq_16_su_fb",
+    {&hf_ieee80211_he_phy_cap_ng_eq_16_su_fb,
+     {"Ng = 16 SU Feedback", "wlan.ext_tag.he_phy_cap.ng_eq_16_su_fb",
       FT_BOOLEAN, 16, TFS(&tfs_supported_not_supported), 0x0040, NULL, HFILL }},
 
-    {&hf_he_phy_cap_ng_eq_16_mu_fb,
-     {"Ng = 16 MU Feedback", "wlan.ext_tag.he_phy_cap.nbytes.ng_eq_16_mu_fb",
+    {&hf_ieee80211_he_phy_cap_ng_eq_16_mu_fb,
+     {"Ng = 16 MU Feedback", "wlan.ext_tag.he_phy_cap.ng_eq_16_mu_fb",
       FT_BOOLEAN, 16, TFS(&tfs_supported_not_supported), 0x0080, NULL, HFILL }},
 
-    {&hf_he_phy_cap_codebook_size_eq_4_2_fb,
-     {"Codebook Size SU Feedback", "wlan.ext_tag.he_phy_cap.nbytes.codebook_size_su_fb",
+    {&hf_ieee80211_he_phy_cap_codebook_size_eq_4_2_fb,
+     {"Codebook Size SU Feedback", "wlan.ext_tag.he_phy_cap.codebook_size_su_fb",
       FT_BOOLEAN, 16, TFS(&tfs_supported_not_supported), 0x0100, NULL, HFILL }},
 
-    {&hf_he_phy_cap_codebook_size_eq_7_5_fb,
-     {"Codebook Size MU Feedback", "wlan.ext_tag.he_phy_cap.nbytes.codebook_size_mu_fb",
+    {&hf_ieee80211_he_phy_cap_codebook_size_eq_7_5_fb,
+     {"Codebook Size MU Feedback", "wlan.ext_tag.he_phy_cap.codebook_size_mu_fb",
       FT_BOOLEAN, 16, TFS(&tfs_supported_not_supported), 0x0200, NULL, HFILL }},
 
-    {&hf_he_phy_cap_triggered_su_beamforming_fb,
-     {"Triggered SU Beamforming Feedback", "wlan.ext_tag.he_phy_cap.nbytes.trig_su_bf_fb",
+    {&hf_ieee80211_he_phy_cap_triggered_su_beamforming_fb,
+     {"Triggered SU Beamforming Feedback", "wlan.ext_tag.he_phy_cap.trig_su_bf_fb",
       FT_BOOLEAN, 16, TFS(&tfs_supported_not_supported), 0x0400, NULL, HFILL }},
 
-    {&hf_he_phy_cap_triggered_mu_beamforming_fb,
-     {"Triggered MU Beamforming Feedback", "wlan.ext_tag.he_phy_cap.nbytes.trig_mu_bf_fb",
+    {&hf_ieee80211_he_phy_cap_triggered_mu_beamforming_fb,
+     {"Triggered MU Beamforming Feedback", "wlan.ext_tag.he_phy_cap.trig_mu_bf_fb",
       FT_BOOLEAN, 16, TFS(&tfs_supported_not_supported), 0x0800, NULL, HFILL }},
 
-    {&hf_he_phy_cap_triggered_cqi_fb,
-     {"Triggered CQI Feedback", "wlan.ext_tag.he_phy_cap.nbytes.trig_cqi_fb",
+    {&hf_ieee80211_he_phy_cap_triggered_cqi_fb,
+     {"Triggered CQI Feedback", "wlan.ext_tag.he_phy_cap.trig_cqi_fb",
       FT_BOOLEAN, 16, TFS(&tfs_supported_not_supported), 0x1000, NULL, HFILL }},
 
-    {&hf_he_phy_cap_partial_bw_extended_range,
-     {"Partial Bandwidth Extended Range", "wlan.ext_tag.he_phy_cap.nbytes.partial_bw_er",
+    {&hf_ieee80211_he_phy_cap_partial_bw_extended_range,
+     {"Partial Bandwidth Extended Range", "wlan.ext_tag.he_phy_cap.partial_bw_er",
       FT_BOOLEAN, 16, TFS(&tfs_supported_not_supported), 0x2000, NULL, HFILL }},
 
-    {&hf_he_phy_cap_partial_bw_dl_mu_mimo,
-     {"Partial Bandwidth DL MU-MIMO", "wlan.ext_tag.he_phy_cap.nbytes.partial_bw_dl_mu_mimo",
+    {&hf_ieee80211_he_phy_cap_partial_bw_dl_mu_mimo,
+     {"Partial Bandwidth DL MU-MIMO", "wlan.ext_tag.he_phy_cap.partial_bw_dl_mu_mimo",
       FT_BOOLEAN, 16, TFS(&tfs_supported_not_supported), 0x4000, NULL, HFILL }},
 
-    {&hf_he_phy_cap_ppe_threshold_present,
-     {"PPE Threshold Present", "wlan.ext_tag.he_phy_cap.nbytes.ppe_thres_present",
+    {&hf_ieee80211_he_phy_cap_ppe_threshold_present,
+     {"PPE Threshold Present", "wlan.ext_tag.he_phy_cap.ppe_thres_present",
       FT_BOOLEAN, 16, NULL, 0x8000, NULL, HFILL }},
 
-    {&hf_he_phy_b56_to_b71,
+    {&hf_ieee80211_he_phy_b56_to_b71,
      {"Bits 56 to 71", "wlan.ext_tag.he_phy_cap.bits_56_to_71",
       FT_UINT16, BASE_HEX, NULL, 0x0, NULL, HFILL }},
 
-    {&hf_he_phy_cap_srp_based_sr_support,
-     {"SRP-based SR Support", "wlan.ext_tag.he_phy_cap.nbytes.srp_based_sr_sup",
+    {&hf_ieee80211_he_phy_cap_srp_based_sr_support,
+     {"SRP-based SR Support", "wlan.ext_tag.he_phy_cap.srp_based_sr_sup",
       FT_BOOLEAN, 16, TFS(&tfs_supported_not_supported), 0x0001, NULL, HFILL }},
 
-    {&hf_he_phy_cap_power_boost_factor_ar_support,
-     {"Power Boost Factor ar Support", "wlan.ext_tag.he_phy_cap.nbytes.pwr_bst_factor_ar_sup",
+    {&hf_ieee80211_he_phy_cap_power_boost_factor_ar_support,
+     {"Power Boost Factor ar Support", "wlan.ext_tag.he_phy_cap.pwr_bst_factor_ar_sup",
       FT_BOOLEAN, 16, TFS(&tfs_supported_not_supported), 0x0002, NULL, HFILL }},
 
-    {&hf_he_phy_cap_he_su_ppdu_etc_gi,
-     {"HE SU PPDU & HE MU PPDU w 4x HE-LTF & 0.8us GI", "wlan.ext_tag.he_phy_cap.nbytes.he_su_ppdu_etc_gi",
+    {&hf_ieee80211_he_phy_cap_he_su_ppdu_etc_gi,
+     {"HE SU PPDU & HE MU PPDU w 4x HE-LTF & 0.8us GI", "wlan.ext_tag.he_phy_cap.he_su_ppdu_etc_gi",
       FT_BOOLEAN, 16, TFS(&tfs_supported_not_supported), 0x0004, NULL, HFILL }},
 
-    {&hf_he_phy_cap_max_nc,
-     {"Max Nc", "wlan.ext_tag.he_phy_cap.nbytes.max_nc",
+    {&hf_ieee80211_he_phy_cap_max_nc,
+     {"Max Nc", "wlan.ext_tag.he_phy_cap.max_nc",
       FT_BOOLEAN, 16, TFS(&tfs_supported_not_supported), 0x0038, NULL, HFILL }},
 
-    {&hf_he_phy_cap_stbc_tx_gt_80_mhz,
-     {"STBC Tx > 80 MHz", "wlan.ext_tag.he_phy_cap.nbytes.stbc_tx_gt_80_mhz",
+    {&hf_ieee80211_he_phy_cap_stbc_tx_gt_80_mhz,
+     {"STBC Tx > 80 MHz", "wlan.ext_tag.he_phy_cap.stbc_tx_gt_80_mhz",
       FT_BOOLEAN, 16, TFS(&tfs_supported_not_supported), 0x0040, NULL, HFILL }},
 
-    {&hf_he_phy_cap_stbc_rx_gt_80_mhz,
-     {"STBC Rx > 80 MHz", "wlan.ext_tag.he_phy_cap.nbytes.stbc_rx_gt_80_mhz",
+    {&hf_ieee80211_he_phy_cap_stbc_rx_gt_80_mhz,
+     {"STBC Rx > 80 MHz", "wlan.ext_tag.he_phy_cap.stbc_rx_gt_80_mhz",
       FT_BOOLEAN, 16, TFS(&tfs_supported_not_supported), 0x0080, NULL, HFILL }},
 
-    {&hf_he_phy_cap_he_er_su_ppdu_4xxx_gi,
-     {"HE ER SU PPDU W 4x HE-LTF & 0.8us GI", "wlan.ext_tag.he_phy_cap.nbytes.he_er_su_ppdu_4xxx_gi",
+    {&hf_ieee80211_he_phy_cap_he_er_su_ppdu_4xxx_gi,
+     {"HE ER SU PPDU W 4x HE-LTF & 0.8us GI", "wlan.ext_tag.he_phy_cap.he_er_su_ppdu_4xxx_gi",
       FT_BOOLEAN, 16, TFS(&tfs_supported_not_supported), 0x0100, NULL, HFILL }},
 
-    {&hf_he_phy_cap_20mhz_in_40mhz_24ghz_band,
-     {"20 MHz In 40 MHz HE PPDU In 2.4GHz Band", "wlan.ext_tag.he_phy_cap.nbytes.20_mhz_in_40_in_2_4ghz",
+    {&hf_ieee80211_he_phy_cap_20mhz_in_40mhz_24ghz_band,
+     {"20 MHz In 40 MHz HE PPDU In 2.4GHz Band", "wlan.ext_tag.he_phy_cap.20_mhz_in_40_in_2_4ghz",
       FT_BOOLEAN, 16, TFS(&tfs_supported_not_supported), 0x0200, NULL, HFILL }},
 
-    {&hf_he_phy_cap_20mhz_in_160_80p80_ppdu,
-     {"20 MHz In 160/80+80 MHz HE PPDU", "wlan.ext_tag.he_phy_cap.nbytes.20_mhz_in_160_80p80_ppdu",
+    {&hf_ieee80211_he_phy_cap_20mhz_in_160_80p80_ppdu,
+     {"20 MHz In 160/80+80 MHz HE PPDU", "wlan.ext_tag.he_phy_cap.20_mhz_in_160_80p80_ppdu",
       FT_BOOLEAN, 16, TFS(&tfs_supported_not_supported), 0x0400, NULL, HFILL }},
 
-    {&hf_he_phy_cap_80mgz_in_160_80p80_ppdu,
-     {"80 MHz In 160/80+80 MHz HE PPDU", "wlan.ext_tag.he_phy_cap.nbytes.80_mhz_in_160_80p80_ppdu",
+    {&hf_ieee80211_he_phy_cap_80mgz_in_160_80p80_ppdu,
+     {"80 MHz In 160/80+80 MHz HE PPDU", "wlan.ext_tag.he_phy_cap.80_mhz_in_160_80p80_ppdu",
       FT_BOOLEAN, 16, TFS(&tfs_supported_not_supported), 0x0800, NULL, HFILL }},
 
-    {&hf_he_phy_cap_he_er_su_ppdu_1xxx_gi,
-     {"HE ER SU PPDU W 1x HE-LTF & 0.8us GI", "wlan.ext_tag.he_phy_cap.nbytes.he_er_su_ppdu_1xxx_gi",
+    {&hf_ieee80211_he_phy_cap_he_er_su_ppdu_1xxx_gi,
+     {"HE ER SU PPDU W 1x HE-LTF & 0.8us GI", "wlan.ext_tag.he_phy_cap.he_er_su_ppdu_1xxx_gi",
       FT_BOOLEAN, 16, TFS(&tfs_supported_not_supported), 0x1000, NULL, HFILL }},
 
-    {&hf_he_phy_cap_midamble_rx_2x_xxx_ltf,
-     {"Midamble Rx 2x & 1x HE-LTF", "wlan.ext_tag.he_phy_cap.nbytes.midamble_rx_2x_1x_he_ltf",
+    {&hf_ieee80211_he_phy_cap_midamble_rx_2x_xxx_ltf,
+     {"Midamble Rx 2x & 1x HE-LTF", "wlan.ext_tag.he_phy_cap.midamble_rx_2x_1x_he_ltf",
       FT_BOOLEAN, 16, TFS(&tfs_supported_not_supported), 0x2000, NULL, HFILL }},
 
-    {&hf_he_phy_b72_to_b87,
+    {&hf_ieee80211_he_phy_b72_to_b87,
      {"Bits 72 to 87", "wlan.ext_tag.he_phy_cap.bits_72_to_87",
       FT_UINT16, BASE_HEX, NULL, 0x0, NULL, HFILL }},
 
-    {&hf_he_phy_cap_dcm_max_bw,
-     {"DCM Max BW", "wlan.ext_tag.he_phy_cap.nbytes.dcm_max_bw",
+    {&hf_ieee80211_he_phy_cap_dcm_max_bw,
+     {"DCM Max BW", "wlan.ext_tag.he_phy_cap.dcm_max_bw",
       FT_UINT16, BASE_HEX, NULL, 0xC000, NULL, HFILL }},
 
-    {&hf_he_phy_cap_longer_than_16_he_sigb_ofdm_symbol_support,
-     {"Longer Than 16 HE SIG-B OFDM Symbols Support", "wlan.ext_tag.he_phy_cap.nbyes.longer_than_16_he_sigb_ofdm_sym_support",
+    {&hf_ieee80211_he_phy_cap_longer_than_16_he_sigb_ofdm_symbol_support,
+     {"Longer Than 16 HE SIG-B OFDM Symbols Support", "wlan.ext_tag.he_phy_cap.longer_than_16_he_sigb_ofdm_sym_support",
       FT_BOOLEAN, 16, TFS(&tfs_supported_not_supported), 0x0001, NULL, HFILL }},
 
-    {&hf_he_phy_cap_non_triggered_cqi_feedback,
-     {"Non-Triggered CQI Feedback", "wlan.ext_tag.he_phy_cap.nbytes.non_triggered_feedback",
+    {&hf_ieee80211_he_phy_cap_non_triggered_cqi_feedback,
+     {"Non-Triggered CQI Feedback", "wlan.ext_tag.he_phy_cap.non_triggered_feedback",
       FT_BOOLEAN, 16, TFS(&tfs_supported_not_supported), 0x0002, NULL, HFILL }},
 
-    {&hf_he_phy_cap_tx_1024_qam_242_tone_ru_support,
-     {"Tx 1024-QAM Support < 242-tone RU", "wlan.ext_tag.he_phy_cap.nbytes.tx_1024_qam_support_lt_242_tone_ru",
+    {&hf_ieee80211_he_phy_cap_tx_1024_qam_242_tone_ru_support,
+     {"Tx 1024-QAM Support < 242-tone RU", "wlan.ext_tag.he_phy_cap.tx_1024_qam_support_lt_242_tone_ru",
       FT_BOOLEAN, 16, TFS(&tfs_supported_not_supported), 0x0004, NULL, HFILL }},
 
-    {&hf_he_phy_cap_rx_1024_qam_242_tone_ru_support,
-     {"Rx 1024-QAM Support < 242-tone RU", "wlan.ext_tag.he_phy_cap.nbytes.rx_1024_qam_support_lt_242_tone_ru",
+    {&hf_ieee80211_he_phy_cap_rx_1024_qam_242_tone_ru_support,
+     {"Rx 1024-QAM Support < 242-tone RU", "wlan.ext_tag.he_phy_cap.rx_1024_qam_support_lt_242_tone_ru",
       FT_BOOLEAN, 16, TFS(&tfs_supported_not_supported), 0x0008, NULL, HFILL }},
 
-    {&hf_rx_full_bw_su_using_he_muppdu_w_compressed_sigb,
-     {"Rx Full BW SU Using HE MU PPDU With Compressed SIGB", "wlan.ext_tag.he_phy_cap.nbytes.rx_full_bw_su_using_he_mu_ppdu_with_compressed_sigb",
+    {&hf_ieee80211_he_phy_cap_rx_full_bw_su_using_he_muppdu_w_compressed_sigb,
+     {"Rx Full BW SU Using HE MU PPDU With Compressed SIGB", "wlan.ext_tag.he_phy_cap.rx_full_bw_su_using_he_mu_ppdu_with_compressed_sigb",
       FT_BOOLEAN, 16, TFS(&tfs_supported_not_supported), 0x0010, NULL, HFILL }},
 
-    {&hf_rx_full_bw_su_using_he_muppdu_w_non_compressed_sigb,
-     {"Rx Full BW SU Using HE MU PPDU With Non-Compressed SIGB", "wlan.ext_tag.he_phy_cap.nbytes.rx_full_bw_su_using_he_mu_ppdu_with_non_compressed_sigb",
+    {&hf_ieee80211_he_phy_cap_rx_full_bw_su_using_he_muppdu_w_non_compressed_sigb,
+     {"Rx Full BW SU Using HE MU PPDU With Non-Compressed SIGB", "wlan.ext_tag.he_phy_cap.rx_full_bw_su_using_he_mu_ppdu_with_non_compressed_sigb",
       FT_BOOLEAN, 16, TFS(&tfs_supported_not_supported), 0x0020, NULL, HFILL }},
 
-    {&hf_he_phy_cap_b78_b87_reserved,
-     {"Reserved", "wlan.ext_tag.he_phy_cap.nbytes.reserved_b78_b87",
-      FT_UINT16, BASE_HEX, NULL, 0xFFC0, NULL, HFILL }},
+    {&hf_ieee80211_he_phy_cap_nominal_packet_padding,
+     {"Nominal Packet Padding", "wlan.ext_tag.he_phy_cap.nominal_packet_padding",
+      FT_UINT16, BASE_DEC, VALS(he_phy_nominal_packet_padding_vals), 0x00C0, NULL, HFILL }},
 
-    {&hf_he_mcs_max_he_mcs_80_rx_1_ss,
+    {&hf_ieee80211_he_phy_cap_b80_b87_reserved,
+     {"Reserved", "wlan.ext_tag.he_phy_cap.reserved_b80_b87",
+      FT_UINT16, BASE_HEX, NULL, 0xFF00, NULL, HFILL }},
+
+    {&hf_ieee80211_he_mcs_max_he_mcs_80_rx_1_ss,
      {"Max HE-MCS for 1 SS", "wlan.ext_tag.he_mcs_map.max_he_mcs_80_rx_1_ss",
       FT_UINT16, BASE_HEX, VALS(he_mcs_map_vals), 0x0003, NULL, HFILL }},
 
-    {&hf_he_mcs_max_he_mcs_80_rx_2_ss,
+    {&hf_ieee80211_he_mcs_max_he_mcs_80_rx_2_ss,
      {"Max HE-MCS for 2 SS", "wlan.ext_tag.he_mcs_map.max_he_mcs_80_rx_2_ss",
       FT_UINT16, BASE_HEX, VALS(he_mcs_map_vals), 0x000C, NULL, HFILL }},
 
-    {&hf_he_mcs_max_he_mcs_80_rx_3_ss,
+    {&hf_ieee80211_he_mcs_max_he_mcs_80_rx_3_ss,
      {"Max HE-MCS for 3 SS", "wlan.ext_tag.he_mcs_map.max_he_mcs_80_rx_3_ss",
       FT_UINT16, BASE_HEX, VALS(he_mcs_map_vals), 0x0030, NULL, HFILL }},
 
-    {&hf_he_mcs_max_he_mcs_80_rx_4_ss,
+    {&hf_ieee80211_he_mcs_max_he_mcs_80_rx_4_ss,
      {"Max HE-MCS for 4 SS", "wlan.ext_tag.he_mcs_map.max_he_mcs_80_rx_4_ss",
       FT_UINT16, BASE_HEX, VALS(he_mcs_map_vals), 0x00C0, NULL, HFILL }},
 
-    {&hf_he_mcs_max_he_mcs_80_rx_5_ss,
+    {&hf_ieee80211_he_mcs_max_he_mcs_80_rx_5_ss,
      {"Max HE-MCS for 5 SS", "wlan.ext_tag.he_mcs_map.max_he_mcs_80_rx_5_ss",
       FT_UINT16, BASE_HEX, VALS(he_mcs_map_vals), 0x0300, NULL, HFILL }},
 
-    {&hf_he_mcs_max_he_mcs_80_rx_6_ss,
+    {&hf_ieee80211_he_mcs_max_he_mcs_80_rx_6_ss,
      {"Max HE-MCS for 6 SS", "wlan.ext_tag.he_mcs_map.max_he_mcs_80_rx_6_ss",
       FT_UINT16, BASE_HEX, VALS(he_mcs_map_vals), 0x0C00, NULL, HFILL }},
 
-    {&hf_he_mcs_max_he_mcs_80_rx_7_ss,
+    {&hf_ieee80211_he_mcs_max_he_mcs_80_rx_7_ss,
      {"Max HE-MCS for 7 SS", "wlan.ext_tag.he_mcs_map.max_he_mcs_80_rx_7_ss",
       FT_UINT16, BASE_HEX, VALS(he_mcs_map_vals), 0x3000, NULL, HFILL }},
 
-    {&hf_he_mcs_max_he_mcs_80_rx_8_ss,
+    {&hf_ieee80211_he_mcs_max_he_mcs_80_rx_8_ss,
      {"Max HE-MCS for 8 SS", "wlan.ext_tag.he_mcs_map.max_he_mcs_80_rx_8_ss",
       FT_UINT16, BASE_HEX, VALS(he_mcs_map_vals), 0xC000, NULL, HFILL }},
 
-    {&hf_he_mcs_max_he_mcs_80_tx_1_ss,
+    {&hf_ieee80211_he_mcs_max_he_mcs_80_tx_1_ss,
      {"Max HE-MCS for 1 SS", "wlan.ext_tag.he_mcs_map.max_he_mcs_80_tx_1_ss",
       FT_UINT16, BASE_HEX, VALS(he_mcs_map_vals), 0x0003, NULL, HFILL }},
 
-    {&hf_he_mcs_max_he_mcs_80_tx_2_ss,
+    {&hf_ieee80211_he_mcs_max_he_mcs_80_tx_2_ss,
      {"Max HE-MCS for 2 SS", "wlan.ext_tag.he_mcs_map.max_he_mcs_80_tx_2_ss",
       FT_UINT16, BASE_HEX, VALS(he_mcs_map_vals), 0x000C, NULL, HFILL }},
 
-    {&hf_he_mcs_max_he_mcs_80_tx_3_ss,
+    {&hf_ieee80211_he_mcs_max_he_mcs_80_tx_3_ss,
      {"Max HE-MCS for 3 SS", "wlan.ext_tag.he_mcs_map.max_he_mcs_80_tx_3_ss",
       FT_UINT16, BASE_HEX, VALS(he_mcs_map_vals), 0x0030, NULL, HFILL }},
 
-    {&hf_he_mcs_max_he_mcs_80_tx_4_ss,
+    {&hf_ieee80211_he_mcs_max_he_mcs_80_tx_4_ss,
      {"Max HE-MCS for 4 SS", "wlan.ext_tag.he_mcs_map.max_he_mcs_80_tx_4_ss",
       FT_UINT16, BASE_HEX, VALS(he_mcs_map_vals), 0x00C0, NULL, HFILL }},
 
-    {&hf_he_mcs_max_he_mcs_80_tx_5_ss,
+    {&hf_ieee80211_he_mcs_max_he_mcs_80_tx_5_ss,
      {"Max HE-MCS for 5 SS", "wlan.ext_tag.he_mcs_map.max_he_mcs_80_tx_5_ss",
       FT_UINT16, BASE_HEX, VALS(he_mcs_map_vals), 0x0300, NULL, HFILL }},
 
-    {&hf_he_mcs_max_he_mcs_80_tx_6_ss,
+    {&hf_ieee80211_he_mcs_max_he_mcs_80_tx_6_ss,
      {"Max HE-MCS for 6 SS", "wlan.ext_tag.he_mcs_map.max_he_mcs_80_tx_6_ss",
       FT_UINT16, BASE_HEX, VALS(he_mcs_map_vals), 0x0C00, NULL, HFILL }},
 
-    {&hf_he_mcs_max_he_mcs_80_tx_7_ss,
+    {&hf_ieee80211_he_mcs_max_he_mcs_80_tx_7_ss,
      {"Max HE-MCS for 7 SS", "wlan.ext_tag.he_mcs_map.max_he_mcs_80_tx_7_ss",
       FT_UINT16, BASE_HEX, VALS(he_mcs_map_vals), 0x3000, NULL, HFILL }},
 
-    {&hf_he_mcs_max_he_mcs_80_tx_8_ss,
+    {&hf_ieee80211_he_mcs_max_he_mcs_80_tx_8_ss,
      {"Max HE-MCS for 8 SS", "wlan.ext_tag.he_mcs_map.max_he_mcs_80_tx_8_ss",
       FT_UINT16, BASE_HEX, VALS(he_mcs_map_vals), 0xC000, NULL, HFILL }},
 
-    {&hf_he_mcs_max_he_mcs_80p80_rx_1_ss,
+    {&hf_ieee80211_he_mcs_max_he_mcs_80p80_rx_1_ss,
      {"Max HE-MCS for 1 SS", "wlan.ext_tag.he_mcs_map.max_he_mcs_80p80_rx_1_ss",
       FT_UINT16, BASE_HEX, VALS(he_mcs_map_vals), 0x0003, NULL, HFILL }},
 
-    {&hf_he_mcs_max_he_mcs_80p80_rx_2_ss,
+    {&hf_ieee80211_he_mcs_max_he_mcs_80p80_rx_2_ss,
      {"Max HE-MCS for 2 SS", "wlan.ext_tag.he_mcs_map.max_he_mcs_80p80_rx_2_ss",
       FT_UINT16, BASE_HEX, VALS(he_mcs_map_vals), 0x000C, NULL, HFILL }},
 
-    {&hf_he_mcs_max_he_mcs_80p80_rx_3_ss,
+    {&hf_ieee80211_he_mcs_max_he_mcs_80p80_rx_3_ss,
      {"Max HE-MCS for 3 SS", "wlan.ext_tag.he_mcs_map.max_he_mcs_80p80_rx_3_ss",
       FT_UINT16, BASE_HEX, VALS(he_mcs_map_vals), 0x0030, NULL, HFILL }},
 
-    {&hf_he_mcs_max_he_mcs_80p80_rx_4_ss,
+    {&hf_ieee80211_he_mcs_max_he_mcs_80p80_rx_4_ss,
      {"Max HE-MCS for 4 SS", "wlan.ext_tag.he_mcs_map.max_he_mcs_80p80_rx_4_ss",
       FT_UINT16, BASE_HEX, VALS(he_mcs_map_vals), 0x00C0, NULL, HFILL }},
 
-    {&hf_he_mcs_max_he_mcs_80p80_rx_5_ss,
+    {&hf_ieee80211_he_mcs_max_he_mcs_80p80_rx_5_ss,
      {"Max HE-MCS for 5 SS", "wlan.ext_tag.he_mcs_map.max_he_mcs_80p80_rx_5_ss",
       FT_UINT16, BASE_HEX, VALS(he_mcs_map_vals), 0x0300, NULL, HFILL }},
 
-    {&hf_he_mcs_max_he_mcs_80p80_rx_6_ss,
+    {&hf_ieee80211_he_mcs_max_he_mcs_80p80_rx_6_ss,
      {"Max HE-MCS for 6 SS", "wlan.ext_tag.he_mcs_map.max_he_mcs_80p80_rx_6_ss",
       FT_UINT16, BASE_HEX, VALS(he_mcs_map_vals), 0x0C00, NULL, HFILL }},
 
-    {&hf_he_mcs_max_he_mcs_80p80_rx_7_ss,
+    {&hf_ieee80211_he_mcs_max_he_mcs_80p80_rx_7_ss,
      {"Max HE-MCS for 7 SS", "wlan.ext_tag.he_mcs_map.max_he_mcs_80p80_rx_7_ss",
       FT_UINT16, BASE_HEX, VALS(he_mcs_map_vals), 0x3000, NULL, HFILL }},
 
-    {&hf_he_mcs_max_he_mcs_80p80_rx_8_ss,
+    {&hf_ieee80211_he_mcs_max_he_mcs_80p80_rx_8_ss,
      {"Max HE-MCS for 8 SS", "wlan.ext_tag.he_mcs_map.max_he_mcs_80p80_rx_8_ss",
       FT_UINT16, BASE_HEX, VALS(he_mcs_map_vals), 0xC000, NULL, HFILL }},
 
-    {&hf_he_mcs_max_he_mcs_80p80_tx_1_ss,
+    {&hf_ieee80211_he_mcs_max_he_mcs_80p80_tx_1_ss,
      {"Max HE-MCS for 1 SS", "wlan.ext_tag.he_mcs_map.max_he_mcs_80p80_tx_1_ss",
       FT_UINT16, BASE_HEX, VALS(he_mcs_map_vals), 0x0003, NULL, HFILL }},
 
-    {&hf_he_mcs_max_he_mcs_80p80_tx_2_ss,
+    {&hf_ieee80211_he_mcs_max_he_mcs_80p80_tx_2_ss,
      {"Max HE-MCS for 2 SS", "wlan.ext_tag.he_mcs_map.max_he_mcs_80p80_tx_2_ss",
       FT_UINT16, BASE_HEX, VALS(he_mcs_map_vals), 0x000C, NULL, HFILL }},
 
-    {&hf_he_mcs_max_he_mcs_80p80_tx_3_ss,
+    {&hf_ieee80211_he_mcs_max_he_mcs_80p80_tx_3_ss,
      {"Max HE-MCS for 3 SS", "wlan.ext_tag.he_mcs_map.max_he_mcs_80p80_tx_3_ss",
       FT_UINT16, BASE_HEX, VALS(he_mcs_map_vals), 0x0030, NULL, HFILL }},
 
-    {&hf_he_mcs_max_he_mcs_80p80_tx_4_ss,
+    {&hf_ieee80211_he_mcs_max_he_mcs_80p80_tx_4_ss,
      {"Max HE-MCS for 4 SS", "wlan.ext_tag.he_mcs_map.max_he_mcs_80p80_tx_4_ss",
       FT_UINT16, BASE_HEX, VALS(he_mcs_map_vals), 0x00C0, NULL, HFILL }},
 
-    {&hf_he_mcs_max_he_mcs_80p80_tx_5_ss,
+    {&hf_ieee80211_he_mcs_max_he_mcs_80p80_tx_5_ss,
      {"Max HE-MCS for 5 SS", "wlan.ext_tag.he_mcs_map.max_he_mcs_80p80_tx_5_ss",
       FT_UINT16, BASE_HEX, VALS(he_mcs_map_vals), 0x0300, NULL, HFILL }},
 
-    {&hf_he_mcs_max_he_mcs_80p80_tx_6_ss,
+    {&hf_ieee80211_he_mcs_max_he_mcs_80p80_tx_6_ss,
      {"Max HE-MCS for 6 SS", "wlan.ext_tag.he_mcs_map.max_he_mcs_80p80_tx_6_ss",
       FT_UINT16, BASE_HEX, VALS(he_mcs_map_vals), 0x0C00, NULL, HFILL }},
 
-    {&hf_he_mcs_max_he_mcs_80p80_tx_7_ss,
+    {&hf_ieee80211_he_mcs_max_he_mcs_80p80_tx_7_ss,
      {"Max HE-MCS for 7 SS", "wlan.ext_tag.he_mcs_map.max_he_mcs_80p80_tx_7_ss",
       FT_UINT16, BASE_HEX, VALS(he_mcs_map_vals), 0x3000, NULL, HFILL }},
 
-    {&hf_he_mcs_max_he_mcs_80p80_tx_8_ss,
+    {&hf_ieee80211_he_mcs_max_he_mcs_80p80_tx_8_ss,
      {"Max HE-MCS for 8 SS", "wlan.ext_tag.he_mcs_map.max_he_mcs_80p80_tx_8_ss",
       FT_UINT16, BASE_HEX, VALS(he_mcs_map_vals), 0xC000, NULL, HFILL }},
 
-    {&hf_he_mcs_max_he_mcs_160_rx_1_ss,
+    {&hf_ieee80211_he_mcs_max_he_mcs_160_rx_1_ss,
      {"Max HE-MCS for 1 SS", "wlan.ext_tag.he_mcs_map.max_he_mcs_160_rx_1_ss",
       FT_UINT16, BASE_HEX, VALS(he_mcs_map_vals), 0x0003, NULL, HFILL }},
 
-    {&hf_he_mcs_max_he_mcs_160_rx_2_ss,
+    {&hf_ieee80211_he_mcs_max_he_mcs_160_rx_2_ss,
      {"Max HE-MCS for 2 SS", "wlan.ext_tag.he_mcs_map.max_he_mcs_160_rx_2_ss",
       FT_UINT16, BASE_HEX, VALS(he_mcs_map_vals), 0x000C, NULL, HFILL }},
 
-    {&hf_he_mcs_max_he_mcs_160_rx_3_ss,
+    {&hf_ieee80211_he_mcs_max_he_mcs_160_rx_3_ss,
      {"Max HE-MCS for 3 SS", "wlan.ext_tag.he_mcs_map.max_he_mcs_160_rx_3_ss",
       FT_UINT16, BASE_HEX, VALS(he_mcs_map_vals), 0x0030, NULL, HFILL }},
 
-    {&hf_he_mcs_max_he_mcs_160_rx_4_ss,
+    {&hf_ieee80211_he_mcs_max_he_mcs_160_rx_4_ss,
      {"Max HE-MCS for 4 SS", "wlan.ext_tag.he_mcs_map.max_he_mcs_160_rx_4_ss",
       FT_UINT16, BASE_HEX, VALS(he_mcs_map_vals), 0x00C0, NULL, HFILL }},
 
-    {&hf_he_mcs_max_he_mcs_160_rx_5_ss,
+    {&hf_ieee80211_he_mcs_max_he_mcs_160_rx_5_ss,
      {"Max HE-MCS for 5 SS", "wlan.ext_tag.he_mcs_map.max_he_mcs_160_rx_5_ss",
       FT_UINT16, BASE_HEX, VALS(he_mcs_map_vals), 0x0300, NULL, HFILL }},
 
-    {&hf_he_mcs_max_he_mcs_160_rx_6_ss,
+    {&hf_ieee80211_he_mcs_max_he_mcs_160_rx_6_ss,
      {"Max HE-MCS for 6 SS", "wlan.ext_tag.he_mcs_map.max_he_mcs_160_rx_6_ss",
       FT_UINT16, BASE_HEX, VALS(he_mcs_map_vals), 0x0C00, NULL, HFILL }},
 
-    {&hf_he_mcs_max_he_mcs_160_rx_7_ss,
+    {&hf_ieee80211_he_mcs_max_he_mcs_160_rx_7_ss,
      {"Max HE-MCS for 7 SS", "wlan.ext_tag.he_mcs_map.max_he_mcs_160_rx_7_ss",
       FT_UINT16, BASE_HEX, VALS(he_mcs_map_vals), 0x3000, NULL, HFILL }},
 
-    {&hf_he_mcs_max_he_mcs_160_rx_8_ss,
+    {&hf_ieee80211_he_mcs_max_he_mcs_160_rx_8_ss,
      {"Max HE-MCS for 8 SS", "wlan.ext_tag.he_mcs_map.max_he_mcs_160_rx_8_ss",
       FT_UINT16, BASE_HEX, VALS(he_mcs_map_vals), 0xC000, NULL, HFILL }},
 
-    {&hf_he_mcs_max_he_mcs_160_tx_1_ss,
+    {&hf_ieee80211_he_mcs_max_he_mcs_160_tx_1_ss,
      {"Max HE-MCS for 1 SS", "wlan.ext_tag.he_mcs_map.max_he_mcs_160_tx_1_ss",
       FT_UINT16, BASE_HEX, VALS(he_mcs_map_vals), 0x0003, NULL, HFILL }},
 
-    {&hf_he_mcs_max_he_mcs_160_tx_2_ss,
+    {&hf_ieee80211_he_mcs_max_he_mcs_160_tx_2_ss,
      {"Max HE-MCS for 2 SS", "wlan.ext_tag.he_mcs_map.max_he_mcs_160_tx_2_ss",
       FT_UINT16, BASE_HEX, VALS(he_mcs_map_vals), 0x000C, NULL, HFILL }},
 
-    {&hf_he_mcs_max_he_mcs_160_tx_3_ss,
+    {&hf_ieee80211_he_mcs_max_he_mcs_160_tx_3_ss,
      {"Max HE-MCS for 3 SS", "wlan.ext_tag.he_mcs_map.max_he_mcs_160_tx_3_ss",
       FT_UINT16, BASE_HEX, VALS(he_mcs_map_vals), 0x0030, NULL, HFILL }},
 
-    {&hf_he_mcs_max_he_mcs_160_tx_4_ss,
+    {&hf_ieee80211_he_mcs_max_he_mcs_160_tx_4_ss,
      {"Max HE-MCS for 4 SS", "wlan.ext_tag.he_mcs_map.max_he_mcs_160_tx_4_ss",
       FT_UINT16, BASE_HEX, VALS(he_mcs_map_vals), 0x00C0, NULL, HFILL }},
 
-    {&hf_he_mcs_max_he_mcs_160_tx_5_ss,
+    {&hf_ieee80211_he_mcs_max_he_mcs_160_tx_5_ss,
      {"Max HE-MCS for 5 SS", "wlan.ext_tag.he_mcs_map.max_he_mcs_160_tx_5_ss",
       FT_UINT16, BASE_HEX, VALS(he_mcs_map_vals), 0x0300, NULL, HFILL }},
 
-    {&hf_he_mcs_max_he_mcs_160_tx_6_ss,
+    {&hf_ieee80211_he_mcs_max_he_mcs_160_tx_6_ss,
      {"Max HE-MCS for 6 SS", "wlan.ext_tag.he_mcs_map.max_he_mcs_160_tx_6_ss",
       FT_UINT16, BASE_HEX, VALS(he_mcs_map_vals), 0x0C00, NULL, HFILL }},
 
-    {&hf_he_mcs_max_he_mcs_160_tx_7_ss,
+    {&hf_ieee80211_he_mcs_max_he_mcs_160_tx_7_ss,
      {"Max HE-MCS for 7 SS", "wlan.ext_tag.he_mcs_map.max_he_mcs_160_tx_7_ss",
       FT_UINT16, BASE_HEX, VALS(he_mcs_map_vals), 0x3000, NULL, HFILL }},
 
-    {&hf_he_mcs_max_he_mcs_160_tx_8_ss,
+    {&hf_ieee80211_he_mcs_max_he_mcs_160_tx_8_ss,
      {"Max HE-MCS for 8 SS", "wlan.ext_tag.he_mcs_map.max_he_mcs_160_tx_8_ss",
       FT_UINT16, BASE_HEX, VALS(he_mcs_map_vals), 0xC000, NULL, HFILL }},
 
-    {&hf_he_rx_he_mcs_map_lte_80,
+    {&hf_ieee80211_he_rx_he_mcs_map_lte_80,
      {"Rx HEX-MCS Map <= 80 MHz", "wlan.ext_tag.he_mcs_map.rx_he_mcs_map_lte_80",
      FT_UINT16, BASE_HEX, NULL, 0x0, NULL, HFILL }},
 
-    {&hf_he_tx_he_mcs_map_lte_80,
+    {&hf_ieee80211_he_tx_he_mcs_map_lte_80,
      {"Tx HEX-MCS Map <= 80 MHz", "wlan.ext_tag.he_mcs_map.tx_he_mcs_map_lte_80",
      FT_UINT16, BASE_HEX, NULL, 0x0, NULL, HFILL }},
 
-    {&hf_he_rx_he_mcs_map_160,
+    {&hf_ieee80211_he_rx_he_mcs_map_160,
      {"Rx HEX-MCS Map 160 MHz", "wlan.ext_tag.he_mcs_map.rx_he_mcs_map_160",
      FT_UINT16, BASE_HEX, NULL, 0x0, NULL, HFILL }},
 
-    {&hf_he_tx_he_mcs_map_160,
+    {&hf_ieee80211_he_tx_he_mcs_map_160,
      {"Tx HEX-MCS Map 160 MHz", "wlan.ext_tag.he_mcs_map.tx_he_mcs_map_160",
      FT_UINT16, BASE_HEX, NULL, 0x0, NULL, HFILL }},
 
-    {&hf_he_rx_he_mcs_map_80_80,
+    {&hf_ieee80211_he_rx_he_mcs_map_80_80,
      {"Rx HEX-MCS Map 80+80 MHz", "wlan.ext_tag.he_mcs_map.rx_he_mcs_map_80_80",
      FT_UINT16, BASE_HEX, NULL, 0x0, NULL, HFILL }},
 
-    {&hf_he_tx_he_mcs_map_80_80,
+    {&hf_ieee80211_he_tx_he_mcs_map_80_80,
      {"Tx HEX-MCS Map 80+80 MHz", "wlan.ext_tag.he_mcs_map.tx_he_mcs_map_80_80",
      FT_UINT16, BASE_HEX, NULL, 0x0, NULL, HFILL }},
 
-    {&hf_he_ppe_thresholds_nss,
+    {&hf_ieee80211_he_ppe_thresholds_nss,
      {"NSS", "wlan.ext_tag.he_ppe_thresholds.nss",
       FT_UINT8, BASE_DEC, NULL, 0x07, NULL, HFILL }},
 
-    {&hf_he_ppe_thresholds_ru_index_bitmask,
+    {&hf_ieee80211_he_ppe_thresholds_ru_index_bitmask,
      {"RU Index Bitmask", "wlan.ext_tag.he_ppe_thresholds.ru_index_bitmask",
       FT_UINT8, BASE_HEX, NULL, 0x78, NULL, HFILL }},
 
-    {&hf_he_ppe_ppet16,
+    {&hf_ieee80211_he_ppe_ppet16,
      {"PPET16","wlan.ext_tag.he_ppe_thresholds.ppet16",
       FT_UINT8, BASE_HEX, VALS(constellation_vals), 0x0, NULL, HFILL }},
 
-    {&hf_he_ppe_ppet8,
+    {&hf_ieee80211_he_ppe_ppet8,
      {"PPET8","wlan.ext_tag.he_ppe_thresholds.ppet8",
       FT_UINT8, BASE_HEX, VALS(constellation_vals), 0x0, NULL, HFILL }},
 
-    {&hf_he_operation_parameter,
+    {&hf_ieee80211_he_operation_parameter,
      {"HE Operation Parameters", "wlan.ext_tag.he_operation.params",
       FT_UINT24, BASE_HEX, NULL, 0, NULL, HFILL }},
 
-    {&hf_he_operation_default_pe_duration,
+    {&hf_ieee80211_he_operation_default_pe_duration,
      {"Default PE Duration", "wlan.ext_tag.he_operation.default_pe_duration",
       FT_UINT24, BASE_DEC, NULL, 0x000007, NULL, HFILL }},
 
-    {&hf_he_operation_twt_required,
+    {&hf_ieee80211_he_operation_twt_required,
      {"TWT Required", "wlan.ext_tag.he_operation.twt_required",
       FT_BOOLEAN, 24, TFS(&tfs_required_not_required), 0x000008, NULL, HFILL }},
 
-    {&hf_he_operation_txop_duration_rts_threshold,
+    {&hf_ieee80211_he_operation_txop_duration_rts_threshold,
      {"TXOP Duration RTS Threshold", "wlan.ext_tag.he_operation.txop_duration_rts_thresh",
       FT_UINT24, BASE_DEC, NULL, 0x003FF0, NULL, HFILL }},
 
-    {&hf_he_operation_vht_operation_information_present,
+    {&hf_ieee80211_he_operation_vht_operation_information_present,
      {"VHT Operation Information Present", "wlan.ext_tag.he_operation.vht_op_info_present",
       FT_BOOLEAN, 24, NULL, 0x004000, NULL, HFILL }},
 
-    {&hf_he_operation_co_located_bss,
+    {&hf_ieee80211_he_operation_co_located_bss,
      {"Co-Located BSS", "wlan.ext_tag.he_operation.co_located_bss",
       FT_BOOLEAN, 24, NULL, 0x008000, NULL, HFILL }},
 
-    {&hf_he_operation_er_su_disable,
+    {&hf_ieee80211_he_operation_er_su_disable,
      {"ER SU Disable", "wlan.ext_tag.he_operation.er_su_disable",
       FT_BOOLEAN, 24, NULL, 0x010000, NULL, HFILL }},
 
-    {&hf_he_operation_reserved_b17_b23,
+    {&hf_ieee80211_he_operation_reserved_b17_b23,
      {"Reserved", "wlan.ext_tag.he_operation.reserved_b17_b32",
       FT_UINT24, BASE_HEX, NULL, 0xFE0000, NULL, HFILL }},
 
-    {&hf_he_bss_color_information,
+    {&hf_ieee80211_he_bss_color_information,
      {"BSS Color Information", "wlan.ext_tag.bss_color_information",
       FT_UINT8, BASE_HEX, NULL, 0x0, NULL, HFILL }},
 
-    {&hf_he_bss_color_info_bss_color,
+    {&hf_ieee80211_he_bss_color_info_bss_color,
      {"BSS Color", "wlan.ext_tag.bss_color_information.bss_color",
       FT_UINT8, BASE_HEX, NULL, 0x3F, NULL, HFILL }},
 
-    {&hf_he_bss_color_partial_bss_color,
+    {&hf_ieee80211_he_bss_color_partial_bss_color,
      {"Partial BSS Color", "wlan.ext_tag.bss_color_information.partial_bss_color",
       FT_BOOLEAN, 8, NULL, 0x40, NULL, HFILL }},
 
-    {&hf_he_bss_color_bss_color_disabled,
+    {&hf_ieee80211_he_bss_color_bss_color_disabled,
      {"BSS Color Disabled", "wlan.ext_tag.bss_color_information.bss_color_disabled",
       FT_BOOLEAN, 8, NULL, 0x80, NULL, HFILL }},
 
-    {&hf_he_operation_basic_mcs,
+    {&hf_ieee80211_he_operation_basic_mcs,
      {"Basic HE-MCS and NSS Set", "wlan.ext_tag.he_operation.basic_he_mcs_and_nss",
       FT_UINT16, BASE_HEX, NULL, 0, NULL, HFILL }},
 
-    {&hf_he_oper_max_he_mcs_for_1_ss,
+    {&hf_ieee80211_he_oper_max_he_mcs_for_1_ss,
      {"Max HE-MCS for 1 SS", "wlan.ext_tag.he_operation.max_he_mcs_for_1_ss",
       FT_UINT16, BASE_DEC, VALS(he_mcs_map_vals), 0x0003, NULL, HFILL }},
 
-    {&hf_he_oper_max_he_mcs_for_2_ss,
+    {&hf_ieee80211_he_oper_max_he_mcs_for_2_ss,
      {"Max HE-MCS for 2 SS", "wlan.ext_tag.he_operation.max_he_mcs_for_2_ss",
       FT_UINT16, BASE_DEC, VALS(he_mcs_map_vals), 0x000C, NULL, HFILL }},
 
-    {&hf_he_oper_max_he_mcs_for_3_ss,
+    {&hf_ieee80211_he_oper_max_he_mcs_for_3_ss,
      {"Max HE-MCS for 3 SS", "wlan.ext_tag.he_operation.max_he_mcs_for_3_ss",
       FT_UINT16, BASE_DEC, VALS(he_mcs_map_vals), 0x0030, NULL, HFILL }},
 
-    {&hf_he_oper_max_he_mcs_for_4_ss,
+    {&hf_ieee80211_he_oper_max_he_mcs_for_4_ss,
      {"Max HE-MCS for 4 SS", "wlan.ext_tag.he_operation.max_he_mcs_for_4_ss",
       FT_UINT16, BASE_DEC, VALS(he_mcs_map_vals), 0x00C0, NULL, HFILL }},
 
-    {&hf_he_oper_max_he_mcs_for_5_ss,
+    {&hf_ieee80211_he_oper_max_he_mcs_for_5_ss,
      {"Max HE-MCS for 5 SS", "wlan.ext_tag.he_operation.max_he_mcs_for_5_ss",
       FT_UINT16, BASE_DEC, VALS(he_mcs_map_vals), 0x0300, NULL, HFILL }},
 
-    {&hf_he_oper_max_he_mcs_for_6_ss,
+    {&hf_ieee80211_he_oper_max_he_mcs_for_6_ss,
      {"Max HE-MCS for 6 SS", "wlan.ext_tag.he_operation.max_he_mcs_for_6_ss",
       FT_UINT16, BASE_DEC, VALS(he_mcs_map_vals), 0x0C00, NULL, HFILL }},
 
-    {&hf_he_oper_max_he_mcs_for_7_ss,
+    {&hf_ieee80211_he_oper_max_he_mcs_for_7_ss,
      {"Max HE-MCS for 7 SS", "wlan.ext_tag.he_operation.max_he_mcs_for_7_ss",
       FT_UINT16, BASE_DEC, VALS(he_mcs_map_vals), 0x3000, NULL, HFILL }},
 
-    {&hf_he_oper_max_he_mcs_for_8_ss,
+    {&hf_ieee80211_he_oper_max_he_mcs_for_8_ss,
      {"Max HE-MCS for 8 SS", "wlan.ext_tag.he_operation.max_he_mcs_for_8_ss",
       FT_UINT16, BASE_DEC, VALS(he_mcs_map_vals), 0xC000, NULL, HFILL }},
 
-    {&hf_he_operation_channel_width,
+    {&hf_ieee80211_he_operation_channel_width,
      {"channel Width", "wlan.ext_tag.he_operation.vht_op_info.channel_width",
       FT_UINT8, BASE_DEC, NULL, 0, NULL, HFILL }},
 
-    {&hf_he_operation_channel_center_freq_0,
+    {&hf_ieee80211_he_operation_channel_center_freq_0,
      {"Channel Center Frequency Segment 0", "wlan.ext_tag.he_operatoon.vht_op_info.chan_center_freq_seg_0",
       FT_UINT8, BASE_DEC, NULL, 0, NULL, HFILL }},
 
-    {&hf_he_operation_channel_center_freq_1,
+    {&hf_ieee80211_he_operation_channel_center_freq_1,
      {"Channel Center Frequency Segment 1", "wlan.ext_tag.he_operatoon.vht_op_info.chan_center_freq_seg_1",
       FT_UINT8, BASE_DEC, NULL, 0, NULL, HFILL }},
 
-    {&hf_he_operation_max_colocated_bssid_indicator,
+    {&hf_ieee80211_he_operation_max_colocated_bssid_indicator,
      {"Max Co-Located BSSID Indicator", "wlan.ext_tag.he_operation.max_colocated_bssid_indicator",
       FT_UINT8, BASE_DEC, NULL, 0, NULL, HFILL }},
 
-    {&hf_he_muac_aci_aifsn,
+    {&hf_ieee80211_he_muac_aci_aifsn,
      {"AIC/AIFSN","wlan.ext_tag.mu_edca_parameter_set.aic_aifsn",
       FT_UINT8, BASE_HEX, NULL, 0, NULL, HFILL }},
 
-    {&hf_he_muac_aifsn,
+    {&hf_ieee80211_he_muac_aifsn,
      {"AIFSN", "wlan.ext_tag.mu_edca_parameter_set.aifsn",
       FT_UINT8, BASE_DEC, NULL, 0x0F,
       NULL, HFILL }},
 
-    {&hf_he_muac_acm,
+    {&hf_ieee80211_he_muac_acm,
      {"Admission Control Mandatory", "wlan.ext_tag.mu_edca_parameter_set.acm",
       FT_BOOLEAN, 8, TFS(&tfs_yes_no), 0x10,
       NULL, HFILL }},
 
-    {&hf_he_muac_aci,
+    {&hf_ieee80211_he_muac_aci,
      {"ACI", "wlan.ext_tag.mu_edca_parameter_set.aci",
       FT_UINT8, BASE_DEC, VALS(ieee80211_wfa_ie_wme_acs_vals), 0x60,
       NULL, HFILL }},
 
-    {&hf_he_muac_reserved,
+    {&hf_ieee80211_he_muac_reserved,
      {"Reserved", "wlan.ext_tag.mu_edca_parameter_set.reserved",
       FT_UINT8, BASE_DEC, NULL, 0x80,
       "Must be Zero", HFILL }},
 
-    {&hf_he_mu_edca_timer,
+    {&hf_ieee80211_he_mu_edca_timer,
      {"MU EDCA Timer","wlan.ext_tag.mu_edca_parameter_set.mu_edca_timer",
       FT_UINT8, BASE_HEX, NULL, 0, NULL, HFILL }},
 
-    {&hf_he_muac_ecwmin_ecwmax,
+    {&hf_ieee80211_he_muac_ecwmin_ecwmax,
      {"ECWmin/ECWmax","wlan.ext_tag.mu_edca_parameter_set.ecwmin_ecwmax",
       FT_UINT8, BASE_HEX, NULL, 0, NULL, HFILL }},
 
-    {&hf_he_spatial_reuse_sr_control,
+    {&hf_ieee80211_he_spatial_reuse_sr_control,
      {"SR Control", "wlan.ext_tag.spatial_reuse.sr_control",
       FT_UINT8, BASE_HEX, NULL, 0, NULL, HFILL }},
 
-    {&hf_he_srp_disallowed,
+    {&hf_ieee80211_he_srp_disallowed,
      {"SRP Disallowed", "wlan.ext_tag.spatial_reuse.sr_control.srp_dis",
       FT_BOOLEAN, 8, NULL, 0x01, NULL, HFILL }},
 
-    {&hf_he_non_srg_obss_pd_sr_disallowed,
+    {&hf_ieee80211_he_non_srg_obss_pd_sr_disallowed,
      {"NON-SRG OBSS PD SR Disallowed", "wlan.ext_tag.spatial_reuse.sr_control.non_srg_obss_pd_sr_dis",
       FT_BOOLEAN, 8, NULL, 0x02, NULL, HFILL }},
 
-    {&hf_he_non_srg_offset_present,
+    {&hf_ieee80211_he_non_srg_offset_present,
      {"Non-SRG Offset Present", "wlan.ext_tag.spatial_reuse.sr_control.non_srg_ofs_present",
       FT_BOOLEAN, 8, NULL, 0x04, NULL, HFILL }},
 
-    {&hf_he_srg_information_present,
+    {&hf_ieee80211_he_srg_information_present,
      {"SRG Information Present", "wlan.ext_tag.spatial_reuse.sr_control.srg_info_present",
      FT_BOOLEAN, 8, NULL, 0x08, NULL, HFILL }},
 
-    {&hf_he_hesiga_spatial_reuse_value15_allowed,
+    {&hf_ieee80211_he_hesiga_spatial_reuse_value15_allowed,
      {"HESIGA Spatial Reuse value 15 allowed", "wlan.ext_tag.spatial_reuse.sr_control.hesiga_val_15_allowed",
       FT_BOOLEAN, 8, NULL, 0x10, NULL, HFILL }},
 
-    {&hf_he_sr_control_reserved,
+    {&hf_ieee80211_he_sr_control_reserved,
      {"Reserved", "wlan.ext_tag.spatial_reuse.sr_control.reserved",
       FT_UINT8, BASE_HEX, NULL, 0xE0, NULL, HFILL }},
 
-    {&hf_he_spatial_non_srg_obss_pd_max_offset,
+    {&hf_ieee80211_he_spatial_non_srg_obss_pd_max_offset,
      {"Non-SRG OBSS PD Max Offset", "wlan.ext_tag.spatial_reuse.non_srg_obss_pd_max_offset",
       FT_INT8, BASE_DEC, NULL, 0, NULL, HFILL }},
 
-    {&hf_he_spatial_srg_obss_pd_min_offset,
+    {&hf_ieee80211_he_spatial_srg_obss_pd_min_offset,
      {"SRG OBSS PD Min Offset", "wlan.ext_tag.spatial_reuse.srg_obss_pd_min_offset",
       FT_INT8, BASE_DEC, NULL, 0, NULL, HFILL }},
 
-    {&hf_he_spatial_srg_obss_pd_max_offset,
+    {&hf_ieee80211_he_spatial_srg_obss_pd_max_offset,
      {"SRG OBSS PD Max Offset", "wlan.ext_tag.spatial_reuse.srg_obss_pd_max_offset",
       FT_INT8, BASE_DEC, NULL, 0, NULL, HFILL }},
 
-    {&hf_he_spatial_srg_bss_color_bitmap,
+    {&hf_ieee80211_he_spatial_srg_bss_color_bitmap,
      {"SRG BSS Color Bitmap", "wlan.ext_tag.spatial_reuse.srg_bss_color_bitmap",
       FT_BYTES, BASE_NONE, NULL, 0, NULL, HFILL }},
 
-    {&hf_he_spatial_srg_partial_bssid_bitmap,
+    {&hf_ieee80211_he_spatial_srg_partial_bssid_bitmap,
      {"SRG Partial BSSID Bitmap", "wlan.ext_tag.spatial_reuse.srg_partial_bssid_bitmap",
       FT_BYTES, BASE_NONE, NULL, 0, NULL, HFILL }},
 
-    {&hf_he_resource_request_buffer_thresh,
+    {&hf_ieee80211_he_resource_request_buffer_thresh,
      {"Resource Request Buffer Threshold Exponent", "wlan.ext_tag.ndp_feedback.res_req_buf_thresh_exp",
       FT_UINT8, BASE_DEC, NULL, 0, NULL, HFILL }},
 
-    {&hf_he_bss_color_change_new_color_info,
+    {&hf_ieee80211_he_bss_color_change_new_color_info,
      {"New BSS Color Info", "wlan.ext_tag.bss_color_change.new_color_info",
       FT_UINT8, BASE_HEX, NULL, 0, NULL, HFILL }},
 
-    {&hf_he_new_bss_color_info_color,
+    {&hf_ieee80211_he_new_bss_color_info_color,
      {"New BSS Color", "wlan.ext_tag.bss_color_change.new_bss_color",
       FT_UINT8, BASE_HEX, NULL, 0x3F, NULL, HFILL }},
 
-    {&hf_he_new_bss_color_info_reserved,
+    {&hf_ieee80211_he_new_bss_color_info_reserved,
      {"Reserved", "wlan.ext_tag.bss_color_change.new_color_reserved",
       FT_UINT8, BASE_HEX, NULL, 0xC0, NULL, HFILL }},
 
-    {&hf_he_bss_color_change_switch_countdown,
+    {&hf_ieee80211_he_bss_color_change_switch_countdown,
      {"BSS Color Switch Countdown", "wlan.ext_tag.bss_color_change.color_switch_countdown",
       FT_UINT8, BASE_DEC, NULL, 0, NULL, HFILL }},
 
-    {&hf_he_ess_report_planned_ess,
+    {&hf_ieee80211_he_ess_report_planned_ess,
      {"Planned ESS", "wlan.ext_tag.ess_report.ess_info.planned_ess",
       FT_BOOLEAN, 8, NULL, 0x01, NULL, HFILL }},
 
-    {&hf_he_ess_report_edge_of_ess,
+    {&hf_ieee80211_he_ess_report_edge_of_ess,
      {"Edge of ESS", "wlan.ext_tag.ess_report.ess_info.edge_of_ess",
       FT_BOOLEAN, 8, NULL, 0x02, NULL, HFILL }},
 
-    {&hf_he_ess_report_info_field,
+    {&hf_ieee80211_he_ess_report_info_field,
      {"ESS Information field", "wlan.ext_tag.ess_report.ess_info.field",
      FT_UINT8, BASE_HEX, NULL, 0x03, NULL, HFILL }},
 
-    {&hf_he_ess_report_recommend_transition_thresh,
+    {&hf_ieee80211_he_ess_report_recommend_transition_thresh,
      {"Recommended BSS Transition Threshold", "wlan.ext_tag.ess_report.ess_info.thresh",
      FT_INT8, BASE_DEC, NULL, 0xFC, NULL, HFILL }},
 
-    {&hf_he_uora_field,
+    {&hf_ieee80211_he_uora_field,
      {"UL OFDMA-based Random Access Parameter SET", "wlan.ext_tag.uora_parameter_set.field",
       FT_UINT8, BASE_HEX, NULL, 0, NULL, HFILL }},
 
-    {&hf_he_uora_eocwmin,
+    {&hf_ieee80211_he_uora_eocwmin,
      {"EOCWmin", "wlan.ext_tag.uora_parameter_set.eocwmin",
       FT_UINT8, BASE_DEC, NULL, 0x07, NULL, HFILL }},
 
-    {&hf_he_uora_owcwmax,
+    {&hf_ieee80211_he_uora_owcwmax,
      {"EOCWmax", "wlan.ext_tag.uora_parameter_set.eocwmax",
       FT_UINT8, BASE_DEC, NULL, 0x38, NULL, HFILL }},
 
-    {&hf_he_uora_reserved,
+    {&hf_ieee80211_he_uora_reserved,
      {"Reserved", "wlan.ext_tag.uora_parameter_set.reserved",
       FT_UINT8, BASE_DEC, NULL, 0xC0, NULL, HFILL }},
 
@@ -36455,11 +37223,11 @@ proto_register_ieee80211(void)
       {"TWT Channel", "wlan.twt.channel",
        FT_UINT8, BASE_DEC, NULL, 0, NULL, HFILL }},
 
-    {&hf_owe_dh_parameter_group,
+    {&hf_ieee80211_owe_dh_parameter_group,
      {"Group", "wlan.ext_tag.owe_dh_parameter.group",
       FT_UINT32, BASE_DEC, VALS(owe_dh_parameter_group_vals), 0x0, NULL, HFILL }},
 
-    {&hf_owe_dh_parameter_public_key,
+    {&hf_ieee80211_owe_dh_parameter_public_key,
      {"Public Key", "wlan.ext_tag.owe_dh_parameter.public_key",
       FT_BYTES, BASE_NONE, NULL, 0x0, NULL, HFILL }},
   };
@@ -36594,6 +37362,10 @@ proto_register_ieee80211(void)
     &ett_ht_info_delimiter1_tree,
     &ett_ht_info_delimiter2_tree,
     &ett_ht_info_delimiter3_tree,
+
+    &ett_ff_ftm_param_delim1,
+    &ett_ff_ftm_param_delim2,
+    &ett_ff_ftm_param_delim3,
 
     &ett_tag_measure_request_mode_tree,
     &ett_tag_measure_request_type_tree,
@@ -36961,6 +37733,10 @@ proto_register_ieee80211(void)
 
     { &ei_ieee80211_invalid_control_word,
       { "wlan.htc.he.a_control.invalid", PI_PROTOCOL, PI_MALFORMED,
+        "Invalid control word", EXPFILL }},
+
+    { &ei_ieee80211_invalid_control_id,
+      { "wlan.htc.he.a_control.ctrl_id.invalid", PI_PROTOCOL, PI_MALFORMED,
         "Invalid control word", EXPFILL }},
   };
 
@@ -37345,12 +38121,12 @@ proto_reg_handoff_ieee80211(void)
   dissector_add_uint("wlan.tag.number", TAG_VHT_TX_PWR_ENVELOPE, create_dissector_handle(dissect_vht_tx_pwr_envelope, -1));
   dissector_add_uint("wlan.tag.number", TAG_CHANNEL_SWITCH_WRAPPER, create_dissector_handle(dissect_channel_switch_wrapper, -1));
   dissector_add_uint("wlan.tag.number", TAG_OPERATING_MODE_NOTIFICATION, create_dissector_handle(dissect_operating_mode_notification, -1));
+  dissector_add_uint("wlan.tag.number", TAG_FINE_TIME_MEASUREMENT_PARAM, create_dissector_handle(dissect_ftm_params, -1));
   /* 7.3.2.26 Vendor Specific information element (221) */
   dissector_add_uint("wlan.tag.number", TAG_VENDOR_SPECIFIC_IE, create_dissector_handle(ieee80211_tag_vendor_specific_ie, -1));
   /* This Cisco proprietary IE seems to mimic 221 */
   dissector_add_uint("wlan.tag.number", TAG_CISCO_VENDOR_SPECIFIC, create_dissector_handle(ieee80211_tag_vendor_specific_ie, -1));
-  /* This Symbol proprietary IE seems to mimic 221 */
-  dissector_add_uint("wlan.tag.number", TAG_SYMBOL_PROPRIETARY, create_dissector_handle(ieee80211_tag_vendor_specific_ie, -1));
+  dissector_add_uint("wlan.tag.number", TAG_SYMBOL_PROPRIETARY, create_dissector_handle(ieee80211_tag_symbol_proprietary_ie, -1));
   dissector_add_uint("wlan.tag.number", TAG_MOBILITY_DOMAIN, create_dissector_handle(dissect_mobility_domain, -1));
   dissector_add_uint("wlan.tag.number", TAG_FAST_BSS_TRANSITION, create_dissector_handle(dissect_fast_bss_transition, -1));
   dissector_add_uint("wlan.tag.number", TAG_MMIE, create_dissector_handle(dissect_mmie, -1));
@@ -37389,6 +38165,7 @@ proto_reg_handoff_ieee80211(void)
   dissector_add_uint("wlan.tag.number", TAG_MESH_PREQ, create_dissector_handle(ieee80211_tag_mesh_preq, -1));
   dissector_add_uint("wlan.tag.number", TAG_MESH_PREP, create_dissector_handle(ieee80211_tag_mesh_prep, -1));
   dissector_add_uint("wlan.tag.number", TAG_MESH_PERR, create_dissector_handle(ieee80211_tag_mesh_perr, -1));
+  dissector_add_uint("wlan.tag.number", TAG_MIC, create_dissector_handle(ieee80211_tag_mic, -1));
   dissector_add_uint("wlan.tag.number", TAG_RANN, create_dissector_handle(ieee80211_tag_rann, -1));
   dissector_add_uint("wlan.tag.number", TAG_MESH_CHANNEL_SWITCH, create_dissector_handle(ieee80211_tag_mesh_channel_switch, -1));
   dissector_add_uint("wlan.tag.number", TAG_INTERWORKING, create_dissector_handle(dissect_interworking, -1));

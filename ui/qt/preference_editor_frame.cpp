@@ -167,8 +167,7 @@ void PreferenceEditorFrame::showEvent(QShowEvent *event)
 void PreferenceEditorFrame::on_modulePreferencesToolButton_clicked()
 {
     if (module_) {
-        QString module_name = module_->name;
-        emit showProtocolPreferences(module_name);
+        emit showProtocolPreferences(module_->name);
     }
     on_buttonBox_rejected();
 }
@@ -242,7 +241,7 @@ void PreferenceEditorFrame::keyPressEvent(QKeyEvent *event)
             if (ui->buttonBox->button(QDialogButtonBox::Ok)->isEnabled()) {
                 on_buttonBox_accepted();
             } else if (ui->preferenceLineEdit->syntaxState() == SyntaxLineEdit::Invalid) {
-                emit pushFilterSyntaxStatus(tr("Invalid value."));
+                wsApp->pushStatus(WiresharkApplication::FilterSyntax, tr("Invalid value."));
             }
         }
     }

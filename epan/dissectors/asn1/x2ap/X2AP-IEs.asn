@@ -1,4 +1,4 @@
--- 3GPP TS 36.423 V15.4.0 (2018-12)
+-- 3GPP TS 36.423 V15.7.0 (2019-09)
 -- 9.3.5	Information Element definitions
 -- **************************************************************
 --
@@ -72,7 +72,10 @@ IMPORTS
 	id-NRCGI,
 	id-MeNBCoordinationAssistanceInformation,
 	id-SgNBCoordinationAssistanceInformation,
-
+	id-NRNeighbourInfoToAdd,
+	id-LastNG-RANPLMNIdentity,
+	id-BPLMN-ID-Info-EUTRA,
+	id-NBIoT-UL-DL-AlignmentOffset,
 
 	maxnoofBearers,
 	maxCellineNB,
@@ -83,6 +86,7 @@ IMPORTS
 
 	maxnoofBands,
 	maxnoofBPLMNs,
+	maxnoofAdditionalPLMNs,
 	maxnoofCells,
 	maxnoofEPLMNs,
 	maxnoofEPLMNsPlusOne,
@@ -114,7 +118,11 @@ IMPORTS
 	maxnoNRcellsSpectrumSharingWithE-UTRA,
 	maxnoofNrCellBands,
 	maxnoofBluetoothName,
-	maxnoofWLANName
+	maxnoofWLANName,
+	maxofNRNeighbours,
+	maxnoofextBPLMNs,
+	maxnoofextBPLMNsminus1,
+	maxnoofBPLMNsminus1
 
 FROM X2AP-Constants
 
@@ -265,6 +273,8 @@ AS-SecurityInformation-ExtIEs X2AP-PROTOCOL-EXTENSION ::= {
 	...
 }
 
+AdditionalPLMNs-Item ::= SEQUENCE (SIZE(1..maxnoofAdditionalPLMNs)) OF PLMN-Identity
+
 
 -- B
 
@@ -300,6 +310,36 @@ BluetoothMeasConfigNameList ::= SEQUENCE (SIZE(1..maxnoofBluetoothName)) OF Blue
 BluetoothMeasConfig::= ENUMERATED {setup,...}
 
 BluetoothName ::= OCTET STRING (SIZE (1..248))
+
+BPLMN-ID-Info-EUTRA ::= SEQUENCE (SIZE(1..maxnoofBPLMNsminus1)) OF BPLMN-ID-Info-EUTRA-Item
+
+BPLMN-ID-Info-EUTRA-Item ::= SEQUENCE {
+	broadcastPLMNs					BroadcastPLMNs-Item,
+	tac								TAC,
+	e-utraCI						EUTRANCellIdentifier,
+	iE-Extension					ProtocolExtensionContainer { {BPLMN-ID-Info-EUTRA-Item-ExtIEs} } OPTIONAL,
+	...
+}
+
+BPLMN-ID-Info-EUTRA-Item-ExtIEs X2AP-PROTOCOL-EXTENSION ::= {
+	...
+}
+
+BPLMN-ID-Info-NR ::= SEQUENCE (SIZE(1..maxnoofextBPLMNsminus1)) OF BPLMN-ID-Info-NR-Item
+
+BPLMN-ID-Info-NR-Item ::= SEQUENCE {
+	broadcastPLMNs					BroadcastextPLMNs,
+	fiveGStac						FiveGS-TAC		OPTIONAL,
+	nr-CI							NRCellIdentifier,
+	iE-Extension					ProtocolExtensionContainer { {BPLMN-ID-Info-NR-Item-ExtIEs} } OPTIONAL,
+	...
+}
+
+BPLMN-ID-Info-NR-Item-ExtIEs X2AP-PROTOCOL-EXTENSION ::= {
+	...
+}
+
+BroadcastextPLMNs ::= SEQUENCE (SIZE(1..maxnoofextBPLMNs)) OF PLMN-Identity
 
 -- C
 
@@ -373,7 +413,7 @@ CauseRadioNetwork ::= ENUMERATED {
 	target-not-allowed,
 	no-radio-resources-available,
 	invalid-QoS-combination,
-	encryption-algorithms-not-aupported,
+	encryption-algorithms-not-supported,
 	procedure-cancelled,
 	rRM-purpose,
 	improve-user-bit-rate,
@@ -452,7 +492,7 @@ CNTypeRestrictions ::= SEQUENCE (SIZE(1.. maxnoofEPLMNsPlusOne)) OF CNTypeRestri
 
 CNTypeRestrictionsItem ::= SEQUENCE {
 	plmn-Id				PLMN-Identity,
-	cn-type				ENUMERATED {fiveGC-forbidden, ...},
+	cn-type				ENUMERATED {fiveGC-forbidden, ... , epc-forbidden},
 	iE-Extensions		ProtocolExtensionContainer { {CNTypeRestrictionsItem-ExtIEs} } OPTIONAL,
 	...
 }
@@ -696,6 +736,7 @@ DeliveryStatus-ExtIEs X2AP-PROTOCOL-EXTENSION ::= {
 	...
 }
 
+DesiredActNotificationLevel	::= ENUMERATED {none, e-rab, ue-level, ...}
 
 DL-ABS-status::= INTEGER (0..100)
 
@@ -758,6 +799,8 @@ ECGI ::= SEQUENCE {
 ECGI-ExtIEs X2AP-PROTOCOL-EXTENSION ::= {
 	...
 }
+
+EndcSONConfigurationTransfer ::= OCTET STRING
 
 EnhancedRNTP ::= SEQUENCE {
 	enhancedRNTPBitmap			BIT STRING (SIZE(12..8800, ...)),
@@ -956,6 +999,17 @@ FDD-Info-ExtIEs X2AP-PROTOCOL-EXTENSION ::= {
 	...
 }
 
+FDD-InfoNeighbourServedNRCell-Information ::= SEQUENCE {
+	ul-NRFreqInfo			NRFreqInfo,
+	dl-NRFreqInfo			NRFreqInfo,
+	iE-Extensions			ProtocolExtensionContainer { {FDD-InfoNeighbourServedNRCell-Information-ExtIEs} }		OPTIONAL,
+	...
+}
+
+FDD-InfoNeighbourServedNRCell-Information-ExtIEs X2AP-PROTOCOL-EXTENSION ::= {
+	...
+}
+
 ForbiddenInterRATs ::= ENUMERATED {
 	all,
 	geran,
@@ -1131,7 +1185,8 @@ HandoverRestrictionList ::= SEQUENCE {
 HandoverRestrictionList-ExtIEs X2AP-PROTOCOL-EXTENSION ::= {
 	{ ID id-NRrestrictioninEPSasSecondaryRAT			CRITICALITY ignore	EXTENSION NRrestrictioninEPSasSecondaryRAT			PRESENCE optional}|
 	{ ID id-CNTypeRestrictions						CRITICALITY ignore	EXTENSION CNTypeRestrictions								PRESENCE optional}|
-	{ ID id-NRrestrictionin5GS						CRITICALITY ignore	EXTENSION NRrestrictionin5GS								PRESENCE optional},
+	{ ID id-NRrestrictionin5GS						CRITICALITY ignore	EXTENSION NRrestrictionin5GS								PRESENCE optional}|
+	{ ID id-LastNG-RANPLMNIdentity					CRITICALITY ignore	EXTENSION PLMN-Identity										PRESENCE optional},
 	...
 }
 
@@ -1156,6 +1211,8 @@ HWLoadIndicator-ExtIEs X2AP-PROTOCOL-EXTENSION ::= {
 -- I
 
 IntegrityProtectionAlgorithms ::= BIT STRING (SIZE (16, ...))
+
+InterfaceInstanceIndication ::= INTEGER (0..255, ...)
 
 InterfacesToTrace ::= BIT STRING (SIZE (8))
 
@@ -1218,6 +1275,21 @@ LoadIndicator ::= ENUMERATED {
 	mediumLoad,
 	highLoad,
 	overLoad,
+	...
+}
+
+LocationInformationSgNB ::= SEQUENCE {
+	pSCell-id			NRCGI,
+	iE-Extensions		ProtocolExtensionContainer { {LocationInformationSgNB-ExtIEs} } OPTIONAL,
+	...
+}
+
+LocationInformationSgNB-ExtIEs X2AP-PROTOCOL-EXTENSION ::={
+	...
+}
+
+LocationInformationSgNBReporting ::= ENUMERATED {
+	pSCell,
 	...
 }
 
@@ -1466,17 +1538,14 @@ SplitSRB-ExtIEs X2AP-PROTOCOL-EXTENSION ::= {
 	...
 }
 
-UENRMeasurement ::= SEQUENCE {
-	uENRMeasurements			RRCContainer,
-	iE-Extensions			ProtocolExtensionContainer { {UENRMeasurement-ExtIEs} } OPTIONAL,
-	...
-}
-
-UENRMeasurement-ExtIEs X2AP-PROTOCOL-EXTENSION ::= {
-	...
-}
-
 -- N
+
+NBIoT-UL-DL-AlignmentOffset ::= ENUMERATED {
+	khz-7dot5,
+	khz0,
+	khz7dot5,
+	...
+}
 
 Neighbour-Information ::= SEQUENCE (SIZE (0..maxnoofNeighbours)) OF SEQUENCE {
 	eCGI						ECGI,
@@ -1529,6 +1598,25 @@ NRCGI-ExtIEs X2AP-PROTOCOL-EXTENSION ::= {
 	...
 }
 
+NRNeighbour-Information ::= SEQUENCE (SIZE (1.. maxofNRNeighbours))OF SEQUENCE {
+	nrpCI							NRPCI,
+	nrCellID						NRCGI,
+	fiveGS-TAC						FiveGS-TAC	OPTIONAL,
+	configured-TAC					TAC			OPTIONAL,
+	measurementTimingConfiguration	OCTET STRING,
+	nRNeighbourModeInfo				CHOICE {
+		fdd		FDD-InfoNeighbourServedNRCell-Information,
+		tdd		TDD-InfoNeighbourServedNRCell-Information,
+		...
+	},
+	iE-Extensions						ProtocolExtensionContainer { {NRNeighbour-Information-ExtIEs} } OPTIONAL,
+	...
+}
+
+NRNeighbour-Information-ExtIEs X2AP-PROTOCOL-EXTENSION ::= {
+	...
+}
+
 NRPCI ::= INTEGER (0..1007)
 
 NRrestrictioninEPSasSecondaryRAT ::= ENUMERATED {
@@ -1562,6 +1650,16 @@ NRSCS ::= ENUMERATED { scs15, scs30, scs60, scs120, ...}
 NRS-NSSS-PowerOffset ::= ENUMERATED { minusThree, zero, three, ...}
 
 FiveGS-TAC ::= OCTET STRING (SIZE (3))
+
+NRUeReport ::= SEQUENCE {
+	uENRMeasurements			RRCContainer,
+	iE-Extensions			ProtocolExtensionContainer { { NRUeReport-ExtIEs} } OPTIONAL,
+	...
+}
+
+NRUeReport-ExtIEs X2AP-PROTOCOL-EXTENSION ::= {
+	...
+}
 
 NRUESecurityCapabilities ::= SEQUENCE {
 	nRencryptionAlgorithms				NRencryptionAlgorithms,
@@ -1600,7 +1698,11 @@ OffsetOfNbiotChannelNumberToEARFCN ::= ENUMERATED {
 		seven,
 		eight,
 		nine,
-		...
+		...,
+		minusEightDotFive,
+		minusFourDotFive,
+		threeDotFive,
+		sevenDotFive
 }
 
 Oneframe ::= BIT STRING (SIZE (6))
@@ -1778,7 +1880,6 @@ RadioResourceStatus	::= SEQUENCE {
 
 RadioResourceStatus-ExtIEs X2AP-PROTOCOL-EXTENSION ::= {
 	{ID id-DL-scheduling-PDCCH-CCE-usage		CRITICALITY ignore	EXTENSION DL-scheduling-PDCCH-CCE-usage		PRESENCE optional}|
-
 	{ID id-UL-scheduling-PDCCH-CCE-usage		CRITICALITY ignore	EXTENSION UL-scheduling-PDCCH-CCE-usage		PRESENCE optional},
 	...
 }
@@ -2007,6 +2108,7 @@ ServedCells ::= SEQUENCE (SIZE (1.. maxCellineNB)) OF SEQUENCE {
 }
 
 ServedCell-ExtIEs X2AP-PROTOCOL-EXTENSION ::= {
+	{ ID id-NRNeighbourInfoToAdd			CRITICALITY ignore	EXTENSION NRNeighbour-Information				PRESENCE optional },
 	...
 }
 
@@ -2029,7 +2131,8 @@ ServedCell-Information-ExtIEs X2AP-PROTOCOL-EXTENSION ::= {
 	{ ID id-MultibandInfoList					CRITICALITY ignore	EXTENSION MultibandInfoList							PRESENCE optional}|
 	{ ID id-FreqBandIndicatorPriority			CRITICALITY ignore	EXTENSION FreqBandIndicatorPriority				PRESENCE optional}|
 	{ ID id-BandwidthReducedSI					CRITICALITY ignore	EXTENSION BandwidthReducedSI						PRESENCE optional}|
-	{ ID id-ProtectedEUTRAResourceIndication	CRITICALITY ignore	EXTENSION ProtectedEUTRAResourceIndication	PRESENCE optional},
+	{ ID id-ProtectedEUTRAResourceIndication	CRITICALITY ignore	EXTENSION ProtectedEUTRAResourceIndication	PRESENCE optional}|
+	{ ID id-BPLMN-ID-Info-EUTRA					CRITICALITY ignore 	EXTENSION BPLMN-ID-Info-EUTRA						PRESENCE optional},
 	...
 }
 
@@ -2139,7 +2242,7 @@ Subscription-Based-UE-DifferentiationInfo-ExtIEs X2AP-PROTOCOL-EXTENSION ::= {
 ScheduledCommunicationTime ::= SEQUENCE {
 	dayofWeek				BIT STRING (SIZE(7))									OPTIONAL,
 	timeofDayStart			INTEGER (0..86399, ...) 								OPTIONAL,
-	timeofDayEnd				INTEGER (0..86399, ...) 								OPTIONAL,
+	timeofDayEnd			INTEGER (0..86399, ...) 								OPTIONAL,
 	iE-Extensions			ProtocolExtensionContainer { { ScheduledCommunicationTime-ExtIEs}}	OPTIONAL,
 	...
 }
@@ -2318,10 +2421,23 @@ TDD-Info ::= SEQUENCE {
 	iE-Extensions					ProtocolExtensionContainer { {TDD-Info-ExtIEs} } OPTIONAL,
 	...
 }
+
 TDD-Info-ExtIEs X2AP-PROTOCOL-EXTENSION ::= {
-	{ ID id-AdditionalSpecialSubframe-Info	CRITICALITY ignore	EXTENSION AdditionalSpecialSubframe-Info	PRESENCE optional}|
-	{ ID id-eARFCNExtension					CRITICALITY reject	EXTENSION EARFCNExtension						PRESENCE optional}|
-	{ ID id-AdditionalSpecialSubframeExtension-Info	CRITICALITY ignore	EXTENSION AdditionalSpecialSubframeExtension-Info	PRESENCE optional},
+	{ ID id-AdditionalSpecialSubframe-Info			CRITICALITY ignore	EXTENSION AdditionalSpecialSubframe-Info				PRESENCE optional}|
+	{ ID id-eARFCNExtension							CRITICALITY reject	EXTENSION EARFCNExtension									PRESENCE optional}|
+	{ ID id-AdditionalSpecialSubframeExtension-Info	CRITICALITY ignore	EXTENSION AdditionalSpecialSubframeExtension-Info	PRESENCE optional}|
+	{ ID id-OffsetOfNbiotChannelNumberToDL-EARFCN	CRITICALITY reject	EXTENSION OffsetOfNbiotChannelNumberToEARFCN		PRESENCE optional}|
+	{ ID id-NBIoT-UL-DL-AlignmentOffset				CRITICALITY reject	EXTENSION NBIoT-UL-DL-AlignmentOffset					PRESENCE optional},
+	...
+}
+
+TDD-InfoNeighbourServedNRCell-Information ::= SEQUENCE {
+	nRFreqInfo				NRFreqInfo,
+	iE-Extensions			ProtocolExtensionContainer { {TDD-InfoNeighbourServedNRCell-Information-ExtIEs} }		OPTIONAL,
+	...
+}
+
+TDD-InfoNeighbourServedNRCell-Information-ExtIEs X2AP-PROTOCOL-EXTENSION ::= {
 	...
 }
 

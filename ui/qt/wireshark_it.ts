@@ -24,6 +24,14 @@
         <translation>&lt;span size=\&quot;x-large\&quot; weight=\&quot;bold\&quot;&gt;Analizzatore di protocolli di rete&lt;/span&gt;</translation>
     </message>
     <message>
+        <source>Copy the version information to the clipboard</source>
+        <translation>Copia le informazioni di versione negli appunti</translation>
+    </message>
+    <message>
+        <source>Copy To Clipboard</source>
+        <translation>Copia negli appunti</translation>
+    </message>
+    <message>
         <source>Authors</source>
         <translation>Autori</translation>
     </message>
@@ -219,8 +227,8 @@
         <translation>Marca/Deseleziona riga</translation>
     </message>
     <message>
-        <source>CtrlM</source>
-        <translation>CtrlM</translation>
+        <source>Ctrl-M</source>
+        <translation>Ctrl-M</translation>
     </message>
     <message>
         <source>Mark/Unmark Cell</source>
@@ -262,7 +270,7 @@
         <translation>Versione LMP</translation>
     </message>
     <message>
-        <source>LMP Subverion</source>
+        <source>LMP Subversion</source>
         <translation>Sottoversione LMP</translation>
     </message>
     <message>
@@ -362,8 +370,8 @@
         <translation>Marca/Deseleziona riga</translation>
     </message>
     <message>
-        <source>CtrlM</source>
-        <translation>CtrlM</translation>
+        <source>Ctrl-M</source>
+        <translation>Ctrl-M</translation>
     </message>
     <message>
         <source>Mark/Unmark Cell</source>
@@ -473,8 +481,8 @@
         <translation>Marca/Deseleziona riga</translation>
     </message>
     <message>
-        <source>CtrlM</source>
-        <translation>CtrlM</translation>
+        <source>Ctrl-M</source>
+        <translation>Ctrl-M</translation>
     </message>
     <message>
         <source>Mark/Unmark Cell</source>
@@ -1209,11 +1217,6 @@
         <translation>File:</translation>
     </message>
     <message>
-        <source>Create a new file automatically after…</source>
-        <oldsource>Create a new file automatically after...</oldsource>
-        <translation>Crea un nuovo file automaticamente dopo...</translation>
-    </message>
-    <message>
         <source>megabytes</source>
         <oldsource>Megabytes</oldsource>
         <translation>megabyte</translation>
@@ -1307,20 +1310,6 @@
         <translation>Cattura su un file permanente</translation>
     </message>
     <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Instead of using a single capture file, multiple files will be created.&lt;/p&gt;&lt;p&gt;The generated file names will contain an incrementing number and the start time of the capture.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Invece di usare un singolo file di cattura, saranno creati file multipli.&lt;/p&gt;&lt;p&gt;I nomi di file generati conterranno un numero incrementale e l&apos;orario di inizio della cattura.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If the selected file size is exceeded, capturing switches to the next file.&lt;/p&gt;&lt;p&gt;PLEASE NOTE: One option MUST be selected.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Se si supera la dimensione del file selezionata, la cattura passa al file successivo.&lt;/p&gt;&lt;p&gt;NOTA: un&apos;opzione DEVE essere selezionata.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>If the selected file size is exceeded, capturing switches to the next file.
-PLEASE NOTE: One option MUST be selected.</source>
-        <translation>Se si supera la dimensione del file selezionata, la cattura passa al file successivo.
-NOTA: un&apos;opzione DEVE essere selezionata.</translation>
-    </message>
-    <message>
         <source>gigabytes</source>
         <oldsource>Gigabytes</oldsource>
         <translation>gigabyte</translation>
@@ -1328,6 +1317,36 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
     <message>
         <source>Switch to the next file after the specified number of packets have been captured.</source>
         <translation>Passa al file successivo dopo aver catturato il numero di pacchetti specificato.</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Instead of using a single capture file, multiple files will be created.&lt;/p&gt;&lt;p&gt;The generated file names will contain an incrementing number and the start time of the capture.&lt;/p&gt;&lt;p&gt;NOTE: If enabled, at least one of the new-file criteria MUST be selected.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Invece di usare un singolo file di cattura, saranno creati file multipli.&lt;/p&gt;&lt;p&gt;I nomi di file generati conterranno un numero incrementale e l&apos;orario di inizio della cattura.&lt;/p&gt;&lt;p&gt;NOTA: se abilitata, almeno uno dei criteri per i nuovi file deve essere selezionato.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>Create a new file automatically…</source>
+        <translation>Crea un nuovo file automaticamente</translation>
+    </message>
+    <message>
+        <source>after</source>
+        <translation>dopo</translation>
+    </message>
+    <message>
+        <source>Switch to the next file after the file size exceeds the specified file size.</source>
+        <translation>Passa al file successivo quando la dimensione dei file supera la dimensione dei file specificata.</translation>
+    </message>
+    <message>
+        <source>Switch to the next file when the time capturing to the current file exceeds the specified time.</source>
+        <translation>Passa al file successivo quando il tempo di cattura del file corrente supera il tempo specificato.</translation>
+    </message>
+    <message>
+        <source>when time is a multiple of</source>
+        <translation>quando il tempo è un multiplo di</translation>
+    </message>
+    <message>
+        <source>Switch to the next file when the (wall clock) time is an even multiple of the specified interval.
+For example, use 1 hour to have a new file created every hour on the hour.</source>
+        <translation>Passa al file successivo quando l&apos;ora (orolgio a muro) è un multiplo pari dell&apos;intervallo specificato.
+Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</translation>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;After capturing has switched to the next file and the given number of files has exceeded, the oldest file will be removed.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
@@ -1594,10 +1613,6 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
         <translation>Regole di colorazione %1</translation>
     </message>
     <message>
-        <source>Copy from</source>
-        <translation>Copia da</translation>
-    </message>
-    <message>
         <source>Copy coloring rules from another profile.</source>
         <translation>Copia regole di colorazione da un altro profilo.</translation>
     </message>
@@ -1628,6 +1643,10 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
 </context>
 <context>
     <name>ColoringRulesModel</name>
+    <message>
+        <source>New coloring rule</source>
+        <translation>Nuova regola di colorazione</translation>
+    </message>
     <message>
         <source>Unable to save coloring rules: %1</source>
         <translation>Impossibile salvare le regole di colorazione: %1</translation>
@@ -1681,11 +1700,7 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
     </message>
 </context>
 <context>
-    <name>ColumnPreferencesFrame</name>
-    <message>
-        <source>Frame</source>
-        <translation>Frame</translation>
-    </message>
+    <name>ColumnListModel</name>
     <message>
         <source>Displayed</source>
         <translation>Visualizzati</translation>
@@ -1700,13 +1715,38 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
     </message>
     <message>
         <source>Fields</source>
-        <oldsource>Field Name</oldsource>
         <translation>Campi</translation>
     </message>
     <message>
-        <source>Field Occurrence</source>
-        <oldsource>Field occurrence</oldsource>
-        <translation>Occorrenze del campo</translation>
+        <source>Field Occurence</source>
+        <translation>Occorrenza del campo</translation>
+    </message>
+    <message>
+        <source>New Column</source>
+        <translation>Nuova colonna</translation>
+    </message>
+</context>
+<context>
+    <name>ColumnPreferencesFrame</name>
+    <message>
+        <source>Frame</source>
+        <translation>Frame</translation>
+    </message>
+    <message>
+        <source>Add a new column</source>
+        <translation>Aggiungi una nuova colonna</translation>
+    </message>
+    <message>
+        <source>Delete selected column</source>
+        <translation>Elimina colonna selezionata</translation>
+    </message>
+    <message>
+        <source>Show displayed columns only</source>
+        <translation>Mostra solo le colonne visualizzate</translation>
+    </message>
+    <message>
+        <source>Reset all changes</source>
+        <translation>Ripristina tutte le modifiche</translation>
     </message>
 </context>
 <context>
@@ -1754,6 +1794,63 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
     <message>
         <source>Conversation Hash Tables</source>
         <translation>Tabella hash di conversazione</translation>
+    </message>
+</context>
+<context>
+    <name>CopyFromProfileButton</name>
+    <message>
+        <source>Copy from</source>
+        <translation>Copia da</translation>
+    </message>
+    <message>
+        <source>Copy entries from another profile.</source>
+        <translation>Copia voci da un altro profilo.</translation>
+    </message>
+    <message>
+        <source>System default</source>
+        <translation>Predefinito di sistema</translation>
+    </message>
+</context>
+<context>
+    <name>CredentialsDialog</name>
+    <message>
+        <source>Wireshark - Credentials</source>
+        <translation>Wireshark - Credenziali</translation>
+    </message>
+    <message>
+        <source>Credentials</source>
+        <translation>Credenziali</translation>
+    </message>
+</context>
+<context>
+    <name>CredentialsModel</name>
+    <message>
+        <source>Click to select the packet</source>
+        <translation>Fai clic per selezionare il pacchetto</translation>
+    </message>
+    <message>
+        <source>Click to select the packet with username</source>
+        <translation>Fai clic per selezionare il pacchetto con il nome utente</translation>
+    </message>
+    <message>
+        <source>Username not available</source>
+        <translation>Nome utente non disponibile</translation>
+    </message>
+    <message>
+        <source>Packet No.</source>
+        <translation>Pacchetto n.</translation>
+    </message>
+    <message>
+        <source>Protocol</source>
+        <translation>Protocollo</translation>
+    </message>
+    <message>
+        <source>Username</source>
+        <translation>Nome utente</translation>
+    </message>
+    <message>
+        <source>Additional Info</source>
+        <translation>Informazioni aggiuntive</translation>
     </message>
 </context>
 <context>
@@ -1895,10 +1992,6 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
         <translation>Gestisci i segnalibri salvati.</translation>
     </message>
     <message>
-        <source>Apply this filter string to the display.</source>
-        <translation>Applica questa stringa di filtro alla visualizzazione.</translation>
-    </message>
-    <message>
         <source>Apply a display filter %1 &lt;%2/&gt;</source>
         <translation>Applica un filtro di visualizzazione %1 &lt;%2/&gt;</translation>
     </message>
@@ -1907,8 +2000,28 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
         <translation>Digita un filtro di visualizzazione %1</translation>
     </message>
     <message>
+        <source>Clear display filter</source>
+        <translation>Cancella filtro di visualizzazione</translation>
+    </message>
+    <message>
+        <source>Apply display filter</source>
+        <translation>Applica filtro alla visualizzazione.</translation>
+    </message>
+    <message>
+        <source>Left align buttons</source>
+        <translation>Allinea i pulsanti a sinistra</translation>
+    </message>
+    <message>
+        <source>Display Filter Expression</source>
+        <translation>Espressione del filtro di visualizzazione</translation>
+    </message>
+    <message>
         <source>Apply a read filter %1</source>
         <translation>Applica un filtro di lettura %1</translation>
+    </message>
+    <message>
+        <source>Current filter: %1</source>
+        <translation>Filtro attuale: %1</translation>
     </message>
     <message>
         <source>Invalid filter: </source>
@@ -1927,8 +2040,8 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
         <translation>Gestisci filtri di visualizzazione</translation>
     </message>
     <message>
-        <source>Manage Filter Expressions</source>
-        <translation>Gestisci espressioni di filtro</translation>
+        <source>Filter Button Preferences...</source>
+        <translation>Preferenze pulsante di filtro...</translation>
     </message>
 </context>
 <context>
@@ -2075,6 +2188,10 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
         <translation>Cerca:</translation>
     </message>
     <message>
+        <source>in</source>
+        <translation>in</translation>
+    </message>
+    <message>
         <source>Enable All</source>
         <translation>Abilita tutto</translation>
     </message>
@@ -2089,6 +2206,38 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
     <message>
         <source>Enabled Protocols</source>
         <translation>Protocolli abilitati</translation>
+    </message>
+    <message>
+        <source>Everywhere</source>
+        <translation>Ovunque</translation>
+    </message>
+    <message>
+        <source>Only Protocols</source>
+        <translation>Solo protocolli</translation>
+    </message>
+    <message>
+        <source>Only Description</source>
+        <translation>Solo descrizione</translation>
+    </message>
+    <message>
+        <source>Only enabled protocols</source>
+        <translation>Solo i protocolli abilitati</translation>
+    </message>
+    <message>
+        <source>Only disabled protocols</source>
+        <translation>Solo i protocolli disabilitati</translation>
+    </message>
+    <message>
+        <source>any protocol</source>
+        <translation>qualsiasi protocollo</translation>
+    </message>
+    <message>
+        <source>non-heuristic protocols</source>
+        <translation>protocolli non euristici</translation>
+    </message>
+    <message>
+        <source>heuristic protocols</source>
+        <translation>protocolli euristici</translation>
     </message>
 </context>
 <context>
@@ -2139,6 +2288,53 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
     <message>
         <source>Failed to save map file %1.</source>
         <translation>Impossibile salvare il file di mappa %1.</translation>
+    </message>
+</context>
+<context>
+    <name>EthernetAddressModel</name>
+    <message>
+        <source>Type</source>
+        <translation>Tipo</translation>
+    </message>
+    <message>
+        <source>Mac Address</source>
+        <translation>Indirizzo MAC</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Nome</translation>
+    </message>
+    <message>
+        <source>All entries</source>
+        <translation>Tutte le voci.</translation>
+    </message>
+    <message>
+        <source>IPv4 Hosts</source>
+        <translation>Host IPv4</translation>
+    </message>
+    <message>
+        <source>IPv4 Hash Table</source>
+        <translation>Tabella hash IPv4</translation>
+    </message>
+    <message>
+        <source>IPv6 Hosts</source>
+        <translation>Host IPv6</translation>
+    </message>
+    <message>
+        <source>IPv6 Hash Table</source>
+        <translation>Tabella hash IPv6</translation>
+    </message>
+    <message>
+        <source>Ethernet Addresses</source>
+        <translation>Indirizzi Ethernet</translation>
+    </message>
+    <message>
+        <source>Ethernet Manufacturers</source>
+        <translation>Produttori Ethernet</translation>
+    </message>
+    <message>
+        <source>Ethernet Well-Known Addresses</source>
+        <translation>Indirizzi Ethernet conosciuti</translation>
     </message>
 </context>
 <context>
@@ -2420,7 +2616,7 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
         <translation>La guida per l&apos;interfaccia %1 non è disponibile. File specificato: %2</translation>
     </message>
     <message>
-        <source>Save parameters on capture start</source>
+        <source>Save parameter(s) on capture start</source>
         <translation>Salva parametri all&apos;avvio della cattura</translation>
     </message>
 </context>
@@ -2490,18 +2686,21 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
     </message>
 </context>
 <context>
+    <name>FilterAction</name>
+    <message>
+        <source>Selected</source>
+        <translation>Selezionati</translation>
+    </message>
+    <message>
+        <source>Not Selected</source>
+        <translation>Non selezionati</translation>
+    </message>
+</context>
+<context>
     <name>FilterDialog</name>
     <message>
         <source>Dialog</source>
         <translation>Finestra</translation>
-    </message>
-    <message>
-        <source>Name</source>
-        <translation>Nome</translation>
-    </message>
-    <message>
-        <source>Filter</source>
-        <translation>Filtro</translation>
     </message>
     <message>
         <source>Create a new filter.</source>
@@ -2528,10 +2727,6 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
     <message>
         <source>Open </source>
         <translation>Apri </translation>
-    </message>
-    <message>
-        <source>New filter</source>
-        <translation>Nuovo filtro</translation>
     </message>
     <message>
         <source>New capture filter</source>
@@ -2608,6 +2803,17 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
     <message>
         <source>Remove</source>
         <translation>Rimuovi</translation>
+    </message>
+</context>
+<context>
+    <name>FilterListModel</name>
+    <message>
+        <source>Filter Name</source>
+        <translation>Nome filtro</translation>
+    </message>
+    <message>
+        <source>Filter Expression</source>
+        <translation>Espressione del filtro</translation>
     </message>
 </context>
 <context>
@@ -2763,12 +2969,16 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
         <translation>Plugin Lua globali</translation>
     </message>
     <message>
-        <source>Extcap path</source>
-        <translation>Percorso Extcap</translation>
-    </message>
-    <message>
         <source>Extcap Plugins search path</source>
         <translation>Percorso di ricerca plugin Extcap</translation>
+    </message>
+    <message>
+        <source>Personal Extcap path</source>
+        <translation>Percorso Extcap personale</translation>
+    </message>
+    <message>
+        <source>Global Extcap path</source>
+        <translation>Percorso Extcap globale</translation>
     </message>
     <message>
         <source>MaxMind DB path</source>
@@ -2930,6 +3140,13 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
         <source>Please make sure you have a %1 packet selected.</source>
         <translation>Assicurati di aver selezionato un pacchetto %1.</translation>
     </message>
+    <message numerus="yes">
+        <source>%Ln total sub stream(s).</source>
+        <translation>
+            <numerusform>%n sottoflussi totali.</numerusform>
+            <numerusform>%Ln sottoflussi totali.</numerusform>
+        </translation>
+    </message>
     <message>
         <source>Entire conversation (%1)</source>
         <translation>Conversazione intera (%1)</translation>
@@ -2979,6 +3196,10 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
         <translation>Flusso</translation>
     </message>
     <message>
+        <source>Substream</source>
+        <translation>Sottoflusso</translation>
+    </message>
+    <message>
         <source>Find:</source>
         <translation>Trova:</translation>
     </message>
@@ -3006,6 +3227,14 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
         <translation>Colori:</translation>
     </message>
     <message>
+        <source>System Default</source>
+        <translation>Predefinito di sistema</translation>
+    </message>
+    <message>
+        <source>Solid</source>
+        <translation>Solido</translation>
+    </message>
+    <message>
         <source>Sample ignored packet text</source>
         <translation>Esempio di testo per pacchetto ignorato</translation>
     </message>
@@ -3020,14 +3249,6 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
     <message>
         <source>Style:</source>
         <translation>Stile</translation>
-    </message>
-    <message>
-        <source>Default</source>
-        <translation>Predefinito</translation>
-    </message>
-    <message>
-        <source>Flat</source>
-        <translation>Piatto</translation>
     </message>
     <message>
         <source>Gradient</source>
@@ -3546,16 +3767,12 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
         <translation>Tempo (s)</translation>
     </message>
     <message>
-        <source>IO Graphs</source>
-        <translation>Grafici IO</translation>
+        <source>I/O Graphs</source>
+        <translation>Grafici I/O</translation>
     </message>
     <message>
         <source>Copy</source>
         <translation>Copia</translation>
-    </message>
-    <message>
-        <source>Copy from</source>
-        <translation>Copia da</translation>
     </message>
     <message>
         <source>Copy graphs from another profile.</source>
@@ -3566,6 +3783,10 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
         <translation>1 ms</translation>
     </message>
     <message>
+        <source>5 ms</source>
+        <translation>5 ms</translation>
+    </message>
+    <message>
         <source>10 ms</source>
         <translation>10 ms</translation>
     </message>
@@ -3574,8 +3795,12 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
         <translation>100 ms</translation>
     </message>
     <message>
-        <source>Wireshark IO Graphs: %1</source>
-        <translation>Grafici di IO di Wireshark: %1</translation>
+        <source>Wireshark I/O Graphs: %1</source>
+        <translation>Grafici di I/O di Wireshark: %1</translation>
+    </message>
+    <message>
+        <source>Filtered packets</source>
+        <translation>Pacchetti filtrati</translation>
     </message>
     <message>
         <source>All packets</source>
@@ -3953,10 +4178,6 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
         <translation>Decimale</translation>
     </message>
     <message>
-        <source>The format in which to parse timestamps in the text file (eg. %H:%M:%S.). Format specifiers are based on strptime(3)</source>
-        <translation>Il formato in cui leggere le marche temporali nel file di testo (es. %H:%M:%S.). Le specifiche di formato sono basati sulla strptime(3)</translation>
-    </message>
-    <message>
         <source>Timestamp format:</source>
         <translation>Formato della marca temporale:</translation>
     </message>
@@ -3991,6 +4212,10 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
     <message>
         <source>None</source>
         <translation>Nessuno</translation>
+    </message>
+    <message>
+        <source>The format in which to parse timestamps in the text file (e.g. %H:%M:%S.). Format specifiers are based on strptime(3)</source>
+        <translation>Il formato in cui leggere le marche temporali nel file di testo (es. %H:%M:%S.). Gli specificatori di formato sono basati su strptime(3)</translation>
     </message>
     <message>
         <source>Encapsulation Type:</source>
@@ -4202,6 +4427,10 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
     <message>
         <source>You don&apos;t have permission to capture. You can &lt;a href=&quot;file://%1&quot;&gt;install ChmodBPF to fix this&lt;/a&gt;.</source>
         <translation>Non hai i permessi per catturare. Puoi &lt;a href=&quot;file://%1&quot;&gt;installare ChmodBPF per correggere&lt;/a&gt;.</translation>
+    </message>
+    <message>
+        <source>Start capture</source>
+        <translation>Avvia la cattura</translation>
     </message>
 </context>
 <context>
@@ -5625,19 +5854,20 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
         <translation>Profilo: %1</translation>
     </message>
     <message>
-        <source>Manage Profiles</source>
-        <oldsource>Manage Profiles...</oldsource>
-        <translation>Gestisci i profili</translation>
+        <source>Import</source>
+        <translation>Importa</translation>
     </message>
     <message>
-        <source>New</source>
-        <oldsource>New...</oldsource>
-        <translation>Nuovo</translation>
+        <source>from zip file</source>
+        <translation>da file zip</translation>
     </message>
     <message>
-        <source>Edit</source>
-        <oldsource>Edit...</oldsource>
-        <translation>Modifica</translation>
+        <source>from directory</source>
+        <translation>da cartella</translation>
+    </message>
+    <message>
+        <source>Export</source>
+        <translation>Esporta</translation>
     </message>
     <message>
         <source>Delete</source>
@@ -5673,13 +5903,13 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
         <oldsource>No expert info</oldsource>
         <translation>Nessuna informazione per esperti</translation>
     </message>
-    <message>
-        <source>, 1 byte</source>
-        <translation>, 1 byte</translation>
-    </message>
-    <message>
-        <source>, %1 bytes</source>
-        <translation>, %1 byte</translation>
+    <message numerus="yes">
+        <source>%Ln byte(s)</source>
+        <oldsource>, %1 bytes</oldsource>
+        <translation>
+            <numerusform>%Ln byte</numerusform>
+            <numerusform>%Ln byte</numerusform>
+        </translation>
     </message>
     <message>
         <source>Byte %1</source>
@@ -5699,6 +5929,10 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
         <translation>Pacchetti: %1 %4 visualizzati: %2 (%3%)</translation>
     </message>
     <message>
+        <source> %1 Selected: %2 (%3%)</source>
+        <translation> %1 selezionati: %2 (%3%)</translation>
+    </message>
+    <message>
         <source> %1 Marked: %2 (%3%)</source>
         <oldsource> %1 Dropped: %2</oldsource>
         <translation> %1 marcati: %2 (%3%)</translation>
@@ -5712,12 +5946,36 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
         <translation> %1 ignorati: %2 (%3%)</translation>
     </message>
     <message>
+        <source> %1 Comments: %2</source>
+        <translation> %1 commenti: %2</translation>
+    </message>
+    <message>
         <source> %1  Load time: %2:%3.%4</source>
         <translation> %1  Tempo di caricamento: %2:%3.%4</translation>
     </message>
     <message>
         <source>No Packets</source>
         <translation>Nessun pacchetto</translation>
+    </message>
+    <message>
+        <source>Manage Profiles</source>
+        <translation>Gestisci i profili</translation>
+    </message>
+    <message>
+        <source>New</source>
+        <translation>Nuovo</translation>
+    </message>
+    <message>
+        <source>Edit</source>
+        <translation>Modifica</translation>
+    </message>
+    <message>
+        <source>selected personal profile</source>
+        <translation>profilo personale selezionato</translation>
+    </message>
+    <message>
+        <source>all personal profiles</source>
+        <translation>tutti i profili personali</translation>
     </message>
     <message>
         <source>Packets: %1</source>
@@ -6126,18 +6384,6 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
         <translation>Come filtro</translation>
     </message>
     <message>
-        <source>&amp;Selected</source>
-        <translation>&amp;Selezionati</translation>
-    </message>
-    <message>
-        <source>&amp;Not Selected</source>
-        <translation>&amp;Non selezionati</translation>
-    </message>
-    <message>
-        <source>Not Selected</source>
-        <translation>Non selezionati</translation>
-    </message>
-    <message>
         <source>Close this capture file</source>
         <translation>Chiudi questo file di cattura</translation>
     </message>
@@ -6299,12 +6545,9 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
         <translation>Vai al pacchetto precedente</translation>
     </message>
     <message>
-        <source>&amp;Mark/Unmark Packet</source>
+        <source>&amp;Mark/Unmark Packet(s)</source>
+        <oldsource>&amp;Mark/Unmark Packet</oldsource>
         <translation>&amp;Marca/Deseleziona pacchetto</translation>
-    </message>
-    <message>
-        <source>Mark or unmark this packet</source>
-        <translation>Marca o rimuovi la selezione di questo pacchetto</translation>
     </message>
     <message>
         <source>Mark All Displayed</source>
@@ -6335,12 +6578,9 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
         <translation>Val al prossimo pacchetto marchiato</translation>
     </message>
     <message>
-        <source>&amp;Ignore/Unignore Packet</source>
+        <source>&amp;Ignore/Unignore Packet(s)</source>
+        <oldsource>&amp;Ignore/Unignore Packet</oldsource>
         <translation>&amp;Ignora/Considera pacchetto</translation>
-    </message>
-    <message>
-        <source>Ignore or unignore this packet</source>
-        <translation>Ignora o considera questo pacchetto</translation>
     </message>
     <message>
         <source>Ignore All Displayed</source>
@@ -6455,10 +6695,6 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
         <translation>Capacità trasmissiva</translation>
     </message>
     <message>
-        <source>TCP througput</source>
-        <translation>Capacità trasmissiva TCP</translation>
-    </message>
-    <message>
         <source>Round Trip Time</source>
         <translation>Round Trip Time</translation>
     </message>
@@ -6481,6 +6717,14 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
     <message>
         <source>HTTP Stream</source>
         <translation>Flusso HTTP</translation>
+    </message>
+    <message>
+        <source>HTTP/2 Stream</source>
+        <translation>Flusso HTTP/2</translation>
+    </message>
+    <message>
+        <source>QUIC Stream</source>
+        <translation>Flusso QUIC</translation>
     </message>
     <message>
         <source>Time Sequence (tcptrace)</source>
@@ -6795,6 +7039,14 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
         <translation>Riepilogo HCI Bluetooth</translation>
     </message>
     <message>
+        <source>Display Filter &amp;Expression…</source>
+        <translation>&amp;Espressione filtro di visualizzazione...</translation>
+    </message>
+    <message>
+        <source>Display Filter Expression…</source>
+        <translation>Espressione filtro di visualizzazione...</translation>
+    </message>
+    <message>
         <source>No GSM statistics registered</source>
         <translation>Nessuna statistica GSM registrata</translation>
     </message>
@@ -6839,10 +7091,6 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
         <translation>Mostra le statistiche wireless LAN IEEE 802.11.</translation>
     </message>
     <message>
-        <source>Add a filter button</source>
-        <translation>Aggiungi un pulsante di filtro</translation>
-    </message>
-    <message>
         <source>Add a display filter button.</source>
         <translation>Aggiungi un pulsante del filtro di visualizzazione.</translation>
     </message>
@@ -6857,6 +7105,10 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
     <message>
         <source>&amp;Full Screen</source>
         <translation>Schermo &amp;intero</translation>
+    </message>
+    <message>
+        <source>Credentials</source>
+        <translation>Credenziali</translation>
     </message>
     <message>
         <source>&amp;Options…</source>
@@ -6875,44 +7127,24 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
         <translation>Come &amp;testo semplice...</translation>
     </message>
     <message>
+        <source>As Plain &amp;Text</source>
+        <translation>Come &amp;testo semplice</translation>
+    </message>
+    <message>
+        <source>As &amp;CSV</source>
+        <translation>Come &amp;CSV</translation>
+    </message>
+    <message>
+        <source>As &amp;YAML</source>
+        <translation>Come &amp;YAML</translation>
+    </message>
+    <message>
         <source>All Visible Items</source>
         <translation>Tutti gli elementi visibili</translation>
     </message>
     <message>
         <source>All Visible Selected Tree Items</source>
         <translation>Tutti gli elementi visibili dell&apos;albero selezionato</translation>
-    </message>
-    <message>
-        <source>…&amp;and Selected</source>
-        <translation>... &amp;e selezionati</translation>
-    </message>
-    <message>
-        <source>…and Selected</source>
-        <translation>... e selezionati</translation>
-    </message>
-    <message>
-        <source>…&amp;or Selected</source>
-        <translation>... &amp;o selezionati</translation>
-    </message>
-    <message>
-        <source>…or Selected</source>
-        <translation>... o selezionati</translation>
-    </message>
-    <message>
-        <source>…a&amp;nd not Selected</source>
-        <translation>... &amp;e non selezionati</translation>
-    </message>
-    <message>
-        <source>…and not Selected</source>
-        <translation>... e non selezionati</translation>
-    </message>
-    <message>
-        <source>…o&amp;r not Selected</source>
-        <translation>... &amp;o non selezionati</translation>
-    </message>
-    <message>
-        <source>…or not Selected</source>
-        <translation>... o non selezionati</translation>
     </message>
     <message>
         <source>Display Filter &amp;Macros…</source>
@@ -6931,6 +7163,14 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
         <translation>Tro&amp;va precedente</translation>
     </message>
     <message>
+        <source>Mark or unmark each selected packet</source>
+        <translation>Marca o rimuovi ogni pacchetto selezionato</translation>
+    </message>
+    <message>
+        <source>Ignore or unignore each selected packet</source>
+        <translation>Ignora o considera ogni pacchetto selezionato</translation>
+    </message>
+    <message>
         <source>Time Shift…</source>
         <translation>Spostamento temporale...</translation>
     </message>
@@ -6941,6 +7181,10 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
     <message>
         <source>&amp;Preferences…</source>
         <translation>&amp;Preferenze...</translation>
+    </message>
+    <message>
+        <source>TCP throughput</source>
+        <translation>Throughput TCP</translation>
     </message>
     <message>
         <source>TCP Stream</source>
@@ -7212,7 +7456,7 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
     </message>
     <message>
         <source>&amp;Dissector Tables</source>
-        <translation>Tabelle dei &amp;decodificatori</translation>
+        <translation>Tabella dei &amp;decodificatori</translation>
     </message>
     <message>
         <source>&amp;Supported Protocols</source>
@@ -7237,14 +7481,6 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
     <message>
         <source>Show Linked Packet in New Window</source>
         <translation>Mostra il pacchetto collegato in una nuova finestra</translation>
-    </message>
-    <message>
-        <source>&amp;Expression…</source>
-        <translation>&amp;Espressione...</translation>
-    </message>
-    <message>
-        <source>Expression…</source>
-        <translation>Espressione...</translation>
     </message>
     <message>
         <source>New Coloring Rule…</source>
@@ -7330,7 +7566,7 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
     </message>
     <message>
         <source>&amp;Close</source>
-        <translation>&amp;Chiudi</translation>
+        <translation>Chiudi</translation>
     </message>
     <message>
         <source>Display &amp;Filters…</source>
@@ -7659,8 +7895,8 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
         <source>Export SSL Session Keys (%Ln key(s))</source>
         <oldsource>Export SSL Session Keys (%1 key%2</oldsource>
         <translation type="vanished">
-            <numerusform>Esporta chiavi della sessione SSL (%Ln chiave)</numerusform>
-            <numerusform>Esporta chiavi della sessione SSL (%Ln chiavi)</numerusform>
+            <numerusform>Esporta chiavi di sessione SSL (%Ln chiave)</numerusform>
+            <numerusform>Esporta chiavi di sessione SSL (%Ln chiavi)</numerusform>
         </translation>
     </message>
     <message>
@@ -8213,6 +8449,25 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
         <translation>Riepilogo come testo</translation>
     </message>
     <message>
+        <source>Decode As</source>
+        <translation>Decodifica come</translation>
+    </message>
+    <message>
+        <source>Frame %1: %2
+
+</source>
+        <translation>Frame %1: %2
+
+</translation>
+    </message>
+    <message>
+        <source>[ Comment text exceeds %1. Stopping. ]</source>
+        <translation>[ Il testo del commento supera %1. Interruzione. ]</translation>
+    </message>
+</context>
+<context>
+    <name>PacketListHeader</name>
+    <message>
         <source>Align Left</source>
         <translation>Allinea a sinistra</translation>
     </message>
@@ -8233,36 +8488,32 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
         <translation>Modifica colonna</translation>
     </message>
     <message>
-        <source>Resize To Contents</source>
-        <translation>Ridimensiona come il contenuto</translation>
+        <source>Resize to Contents</source>
+        <translation>Ridimensiona al contenuto</translation>
+    </message>
+    <message>
+        <source>Resize Column to Width</source>
+        <translation>Ridimensiona colonna alla larghezza</translation>
     </message>
     <message>
         <source>Resolve Names</source>
-        <translation>Risolvi i nomi</translation>
+        <translation>Risolvi nomi</translation>
     </message>
     <message>
-        <source>Remove This Column</source>
+        <source>Remove this Column</source>
         <translation>Rimuovi questa colonna</translation>
     </message>
     <message>
-        <source>Frame %1: %2
-
-</source>
-        <translation>Frame %1: %2
-
-</translation>
+        <source>Column %1</source>
+        <translation>Colonna %1</translation>
     </message>
     <message>
-        <source>[ Comment text exceeds %1. Stopping. ]</source>
-        <translation>[ Il testo del commento supera %1. Interruzione. ]</translation>
+        <source>Width:</source>
+        <translation>Larghezza:</translation>
     </message>
 </context>
 <context>
     <name>PacketListModel</name>
-    <message>
-        <source>Dissecting</source>
-        <translation>Decodifica</translation>
-    </message>
     <message>
         <source>Sorting &quot;%1&quot;</source>
         <translation>Ordinamento di &quot;%1&quot;</translation>
@@ -8329,10 +8580,6 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
 <context>
     <name>PluginListModel</name>
     <message>
-        <source>extcap</source>
-        <translation>extcap</translation>
-    </message>
-    <message>
         <source>Name</source>
         <translation>Nome</translation>
     </message>
@@ -8347,6 +8594,41 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
     <message>
         <source>Path</source>
         <translation>Percorso</translation>
+    </message>
+</context>
+<context>
+    <name>PortsModel</name>
+    <message>
+        <source>All entries</source>
+        <translation>Tutte le voci.</translation>
+    </message>
+    <message>
+        <source>tcp</source>
+        <translation>tcp</translation>
+    </message>
+    <message>
+        <source>udp</source>
+        <translation>udp</translation>
+    </message>
+    <message>
+        <source>sctp</source>
+        <translation>sctp</translation>
+    </message>
+    <message>
+        <source>dccp</source>
+        <translation>dccp</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Nome</translation>
+    </message>
+    <message>
+        <source>Port</source>
+        <translation>Porta</translation>
+    </message>
+    <message>
+        <source>Type</source>
+        <translation>Tipo</translation>
     </message>
 </context>
 <context>
@@ -8387,7 +8669,6 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
     <name>PrefsModel</name>
     <message>
         <source>Advanced</source>
-        <extracomment>Names of special preferences handled by the GUI</extracomment>
         <translation>Avanzate</translation>
     </message>
     <message>
@@ -8473,17 +8754,16 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
 <context>
     <name>ProfileDialog</name>
     <message>
-        <source>Name</source>
-        <translation>Nome</translation>
+        <source>Search for profile …</source>
+        <translation>Cerca profilo...</translation>
     </message>
     <message>
         <source>Create a new profile using default settings.</source>
         <translation>Crea un nuovo profilo usando le impostazioni predefinite.</translation>
     </message>
     <message>
-        <source>Remove this profile. System provided profiles cannot be removed.</source>
-        <oldsource>Remove this profile. The Default profile and system provided profiles cannot be removed.</oldsource>
-        <translation>Rimuovi questo profilo. I profili forniti dal sistema non possono essere rimossi.</translation>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Remove this profile. System provided profiles cannot be removed. The default profile will be reset upon deletion.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Rimuovi questo profilo. I profili forniti dal sistema non possono essere rimossi. Il profilo predefinito sarà ripristinato dopo l&apos;eliminazione.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <source>Copy this profile.</source>
@@ -8494,52 +8774,255 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
         <translation>Profili di configurazione</translation>
     </message>
     <message>
-        <source>Will be reset to default values</source>
-        <translation>Sarà ripristinato ai valori predefiniti</translation>
+        <source>Import</source>
+        <comment>noun</comment>
+        <translation>Importa</translation>
     </message>
     <message>
-        <source>Created from %1</source>
-        <translation>Creato da %1</translation>
+        <source>Export</source>
+        <comment>noun</comment>
+        <translation>Esporta</translation>
     </message>
     <message>
-        <source>(system provided)</source>
-        <translation>(fornito dal sistema)</translation>
+        <source>New profile</source>
+        <translation>Nuon profilo</translation>
     </message>
     <message>
-        <source>(deleted)</source>
-        <translation>(eliminato)</translation>
+        <source>Profile Error</source>
+        <translation>Errore di profilo</translation>
     </message>
     <message>
-        <source>Created from default settings</source>
-        <translation>Creato dalle impostazioni predefinite</translation>
+        <source>Exporting profiles</source>
+        <translation>Esportazione profili</translation>
     </message>
     <message>
-        <source>Renamed from %1</source>
-        <translation>Rinominato da %1</translation>
+        <source>No profiles found for export</source>
+        <translation>Nessun profilo trovato per l&apos;esportazione</translation>
     </message>
     <message>
-        <source>Go to %1</source>
-        <translation>Vai a %1</translation>
+        <source>Select zip file for export</source>
+        <translation>Seleziona file zip per l&apos;esportazione</translation>
+    </message>
+    <message numerus="yes">
+        <source>… %Ln selected personal profile(s)</source>
+        <translation type="vanished">
+            <numerusform>… %Ln profilo personale selezionato</numerusform>
+            <numerusform>… %Ln profili personali selezionati</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln selected personal profile(s)</source>
+        <translation>
+            <numerusform>%Ln profilo personale selezionato</numerusform>
+            <numerusform>%Ln profili personali selezionati</numerusform>
+        </translation>
     </message>
     <message>
-        <source>This is a system provided profile.</source>
-        <translation>Questo è un profilo fornito dal sistema.</translation>
+        <source>An import of profiles is not allowed, while changes are pending</source>
+        <translation>Non è consentito importare profili, mentre ci sono modifiche in corso</translation>
     </message>
     <message>
-        <source>A profile already exists with this name.</source>
-        <translation>Un profilo con questo nome esiste già.</translation>
+        <source>An import is pending to be saved. Additional imports are not allowed</source>
+        <translation>Un&apos;importazione è in fase di salvataggio. Non sono consentite importazioni aggiuntive</translation>
+    </message>
+    <message>
+        <source>An export of profiles is only allowed for personal profiles</source>
+        <translation>Un&apos;esportazione di profili è consentita solo per i profili personali</translation>
+    </message>
+    <message>
+        <source>An export of profiles is not allowed, while changes are pending</source>
+        <translation>Un&apos;esportazione di profili non è consentita, mentre ci sono modifiche in corso</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln profile(s) exported</source>
+        <translation>
+            <numerusform>%Ln profilo esportato</numerusform>
+            <numerusform>%Ln profili esportati</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Select zip file for import</source>
+        <translation>Seleziona file zip per l&apos;importazione</translation>
+    </message>
+    <message>
+        <source>Select directory for import</source>
+        <translation>Seleziona cartella per l&apos;importazione</translation>
+    </message>
+    <message>
+        <source>Zip File (*.zip)</source>
+        <translation>File Zip (*.zip)</translation>
+    </message>
+    <message>
+        <source>from zip file</source>
+        <translation>da file zip</translation>
+    </message>
+    <message>
+        <source>from directory</source>
+        <translation>da cartella</translation>
+    </message>
+    <message>
+        <source>all personal profiles</source>
+        <translation>tutti i profili personali</translation>
+    </message>
+    <message>
+        <source>Error</source>
+        <translation>Errore</translation>
+    </message>
+    <message>
+        <source>An error has occurred while exporting profiles</source>
+        <translation>Si è verificato un errore durante l&apos;esportazione dei profili</translation>
+    </message>
+    <message>
+        <source>No profiles found for import in %1</source>
+        <translation>Nessun profilo trovato per l&apos;importazione in %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln profile(s) imported</source>
+        <translation>
+            <numerusform>%Ln profilo importato</numerusform>
+            <numerusform>%Ln profili importati</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>, %Ln profile(s) skipped</source>
+        <translation>
+            <numerusform>, %Ln profilo importato</numerusform>
+            <numerusform>, %Ln profili importati</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Importing profiles</source>
+        <translation>Importazione profili</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln profile(s) selected</source>
+        <translation type="obsolete">
+            <numerusform>%Ln profile selected</numerusform>
+            <numerusform>%Ln profiles selected</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>ProfileModel</name>
+    <message>
+        <source>Resetting to default</source>
+        <translation>Ripristino dei valori predefiniti</translation>
+    </message>
+    <message>
+        <source>Imported profile</source>
+        <translation>Profilo importato</translation>
+    </message>
+    <message>
+        <source>This is a system provided profile</source>
+        <translation>Questo è un profilo fornito dal sistema</translation>
+    </message>
+    <message>
+        <source>A profile change for this name is pending</source>
+        <translation>Una modifica al profilo per questo nome è in corso</translation>
+    </message>
+    <message>
+        <source> (See: %1)</source>
+        <translation> (Vedi: %1)</translation>
+    </message>
+    <message>
+        <source>This is an invalid profile definition</source>
+        <translation>Questa è una definizione non valida di un profilo</translation>
     </message>
     <message>
         <source>A profile already exists with this name</source>
         <translation>Un profilo con questo nome esiste già</translation>
     </message>
     <message>
-        <source>The profile will be reset to default values.</source>
-        <translation>Il profilo sarà ripristinato ai valori predefiniti.</translation>
+        <source>A profile with this name is being deleted</source>
+        <translation>Un profilo con questo nome è in fase di eliminazione</translation>
     </message>
     <message>
-        <source>Profile Error</source>
-        <translation>Errore di profilo</translation>
+        <source>Created from default settings</source>
+        <translation>Creato dalle impostazioni predefinite</translation>
+    </message>
+    <message>
+        <source>system provided</source>
+        <translation>fornito dal sistema</translation>
+    </message>
+    <message>
+        <source>deleted</source>
+        <translation>eliminato</translation>
+    </message>
+    <message>
+        <source>copy</source>
+        <comment>noun</comment>
+        <translation>copia</translation>
+    </message>
+    <message>
+        <source>Exporting profiles while changes are pending is not allowed</source>
+        <translation>Non è consentito esportare profili mentre ci sono modifiche in corso.</translation>
+    </message>
+    <message>
+        <source>No profiles found to export</source>
+        <translation>Nessun profilo trovato per l&apos;esportazione</translation>
+    </message>
+    <message>
+        <source>Can&apos;t delete profile directory</source>
+        <translation>Impossibile eliminare la cartella del profilo</translation>
+    </message>
+    <message>
+        <source>A profile name cannot contain the following characters: %1</source>
+        <translation>Il nome di un profilo non può contenere i seguenti caratteri: %1</translation>
+    </message>
+    <message>
+        <source>A profile name cannot contain the &apos;/&apos; character</source>
+        <translation>Il nome di un profilo non può contenere il carattere &apos;/&apos;</translation>
+    </message>
+    <message>
+        <source>A profile cannot start or end with a period (.)</source>
+        <translation>Un profilo non può iniziare o finire con un punto (.)</translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <translation>Predefinito</translation>
+    </message>
+    <message>
+        <source>Global</source>
+        <translation>Globale</translation>
+    </message>
+    <message>
+        <source>Personal</source>
+        <translation>Personale</translation>
+    </message>
+    <message>
+        <source>Renamed from: %1</source>
+        <translation>Rinominato da: %1</translation>
+    </message>
+    <message>
+        <source>Copied from: %1</source>
+        <translation>Copiato da: %1</translation>
+    </message>
+    <message>
+        <source>renamed to %1</source>
+        <translation>rinominato in %1</translation>
+    </message>
+    <message>
+        <source>Profile</source>
+        <translation>Profilo</translation>
+    </message>
+    <message>
+        <source>Type</source>
+        <translation>Tipo</translation>
+    </message>
+</context>
+<context>
+    <name>ProfileSortModel</name>
+    <message>
+        <source>All profiles</source>
+        <translation>Tutti i profili</translation>
+    </message>
+    <message>
+        <source>Personal profiles</source>
+        <translation>Profili personali</translation>
+    </message>
+    <message>
+        <source>Global profiles</source>
+        <translation>Profili globali</translation>
     </message>
 </context>
 <context>
@@ -8554,6 +9037,66 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
     <message>
         <source>Packet details</source>
         <translation>Dettagli del pacchetto</translation>
+    </message>
+    <message>
+        <source>Expand Subtrees</source>
+        <translation>Espandi sottoalberi</translation>
+    </message>
+    <message>
+        <source>Collapse Subtrees</source>
+        <translation>Contrai sottoalberi</translation>
+    </message>
+    <message>
+        <source>Expand All</source>
+        <translation>Espandi tutti</translation>
+    </message>
+    <message>
+        <source>Collapse All</source>
+        <translation>Contrai tutti</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Copia</translation>
+    </message>
+    <message>
+        <source>All Visible Items</source>
+        <translation>Tutti gli elementi visibili</translation>
+    </message>
+    <message>
+        <source>All Visible Selected Tree Items</source>
+        <translation>Tutti gli elementi visibili dell&apos;albero selezionato</translation>
+    </message>
+    <message>
+        <source>Description</source>
+        <translation>Descrizione</translation>
+    </message>
+    <message>
+        <source>Field Name</source>
+        <translation>Nome campo</translation>
+    </message>
+    <message>
+        <source>Value</source>
+        <translation>Valore</translation>
+    </message>
+    <message>
+        <source>As Filter</source>
+        <translation>Come filtro</translation>
+    </message>
+    <message>
+        <source>Wiki Protocol Page</source>
+        <translation>Pagina wiki del protocollo</translation>
+    </message>
+    <message>
+        <source>Filter Field Reference</source>
+        <translation>Riferimento campo di filtro</translation>
+    </message>
+    <message>
+        <source>Wiki Page for %1</source>
+        <translation>Pagina wiki per %1</translation>
+    </message>
+    <message>
+        <source>&lt;p&gt;The Wireshark Wiki is maintained by the community.&lt;/p&gt;&lt;p&gt;The page you are about to load might be wonderful, incomplete, wrong, or nonexistent.&lt;/p&gt;&lt;p&gt;Proceed to the wiki?&lt;/p&gt;</source>
+        <translation>&lt;p&gt;Il Wiki di Wireshark è gestito dalla comunità.&lt;/p&gt;&lt;p&gt;La pagina che stai per caricare potrebbe essere perfetta, incompleta, errata o inesistente.&lt;/p&gt;&lt;p&gt;Vuoi proseguire?&lt;/p&gt;</translation>
     </message>
     <message>
         <source>Colorize with Filter</source>
@@ -8701,10 +9244,6 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
         <translation>[nessun file di cattura]</translation>
     </message>
     <message>
-        <source>New coloring rule</source>
-        <translation>Nuova regola di colorazione</translation>
-    </message>
-    <message>
         <source>Conversation</source>
         <translation>Conversazione</translation>
     </message>
@@ -8763,6 +9302,10 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
     <message>
         <source>Any </source>
         <translation>Tutti </translation>
+    </message>
+    <message>
+        <source>Prepare as Filter</source>
+        <translation>Prepara come filtro</translation>
     </message>
     <message>
         <source>Don&apos;t show this message again.</source>
@@ -9165,6 +9708,26 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
         <translation>Finestra</translation>
     </message>
     <message>
+        <source>Hosts</source>
+        <translation>Host:</translation>
+    </message>
+    <message>
+        <source>Search for entry (min 3 characters)</source>
+        <translation>Cerca voci (min 3 caratteri)</translation>
+    </message>
+    <message>
+        <source>Ports</source>
+        <translation>Porte</translation>
+    </message>
+    <message>
+        <source>Search for port or name</source>
+        <translation>Cerca porta o nome</translation>
+    </message>
+    <message>
+        <source>Capture File Comments</source>
+        <translation>Commenti file di cattura</translation>
+    </message>
+    <message>
         <source>Comment</source>
         <translation>Commento</translation>
     </message>
@@ -9254,10 +9817,6 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
         <translation>Indirizzi risolti</translation>
     </message>
     <message>
-        <source>Show</source>
-        <translation>Mostra</translation>
-    </message>
-    <message>
         <source># Resolved addresses found in %1</source>
         <translation># Trovati indirizzi risolti in %1</translation>
     </message>
@@ -9266,70 +9825,6 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
 #
 # </source>
         <translation># Commenti
-#
-# </translation>
-    </message>
-    <message>
-        <source># Hosts
-#
-# </source>
-        <translation># Host
-#
-# </translation>
-    </message>
-    <message>
-        <source># IPv4 Hash Table
-#
-# </source>
-        <translation># Tabella hash IPv4
-#
-# </translation>
-    </message>
-    <message>
-        <source>
-
-</source>
-        <translation>
-
-</translation>
-    </message>
-    <message>
-        <source># IPv6 Hash Table
-#
-# </source>
-        <translation># Tabella hash IPv6
-#
-# </translation>
-    </message>
-    <message>
-        <source># Services
-#
-# </source>
-        <translation># Servizi
-#
-# </translation>
-    </message>
-    <message>
-        <source># Ethernet addresses
-#
-# </source>
-        <translation># Indirizzi Ethernet
-#
-# </translation>
-    </message>
-    <message>
-        <source># Ethernet manufacturers
-#
-# </source>
-        <translation># Produttori Ethernet
-#
-# </translation>
-    </message>
-    <message>
-        <source># Well known Ethernet addresses
-#
-# </source>
-        <translation># Indirizzi Ethernet conosciuti
 #
 # </translation>
     </message>
@@ -9752,12 +10247,40 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
         <translation>Impossibile selezionare quando è selezionato solo un canale</translation>
     </message>
     <message>
+        <source>None of channels was selected</source>
+        <translation>Nessuno dei canali è stato selezionato</translation>
+    </message>
+    <message>
         <source>Save forward and reverse stream audio</source>
         <translation>Salva l&apos;audio del flusso diretto e inverso</translation>
     </message>
     <message>
         <source>Raw (*.raw)</source>
         <translation>Raw (*.raw)</translation>
+    </message>
+    <message>
+        <source>Information</source>
+        <translation>Informazioni</translation>
+    </message>
+    <message>
+        <source>Save was interrupted</source>
+        <translation>Il salvataggio è stato interrotto</translation>
+    </message>
+    <message>
+        <source>Save or read of file was failed during saving</source>
+        <translation>Salvataggio o lettura del file non riuscita durante il salvataggio</translation>
+    </message>
+    <message>
+        <source>Codec is not supported, file is incomplete</source>
+        <translation>Il codificatore non è supportato, il file è incompleto</translation>
+    </message>
+    <message>
+        <source>Codec rate is not supported, file is incomplete</source>
+        <translation>La velocità di codifica non è supportata, il file è incompleto</translation>
+    </message>
+    <message>
+        <source>Unknown error occured</source>
+        <translation>Si è verificato un errore sconosciuto</translation>
     </message>
     <message>
         <source>SSRC value not found.</source>
@@ -9842,14 +10365,6 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
     <message>
         <source>Saving %1</source>
         <translation>Salvataggio di %1</translation>
-    </message>
-    <message>
-        <source>Can save audio with 8000 Hz clock rate only</source>
-        <translation>Puoi salvare audio solo con una frequenza di clock di 8000 Hz</translation>
-    </message>
-    <message>
-        <source>Can save audio with PCM u-law or A-law encoding only</source>
-        <translation>Puoi salvare l&apos;audio solo con codifica PCM u-law o A-law </translation>
     </message>
     <message>
         <source>Error</source>
@@ -11349,10 +11864,6 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
         <translation>Rete</translation>
     </message>
     <message>
-        <source>Reset</source>
-        <translation>Ripristina</translation>
-    </message>
-    <message>
         <source>Reset Diagram</source>
         <translation>Ripristina diagramma</translation>
     </message>
@@ -12570,14 +13081,6 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
         <translation>Tabella accessibile dall&apos;utente sconosciuta</translation>
     </message>
     <message>
-        <source>Copy from</source>
-        <translation>Copia da</translation>
-    </message>
-    <message>
-        <source>Copy entries from another profile.</source>
-        <translation>Copia voci da un altro profilo.</translation>
-    </message>
-    <message>
         <source>Open </source>
         <translation>Apri </translation>
     </message>
@@ -12646,6 +13149,10 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
     <message>
         <source>Select all calls</source>
         <translation>Seleziona tutte le chiamate</translation>
+    </message>
+    <message>
+        <source>Display time as time of day</source>
+        <translation>Visualizza l&apos;ora come ora del giorno</translation>
     </message>
     <message>
         <source>Copy as CSV</source>
@@ -12805,11 +13312,11 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
         <source>&lt;html&gt;&lt;head&gt;
 &lt;style&gt;
 a:link {
-  color: inherit;
+  color: palette(text);
   text-decoration: none;
 }
 a:hover {
-  color: inherit;
+  color: palette(text);
   text-decoration: underline;
 }
 &lt;/style&gt;
@@ -12836,11 +13343,11 @@ a:hover {
         <translation>&lt;html&gt;&lt;head&gt;
 &lt;style&gt;
 a:link {
-  color: inherit;
+  color: palette(text);
   text-decoration: none;
 }
 a:hover {
-  color: inherit;
+  color: palette(text);
   text-decoration: underline;
 }
 &lt;/style&gt;
@@ -12860,7 +13367,7 @@ a:hover {
 
 &lt;td style=&quot;padding-left: 8px; padding-right: 8px;&quot;&gt;·&lt;/td&gt;
 
-&lt;th&gt;&lt;a href=&quot;https://www.wireshark.org/lists/&quot;&gt;Mailing list&lt;/a&gt;&lt;/th&gt;
+&lt;th&gt;&lt;a href=&quot;https://www.wireshark.org/lists/&quot;&gt;Mailing List&lt;/a&gt;&lt;/th&gt;
 
 &lt;/tr&gt;&lt;/table&gt;
 &lt;/body&gt;&lt;/html&gt;</translation>

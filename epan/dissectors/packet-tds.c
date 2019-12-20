@@ -142,6 +142,9 @@
 #include <epan/prefs.h>
 #include <epan/expert.h>
 #include <epan/proto_data.h>
+
+#include <math.h>
+
 #include "packet-tcp.h"
 
 #define TDS_QUERY_PKT        1 /* SQLBatch in MS-TDS revision 18.0 */
@@ -1215,6 +1218,7 @@ static int hf_tds_type_varbyte_data_textptr = -1;
 static int hf_tds_type_varbyte_data_text_ts = -1;
 static int hf_tds_type_varbyte_plp_len = -1;
 static int hf_tds_type_varbyte_plp_chunk_len = -1;
+static int hf_tds_type_varbyte_plp_chunk = -1;
 static int hf_tds_type_varbyte_column_name = -1;
 
 /****************************** Top level TDS ******************************/
@@ -1287,6 +1291,7 @@ static gint ett_tds5_curinfo_status = -1;
 /* static expert_field ei_tds_type_info_type_undecoded = EI_INIT; */
 static expert_field ei_tds_invalid_length = EI_INIT;
 static expert_field ei_tds_token_length_invalid = EI_INIT;
+static expert_field ei_tds_invalid_plp_length = EI_INIT;
 static expert_field ei_tds_type_info_type = EI_INIT;
 static expert_field ei_tds_all_headers_header_type = EI_INIT;
 /* static expert_field ei_tds_token_stats = EI_INIT; */
@@ -1404,6 +1409,9 @@ static const enum_val_t tds_protocol_type_options[] = {
 #define TDS_PROTO_LESS_THAN_TDS7(tds_info) \
             (TDS_PROTO_PREF_NOT_SPECIFIED ? ((tds_info)->tds_version <= TDS_PROTOCOL_7_0) \
                                           : (tds_protocol_type <= TDS_PROTOCOL_7_0))
+#define TDS_PROTO_TDS5(tds_info) \
+            (TDS_PROTO_PREF_NOT_SPECIFIED ? ((tds_info)->tds_version == TDS_PROTOCOL_5) \
+                                          : (tds_protocol_type == TDS_PROTOCOL_5))
 #define TDS_PROTO_TDS7(tds_info) \
             (TDS_PROTO_PREF_NOT_SPECIFIED ? ((tds_info)->tds_version >= TDS_PROTOCOL_7_0) && \
                                             ((tds_info)->tds_version <= TDS_PROTOCOL_7_4) \
@@ -2093,7 +2101,7 @@ dissect_tds_type_varbyte(tvbuff_t *tvb, guint *offset, packet_info *pinfo, proto
         proto_item *pi;
         pi = proto_tree_add_string(sub_tree, hf_tds_type_varbyte_column_name, tvb, 0, (gint) strlen(name),
                                    (const char *)name);
-        PROTO_ITEM_SET_GENERATED(pi);
+        proto_item_set_generated(pi);
     }
 
     if(plp) {
@@ -2103,8 +2111,18 @@ dissect_tds_type_varbyte(tvbuff_t *tvb, guint *offset, packet_info *pinfo, proto
         if(plp_length == TDS_PLP_NULL)
             proto_item_append_text(length_item, " (PLP_NULL)");
         else {
-            if(plp_length == TDS_UNKNOWN_PLP_LEN)
+            tvbuff_t *combined_chunks_tvb;
+            guint combined_length;
+
+            if(plp_length == TDS_UNKNOWN_PLP_LEN) {
                 proto_item_append_text(length_item, " (UNKNOWN_PLP_LEN)");
+            }
+            /*
+             * XXX - composite tvbuffs with no compontents aren't supported,
+             * so we create the tvbuff when the first non-terminator chunk
+             * is found.
+             */
+            combined_chunks_tvb = NULL;
             while(TRUE) {
                 length_item = proto_tree_add_item_ret_uint(sub_tree, hf_tds_type_varbyte_plp_chunk_len, tvb, *offset, 4, ENC_LITTLE_ENDIAN, &length);
                 *offset += 4;
@@ -2112,25 +2130,98 @@ dissect_tds_type_varbyte(tvbuff_t *tvb, guint *offset, packet_info *pinfo, proto
                     proto_item_append_text(length_item, " (PLP_TERMINATOR)");
                     break;
                 }
+
+                proto_tree_add_item(sub_tree, hf_tds_type_varbyte_plp_chunk, tvb, *offset, length, ENC_NA);
+                if (combined_chunks_tvb == NULL)
+                    combined_chunks_tvb = tvb_new_composite();
+		/* Add this chunk to the composite tvbuff */
+		tvbuff_t *chunk_tvb = tvb_new_subset_length(tvb, *offset, length);
+		tvb_composite_append(combined_chunks_tvb, chunk_tvb);
+                *offset += length;
+            }
+            if (combined_chunks_tvb != NULL) {
+                tvb_composite_finalize(combined_chunks_tvb);
+
+                /*
+                 * If a length was specified, report an error if it's not
+                 * the same as the reassembled length.
+                 */
+                combined_length = tvb_reported_length(combined_chunks_tvb);
+                if(plp_length != TDS_UNKNOWN_PLP_LEN) {
+                    if(plp_length != combined_length) {
+                        expert_add_info(pinfo, length_item, &ei_tds_invalid_plp_length);
+                    }
+                }
+
+                /*
+                 * Now dissect the reassembled data.
+                 *
+                 * XXX - can we make this item cover multiple ranges?
+                 * If so, do so.
+                 */
+                const guint8 *strval = NULL;
                 switch(data_type) {
                     case TDS_DATA_TYPE_BIGVARBIN: /* VarBinary */
-                        proto_tree_add_item(sub_tree, hf_tds_type_varbyte_data_bytes, tvb, *offset, length, ENC_NA);
+                        proto_tree_add_item(sub_tree, hf_tds_type_varbyte_data_bytes, combined_chunks_tvb, 0, combined_length, ENC_NA);
                         break;
                     case TDS_DATA_TYPE_BIGVARCHR: /* VarChar */
-                        proto_tree_add_item(sub_tree, hf_tds_type_varbyte_data_string, tvb, *offset, length, ENC_ASCII|ENC_NA);
+                        proto_tree_add_item_ret_string(sub_tree,
+                            hf_tds_type_varbyte_data_string,
+                            combined_chunks_tvb, 0, combined_length, ENC_ASCII|ENC_NA,
+                            wmem_packet_scope(), &strval);
+                        if (strval) {
+                            proto_item_append_text(item, " (%s)", strval);
+                        }
                         break;
                     case TDS_DATA_TYPE_NVARCHAR:  /* NVarChar */
-                        proto_tree_add_item(sub_tree, hf_tds_type_varbyte_data_string, tvb, *offset, length, ENC_UTF_16|ENC_LITTLE_ENDIAN);
+                        proto_tree_add_item_ret_string(sub_tree,
+                            hf_tds_type_varbyte_data_string,
+                            combined_chunks_tvb, 0, combined_length, ENC_UTF_16|ENC_LITTLE_ENDIAN,
+                            wmem_packet_scope(), &strval);
+                        if (strval) {
+                            proto_item_append_text(item, " (%s)", strval);
+                        }
                         break;
                     case TDS_DATA_TYPE_XML:       /* XML (introduced in TDS 7.2) */
                     case TDS_DATA_TYPE_UDT:       /* CLR-UDT (introduced in TDS 7.2) */
-                        proto_tree_add_item(sub_tree, hf_tds_type_varbyte_data_bytes, tvb, *offset, length, ENC_NA);
+                        proto_tree_add_item(sub_tree, hf_tds_type_varbyte_data_bytes, combined_chunks_tvb, 0, combined_length, ENC_NA);
                         break;
                     default:
                         /* no other data type sets plp = TRUE */
                         expert_add_info_format(pinfo, length_item, &ei_tds_invalid_plp_type, "This type should not use PLP");
                 }
-                *offset += length;
+            } else {
+                /*
+                 * If a length was specified, report an error if it's not
+                 * zero.
+                 */
+                if(plp_length != TDS_UNKNOWN_PLP_LEN) {
+                    if(plp_length != 0) {
+                        expert_add_info(pinfo, length_item, &ei_tds_invalid_plp_length);
+                    }
+                }
+
+                /*
+                 * The data is empty.
+                 */
+                switch(data_type) {
+                    case TDS_DATA_TYPE_BIGVARBIN: /* VarBinary */
+                        proto_tree_add_bytes(sub_tree, hf_tds_type_varbyte_data_bytes, NULL, 0, 0, NULL);
+                        break;
+                    case TDS_DATA_TYPE_BIGVARCHR: /* VarChar */
+                        proto_tree_add_string(sub_tree, hf_tds_type_varbyte_data_string, NULL, 0, 0, "");
+                        break;
+                    case TDS_DATA_TYPE_NVARCHAR:  /* NVarChar */
+                        proto_tree_add_string(sub_tree, hf_tds_type_varbyte_data_string, NULL, 0, 0, "");
+                        break;
+                    case TDS_DATA_TYPE_XML:       /* XML (introduced in TDS 7.2) */
+                    case TDS_DATA_TYPE_UDT:       /* CLR-UDT (introduced in TDS 7.2) */
+                        proto_tree_add_bytes(sub_tree, hf_tds_type_varbyte_data_bytes, NULL, 0, 0, NULL);
+                        break;
+                    default:
+                        /* no other data type sets plp = TRUE */
+                        expert_add_info_format(pinfo, length_item, &ei_tds_invalid_plp_type, "This type should not use PLP");
+                }
             }
         }
     }
@@ -2467,38 +2558,116 @@ dissect_tds_type_varbyte(tvbuff_t *tvb, guint *offset, packet_info *pinfo, proto
 
             if(length > 0) {
 
-                if (TDS_PROTO_TDS7(tds_info)) {
-                    proto_tree_add_item(sub_tree, hf_tds_type_varbyte_data_sign, tvb, *offset, 1, ENC_NA);
+                if (TDS_PROTO_TDS5(tds_info)) {
+                    /* Sybase rules:
+                     * Data are big-endian.
+                     * The size appears to be variable governed on the Precision specification.
+                     * Sign of TRUE indicates negative.
+                     */
+                    gboolean sign = FALSE;
+
+                    proto_tree_add_item_ret_boolean(sub_tree, hf_tds_type_varbyte_data_sign, tvb, *offset, 1, ENC_NA, &sign);
+                    *offset += 1;
                     length -= 1;
+
+                    numericitem = proto_tree_add_item(sub_tree,
+                        hf_tds_type_varbyte_data_bytes, tvb, *offset, length,
+                        ENC_NA);
+                    if (length <= 8) {
+                        guint8 data_array[8];
+                        guint j;
+                        gint64 int64_value = 0;
+                        /*
+                         * XXX - this actually falls down if we have more than
+                         * 53 bits of significance. (Assuming IEEE 754 floating-piont.)
+                         * This isn't likely to happen in practice.
+                         * Decimal/numeric fields are intended to be used
+                         * for precise integers/scaled integers. They would not
+                         * be typically be used for high dynamic range quantities.
+                         */
+
+                        (void) tvb_memcpy(tvb, data_array, *offset, length);
+                        for (j = 0; j < length; j++) {
+                            int64_value = (int64_value << 8) | data_array[j];
+                        }
+                        if(scale == 0) {
+                            proto_item_append_text(numericitem,
+                                " (%" G_GINT64_MODIFIER "d)",
+                                (sign ? -int64_value : int64_value));
+                        }
+                        else {
+                            proto_item_append_text(numericitem,
+                                " (%.*f)", scale,
+                                (double)(sign ? -int64_value
+                                              : int64_value)/pow(10.0, (double)(scale)));
+                        }
+                    }
+                    *offset += length;
                 }
+                else {
+                    /*
+                     *  Microsoft apparently allowed NUMERIC/DECIMAL while they
+                     *  still were negotiating TDS 4.x. Sybase did not, so
+                     *  assume any NUMERIC that's not TDS 5.0 is Microsoft's.
+                     *
+                     * Microsoft rules:
+                     * Data are little-endian.
+                     * The data size is documented as being 4, 8, 12, or 16 bytes,
+                     * but this code does not rely on that.
+                     * Sign of TRUE indicates positive.
+                     */
+                    gboolean sign = TRUE;
 
-                switch(length)
-                {
-                    case 4:
-                    {
-                        numericitem = proto_tree_add_item(sub_tree, hf_tds_type_varbyte_data_int4,
-                                          tvb, *offset + 1, 4, tds_get_int4_encoding(tds_info));
+                    proto_tree_add_item_ret_boolean(sub_tree,
+                        hf_tds_type_varbyte_data_sign, tvb, *offset, 1,
+                        ENC_NA, &sign);
+                    length -= 1;
+                    *offset += 1;
 
-                        if(scale != 0)
-                            proto_item_append_text(numericitem, " x 10^%u", scale);
-                        break;
-                    }
-                    case 8:
-                    {
-                        numericitem = proto_tree_add_item(sub_tree, hf_tds_type_varbyte_data_int8, tvb, *offset + 1, 8, ENC_LITTLE_ENDIAN);
+                    numericitem = proto_tree_add_item(sub_tree,
+                        hf_tds_type_varbyte_data_bytes, tvb, *offset, length,
+                        ENC_NA);
+                    if (length <= 8) {
+                        guint8 data_array[8];
+                        gint j;
+                        gint64 int64_value = 0;
+                        /*
+                         * XXX - this actually falls down if we have more than
+                         * 53 bits of significance. (Assuming IEEE 754 floating-piont.)
+                         * This isn't likely to happen in practice.
+                         * Decimal/numeric fields are intended to be used
+                         * for precise integers/scaled integers. They would not
+                         * be typically be used for high dynamic range quantities.
+                         *
+                         * We could change the "length <= 8" criterion above,
+                         * but Microsoft appears to only use length values which
+                         * are multiples of 4. Any numeric/decimal with a
+                         * precision between 9 and 19 will be stored as an
+                         * 8-byte integer.
+                         */
 
-                        if(scale != 0)
-                            proto_item_append_text(numericitem, " x 10^%u", scale);
-                        break;
+                        (void) tvb_memcpy(tvb, data_array, *offset, length);
+                        for (j = length - 1; j >= 0; j--) {
+                            int64_value = (int64_value << 8) | data_array[j];
+                        }
+                        if(scale == 0) {
+                            proto_item_append_text(numericitem,
+                                " (%" G_GINT64_MODIFIER "d)",
+                                (sign ? -int64_value : int64_value));
+                        }
+                        else {
+                            proto_item_append_text(numericitem,
+                                " (%.*f)", scale,
+                                (double)(sign ? int64_value
+                                              : -int64_value)/pow(10.0, (double)(scale)));
+                        }
                     }
-                    case 12:
-                    case 16:
-                    {
-                        proto_tree_add_item(sub_tree, hf_tds_type_varbyte_data_bytes, tvb, *offset + 1, length, ENC_NA);
-                        break;
-                    }
+                    *offset += length;
                 }
-                *offset += length;
+            }
+            else {
+                proto_tree_add_item(sub_tree, hf_tds_type_varbyte_data_null, tvb, *offset,
+                    0, ENC_NA);
             }
             break;
         }
@@ -4695,8 +4864,13 @@ dissect_tds_rowfmt_token(proto_tree *tree, tvbuff_t *tvb, packet_info *pinfo,
         }
 
         if (is_numeric_type_tds(nl_data->columns[col]->ctype)) {
-            proto_tree_add_item(col_tree, hf_tds_rowfmt_precision, tvb, cur, 1, ENC_NA);
-            proto_tree_add_item(col_tree, hf_tds_rowfmt_scale, tvb, cur + 1, 1, ENC_NA);
+            guint col_precision, col_scale;
+            proto_tree_add_item_ret_uint(col_tree, hf_tds_rowfmt_precision,
+                tvb, cur, 1, ENC_NA, &col_precision);
+            proto_tree_add_item_ret_uint(col_tree, hf_tds_rowfmt_scale,
+                tvb, cur + 1, 1, ENC_NA, &col_scale);
+            nl_data->columns[col]->precision = col_precision;
+            nl_data->columns[col]->scale     = col_scale;
             cur += 2;
         }
 
@@ -6732,7 +6906,26 @@ dissect_netlib_buffer(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree)
             len = tvb_reported_length_remaining(tvb, offset);
             /*
              * XXX - I've seen captures that start with a login
-             * packet with a sequence number of 2.
+             * packet with a sequence number of 2.  In one, there's
+             * a TDS7 pre-login message with a packet number of 0,
+             * to which the response has a packet number of 1, and
+             * then a TDS4/5 login message with a packet number of 2
+             * and "end of message" not set, followed by a TDS4/5 login
+             * message with a packet number of 3 and "end of message",
+             * to which there's a response with a packet number of 1.
+             *
+             * The TCP sequence numbers do *not* indicate that any
+             * data is missing, so the TDS4/5 login was sent with a
+             * packet number of 2, immediately after the TDS7 pre-login
+             * message with a packet number of 0.
+             *
+             * Given that we are running atop a reliable transport,
+             * we could try doing some form of reassembly that just
+             * accumulates packets until we get an EOM, just checking
+             * to make sure that each packet added to the reassembly
+             * process has a sequence number that - modulo 256! - has
+             * is one greater than the sequence number of the previous
+             * packet added to the reassembly.
              */
 
             last_buffer = ((status & STATUS_LAST_BUFFER) == STATUS_LAST_BUFFER);
@@ -9910,6 +10103,11 @@ proto_register_tds(void)
             FT_UINT32, BASE_DEC, NULL, 0x0,
             NULL, HFILL }
         },
+        { &hf_tds_type_varbyte_plp_chunk,
+          { "PLP chunk", "tds.type_varbyte.plp_chunk",
+            FT_BYTES, BASE_NONE, NULL, 0x0,
+            NULL, HFILL }
+        },
         { &hf_tds_type_varbyte_column_name,
           { "Column name", "tds.type_varbyte.column.name",
             FT_STRING, BASE_NONE, NULL, 0x0,
@@ -10104,6 +10302,7 @@ proto_register_tds(void)
 #endif
         { &ei_tds_invalid_length, { "tds.invalid_length", PI_MALFORMED, PI_ERROR, "Invalid length", EXPFILL }},
         { &ei_tds_token_length_invalid, { "tds.token.length.invalid", PI_PROTOCOL, PI_WARN, "Bogus token size", EXPFILL }},
+        { &ei_tds_invalid_plp_length, { "tds.invalid_plp_length", PI_PROTOCOL, PI_NOTE, "PLP length doesn't equal the sum of the lengths of the chunks", EXPFILL }},
 #if 0
         { &ei_tds_token_stats, { "tds.token.stats", PI_PROTOCOL, PI_NOTE, "Token stats", EXPFILL }},
 #endif

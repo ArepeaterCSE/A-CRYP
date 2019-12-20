@@ -13,6 +13,21 @@ import os.path
 import subprocesstest
 import unittest
 import fixtures
+import sys
+
+@fixtures.mark_usefixtures('test_env')
+@fixtures.uses_fixtures
+class case_dissect_http(subprocesstest.SubprocessTestCase):
+    def test_http_brotli_decompression(self, cmd_tshark, features, dirs, capture_file):
+        '''HTTP brotli decompression'''
+        if not features.have_brotli:
+            self.skipTest('Requires brotli.')
+        self.assertRun((cmd_tshark,
+                '-r', capture_file('http-brotli.pcapng'),
+                '-Y', 'http.response.code==200',
+                '-Tfields', '-etext',
+            ))
+        self.assertTrue(self.grepOutput('This is a test file for testing brotli decompression in Wireshark'))
 
 @fixtures.mark_usefixtures('test_env')
 @fixtures.uses_fixtures
@@ -29,6 +44,45 @@ class case_dissect_http2(subprocesstest.SubprocessTestCase):
                 '-Y', 'http2.data.data matches "PNG" && http2.data.data matches "END"',
             ))
         self.assertTrue(self.grepOutput('DATA'))
+
+    def test_http2_brotli_decompression(self, cmd_tshark, features, dirs, capture_file):
+        '''HTTP2 brotli decompression'''
+        if not features.have_nghttp2:
+            self.skipTest('Requires nghttp2.')
+        if not features.have_brotli:
+            self.skipTest('Requires brotli.')
+        self.assertRun((cmd_tshark,
+                '-r', capture_file('http2-brotli.pcapng'),
+                '-Y', 'http2.data.data matches "This is a test file for testing brotli decompression in Wireshark"',
+            ))
+        self.assertTrue(self.grepOutput('DATA'))
+
+    def test_http2_follow_0(self, cmd_tshark, features, dirs, capture_file):
+        '''Follow HTTP/2 Stream ID 0 test'''
+        if not features.have_nghttp2:
+            self.skipTest('Requires nghttp2.')
+        key_file = os.path.join(dirs.key_dir, 'http2-data-reassembly.keys')
+        self.assertRun((cmd_tshark,
+                '-r', capture_file('http2-data-reassembly.pcap'),
+                '-o', 'tls.keylog_file: {}'.format(key_file),
+                '-z', 'follow,http2,hex,0,0'
+            ))
+        self.assertTrue(self.grepOutput('00000000  00 00 12 04 00 00 00 00'))
+        self.assertFalse(self.grepOutput('00000000  00 00 2c 01 05 00 00 00'))
+
+    def test_http2_follow_1(self, cmd_tshark, features, dirs, capture_file):
+        '''Follow HTTP/2 Stream ID 1 test'''
+        if not features.have_nghttp2:
+            self.skipTest('Requires nghttp2.')
+        key_file = os.path.join(dirs.key_dir, 'http2-data-reassembly.keys')
+        self.assertRun((cmd_tshark,
+                '-r', capture_file('http2-data-reassembly.pcap'),
+                '-o', 'tls.keylog_file: {}'.format(key_file),
+                '-z', 'follow,http2,hex,0,1'
+            ))
+        self.assertFalse(self.grepOutput('00000000  00 00 12 04 00 00 00 00'))
+        self.assertTrue(self.grepOutput('00000000  00 00 2c 01 05 00 00 00'))
+
 
 @fixtures.mark_usefixtures('test_env')
 @fixtures.uses_fixtures
@@ -146,3 +200,52 @@ class case_dissect_tcp(subprocesstest.SubprocessTestCase):
             '-Ytls', '-Tfields', '-eframe.number', '-etls.record.length', '-2'))
         output = proc.stdout_str.replace('\r', '')
         self.assertEqual(output, '2\t16\n')
+
+@fixtures.mark_usefixtures('test_env')
+@fixtures.uses_fixtures
+class case_dissect_tls(subprocesstest.SubprocessTestCase):
+    def check_tls_handshake_reassembly(self, cmd_tshark, capture_file,
+                                       extraArgs=[]):
+        # Include -zexpert just to be sure that no exception has occurred. It
+        # is not strictly necessary as the extension to be matched is the last
+        # one in the handshake message.
+        proc = self.assertRun([cmd_tshark,
+                               '-r', capture_file('tls-fragmented-handshakes.pcap.gz'),
+                               '-zexpert',
+                               '-Ytls.handshake.extension.data',
+                               '-Tfields', '-etls.handshake.extension.data'] + extraArgs)
+        output = proc.stdout_str.replace('\r', '').replace(',', '\n')
+        # Expected output are lines with 0001, 0002, ..., 03e8
+        expected = ''.join('%04x\n' % i for i in range(1, 1001))
+        self.assertEqual(output, expected)
+
+    def test_tls_handshake_reassembly(self, cmd_tshark, capture_file):
+        '''Verify that TCP and TLS handshake reassembly works.'''
+        self.check_tls_handshake_reassembly(cmd_tshark, capture_file)
+
+    def test_tls_handshake_reassembly_2(self, cmd_tshark, capture_file):
+        '''Verify that TCP and TLS handshake reassembly works (second pass).'''
+        self.check_tls_handshake_reassembly(
+            cmd_tshark, capture_file, extraArgs=['-2'])
+
+@fixtures.mark_usefixtures('test_env')
+@fixtures.uses_fixtures
+class case_decompress_smb2(subprocesstest.SubprocessTestCase):
+    def extract_compressed_payload(self, cmd_tshark, capture_file, frame_num):
+        proc = self.assertRun((cmd_tshark,
+                '-r', capture_file('smb311-lz77-lz77huff-lznt1.pcap.gz'),
+                '-Tfields', '-edata.data',
+                '-Y', 'frame.number == %d'%frame_num,
+        ))
+        self.assertEqual(b'a'*4096, bytes.fromhex(proc.stdout_str.strip()))
+
+    def test_smb311_read_lz77(self, cmd_tshark, capture_file):
+        self.extract_compressed_payload(cmd_tshark, capture_file, 1)
+
+    def test_smb311_read_lz77huff(self, cmd_tshark, capture_file):
+        self.extract_compressed_payload(cmd_tshark, capture_file, 2)
+
+    def test_smb311_read_lznt1(self, cmd_tshark, capture_file):
+        if sys.byteorder == 'big':
+            fixtures.skip('this test is supported on little endian only')
+        self.extract_compressed_payload(cmd_tshark, capture_file, 3)

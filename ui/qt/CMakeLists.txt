@@ -16,7 +16,7 @@ set(WIRESHARK_WIDGET_HEADERS
 	widgets/capture_filter_combo.h
 	widgets/capture_filter_edit.h
 	widgets/clickable_label.h
-	widgets/copy_from_profile_menu.h
+	widgets/copy_from_profile_button.h
 	widgets/display_filter_combo.h
 	widgets/display_filter_edit.h
 	widgets/dissector_tables_view.h
@@ -34,12 +34,16 @@ set(WIRESHARK_WIDGET_HEADERS
 	widgets/label_stack.h
 	widgets/overlay_scroll_bar.h
 	widgets/pref_module_view.h
+	widgets/packet_list_header.h
+	widgets/profile_tree_view.h
 	widgets/qcustomplot.h
 	widgets/range_syntax_lineedit.h
+	widgets/splash_overlay.h
 	widgets/stock_icon_tool_button.h
 	widgets/syntax_line_edit.h
 	widgets/tabnav_tree_view.h
 	widgets/wireshark_file_dialog.h
+	widgets/wireless_timeline.h
 )
 
 set(WIRESHARK_MANAGER_HEADERS
@@ -59,6 +63,7 @@ set(WIRESHARK_UTILS_HEADERS
 	utils/tango_colors.h
 	utils/variant_pointer.h
 	utils/wireshark_mime_data.h
+	utils/wireshark_zip_helper.h
 )
 
 set(WIRESHARK_MODEL_HEADERS
@@ -66,6 +71,7 @@ set(WIRESHARK_MODEL_HEADERS
 	models/cache_proxy_model.h
 	models/coloring_rules_delegate.h
 	models/coloring_rules_model.h
+	models/column_list_model.h
 	models/decode_as_delegate.h
 	models/decode_as_model.h
 	models/dissector_tables_model.h
@@ -74,6 +80,7 @@ set(WIRESHARK_MODEL_HEADERS
 	models/expert_info_proxy_model.h
 	models/export_objects_model.h
 	models/fileset_entry_model.h
+	models/filter_list_model.h
 	models/info_proxy_model.h
 	models/interface_sort_filter_model.h
 	models/interface_tree_cache_model.h
@@ -82,11 +89,14 @@ set(WIRESHARK_MODEL_HEADERS
 	models/packet_list_model.h
 	models/packet_list_record.h
 	models/path_chooser_delegate.h
+	models/credentials_model.h
 	models/percent_bar_delegate.h
 	models/pref_delegate.h
 	models/pref_models.h
+	models/profile_model.h
 	models/proto_tree_model.h
 	models/related_packet_delegate.h
+	models/resolved_addresses_models.h
 	models/sparkline_delegate.h
 	models/supported_protocols_model.h
 	models/timeline_delegate.h
@@ -176,6 +186,7 @@ set(WIRESHARK_QT_HEADERS
 	packet_format_group_box.h
 	packet_list.h
 	packet_range_group_box.h
+	credentials_dialog.h
 	preference_editor_frame.h
 	preferences_dialog.h
 	print_dialog.h
@@ -204,7 +215,6 @@ set(WIRESHARK_QT_HEADERS
 	sequence_diagram.h
 	sequence_dialog.h
 	show_packet_bytes_dialog.h
-	splash_overlay.h
 	stats_tree_dialog.h
 	service_response_time_dialog.h
 	simple_statistics_dialog.h
@@ -218,7 +228,6 @@ set(WIRESHARK_QT_HEADERS
 	uat_frame.h
 	voip_calls_dialog.h
 	wireless_frame.h
-	wireless_timeline.h
 	wireshark_application.h
 	wireshark_dialog.h
 	wlan_statistics_dialog.h
@@ -239,7 +248,7 @@ set(WIRESHARK_WIDGET_SRCS
 	widgets/capture_filter_combo.cpp
 	widgets/capture_filter_edit.cpp
 	widgets/clickable_label.cpp
-	widgets/copy_from_profile_menu.cpp
+	widgets/copy_from_profile_button.cpp
 	widgets/display_filter_combo.cpp
 	widgets/display_filter_edit.cpp
 	widgets/dissector_tables_view.cpp
@@ -256,12 +265,16 @@ set(WIRESHARK_WIDGET_SRCS
 	widgets/interface_toolbar_lineedit.cpp
 	widgets/label_stack.cpp
 	widgets/overlay_scroll_bar.cpp
+	widgets/packet_list_header.cpp
 	widgets/pref_module_view.cpp
+	widgets/profile_tree_view.cpp
 	widgets/qcustomplot.cpp
 	widgets/range_syntax_lineedit.cpp
+	widgets/splash_overlay.cpp
 	widgets/stock_icon_tool_button.cpp
 	widgets/syntax_line_edit.cpp
 	widgets/tabnav_tree_view.cpp
+	widgets/wireless_timeline.cpp
 	widgets/wireshark_file_dialog.cpp
 )
 
@@ -279,6 +292,7 @@ set(WIRESHARK_UTILS_SRCS
 	utils/qt_ui_utils.cpp
 	utils/stock_icon.cpp
 	utils/wireshark_mime_data.cpp
+	utils/wireshark_zip_helper.cpp
 )
 
 set(WIRESHARK_MODEL_SRCS
@@ -286,6 +300,7 @@ set(WIRESHARK_MODEL_SRCS
 	models/cache_proxy_model.cpp
 	models/coloring_rules_delegate.cpp
 	models/coloring_rules_model.cpp
+	models/column_list_model.cpp
 	models/decode_as_delegate.cpp
 	models/decode_as_model.cpp
 	models/dissector_tables_model.cpp
@@ -294,6 +309,7 @@ set(WIRESHARK_MODEL_SRCS
 	models/expert_info_proxy_model.cpp
 	models/export_objects_model.cpp
 	models/fileset_entry_model.cpp
+	models/filter_list_model.cpp
 	models/info_proxy_model.cpp
 	models/interface_sort_filter_model.cpp
 	models/interface_tree_cache_model.cpp
@@ -301,12 +317,15 @@ set(WIRESHARK_MODEL_SRCS
 	models/numeric_value_chooser_delegate.cpp
 	models/packet_list_model.cpp
 	models/packet_list_record.cpp
+	models/credentials_model.cpp
 	models/path_chooser_delegate.cpp
 	models/percent_bar_delegate.cpp
 	models/pref_delegate.cpp
 	models/pref_models.cpp
-	models/proto_tree_model.cpp
+        models/profile_model.cpp
+        models/proto_tree_model.cpp
 	models/related_packet_delegate.cpp
+	models/resolved_addresses_models.cpp
 	models/sparkline_delegate.cpp
 	models/supported_protocols_model.cpp
 	models/timeline_delegate.cpp
@@ -388,6 +407,7 @@ set(WIRESHARK_QT_SRC
 	packet_format_group_box.cpp
 	packet_list.cpp
 	packet_range_group_box.cpp
+	credentials_dialog.cpp
 	preference_editor_frame.cpp
 	preferences_dialog.cpp
 	print_dialog.cpp
@@ -419,7 +439,6 @@ set(WIRESHARK_QT_SRC
 	show_packet_bytes_dialog.cpp
 	simple_dialog.cpp
 	simple_statistics_dialog.cpp
-	splash_overlay.cpp
 	supported_protocols_dialog.cpp
 	tabnav_tree_widget.cpp
 	tap_parameter_dialog.cpp
@@ -430,7 +449,6 @@ set(WIRESHARK_QT_SRC
 	uat_frame.cpp
 	voip_calls_dialog.cpp
 	wireless_frame.cpp
-	wireless_timeline.cpp
 	wireshark_application.cpp
 	wireshark_dialog.cpp
 	${WIRESHARK_CUSTOM_QT_SRCS}
@@ -518,6 +536,7 @@ set(WIRESHARK_QT_UI
 	packet_dialog.ui
 	packet_format_group_box.ui
 	packet_range_group_box.ui
+	credentials_dialog.ui
 	preference_editor_frame.ui
 	preferences_dialog.ui
 	print_dialog.ui
@@ -538,7 +557,7 @@ set(WIRESHARK_QT_UI
 	search_frame.ui
 	sequence_dialog.ui
 	show_packet_bytes_dialog.ui
-	splash_overlay.ui
+	widgets/splash_overlay.ui
 	supported_protocols_dialog.ui
 	tap_parameter_dialog.ui
 	tcp_stream_dialog.ui
@@ -619,6 +638,12 @@ set_source_files_properties(
 	COMPILE_FLAGS "${WERROR_COMMON_FLAGS}"
 )
 
+set_source_files_properties(
+	wireshark-tap-register.c
+	PROPERTIES
+	SKIP_AUTOGEN ON
+)
+
 add_definitions(${QT_DEFINITIONS})
 
 register_tap_files(wireshark-tap-register.c
@@ -663,7 +688,10 @@ target_include_directories(qtui SYSTEM
 	PUBLIC
 		${QT_INCLUDE_DIRS}
 		${WINSPARKLE_INCLUDE_DIRS}
+		${SPEEXDSP_INCLUDE_DIRS}
 	PRIVATE
+		# Can't use imported target, linking object libraries for usage requirements
+		# requires CMake 3.12
 		${PCAP_INCLUDE_DIRS}
 )
 
@@ -680,7 +708,7 @@ set_target_properties(qtui PROPERTIES
 )
 
 #
-# Editor modelines  -  http://www.wireshark.org/tools/modelines.html
+# Editor modelines  -  https://www.wireshark.org/tools/modelines.html
 #
 # Local variables:
 # c-basic-offset: 8

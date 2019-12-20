@@ -2,7 +2,7 @@
 // include-dir
 // min-macos-version
 
-include::{include-dir}/attributes.asciidoc[]
+include::{include-dir}/attributes.adoc[]
 :stylesheet: {include-dir}/ws.css
 
 = Before You Begin

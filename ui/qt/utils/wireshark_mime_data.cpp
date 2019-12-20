@@ -9,36 +9,20 @@
 
 #include <utils/wireshark_mime_data.h>
 
-DisplayFilterMimeData::DisplayFilterMimeData(QString description, QString field, QString filter) :
-QMimeData(),
-description_(description),
-filter_(filter),
-field_(field)
-{}
+const QString WiresharkMimeData::ColoringRulesMimeType = "application/vnd.wireshark.coloringrules";
+const QString WiresharkMimeData::ColumnListMimeType = "application/vnd.wireshark.columnlist";
+const QString WiresharkMimeData::FilterListMimeType = "application/vnd.wireshark.filterlist";
+const QString WiresharkMimeData::DisplayFilterMimeType = "application/vnd.wireshark.displayfilter";
 
-QString DisplayFilterMimeData::description() const
+void WiresharkMimeData::allowPlainText()
 {
-    return description_;
-}
-
-QString DisplayFilterMimeData::filter() const
-{
-    return filter_;
-}
-
-QString DisplayFilterMimeData::field() const
-{
-    return field_;
-}
-
-QString DisplayFilterMimeData::labelText() const
-{
-    return QString("%1\n%2").arg(description_, filter_);
+    setText(labelText());
 }
 
 ToolbarEntryMimeData::ToolbarEntryMimeData(QString element, int pos) :
-    QMimeData(),
+    WiresharkMimeData(),
     element_(element),
+    filter_(QString()),
     pos_(pos)
 {}
 
@@ -55,6 +39,16 @@ QString ToolbarEntryMimeData::labelText() const
 int ToolbarEntryMimeData::position() const
 {
     return pos_;
+}
+
+void ToolbarEntryMimeData::setFilter(QString text)
+{
+    filter_ = text;
+}
+
+QString ToolbarEntryMimeData::filter() const
+{
+    return filter_;
 }
 
 /*

@@ -8,6 +8,7 @@
  */
 
 #include <algorithm>
+#include <glib.h>
 
 #include "packet_list_model.h"
 
@@ -24,7 +25,11 @@
 #include "frame_tvbuff.h"
 
 #include <ui/qt/utils/color_utils.h>
+#include <ui/qt/utils/qt_ui_utils.h>
 #include "wireshark_application.h"
+#include <ui/qt/main_window.h>
+#include <ui/qt/main_status_bar.h>
+#include <ui/qt/widgets/wireless_timeline.h>
 
 #include <QColor>
 #include <QElapsedTimer>
@@ -39,7 +44,27 @@
 #include <wsutil/time_util.h>
 #endif
 
+static PacketListModel * glbl_plist_model = Q_NULLPTR;
 static const int reserved_packets_ = 100000;
+
+guint
+packet_list_append(column_info *, frame_data *fdata)
+{
+    if (!glbl_plist_model)
+        return 0;
+
+    /* fdata should be filled with the stuff we need
+     * strings are built at display time.
+     */
+    return glbl_plist_model->appendPacket(fdata);
+}
+
+void
+packet_list_recreate_visible_rows(void)
+{
+    if (glbl_plist_model)
+        glbl_plist_model->recreateVisibleRows();
+}
 
 PacketListModel::PacketListModel(QObject *parent, capture_file *cf) :
     QAbstractItemModel(parent),
@@ -48,13 +73,27 @@ PacketListModel::PacketListModel(QObject *parent, capture_file *cf) :
     max_line_count_(1),
     idle_dissection_row_(0)
 {
+    Q_ASSERT(glbl_plist_model == Q_NULLPTR);
+    glbl_plist_model = this;
     setCaptureFile(cf);
-    PacketListRecord::clearStringPool();
 
     physical_rows_.reserve(reserved_packets_);
     visible_rows_.reserve(reserved_packets_);
     new_visible_rows_.reserve(1000);
     number_to_row_.reserve(reserved_packets_);
+
+    if (qobject_cast<MainWindow *>(wsApp->mainWindow()))
+    {
+            MainWindow *mw = qobject_cast<MainWindow *>(wsApp->mainWindow());
+            QWidget * wtWidget = mw->findChild<WirelessTimeline *>();
+            if (wtWidget && qobject_cast<WirelessTimeline *>(wtWidget))
+            {
+                WirelessTimeline * wt = qobject_cast<WirelessTimeline *>(wtWidget);
+                connect(this, SIGNAL(bgColorizationProgress(int, int)),
+                        wt, SLOT(bgColorizationProgress(int, int)));
+            }
+
+    }
 
     connect(this, &PacketListModel::maxLineCountChanged,
             this, &PacketListModel::emitItemHeightChanged,
@@ -124,14 +163,13 @@ guint PacketListModel::recreateVisibleRows()
 }
 
 void PacketListModel::clear() {
-    beginResetModel();
+    emit beginResetModel();
     qDeleteAll(physical_rows_);
     physical_rows_.resize(0);
     visible_rows_.resize(0);
     new_visible_rows_.resize(0);
     number_to_row_.resize(0);
-    PacketListRecord::clearStringPool();
-    endResetModel();
+    emit endResetModel();
     max_row_height_ = 0;
     max_line_count_ = 1;
     idle_dissection_row_ = 0;
@@ -140,43 +178,53 @@ void PacketListModel::clear() {
 void PacketListModel::invalidateAllColumnStrings()
 {
     PacketListRecord::invalidateAllRecords();
-    dataChanged(index(0, 0), index(rowCount() - 1, columnCount() - 1));
-    headerDataChanged(Qt::Horizontal, 0, columnCount() - 1);
+    dataChanged(index(0, 0), index(rowCount() - 1, columnCount() - 1),
+            QVector<int>() << Qt::DisplayRole);
 }
 
 void PacketListModel::resetColumns()
 {
     if (cap_file_) {
+        emit beginResetModel();
         PacketListRecord::resetColumns(&cap_file_->cinfo);
+        emit endResetModel();
     }
-    dataChanged(index(0, 0), index(rowCount() - 1, columnCount() - 1));
-    headerDataChanged(Qt::Horizontal, 0, columnCount() - 1);
 }
 
 void PacketListModel::resetColorized()
 {
-    foreach (PacketListRecord *record, physical_rows_) {
-        record->resetColorized();
-    }
-    dataChanged(index(0, 0), index(rowCount() - 1, columnCount() - 1));
+    PacketListRecord::resetColorization();
+    dataChanged(index(0, 0), index(rowCount() - 1, columnCount() - 1),
+            QVector<int>() << Qt::BackgroundRole << Qt::ForegroundRole);
 }
 
-void PacketListModel::toggleFrameMark(const QModelIndex &fm_index)
+void PacketListModel::toggleFrameMark(const QModelIndexList &indeces)
 {
-    if (!cap_file_ || !fm_index.isValid()) return;
+    if (!cap_file_ || indeces.count() <= 0)
+        return;
 
-    PacketListRecord *record = static_cast<PacketListRecord*>(fm_index.internalPointer());
-    if (!record) return;
+    int sectionMax = columnCount() - 1;
 
-    frame_data *fdata = record->frameData();
-    if (!fdata) return;
+    foreach (QModelIndex index, indeces) {
+        if (! index.isValid())
+            continue;
 
-    if (fdata->marked)
-        cf_unmark_frame(cap_file_, fdata);
-    else
-        cf_mark_frame(cap_file_, fdata);
+        PacketListRecord *record = static_cast<PacketListRecord*>(index.internalPointer());
+        if (!record)
+            continue;
 
-    dataChanged(fm_index, fm_index);
+        frame_data *fdata = record->frameData();
+        if (!fdata)
+            continue;
+
+        if (fdata->marked)
+            cf_unmark_frame(cap_file_, fdata);
+        else
+            cf_mark_frame(cap_file_, fdata);
+
+        dataChanged(index.sibling(index.row(), 0), index.sibling(index.row(), sectionMax),
+                QVector<int>() << Qt::BackgroundRole << Qt::ForegroundRole);
+    }
 }
 
 void PacketListModel::setDisplayedFrameMark(gboolean set)
@@ -188,23 +236,37 @@ void PacketListModel::setDisplayedFrameMark(gboolean set)
             cf_unmark_frame(cap_file_, record->frameData());
         }
     }
-    dataChanged(index(0, 0), index(rowCount() - 1, columnCount() - 1));
+    emit dataChanged(index(0, 0), index(rowCount() - 1, columnCount() - 1),
+            QVector<int>() << Qt::BackgroundRole << Qt::ForegroundRole);
 }
 
-void PacketListModel::toggleFrameIgnore(const QModelIndex &i_index)
+void PacketListModel::toggleFrameIgnore(const QModelIndexList &indeces)
 {
-    if (!cap_file_ || !i_index.isValid()) return;
+    if (!cap_file_ || indeces.count() <= 0)
+        return;
 
-    PacketListRecord *record = static_cast<PacketListRecord*>(i_index.internalPointer());
-    if (!record) return;
+    int sectionMax = columnCount() - 1;
 
-    frame_data *fdata = record->frameData();
-    if (!fdata) return;
+    foreach (QModelIndex index, indeces) {
+        if (! index.isValid())
+            continue;
 
-    if (fdata->ignored)
-        cf_unignore_frame(cap_file_, fdata);
-    else
-        cf_ignore_frame(cap_file_, fdata);
+        PacketListRecord *record = static_cast<PacketListRecord*>(index.internalPointer());
+        if (!record)
+            continue;
+
+        frame_data *fdata = record->frameData();
+        if (!fdata)
+            continue;
+
+        if (fdata->ignored)
+            cf_unignore_frame(cap_file_, fdata);
+        else
+            cf_ignore_frame(cap_file_, fdata);
+
+        dataChanged(index.sibling(index.row(), 0), index.sibling(index.row(), sectionMax),
+                QVector<int>() << Qt::BackgroundRole << Qt::ForegroundRole << Qt::DisplayRole);
+    }
 }
 
 void PacketListModel::setDisplayedFrameIgnore(gboolean set)
@@ -216,7 +278,8 @@ void PacketListModel::setDisplayedFrameIgnore(gboolean set)
             cf_unignore_frame(cap_file_, record->frameData());
         }
     }
-    dataChanged(index(0, 0), index(rowCount() - 1, columnCount() - 1));
+    emit dataChanged(index(0, 0), index(rowCount() - 1, columnCount() - 1),
+            QVector<int>() << Qt::BackgroundRole << Qt::ForegroundRole << Qt::DisplayRole);
 }
 
 void PacketListModel::toggleFrameRefTime(const QModelIndex &rt_index)
@@ -241,7 +304,7 @@ void PacketListModel::toggleFrameRefTime(const QModelIndex &rt_index)
         cap_file_->displayed_count--;
     }
     record->resetColumns(&cap_file_->cinfo);
-    dataChanged(index(0, 0), index(rowCount() - 1, columnCount() - 1));
+    emit dataChanged(index(0, 0), index(rowCount() - 1, columnCount() - 1));
 }
 
 void PacketListModel::unsetAllFrameRefTime()
@@ -259,35 +322,17 @@ void PacketListModel::unsetAllFrameRefTime()
     cap_file_->ref_time_count = 0;
     cf_reftime_packets(cap_file_);
     PacketListRecord::resetColumns(&cap_file_->cinfo);
-    dataChanged(index(0, 0), index(rowCount() - 1, columnCount() - 1));
+    emit dataChanged(index(0, 0), index(rowCount() - 1, columnCount() - 1));
 }
 
-void PacketListModel::applyTimeShift()
-{
-    resetColumns();
-    dataChanged(index(0, 0), index(rowCount() - 1, columnCount() - 1));
-}
-
-void PacketListModel::setMaximiumRowHeight(int height)
+void PacketListModel::setMaximumRowHeight(int height)
 {
     max_row_height_ = height;
     // As the QTreeView uniformRowHeights documentation says,
     // "The height is obtained from the first item in the view. It is
     //  updated when the data changes on that item."
-    dataChanged(index(0, 0), index(0, columnCount() - 1));
+    emit dataChanged(index(0, 0), index(0, columnCount() - 1));
 }
-
-//void PacketListModel::setMonospaceFont(const QFont &mono_font, int row_height)
-//{
-//    QFontMetrics fm(mono_font_);
-//    mono_font_ = mono_font;
-//    row_height_ = row_height;
-//    line_spacing_ = fm.lineSpacing();
-//}
-
-// The Qt MVC documentation suggests using QSortFilterProxyModel for sorting
-// and filtering. That seems like overkill but it might be something we want
-// to do in the future.
 
 int PacketListModel::sort_column_;
 int PacketListModel::sort_column_is_numeric_;
@@ -299,7 +344,6 @@ QElapsedTimer busy_timer_;
 const int busy_timeout_ = 65; // ms, approximately 15 fps
 void PacketListModel::sort(int column, Qt::SortOrder order)
 {
-    // packet_list_store.c:packet_list_dissect_and_cache_all
     if (!cap_file_ || visible_rows_.count() < 1) return;
     if (column < 0) return;
 
@@ -308,41 +352,20 @@ void PacketListModel::sort(int column, Qt::SortOrder order)
     sort_order_ = order;
     sort_cap_file_ = cap_file_;
 
-    gboolean stop_flag = FALSE;
     QString col_title = get_column_title(column);
-
-    busy_timer_.start();
-    emit pushProgressStatus(tr("Dissecting"), true, true, &stop_flag);
-    int row_num = 0;
-    foreach (PacketListRecord *row, physical_rows_) {
-        row->columnString(sort_cap_file_, column);
-        row_num++;
-        if (busy_timer_.elapsed() > busy_timeout_) {
-            if (stop_flag) {
-                emit popProgressStatus();
-                return;
-            }
-            emit updateProgressStatus(row_num * 100 / physical_rows_.count());
-            // What's the least amount of processing that we can do which will draw
-            // the progress indicator?
-            wsApp->processEvents(QEventLoop::AllEvents, 1);
-            busy_timer_.restart();
-        }
-    }
-    emit popProgressStatus();
 
     // XXX Use updateProgress instead. We'd have to switch from std::sort to
     // something we can interrupt.
     if (!col_title.isEmpty()) {
         QString busy_msg = tr("Sorting \"%1\"").arg(col_title);
-        emit pushBusyStatus(busy_msg);
+        wsApp->pushStatus(WiresharkApplication::BusyStatus, busy_msg);
     }
 
-    busy_timer_.restart();
+    busy_timer_.start();
     sort_column_is_numeric_ = isNumericColumn(sort_column_);
     std::sort(physical_rows_.begin(), physical_rows_.end(), recordLessThan);
 
-    beginResetModel();
+    emit beginResetModel();
     visible_rows_.resize(0);
     number_to_row_.fill(0);
     foreach (PacketListRecord *record, physical_rows_) {
@@ -356,10 +379,10 @@ void PacketListModel::sort(int column, Qt::SortOrder order)
             number_to_row_[fdata->num] = visible_rows_.count();
         }
     }
-    endResetModel();
+    emit endResetModel();
 
     if (!col_title.isEmpty()) {
-        emit popBusyStatus();
+        wsApp->popStatus(WiresharkApplication::BusyStatus);
     }
 
     if (cap_file_->current_frame) {
@@ -475,7 +498,7 @@ bool PacketListModel::recordLessThan(PacketListRecord *r1, PacketListRecord *r2)
                 cmp_val = 1;
             }
         } else {
-            cmp_val = strcmp(r1->columnString(sort_cap_file_, sort_column_).constData(), r2->columnString(sort_cap_file_, sort_column_).constData());
+            cmp_val = r1->columnString(sort_cap_file_, sort_column_).compare(r2->columnString(sort_cap_file_, sort_column_));
         }
 
         if (cmp_val == 0) {
@@ -518,11 +541,8 @@ void PacketListModel::emitItemHeightChanged(const QModelIndex &ih_index)
     }
 }
 
-int PacketListModel::rowCount(const QModelIndex &parent) const
+int PacketListModel::rowCount(const QModelIndex &) const
 {
-    if (parent.column() >= prefs.num_cols)
-        return 0;
-
     return visible_rows_.count();
 }
 
@@ -592,7 +612,7 @@ QVariant PacketListModel::data(const QModelIndex &d_index, int role) const
     case Qt::DisplayRole:
     {
         int column = d_index.column();
-        QByteArray column_string = record->columnString(cap_file_, column, true);
+        QString column_string = record->columnString(cap_file_, column, true);
         // We don't know an item's sizeHint until we fetch its text here.
         // Assume each line count is 1. If the line count changes, emit
         // itemHeightChanged which triggers another redraw (including a
@@ -625,14 +645,9 @@ QVariant PacketListModel::headerData(int section, Qt::Orientation orientation,
     if (orientation == Qt::Horizontal && section < prefs.num_cols) {
         switch (role) {
         case Qt::DisplayRole:
-            return get_column_title(section);
+            return qVariantFromValue(QString(get_column_title(section)));
         case Qt::ToolTipRole:
-        {
-            gchar *tooltip = get_column_tooltip(section);
-            QVariant data(tooltip);
-            g_free (tooltip);
-            return data;
-        }
+            return qVariantFromValue(gchar_free_to_qstring(get_column_tooltip(section)));
         default:
             break;
         }
@@ -646,7 +661,7 @@ void PacketListModel::flushVisibleRows()
     gint pos = visible_rows_.count();
 
     if (new_visible_rows_.count() > 0) {
-        beginInsertRows(QModelIndex(), pos, pos + new_visible_rows_.count());
+        emit beginInsertRows(QModelIndex(), pos, pos + new_visible_rows_.count());
         foreach (PacketListRecord *record, new_visible_rows_) {
             frame_data *fdata = record->frameData();
 
@@ -656,7 +671,7 @@ void PacketListModel::flushVisibleRows()
             }
             number_to_row_[fdata->num] = visible_rows_.count();
         }
-        endInsertRows();
+        emit endInsertRows();
         new_visible_rows_.resize(0);
     }
 }
@@ -690,7 +705,7 @@ void PacketListModel::dissectIdle(bool reset)
     }
 
     // report colorization progress
-    bgColorizationProgress(first+1, idle_dissection_row_+1);
+    emit bgColorizationProgress(first+1, idle_dissection_row_+1);
 }
 
 // XXX Pass in cinfo from packet_list_append so that we can fill in
@@ -719,6 +734,13 @@ gint PacketListModel::appendPacket(frame_data *fdata)
     }
 
     return pos;
+}
+
+frame_data *PacketListModel::getRowFdata(QModelIndex idx)
+{
+    if (!idx.isValid())
+        return Q_NULLPTR;
+    return getRowFdata(idx.row());
 }
 
 frame_data *PacketListModel::getRowFdata(int row) {

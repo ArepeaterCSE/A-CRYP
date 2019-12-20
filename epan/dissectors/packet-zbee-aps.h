@@ -168,6 +168,7 @@
 #define ZBEE_ZCL_CID_FLOW_MEASUREMENT               0x0404
 #define ZBEE_ZCL_CID_REL_HUMIDITY_MEASUREMENT       0x0405
 #define ZBEE_ZCL_CID_OCCUPANCY_SENSING              0x0406
+#define ZBEE_ZCL_CID_ELECTRICAL_MEASUREMENT         0x0b04
 
 /* ZCL Cluster IDs - Security and Safety */
 #define ZBEE_ZCL_CID_IAS_ZONE                       0x0500
@@ -267,6 +268,8 @@
 #define ZBEE_APP_STATUS_UNSECURED                   0xaf /*An ASDU was received without any security.*/
 #define ZBEE_APP_STATUS_UNSUPPORTED_ATTRIBUTE       0xb0 /*An APSME-GET.request or APSME-SET.request has been issued with an unknown attribute identifier.*/
 
+#define ZBEE_APS_CONVERSATION_PROTO_DATA            0
+
 /*  Structure to contain the APS frame information */
 typedef struct{
     gboolean    indirect_mode;  /* ZigBee 2004 and Earlier  */
@@ -293,6 +296,29 @@ typedef struct{
     gboolean    src_present;
 } zbee_aps_packet;
 
+/*  Structure to contain APS conversation endpoint information */
+struct zbee_aps_conversation_endpoint {
+    guint32 extended_counter;                         /**> the counter, extended to a 32-bit
+                                                       * int to guarantee it increasing monotonically
+                                                       */
+    guint16 address;
+};
+
+/*  Structure to contain APS conversation information */
+struct zbee_aps_conversation_info
+{
+    struct zbee_aps_conversation_endpoint a;
+    struct zbee_aps_conversation_endpoint b;
+};
+
+/*  Structure to contain APS conversation information for a packet */
+struct zbee_aps_conversation_packet_info
+{
+    guint32 extended_counter;                         /**> the counter, extended to a 32-bit
+                                                       * int to guarantee it increasing monotonically
+                                                       */
+};
+
 /* ZigBee Smart Energy version used for preferences */
 extern gint  gPREF_zbee_se_protocol_version;
 
@@ -315,7 +341,7 @@ extern const range_string zbee_aps_apid_names[];
 #endif /* PACKET_ZBEE_APS_H*/
 
 /*
- * Editor modelines  -  http://www.wireshark.org/tools/modelines.html
+ * Editor modelines  -  https://www.wireshark.org/tools/modelines.html
  *
  * Local variables:
  * c-basic-offset: 4

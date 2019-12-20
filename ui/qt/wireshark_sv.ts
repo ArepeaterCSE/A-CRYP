@@ -24,6 +24,14 @@
         <translation>&lt;span size=\&quot;x-large\&quot; weight=\&quot;bold\&quot;&gt;Analysator av nätverksprotokoll&lt;/span&gt;</translation>
     </message>
     <message>
+        <source>Copy the version information to the clipboard</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copy To Clipboard</source>
+        <translation type="unfinished">Kopiera till urklipp</translation>
+    </message>
+    <message>
         <source>Authors</source>
         <translation>Upphovsmän</translation>
     </message>
@@ -49,7 +57,7 @@
     </message>
     <message>
         <source>Search Plugins</source>
-        <translation>Sökinsticksmoduler</translation>
+        <translation>Sök efter insticksmoduler</translation>
     </message>
     <message>
         <source>Filter by type:</source>
@@ -61,7 +69,7 @@
     </message>
     <message>
         <source>Search Shortcuts</source>
-        <translation>Sökgenvägar</translation>
+        <translation>Sök efter genvägar</translation>
     </message>
     <message>
         <source>Acknowledgments</source>
@@ -73,7 +81,7 @@
     </message>
     <message>
         <source>The directory does not exist</source>
-        <translation>Katalogen finnsinte</translation>
+        <translation>Katalogen finns inte</translation>
     </message>
     <message>
         <source>Should the directory %1 be created?</source>
@@ -219,8 +227,8 @@
         <translation>Markera/avmarkera rad</translation>
     </message>
     <message>
-        <source>CtrlM</source>
-        <translation>Ctrl-M</translation>
+        <source>Ctrl-M</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Mark/Unmark Cell</source>
@@ -262,8 +270,8 @@
         <translation>LMP-version</translation>
     </message>
     <message>
-        <source>LMP Subverion</source>
-        <translation>LMP-underversion</translation>
+        <source>LMP Subversion</source>
+        <translation type="unfinished">LMP-underversion</translation>
     </message>
     <message>
         <source>Manufacturer</source>
@@ -362,8 +370,8 @@
         <translation>Markera/avmarkera rad</translation>
     </message>
     <message>
-        <source>CtrlM</source>
-        <translation>Ctrl-M</translation>
+        <source>Ctrl-M</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Mark/Unmark Cell</source>
@@ -438,7 +446,7 @@
     </message>
     <message>
         <source>Is Local Adapter</source>
-        <translation>Är en lokal anpassning</translation>
+        <translation>Är en lokal adapter</translation>
     </message>
     <message>
         <source>All Interfaces</source>
@@ -473,8 +481,8 @@
         <translation>Markera/avmarkera rad</translation>
     </message>
     <message>
-        <source>CtrlM</source>
-        <translation>Ctrl-M</translation>
+        <source>Ctrl-M</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Mark/Unmark Cell</source>
@@ -718,11 +726,11 @@
     <name>CaptureFile</name>
     <message>
         <source> [closing]</source>
-        <translation>[stänger]</translation>
+        <translation> [stänger]</translation>
     </message>
     <message>
         <source> [closed]</source>
-        <translation>[stängd]</translation>
+        <translation> [stängd]</translation>
     </message>
 </context>
 <context>
@@ -770,21 +778,6 @@
     <message>
         <source>Automatically detect file type</source>
         <translation>Detektera automatiskt filtyp</translation>
-    </message>
-    <message numerus="yes">
-        <source>%1, error after %Ln packet(s)</source>
-        <oldsource>%1, error after %2 packets</oldsource>
-        <translation type="vanished">
-            <numerusform>%1, fel efter %Ln paket</numerusform>
-            <numerusform>%1, fel efter %Ln paket</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%1, %Ln packet(s)</source>
-        <translation type="vanished">
-            <numerusform>%1, %Ln paket</numerusform>
-            <numerusform>%1, %Ln paket</numerusform>
-        </translation>
     </message>
     <message>
         <source>Prepend packets</source>
@@ -1173,7 +1166,7 @@
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;You probably want to enable this. Usually a network card will only capture the traffic sent to its own network address. If you want to capture all traffic that the network card can &amp;quot;see&amp;quot;, mark this option. See the FAQ for some more details of capturing packets from a switched network.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Du vill troligen aktivera detta.  Vanligen kommer ett nätverkskort endast fånga trafiken som skickas till sin egen nätverksadress.  Om du vill fånga all trafik som nätverkskorten kan &amp;quot;se&amp;quot;, markera detta alternativ.  Se FAQ:n för lite fler detaljer om att fånga paket från ett switchat nätverk.&lt;/p&gt;&lt;/body&gt;</translation>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Du vill troligen aktivera detta.  Vanligen kommer ett nätverkskort endast fånga trafiken som skickas till dess egen nätverksadress.  Om du vill fånga all trafik som nätverkskortet kan &amp;quot;se&amp;quot;, markera detta alternativ.  Se FAQ:n för lite fler detaljer om att fånga paket från ett switchat nätverk.&lt;/p&gt;&lt;/body&gt;</translation>
     </message>
     <message>
         <source>Output</source>
@@ -1199,11 +1192,6 @@
     <message>
         <source>File:</source>
         <translation>Fil:</translation>
-    </message>
-    <message>
-        <source>Create a new file automatically after…</source>
-        <oldsource>Create a new file automatically after...</oldsource>
-        <translation>Skapa en ny fil automatiskt efter …</translation>
     </message>
     <message>
         <source>megabytes</source>
@@ -1233,7 +1221,7 @@
     </message>
     <message>
         <source>Stop capturing after the specified number of packets have been captured.</source>
-        <translation>Sluta fånga efter det angivna antalet paket har infångats.</translation>
+        <translation>Sluta fånga efter att det angivna antalet paket har infångats.</translation>
     </message>
     <message>
         <source>Stop capturing after the specified amount of data has been captured.</source>
@@ -1241,7 +1229,7 @@
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Stop capturing after the specified amount of data has been captured.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Sluta fånga efter den angivna mängden data har infångats.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Sluta fånga efter att den angivna mängden data har infångats.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <source>packets</source>
@@ -1274,7 +1262,7 @@
     </message>
     <message>
         <source>Show and hide interfaces, add comments, and manage pipes and remote interfaces.</source>
-        <translation>Visa och dölj gränssnitt, lägg till kommentarer och hantera rör och fjärgränssnitt.</translation>
+        <translation>Visa och dölj gränssnitt, lägg till kommentarer och hantera rör och fjärrgränssnitt.</translation>
     </message>
     <message>
         <source>Manage Interfaces…</source>
@@ -1299,20 +1287,6 @@
         <translation>Fånga till en permanent fil</translation>
     </message>
     <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Instead of using a single capture file, multiple files will be created.&lt;/p&gt;&lt;p&gt;The generated file names will contain an incrementing number and the start time of the capture.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Istället för att använda en enda fångstfil kommer flera filer skapas.&lt;/p&gt;&lt;p&gt;De genererade filnamnen kommer innehålla ett ökande nummer och starttidpunkten för fångsten.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If the selected file size is exceeded, capturing switches to the next file.&lt;/p&gt;&lt;p&gt;PLEASE NOTE: One option MUST be selected.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Om den valda filstorleken överskrids byts fångsten till nästa fil.&lt;/p&gt;&lt;p&gt;OBSERVERA: Någon flagga MÅSTE väljas.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>If the selected file size is exceeded, capturing switches to the next file.
-PLEASE NOTE: One option MUST be selected.</source>
-        <translation>Om den valda filstorleken överskrids byts fångsten till nästa fil.
-OBSERVERA: Någon flagga MÅSTE väljas.</translation>
-    </message>
-    <message>
         <source>gigabytes</source>
         <oldsource>Gigabytes</oldsource>
         <translation>gigabyte</translation>
@@ -1322,12 +1296,42 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
         <translation>Byt till nästa fil efter det angivna antalet paket har infångats.</translation>
     </message>
     <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Instead of using a single capture file, multiple files will be created.&lt;/p&gt;&lt;p&gt;The generated file names will contain an incrementing number and the start time of the capture.&lt;/p&gt;&lt;p&gt;NOTE: If enabled, at least one of the new-file criteria MUST be selected.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Istället för att använda en enda fångstfil kommer flera filer skapas.&lt;/p&gt;&lt;p&gt;De genererade filnamnen kommer innehålla ett ökande nummer och starttidpunkten för fångsten.&lt;/p&gt;&lt;p&gt;OBS: om aktiverat MÅSTE åtminstone av kriterierna för ny fil väljas.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>Create a new file automatically…</source>
+        <translation>Skapa en ny fil automatiskt …</translation>
+    </message>
+    <message>
+        <source>after</source>
+        <translation>efter</translation>
+    </message>
+    <message>
+        <source>Switch to the next file after the file size exceeds the specified file size.</source>
+        <translation>Byt till nästa fil efter att filstorleken överskrider den angivna filstorleken.</translation>
+    </message>
+    <message>
+        <source>Switch to the next file when the time capturing to the current file exceeds the specified time.</source>
+        <translation>Byt till nästa fil när tiden under vilken fångsten gjorts till den nuvarande filen överskrider den angivna tiden.</translation>
+    </message>
+    <message>
+        <source>when time is a multiple of</source>
+        <translation>när tiden är en multipel av</translation>
+    </message>
+    <message>
+        <source>Switch to the next file when the (wall clock) time is an even multiple of the specified interval.
+For example, use 1 hour to have a new file created every hour on the hour.</source>
+        <translation>Byt till nästa fil när (väggklocks)tiden är en jämn multipel av det angivna intervallet
+Till exempel, använd 1 timma för att en ny fil skall skapas varje timma vid hel timma.</translation>
+    </message>
+    <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;After capturing has switched to the next file and the given number of files has exceeded, the oldest file will be removed.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Efter att infångandet har bytt till nästa fil och det angivna antalet filer har överskridits tas den äldsta filen bort.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <source>Use a ring buffer with </source>
-        <translation>Använd en ringbuffert med</translation>
+        <translation>Använd en ringbuffert med </translation>
     </message>
     <message>
         <source>files</source>
@@ -1359,7 +1363,7 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Show the capture info dialog while capturing.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Visa fångstinformationsdialogen inder fångandet.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Visa fångstinformationsdialogen under fångandet.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <source>Name Resolution</source>
@@ -1469,7 +1473,7 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;You probably want to enable this. Usually a network card will only capture the traffic sent to its own network address. If you want to capture all traffic that the network card can &amp;quot;see&amp;quot;, mark this option. See the FAQ for some more details of capturing packets from a switched network.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Du vill troligen aktivera detta.  Vanligen kommer ett nätverkskort endast fånga trafiken som skickas till sin egen nätverksadress.  Om du vill fånga all trafik som nätverkskorten kan &amp;quot;se&amp;quot;, markera detta alternativ.  Se FAQ:n för lite fler detaljer om att fånga paket från ett switchat nätverk.&lt;/p&gt;&lt;/body&gt;</translation>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Du vill troligen aktivera detta.  Vanligen kommer ett nätverkskort endast fånga trafiken som skickas till dess egen nätverksadress.  Om du vill fånga all trafik som nätverkskortet kan &amp;quot;se&amp;quot;, markera detta alternativ.  Se FAQ:n för lite fler detaljer om att fånga paket från ett switchat nätverk.&lt;/p&gt;&lt;/body&gt;</translation>
     </message>
     <message>
         <source>Capture packets in promiscuous mode</source>
@@ -1586,16 +1590,12 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
         <translation>Färgläggningsregler %1</translation>
     </message>
     <message>
-        <source>Copy from</source>
-        <translation>Kopiera ifrån</translation>
-    </message>
-    <message>
         <source>Copy coloring rules from another profile.</source>
         <translation>Kopiera färgläggningsregler från en annan profil.</translation>
     </message>
     <message>
         <source>Open </source>
-        <translation>Öppna</translation>
+        <translation>Öppna </translation>
     </message>
     <message>
         <source>Double click to edit. Drag to move. Rules are processed in order until a match is found.</source>
@@ -1607,7 +1607,7 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     </message>
     <message>
         <source>Export %1 Coloring Rules</source>
-        <translation>Exportera %s färgläggningsregler</translation>
+        <translation>Exportera %1 färgläggningsregler</translation>
     </message>
     <message>
         <source>Your coloring rules file contains unknown rules</source>
@@ -1620,6 +1620,10 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
 </context>
 <context>
     <name>ColoringRulesModel</name>
+    <message>
+        <source>New coloring rule</source>
+        <translation type="unfinished"></translation>
+    </message>
     <message>
         <source>Unable to save coloring rules: %1</source>
         <translation>Kan inte spara färgläggningsregler: %1</translation>
@@ -1673,32 +1677,53 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     </message>
 </context>
 <context>
+    <name>ColumnListModel</name>
+    <message>
+        <source>Displayed</source>
+        <translation type="unfinished">Visat</translation>
+    </message>
+    <message>
+        <source>Title</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Type</source>
+        <translation type="unfinished">Typ</translation>
+    </message>
+    <message>
+        <source>Fields</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Field Occurence</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>New Column</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>ColumnPreferencesFrame</name>
     <message>
         <source>Frame</source>
         <translation>Ram</translation>
     </message>
     <message>
-        <source>Displayed</source>
-        <translation>Visat</translation>
+        <source>Add a new column</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Title</source>
-        <translation>Titel</translation>
+        <source>Delete selected column</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Type</source>
-        <translation>Typ</translation>
+        <source>Show displayed columns only</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Fields</source>
-        <oldsource>Field Name</oldsource>
-        <translation>Fält</translation>
-    </message>
-    <message>
-        <source>Field Occurrence</source>
-        <oldsource>Field occurrence</oldsource>
-        <translation>Fältförekomst</translation>
+        <source>Reset all changes</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -1749,6 +1774,63 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     </message>
 </context>
 <context>
+    <name>CopyFromProfileButton</name>
+    <message>
+        <source>Copy from</source>
+        <translation>Kopiera ifrån</translation>
+    </message>
+    <message>
+        <source>Copy entries from another profile.</source>
+        <translation>Kopiera poster från en annan profil.</translation>
+    </message>
+    <message>
+        <source>System default</source>
+        <translation>Systemstandard</translation>
+    </message>
+</context>
+<context>
+    <name>CredentialsDialog</name>
+    <message>
+        <source>Wireshark - Credentials</source>
+        <translation>Wireshark – kreditiv</translation>
+    </message>
+    <message>
+        <source>Credentials</source>
+        <translation>Kreditiv</translation>
+    </message>
+</context>
+<context>
+    <name>CredentialsModel</name>
+    <message>
+        <source>Click to select the packet</source>
+        <translation>Klicka för att välja paketet</translation>
+    </message>
+    <message>
+        <source>Click to select the packet with username</source>
+        <translation>Klicka för att välja paketet med användarnamnet</translation>
+    </message>
+    <message>
+        <source>Username not available</source>
+        <translation>Användarnamnet är inte tillgängligt</translation>
+    </message>
+    <message>
+        <source>Packet No.</source>
+        <translation>Paket nr.</translation>
+    </message>
+    <message>
+        <source>Protocol</source>
+        <translation>Protokoll</translation>
+    </message>
+    <message>
+        <source>Username</source>
+        <translation>Användarnamn</translation>
+    </message>
+    <message>
+        <source>Additional Info</source>
+        <translation>Ytterligare information</translation>
+    </message>
+</context>
+<context>
     <name>DataPrinter</name>
     <message>
         <source>Copy Bytes as Hex + ASCII Dump</source>
@@ -1756,11 +1838,11 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     </message>
     <message>
         <source>Copy packet bytes as a hex and ASCII dump.</source>
-        <translation>Kopiera paketbyte som hex och ASCII-dump</translation>
+        <translation>Kopiera paketbyte som hex och ASCII-dump.</translation>
     </message>
     <message>
         <source>Copy packet bytes as a hex dump.</source>
-        <translation>Kopiera paketbyte som en hex-dump</translation>
+        <translation>Kopiera paketbyte som en hex-dump.</translation>
     </message>
     <message>
         <source>Copy only the printable text in the packet.</source>
@@ -1772,7 +1854,7 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     </message>
     <message>
         <source>Copy packet bytes as application/octet-stream MIME data.</source>
-        <translation>Kopiera paketbyt som application/octet-stream MIME-data.</translation>
+        <translation>Kopiera paketbyte som application/octet-stream MIME-data.</translation>
     </message>
     <message>
         <source>Copy packet bytes as an escaped string.</source>
@@ -1803,7 +1885,7 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     </message>
     <message>
         <source>Open </source>
-        <translation>Öppna</translation>
+        <translation>Öppna </translation>
     </message>
 </context>
 <context>
@@ -1830,7 +1912,7 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     </message>
     <message>
         <source>Integer, base </source>
-        <translation>Heltal, bas</translation>
+        <translation>Heltal, bas </translation>
     </message>
     <message>
         <source>unknown</source>
@@ -1887,10 +1969,6 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
         <translation>Hantera sparade bokmärken.</translation>
     </message>
     <message>
-        <source>Apply this filter string to the display.</source>
-        <translation>Använd denna filtersträng på det visade.</translation>
-    </message>
-    <message>
         <source>Apply a display filter %1 &lt;%2/&gt;</source>
         <translation>Använd ett visningsfilter %1 &lt;%2/&gt;</translation>
     </message>
@@ -1899,12 +1977,32 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
         <translation>Skriv in ett visningsfilter %1</translation>
     </message>
     <message>
+        <source>Clear display filter</source>
+        <translation>Töm visningsfiltret</translation>
+    </message>
+    <message>
+        <source>Apply display filter</source>
+        <translation>Använd visningsfiltret</translation>
+    </message>
+    <message>
+        <source>Left align buttons</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Display Filter Expression</source>
+        <translation type="unfinished">Visningsfilteruttryck</translation>
+    </message>
+    <message>
         <source>Apply a read filter %1</source>
         <translation>Använd ett läsningsfilter %1</translation>
     </message>
     <message>
+        <source>Current filter: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Invalid filter: </source>
-        <translation>Felaktigt filter:</translation>
+        <translation>Felaktigt filter: </translation>
     </message>
     <message>
         <source>Save this filter</source>
@@ -1919,8 +2017,8 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
         <translation>Hantera visningsfilter</translation>
     </message>
     <message>
-        <source>Manage Filter Expressions</source>
-        <translation>Hantera filteruttryck</translation>
+        <source>Filter Button Preferences...</source>
+        <translation type="unfinished">Filterknappinställningar …</translation>
     </message>
 </context>
 <context>
@@ -1939,7 +2037,7 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Search the list of field names.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Sök i listan av filnamn.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Sök i listan av fältnamn.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <source>Search:</source>
@@ -1949,7 +2047,7 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Relations can be used to restrict fields to specific values. Each relation does the following:&lt;/p&gt;&lt;table border=&quot;0&quot; style=&quot; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px;&quot; cellspacing=&quot;2&quot; cellpadding=&quot;0&quot;&gt;&lt;tr&gt;&lt;td&gt;&lt;p align=&quot;center&quot;&gt;&lt;span style=&quot; font-weight:600;&quot;&gt;is present&lt;/span&gt;&lt;/p&gt;&lt;/td&gt;&lt;td&gt;&lt;p&gt;Match any packet that contains this field&lt;/p&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;p align=&quot;center&quot;&gt;&lt;span style=&quot; font-weight:600;&quot;&gt;==, !=, etc.&lt;/span&gt;&lt;/p&gt;&lt;/td&gt;&lt;td&gt;&lt;p&gt;Compare the field to a specific value.&lt;/p&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;p align=&quot;center&quot;&gt;&lt;span style=&quot; font-weight:600;&quot;&gt;contains, matches&lt;/span&gt;&lt;/p&gt;&lt;/td&gt;&lt;td&gt;&lt;p&gt;Check the field against a string (contains) or a regular expression (matches)&lt;/p&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;p align=&quot;center&quot;&gt;&lt;span style=&quot; font-weight:600;&quot;&gt;in&lt;/span&gt;&lt;/p&gt;&lt;/td&gt;&lt;td&gt;&lt;p&gt;Compare the field to a specific set of values&lt;/p&gt;&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;&lt;/body&gt;&lt;/html&gt;
 
 </source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Relationer kan användas för att begränsa fält till specifika värden.  Varje relation gör följande:&lt;/p&gt;&lt;table border=&quot;0&quot; style=&quot; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px;&quot; cellspacing=&quot;2&quot; cellpadding=&quot;0&quot;&gt;&lt;tr&gt;&lt;td&gt;&lt;p align=&quot;center&quot;&gt;&lt;span style=&quot; font-weight:600;&quot;&gt;is present&lt;/span&gt;&lt;/p&gt;&lt;/td&gt;&lt;td&gt;&lt;p&gt;Matcha alla paket som innehåller detta fält&lt;/p&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;p align=&quot;center&quot;&gt;&lt;span style=&quot; font-weight:600;&quot;&gt;==, !=, etc.&lt;/span&gt;&lt;/p&gt;&lt;/td&gt;&lt;td&gt;&lt;p&gt;Jämför fältet med ett visst värde.&lt;/p&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;p align=&quot;center&quot;&gt;&lt;span style=&quot; font-weight:600;&quot;&gt;contains, matches&lt;/span&gt;&lt;/p&gt;&lt;/td&gt;&lt;td&gt;&lt;p&gt;Jämför fältet med en sträng (contains) eller reguljärt uttryck (matches)&lt;/p&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;p align=&quot;center&quot;&gt;&lt;span style=&quot; font-weight:600;&quot;&gt;in&lt;/span&gt;&lt;/p&gt;&lt;/td&gt;&lt;td&gt;&lt;p&gt;Jämför fältet med en viss mängd värden&lt;/p&gt;&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;&lt;/body&gt;&lt;/html&gt;
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Relationer kan användas för att begränsa fält till specifika värden.  Varje relation gör följande:&lt;/p&gt;&lt;table border=&quot;0&quot; style=&quot; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px;&quot; cellspacing=&quot;2&quot; cellpadding=&quot;0&quot;&gt;&lt;tr&gt;&lt;td&gt;&lt;p align=&quot;center&quot;&gt;&lt;span style=&quot; font-weight:600;&quot;&gt;is present&lt;/span&gt;&lt;/p&gt;&lt;/td&gt;&lt;td&gt;&lt;p&gt;Matcha alla paket som innehåller detta fält&lt;/p&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;p align=&quot;center&quot;&gt;&lt;span style=&quot; font-weight:600;&quot;&gt;==, !=, etc.&lt;/span&gt;&lt;/p&gt;&lt;/td&gt;&lt;td&gt;&lt;p&gt;Jämför fältet med ett visst värde.&lt;/p&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;p align=&quot;center&quot;&gt;&lt;span style=&quot; font-weight:600;&quot;&gt;contains, matches&lt;/span&gt;&lt;/p&gt;&lt;/td&gt;&lt;td&gt;&lt;p&gt;Jämför fältet med en sträng (contains) eller reguljärt uttryck (matches)&lt;/p&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;p align=&quot;center&quot;&gt;&lt;span style=&quot; font-weight:600;&quot;&gt;in&lt;/span&gt;&lt;/p&gt;&lt;/td&gt;&lt;td&gt;&lt;p&gt;Jämför fältet med en uppsättning värden&lt;/p&gt;&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;&lt;/body&gt;&lt;/html&gt;
 
 </translation>
     </message>
@@ -2067,6 +2165,10 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
         <translation>Sök:</translation>
     </message>
     <message>
+        <source>in</source>
+        <translation>i</translation>
+    </message>
+    <message>
         <source>Enable All</source>
         <translation>Aktivera allt</translation>
     </message>
@@ -2081,6 +2183,38 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     <message>
         <source>Enabled Protocols</source>
         <translation>Aktiverade protokoll</translation>
+    </message>
+    <message>
+        <source>Everywhere</source>
+        <translation>Överallt</translation>
+    </message>
+    <message>
+        <source>Only Protocols</source>
+        <translation>Endast protokoll</translation>
+    </message>
+    <message>
+        <source>Only Description</source>
+        <translation>Endast beskrivning</translation>
+    </message>
+    <message>
+        <source>Only enabled protocols</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Only disabled protocols</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>any protocol</source>
+        <translation>alla protokoll</translation>
+    </message>
+    <message>
+        <source>non-heuristic protocols</source>
+        <translation>icke-heuristiska protokoll</translation>
+    </message>
+    <message>
+        <source>heuristic protocols</source>
+        <translation>heuristiska protokoll</translation>
     </message>
 </context>
 <context>
@@ -2098,39 +2232,86 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     <name>EndpointDialog</name>
     <message>
         <source>Map</source>
-        <translation type="unfinished"></translation>
+        <translation>Karta</translation>
     </message>
     <message>
         <source>Draw IPv4 or IPv6 endpoints on a map.</source>
-        <translation type="unfinished"></translation>
+        <translation>Rita IPv4- och IPv6-ändpunkter på en karta</translation>
     </message>
     <message>
         <source>Open in browser</source>
-        <translation type="unfinished"></translation>
+        <translation>Öppna i en webbläsare</translation>
     </message>
     <message>
         <source>Save As</source>
-        <translation type="unfinished">Spara som</translation>
+        <translation>Spara som</translation>
     </message>
     <message>
         <source>Map file error</source>
-        <translation type="unfinished"></translation>
+        <translation>Kartfilsfel</translation>
     </message>
     <message>
         <source>No endpoints available to map</source>
-        <translation type="unfinished"></translation>
+        <translation>Inga ändpunkter tillgängliga att kartlägga</translation>
     </message>
     <message>
         <source>Unable to create temporary file</source>
-        <translation type="unfinished"></translation>
+        <translation>Kan inte skapa en temporärfil</translation>
     </message>
     <message>
         <source>Save Endpoints Map</source>
-        <translation type="unfinished"></translation>
+        <translation>Spara ändpunktskarta</translation>
     </message>
     <message>
         <source>Failed to save map file %1.</source>
-        <translation type="unfinished"></translation>
+        <translation>Misslyckades att spara kartfilen %1.</translation>
+    </message>
+</context>
+<context>
+    <name>EthernetAddressModel</name>
+    <message>
+        <source>Type</source>
+        <translation>Typ</translation>
+    </message>
+    <message>
+        <source>Mac Address</source>
+        <translation>Mac-adress</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Namn</translation>
+    </message>
+    <message>
+        <source>All entries</source>
+        <translation>Alla poster</translation>
+    </message>
+    <message>
+        <source>IPv4 Hosts</source>
+        <translation>IPv4-värdar</translation>
+    </message>
+    <message>
+        <source>IPv4 Hash Table</source>
+        <translation>IPv4-hashtabell</translation>
+    </message>
+    <message>
+        <source>IPv6 Hosts</source>
+        <translation>IPv6-värdar</translation>
+    </message>
+    <message>
+        <source>IPv6 Hash Table</source>
+        <translation>IPv6-hashtabell</translation>
+    </message>
+    <message>
+        <source>Ethernet Addresses</source>
+        <translation>Ethernet-adresser</translation>
+    </message>
+    <message>
+        <source>Ethernet Manufacturers</source>
+        <translation>Ethernet-tillverkare</translation>
+    </message>
+    <message>
+        <source>Ethernet Well-Known Addresses</source>
+        <translation>Välkända Ethernet-adresser</translation>
     </message>
 </context>
 <context>
@@ -2234,7 +2415,7 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     </message>
     <message>
         <source>Display filter: &quot;%1&quot;</source>
-        <translation>Visa displayfilter: ”%1”</translation>
+        <translation>Visningsfilter: ”%1”</translation>
     </message>
 </context>
 <context>
@@ -2412,8 +2593,8 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
         <translation>Hjälpen för extcap-gränssnittet %1 kan inte hittas.  Angiven fil: %2</translation>
     </message>
     <message>
-        <source>Save parameters on capture start</source>
-        <translation type="unfinished"></translation>
+        <source>Save parameter(s) on capture start</source>
+        <translation>Spara parametrarna vid fångststart</translation>
     </message>
 </context>
 <context>
@@ -2428,7 +2609,7 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     </message>
     <message>
         <source>Invalid filter: </source>
-        <translation>Felaktigt filter:</translation>
+        <translation>Felaktigt filter: </translation>
     </message>
 </context>
 <context>
@@ -2443,7 +2624,7 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     </message>
     <message>
         <source>No files in Set</source>
-        <translation>Inga filer angivna</translation>
+        <translation>Inga filer i uppsättningen</translation>
     </message>
     <message>
         <source>No capture loaded</source>
@@ -2482,18 +2663,21 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     </message>
 </context>
 <context>
+    <name>FilterAction</name>
+    <message>
+        <source>Selected</source>
+        <translation>Vald</translation>
+    </message>
+    <message>
+        <source>Not Selected</source>
+        <translation>Ej vald</translation>
+    </message>
+</context>
+<context>
     <name>FilterDialog</name>
     <message>
         <source>Dialog</source>
         <translation>Dialog</translation>
-    </message>
-    <message>
-        <source>Name</source>
-        <translation>Namn</translation>
-    </message>
-    <message>
-        <source>Filter</source>
-        <translation>Filter</translation>
     </message>
     <message>
         <source>Create a new filter.</source>
@@ -2519,11 +2703,7 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     </message>
     <message>
         <source>Open </source>
-        <translation>Öppna</translation>
-    </message>
-    <message>
-        <source>New filter</source>
-        <translation>Nytt filter</translation>
+        <translation>Öppna </translation>
     </message>
     <message>
         <source>New capture filter</source>
@@ -2603,6 +2783,17 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     </message>
 </context>
 <context>
+    <name>FilterListModel</name>
+    <message>
+        <source>Filter Name</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Filter Expression</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>FindLineEdit</name>
     <message>
         <source>Textual Find</source>
@@ -2629,7 +2820,7 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     </message>
     <message>
         <source>Firewall ACL Rules</source>
-        <translation>Brandväggs-ACL-regler</translation>
+        <translation>Brandväggens ACL-regler</translation>
     </message>
     <message>
         <source>Copy</source>
@@ -2736,7 +2927,7 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     </message>
     <message>
         <source>binary plugins</source>
-        <translation>vinära insticksmoduler</translation>
+        <translation>binära insticksmoduler</translation>
     </message>
     <message>
         <source>Global Plugins</source>
@@ -2755,12 +2946,16 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
         <translation>Globala Lua-insticksmoduler</translation>
     </message>
     <message>
-        <source>Extcap path</source>
-        <translation>Extcap-sökvägar</translation>
-    </message>
-    <message>
         <source>Extcap Plugins search path</source>
         <translation>Extcap-insticksmodulers sökväg</translation>
+    </message>
+    <message>
+        <source>Personal Extcap path</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Global Extcap path</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>MaxMind DB path</source>
@@ -2853,7 +3048,7 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     </message>
     <message>
         <source>Packet %1. </source>
-        <translation>Paket %1.</translation>
+        <translation>Paket %1. </translation>
     </message>
     <message numerus="yes">
         <source>%Ln &lt;span style=&quot;color: %1; background-color:%2&quot;&gt;client&lt;/span&gt; pkt(s), </source>
@@ -2908,6 +3103,13 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
         <source>Please make sure you have a %1 packet selected.</source>
         <translation>Se till att du har ett %1-paket valt.</translation>
     </message>
+    <message numerus="yes">
+        <source>%Ln total sub stream(s).</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
     <message>
         <source>Entire conversation (%1)</source>
         <translation>Hela konversationen (%1)</translation>
@@ -2957,12 +3159,16 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
         <translation>Ström</translation>
     </message>
     <message>
+        <source>Substream</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Find:</source>
         <translation>Sök:</translation>
     </message>
     <message>
         <source>Find &amp;Next</source>
-        <translation>Sök &amp; nästa</translation>
+        <translation>Sök &amp;nästa</translation>
     </message>
 </context>
 <context>
@@ -2984,6 +3190,14 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
         <translation>Färger:</translation>
     </message>
     <message>
+        <source>System Default</source>
+        <translation>Systemstandard</translation>
+    </message>
+    <message>
+        <source>Solid</source>
+        <translation>Enfärgad</translation>
+    </message>
+    <message>
         <source>Sample ignored packet text</source>
         <translation>Exempel på text för ignorerat paket</translation>
     </message>
@@ -2998,14 +3212,6 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     <message>
         <source>Style:</source>
         <translation>Stil:</translation>
-    </message>
-    <message>
-        <source>Default</source>
-        <translation>Standard</translation>
-    </message>
-    <message>
-        <source>Flat</source>
-        <translation>Flat</translation>
     </message>
     <message>
         <source>Gradient</source>
@@ -3254,7 +3460,7 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
 &lt;tr&gt;&lt;th&gt;←&lt;/th&gt;&lt;td&gt;Flytta åt vänster 10 bildpunkter&lt;/td&gt;&lt;/th&gt;
 &lt;tr&gt;&lt;th&gt;↑&lt;/th&gt;&lt;td&gt;Flytta upp 10 bildpunkter&lt;/td&gt;&lt;/th&gt;
 &lt;tr&gt;&lt;th&gt;↓&lt;/th&gt;&lt;td&gt;Flytta ner 10 bildpunkter&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;&lt;i&gt;Skift+&lt;/i&gt;→&lt;/th&gt;&lt;td&gt;Flytta åt höger 1 bildpunktl&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Skift+&lt;/i&gt;→&lt;/th&gt;&lt;td&gt;Flytta åt höger 1 bildpunkt&lt;/td&gt;&lt;/th&gt;
 &lt;tr&gt;&lt;th&gt;&lt;i&gt;Skift+&lt;/i&gt;←&lt;/th&gt;&lt;td&gt;Flytta åt vänster 1 bildpunkt&lt;/td&gt;&lt;/th&gt;
 &lt;tr&gt;&lt;th&gt;&lt;i&gt;Skift+&lt;/i&gt;↑&lt;/th&gt;&lt;td&gt;Flytta upp 1 bildpunkt&lt;/td&gt;&lt;/th&gt;
 &lt;tr&gt;&lt;th&gt;&lt;i&gt;Skift+&lt;/i&gt;↓&lt;/th&gt;&lt;td&gt;Flytta ner 1 bildpunkt&lt;/td&gt;&lt;/th&gt;
@@ -3271,15 +3477,15 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     <message>
         <source>Remove this graph.</source>
         <oldsource>Remove this dissection behavior.</oldsource>
-        <translation>Ta bort denna graf</translation>
+        <translation>Ta bort denna graf.</translation>
     </message>
     <message>
         <source>Add a new graph.</source>
-        <translation>Lägg till en ny graf</translation>
+        <translation>Lägg till en ny graf.</translation>
     </message>
     <message>
         <source>Duplicate this graph.</source>
-        <translation>Dubblera denna graf</translation>
+        <translation>Dubblera denna graf.</translation>
     </message>
     <message>
         <source>Clear all graphs.</source>
@@ -3524,16 +3730,12 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
         <translation>Tid (s)</translation>
     </message>
     <message>
-        <source>IO Graphs</source>
-        <translation>IO-grafer</translation>
+        <source>I/O Graphs</source>
+        <translation>I/O-grafer</translation>
     </message>
     <message>
         <source>Copy</source>
         <translation>Kopiera</translation>
-    </message>
-    <message>
-        <source>Copy from</source>
-        <translation>Kopiera ifrån</translation>
     </message>
     <message>
         <source>Copy graphs from another profile.</source>
@@ -3544,6 +3746,10 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
         <translation>1 ms</translation>
     </message>
     <message>
+        <source>5 ms</source>
+        <translation>5 ms</translation>
+    </message>
+    <message>
         <source>10 ms</source>
         <translation>10 ms</translation>
     </message>
@@ -3552,8 +3758,12 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
         <translation>100 ms</translation>
     </message>
     <message>
-        <source>Wireshark IO Graphs: %1</source>
-        <translation>Wireshark IO-grafer: %1</translation>
+        <source>Wireshark I/O Graphs: %1</source>
+        <translation>Wireshark I/O-grafer: %1</translation>
+    </message>
+    <message>
+        <source>Filtered packets</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>All packets</source>
@@ -3748,7 +3958,7 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     </message>
     <message>
         <source>Save the reverse table as CSV.</source>
-        <translation>Spara den omvända tabellen som CSV</translation>
+        <translation>Spara den omvända tabellen som CSV.</translation>
     </message>
     <message>
         <source>Save Graph</source>
@@ -3756,7 +3966,7 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     </message>
     <message>
         <source>Save the graph image.</source>
-        <translation>Spara grafbilden</translation>
+        <translation>Spara grafbilden.</translation>
     </message>
     <message>
         <source>Go to Packet</source>
@@ -3931,10 +4141,6 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
         <translation>Decimalt</translation>
     </message>
     <message>
-        <source>The format in which to parse timestamps in the text file (eg. %H:%M:%S.). Format specifiers are based on strptime(3)</source>
-        <translation>Formatet i vilket tidsstämplar i textfilen skall tolkas (t.ex. %H:%M:%S).  Formatspecifikationer baseras på strptime(3).</translation>
-    </message>
-    <message>
         <source>Timestamp format:</source>
         <translation>Tidsstämpelformat:</translation>
     </message>
@@ -3969,6 +4175,10 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     <message>
         <source>None</source>
         <translation>Ingen</translation>
+    </message>
+    <message>
+        <source>The format in which to parse timestamps in the text file (e.g. %H:%M:%S.). Format specifiers are based on strptime(3)</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Encapsulation Type:</source>
@@ -4180,6 +4390,10 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     <message>
         <source>You don&apos;t have permission to capture. You can &lt;a href=&quot;file://%1&quot;&gt;install ChmodBPF to fix this&lt;/a&gt;.</source>
         <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Start capture</source>
+        <translation>Börja fångst</translation>
     </message>
 </context>
 <context>
@@ -4575,7 +4789,7 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     <name>LBMLBTRUTransportDialog</name>
     <message>
         <source>LBT-RU Transport Statistics</source>
-        <translation>LBT.RU-transportstatistik</translation>
+        <translation>LBT-RU-transportstatistik</translation>
     </message>
     <message>
         <source>Sources</source>
@@ -5603,19 +5817,20 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
         <translation>Profil: %1</translation>
     </message>
     <message>
-        <source>Manage Profiles</source>
-        <oldsource>Manage Profiles...</oldsource>
-        <translation>Hantera profiler</translation>
+        <source>Import</source>
+        <translation>Importera</translation>
     </message>
     <message>
-        <source>New</source>
-        <oldsource>New...</oldsource>
-        <translation>Ny</translation>
+        <source>from zip file</source>
+        <translation>från en zip-fil</translation>
     </message>
     <message>
-        <source>Edit</source>
-        <oldsource>Edit...</oldsource>
-        <translation>Redigera</translation>
+        <source>from directory</source>
+        <translation>från en katalog</translation>
+    </message>
+    <message>
+        <source>Export</source>
+        <translation>Exportera</translation>
     </message>
     <message>
         <source>Delete</source>
@@ -5628,7 +5843,7 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     <message>
         <source> is the highest expert information level</source>
         <oldsource> is the highest expert info level</oldsource>
-        <translation>är den högsta expertinformationsnivån</translation>
+        <translation> är den högsta expertinformationsnivån</translation>
     </message>
     <message>
         <source>ERROR</source>
@@ -5651,13 +5866,13 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
         <oldsource>No expert info</oldsource>
         <translation>Ingen expertinformation</translation>
     </message>
-    <message>
-        <source>, 1 byte</source>
-        <translation>, 1 byte</translation>
-    </message>
-    <message>
-        <source>, %1 bytes</source>
-        <translation>, %1 byte</translation>
+    <message numerus="yes">
+        <source>%Ln byte(s)</source>
+        <oldsource>, %1 bytes</oldsource>
+        <translation>
+            <numerusform>%Ln byte</numerusform>
+            <numerusform>%Ln byte</numerusform>
+        </translation>
     </message>
     <message>
         <source>Byte %1</source>
@@ -5677,25 +5892,53 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
         <translation>Paket: %1 %4 Visat: %2 (%3 %)</translation>
     </message>
     <message>
+        <source> %1 Selected: %2 (%3%)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source> %1 Marked: %2 (%3%)</source>
         <oldsource> %1 Dropped: %2</oldsource>
-        <translation>%1 markerade: %2 (%3 %)</translation>
+        <translation> %1 markerade: %2 (%3 %)</translation>
     </message>
     <message>
         <source> %1 Dropped: %2 (%3%)</source>
-        <translation>%1 släppta: %2 (%3 %)</translation>
+        <translation> %1 släppta: %2 (%3 %)</translation>
     </message>
     <message>
         <source> %1 Ignored: %2 (%3%)</source>
-        <translation>%1 ignorerade: %2 (%3 %)</translation>
+        <translation> %1 ignorerade: %2 (%3 %)</translation>
+    </message>
+    <message>
+        <source> %1 Comments: %2</source>
+        <translation>%1 kommentarer: %2</translation>
     </message>
     <message>
         <source> %1  Load time: %2:%3.%4</source>
-        <translation>%1 inläsningstid: %2.%3.%4</translation>
+        <translation> %1 inläsningstid: %2.%3.%4</translation>
     </message>
     <message>
         <source>No Packets</source>
         <translation>Inga paket</translation>
+    </message>
+    <message>
+        <source>Manage Profiles</source>
+        <translation>Hantera profiler</translation>
+    </message>
+    <message>
+        <source>New</source>
+        <translation>Ny</translation>
+    </message>
+    <message>
+        <source>Edit</source>
+        <translation>Redigera</translation>
+    </message>
+    <message>
+        <source>selected personal profile</source>
+        <translation>vald personlig profil</translation>
+    </message>
+    <message>
+        <source>all personal profiles</source>
+        <translation>alla personliga profiler</translation>
     </message>
     <message>
         <source>Packets: %1</source>
@@ -5929,7 +6172,7 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     </message>
     <message>
         <source>Sample Captures</source>
-        <translation>Infångade sampel</translation>
+        <translation>Exempel på fångster</translation>
     </message>
     <message>
         <source>&amp;About Wireshark</source>
@@ -6069,23 +6312,23 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     </message>
     <message>
         <source>As &amp;CSV…</source>
-        <translation>Som &amp;CSV…</translation>
+        <translation>Som &amp;CSV …</translation>
     </message>
     <message>
         <source>As &quot;C&quot; &amp;Arrays…</source>
-        <translation type="unfinished"></translation>
+        <translation>Som ”C”-&amp;vektorer …</translation>
     </message>
     <message>
         <source>As P&amp;SML XML…</source>
-        <translation type="unfinished"></translation>
+        <translation>Som P&amp;SML XML …</translation>
     </message>
     <message>
         <source>As P&amp;DML XML…</source>
-        <translation type="unfinished"></translation>
+        <translation>Som P&amp;DML XML …</translation>
     </message>
     <message>
         <source>As &amp;JSON…</source>
-        <translation>Som &amp;JSON…</translation>
+        <translation>Som &amp;JSON …</translation>
     </message>
     <message>
         <source>Description</source>
@@ -6104,24 +6347,12 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
         <translation>Som filter</translation>
     </message>
     <message>
-        <source>&amp;Selected</source>
-        <translation>&amp;Vald</translation>
-    </message>
-    <message>
-        <source>&amp;Not Selected</source>
-        <translation>&amp;Ej vald</translation>
-    </message>
-    <message>
-        <source>Not Selected</source>
-        <translation>Ej vald</translation>
-    </message>
-    <message>
         <source>Close this capture file</source>
         <translation>Stäng denna fångstfil</translation>
     </message>
     <message>
         <source>Packet:</source>
-        <translation>Paket</translation>
+        <translation>Paket:</translation>
     </message>
     <message>
         <source>Interface Toolbars</source>
@@ -6178,7 +6409,7 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     </message>
     <message>
         <source>Next Packet In History</source>
-        <translation>Nästa paket i historien</translation>
+        <translation>Nästa paket i historiken</translation>
     </message>
     <message>
         <source>Go to the next packet in your selection history</source>
@@ -6277,12 +6508,9 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
         <translation>Sök efter föregående paket</translation>
     </message>
     <message>
-        <source>&amp;Mark/Unmark Packet</source>
-        <translation>&amp;Markera/avmarkera paket</translation>
-    </message>
-    <message>
-        <source>Mark or unmark this packet</source>
-        <translation>Markera eller avmarkera detta paket</translation>
+        <source>&amp;Mark/Unmark Packet(s)</source>
+        <oldsource>&amp;Mark/Unmark Packet</oldsource>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Mark All Displayed</source>
@@ -6313,12 +6541,9 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
         <translation>Gå till föregående märkta paket</translation>
     </message>
     <message>
-        <source>&amp;Ignore/Unignore Packet</source>
-        <translation>&amp;Ignorera/avignorera paket</translation>
-    </message>
-    <message>
-        <source>Ignore or unignore this packet</source>
-        <translation>Ignorera eller avignorera detta paket</translation>
+        <source>&amp;Ignore/Unignore Packet(s)</source>
+        <oldsource>&amp;Ignore/Unignore Packet</oldsource>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Ignore All Displayed</source>
@@ -6382,7 +6607,7 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     </message>
     <message>
         <source>&amp;Configuration Profiles…</source>
-        <translation type="unfinished"></translation>
+        <translation>&amp;Konfigurationsprofiler …</translation>
     </message>
     <message>
         <source>Configuration profiles</source>
@@ -6433,10 +6658,6 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
         <translation>Genomströmning</translation>
     </message>
     <message>
-        <source>TCP througput</source>
-        <translation>TCP-genomströmning</translation>
-    </message>
-    <message>
         <source>Round Trip Time</source>
         <translation>Rundturstid</translation>
     </message>
@@ -6459,6 +6680,14 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     <message>
         <source>HTTP Stream</source>
         <translation>HTTP-ström</translation>
+    </message>
+    <message>
+        <source>HTTP/2 Stream</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>QUIC Stream</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Time Sequence (tcptrace)</source>
@@ -6682,7 +6911,7 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     </message>
     <message>
         <source>Queries by Queue</source>
-        <translation>Frågor efter gö</translation>
+        <translation>Frågor efter kö</translation>
     </message>
     <message>
         <source>Streams</source>
@@ -6702,11 +6931,11 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     </message>
     <message>
         <source>&amp;Conversations</source>
-        <translation type="unfinished"></translation>
+        <translation>&amp;Konversationer</translation>
     </message>
     <message>
         <source>&amp;Endpoints</source>
-        <translation type="unfinished"></translation>
+        <translation>&amp;Ändpunkter</translation>
     </message>
     <message>
         <source>Shrink the main window text</source>
@@ -6773,6 +7002,14 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
         <translation>Blåtands HCI-sammanfattning</translation>
     </message>
     <message>
+        <source>Display Filter &amp;Expression…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Display Filter Expression…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>No GSM statistics registered</source>
         <translation>Ingen GSM-statistik registrerad</translation>
     </message>
@@ -6798,7 +7035,7 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     </message>
     <message>
         <source>Go to &amp;Linked Packet</source>
-        <translation type="unfinished"></translation>
+        <translation>Gå till &amp;länkade paket</translation>
     </message>
     <message>
         <source>UDP Multicast Streams</source>
@@ -6817,16 +7054,12 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
         <translation>Visa statistik över IEEE 802.11 trådlöst LAN.</translation>
     </message>
     <message>
-        <source>Add a filter button</source>
-        <translation>Lägg till en filterknapp</translation>
-    </message>
-    <message>
         <source>Add a display filter button.</source>
         <translation>Lägg till en visningsfilterknapp.</translation>
     </message>
     <message>
         <source>Firewall ACL Rules</source>
-        <translation>Brandväggs-ACL-regler</translation>
+        <translation>Brandväggens ACL-regler</translation>
     </message>
     <message>
         <source>Create firewall ACL rules</source>
@@ -6835,6 +7068,10 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     <message>
         <source>&amp;Full Screen</source>
         <translation>&amp;Helskärm</translation>
+    </message>
+    <message>
+        <source>Credentials</source>
+        <translation>Kreditiv</translation>
     </message>
     <message>
         <source>&amp;Options…</source>
@@ -6853,44 +7090,24 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
         <translation>Som vanlig &amp;text …</translation>
     </message>
     <message>
+        <source>As Plain &amp;Text</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>As &amp;CSV</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>As &amp;YAML</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>All Visible Items</source>
         <translation>Alla synliga objekt</translation>
     </message>
     <message>
         <source>All Visible Selected Tree Items</source>
         <translation>Alla synliga valda trädobjekt</translation>
-    </message>
-    <message>
-        <source>…&amp;and Selected</source>
-        <translation>… &amp;och valda</translation>
-    </message>
-    <message>
-        <source>…and Selected</source>
-        <translation>… och valda</translation>
-    </message>
-    <message>
-        <source>…&amp;or Selected</source>
-        <translation>… &amp;eller valda</translation>
-    </message>
-    <message>
-        <source>…or Selected</source>
-        <translation>… eller valda</translation>
-    </message>
-    <message>
-        <source>…a&amp;nd not Selected</source>
-        <translation>… o&amp;ch inte valda</translation>
-    </message>
-    <message>
-        <source>…and not Selected</source>
-        <translation>… och inte valda</translation>
-    </message>
-    <message>
-        <source>…o&amp;r not Selected</source>
-        <translation>… e&amp;ller inte valda</translation>
-    </message>
-    <message>
-        <source>…or not Selected</source>
-        <translation>… eller inte valda</translation>
     </message>
     <message>
         <source>Display Filter &amp;Macros…</source>
@@ -6909,6 +7126,14 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
         <translation>Sök f&amp;öregående</translation>
     </message>
     <message>
+        <source>Mark or unmark each selected packet</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Ignore or unignore each selected packet</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Time Shift…</source>
         <translation>Tidsförskjutning …</translation>
     </message>
@@ -6919,6 +7144,10 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     <message>
         <source>&amp;Preferences…</source>
         <translation>&amp;Inställningar …</translation>
+    </message>
+    <message>
+        <source>TCP throughput</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>TCP Stream</source>
@@ -7122,7 +7351,7 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     </message>
     <message>
         <source>Resolve &amp;Physical Addresses</source>
-        <translation>Lös upp &amp;fysiska adresser</translation>
+        <translation>Slå upp &amp;fysiska adresser</translation>
     </message>
     <message>
         <source>Show names for known MAC addresses. Lookups use a local database.</source>
@@ -7186,15 +7415,15 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     </message>
     <message>
         <source>&amp;Conversation Hash Tables</source>
-        <translation type="unfinished"></translation>
+        <translation>&amp;Konversationshashtabeller</translation>
     </message>
     <message>
         <source>&amp;Dissector Tables</source>
-        <translation type="unfinished"></translation>
+        <translation>&amp;Dissekeringstabeller</translation>
     </message>
     <message>
         <source>&amp;Supported Protocols</source>
-        <translation>&amp;Protokoll som stöds</translation>
+        <translation>Protokoll som &amp;stödjs</translation>
     </message>
     <message>
         <source>MAP Summary</source>
@@ -7206,7 +7435,7 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     </message>
     <message>
         <source>RLC &amp;Graph</source>
-        <translation type="unfinished"></translation>
+        <translation>RLC-&amp;graf</translation>
     </message>
     <message>
         <source>&amp;Coloring Rules…</source>
@@ -7217,21 +7446,13 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
         <translation>Visa länkade paket i ett nytt fönster</translation>
     </message>
     <message>
-        <source>&amp;Expression…</source>
-        <translation>&amp;Uttryck …</translation>
-    </message>
-    <message>
-        <source>Expression…</source>
-        <translation>Uttryck …</translation>
-    </message>
-    <message>
         <source>New Coloring Rule…</source>
         <oldsource>New Conversation Rule…</oldsource>
         <translation>Ny färgläggningsregel …</translation>
     </message>
     <message>
         <source>IA&amp;X2 Stream Analysis</source>
-        <translation type="unfinished"></translation>
+        <translation>IA&amp;X2-strömanalys</translation>
     </message>
     <message>
         <source>Enabled Protocols…</source>
@@ -7268,11 +7489,11 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     </message>
     <message>
         <source>Name Resol&amp;ution</source>
-        <translation type="unfinished"></translation>
+        <translation>Namn&amp;uppslagning</translation>
     </message>
     <message>
         <source>Service &amp;Response Time</source>
-        <translation type="unfinished"></translation>
+        <translation>Tjänste&amp;svarstid</translation>
     </message>
     <message>
         <source>&amp;RTP</source>
@@ -7312,15 +7533,15 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     </message>
     <message>
         <source>Display &amp;Filters…</source>
-        <translation>Visa &amp;filter…</translation>
+        <translation>Visnings&amp;filter …</translation>
     </message>
     <message>
         <source>&amp;Unmark All Displayed</source>
-        <translation type="unfinished"></translation>
+        <translation>&amp;Avmarkera alla visade</translation>
     </message>
     <message>
         <source>U&amp;nignore all displayed packets</source>
-        <translation type="unfinished"></translation>
+        <translation>A&amp;vignorera alla visade paket</translation>
     </message>
     <message>
         <source>All VoIP Calls</source>
@@ -7464,11 +7685,11 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     </message>
     <message>
         <source>Edit Resolved Name</source>
-        <translation>Redigera upplösta namn</translation>
+        <translation>Redigera uppslagna namn</translation>
     </message>
     <message>
         <source>Manually edit a name resolution entry.</source>
-        <translation>Redigera manuellt en namnupplösningspost.</translation>
+        <translation>Redigera manuellt en namnuppslagningspost.</translation>
     </message>
     <message>
         <source>Enable and disable specific protocols</source>
@@ -7633,21 +7854,13 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
         <source>No Keys</source>
         <translation>Inga nycklar</translation>
     </message>
-    <message numerus="yes">
-        <source>Export SSL Session Keys (%Ln key(s))</source>
-        <oldsource>Export SSL Session Keys (%1 key%2</oldsource>
-        <translation type="vanished">
-            <numerusform>Exportera SSL-sessionsnycklar (%Ln-nyckel)</numerusform>
-            <numerusform>Exportera SSL-sessionsnycklar (%Ln-nycklar)</numerusform>
-        </translation>
-    </message>
     <message>
         <source>Raw data (*.bin *.dat *.raw);;All Files (</source>
         <translation>Rå data (*.bin *.dat *.raw);;Alla filer (</translation>
     </message>
     <message>
         <source>Merging files</source>
-        <translation>Sår samman filer</translation>
+        <translation>Slår samman filer</translation>
     </message>
     <message>
         <source>Couldn&apos;t copy text. Try another item.</source>
@@ -7710,7 +7923,7 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     </message>
     <message>
         <source>&lt;p&gt;The Wireshark Wiki is maintained by the community.&lt;/p&gt;&lt;p&gt;The page you are about to load might be wonderful, incomplete, wrong, or nonexistent.&lt;/p&gt;&lt;p&gt;Proceed to the wiki?&lt;/p&gt;</source>
-        <translation>&lt;p&gt;Wireshark-wikin underhålls av sällskapet.&lt;/p&gt;&lt;p&gt;Sidan du står i begrepp att läsa in kan var underbar, ofullständig, felaktig, eller saknas.&lt;/p&gt;&lt;p&gt;Gå vidare till wikin?&lt;/p&gt;</translation>
+        <translation>&lt;p&gt;Wireshark-wikin underhålls av gemenskapen.&lt;/p&gt;&lt;p&gt;Sidan du står i begrepp att läsa in kan vara underbar, ofullständig, felaktig, eller saknas.&lt;/p&gt;&lt;p&gt;Gå vidare till wikin?&lt;/p&gt;</translation>
     </message>
     <message>
         <source>Loading</source>
@@ -7998,7 +8211,7 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     </message>
     <message>
         <source>Source Port</source>
-        <translation>Källport.</translation>
+        <translation>Källport</translation>
     </message>
     <message>
         <source>Destination Address</source>
@@ -8006,7 +8219,7 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     </message>
     <message>
         <source>Destination Port</source>
-        <translation>Destinationsport.</translation>
+        <translation>Destinationsport</translation>
     </message>
     <message>
         <source>Packets</source>
@@ -8153,7 +8366,7 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Export only top-level packet detail items&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Exportera endast poster med detaljer på tippnivåpaket&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Exportera endast poster med detaljer på toppnivåpaket&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <source>All co&amp;llapsed</source>
@@ -8191,6 +8404,25 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
         <translation>Sammanfattning som text</translation>
     </message>
     <message>
+        <source>Decode As</source>
+        <translation>Avkoda som</translation>
+    </message>
+    <message>
+        <source>Frame %1: %2
+
+</source>
+        <translation>Ram %1: %2
+
+</translation>
+    </message>
+    <message>
+        <source>[ Comment text exceeds %1. Stopping. ]</source>
+        <translation>[ Kommentartext överskrider %1.  Stannar. ]</translation>
+    </message>
+</context>
+<context>
+    <name>PacketListHeader</name>
+    <message>
         <source>Align Left</source>
         <translation>Vänsterjustera</translation>
     </message>
@@ -8211,36 +8443,32 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
         <translation>Redigera kolumnen</translation>
     </message>
     <message>
-        <source>Resize To Contents</source>
+        <source>Resize to Contents</source>
         <translation>Ändra storlek till innehåll</translation>
+    </message>
+    <message>
+        <source>Resize Column to Width</source>
+        <translation>Ändra kolumnstorlek till bredden</translation>
     </message>
     <message>
         <source>Resolve Names</source>
         <translation>Slå upp namn</translation>
     </message>
     <message>
-        <source>Remove This Column</source>
+        <source>Remove this Column</source>
         <translation>Ta bort denna kolumn</translation>
     </message>
     <message>
-        <source>Frame %1: %2
-
-</source>
-        <translation>Ram %1: %2
-
-</translation>
+        <source>Column %1</source>
+        <translation>Kolumn %1</translation>
     </message>
     <message>
-        <source>[ Comment text exceeds %1. Stopping. ]</source>
-        <translation>[ Kommentartext överskrider %1.  Stannar. ]</translation>
+        <source>Width:</source>
+        <translation>Bredd:</translation>
     </message>
 </context>
 <context>
     <name>PacketListModel</name>
-    <message>
-        <source>Dissecting</source>
-        <translation>Dissekerar</translation>
-    </message>
     <message>
         <source>Sorting &quot;%1&quot;</source>
         <translation>Sorterar ”%1”</translation>
@@ -8307,10 +8535,6 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
 <context>
     <name>PluginListModel</name>
     <message>
-        <source>extcap</source>
-        <translation>extcap</translation>
-    </message>
-    <message>
         <source>Name</source>
         <translation>Namn</translation>
     </message>
@@ -8325,6 +8549,41 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     <message>
         <source>Path</source>
         <translation>Sökväg</translation>
+    </message>
+</context>
+<context>
+    <name>PortsModel</name>
+    <message>
+        <source>All entries</source>
+        <translation>Alla poster</translation>
+    </message>
+    <message>
+        <source>tcp</source>
+        <translation>tcp</translation>
+    </message>
+    <message>
+        <source>udp</source>
+        <translation>udp</translation>
+    </message>
+    <message>
+        <source>sctp</source>
+        <translation>sctp</translation>
+    </message>
+    <message>
+        <source>dccp</source>
+        <translation>dccp</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Namn</translation>
+    </message>
+    <message>
+        <source>Port</source>
+        <translation>Port</translation>
+    </message>
+    <message>
+        <source>Type</source>
+        <translation>Typ</translation>
     </message>
 </context>
 <context>
@@ -8365,7 +8624,6 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     <name>PrefsModel</name>
     <message>
         <source>Advanced</source>
-        <extracomment>Names of special preferences handled by the GUI</extracomment>
         <translation>Avancerat</translation>
     </message>
     <message>
@@ -8451,17 +8709,16 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
 <context>
     <name>ProfileDialog</name>
     <message>
-        <source>Name</source>
-        <translation>Namn</translation>
+        <source>Search for profile …</source>
+        <translation>Sök efter profil …</translation>
     </message>
     <message>
         <source>Create a new profile using default settings.</source>
         <translation>Skapa en ny profil baserat på standardinställningarna.</translation>
     </message>
     <message>
-        <source>Remove this profile. System provided profiles cannot be removed.</source>
-        <oldsource>Remove this profile. The Default profile and system provided profiles cannot be removed.</oldsource>
-        <translation>Ta bort denna profil.  Profiler som kommer med systemet kan inte tas bort.</translation>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Remove this profile. System provided profiles cannot be removed. The default profile will be reset upon deletion.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Copy this profile.</source>
@@ -8472,52 +8729,248 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
         <translation>Konfigurationsprofiler</translation>
     </message>
     <message>
-        <source>Will be reset to default values</source>
-        <translation>Kommer att återställas till standardvärden</translation>
+        <source>Import</source>
+        <comment>noun</comment>
+        <translation>Importera</translation>
     </message>
     <message>
-        <source>Created from %1</source>
-        <translation>Skapad från %1</translation>
+        <source>Export</source>
+        <comment>noun</comment>
+        <translation>Exportera</translation>
     </message>
     <message>
-        <source>(system provided)</source>
-        <translation>(tillhandahålls av systemet)</translation>
+        <source>New profile</source>
+        <translation>Ny profil</translation>
     </message>
     <message>
-        <source>(deleted)</source>
-        <translation type="unfinished"></translation>
+        <source>Profile Error</source>
+        <translation>Profilfel</translation>
     </message>
     <message>
-        <source>Created from default settings</source>
-        <translation>Skapad från standardinställningarna</translation>
+        <source>Exporting profiles</source>
+        <translation>Exporterar profiler</translation>
     </message>
     <message>
-        <source>Renamed from %1</source>
-        <translation>Bytt namn från %1</translation>
+        <source>No profiles found for export</source>
+        <translation>Inga profiler finns att exportera</translation>
     </message>
     <message>
-        <source>Go to %1</source>
-        <translation>Gå till %1</translation>
+        <source>Select zip file for export</source>
+        <translation>Välj zip-fil för exporten</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln selected personal profile(s)</source>
+        <translation>
+            <numerusform>%Ln vald personlig profil</numerusform>
+            <numerusform>%Ln valda personliga profiler</numerusform>
+        </translation>
     </message>
     <message>
-        <source>This is a system provided profile.</source>
-        <translation>Detta är en profil systemet tillhandahåller.</translation>
+        <source>An import of profiles is not allowed, while changes are pending</source>
+        <translation>En import av profiler är inte tillåtet medans ändringar väntar</translation>
     </message>
     <message>
-        <source>A profile already exists with this name.</source>
-        <translation>Det finns redan en profil med det namnet.</translation>
+        <source>An import is pending to be saved. Additional imports are not allowed</source>
+        <translation>En import väntar på att sparas.  Ytterligare importer är inte tillåtna</translation>
+    </message>
+    <message>
+        <source>An export of profiles is only allowed for personal profiles</source>
+        <translation>En export av profiler är endast tillåtet för personliga profiler</translation>
+    </message>
+    <message>
+        <source>An export of profiles is not allowed, while changes are pending</source>
+        <translation>En export av profiler är inte tillåtet medan ändringar väntar</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln profile(s) exported</source>
+        <translation>
+            <numerusform>%Ln profil exporterad</numerusform>
+            <numerusform>%Ln profiler exporterade</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Select zip file for import</source>
+        <translation>Välj zip-fil för importen</translation>
+    </message>
+    <message>
+        <source>Select directory for import</source>
+        <translation>Välj katalog för importen</translation>
+    </message>
+    <message>
+        <source>Zip File (*.zip)</source>
+        <translation>Zip-fil (*.zip)</translation>
+    </message>
+    <message>
+        <source>from zip file</source>
+        <translation>från en zip-fil</translation>
+    </message>
+    <message>
+        <source>from directory</source>
+        <translation>från en katalog</translation>
+    </message>
+    <message>
+        <source>all personal profiles</source>
+        <translation>alla personliga profiler</translation>
+    </message>
+    <message>
+        <source>Error</source>
+        <translation>Fel</translation>
+    </message>
+    <message>
+        <source>An error has occurred while exporting profiles</source>
+        <translation>Ett fel uppstod vid export av profiler</translation>
+    </message>
+    <message>
+        <source>No profiles found for import in %1</source>
+        <translation>Inga profiler finns att importera i %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln profile(s) imported</source>
+        <translation>
+            <numerusform>%Ln profil importerad</numerusform>
+            <numerusform>%Ln profiler importerade</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>, %Ln profile(s) skipped</source>
+        <translation>
+            <numerusform>, %Ln profil skippad</numerusform>
+            <numerusform>, %Ln profiler skippade</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Importing profiles</source>
+        <translation>Importerar profiler</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln profile(s) selected</source>
+        <translation type="obsolete">
+            <numerusform>%Ln profile selected</numerusform>
+            <numerusform>%Ln profiles selected</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>ProfileModel</name>
+    <message>
+        <source>Resetting to default</source>
+        <translation>Återställ till standard</translation>
+    </message>
+    <message>
+        <source>Imported profile</source>
+        <translation>Importerade profil</translation>
+    </message>
+    <message>
+        <source>This is a system provided profile</source>
+        <translation>Detta är en profil systemet tillhandahåller</translation>
+    </message>
+    <message>
+        <source>A profile change for this name is pending</source>
+        <translation>En profiländring för detta namn väntar</translation>
+    </message>
+    <message>
+        <source> (See: %1)</source>
+        <translation> (Se: %1)</translation>
+    </message>
+    <message>
+        <source>This is an invalid profile definition</source>
+        <translation>Detta är en felaktig profildefinition</translation>
     </message>
     <message>
         <source>A profile already exists with this name</source>
         <translation>Det finns redan en profil med det namnet</translation>
     </message>
     <message>
-        <source>The profile will be reset to default values.</source>
-        <translation>Profilen kommer att återställas till standardvärden.</translation>
+        <source>A profile with this name is being deleted</source>
+        <translation>En profiländring för detta namn raderas</translation>
     </message>
     <message>
-        <source>Profile Error</source>
-        <translation>Profilfel</translation>
+        <source>Created from default settings</source>
+        <translation>Skapad från standardinställningarna</translation>
+    </message>
+    <message>
+        <source>system provided</source>
+        <translation>tillhandahålls av systemet</translation>
+    </message>
+    <message>
+        <source>deleted</source>
+        <translation>borttagen</translation>
+    </message>
+    <message>
+        <source>copy</source>
+        <comment>noun</comment>
+        <translation>kopiera</translation>
+    </message>
+    <message>
+        <source>Exporting profiles while changes are pending is not allowed</source>
+        <translation>Att exportera profiler medan ändringar väntar är inte tillåtet</translation>
+    </message>
+    <message>
+        <source>No profiles found to export</source>
+        <translation>Inga profiler finns att exportera</translation>
+    </message>
+    <message>
+        <source>Can&apos;t delete profile directory</source>
+        <translation>Det går inte att radera profilkatalogen</translation>
+    </message>
+    <message>
+        <source>A profile name cannot contain the following characters: %1</source>
+        <translation>Ett profilnamn får inte innehållande följande tecken: %1</translation>
+    </message>
+    <message>
+        <source>A profile name cannot contain the &apos;/&apos; character</source>
+        <translation>Ett profilnamn får inte innehålla tecknet ”/”</translation>
+    </message>
+    <message>
+        <source>A profile cannot start or end with a period (.)</source>
+        <translation>En profil kan inte börja eller sluta med en punkt (.)</translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <translation>Standard</translation>
+    </message>
+    <message>
+        <source>Global</source>
+        <translation>Global</translation>
+    </message>
+    <message>
+        <source>Personal</source>
+        <translation>Personlig</translation>
+    </message>
+    <message>
+        <source>Renamed from: %1</source>
+        <translation>Bytt namn från: %1</translation>
+    </message>
+    <message>
+        <source>Copied from: %1</source>
+        <translation>Kopierad ifron: %1</translation>
+    </message>
+    <message>
+        <source>renamed to %1</source>
+        <translation>bytt namn till %1</translation>
+    </message>
+    <message>
+        <source>Profile</source>
+        <translation>Profil</translation>
+    </message>
+    <message>
+        <source>Type</source>
+        <translation>Typ</translation>
+    </message>
+</context>
+<context>
+    <name>ProfileSortModel</name>
+    <message>
+        <source>All profiles</source>
+        <translation>Alla profiler</translation>
+    </message>
+    <message>
+        <source>Personal profiles</source>
+        <translation>Personliga profiler</translation>
+    </message>
+    <message>
+        <source>Global profiles</source>
+        <translation>Globala profiler</translation>
     </message>
 </context>
 <context>
@@ -8532,6 +8985,66 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     <message>
         <source>Packet details</source>
         <translation>Paketdetaljer</translation>
+    </message>
+    <message>
+        <source>Expand Subtrees</source>
+        <translation>Expandera underträd</translation>
+    </message>
+    <message>
+        <source>Collapse Subtrees</source>
+        <translation>Fäll ihop underträd</translation>
+    </message>
+    <message>
+        <source>Expand All</source>
+        <translation>Fäll ut alla</translation>
+    </message>
+    <message>
+        <source>Collapse All</source>
+        <translation>Fäll ihop alla</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Kopiera</translation>
+    </message>
+    <message>
+        <source>All Visible Items</source>
+        <translation>Alla synliga objekt</translation>
+    </message>
+    <message>
+        <source>All Visible Selected Tree Items</source>
+        <translation>Alla synliga valda trädobjekt</translation>
+    </message>
+    <message>
+        <source>Description</source>
+        <translation type="unfinished">Beskrivning</translation>
+    </message>
+    <message>
+        <source>Field Name</source>
+        <translation>Fältnamn</translation>
+    </message>
+    <message>
+        <source>Value</source>
+        <translation>Värde</translation>
+    </message>
+    <message>
+        <source>As Filter</source>
+        <translation>Som filter</translation>
+    </message>
+    <message>
+        <source>Wiki Protocol Page</source>
+        <translation>Wiki-protokollsida</translation>
+    </message>
+    <message>
+        <source>Filter Field Reference</source>
+        <translation>Filterfältreferens</translation>
+    </message>
+    <message>
+        <source>Wiki Page for %1</source>
+        <translation>Wiki-sida för %1</translation>
+    </message>
+    <message>
+        <source>&lt;p&gt;The Wireshark Wiki is maintained by the community.&lt;/p&gt;&lt;p&gt;The page you are about to load might be wonderful, incomplete, wrong, or nonexistent.&lt;/p&gt;&lt;p&gt;Proceed to the wiki?&lt;/p&gt;</source>
+        <translation>&lt;p&gt;Wireshark-wikin underhålls av gemenskapen.&lt;/p&gt;&lt;p&gt;Sidan du står i begrepp att läsa in kan vara underbar, ofullständig, felaktig, eller saknas.&lt;/p&gt;&lt;p&gt;Gå vidare till wikin?&lt;/p&gt;</translation>
     </message>
     <message>
         <source>Colorize with Filter</source>
@@ -8679,16 +9192,12 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
         <translation>[ingen fångstfil]</translation>
     </message>
     <message>
-        <source>New coloring rule</source>
-        <translation>Ny färgläggningsregel</translation>
-    </message>
-    <message>
         <source>Conversation</source>
         <translation>Konversation</translation>
     </message>
     <message>
         <source>Bars show the relative timeline for each conversation.</source>
-        <translation>Streck visar det relativa tidsförloppet för varje konversation.</translation>
+        <translation>Streck visar det relativa tidslinje för varje konversation.</translation>
     </message>
     <message>
         <source>Endpoint</source>
@@ -8741,6 +9250,10 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     <message>
         <source>Any </source>
         <translation>Godtycklig</translation>
+    </message>
+    <message>
+        <source>Prepare as Filter</source>
+        <translation>Förbered som filter</translation>
     </message>
     <message>
         <source>Don&apos;t show this message again.</source>
@@ -9143,6 +9656,26 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
         <translation>Dialog</translation>
     </message>
     <message>
+        <source>Hosts</source>
+        <translation>Värdar</translation>
+    </message>
+    <message>
+        <source>Search for entry (min 3 characters)</source>
+        <translation>Sök efter post (minst 3 tecken)</translation>
+    </message>
+    <message>
+        <source>Ports</source>
+        <translation>Portar</translation>
+    </message>
+    <message>
+        <source>Search for port or name</source>
+        <translation>Sök efter port eller namn</translation>
+    </message>
+    <message>
+        <source>Capture File Comments</source>
+        <translation>Fångstfilkommentarer</translation>
+    </message>
+    <message>
         <source>Comment</source>
         <translation>Kommentar</translation>
     </message>
@@ -9232,10 +9765,6 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
         <translation>Uppslagna adresser</translation>
     </message>
     <message>
-        <source>Show</source>
-        <translation>Visa</translation>
-    </message>
-    <message>
         <source># Resolved addresses found in %1</source>
         <translation># Uppslagna adresser hittade i %1</translation>
     </message>
@@ -9244,70 +9773,6 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
 #
 # </source>
         <translation># Kommentarer
-#
-#</translation>
-    </message>
-    <message>
-        <source># Hosts
-#
-# </source>
-        <translation># Värdar
-#
-#</translation>
-    </message>
-    <message>
-        <source># IPv4 Hash Table
-#
-# </source>
-        <translation># IPv4-hashtabell
-#
-#</translation>
-    </message>
-    <message>
-        <source>
-
-</source>
-        <translation>
-
-</translation>
-    </message>
-    <message>
-        <source># IPv6 Hash Table
-#
-# </source>
-        <translation># IPv6-hashtabell
-#
-#</translation>
-    </message>
-    <message>
-        <source># Services
-#
-# </source>
-        <translation># Tjänster
-#
-#</translation>
-    </message>
-    <message>
-        <source># Ethernet addresses
-#
-# </source>
-        <translation># Ethernet-adresser
-#
-#</translation>
-    </message>
-    <message>
-        <source># Ethernet manufacturers
-#
-# </source>
-        <translation># Ethernet-tillverkare
-#
-#</translation>
-    </message>
-    <message>
-        <source># Well known Ethernet addresses
-#
-# </source>
-        <translation># Välkända Ethernet-adresser
 #
 #</translation>
     </message>
@@ -9352,7 +9817,7 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     </message>
     <message>
         <source>Discarded Responses</source>
-        <translation>Kasta svar</translation>
+        <translation>Kastade svar</translation>
     </message>
     <message>
         <source>Repeated Requests</source>
@@ -9394,67 +9859,67 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     </message>
     <message>
         <source>RSA private keys are loaded from a file or PKCS #11 token.</source>
-        <translation type="unfinished"></translation>
+        <translation>Privata RSA-nycklar läses in från en fil eller PKCS #11-enhet.</translation>
     </message>
     <message>
         <source>Add new keyfile…</source>
-        <translation>Lägg till ny nyckelfil…</translation>
+        <translation>Lägg till en ny nyckelfil …</translation>
     </message>
     <message>
         <source>Add new token…</source>
-        <translation type="unfinished"></translation>
+        <translation>Lägg till en ny enhet …</translation>
     </message>
     <message>
         <source>Remove key</source>
-        <translation>Ta bort nyckel</translation>
+        <translation>Ta bort en nyckel</translation>
     </message>
     <message>
         <source>PKCS #11 provider libraries.</source>
-        <translation type="unfinished"></translation>
+        <translation>PKCS #11 leverantörsbibliotek.</translation>
     </message>
     <message>
         <source>Add new provider…</source>
-        <translation>Lägg till ny leverantör…</translation>
+        <translation>Lägg till en ny leveranteör …</translation>
     </message>
     <message>
         <source>Remove provider</source>
-        <translation>Ta bort leverantör</translation>
+        <translation>Ta bort en leverantör</translation>
     </message>
     <message>
         <source>Add PKCS #11 token or key</source>
-        <translation type="unfinished"></translation>
+        <translation>Lägg till en ny PKCS #11-enhet eller nyckel</translation>
     </message>
     <message>
         <source>No new PKCS #11 tokens or keys found, consider adding a PKCS #11 provider.</source>
-        <translation type="unfinished"></translation>
+        <translation>Inga nya PKCS #11-enheter eller nycklar hittades, överväg att lägga till en PKCS #11-leverantör.</translation>
     </message>
     <message>
         <source>Select a new PKCS #11 token or key</source>
-        <translation type="unfinished"></translation>
+        <translation>Välj en ny PKCS #11-enhet eller nyckel</translation>
     </message>
     <message>
         <source>PKCS #11 token or key</source>
-        <translation type="unfinished"></translation>
+        <translation>PKCS #11-enhet eller nyckel</translation>
     </message>
     <message>
         <source>Enter PIN or password for %1 (it will be stored unencrypted)</source>
-        <translation>Ange PIN-kod eller lösenord för %1 (det kommer att lagras okrypterat)</translation>
+        <translation>Ange PIN eller lösenord för %1 (det kommer lagras okrypterat)</translation>
     </message>
     <message>
         <source>Enter PIN or password for key</source>
-        <translation>Ange PIN-kod eller lösenord för nyckel</translation>
+        <translation>Ange PIN eller lösenord för nyckeln</translation>
     </message>
     <message>
         <source>Key could not be added: %1</source>
-        <translation>Det gick inte att lägga till nyckel: %1</translation>
+        <translation>Nyckeln kunde inte läggas till %1</translation>
     </message>
     <message>
         <source>RSA private key (*.pem *.p12 *.pfx *.key);;All Files (</source>
-        <translation type="unfinished"></translation>
+        <translation>Privat RSA-nyckel (*.pem *.p12 *.pfx *.key);;Alla filer (</translation>
     </message>
     <message>
         <source>Select RSA private key file</source>
-        <translation type="unfinished"></translation>
+        <translation>Välj privat RSA-nyckelfil</translation>
     </message>
     <message>
         <source>Libraries (*.dll)</source>
@@ -9466,15 +9931,15 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     </message>
     <message>
         <source>Select PKCS #11 Provider Library</source>
-        <translation type="unfinished"></translation>
+        <translation>Välj PKCS #11-leverantörsbibliotek</translation>
     </message>
     <message>
         <source>Changes will apply after a restart</source>
-        <translation>Ändringarna kommer att träda i kraft efter en omstart</translation>
+        <translation>Ändringarna får effekt efter en omstart</translation>
     </message>
     <message>
         <source>PKCS #11 provider %1 will be removed after the next restart.</source>
-        <translation type="unfinished"></translation>
+        <translation>PKCS #11-leverantör %1 kommer tas bort efter nästa omstart.</translation>
     </message>
 </context>
 <context>
@@ -9590,7 +10055,7 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     </message>
     <message>
         <source>Stream Synchronized Forward and Reverse Audio</source>
-        <translation>Strömsynkroniserad framåt och omvänd audio</translation>
+        <translation>Strömma synkroniserad framåt och omvänd audio</translation>
     </message>
     <message>
         <source>Save the audio data for both channels synchronized to start of earlier stream.</source>
@@ -9598,7 +10063,7 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     </message>
     <message>
         <source>Stream Synchronized Forward Stream Audio</source>
-        <translation>Strömsynkroniserad framåtströmaudio</translation>
+        <translation>StrömMA synkroniserad framåtströmaudio</translation>
     </message>
     <message>
         <source>Save the forward stream audio data synchronized to start of earlier stream.</source>
@@ -9606,7 +10071,7 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     </message>
     <message>
         <source>Stream Synchronized Reverse Stream Audio</source>
-        <translation>Strömsynkroniserad omvänd strömaudio</translation>
+        <translation>StrömMA synkroniserad omvänd strömaudio</translation>
     </message>
     <message>
         <source>Save the reverse stream audio data synchronized to start of earlier stream.</source>
@@ -9614,7 +10079,7 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     </message>
     <message>
         <source>File Synchronized Forward and Reverse Audio</source>
-        <translation>Filsynkroniserad framåt och omvänd audio</translation>
+        <translation>Spara synkroniserad framåt och omvänd audio</translation>
     </message>
     <message>
         <source>Save the audio data for both channels synchronized to start of file.</source>
@@ -9622,7 +10087,7 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     </message>
     <message>
         <source>File Synchronized Forward Stream Audio</source>
-        <translation>Filsynkroniserad framåtströmaudio</translation>
+        <translation>Spara synkroniserad framåtströmaudio</translation>
     </message>
     <message>
         <source>Save the forward stream audio data synchronized to start of file.</source>
@@ -9630,7 +10095,7 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     </message>
     <message>
         <source>File Synchronized Reverse Stream Audio</source>
-        <translation>Filsynkroniserad omvänd strömaudio</translation>
+        <translation>Spara synkroniserad omvänd strömaudio</translation>
     </message>
     <message>
         <source>Save the reverse stream audio data synchronized to start of file.</source>
@@ -9683,7 +10148,7 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     </message>
     <message>
         <source>Save the reverse table as CSV.</source>
-        <translation>Spara den omvända tabellen som CSV</translation>
+        <translation>Spara den omvända tabellen som CSV.</translation>
     </message>
     <message>
         <source>Save Graph</source>
@@ -9691,7 +10156,7 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     </message>
     <message>
         <source>Save the graph image.</source>
-        <translation>Spara grafbilden</translation>
+        <translation>Spara grafbilden.</translation>
     </message>
     <message>
         <source>Go to Packet</source>
@@ -9730,12 +10195,40 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
         <translation>Kan inte synkronisera när endast en kanal är vald</translation>
     </message>
     <message>
+        <source>None of channels was selected</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Save forward and reverse stream audio</source>
         <translation>Spara framåt och omvänd strömsaudio</translation>
     </message>
     <message>
         <source>Raw (*.raw)</source>
         <translation>Rå (*.raw)</translation>
+    </message>
+    <message>
+        <source>Information</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Save was interrupted</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Save or read of file was failed during saving</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Codec is not supported, file is incomplete</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Codec rate is not supported, file is incomplete</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Unknown error occured</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>SSRC value not found.</source>
@@ -9783,7 +10276,7 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     </message>
     <message>
         <source>Can&apos;t save in a file: RTP data with padding.</source>
-        <translation>Kan inte spara i en fil: RTP-data med utfyllnad.,</translation>
+        <translation>Kan inte spara i en fil: RTP-data med utfyllnad.</translation>
     </message>
     <message>
         <source>Can&apos;t save in a file: File I/O problem.</source>
@@ -9820,14 +10313,6 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     <message>
         <source>Saving %1</source>
         <translation>Sparar %1</translation>
-    </message>
-    <message>
-        <source>Can save audio with 8000 Hz clock rate only</source>
-        <translation>Kan endast spara ljud med 8000 Hz klockhastighet</translation>
-    </message>
-    <message>
-        <source>Can save audio with PCM u-law or A-law encoding only</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Error</source>
@@ -9881,7 +10366,7 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     </message>
     <message>
         <source>Source Port</source>
-        <translation>Källport.</translation>
+        <translation>Källport</translation>
     </message>
     <message>
         <source>Destination Address</source>
@@ -9889,7 +10374,7 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     </message>
     <message>
         <source>Destination Port</source>
-        <translation>Destinationsport.</translation>
+        <translation>Destinationsport</translation>
     </message>
     <message>
         <source>SSRC</source>
@@ -10171,7 +10656,7 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     </message>
     <message>
         <source>Source Port</source>
-        <translation>Källport.</translation>
+        <translation>Källport</translation>
     </message>
     <message>
         <source>Destination Address</source>
@@ -10179,7 +10664,7 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     </message>
     <message>
         <source>Destination Port</source>
-        <translation>Destinationsport.</translation>
+        <translation>Destinationsport</translation>
     </message>
     <message>
         <source>SSRC</source>
@@ -10662,7 +11147,7 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     </message>
     <message>
         <source>Checksum Type:</source>
-        <translation>Kontrollsummetyp</translation>
+        <translation>Kontrollsummetyp:</translation>
     </message>
     <message>
         <source>Number of Data Chunks from EP1 to EP2: </source>
@@ -10698,7 +11183,7 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     </message>
     <message>
         <source>Requested Number of Inbound Streams:</source>
-        <translation>Begärt antal av inkomande strömmar:</translation>
+        <translation>Begärt antal av inkommande strömmar:</translation>
     </message>
     <message>
         <source>Port:</source>
@@ -10710,7 +11195,7 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     </message>
     <message>
         <source>Minimum Number of Inbound Streams:</source>
-        <translation>Minsta antal av inkomande strömmar:</translation>
+        <translation>Minsta antal av inkommande strömmar:</translation>
     </message>
     <message>
         <source>Minimum Number of Outbound Streams:</source>
@@ -10766,7 +11251,7 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     </message>
     <message>
         <source>Used Number of Inbound Streams:</source>
-        <translation>Använt antal av inkomande strömmar:</translation>
+        <translation>Använt antal av inkommande strömmar:</translation>
     </message>
     <message>
         <source>Used Number of Outbound Streams:</source>
@@ -11327,10 +11812,6 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
         <translation>Nätverk</translation>
     </message>
     <message>
-        <source>Reset</source>
-        <translation>Återställ</translation>
-    </message>
-    <message>
         <source>Reset Diagram</source>
         <translation>Återställ diagrammet</translation>
     </message>
@@ -11713,7 +12194,7 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Search the list of field names.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Sök i listan av filnamn.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Sök i listan av fältnamn.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <source>Search:</source>
@@ -11846,7 +12327,7 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
 &lt;h3&gt;Värdefulla och fantastiska tidsbesparande tangentbordsgenvägar&lt;/h3&gt;
 &lt;table&gt;&lt;tbody&gt;
 
-&lt;tr&gt;&lt;th&gt;+&lt;/th&gt;&lt;td&gt;Zoomq in&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;+&lt;/th&gt;&lt;td&gt;Zooma in&lt;/td&gt;&lt;/th&gt;
 &lt;tr&gt;&lt;th&gt;-&lt;/th&gt;&lt;td&gt;Zooma ut&lt;/td&gt;&lt;/th&gt;
 &lt;tr&gt;&lt;th&gt;x&lt;/th&gt;&lt;td&gt;Zooma in X-axeln&lt;/td&gt;&lt;/th&gt;
 &lt;tr&gt;&lt;th&gt;X&lt;/th&gt;&lt;td&gt;Zooma ut X axeln&lt;/td&gt;&lt;/th&gt;
@@ -11859,7 +12340,7 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
 &lt;tr&gt;&lt;th&gt;↑&lt;/th&gt;&lt;td&gt;Flytta uppåt 10 bildpunkter&lt;/td&gt;&lt;/th&gt;
 &lt;tr&gt;&lt;th&gt;↓&lt;/th&gt;&lt;td&gt;Flytta nedåt 10 bildpunkter&lt;/td&gt;&lt;/th&gt;
 &lt;tr&gt;&lt;th&gt;&lt;i&gt;Skift+&lt;/i&gt;→&lt;/th&gt;&lt;td&gt;Flytta åt höger 1 bildpunkt&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;&lt;i&gt;Skift+&lt;/i&gt;←&lt;/th&gt;&lt;td&gt;Flytta åt vänster 1 bildpunktl&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;&lt;i&gt;Skift+&lt;/i&gt;←&lt;/th&gt;&lt;td&gt;Flytta åt vänster 1 bildpunkt&lt;/td&gt;&lt;/th&gt;
 &lt;tr&gt;&lt;th&gt;&lt;i&gt;Skift+&lt;/i&gt;↑&lt;/th&gt;&lt;td&gt;Flytta uppåt 1 bildpunkt&lt;/td&gt;&lt;/th&gt;
 &lt;tr&gt;&lt;th&gt;&lt;i&gt;Skift+&lt;/i&gt;↓&lt;/th&gt;&lt;td&gt;Flytta nedåt 1 bildpunkt&lt;/td&gt;&lt;/th&gt;
 
@@ -12553,16 +13034,8 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
         <translation>Okänd användaråtkomlig tabell</translation>
     </message>
     <message>
-        <source>Copy from</source>
-        <translation>Kopiera ifrån</translation>
-    </message>
-    <message>
-        <source>Copy entries from another profile.</source>
-        <translation>Kopiera poster från en annan profil.</translation>
-    </message>
-    <message>
         <source>Open </source>
-        <translation>Öppna</translation>
+        <translation>Öppna </translation>
     </message>
 </context>
 <context>
@@ -12609,7 +13082,7 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     </message>
     <message>
         <source>Open </source>
-        <translation>Öppna</translation>
+        <translation>Öppna </translation>
     </message>
 </context>
 <context>
@@ -12629,6 +13102,10 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
     <message>
         <source>Select all calls</source>
         <translation>Välj alla anrop</translation>
+    </message>
+    <message>
+        <source>Display time as time of day</source>
+        <translation>Visa tiden som tiden på dagen</translation>
     </message>
     <message>
         <source>Copy as CSV</source>
@@ -12788,11 +13265,11 @@ OBSERVERA: Någon flagga MÅSTE väljas.</translation>
         <source>&lt;html&gt;&lt;head&gt;
 &lt;style&gt;
 a:link {
-  color: inherit;
+  color: palette(text);
   text-decoration: none;
 }
 a:hover {
-  color: inherit;
+  color: palette(text);
   text-decoration: underline;
 }
 &lt;/style&gt;
@@ -12819,11 +13296,11 @@ a:hover {
         <translation>&lt;html&gt;&lt;head&gt;
 &lt;style&gt;
 a:link {
-  color: inherit;
+  color: palette(text);;
   text-decoration: none;
 }
 a:hover {
-  color: inherit;
+  color: palette(text);
   text-decoration: underline;
 }
 &lt;/style&gt;
@@ -12979,7 +13456,7 @@ a:hover {
     </message>
     <message>
         <source>DBAR can make many applications crash &lt;a href=&quot;https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=12036&quot;&gt;including Wireshark&lt;/a&gt;.</source>
-        <translation>DBAR få många program att krascha &lt;a href=&quot;https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=12036&quot;&gt;inklusive Wireshark&lt;/a&gt;.</translation>
+        <translation>DBAR kan få många program att krascha &lt;a href=&quot;https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=12036&quot;&gt;inklusive Wireshark&lt;/a&gt;.</translation>
     </message>
     <message>
         <source>Offending DLL: %1</source>

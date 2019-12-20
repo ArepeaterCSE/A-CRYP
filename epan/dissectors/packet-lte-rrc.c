@@ -9,7 +9,7 @@
 /* packet-lte-rrc-template.c
  * Routines for Evolved Universal Terrestrial Radio Access (E-UTRA);
  * Radio Resource Control (RRC) protocol specification
- * (3GPP TS 36.331 V15.4.0 Release 15) packet dissection
+ * (3GPP TS 36.331 V15.7.0 Release 15) packet dissection
  * Copyright 2008, Vincent Helfre
  * Copyright 2009-2019, Pascal Quantin
  *
@@ -163,6 +163,7 @@ extern int proto_pdcp_lte;
 #define maxMeasId_r12                  64
 #define maxMultiBands                  8
 #define maxMultiBandsNR_r15            32
+#define maxMultiBandsNR_1_r15          31
 #define maxNS_Pmax_r10                 8
 #define maxNAICS_Entries_r12           8
 #define maxNeighCell_r12               8
@@ -306,7 +307,7 @@ static int hf_lte_rrc_lte_rrc_SCG_Config_r12_PDU = -1;  /* SCG_Config_r12 */
 static int hf_lte_rrc_lte_rrc_SCG_ConfigInfo_r12_PDU = -1;  /* SCG_ConfigInfo_r12 */
 static int hf_lte_rrc_lte_rrc_UEPagingCoverageInformation_PDU = -1;  /* UEPagingCoverageInformation */
 static int hf_lte_rrc_UERadioAccessCapabilityInformation_PDU = -1;  /* UERadioAccessCapabilityInformation */
-static int hf_lte_rrc_UERadioPagingInformation_PDU = -1;  /* UERadioPagingInformation */
+static int hf_lte_rrc_lte_rrc_UERadioPagingInformation_PDU = -1;  /* UERadioPagingInformation */
 static int hf_lte_rrc_BCCH_BCH_Message_PDU = -1;  /* BCCH_BCH_Message */
 static int hf_lte_rrc_BCCH_BCH_Message_MBMS_PDU = -1;  /* BCCH_BCH_Message_MBMS */
 static int hf_lte_rrc_BCCH_DL_SCH_Message_PDU = -1;  /* BCCH_DL_SCH_Message */
@@ -319,11 +320,14 @@ static int hf_lte_rrc_DL_DCCH_Message_PDU = -1;   /* DL_DCCH_Message */
 static int hf_lte_rrc_UL_CCCH_Message_PDU = -1;   /* UL_CCCH_Message */
 static int hf_lte_rrc_UL_DCCH_Message_PDU = -1;   /* UL_DCCH_Message */
 static int hf_lte_rrc_SC_MCCH_Message_r13_PDU = -1;  /* SC_MCCH_Message_r13 */
+static int hf_lte_rrc_lte_rrc_MeasurementReport_PDU = -1;  /* MeasurementReport */
 static int hf_lte_rrc_RRCConnectionReconfiguration_PDU = -1;  /* RRCConnectionReconfiguration */
 static int hf_lte_rrc_lte_rrc_RRCConnectionReconfigurationComplete_PDU = -1;  /* RRCConnectionReconfigurationComplete */
 static int hf_lte_rrc_UECapabilityInformation_PDU = -1;  /* UECapabilityInformation */
 static int hf_lte_rrc_lte_rrc_RLF_Report_r9_PDU = -1;  /* RLF_Report_r9 */
 static int hf_lte_rrc_lte_rrc_RLF_Report_v9e0_PDU = -1;  /* RLF_Report_v9e0 */
+static int hf_lte_rrc_lte_rrc_MeasResultSCG_FailureMRDC_r15_PDU = -1;  /* MeasResultSCG_FailureMRDC_r15 */
+static int hf_lte_rrc_lte_rrc_MeasResultList3EUTRA_r15_PDU = -1;  /* MeasResultList3EUTRA_r15 */
 static int hf_lte_rrc_lte_rrc_UE_EUTRA_Capability_PDU = -1;  /* UE_EUTRA_Capability */
 static int hf_lte_rrc_lte_rrc_VisitedCellInfoList_r12_PDU = -1;  /* VisitedCellInfoList_r12 */
 static int hf_lte_rrc_lte_rrc_VisitedCellInfo_r12_PDU = -1;  /* VisitedCellInfo_r12 */
@@ -343,6 +347,7 @@ static int hf_lte_rrc_UL_CCCH_Message_NB_PDU = -1;  /* UL_CCCH_Message_NB */
 static int hf_lte_rrc_SC_MCCH_Message_NB_PDU = -1;  /* SC_MCCH_Message_NB */
 static int hf_lte_rrc_UL_DCCH_Message_NB_PDU = -1;  /* UL_DCCH_Message_NB */
 static int hf_lte_rrc_HandoverPreparationInformation_v9j0_IEs_PDU = -1;  /* HandoverPreparationInformation_v9j0_IEs */
+static int hf_lte_rrc_SCG_Config_v12i0b_IEs_PDU = -1;  /* SCG_Config_v12i0b_IEs */
 static int hf_lte_rrc_MBMSInterestIndication_r11_PDU = -1;  /* MBMSInterestIndication_r11 */
 static int hf_lte_rrc_UE_RadioPagingInfo_r12_PDU = -1;  /* UE_RadioPagingInfo_r12 */
 static int hf_lte_rrc_SystemInformationBlockType1_v890_IEs_PDU = -1;  /* SystemInformationBlockType1_v890_IEs */
@@ -354,7 +359,7 @@ static int hf_lte_rrc_SystemInformationBlockType1_PDU = -1;  /* SystemInformatio
 static int hf_lte_rrc_RRCConnectionReconfiguration_v8m0_IEs_PDU = -1;  /* RRCConnectionReconfiguration_v8m0_IEs */
 static int hf_lte_rrc_SystemInformationBlockType2_PDU = -1;  /* SystemInformationBlockType2 */
 static int hf_lte_rrc_RRCConnectionRelease_v9e0_IEs_PDU = -1;  /* RRCConnectionRelease_v9e0_IEs */
-static int hf_lte_rrc_SCGFailureInformation_v12d0_IEs_PDU = -1;  /* SCGFailureInformation_v12d0_IEs */
+static int hf_lte_rrc_SCGFailureInformation_v12d0b_IEs_PDU = -1;  /* SCGFailureInformation_v12d0b_IEs */
 static int hf_lte_rrc_SystemInformationBlockType1_v8h0_IEs_PDU = -1;  /* SystemInformationBlockType1_v8h0_IEs */
 static int hf_lte_rrc_UEInformationResponse_v9e0_IEs_PDU = -1;  /* UEInformationResponse_v9e0_IEs */
 static int hf_lte_rrc_SystemInformationBlockType2_v8h0_IEs_PDU = -1;  /* SystemInformationBlockType2_v8h0_IEs */
@@ -363,6 +368,7 @@ static int hf_lte_rrc_SystemInformationBlockType3_v10j0_IEs_PDU = -1;  /* System
 static int hf_lte_rrc_SystemInformationBlockType5_v8h0_IEs_PDU = -1;  /* SystemInformationBlockType5_v8h0_IEs */
 static int hf_lte_rrc_SystemInformationBlockType6_v8h0_IEs_PDU = -1;  /* SystemInformationBlockType6_v8h0_IEs */
 static int hf_lte_rrc_UE_EUTRA_Capability_v10j0_IEs_PDU = -1;  /* UE_EUTRA_Capability_v10j0_IEs */
+static int hf_lte_rrc_UE_EUTRA_Capability_v13e0b_IEs_PDU = -1;  /* UE_EUTRA_Capability_v13e0b_IEs */
 static int hf_lte_rrc_UE_EUTRA_Capability_v9a0_IEs_PDU = -1;  /* UE_EUTRA_Capability_v9a0_IEs */
 static int hf_lte_rrc_UE_Capability_NB_Ext_r14_IEs_PDU = -1;  /* UE_Capability_NB_Ext_r14_IEs */
 static int hf_lte_rrc_UE_Capability_NB_r13_PDU = -1;  /* UE_Capability_NB_r13 */
@@ -423,10 +429,13 @@ static int hf_lte_rrc_c1_02 = -1;                 /* T_c1_02 */
 static int hf_lte_rrc_scg_Config_r12 = -1;        /* SCG_Config_r12_IEs */
 static int hf_lte_rrc_criticalExtensionsFuture_02 = -1;  /* T_criticalExtensionsFuture_02 */
 static int hf_lte_rrc_scg_RadioConfig_r12 = -1;   /* SCG_ConfigPartSCG_r12 */
-static int hf_lte_rrc_nonCriticalExtension_15 = -1;  /* SCG_Config_v12x0_IEs */
+static int hf_lte_rrc_nonCriticalExtension_15 = -1;  /* SCG_Config_v12i0a_IEs */
+static int hf_lte_rrc_lateNonCriticalExtension_02 = -1;  /* T_lateNonCriticalExtension_01 */
 static int hf_lte_rrc_nonCriticalExtension_16 = -1;  /* SCG_Config_v13c0_IEs */
-static int hf_lte_rrc_scg_RadioConfig_v13c0 = -1;  /* SCG_ConfigPartSCG_v13c0 */
+static int hf_lte_rrc_scg_RadioConfig_v12i0 = -1;  /* SCG_ConfigPartSCG_v12f0 */
 static int hf_lte_rrc_nonCriticalExtension_17 = -1;  /* T_nonCriticalExtension_03 */
+static int hf_lte_rrc_scg_RadioConfig_v13c0 = -1;  /* SCG_ConfigPartSCG_v13c0 */
+static int hf_lte_rrc_nonCriticalExtension_18 = -1;  /* T_nonCriticalExtension_04 */
 static int hf_lte_rrc_criticalExtensions_03 = -1;  /* T_criticalExtensions_03 */
 static int hf_lte_rrc_c1_03 = -1;                 /* T_c1_03 */
 static int hf_lte_rrc_scg_ConfigInfo_r12 = -1;    /* SCG_ConfigInfo_r12_IEs */
@@ -444,21 +453,21 @@ static int hf_lte_rrc_drb_ToReleaseListSCG_r12 = -1;  /* DRB_ToReleaseList */
 static int hf_lte_rrc_sCellToAddModListSCG_r12 = -1;  /* SCellToAddModListSCG_r12 */
 static int hf_lte_rrc_sCellToReleaseListSCG_r12 = -1;  /* SCellToReleaseList_r10 */
 static int hf_lte_rrc_p_Max_r12 = -1;             /* P_Max */
-static int hf_lte_rrc_nonCriticalExtension_18 = -1;  /* SCG_ConfigInfo_v1310_IEs */
+static int hf_lte_rrc_nonCriticalExtension_19 = -1;  /* SCG_ConfigInfo_v1310_IEs */
 static int hf_lte_rrc_measResultSSTD_r13 = -1;    /* MeasResultSSTD_r13 */
 static int hf_lte_rrc_sCellToAddModListMCG_Ext_r13 = -1;  /* SCellToAddModListExt_r13 */
 static int hf_lte_rrc_measResultServCellListSCG_Ext_r13 = -1;  /* MeasResultServCellListSCG_Ext_r13 */
 static int hf_lte_rrc_sCellToAddModListSCG_Ext_r13 = -1;  /* SCellToAddModListSCG_Ext_r13 */
 static int hf_lte_rrc_sCellToReleaseListSCG_Ext_r13 = -1;  /* SCellToReleaseListExt_r13 */
-static int hf_lte_rrc_nonCriticalExtension_19 = -1;  /* SCG_ConfigInfo_v1330_IEs */
+static int hf_lte_rrc_nonCriticalExtension_20 = -1;  /* SCG_ConfigInfo_v1330_IEs */
 static int hf_lte_rrc_measResultListRSSI_SCG_r13 = -1;  /* MeasResultListRSSI_SCG_r13 */
-static int hf_lte_rrc_nonCriticalExtension_20 = -1;  /* SCG_ConfigInfo_v1430_IEs */
+static int hf_lte_rrc_nonCriticalExtension_21 = -1;  /* SCG_ConfigInfo_v1430_IEs */
 static int hf_lte_rrc_makeBeforeBreakSCG_Req_r14 = -1;  /* T_makeBeforeBreakSCG_Req_r14 */
 static int hf_lte_rrc_measGapConfigPerCC_List = -1;  /* MeasGapConfigPerCC_List_r14 */
-static int hf_lte_rrc_nonCriticalExtension_21 = -1;  /* SCG_ConfigInfo_v1530_IEs */
+static int hf_lte_rrc_nonCriticalExtension_22 = -1;  /* SCG_ConfigInfo_v1530_IEs */
 static int hf_lte_rrc_drb_ToAddModListSCG_r15 = -1;  /* DRB_InfoListSCG_r15 */
 static int hf_lte_rrc_drb_ToReleaseListSCG_r15 = -1;  /* DRB_ToReleaseList_r15 */
-static int hf_lte_rrc_nonCriticalExtension_22 = -1;  /* T_nonCriticalExtension_04 */
+static int hf_lte_rrc_nonCriticalExtension_23 = -1;  /* T_nonCriticalExtension_05 */
 static int hf_lte_rrc_DRB_InfoListSCG_r12_item = -1;  /* DRB_InfoSCG_r12 */
 static int hf_lte_rrc_DRB_InfoListSCG_r15_item = -1;  /* DRB_InfoSCG_r12 */
 static int hf_lte_rrc_eps_BearerIdentity_r12 = -1;  /* INTEGER_0_15 */
@@ -494,22 +503,22 @@ static int hf_lte_rrc_c1_04 = -1;                 /* T_c1_04 */
 static int hf_lte_rrc_uePagingCoverageInformation_r13 = -1;  /* UEPagingCoverageInformation_r13_IEs */
 static int hf_lte_rrc_criticalExtensionsFuture_04 = -1;  /* T_criticalExtensionsFuture_04 */
 static int hf_lte_rrc_mpdcch_NumRepetition_r13 = -1;  /* INTEGER_1_256 */
-static int hf_lte_rrc_nonCriticalExtension_23 = -1;  /* T_nonCriticalExtension_05 */
+static int hf_lte_rrc_nonCriticalExtension_24 = -1;  /* T_nonCriticalExtension_06 */
 static int hf_lte_rrc_criticalExtensions_05 = -1;  /* T_criticalExtensions_05 */
 static int hf_lte_rrc_c1_05 = -1;                 /* T_c1_05 */
 static int hf_lte_rrc_ueRadioAccessCapabilityInformation_r8 = -1;  /* UERadioAccessCapabilityInformation_r8_IEs */
 static int hf_lte_rrc_criticalExtensionsFuture_05 = -1;  /* T_criticalExtensionsFuture_05 */
 static int hf_lte_rrc_ue_RadioAccessCapabilityInfo_01 = -1;  /* T_ue_RadioAccessCapabilityInfo */
-static int hf_lte_rrc_nonCriticalExtension_24 = -1;  /* T_nonCriticalExtension_06 */
+static int hf_lte_rrc_nonCriticalExtension_25 = -1;  /* T_nonCriticalExtension_07 */
 static int hf_lte_rrc_criticalExtensions_06 = -1;  /* T_criticalExtensions_06 */
 static int hf_lte_rrc_c1_06 = -1;                 /* T_c1_06 */
 static int hf_lte_rrc_ueRadioPagingInformation_r12 = -1;  /* UERadioPagingInformation_r12_IEs */
 static int hf_lte_rrc_criticalExtensionsFuture_06 = -1;  /* T_criticalExtensionsFuture_06 */
 static int hf_lte_rrc_ue_RadioPagingInfo_r12 = -1;  /* T_ue_RadioPagingInfo_r12 */
-static int hf_lte_rrc_nonCriticalExtension_25 = -1;  /* UERadioPagingInformation_v1310_IEs */
+static int hf_lte_rrc_nonCriticalExtension_26 = -1;  /* UERadioPagingInformation_v1310_IEs */
 static int hf_lte_rrc_supportedBandListEUTRAForPaging_r13 = -1;  /* SEQUENCE_SIZE_1_maxBands_OF_FreqBandIndicator_r11 */
 static int hf_lte_rrc_supportedBandListEUTRAForPaging_r13_item = -1;  /* FreqBandIndicator_r11 */
-static int hf_lte_rrc_nonCriticalExtension_26 = -1;  /* T_nonCriticalExtension_07 */
+static int hf_lte_rrc_nonCriticalExtension_27 = -1;  /* T_nonCriticalExtension_08 */
 static int hf_lte_rrc_sourceMeasConfig = -1;      /* MeasConfig */
 static int hf_lte_rrc_sourceRadioResourceConfig = -1;  /* RadioResourceConfigDedicated */
 static int hf_lte_rrc_sourceSecurityAlgorithmConfig = -1;  /* SecurityAlgorithmConfig */
@@ -524,6 +533,8 @@ static int hf_lte_rrc_sourceOtherConfig_r9 = -1;  /* OtherConfig_r9 */
 static int hf_lte_rrc_sourceSCellConfigList_r10 = -1;  /* SCellToAddModList_r10 */
 static int hf_lte_rrc_sourceConfigSCG_r12 = -1;   /* SCG_Config_r12 */
 static int hf_lte_rrc_as_ConfigNR_r15 = -1;       /* AS_ConfigNR_r15 */
+static int hf_lte_rrc_as_Config_v1550 = -1;       /* AS_Config_v1550 */
+static int hf_lte_rrc_as_ConfigNR_v1570 = -1;     /* AS_ConfigNR_v1570 */
 static int hf_lte_rrc_sourceDl_CarrierFreq_v9e0 = -1;  /* ARFCN_ValueEUTRA_v9e0 */
 static int hf_lte_rrc_antennaInfoDedicatedPCell_v10i0 = -1;  /* AntennaInfoDedicated_v10i0 */
 static int hf_lte_rrc_sourceWlan_OffloadConfig_r12 = -1;  /* WLAN_OffloadConfig_r12 */
@@ -541,6 +552,11 @@ static int hf_lte_rrc_sourceWLAN_MeasResult_r14 = -1;  /* MeasResultListWLAN_r13
 static int hf_lte_rrc_sourceRB_ConfigNR_r15 = -1;  /* T_sourceRB_ConfigNR_r15 */
 static int hf_lte_rrc_sourceRB_ConfigSN_NR_r15 = -1;  /* T_sourceRB_ConfigSN_NR_r15 */
 static int hf_lte_rrc_sourceOtherConfigSN_NR_r15 = -1;  /* T_sourceOtherConfigSN_NR_r15 */
+static int hf_lte_rrc_sourceSCG_ConfiguredNR_r15 = -1;  /* T_sourceSCG_ConfiguredNR_r15 */
+static int hf_lte_rrc_tdm_PatternConfig_r15 = -1;  /* T_tdm_PatternConfig_r15 */
+static int hf_lte_rrc_subframeAssignment_r15 = -1;  /* SubframeAssignment_r15 */
+static int hf_lte_rrc_harq_Offset_r15 = -1;       /* INTEGER_0_9 */
+static int hf_lte_rrc_p_MaxEUTRA_r15 = -1;        /* P_Max */
 static int hf_lte_rrc_reestablishmentInfo = -1;   /* ReestablishmentInfo */
 static int hf_lte_rrc_idc_Indication_r11 = -1;    /* T_idc_Indication_r11 */
 static int hf_lte_rrc_mbmsInterestIndication_r11 = -1;  /* T_mbmsInterestIndication_r11 */
@@ -677,10 +693,10 @@ static int hf_lte_rrc_c1_17 = -1;                 /* T_c1_17 */
 static int hf_lte_rrc_counterCheck_r8 = -1;       /* CounterCheck_r8_IEs */
 static int hf_lte_rrc_criticalExtensionsFuture_07 = -1;  /* T_criticalExtensionsFuture_07 */
 static int hf_lte_rrc_drb_CountMSB_InfoList = -1;  /* DRB_CountMSB_InfoList */
-static int hf_lte_rrc_nonCriticalExtension_27 = -1;  /* CounterCheck_v8a0_IEs */
-static int hf_lte_rrc_nonCriticalExtension_28 = -1;  /* CounterCheck_v1530_IEs */
+static int hf_lte_rrc_nonCriticalExtension_28 = -1;  /* CounterCheck_v8a0_IEs */
+static int hf_lte_rrc_nonCriticalExtension_29 = -1;  /* CounterCheck_v1530_IEs */
 static int hf_lte_rrc_drb_CountMSB_InfoListExt_r15 = -1;  /* DRB_CountMSB_InfoListExt_r15 */
-static int hf_lte_rrc_nonCriticalExtension_29 = -1;  /* T_nonCriticalExtension_08 */
+static int hf_lte_rrc_nonCriticalExtension_30 = -1;  /* T_nonCriticalExtension_09 */
 static int hf_lte_rrc_DRB_CountMSB_InfoList_item = -1;  /* DRB_CountMSB_Info */
 static int hf_lte_rrc_DRB_CountMSB_InfoListExt_r15_item = -1;  /* DRB_CountMSB_Info */
 static int hf_lte_rrc_drb_Identity = -1;          /* DRB_Identity */
@@ -690,10 +706,10 @@ static int hf_lte_rrc_criticalExtensions_08 = -1;  /* T_criticalExtensions_08 */
 static int hf_lte_rrc_counterCheckResponse_r8 = -1;  /* CounterCheckResponse_r8_IEs */
 static int hf_lte_rrc_criticalExtensionsFuture_08 = -1;  /* T_criticalExtensionsFuture_08 */
 static int hf_lte_rrc_drb_CountInfoList = -1;     /* DRB_CountInfoList */
-static int hf_lte_rrc_nonCriticalExtension_30 = -1;  /* CounterCheckResponse_v8a0_IEs */
-static int hf_lte_rrc_nonCriticalExtension_31 = -1;  /* CounterCheckResponse_v1530_IEs */
+static int hf_lte_rrc_nonCriticalExtension_31 = -1;  /* CounterCheckResponse_v8a0_IEs */
+static int hf_lte_rrc_nonCriticalExtension_32 = -1;  /* CounterCheckResponse_v1530_IEs */
 static int hf_lte_rrc_drb_CountInfoListExt_r15 = -1;  /* DRB_CountInfoListExt_r15 */
-static int hf_lte_rrc_nonCriticalExtension_32 = -1;  /* T_nonCriticalExtension_09 */
+static int hf_lte_rrc_nonCriticalExtension_33 = -1;  /* T_nonCriticalExtension_10 */
 static int hf_lte_rrc_DRB_CountInfoList_item = -1;  /* DRB_CountInfo */
 static int hf_lte_rrc_DRB_CountInfoListExt_r15_item = -1;  /* DRB_CountInfo */
 static int hf_lte_rrc_count_Uplink = -1;          /* INTEGER_0_4294967295 */
@@ -701,15 +717,15 @@ static int hf_lte_rrc_count_Downlink = -1;        /* INTEGER_0_4294967295 */
 static int hf_lte_rrc_criticalExtensions_09 = -1;  /* T_criticalExtensions_09 */
 static int hf_lte_rrc_csfbParametersRequestCDMA2000_r8 = -1;  /* CSFBParametersRequestCDMA2000_r8_IEs */
 static int hf_lte_rrc_criticalExtensionsFuture_09 = -1;  /* T_criticalExtensionsFuture_09 */
-static int hf_lte_rrc_nonCriticalExtension_33 = -1;  /* CSFBParametersRequestCDMA2000_v8a0_IEs */
-static int hf_lte_rrc_nonCriticalExtension_34 = -1;  /* T_nonCriticalExtension_10 */
+static int hf_lte_rrc_nonCriticalExtension_34 = -1;  /* CSFBParametersRequestCDMA2000_v8a0_IEs */
+static int hf_lte_rrc_nonCriticalExtension_35 = -1;  /* T_nonCriticalExtension_11 */
 static int hf_lte_rrc_criticalExtensions_10 = -1;  /* T_criticalExtensions_10 */
 static int hf_lte_rrc_csfbParametersResponseCDMA2000_r8 = -1;  /* CSFBParametersResponseCDMA2000_r8_IEs */
 static int hf_lte_rrc_criticalExtensionsFuture_10 = -1;  /* T_criticalExtensionsFuture_10 */
 static int hf_lte_rrc_rand = -1;                  /* RAND_CDMA2000 */
 static int hf_lte_rrc_mobilityParameters = -1;    /* MobilityParametersCDMA2000 */
-static int hf_lte_rrc_nonCriticalExtension_35 = -1;  /* CSFBParametersResponseCDMA2000_v8a0_IEs */
-static int hf_lte_rrc_nonCriticalExtension_36 = -1;  /* T_nonCriticalExtension_11 */
+static int hf_lte_rrc_nonCriticalExtension_36 = -1;  /* CSFBParametersResponseCDMA2000_v8a0_IEs */
+static int hf_lte_rrc_nonCriticalExtension_37 = -1;  /* T_nonCriticalExtension_12 */
 static int hf_lte_rrc_criticalExtensions_11 = -1;  /* T_criticalExtensions_11 */
 static int hf_lte_rrc_c1_18 = -1;                 /* T_c1_18 */
 static int hf_lte_rrc_dlInformationTransfer_r8 = -1;  /* DLInformationTransfer_r8_IEs */
@@ -719,15 +735,14 @@ static int hf_lte_rrc_dedicatedInfoType = -1;     /* T_dedicatedInfoType */
 static int hf_lte_rrc_dedicatedInfoNAS = -1;      /* DedicatedInfoNAS */
 static int hf_lte_rrc_dedicatedInfoCDMA2000_1XRTT = -1;  /* DedicatedInfoCDMA2000 */
 static int hf_lte_rrc_dedicatedInfoCDMA2000_HRPD = -1;  /* DedicatedInfoCDMA2000 */
-static int hf_lte_rrc_nonCriticalExtension_37 = -1;  /* DLInformationTransfer_v8a0_IEs */
-static int hf_lte_rrc_nonCriticalExtension_38 = -1;  /* T_nonCriticalExtension_12 */
+static int hf_lte_rrc_nonCriticalExtension_38 = -1;  /* DLInformationTransfer_v8a0_IEs */
+static int hf_lte_rrc_nonCriticalExtension_39 = -1;  /* T_nonCriticalExtension_13 */
 static int hf_lte_rrc_dedicatedInfoType_r15 = -1;  /* T_dedicatedInfoType_r15 */
 static int hf_lte_rrc_dedicatedInfoNAS_r15 = -1;  /* DedicatedInfoNAS */
 static int hf_lte_rrc_dedicatedInfoCDMA2000_1XRTT_r15 = -1;  /* DedicatedInfoCDMA2000 */
 static int hf_lte_rrc_dedicatedInfoCDMA2000_HRPD_r15 = -1;  /* DedicatedInfoCDMA2000 */
 static int hf_lte_rrc_timeReferenceInfo_r15 = -1;  /* TimeReferenceInfo_r15 */
 static int hf_lte_rrc_failedLogicalChannelInfo_r15 = -1;  /* FailedLogicalChannelInfo_r15 */
-static int hf_lte_rrc_nonCriticalExtension_39 = -1;  /* T_nonCriticalExtension_13 */
 static int hf_lte_rrc_failedLogicalChannelIdentity_r15 = -1;  /* T_failedLogicalChannelIdentity_r15 */
 static int hf_lte_rrc_cellGroupIndication_r15 = -1;  /* T_cellGroupIndication_r15 */
 static int hf_lte_rrc_logicalChannelIdentity_r15 = -1;  /* INTEGER_1_10 */
@@ -1014,7 +1029,7 @@ static int hf_lte_rrc_dedicatedInfoNASList_item = -1;  /* DedicatedInfoNAS */
 static int hf_lte_rrc_radioResourceConfigDedicated = -1;  /* RadioResourceConfigDedicated */
 static int hf_lte_rrc_securityConfigHO = -1;      /* SecurityConfigHO */
 static int hf_lte_rrc_nonCriticalExtension_84 = -1;  /* RRCConnectionReconfiguration_v890_IEs */
-static int hf_lte_rrc_lateNonCriticalExtension_02 = -1;  /* T_lateNonCriticalExtension_01 */
+static int hf_lte_rrc_lateNonCriticalExtension_03 = -1;  /* T_lateNonCriticalExtension_02 */
 static int hf_lte_rrc_nonCriticalExtension_85 = -1;  /* RRCConnectionReconfiguration_v920_IEs */
 static int hf_lte_rrc_nonCriticalExtension_86 = -1;  /* RRCConnectionReconfiguration_v10i0_IEs */
 static int hf_lte_rrc_nonCriticalExtension_87 = -1;  /* RRCConnectionReconfiguration_v10l0_IEs */
@@ -1062,14 +1077,10 @@ static int hf_lte_rrc_nr_Config_r15 = -1;         /* T_nr_Config_r15 */
 static int hf_lte_rrc_setup_01 = -1;              /* T_setup_01 */
 static int hf_lte_rrc_endc_ReleaseAndAdd_r15 = -1;  /* BOOLEAN */
 static int hf_lte_rrc_nr_SecondaryCellGroupConfig_r15 = -1;  /* T_nr_SecondaryCellGroupConfig_r15 */
-static int hf_lte_rrc_p_MaxEUTRA_r15 = -1;        /* P_Max */
 static int hf_lte_rrc_sk_Counter_r15 = -1;        /* INTEGER_0_65535 */
 static int hf_lte_rrc_nr_RadioBearerConfig1_r15 = -1;  /* T_nr_RadioBearerConfig1_r15 */
 static int hf_lte_rrc_nr_RadioBearerConfig2_r15 = -1;  /* T_nr_RadioBearerConfig2_r15 */
-static int hf_lte_rrc_tdm_PatternConfig_r15 = -1;  /* T_tdm_PatternConfig_r15 */
-static int hf_lte_rrc_setup_02 = -1;              /* T_setup_02 */
-static int hf_lte_rrc_subframeAssignment_r15 = -1;  /* SubframeAssignment_r15 */
-static int hf_lte_rrc_harq_Offset_r15 = -1;       /* INTEGER_0_9 */
+static int hf_lte_rrc_tdm_PatternConfig_r15_01 = -1;  /* TDM_PatternConfig_r15 */
 static int hf_lte_rrc_nonCriticalExtension_98 = -1;  /* RRCConnectionReconfiguration_v1530_IEs */
 static int hf_lte_rrc_securityConfigHO_v1530 = -1;  /* SecurityConfigHO_v1530 */
 static int hf_lte_rrc_sCellGroupToReleaseList_r15 = -1;  /* SCellGroupToReleaseList_r15 */
@@ -1125,13 +1136,13 @@ static int hf_lte_rrc_SCellGroupToReleaseList_r15_item = -1;  /* SCellGroupIndex
 static int hf_lte_rrc_radioResourceConfigCommonSCell_r15 = -1;  /* RadioResourceConfigCommonSCell_r10 */
 static int hf_lte_rrc_radioResourceConfigDedicatedSCell_r15 = -1;  /* RadioResourceConfigDedicatedSCell_r10 */
 static int hf_lte_rrc_antennaInfoDedicatedSCell_r15 = -1;  /* AntennaInfoDedicated_v10i0 */
-static int hf_lte_rrc_setup_03 = -1;              /* T_setup_03 */
+static int hf_lte_rrc_setup_02 = -1;              /* T_setup_02 */
 static int hf_lte_rrc_scg_ConfigPartMCG_r12 = -1;  /* T_scg_ConfigPartMCG_r12 */
 static int hf_lte_rrc_scg_Counter_r12 = -1;       /* INTEGER_0_65535 */
 static int hf_lte_rrc_scg_ConfigPartSCG_r12 = -1;  /* SCG_ConfigPartSCG_r12 */
-static int hf_lte_rrc_setup_04 = -1;              /* T_setup_04 */
+static int hf_lte_rrc_setup_03 = -1;              /* T_setup_03 */
 static int hf_lte_rrc_scg_ConfigPartSCG_v12f0 = -1;  /* SCG_ConfigPartSCG_v12f0 */
-static int hf_lte_rrc_setup_05 = -1;              /* T_setup_05 */
+static int hf_lte_rrc_setup_04 = -1;              /* T_setup_04 */
 static int hf_lte_rrc_scg_ConfigPartSCG_v13c0 = -1;  /* SCG_ConfigPartSCG_v13c0 */
 static int hf_lte_rrc_radioResourceConfigDedicatedSCG_r12 = -1;  /* RadioResourceConfigDedicatedSCG_r12 */
 static int hf_lte_rrc_pSCellToAddMod_r12 = -1;    /* PSCellToAddMod_r12 */
@@ -1142,6 +1153,8 @@ static int hf_lte_rrc_sCellToAddModListSCG_Ext_v1370 = -1;  /* SCellToAddModList
 static int hf_lte_rrc_pSCellToAddMod_v1440 = -1;  /* PSCellToAddMod_v1440 */
 static int hf_lte_rrc_sCellGroupToReleaseListSCG_r15 = -1;  /* SCellGroupToReleaseList_r15 */
 static int hf_lte_rrc_sCellGroupToAddModListSCG_r15 = -1;  /* SCellGroupToAddModList_r15 */
+static int hf_lte_rrc_measConfigSN_r15 = -1;      /* MeasConfig */
+static int hf_lte_rrc_tdm_PatternConfigNE_DC_r15 = -1;  /* TDM_PatternConfig_r15 */
 static int hf_lte_rrc_pSCellToAddMod_v12f0 = -1;  /* PSCellToAddMod_v12f0 */
 static int hf_lte_rrc_sCellToAddModListSCG_v12f0 = -1;  /* SCellToAddModList_v10l0 */
 static int hf_lte_rrc_sCellToAddModListSCG_v13c0 = -1;  /* SCellToAddModList_v13c0 */
@@ -1162,6 +1175,7 @@ static int hf_lte_rrc_nas_Container_r15 = -1;     /* T_nas_Container_r15 */
 static int hf_lte_rrc_fivegc_ToEPC_r15 = -1;      /* T_fivegc_ToEPC_r15 */
 static int hf_lte_rrc_epc_To5GC_r15 = -1;         /* T_epc_To5GC_r15 */
 static int hf_lte_rrc_nas_Container_r15_01 = -1;  /* T_nas_Container_r15_01 */
+static int hf_lte_rrc_setup_05 = -1;              /* T_setup_05 */
 static int hf_lte_rrc_criticalExtensions_25 = -1;  /* T_criticalExtensions_25 */
 static int hf_lte_rrc_rrcConnectionReconfigurationComplete_r8 = -1;  /* RRCConnectionReconfigurationComplete_r8_IEs */
 static int hf_lte_rrc_criticalExtensionsFuture_25 = -1;  /* T_criticalExtensionsFuture_25 */
@@ -1243,7 +1257,7 @@ static int hf_lte_rrc_releaseCause = -1;          /* ReleaseCause */
 static int hf_lte_rrc_redirectedCarrierInfo = -1;  /* RedirectedCarrierInfo */
 static int hf_lte_rrc_idleModeMobilityControlInfo = -1;  /* IdleModeMobilityControlInfo */
 static int hf_lte_rrc_nonCriticalExtension_124 = -1;  /* RRCConnectionRelease_v890_IEs */
-static int hf_lte_rrc_lateNonCriticalExtension_03 = -1;  /* T_lateNonCriticalExtension_02 */
+static int hf_lte_rrc_lateNonCriticalExtension_04 = -1;  /* T_lateNonCriticalExtension_03 */
 static int hf_lte_rrc_nonCriticalExtension_125 = -1;  /* RRCConnectionRelease_v920_IEs */
 static int hf_lte_rrc_redirectedCarrierInfo_v9e0 = -1;  /* RedirectedCarrierInfo_v9e0 */
 static int hf_lte_rrc_idleModeMobilityControlInfo_v9e0 = -1;  /* IdleModeMobilityControlInfo_v9e0 */
@@ -1471,8 +1485,8 @@ static int hf_lte_rrc_c1_37 = -1;                 /* T_c1_37 */
 static int hf_lte_rrc_scgFailureInformation_r12_01 = -1;  /* SCGFailureInformation_r12_IEs */
 static int hf_lte_rrc_criticalExtensionsFuture_38 = -1;  /* T_criticalExtensionsFuture_38 */
 static int hf_lte_rrc_failureReportSCG_r12 = -1;  /* FailureReportSCG_r12 */
-static int hf_lte_rrc_nonCriticalExtension_151 = -1;  /* SCGFailureInformation_v1310_IEs */
-static int hf_lte_rrc_lateNonCriticalExtension_04 = -1;  /* T_lateNonCriticalExtension_03 */
+static int hf_lte_rrc_nonCriticalExtension_151 = -1;  /* SCGFailureInformation_v12d0a_IEs */
+static int hf_lte_rrc_lateNonCriticalExtension_05 = -1;  /* T_lateNonCriticalExtension_04 */
 static int hf_lte_rrc_nonCriticalExtension_152 = -1;  /* T_nonCriticalExtension_46 */
 static int hf_lte_rrc_failureReportSCG_v12d0 = -1;  /* FailureReportSCG_v12d0 */
 static int hf_lte_rrc_nonCriticalExtension_153 = -1;  /* T_nonCriticalExtension_47 */
@@ -1636,7 +1650,7 @@ static int hf_lte_rrc_tdd_Config = -1;            /* TDD_Config */
 static int hf_lte_rrc_si_WindowLength = -1;       /* T_si_WindowLength */
 static int hf_lte_rrc_systemInfoValueTag = -1;    /* T_systemInfoValueTag */
 static int hf_lte_rrc_nonCriticalExtension_171 = -1;  /* SystemInformationBlockType1_v890_IEs */
-static int hf_lte_rrc_lateNonCriticalExtension_05 = -1;  /* T_lateNonCriticalExtension_04 */
+static int hf_lte_rrc_lateNonCriticalExtension_06 = -1;  /* T_lateNonCriticalExtension_05 */
 static int hf_lte_rrc_nonCriticalExtension_172 = -1;  /* SystemInformationBlockType1_v920_IEs */
 static int hf_lte_rrc_multiBandInfoList = -1;     /* MultiBandInfoList */
 static int hf_lte_rrc_nonCriticalExtension_173 = -1;  /* SystemInformationBlockType1_v9e0_IEs */
@@ -1832,34 +1846,38 @@ static int hf_lte_rrc_requestedFreqBandsNR_MRDC_r15 = -1;  /* T_requestedFreqBan
 static int hf_lte_rrc_nonCriticalExtension_198 = -1;  /* UECapabilityEnquiry_v1530_IEs */
 static int hf_lte_rrc_requestSTTI_SPT_Capability_r15 = -1;  /* T_requestSTTI_SPT_Capability_r15 */
 static int hf_lte_rrc_eutra_nr_only_r15 = -1;     /* T_eutra_nr_only_r15 */
-static int hf_lte_rrc_nonCriticalExtension_199 = -1;  /* T_nonCriticalExtension_61 */
+static int hf_lte_rrc_nonCriticalExtension_199 = -1;  /* UECapabilityEnquiry_v1550_IEs */
+static int hf_lte_rrc_requestedCapabilityNR_r15 = -1;  /* T_requestedCapabilityNR_r15 */
+static int hf_lte_rrc_nonCriticalExtension_200 = -1;  /* UECapabilityEnquiry_v1560_IEs */
+static int hf_lte_rrc_requestedCapabilityCommon_r15 = -1;  /* T_requestedCapabilityCommon_r15 */
+static int hf_lte_rrc_nonCriticalExtension_201 = -1;  /* T_nonCriticalExtension_61 */
 static int hf_lte_rrc_UE_CapabilityRequest_item = -1;  /* RAT_Type */
 static int hf_lte_rrc_criticalExtensions_49 = -1;  /* T_criticalExtensions_49 */
 static int hf_lte_rrc_c1_43 = -1;                 /* T_c1_43 */
 static int hf_lte_rrc_ueCapabilityInformation_r8 = -1;  /* UECapabilityInformation_r8_IEs */
 static int hf_lte_rrc_criticalExtensionsFuture_47 = -1;  /* T_criticalExtensionsFuture_47 */
 static int hf_lte_rrc_ue_CapabilityRAT_ContainerList = -1;  /* UE_CapabilityRAT_ContainerList */
-static int hf_lte_rrc_nonCriticalExtension_200 = -1;  /* UECapabilityInformation_v8a0_IEs */
-static int hf_lte_rrc_nonCriticalExtension_201 = -1;  /* UECapabilityInformation_v1250_IEs */
+static int hf_lte_rrc_nonCriticalExtension_202 = -1;  /* UECapabilityInformation_v8a0_IEs */
+static int hf_lte_rrc_nonCriticalExtension_203 = -1;  /* UECapabilityInformation_v1250_IEs */
 static int hf_lte_rrc_ue_RadioPagingInfo_r12_01 = -1;  /* UE_RadioPagingInfo_r12 */
-static int hf_lte_rrc_nonCriticalExtension_202 = -1;  /* T_nonCriticalExtension_62 */
+static int hf_lte_rrc_nonCriticalExtension_204 = -1;  /* T_nonCriticalExtension_62 */
 static int hf_lte_rrc_criticalExtensions_50 = -1;  /* T_criticalExtensions_50 */
 static int hf_lte_rrc_c1_44 = -1;                 /* T_c1_44 */
 static int hf_lte_rrc_ueInformationRequest_r9_01 = -1;  /* UEInformationRequest_r9_IEs */
 static int hf_lte_rrc_criticalExtensionsFuture_48 = -1;  /* T_criticalExtensionsFuture_48 */
 static int hf_lte_rrc_rach_ReportReq_r9 = -1;     /* BOOLEAN */
 static int hf_lte_rrc_rlf_ReportReq_r9 = -1;      /* BOOLEAN */
-static int hf_lte_rrc_nonCriticalExtension_203 = -1;  /* UEInformationRequest_v930_IEs */
-static int hf_lte_rrc_nonCriticalExtension_204 = -1;  /* UEInformationRequest_v1020_IEs */
+static int hf_lte_rrc_nonCriticalExtension_205 = -1;  /* UEInformationRequest_v930_IEs */
+static int hf_lte_rrc_nonCriticalExtension_206 = -1;  /* UEInformationRequest_v1020_IEs */
 static int hf_lte_rrc_logMeasReportReq_r10 = -1;  /* T_logMeasReportReq_r10 */
-static int hf_lte_rrc_nonCriticalExtension_205 = -1;  /* UEInformationRequest_v1130_IEs */
+static int hf_lte_rrc_nonCriticalExtension_207 = -1;  /* UEInformationRequest_v1130_IEs */
 static int hf_lte_rrc_connEstFailReportReq_r11 = -1;  /* T_connEstFailReportReq_r11 */
-static int hf_lte_rrc_nonCriticalExtension_206 = -1;  /* UEInformationRequest_v1250_IEs */
+static int hf_lte_rrc_nonCriticalExtension_208 = -1;  /* UEInformationRequest_v1250_IEs */
 static int hf_lte_rrc_mobilityHistoryReportReq_r12 = -1;  /* T_mobilityHistoryReportReq_r12 */
-static int hf_lte_rrc_nonCriticalExtension_207 = -1;  /* UEInformationRequest_v1530_IEs */
+static int hf_lte_rrc_nonCriticalExtension_209 = -1;  /* UEInformationRequest_v1530_IEs */
 static int hf_lte_rrc_idleModeMeasurementReq_r15 = -1;  /* T_idleModeMeasurementReq_r15 */
 static int hf_lte_rrc_flightPathInfoReq_r15 = -1;  /* FlightPathInfoReportConfig_r15 */
-static int hf_lte_rrc_nonCriticalExtension_208 = -1;  /* T_nonCriticalExtension_63 */
+static int hf_lte_rrc_nonCriticalExtension_210 = -1;  /* T_nonCriticalExtension_63 */
 static int hf_lte_rrc_criticalExtensions_51 = -1;  /* T_criticalExtensions_51 */
 static int hf_lte_rrc_c1_45 = -1;                 /* T_c1_45 */
 static int hf_lte_rrc_ueInformationResponse_r9_01 = -1;  /* UEInformationResponse_r9_IEs */
@@ -1868,20 +1886,20 @@ static int hf_lte_rrc_rach_Report_r9 = -1;        /* T_rach_Report_r9 */
 static int hf_lte_rrc_numberOfPreamblesSent_r9 = -1;  /* NumberOfPreamblesSent_r11 */
 static int hf_lte_rrc_contentionDetected_r9 = -1;  /* BOOLEAN */
 static int hf_lte_rrc_rlf_Report_r9 = -1;         /* RLF_Report_r9 */
-static int hf_lte_rrc_nonCriticalExtension_209 = -1;  /* UEInformationResponse_v930_IEs */
+static int hf_lte_rrc_nonCriticalExtension_211 = -1;  /* UEInformationResponse_v930_IEs */
 static int hf_lte_rrc_rlf_Report_v9e0 = -1;       /* RLF_Report_v9e0 */
-static int hf_lte_rrc_nonCriticalExtension_210 = -1;  /* T_nonCriticalExtension_64 */
-static int hf_lte_rrc_lateNonCriticalExtension_06 = -1;  /* T_lateNonCriticalExtension_05 */
-static int hf_lte_rrc_nonCriticalExtension_211 = -1;  /* UEInformationResponse_v1020_IEs */
+static int hf_lte_rrc_nonCriticalExtension_212 = -1;  /* T_nonCriticalExtension_64 */
+static int hf_lte_rrc_lateNonCriticalExtension_07 = -1;  /* T_lateNonCriticalExtension_06 */
+static int hf_lte_rrc_nonCriticalExtension_213 = -1;  /* UEInformationResponse_v1020_IEs */
 static int hf_lte_rrc_logMeasReport_r10 = -1;     /* LogMeasReport_r10 */
-static int hf_lte_rrc_nonCriticalExtension_212 = -1;  /* UEInformationResponse_v1130_IEs */
+static int hf_lte_rrc_nonCriticalExtension_214 = -1;  /* UEInformationResponse_v1130_IEs */
 static int hf_lte_rrc_connEstFailReport_r11 = -1;  /* ConnEstFailReport_r11 */
-static int hf_lte_rrc_nonCriticalExtension_213 = -1;  /* UEInformationResponse_v1250_IEs */
+static int hf_lte_rrc_nonCriticalExtension_215 = -1;  /* UEInformationResponse_v1250_IEs */
 static int hf_lte_rrc_mobilityHistoryReport_r12 = -1;  /* MobilityHistoryReport_r12 */
-static int hf_lte_rrc_nonCriticalExtension_214 = -1;  /* UEInformationResponse_v1530_IEs */
+static int hf_lte_rrc_nonCriticalExtension_216 = -1;  /* UEInformationResponse_v1530_IEs */
 static int hf_lte_rrc_measResultListIdle_r15 = -1;  /* MeasResultListIdle_r15 */
 static int hf_lte_rrc_flightPathInfoReport_r15 = -1;  /* FlightPathInfoReport_r15 */
-static int hf_lte_rrc_nonCriticalExtension_215 = -1;  /* T_nonCriticalExtension_65 */
+static int hf_lte_rrc_nonCriticalExtension_217 = -1;  /* T_nonCriticalExtension_65 */
 static int hf_lte_rrc_measResultLastServCell_r9 = -1;  /* T_measResultLastServCell_r9 */
 static int hf_lte_rrc_rsrpResult_r9 = -1;         /* RSRP_Range */
 static int hf_lte_rrc_rsrqResult_r9 = -1;         /* RSRQ_Range */
@@ -1987,7 +2005,7 @@ static int hf_lte_rrc_failedCellRSRQ_Type_r12 = -1;  /* RSRQ_Type_r12 */
 static int hf_lte_rrc_measResultFailedCell_v1360 = -1;  /* RSRP_Range_v1360 */
 static int hf_lte_rrc_flightPath_r15 = -1;        /* SEQUENCE_SIZE_1_maxWayPoint_r15_OF_WayPointLocation_r15 */
 static int hf_lte_rrc_flightPath_r15_item = -1;   /* WayPointLocation_r15 */
-static int hf_lte_rrc_nonCriticalExtension_216 = -1;  /* T_nonCriticalExtension_66 */
+static int hf_lte_rrc_nonCriticalExtension_218 = -1;  /* T_nonCriticalExtension_66 */
 static int hf_lte_rrc_wayPointLocation_r15 = -1;  /* LocationInfo_r10 */
 static int hf_lte_rrc_timeStamp_r15 = -1;         /* AbsoluteTimeInfo_r10 */
 static int hf_lte_rrc_criticalExtensions_52 = -1;  /* T_criticalExtensions_52 */
@@ -1996,29 +2014,29 @@ static int hf_lte_rrc_ulHandoverPreparationTransfer_r8 = -1;  /* ULHandoverPrepa
 static int hf_lte_rrc_criticalExtensionsFuture_50 = -1;  /* T_criticalExtensionsFuture_50 */
 static int hf_lte_rrc_meid = -1;                  /* BIT_STRING_SIZE_56 */
 static int hf_lte_rrc_dedicatedInfo = -1;         /* DedicatedInfoCDMA2000 */
-static int hf_lte_rrc_nonCriticalExtension_217 = -1;  /* ULHandoverPreparationTransfer_v8a0_IEs */
-static int hf_lte_rrc_nonCriticalExtension_218 = -1;  /* T_nonCriticalExtension_67 */
+static int hf_lte_rrc_nonCriticalExtension_219 = -1;  /* ULHandoverPreparationTransfer_v8a0_IEs */
+static int hf_lte_rrc_nonCriticalExtension_220 = -1;  /* T_nonCriticalExtension_67 */
 static int hf_lte_rrc_criticalExtensions_53 = -1;  /* T_criticalExtensions_53 */
 static int hf_lte_rrc_c1_47 = -1;                 /* T_c1_47 */
 static int hf_lte_rrc_ulInformationTransfer_r8 = -1;  /* ULInformationTransfer_r8_IEs */
 static int hf_lte_rrc_criticalExtensionsFuture_51 = -1;  /* T_criticalExtensionsFuture_51 */
 static int hf_lte_rrc_dedicatedInfoType_01 = -1;  /* T_dedicatedInfoType_01 */
-static int hf_lte_rrc_nonCriticalExtension_219 = -1;  /* ULInformationTransfer_v8a0_IEs */
-static int hf_lte_rrc_nonCriticalExtension_220 = -1;  /* T_nonCriticalExtension_68 */
+static int hf_lte_rrc_nonCriticalExtension_221 = -1;  /* ULInformationTransfer_v8a0_IEs */
+static int hf_lte_rrc_nonCriticalExtension_222 = -1;  /* T_nonCriticalExtension_68 */
 static int hf_lte_rrc_criticalExtensions_54 = -1;  /* T_criticalExtensions_54 */
 static int hf_lte_rrc_c1_48 = -1;                 /* T_c1_48 */
 static int hf_lte_rrc_ulInformationTransferMRDC_r15_01 = -1;  /* ULInformationTransferMRDC_r15_IEs */
 static int hf_lte_rrc_criticalExtensionsFuture_52 = -1;  /* T_criticalExtensionsFuture_52 */
 static int hf_lte_rrc_ul_DCCH_MessageNR_r15 = -1;  /* T_ul_DCCH_MessageNR_r15 */
-static int hf_lte_rrc_nonCriticalExtension_221 = -1;  /* T_nonCriticalExtension_69 */
+static int hf_lte_rrc_nonCriticalExtension_223 = -1;  /* T_nonCriticalExtension_69 */
 static int hf_lte_rrc_criticalExtensions_55 = -1;  /* T_criticalExtensions_55 */
 static int hf_lte_rrc_c1_49 = -1;                 /* T_c1_49 */
 static int hf_lte_rrc_wlanConnectionStatusReport_r13_02 = -1;  /* WLANConnectionStatusReport_r13_IEs */
 static int hf_lte_rrc_criticalExtensionsFuture_53 = -1;  /* T_criticalExtensionsFuture_53 */
 static int hf_lte_rrc_wlan_Status_r13 = -1;       /* WLAN_Status_r13 */
-static int hf_lte_rrc_nonCriticalExtension_222 = -1;  /* WLANConnectionStatusReport_v1430_IEs */
+static int hf_lte_rrc_nonCriticalExtension_224 = -1;  /* WLANConnectionStatusReport_v1430_IEs */
 static int hf_lte_rrc_wlan_Status_v1430 = -1;     /* WLAN_Status_v1430 */
-static int hf_lte_rrc_nonCriticalExtension_223 = -1;  /* T_nonCriticalExtension_70 */
+static int hf_lte_rrc_nonCriticalExtension_225 = -1;  /* T_nonCriticalExtension_70 */
 static int hf_lte_rrc_assistanceDataSIB_Element_r15 = -1;  /* OCTET_STRING */
 static int hf_lte_rrc_ac_BarringInfo = -1;        /* T_ac_BarringInfo */
 static int hf_lte_rrc_ac_BarringForEmergency = -1;  /* BOOLEAN */
@@ -2032,7 +2050,7 @@ static int hf_lte_rrc_ul_Bandwidth = -1;          /* T_ul_Bandwidth */
 static int hf_lte_rrc_additionalSpectrumEmission = -1;  /* AdditionalSpectrumEmission */
 static int hf_lte_rrc_mbsfn_SubframeConfigList = -1;  /* MBSFN_SubframeConfigList */
 static int hf_lte_rrc_timeAlignmentTimerCommon = -1;  /* TimeAlignmentTimer */
-static int hf_lte_rrc_lateNonCriticalExtension_07 = -1;  /* T_lateNonCriticalExtension_06 */
+static int hf_lte_rrc_lateNonCriticalExtension_08 = -1;  /* T_lateNonCriticalExtension_07 */
 static int hf_lte_rrc_ssac_BarringForMMTEL_Voice_r9 = -1;  /* AC_BarringConfig */
 static int hf_lte_rrc_ssac_BarringForMMTEL_Video_r9 = -1;  /* AC_BarringConfig */
 static int hf_lte_rrc_ac_BarringForCSFB_r10 = -1;  /* AC_BarringConfig */
@@ -2058,19 +2076,19 @@ static int hf_lte_rrc_reducedCP_LatencyEnabled_r15 = -1;  /* T_reducedCP_Latency
 static int hf_lte_rrc_mbms_ROM_ServiceIndication_r15 = -1;  /* T_mbms_ROM_ServiceIndication_r15 */
 static int hf_lte_rrc_multiBandInfoList_01 = -1;  /* SEQUENCE_SIZE_1_maxMultiBands_OF_AdditionalSpectrumEmission */
 static int hf_lte_rrc_multiBandInfoList_item = -1;  /* AdditionalSpectrumEmission */
-static int hf_lte_rrc_nonCriticalExtension_224 = -1;  /* SystemInformationBlockType2_v9e0_IEs */
+static int hf_lte_rrc_nonCriticalExtension_226 = -1;  /* SystemInformationBlockType2_v9e0_IEs */
 static int hf_lte_rrc_ul_CarrierFreq_v9e0 = -1;   /* ARFCN_ValueEUTRA_v9e0 */
-static int hf_lte_rrc_nonCriticalExtension_225 = -1;  /* SystemInformationBlockType2_v9i0_IEs */
-static int hf_lte_rrc_nonCriticalExtension_226 = -1;  /* T_nonCriticalExtension_71 */
+static int hf_lte_rrc_nonCriticalExtension_227 = -1;  /* SystemInformationBlockType2_v9i0_IEs */
+static int hf_lte_rrc_nonCriticalExtension_228 = -1;  /* T_nonCriticalExtension_71 */
 static int hf_lte_rrc_dummy = -1;                 /* T_dummy */
 static int hf_lte_rrc_freqInfo_v10l0 = -1;        /* T_freqInfo_v10l0 */
 static int hf_lte_rrc_additionalSpectrumEmission_v10l0 = -1;  /* AdditionalSpectrumEmission_v10l0 */
 static int hf_lte_rrc_multiBandInfoList_v10l0_01 = -1;  /* SEQUENCE_SIZE_1_maxMultiBands_OF_AdditionalSpectrumEmission_v10l0 */
 static int hf_lte_rrc_multiBandInfoList_v10l0_item = -1;  /* AdditionalSpectrumEmission_v10l0 */
-static int hf_lte_rrc_nonCriticalExtension_227 = -1;  /* SystemInformationBlockType2_v10n0_IEs */
-static int hf_lte_rrc_nonCriticalExtension_228 = -1;  /* SystemInformationBlockType2_v13c0_IEs */
+static int hf_lte_rrc_nonCriticalExtension_229 = -1;  /* SystemInformationBlockType2_v10n0_IEs */
+static int hf_lte_rrc_nonCriticalExtension_230 = -1;  /* SystemInformationBlockType2_v13c0_IEs */
 static int hf_lte_rrc_uplinkPowerControlCommon_v13c0 = -1;  /* UplinkPowerControlCommon_v1310 */
-static int hf_lte_rrc_nonCriticalExtension_229 = -1;  /* T_nonCriticalExtension_72 */
+static int hf_lte_rrc_nonCriticalExtension_231 = -1;  /* T_nonCriticalExtension_72 */
 static int hf_lte_rrc_ac_BarringFactor = -1;      /* T_ac_BarringFactor */
 static int hf_lte_rrc_ac_BarringTime = -1;        /* T_ac_BarringTime */
 static int hf_lte_rrc_ac_BarringForSpecialAC = -1;  /* BIT_STRING_SIZE_5 */
@@ -2125,7 +2143,7 @@ static int hf_lte_rrc_presenceAntennaPort1 = -1;  /* PresenceAntennaPort1 */
 static int hf_lte_rrc_neighCellConfig = -1;       /* NeighCellConfig */
 static int hf_lte_rrc_t_ReselectionEUTRA = -1;    /* T_Reselection */
 static int hf_lte_rrc_t_ReselectionEUTRA_SF = -1;  /* SpeedStateScaleFactors */
-static int hf_lte_rrc_lateNonCriticalExtension_08 = -1;  /* T_lateNonCriticalExtension_07 */
+static int hf_lte_rrc_lateNonCriticalExtension_09 = -1;  /* T_lateNonCriticalExtension_08 */
 static int hf_lte_rrc_s_IntraSearch_v920 = -1;    /* T_s_IntraSearch_v920 */
 static int hf_lte_rrc_s_IntraSearchP_r9 = -1;     /* ReselectionThreshold */
 static int hf_lte_rrc_s_IntraSearchQ_r9 = -1;     /* ReselectionThresholdQ_r9 */
@@ -2143,8 +2161,8 @@ static int hf_lte_rrc_redistributionFactorServing_r13 = -1;  /* INTEGER_0_10 */
 static int hf_lte_rrc_redistributionFactorCell_r13 = -1;  /* T_redistributionFactorCell_r13 */
 static int hf_lte_rrc_t360_r13 = -1;              /* T_t360_r13 */
 static int hf_lte_rrc_redistrOnPagingOnly_r13 = -1;  /* T_redistrOnPagingOnly_r13 */
-static int hf_lte_rrc_nonCriticalExtension_230 = -1;  /* SystemInformationBlockType3_v10l0_IEs */
-static int hf_lte_rrc_nonCriticalExtension_231 = -1;  /* T_nonCriticalExtension_73 */
+static int hf_lte_rrc_nonCriticalExtension_232 = -1;  /* SystemInformationBlockType3_v10l0_IEs */
+static int hf_lte_rrc_nonCriticalExtension_233 = -1;  /* T_nonCriticalExtension_73 */
 static int hf_lte_rrc_s_SearchDeltaP_r14 = -1;    /* T_s_SearchDeltaP_r14 */
 static int hf_lte_rrc_cellEquivalentSize_r15 = -1;  /* INTEGER_2_16 */
 static int hf_lte_rrc_intraFreqNeighCellList = -1;  /* IntraFreqNeighCellList */
@@ -2156,7 +2174,7 @@ static int hf_lte_rrc_IntraFreqNeighHSDN_CellList_r15_item = -1;  /* PhysCellIdR
 static int hf_lte_rrc_q_OffsetCell = -1;          /* Q_OffsetRange */
 static int hf_lte_rrc_IntraFreqBlackCellList_item = -1;  /* PhysCellIdRange */
 static int hf_lte_rrc_interFreqCarrierFreqList = -1;  /* InterFreqCarrierFreqList */
-static int hf_lte_rrc_lateNonCriticalExtension_09 = -1;  /* T_lateNonCriticalExtension_08 */
+static int hf_lte_rrc_lateNonCriticalExtension_10 = -1;  /* T_lateNonCriticalExtension_09 */
 static int hf_lte_rrc_interFreqCarrierFreqList_v1250 = -1;  /* InterFreqCarrierFreqList_v1250 */
 static int hf_lte_rrc_interFreqCarrierFreqListExt_r12 = -1;  /* InterFreqCarrierFreqListExt_r12 */
 static int hf_lte_rrc_interFreqCarrierFreqListExt_v1280 = -1;  /* InterFreqCarrierFreqListExt_v1280 */
@@ -2171,18 +2189,18 @@ static int hf_lte_rrc_interFreqCarrierFreqListExt_v1530 = -1;  /* InterFreqCarri
 static int hf_lte_rrc_measIdleConfigSIB_r15 = -1;  /* MeasIdleConfigSIB_r15 */
 static int hf_lte_rrc_interFreqCarrierFreqList_v8h0 = -1;  /* SEQUENCE_SIZE_1_maxFreq_OF_InterFreqCarrierFreqInfo_v8h0 */
 static int hf_lte_rrc_interFreqCarrierFreqList_v8h0_item = -1;  /* InterFreqCarrierFreqInfo_v8h0 */
-static int hf_lte_rrc_nonCriticalExtension_232 = -1;  /* SystemInformationBlockType5_v9e0_IEs */
+static int hf_lte_rrc_nonCriticalExtension_234 = -1;  /* SystemInformationBlockType5_v9e0_IEs */
 static int hf_lte_rrc_interFreqCarrierFreqList_v9e0 = -1;  /* SEQUENCE_SIZE_1_maxFreq_OF_InterFreqCarrierFreqInfo_v9e0 */
 static int hf_lte_rrc_interFreqCarrierFreqList_v9e0_item = -1;  /* InterFreqCarrierFreqInfo_v9e0 */
-static int hf_lte_rrc_nonCriticalExtension_233 = -1;  /* SystemInformationBlockType5_v10j0_IEs */
+static int hf_lte_rrc_nonCriticalExtension_235 = -1;  /* SystemInformationBlockType5_v10j0_IEs */
 static int hf_lte_rrc_interFreqCarrierFreqList_v10j0 = -1;  /* SEQUENCE_SIZE_1_maxFreq_OF_InterFreqCarrierFreqInfo_v10j0 */
 static int hf_lte_rrc_interFreqCarrierFreqList_v10j0_item = -1;  /* InterFreqCarrierFreqInfo_v10j0 */
-static int hf_lte_rrc_nonCriticalExtension_234 = -1;  /* SystemInformationBlockType5_v10l0_IEs */
+static int hf_lte_rrc_nonCriticalExtension_236 = -1;  /* SystemInformationBlockType5_v10l0_IEs */
 static int hf_lte_rrc_interFreqCarrierFreqList_v10l0 = -1;  /* SEQUENCE_SIZE_1_maxFreq_OF_InterFreqCarrierFreqInfo_v10l0 */
 static int hf_lte_rrc_interFreqCarrierFreqList_v10l0_item = -1;  /* InterFreqCarrierFreqInfo_v10l0 */
-static int hf_lte_rrc_nonCriticalExtension_235 = -1;  /* SystemInformationBlockType5_v13a0_IEs */
+static int hf_lte_rrc_nonCriticalExtension_237 = -1;  /* SystemInformationBlockType5_v13a0_IEs */
 static int hf_lte_rrc_interFreqCarrierFreqList_v13a0 = -1;  /* InterFreqCarrierFreqList_v13a0 */
-static int hf_lte_rrc_nonCriticalExtension_236 = -1;  /* T_nonCriticalExtension_74 */
+static int hf_lte_rrc_nonCriticalExtension_238 = -1;  /* T_nonCriticalExtension_74 */
 static int hf_lte_rrc_InterFreqCarrierFreqList_item = -1;  /* InterFreqCarrierFreqInfo */
 static int hf_lte_rrc_InterFreqCarrierFreqList_v1250_item = -1;  /* InterFreqCarrierFreqInfo_v1250 */
 static int hf_lte_rrc_InterFreqCarrierFreqList_v1310_item = -1;  /* InterFreqCarrierFreqInfo_v1310 */
@@ -2238,7 +2256,7 @@ static int hf_lte_rrc_carrierFreqListUTRA_FDD = -1;  /* CarrierFreqListUTRA_FDD 
 static int hf_lte_rrc_carrierFreqListUTRA_TDD = -1;  /* CarrierFreqListUTRA_TDD */
 static int hf_lte_rrc_t_ReselectionUTRA = -1;     /* T_Reselection */
 static int hf_lte_rrc_t_ReselectionUTRA_SF = -1;  /* SpeedStateScaleFactors */
-static int hf_lte_rrc_lateNonCriticalExtension_10 = -1;  /* T_lateNonCriticalExtension_09 */
+static int hf_lte_rrc_lateNonCriticalExtension_11 = -1;  /* T_lateNonCriticalExtension_10 */
 static int hf_lte_rrc_carrierFreqListUTRA_FDD_v1250 = -1;  /* SEQUENCE_SIZE_1_maxUTRA_FDD_Carrier_OF_CarrierFreqInfoUTRA_v1250 */
 static int hf_lte_rrc_carrierFreqListUTRA_FDD_v1250_item = -1;  /* CarrierFreqInfoUTRA_v1250 */
 static int hf_lte_rrc_carrierFreqListUTRA_TDD_v1250 = -1;  /* SEQUENCE_SIZE_1_maxUTRA_TDD_Carrier_OF_CarrierFreqInfoUTRA_v1250 */
@@ -2247,7 +2265,7 @@ static int hf_lte_rrc_carrierFreqListUTRA_FDD_Ext_r12 = -1;  /* CarrierFreqListU
 static int hf_lte_rrc_carrierFreqListUTRA_TDD_Ext_r12 = -1;  /* CarrierFreqListUTRA_TDD_Ext_r12 */
 static int hf_lte_rrc_carrierFreqListUTRA_FDD_v8h0 = -1;  /* SEQUENCE_SIZE_1_maxUTRA_FDD_Carrier_OF_CarrierFreqInfoUTRA_FDD_v8h0 */
 static int hf_lte_rrc_carrierFreqListUTRA_FDD_v8h0_item = -1;  /* CarrierFreqInfoUTRA_FDD_v8h0 */
-static int hf_lte_rrc_nonCriticalExtension_237 = -1;  /* T_nonCriticalExtension_75 */
+static int hf_lte_rrc_nonCriticalExtension_239 = -1;  /* T_nonCriticalExtension_75 */
 static int hf_lte_rrc_reducedMeasPerformance_r12_02 = -1;  /* T_reducedMeasPerformance_r12_02 */
 static int hf_lte_rrc_CarrierFreqListUTRA_FDD_item = -1;  /* CarrierFreqUTRA_FDD */
 static int hf_lte_rrc_q_RxLevMin_01 = -1;         /* INTEGER_M60_M13 */
@@ -2527,10 +2545,15 @@ static int hf_lte_rrc_q_RxLevMin_r15 = -1;        /* INTEGER_M70_M22 */
 static int hf_lte_rrc_q_RxLevMinSUL_r15 = -1;     /* INTEGER_M70_M22 */
 static int hf_lte_rrc_p_MaxNR_r15 = -1;           /* P_MaxNR_r15 */
 static int hf_lte_rrc_ns_PmaxListNR_r15 = -1;     /* NS_PmaxListNR_r15 */
-static int hf_lte_rrc_q_QualMin_r15 = -1;         /* Q_QualMin_r9 */
+static int hf_lte_rrc_q_QualMin_r15 = -1;         /* INTEGER_M43_M12 */
 static int hf_lte_rrc_deriveSSB_IndexFromCell_r15 = -1;  /* BOOLEAN */
 static int hf_lte_rrc_maxRS_IndexCellQual_r15 = -1;  /* MaxRS_IndexCellQualNR_r15 */
 static int hf_lte_rrc_threshRS_Index_r15 = -1;    /* ThresholdListNR_r15 */
+static int hf_lte_rrc_multiBandNsPmaxListNR_v1550 = -1;  /* MultiBandNsPmaxListNR_1_v1550 */
+static int hf_lte_rrc_multiBandNsPmaxListNR_SUL_v1550 = -1;  /* MultiBandNsPmaxListNR_v1550 */
+static int hf_lte_rrc_ssb_ToMeasure_r15 = -1;     /* SSB_ToMeasure_r15 */
+static int hf_lte_rrc_MultiBandNsPmaxListNR_1_v1550_item = -1;  /* NS_PmaxListNR_r15 */
+static int hf_lte_rrc_MultiBandNsPmaxListNR_v1550_item = -1;  /* NS_PmaxListNR_r15 */
 static int hf_lte_rrc_uac_BarringForCommon_r15 = -1;  /* UAC_BarringPerCatList_r15 */
 static int hf_lte_rrc_uac_BarringPerPLMN_List_r15 = -1;  /* UAC_BarringPerPLMN_List_r15 */
 static int hf_lte_rrc_uac_BarringInfoSetList_r15 = -1;  /* UAC_BarringInfoSetList_r15 */
@@ -3343,6 +3366,7 @@ static int hf_lte_rrc_numberOfProcesses_SubframePDSCH_Repetitions_r15 = -1;  /* 
 static int hf_lte_rrc_numberOfProcesses_SlotSubslotPDSCH_Repetitions_r15 = -1;  /* INTEGER_1_16 */
 static int hf_lte_rrc_mcs_restrictionSubframePDSCH_Repetitions_r15 = -1;  /* T_mcs_restrictionSubframePDSCH_Repetitions_r15 */
 static int hf_lte_rrc_mcs_restrictionSlotSubslotPDSCH_Repetitions_r15 = -1;  /* T_mcs_restrictionSlotSubslotPDSCH_Repetitions_r15 */
+static int hf_lte_rrc_spucch_Config_v1550 = -1;   /* SPUCCH_Config_v1550 */
 static int hf_lte_rrc_pucch_ConfigDedicated_v1370 = -1;  /* PUCCH_ConfigDedicated_v1370 */
 static int hf_lte_rrc_pucch_ConfigDedicated_v13c0 = -1;  /* PUCCH_ConfigDedicated_v13c0 */
 static int hf_lte_rrc_nonUL_Configuration_r10 = -1;  /* T_nonUL_Configuration_r10 */
@@ -3380,6 +3404,7 @@ static int hf_lte_rrc_k_max_r14_01 = -1;          /* T_k_max_r14_01 */
 static int hf_lte_rrc_p_a_must_r14_01 = -1;       /* T_p_a_must_r14_01 */
 static int hf_lte_rrc_pusch_ConfigDedicated_v1430_01 = -1;  /* PUSCH_ConfigDedicatedSCell_v1430 */
 static int hf_lte_rrc_pdsch_ConfigDedicatedSCell_v1430 = -1;  /* PDSCH_ConfigDedicatedSCell_v1430 */
+static int hf_lte_rrc_dummy_04 = -1;              /* CQI_ReportConfig_v1530 */
 static int hf_lte_rrc_cqi_ReportConfigSCell_r15 = -1;  /* CQI_ReportConfigSCell_r15 */
 static int hf_lte_rrc_cqi_ShortConfigSCell_r15 = -1;  /* CQI_ShortConfigSCell_r15 */
 static int hf_lte_rrc_uplinkPowerControlDedicatedSCell_v1530 = -1;  /* UplinkPowerControlDedicated_v1530 */
@@ -3770,6 +3795,7 @@ static int hf_lte_rrc_ce_RSS_Config_r15 = -1;     /* RSS_Config_r15 */
 static int hf_lte_rrc_wus_Config_r15 = -1;        /* WUS_Config_r15 */
 static int hf_lte_rrc_highSpeedConfig_v1530 = -1;  /* HighSpeedConfig_v1530 */
 static int hf_lte_rrc_uplinkPowerControlCommon_v1540 = -1;  /* UplinkPowerControlCommon_v1530 */
+static int hf_lte_rrc_wus_Config_v1560 = -1;      /* WUS_Config_v1560 */
 static int hf_lte_rrc_prach_Config_01 = -1;       /* PRACH_Config */
 static int hf_lte_rrc_prach_Config_v1310 = -1;    /* PRACH_Config_v1310 */
 static int hf_lte_rrc_uplinkPowerControlCommon_v1310 = -1;  /* UplinkPowerControlCommon_v1310 */
@@ -3827,7 +3853,7 @@ static int hf_lte_rrc_ul_FreqInfo_v1440 = -1;     /* T_ul_FreqInfo_v1440 */
 static int hf_lte_rrc_additionalSpectrumEmissionSCell_v1440 = -1;  /* AdditionalSpectrumEmission_v10l0 */
 static int hf_lte_rrc_modificationPeriodCoeff = -1;  /* T_modificationPeriodCoeff */
 static int hf_lte_rrc_modificationPeriodCoeff_v1310 = -1;  /* T_modificationPeriodCoeff_v1310 */
-static int hf_lte_rrc_dummy_04 = -1;              /* T_dummy_02 */
+static int hf_lte_rrc_dummy_05 = -1;              /* T_dummy_02 */
 static int hf_lte_rrc_dummy2_01 = -1;             /* T_dummy2_01 */
 static int hf_lte_rrc_interval_FDD_r13_02 = -1;   /* T_interval_FDD_r13_02 */
 static int hf_lte_rrc_interval_TDD_r13_02 = -1;   /* T_interval_TDD_r13_02 */
@@ -3864,8 +3890,8 @@ static int hf_lte_rrc_naics_Info_r12 = -1;        /* NAICS_AssistanceInfo_r12 */
 static int hf_lte_rrc_neighCellsCRS_Info_r13 = -1;  /* NeighCellsCRS_Info_r13 */
 static int hf_lte_rrc_rlf_TimersAndConstants_r13 = -1;  /* RLF_TimersAndConstants_r13 */
 static int hf_lte_rrc_sps_Config_v1430 = -1;      /* SPS_Config_v1430 */
-static int hf_lte_rrc_srb_ToAddModExtList_r15 = -1;  /* SRB_ToAddModExtList_r15 */
-static int hf_lte_rrc_srb_ToReleaseExtList_r15 = -1;  /* INTEGER_4 */
+static int hf_lte_rrc_srb_ToAddModListExt_r15 = -1;  /* SRB_ToAddModListExt_r15 */
+static int hf_lte_rrc_srb_ToReleaseListExt_r15 = -1;  /* INTEGER_4 */
 static int hf_lte_rrc_sps_Config_v1530 = -1;      /* SPS_Config_v1530 */
 static int hf_lte_rrc_crs_IntfMitigConfig_r15_01 = -1;  /* T_crs_IntfMitigConfig_r15_01 */
 static int hf_lte_rrc_setup_114 = -1;             /* T_setup_103 */
@@ -3873,7 +3899,7 @@ static int hf_lte_rrc_crs_IntfMitigNumPRBs_r15_01 = -1;  /* T_crs_IntfMitigNumPR
 static int hf_lte_rrc_neighCellsCRS_Info_r15 = -1;  /* NeighCellsCRS_Info_r15 */
 static int hf_lte_rrc_drb_ToAddModList_r15 = -1;  /* DRB_ToAddModList_r15 */
 static int hf_lte_rrc_drb_ToReleaseList_r15 = -1;  /* DRB_ToReleaseList_r15 */
-static int hf_lte_rrc_dummy_05 = -1;              /* T_dummy_03 */
+static int hf_lte_rrc_dummy_06 = -1;              /* T_dummy_03 */
 static int hf_lte_rrc_dummy_item = -1;            /* INTEGER_1_2 */
 static int hf_lte_rrc_sps_Config_v1540 = -1;      /* SPS_Config_v1540 */
 static int hf_lte_rrc_physicalConfigDedicated_v1370 = -1;  /* PhysicalConfigDedicated_v1370 */
@@ -3896,7 +3922,7 @@ static int hf_lte_rrc_neighCellsCRS_InfoSCell_r13 = -1;  /* NeighCellsCRS_Info_r
 static int hf_lte_rrc_physicalConfigDedicatedSCell_v1370 = -1;  /* PhysicalConfigDedicatedSCell_v1370 */
 static int hf_lte_rrc_physicalConfigDedicatedSCell_v13c0 = -1;  /* PhysicalConfigDedicatedSCell_v13c0 */
 static int hf_lte_rrc_SRB_ToAddModList_item = -1;  /* SRB_ToAddMod */
-static int hf_lte_rrc_SRB_ToAddModExtList_r15_item = -1;  /* SRB_ToAddMod */
+static int hf_lte_rrc_SRB_ToAddModListExt_r15_item = -1;  /* SRB_ToAddMod */
 static int hf_lte_rrc_srb_Identity = -1;          /* INTEGER_1_2 */
 static int hf_lte_rrc_rlc_Config = -1;            /* T_rlc_Config */
 static int hf_lte_rrc_explicitValue_04 = -1;      /* RLC_Config */
@@ -3904,8 +3930,9 @@ static int hf_lte_rrc_logicalChannelConfig = -1;  /* T_logicalChannelConfig */
 static int hf_lte_rrc_explicitValue_05 = -1;      /* LogicalChannelConfig */
 static int hf_lte_rrc_pdcp_verChange_r15 = -1;    /* T_pdcp_verChange_r15 */
 static int hf_lte_rrc_rlc_Config_v1530 = -1;      /* RLC_Config_v1530 */
-static int hf_lte_rrc_rlc_BearerConfigDupl_r15 = -1;  /* RLC_BearerConfig_r15 */
+static int hf_lte_rrc_rlc_BearerConfigSecondary_r15 = -1;  /* RLC_BearerConfig_r15 */
 static int hf_lte_rrc_srb_Identity_v1530 = -1;    /* INTEGER_4 */
+static int hf_lte_rrc_rlc_Config_v1560 = -1;      /* RLC_Config_v1510 */
 static int hf_lte_rrc_DRB_ToAddModList_item = -1;  /* DRB_ToAddMod */
 static int hf_lte_rrc_DRB_ToAddModList_r15_item = -1;  /* DRB_ToAddMod */
 static int hf_lte_rrc_DRB_ToAddModListSCG_r12_item = -1;  /* DRB_ToAddModSCG_r12 */
@@ -4286,11 +4313,15 @@ static int hf_lte_rrc_totalNumberPUSCH_SPS_STTI_UL_Repetitions_r15 = -1;  /* T_t
 static int hf_lte_rrc_setup_153 = -1;             /* T_setup_138 */
 static int hf_lte_rrc_spucch_Set_r15 = -1;        /* SPUCCH_Set_r15 */
 static int hf_lte_rrc_twoAntennaPortActivatedSPUCCH_Format1a1b_r15 = -1;  /* T_twoAntennaPortActivatedSPUCCH_Format1a1b_r15 */
-static int hf_lte_rrc_twoAntennaPortActivatedSPUCCH_Format3_r15 = -1;  /* T_twoAntennaPortActivatedSPUCCH_Format3_r15 */
+static int hf_lte_rrc_dummy_07 = -1;              /* T_dummy_04 */
 static int hf_lte_rrc_n3SPUCCH_AN_List_r15 = -1;  /* T_n3SPUCCH_AN_List_r15 */
 static int hf_lte_rrc_n3SPUCCH_AN_List_r15_item = -1;  /* INTEGER_0_549 */
-static int hf_lte_rrc_SPUCCH_Set_r15_item = -1;   /* SPUCCH_Elements_r15 */
 static int hf_lte_rrc_setup_154 = -1;             /* T_setup_139 */
+static int hf_lte_rrc_twoAntennaPortActivatedSPUCCH_Format3_v1550 = -1;  /* T_twoAntennaPortActivatedSPUCCH_Format3_v1550 */
+static int hf_lte_rrc_n3SPUCCH_AN_List_v1550 = -1;  /* T_n3SPUCCH_AN_List_v1550 */
+static int hf_lte_rrc_n3SPUCCH_AN_List_v1550_item = -1;  /* INTEGER_0_549 */
+static int hf_lte_rrc_SPUCCH_Set_r15_item = -1;   /* SPUCCH_Elements_r15 */
+static int hf_lte_rrc_setup_155 = -1;             /* T_setup_140 */
 static int hf_lte_rrc_n1SubslotSPUCCH_AN_List_r15 = -1;  /* T_n1SubslotSPUCCH_AN_List_r15 */
 static int hf_lte_rrc_n1SubslotSPUCCH_AN_List_r15_item = -1;  /* INTEGER_0_1319 */
 static int hf_lte_rrc_n1SlotSPUCCH_FH_AN_List_r15 = -1;  /* INTEGER_0_1319 */
@@ -4306,7 +4337,7 @@ static int hf_lte_rrc_n4maxCoderateMultiResourceSlotPUCCH_r15 = -1;  /* INTEGER_
 static int hf_lte_rrc_n4maxCoderateMultiResourceSubslotPUCCH_r15 = -1;  /* INTEGER_0_7 */
 static int hf_lte_rrc_n4startingPRB_r15 = -1;     /* INTEGER_0_109 */
 static int hf_lte_rrc_n4numberOfPRB_r15 = -1;     /* INTEGER_0_7 */
-static int hf_lte_rrc_setup_155 = -1;             /* T_setup_140 */
+static int hf_lte_rrc_setup_156 = -1;             /* T_setup_141 */
 static int hf_lte_rrc_srs_TPC_RNTI_r14 = -1;      /* BIT_STRING_SIZE_16 */
 static int hf_lte_rrc_startingBitOfFormat3B_r14 = -1;  /* INTEGER_0_31 */
 static int hf_lte_rrc_fieldTypeFormat3B_r14 = -1;  /* INTEGER_1_4 */
@@ -4328,10 +4359,10 @@ static int hf_lte_rrc_refDays_r15 = -1;           /* INTEGER_0_72999 */
 static int hf_lte_rrc_refSeconds_r15 = -1;        /* INTEGER_0_86399 */
 static int hf_lte_rrc_refMilliSeconds_r15 = -1;   /* INTEGER_0_999 */
 static int hf_lte_rrc_refQuarterMicroSeconds_r15 = -1;  /* INTEGER_0_3999 */
-static int hf_lte_rrc_setup_156 = -1;             /* T_setup_141 */
+static int hf_lte_rrc_setup_157 = -1;             /* T_setup_142 */
 static int hf_lte_rrc_tpc_RNTI = -1;              /* BIT_STRING_SIZE_16 */
 static int hf_lte_rrc_tpc_Index = -1;             /* TPC_Index */
-static int hf_lte_rrc_setup_157 = -1;             /* T_setup_142 */
+static int hf_lte_rrc_setup_158 = -1;             /* T_setup_143 */
 static int hf_lte_rrc_tpc_Index_PUCCH_SCell_r13 = -1;  /* TPC_Index */
 static int hf_lte_rrc_indexOfFormat3 = -1;        /* INTEGER_1_15 */
 static int hf_lte_rrc_indexOfFormat3A = -1;       /* INTEGER_1_31 */
@@ -4377,7 +4408,7 @@ static int hf_lte_rrc_pSRS_Offset_v1130 = -1;     /* INTEGER_16_31 */
 static int hf_lte_rrc_pSRS_OffsetAp_v1130 = -1;   /* INTEGER_16_31 */
 static int hf_lte_rrc_deltaTxD_OffsetListPUCCH_v1130 = -1;  /* DeltaTxD_OffsetListPUCCH_v1130 */
 static int hf_lte_rrc_set2PowerControlParameter = -1;  /* T_set2PowerControlParameter */
-static int hf_lte_rrc_setup_158 = -1;             /* T_setup_143 */
+static int hf_lte_rrc_setup_159 = -1;             /* T_setup_144 */
 static int hf_lte_rrc_tpc_SubframeSet_r12 = -1;   /* BIT_STRING_SIZE_10 */
 static int hf_lte_rrc_p0_NominalPUSCH_SubframeSet2_r12 = -1;  /* INTEGER_M126_24 */
 static int hf_lte_rrc_alpha_SubframeSet2_r12 = -1;  /* Alpha_r12 */
@@ -4401,7 +4432,7 @@ static int hf_lte_rrc_deltaF_PUCCH_Format1b = -1;  /* T_deltaF_PUCCH_Format1b */
 static int hf_lte_rrc_deltaF_PUCCH_Format2 = -1;  /* T_deltaF_PUCCH_Format2 */
 static int hf_lte_rrc_deltaF_PUCCH_Format2a = -1;  /* T_deltaF_PUCCH_Format2a */
 static int hf_lte_rrc_deltaF_PUCCH_Format2b = -1;  /* T_deltaF_PUCCH_Format2b */
-static int hf_lte_rrc_setup_159 = -1;             /* T_setup_144 */
+static int hf_lte_rrc_setup_160 = -1;             /* T_setup_145 */
 static int hf_lte_rrc_deltaF_slotSPUCCH_Format1_r15 = -1;  /* T_deltaF_slotSPUCCH_Format1_r15 */
 static int hf_lte_rrc_deltaF_slotSPUCCH_Format1a_r15 = -1;  /* T_deltaF_slotSPUCCH_Format1a_r15 */
 static int hf_lte_rrc_deltaF_slotSPUCCH_Format1b_r15 = -1;  /* T_deltaF_slotSPUCCH_Format1b_r15 */
@@ -4433,6 +4464,7 @@ static int hf_lte_rrc_freqLocation_r15_01 = -1;   /* T_freqLocation_r15 */
 static int hf_lte_rrc_timeOffsetDRX_r15 = -1;     /* T_timeOffsetDRX_r15 */
 static int hf_lte_rrc_timeOffset_eDRX_Short_r15 = -1;  /* T_timeOffset_eDRX_Short_r15 */
 static int hf_lte_rrc_timeOffset_eDRX_Long_r15 = -1;  /* T_timeOffset_eDRX_Long_r15 */
+static int hf_lte_rrc_powerBoost_r15_01 = -1;     /* T_powerBoost_r15_01 */
 static int hf_lte_rrc_cipheringAlgorithm = -1;    /* CipheringAlgorithm_r12 */
 static int hf_lte_rrc_integrityProtAlgorithm = -1;  /* T_integrityProtAlgorithm */
 static int hf_lte_rrc_arfcn_01 = -1;              /* ARFCN_ValueGERAN */
@@ -4555,7 +4587,7 @@ static int hf_lte_rrc_asynchronousSystemTime = -1;  /* T_asynchronousSystemTime 
 static int hf_lte_rrc_nr_RSRP_r15 = -1;           /* RSRP_RangeNR_r15 */
 static int hf_lte_rrc_nr_RSRQ_r15 = -1;           /* RSRQ_RangeNR_r15 */
 static int hf_lte_rrc_nr_SINR_r15 = -1;           /* RS_SINR_RangeNR_r15 */
-static int hf_lte_rrc_setup_160 = -1;             /* BT_NameList_r15 */
+static int hf_lte_rrc_setup_161 = -1;             /* BT_NameList_r15 */
 static int hf_lte_rrc_BT_NameList_r15_item = -1;  /* BT_Name_r15 */
 static int hf_lte_rrc_locationCoordinates_r10 = -1;  /* T_locationCoordinates_r10 */
 static int hf_lte_rrc_ellipsoid_Point_r10 = -1;   /* T_ellipsoid_Point_r10 */
@@ -4587,12 +4619,12 @@ static int hf_lte_rrc_quantityConfig = -1;        /* QuantityConfig */
 static int hf_lte_rrc_measGapConfig = -1;         /* MeasGapConfig */
 static int hf_lte_rrc_s_Measure = -1;             /* S_Measure */
 static int hf_lte_rrc_speedStatePars = -1;        /* T_speedStatePars */
-static int hf_lte_rrc_setup_161 = -1;             /* T_setup_145 */
+static int hf_lte_rrc_setup_162 = -1;             /* T_setup_146 */
 static int hf_lte_rrc_timeToTrigger_SF = -1;      /* SpeedStateScaleFactors */
 static int hf_lte_rrc_measObjectToAddModList_v9e0 = -1;  /* MeasObjectToAddModList_v9e0 */
 static int hf_lte_rrc_allowInterruptions_r11 = -1;  /* BOOLEAN */
 static int hf_lte_rrc_measScaleFactor_r12 = -1;   /* T_measScaleFactor_r12 */
-static int hf_lte_rrc_setup_162 = -1;             /* MeasScaleFactor_r12 */
+static int hf_lte_rrc_setup_163 = -1;             /* MeasScaleFactor_r12 */
 static int hf_lte_rrc_measIdToRemoveListExt_r12 = -1;  /* MeasIdToRemoveListExt_r12 */
 static int hf_lte_rrc_measIdToAddModListExt_r12 = -1;  /* MeasIdToAddModListExt_r12 */
 static int hf_lte_rrc_measRSRQ_OnAllSymbols_r12 = -1;  /* BOOLEAN */
@@ -4606,13 +4638,13 @@ static int hf_lte_rrc_fr1_Gap_r15 = -1;           /* BOOLEAN */
 static int hf_lte_rrc_mgta_r15 = -1;              /* BOOLEAN */
 static int hf_lte_rrc_measGapConfigDensePRS_r15 = -1;  /* MeasGapConfigDensePRS_r15 */
 static int hf_lte_rrc_heightThreshRef_r15 = -1;   /* T_heightThreshRef_r15 */
-static int hf_lte_rrc_setup_163 = -1;             /* INTEGER_0_31 */
+static int hf_lte_rrc_setup_164 = -1;             /* INTEGER_0_31 */
 static int hf_lte_rrc_MeasIdToRemoveList_item = -1;  /* MeasId */
 static int hf_lte_rrc_MeasIdToRemoveListExt_r12_item = -1;  /* MeasId_v1250 */
 static int hf_lte_rrc_MeasObjectToRemoveList_item = -1;  /* MeasObjectId */
 static int hf_lte_rrc_MeasObjectToRemoveListExt_r13_item = -1;  /* MeasObjectId_v1310 */
 static int hf_lte_rrc_ReportConfigToRemoveList_item = -1;  /* ReportConfigId */
-static int hf_lte_rrc_setup_164 = -1;             /* T_setup_146 */
+static int hf_lte_rrc_setup_165 = -1;             /* T_setup_147 */
 static int hf_lte_rrc_dmtc_PeriodOffset_r12 = -1;  /* T_dmtc_PeriodOffset_r12 */
 static int hf_lte_rrc_ms40_r12 = -1;              /* INTEGER_0_39 */
 static int hf_lte_rrc_ms80_r12 = -1;              /* INTEGER_0_79 */
@@ -4629,7 +4661,7 @@ static int hf_lte_rrc_physCellId_r12_01 = -1;     /* INTEGER_0_503 */
 static int hf_lte_rrc_scramblingIdentity_r12 = -1;  /* INTEGER_0_503 */
 static int hf_lte_rrc_subframeOffset_r12 = -1;    /* INTEGER_0_4 */
 static int hf_lte_rrc_csi_RS_IndividualOffset_r12 = -1;  /* Q_OffsetRange */
-static int hf_lte_rrc_setup_165 = -1;             /* T_setup_147 */
+static int hf_lte_rrc_setup_166 = -1;             /* T_setup_148 */
 static int hf_lte_rrc_gapOffset = -1;             /* T_gapOffset */
 static int hf_lte_rrc_gp0 = -1;                   /* INTEGER_0_39 */
 static int hf_lte_rrc_gp1 = -1;                   /* INTEGER_0_79 */
@@ -4651,15 +4683,15 @@ static int hf_lte_rrc_gp8_r15 = -1;               /* INTEGER_0_79 */
 static int hf_lte_rrc_gp9_r15 = -1;               /* INTEGER_0_159 */
 static int hf_lte_rrc_gp10_r15 = -1;              /* INTEGER_0_19 */
 static int hf_lte_rrc_gp11_r15 = -1;              /* INTEGER_0_159 */
-static int hf_lte_rrc_setup_166 = -1;             /* T_setup_148 */
-static int hf_lte_rrc_gapOffsetDensePRS_r15 = -1;  /* T_gapOffsetDensePRS_r15 */
 static int hf_lte_rrc_setup_167 = -1;             /* T_setup_149 */
+static int hf_lte_rrc_gapOffsetDensePRS_r15 = -1;  /* T_gapOffsetDensePRS_r15 */
+static int hf_lte_rrc_setup_168 = -1;             /* T_setup_150 */
 static int hf_lte_rrc_measGapConfigToRemoveList_r14 = -1;  /* MeasGapConfigToRemoveList_r14 */
 static int hf_lte_rrc_measGapConfigToAddModList_r14 = -1;  /* MeasGapConfigToAddModList_r14 */
 static int hf_lte_rrc_MeasGapConfigToRemoveList_r14_item = -1;  /* ServCellIndex_r13 */
 static int hf_lte_rrc_MeasGapConfigToAddModList_r14_item = -1;  /* MeasGapConfigPerCC_r14 */
 static int hf_lte_rrc_measGapConfigCC_r14 = -1;   /* MeasGapConfig */
-static int hf_lte_rrc_setup_168 = -1;             /* T_setup_150 */
+static int hf_lte_rrc_setup_169 = -1;             /* T_setup_151 */
 static int hf_lte_rrc_measGapSharingScheme_r14 = -1;  /* T_measGapSharingScheme_r14 */
 static int hf_lte_rrc_measIdleCarrierListEUTRA_r15 = -1;  /* EUTRA_CarrierList_r15 */
 static int hf_lte_rrc_measIdleDuration_r15 = -1;  /* T_measIdleDuration_r15 */
@@ -4703,7 +4735,7 @@ static int hf_lte_rrc_widebandRSRQ_Meas_r11 = -1;  /* BOOLEAN */
 static int hf_lte_rrc_altTTT_CellsToRemoveList_r12 = -1;  /* CellIndexList */
 static int hf_lte_rrc_altTTT_CellsToAddModList_r12 = -1;  /* AltTTT_CellsToAddModList_r12 */
 static int hf_lte_rrc_t312_r12 = -1;              /* T_t312_r12 */
-static int hf_lte_rrc_setup_169 = -1;             /* T_setup_151 */
+static int hf_lte_rrc_setup_170 = -1;             /* T_setup_152 */
 static int hf_lte_rrc_reducedMeasPerformance_r12_05 = -1;  /* BOOLEAN */
 static int hf_lte_rrc_measDS_Config_r12 = -1;     /* MeasDS_Config_r12 */
 static int hf_lte_rrc_whiteCellsToRemoveList_r13 = -1;  /* CellIndexList */
@@ -4718,7 +4750,7 @@ static int hf_lte_rrc_CellsToAddModList_item = -1;  /* CellsToAddMod */
 static int hf_lte_rrc_cellIndividualOffset = -1;  /* Q_OffsetRange */
 static int hf_lte_rrc_BlackCellsToAddModList_item = -1;  /* BlackCellsToAddMod */
 static int hf_lte_rrc_physCellIdRange = -1;       /* PhysCellIdRange */
-static int hf_lte_rrc_setup_170 = -1;             /* T_setup_152 */
+static int hf_lte_rrc_setup_171 = -1;             /* T_setup_153 */
 static int hf_lte_rrc_measSubframePatternNeigh_r10 = -1;  /* MeasSubframePattern_r10 */
 static int hf_lte_rrc_measSubframeCellList_r10 = -1;  /* MeasSubframeCellList_r10 */
 static int hf_lte_rrc_MeasSubframeCellList_r10_item = -1;  /* PhysCellIdRange */
@@ -4728,7 +4760,7 @@ static int hf_lte_rrc_physCellIdRange_r12 = -1;   /* PhysCellIdRange */
 static int hf_lte_rrc_WhiteCellsToAddModList_r13_item = -1;  /* WhiteCellsToAddMod_r13 */
 static int hf_lte_rrc_cellIndex_r13 = -1;         /* INTEGER_1_maxCellMeas */
 static int hf_lte_rrc_physCellIdRange_r13 = -1;   /* PhysCellIdRange */
-static int hf_lte_rrc_setup_171 = -1;             /* T_setup_153 */
+static int hf_lte_rrc_setup_172 = -1;             /* T_setup_154 */
 static int hf_lte_rrc_rmtc_Period_r13 = -1;       /* T_rmtc_Period_r13 */
 static int hf_lte_rrc_rmtc_SubframeOffset_r13 = -1;  /* INTEGER_0_639 */
 static int hf_lte_rrc_measDuration_r13 = -1;      /* T_measDuration_r13 */
@@ -4743,8 +4775,10 @@ static int hf_lte_rrc_cellsForWhichToReportSFTD_r15 = -1;  /* SEQUENCE_SIZE_1_ma
 static int hf_lte_rrc_cellsForWhichToReportSFTD_r15_item = -1;  /* PhysCellIdNR_r15 */
 static int hf_lte_rrc_cellForWhichToReportCGI_r15 = -1;  /* PhysCellIdNR_r15 */
 static int hf_lte_rrc_bandNR_r15 = -1;            /* T_bandNR_r15 */
-static int hf_lte_rrc_setup_172 = -1;             /* FreqBandIndicatorNR_r15 */
+static int hf_lte_rrc_setup_173 = -1;             /* FreqBandIndicatorNR_r15 */
 static int hf_lte_rrc_subcarrierSpacingSSB_r15_02 = -1;  /* T_subcarrierSpacingSSB_r15_02 */
+static int hf_lte_rrc_ssb_ToMeasure_r15_01 = -1;  /* T_ssb_ToMeasure_r15 */
+static int hf_lte_rrc_setup_174 = -1;             /* SSB_ToMeasure_r15 */
 static int hf_lte_rrc_CellsToAddModListNR_r15_item = -1;  /* CellsToAddModNR_r15 */
 static int hf_lte_rrc_cellIndex_r15 = -1;         /* INTEGER_1_maxCellMeas */
 static int hf_lte_rrc_physCellId_r15_01 = -1;     /* PhysCellIdNR_r15 */
@@ -4935,6 +4969,10 @@ static int hf_lte_rrc_cellIdentity_r15_01 = -1;   /* CellIdentityNR_r15 */
 static int hf_lte_rrc_MeasResultCellListSFTD_r15_item = -1;  /* MeasResultCellSFTD_r15 */
 static int hf_lte_rrc_sfn_OffsetResult_r15 = -1;  /* INTEGER_0_1023 */
 static int hf_lte_rrc_frameBoundaryOffsetResult_r15 = -1;  /* INTEGER_M30720_30719 */
+static int hf_lte_rrc_measResultFreqListEUTRA_r15 = -1;  /* MeasResultList3EUTRA_r15 */
+static int hf_lte_rrc_MeasResultList3EUTRA_r15_item = -1;  /* MeasResult3EUTRA_r15 */
+static int hf_lte_rrc_measResultServingCell_r15_01 = -1;  /* MeasResultEUTRA */
+static int hf_lte_rrc_measResultNeighCellList_r15 = -1;  /* MeasResultListEUTRA */
 static int hf_lte_rrc_sfn_OffsetResult_r13 = -1;  /* INTEGER_0_1023 */
 static int hf_lte_rrc_frameBoundaryOffsetResult_r13 = -1;  /* INTEGER_M5_4 */
 static int hf_lte_rrc_subframeBoundaryOffsetResult_r13 = -1;  /* INTEGER_0_127 */
@@ -5024,7 +5062,7 @@ static int hf_lte_rrc_ue_RxTxTimeDiffPeriodical_r9 = -1;  /* T_ue_RxTxTimeDiffPe
 static int hf_lte_rrc_includeLocationInfo_r10 = -1;  /* T_includeLocationInfo_r10 */
 static int hf_lte_rrc_reportAddNeighMeas_r10 = -1;  /* T_reportAddNeighMeas_r10 */
 static int hf_lte_rrc_alternativeTimeToTrigger_r12 = -1;  /* T_alternativeTimeToTrigger_r12 */
-static int hf_lte_rrc_setup_173 = -1;             /* TimeToTrigger */
+static int hf_lte_rrc_setup_175 = -1;             /* TimeToTrigger */
 static int hf_lte_rrc_useT312_r12 = -1;           /* BOOLEAN */
 static int hf_lte_rrc_usePSCell_r12 = -1;         /* BOOLEAN */
 static int hf_lte_rrc_aN_Threshold1_v1250 = -1;   /* RSRQ_RangeConfig_r12 */
@@ -5034,7 +5072,7 @@ static int hf_lte_rrc_reportCRS_Meas_r12 = -1;    /* BOOLEAN */
 static int hf_lte_rrc_triggerQuantityCSI_RS_r12 = -1;  /* BOOLEAN */
 static int hf_lte_rrc_reportSSTD_Meas_r13 = -1;   /* BOOLEAN */
 static int hf_lte_rrc_rs_sinr_Config_r13 = -1;    /* T_rs_sinr_Config_r13 */
-static int hf_lte_rrc_setup_174 = -1;             /* T_setup_154 */
+static int hf_lte_rrc_setup_176 = -1;             /* T_setup_155 */
 static int hf_lte_rrc_triggerQuantity_v1310 = -1;  /* T_triggerQuantity_v1310 */
 static int hf_lte_rrc_aN_Threshold1_r13 = -1;     /* RS_SINR_Range_r13 */
 static int hf_lte_rrc_a5_Threshold2_r13 = -1;     /* RS_SINR_Range_r13 */
@@ -5051,7 +5089,7 @@ static int hf_lte_rrc_includeWLAN_Meas_r15 = -1;  /* WLAN_NameListConfig_r15 */
 static int hf_lte_rrc_purpose_r15 = -1;           /* T_purpose_r15 */
 static int hf_lte_rrc_numberOfTriggeringCells_r15 = -1;  /* INTEGER_2_maxCellReport */
 static int hf_lte_rrc_a4_a5_ReportOnLeave_r15 = -1;  /* BOOLEAN */
-static int hf_lte_rrc_setup_175 = -1;             /* RSRQ_Range_v1250 */
+static int hf_lte_rrc_setup_177 = -1;             /* RSRQ_Range_v1250 */
 static int hf_lte_rrc_threshold_RSRP = -1;        /* Threshold_RSRP_Range */
 static int hf_lte_rrc_threshold_RSRQ = -1;        /* Threshold_RSRQ_Range */
 static int hf_lte_rrc_channelOccupancyThreshold_r13 = -1;  /* RSSI_Range_r13 */
@@ -5115,13 +5153,16 @@ static int hf_lte_rrc_allSymbols_r12 = -1;        /* BOOLEAN */
 static int hf_lte_rrc_wideBand_r12 = -1;          /* BOOLEAN */
 static int hf_lte_rrc_measurementSlots_r15 = -1;  /* BIT_STRING_SIZE_1_80 */
 static int hf_lte_rrc_endSymbol_r15 = -1;         /* INTEGER_0_3 */
-static int hf_lte_rrc_setup_176 = -1;             /* T_setup_155 */
+static int hf_lte_rrc_shortBitmap_r15 = -1;       /* BIT_STRING_SIZE_4 */
+static int hf_lte_rrc_mediumBitmap_r15 = -1;      /* BIT_STRING_SIZE_8 */
+static int hf_lte_rrc_longBitmap_r15 = -1;        /* BIT_STRING_SIZE_64 */
+static int hf_lte_rrc_setup_178 = -1;             /* T_setup_156 */
 static int hf_lte_rrc_delayThreshold_r13 = -1;    /* T_delayThreshold_r13 */
 static int hf_lte_rrc_operatingClass_r13 = -1;    /* INTEGER_0_255 */
 static int hf_lte_rrc_countryCode_r13 = -1;       /* T_countryCode_r13 */
 static int hf_lte_rrc_channelNumbers_r13 = -1;    /* WLAN_ChannelList_r13 */
 static int hf_lte_rrc_WLAN_ChannelList_r13_item = -1;  /* WLAN_Channel_r13 */
-static int hf_lte_rrc_setup_177 = -1;             /* WLAN_NameList_r15 */
+static int hf_lte_rrc_setup_179 = -1;             /* WLAN_NameList_r15 */
 static int hf_lte_rrc_WLAN_NameList_r15_item = -1;  /* WLAN_Name_r15 */
 static int hf_lte_rrc_rttValue_r15 = -1;          /* INTEGER_0_16777215 */
 static int hf_lte_rrc_rttUnits_r15 = -1;          /* T_rttUnits_r15 */
@@ -5155,17 +5196,17 @@ static int hf_lte_rrc_obtainLocationConfig_r11 = -1;  /* ObtainLocationConfig_r1
 static int hf_lte_rrc_bw_PreferenceIndicationTimer_r14 = -1;  /* T_bw_PreferenceIndicationTimer_r14 */
 static int hf_lte_rrc_sps_AssistanceInfoReport_r14 = -1;  /* BOOLEAN */
 static int hf_lte_rrc_delayBudgetReportingConfig_r14 = -1;  /* T_delayBudgetReportingConfig_r14 */
-static int hf_lte_rrc_setup_178 = -1;             /* T_setup_156 */
+static int hf_lte_rrc_setup_180 = -1;             /* T_setup_157 */
 static int hf_lte_rrc_delayBudgetReportingProhibitTimer_r14 = -1;  /* T_delayBudgetReportingProhibitTimer_r14 */
 static int hf_lte_rrc_rlm_ReportConfig_r14 = -1;  /* T_rlm_ReportConfig_r14 */
-static int hf_lte_rrc_setup_179 = -1;             /* T_setup_157 */
+static int hf_lte_rrc_setup_181 = -1;             /* T_setup_158 */
 static int hf_lte_rrc_rlmReportTimer_r14 = -1;    /* T_rlmReportTimer_r14 */
 static int hf_lte_rrc_rlmReportRep_MPDCCH_r14 = -1;  /* T_rlmReportRep_MPDCCH_r14 */
 static int hf_lte_rrc_overheatingAssistanceConfig_r14 = -1;  /* T_overheatingAssistanceConfig_r14 */
-static int hf_lte_rrc_setup_180 = -1;             /* T_setup_158 */
+static int hf_lte_rrc_setup_182 = -1;             /* T_setup_159 */
 static int hf_lte_rrc_overheatingIndicationProhibitTimer_r14 = -1;  /* T_overheatingIndicationProhibitTimer_r14 */
 static int hf_lte_rrc_measConfigAppLayer_r15 = -1;  /* T_measConfigAppLayer_r15 */
-static int hf_lte_rrc_setup_181 = -1;             /* T_setup_159 */
+static int hf_lte_rrc_setup_183 = -1;             /* T_setup_160 */
 static int hf_lte_rrc_measConfigAppLayerContainer_r15 = -1;  /* OCTET_STRING_SIZE_1_1000 */
 static int hf_lte_rrc_serviceType_01 = -1;        /* T_serviceType_01 */
 static int hf_lte_rrc_ailc_BitConfig_r15 = -1;    /* BOOLEAN */
@@ -5178,9 +5219,9 @@ static int hf_lte_rrc_autonomousDenialValidity_r11 = -1;  /* T_autonomousDenialV
 static int hf_lte_rrc_idc_Indication_UL_CA_r11 = -1;  /* T_idc_Indication_UL_CA_r11 */
 static int hf_lte_rrc_idc_HardwareSharingIndication_r13 = -1;  /* T_idc_HardwareSharingIndication_r13 */
 static int hf_lte_rrc_idc_Indication_MRDC_r15 = -1;  /* T_idc_Indication_MRDC_r15 */
-static int hf_lte_rrc_setup_182 = -1;             /* CandidateServingFreqListNR_r15 */
+static int hf_lte_rrc_setup_184 = -1;             /* CandidateServingFreqListNR_r15 */
 static int hf_lte_rrc_obtainLocation_r11 = -1;    /* T_obtainLocation_r11 */
-static int hf_lte_rrc_setup_183 = -1;             /* T_setup_160 */
+static int hf_lte_rrc_setup_185 = -1;             /* T_setup_161 */
 static int hf_lte_rrc_powerPrefIndicationTimer_r11 = -1;  /* T_powerPrefIndicationTimer_r11 */
 static int hf_lte_rrc_proximityIndicationEUTRA_r9 = -1;  /* T_proximityIndicationEUTRA_r9 */
 static int hf_lte_rrc_proximityIndicationUTRA_r9 = -1;  /* T_proximityIndicationUTRA_r9 */
@@ -5209,51 +5250,58 @@ static int hf_lte_rrc_utraTDD768 = -1;            /* IRAT_ParametersUTRA_TDD768 
 static int hf_lte_rrc_geran_02 = -1;              /* IRAT_ParametersGERAN */
 static int hf_lte_rrc_cdma2000_HRPD_01 = -1;      /* IRAT_ParametersCDMA2000_HRPD */
 static int hf_lte_rrc_cdma2000_1xRTT_01 = -1;     /* IRAT_ParametersCDMA2000_1XRTT */
-static int hf_lte_rrc_nonCriticalExtension_238 = -1;  /* UE_EUTRA_Capability_v920_IEs */
+static int hf_lte_rrc_nonCriticalExtension_240 = -1;  /* UE_EUTRA_Capability_v920_IEs */
 static int hf_lte_rrc_featureGroupIndRel9Add_r9 = -1;  /* T_featureGroupIndRel9Add_r9 */
 static int hf_lte_rrc_fdd_Add_UE_EUTRA_Capabilities_r9 = -1;  /* UE_EUTRA_CapabilityAddXDD_Mode_r9 */
 static int hf_lte_rrc_tdd_Add_UE_EUTRA_Capabilities_r9 = -1;  /* UE_EUTRA_CapabilityAddXDD_Mode_r9 */
-static int hf_lte_rrc_nonCriticalExtension_239 = -1;  /* UE_EUTRA_Capability_v9c0_IEs */
+static int hf_lte_rrc_nonCriticalExtension_241 = -1;  /* UE_EUTRA_Capability_v9c0_IEs */
 static int hf_lte_rrc_interRAT_ParametersUTRA_v9c0 = -1;  /* IRAT_ParametersUTRA_v9c0 */
-static int hf_lte_rrc_nonCriticalExtension_240 = -1;  /* UE_EUTRA_Capability_v9d0_IEs */
+static int hf_lte_rrc_nonCriticalExtension_242 = -1;  /* UE_EUTRA_Capability_v9d0_IEs */
 static int hf_lte_rrc_phyLayerParameters_v9d0 = -1;  /* PhyLayerParameters_v9d0 */
-static int hf_lte_rrc_nonCriticalExtension_241 = -1;  /* UE_EUTRA_Capability_v9e0_IEs */
+static int hf_lte_rrc_nonCriticalExtension_243 = -1;  /* UE_EUTRA_Capability_v9e0_IEs */
 static int hf_lte_rrc_rf_Parameters_v9e0 = -1;    /* RF_Parameters_v9e0 */
-static int hf_lte_rrc_nonCriticalExtension_242 = -1;  /* UE_EUTRA_Capability_v9h0_IEs */
+static int hf_lte_rrc_nonCriticalExtension_244 = -1;  /* UE_EUTRA_Capability_v9h0_IEs */
 static int hf_lte_rrc_interRAT_ParametersUTRA_v9h0 = -1;  /* IRAT_ParametersUTRA_v9h0 */
-static int hf_lte_rrc_nonCriticalExtension_243 = -1;  /* UE_EUTRA_Capability_v10c0_IEs */
+static int hf_lte_rrc_nonCriticalExtension_245 = -1;  /* UE_EUTRA_Capability_v10c0_IEs */
 static int hf_lte_rrc_otdoa_PositioningCapabilities_r10 = -1;  /* OTDOA_PositioningCapabilities_r10 */
-static int hf_lte_rrc_nonCriticalExtension_244 = -1;  /* UE_EUTRA_Capability_v10f0_IEs */
+static int hf_lte_rrc_nonCriticalExtension_246 = -1;  /* UE_EUTRA_Capability_v10f0_IEs */
 static int hf_lte_rrc_rf_Parameters_v10f0 = -1;   /* RF_Parameters_v10f0 */
-static int hf_lte_rrc_nonCriticalExtension_245 = -1;  /* UE_EUTRA_Capability_v10i0_IEs */
+static int hf_lte_rrc_nonCriticalExtension_247 = -1;  /* UE_EUTRA_Capability_v10i0_IEs */
 static int hf_lte_rrc_rf_Parameters_v10i0 = -1;   /* RF_Parameters_v10i0 */
-static int hf_lte_rrc_lateNonCriticalExtension_11 = -1;  /* T_lateNonCriticalExtension_10 */
-static int hf_lte_rrc_nonCriticalExtension_246 = -1;  /* UE_EUTRA_Capability_v11d0_IEs */
+static int hf_lte_rrc_lateNonCriticalExtension_12 = -1;  /* T_lateNonCriticalExtension_11 */
+static int hf_lte_rrc_nonCriticalExtension_248 = -1;  /* UE_EUTRA_Capability_v11d0_IEs */
 static int hf_lte_rrc_rf_Parameters_v10j0 = -1;   /* RF_Parameters_v10j0 */
-static int hf_lte_rrc_nonCriticalExtension_247 = -1;  /* T_nonCriticalExtension_76 */
+static int hf_lte_rrc_nonCriticalExtension_249 = -1;  /* T_nonCriticalExtension_76 */
 static int hf_lte_rrc_rf_Parameters_v11d0 = -1;   /* RF_Parameters_v11d0 */
 static int hf_lte_rrc_otherParameters_v11d0 = -1;  /* Other_Parameters_v11d0 */
-static int hf_lte_rrc_nonCriticalExtension_248 = -1;  /* UE_EUTRA_Capability_v11x0_IEs */
-static int hf_lte_rrc_nonCriticalExtension_249 = -1;  /* UE_EUTRA_Capability_v12b0_IEs */
+static int hf_lte_rrc_nonCriticalExtension_250 = -1;  /* UE_EUTRA_Capability_v11x0_IEs */
+static int hf_lte_rrc_nonCriticalExtension_251 = -1;  /* UE_EUTRA_Capability_v12b0_IEs */
 static int hf_lte_rrc_rf_Parameters_v12b0 = -1;   /* RF_Parameters_v12b0 */
-static int hf_lte_rrc_nonCriticalExtension_250 = -1;  /* UE_EUTRA_Capability_v12x0_IEs */
-static int hf_lte_rrc_nonCriticalExtension_251 = -1;  /* UE_EUTRA_Capability_v1370_IEs */
+static int hf_lte_rrc_nonCriticalExtension_252 = -1;  /* UE_EUTRA_Capability_v12x0_IEs */
+static int hf_lte_rrc_nonCriticalExtension_253 = -1;  /* UE_EUTRA_Capability_v1370_IEs */
 static int hf_lte_rrc_ce_Parameters_v1370 = -1;   /* CE_Parameters_v1370 */
 static int hf_lte_rrc_fdd_Add_UE_EUTRA_Capabilities_v1370 = -1;  /* UE_EUTRA_CapabilityAddXDD_Mode_v1370 */
 static int hf_lte_rrc_tdd_Add_UE_EUTRA_Capabilities_v1370 = -1;  /* UE_EUTRA_CapabilityAddXDD_Mode_v1370 */
-static int hf_lte_rrc_nonCriticalExtension_252 = -1;  /* UE_EUTRA_Capability_v1380_IEs */
+static int hf_lte_rrc_nonCriticalExtension_254 = -1;  /* UE_EUTRA_Capability_v1380_IEs */
 static int hf_lte_rrc_rf_Parameters_v1380 = -1;   /* RF_Parameters_v1380 */
 static int hf_lte_rrc_ce_Parameters_v1380 = -1;   /* CE_Parameters_v1380 */
 static int hf_lte_rrc_fdd_Add_UE_EUTRA_Capabilities_v1380 = -1;  /* UE_EUTRA_CapabilityAddXDD_Mode_v1380 */
 static int hf_lte_rrc_tdd_Add_UE_EUTRA_Capabilities_v1380 = -1;  /* UE_EUTRA_CapabilityAddXDD_Mode_v1380 */
-static int hf_lte_rrc_nonCriticalExtension_253 = -1;  /* UE_EUTRA_Capability_v1390_IEs */
+static int hf_lte_rrc_nonCriticalExtension_255 = -1;  /* UE_EUTRA_Capability_v1390_IEs */
 static int hf_lte_rrc_rf_Parameters_v1390 = -1;   /* RF_Parameters_v1390 */
-static int hf_lte_rrc_nonCriticalExtension_254 = -1;  /* UE_EUTRA_Capability_v13x0_IEs */
-static int hf_lte_rrc_nonCriticalExtension_255 = -1;  /* UE_EUTRA_Capability_v1470_IEs */
+static int hf_lte_rrc_nonCriticalExtension_256 = -1;  /* UE_EUTRA_Capability_v13e0a_IEs */
+static int hf_lte_rrc_lateNonCriticalExtension_13 = -1;  /* T_lateNonCriticalExtension_12 */
+static int hf_lte_rrc_nonCriticalExtension_257 = -1;  /* UE_EUTRA_Capability_v1470_IEs */
+static int hf_lte_rrc_phyLayerParameters_v13e0 = -1;  /* PhyLayerParameters_v13e0 */
+static int hf_lte_rrc_nonCriticalExtension_258 = -1;  /* T_nonCriticalExtension_77 */
 static int hf_lte_rrc_mbms_Parameters_v1470 = -1;  /* MBMS_Parameters_v1470 */
 static int hf_lte_rrc_phyLayerParameters_v1470 = -1;  /* PhyLayerParameters_v1470 */
 static int hf_lte_rrc_rf_Parameters_v1470 = -1;   /* RF_Parameters_v1470 */
-static int hf_lte_rrc_nonCriticalExtension_256 = -1;  /* T_nonCriticalExtension_77 */
+static int hf_lte_rrc_nonCriticalExtension_259 = -1;  /* UE_EUTRA_Capability_v14a0_IEs */
+static int hf_lte_rrc_phyLayerParameters_v14a0 = -1;  /* PhyLayerParameters_v14a0 */
+static int hf_lte_rrc_nonCriticalExtension_260 = -1;  /* UE_EUTRA_Capability_v14b0_IEs */
+static int hf_lte_rrc_rf_Parameters_v14b0 = -1;   /* RF_Parameters_v14b0 */
+static int hf_lte_rrc_nonCriticalExtension_261 = -1;  /* T_nonCriticalExtension_78 */
 static int hf_lte_rrc_phyLayerParameters_v920 = -1;  /* PhyLayerParameters_v920 */
 static int hf_lte_rrc_interRAT_ParametersGERAN_v920 = -1;  /* IRAT_ParametersGERAN_v920 */
 static int hf_lte_rrc_interRAT_ParametersUTRA_v920 = -1;  /* IRAT_ParametersUTRA_v920 */
@@ -5262,9 +5310,9 @@ static int hf_lte_rrc_deviceType_r9 = -1;         /* T_deviceType_r9 */
 static int hf_lte_rrc_csg_ProximityIndicationParameters_r9 = -1;  /* CSG_ProximityIndicationParameters_r9 */
 static int hf_lte_rrc_neighCellSI_AcquisitionParameters_r9 = -1;  /* NeighCellSI_AcquisitionParameters_r9 */
 static int hf_lte_rrc_son_Parameters_r9 = -1;     /* SON_Parameters_r9 */
-static int hf_lte_rrc_nonCriticalExtension_257 = -1;  /* UE_EUTRA_Capability_v940_IEs */
-static int hf_lte_rrc_lateNonCriticalExtension_12 = -1;  /* T_lateNonCriticalExtension_11 */
-static int hf_lte_rrc_nonCriticalExtension_258 = -1;  /* UE_EUTRA_Capability_v1020_IEs */
+static int hf_lte_rrc_nonCriticalExtension_262 = -1;  /* UE_EUTRA_Capability_v940_IEs */
+static int hf_lte_rrc_lateNonCriticalExtension_14 = -1;  /* T_lateNonCriticalExtension_13 */
+static int hf_lte_rrc_nonCriticalExtension_263 = -1;  /* UE_EUTRA_Capability_v1020_IEs */
 static int hf_lte_rrc_ue_Category_v1020 = -1;     /* INTEGER_6_8 */
 static int hf_lte_rrc_phyLayerParameters_v1020 = -1;  /* PhyLayerParameters_v1020 */
 static int hf_lte_rrc_rf_Parameters_v1020 = -1;   /* RF_Parameters_v1020 */
@@ -5273,13 +5321,13 @@ static int hf_lte_rrc_featureGroupIndRel10_r10 = -1;  /* T_featureGroupIndRel10_
 static int hf_lte_rrc_interRAT_ParametersCDMA2000_v1020 = -1;  /* IRAT_ParametersCDMA2000_1XRTT_v1020 */
 static int hf_lte_rrc_ue_BasedNetwPerfMeasParameters_r10 = -1;  /* UE_BasedNetwPerfMeasParameters_r10 */
 static int hf_lte_rrc_interRAT_ParametersUTRA_TDD_v1020 = -1;  /* IRAT_ParametersUTRA_TDD_v1020 */
-static int hf_lte_rrc_nonCriticalExtension_259 = -1;  /* UE_EUTRA_Capability_v1060_IEs */
+static int hf_lte_rrc_nonCriticalExtension_264 = -1;  /* UE_EUTRA_Capability_v1060_IEs */
 static int hf_lte_rrc_fdd_Add_UE_EUTRA_Capabilities_v1060 = -1;  /* UE_EUTRA_CapabilityAddXDD_Mode_v1060 */
 static int hf_lte_rrc_tdd_Add_UE_EUTRA_Capabilities_v1060 = -1;  /* UE_EUTRA_CapabilityAddXDD_Mode_v1060 */
 static int hf_lte_rrc_rf_Parameters_v1060 = -1;   /* RF_Parameters_v1060 */
-static int hf_lte_rrc_nonCriticalExtension_260 = -1;  /* UE_EUTRA_Capability_v1090_IEs */
+static int hf_lte_rrc_nonCriticalExtension_265 = -1;  /* UE_EUTRA_Capability_v1090_IEs */
 static int hf_lte_rrc_rf_Parameters_v1090 = -1;   /* RF_Parameters_v1090 */
-static int hf_lte_rrc_nonCriticalExtension_261 = -1;  /* UE_EUTRA_Capability_v1130_IEs */
+static int hf_lte_rrc_nonCriticalExtension_266 = -1;  /* UE_EUTRA_Capability_v1130_IEs */
 static int hf_lte_rrc_pdcp_Parameters_v1130 = -1;  /* PDCP_Parameters_v1130 */
 static int hf_lte_rrc_phyLayerParameters_v1130 = -1;  /* PhyLayerParameters_v1130 */
 static int hf_lte_rrc_rf_Parameters_v1130 = -1;   /* RF_Parameters_v1130 */
@@ -5288,18 +5336,18 @@ static int hf_lte_rrc_interRAT_ParametersCDMA2000_v1130 = -1;  /* IRAT_Parameter
 static int hf_lte_rrc_otherParameters_r11 = -1;   /* Other_Parameters_r11 */
 static int hf_lte_rrc_fdd_Add_UE_EUTRA_Capabilities_v1130 = -1;  /* UE_EUTRA_CapabilityAddXDD_Mode_v1130 */
 static int hf_lte_rrc_tdd_Add_UE_EUTRA_Capabilities_v1130 = -1;  /* UE_EUTRA_CapabilityAddXDD_Mode_v1130 */
-static int hf_lte_rrc_nonCriticalExtension_262 = -1;  /* UE_EUTRA_Capability_v1170_IEs */
+static int hf_lte_rrc_nonCriticalExtension_267 = -1;  /* UE_EUTRA_Capability_v1170_IEs */
 static int hf_lte_rrc_phyLayerParameters_v1170 = -1;  /* PhyLayerParameters_v1170 */
 static int hf_lte_rrc_ue_Category_v1170 = -1;     /* INTEGER_9_10 */
-static int hf_lte_rrc_nonCriticalExtension_263 = -1;  /* UE_EUTRA_Capability_v1180_IEs */
+static int hf_lte_rrc_nonCriticalExtension_268 = -1;  /* UE_EUTRA_Capability_v1180_IEs */
 static int hf_lte_rrc_rf_Parameters_v1180 = -1;   /* RF_Parameters_v1180 */
 static int hf_lte_rrc_mbms_Parameters_r11 = -1;   /* MBMS_Parameters_r11 */
 static int hf_lte_rrc_fdd_Add_UE_EUTRA_Capabilities_v1180 = -1;  /* UE_EUTRA_CapabilityAddXDD_Mode_v1180 */
 static int hf_lte_rrc_tdd_Add_UE_EUTRA_Capabilities_v1180 = -1;  /* UE_EUTRA_CapabilityAddXDD_Mode_v1180 */
-static int hf_lte_rrc_nonCriticalExtension_264 = -1;  /* UE_EUTRA_Capability_v11a0_IEs */
+static int hf_lte_rrc_nonCriticalExtension_269 = -1;  /* UE_EUTRA_Capability_v11a0_IEs */
 static int hf_lte_rrc_ue_Category_v11a0 = -1;     /* INTEGER_11_12 */
 static int hf_lte_rrc_measParameters_v11a0 = -1;  /* MeasParameters_v11a0 */
-static int hf_lte_rrc_nonCriticalExtension_265 = -1;  /* UE_EUTRA_Capability_v1250_IEs */
+static int hf_lte_rrc_nonCriticalExtension_270 = -1;  /* UE_EUTRA_Capability_v1250_IEs */
 static int hf_lte_rrc_phyLayerParameters_v1250 = -1;  /* PhyLayerParameters_v1250 */
 static int hf_lte_rrc_rf_Parameters_v1250 = -1;   /* RF_Parameters_v1250 */
 static int hf_lte_rrc_rlc_Parameters_r12 = -1;    /* RLC_Parameters_r12 */
@@ -5314,13 +5362,13 @@ static int hf_lte_rrc_mac_Parameters_r12 = -1;    /* MAC_Parameters_r12 */
 static int hf_lte_rrc_fdd_Add_UE_EUTRA_Capabilities_v1250 = -1;  /* UE_EUTRA_CapabilityAddXDD_Mode_v1250 */
 static int hf_lte_rrc_tdd_Add_UE_EUTRA_Capabilities_v1250 = -1;  /* UE_EUTRA_CapabilityAddXDD_Mode_v1250 */
 static int hf_lte_rrc_sl_Parameters_r12 = -1;     /* SL_Parameters_r12 */
-static int hf_lte_rrc_nonCriticalExtension_266 = -1;  /* UE_EUTRA_Capability_v1260_IEs */
+static int hf_lte_rrc_nonCriticalExtension_271 = -1;  /* UE_EUTRA_Capability_v1260_IEs */
 static int hf_lte_rrc_ue_CategoryDL_v1260 = -1;   /* INTEGER_15_16 */
-static int hf_lte_rrc_nonCriticalExtension_267 = -1;  /* UE_EUTRA_Capability_v1270_IEs */
+static int hf_lte_rrc_nonCriticalExtension_272 = -1;  /* UE_EUTRA_Capability_v1270_IEs */
 static int hf_lte_rrc_rf_Parameters_v1270 = -1;   /* RF_Parameters_v1270 */
-static int hf_lte_rrc_nonCriticalExtension_268 = -1;  /* UE_EUTRA_Capability_v1280_IEs */
+static int hf_lte_rrc_nonCriticalExtension_273 = -1;  /* UE_EUTRA_Capability_v1280_IEs */
 static int hf_lte_rrc_phyLayerParameters_v1280 = -1;  /* PhyLayerParameters_v1280 */
-static int hf_lte_rrc_nonCriticalExtension_269 = -1;  /* UE_EUTRA_Capability_v1310_IEs */
+static int hf_lte_rrc_nonCriticalExtension_274 = -1;  /* UE_EUTRA_Capability_v1310_IEs */
 static int hf_lte_rrc_ue_CategoryDL_v1310 = -1;   /* T_ue_CategoryDL_v1310 */
 static int hf_lte_rrc_ue_CategoryUL_v1310 = -1;   /* T_ue_CategoryUL_v1310 */
 static int hf_lte_rrc_pdcp_Parameters_v1310 = -1;  /* PDCP_Parameters_v1310 */
@@ -5340,25 +5388,25 @@ static int hf_lte_rrc_wlan_IW_Parameters_v1310 = -1;  /* WLAN_IW_Parameters_v131
 static int hf_lte_rrc_lwip_Parameters_r13 = -1;   /* LWIP_Parameters_r13 */
 static int hf_lte_rrc_fdd_Add_UE_EUTRA_Capabilities_v1310 = -1;  /* UE_EUTRA_CapabilityAddXDD_Mode_v1310 */
 static int hf_lte_rrc_tdd_Add_UE_EUTRA_Capabilities_v1310 = -1;  /* UE_EUTRA_CapabilityAddXDD_Mode_v1310 */
-static int hf_lte_rrc_nonCriticalExtension_270 = -1;  /* UE_EUTRA_Capability_v1320_IEs */
+static int hf_lte_rrc_nonCriticalExtension_275 = -1;  /* UE_EUTRA_Capability_v1320_IEs */
 static int hf_lte_rrc_ce_Parameters_v1320 = -1;   /* CE_Parameters_v1320 */
 static int hf_lte_rrc_phyLayerParameters_v1320 = -1;  /* PhyLayerParameters_v1320 */
 static int hf_lte_rrc_rf_Parameters_v1320 = -1;   /* RF_Parameters_v1320 */
 static int hf_lte_rrc_fdd_Add_UE_EUTRA_Capabilities_v1320 = -1;  /* UE_EUTRA_CapabilityAddXDD_Mode_v1320 */
 static int hf_lte_rrc_tdd_Add_UE_EUTRA_Capabilities_v1320 = -1;  /* UE_EUTRA_CapabilityAddXDD_Mode_v1320 */
-static int hf_lte_rrc_nonCriticalExtension_271 = -1;  /* UE_EUTRA_Capability_v1330_IEs */
+static int hf_lte_rrc_nonCriticalExtension_276 = -1;  /* UE_EUTRA_Capability_v1330_IEs */
 static int hf_lte_rrc_ue_CategoryDL_v1330 = -1;   /* INTEGER_18_19 */
 static int hf_lte_rrc_phyLayerParameters_v1330 = -1;  /* PhyLayerParameters_v1330 */
 static int hf_lte_rrc_ue_CE_NeedULGaps_r13_01 = -1;  /* T_ue_CE_NeedULGaps_r13_01 */
-static int hf_lte_rrc_nonCriticalExtension_272 = -1;  /* UE_EUTRA_Capability_v1340_IEs */
+static int hf_lte_rrc_nonCriticalExtension_277 = -1;  /* UE_EUTRA_Capability_v1340_IEs */
 static int hf_lte_rrc_ue_CategoryUL_v1340 = -1;   /* INTEGER_15 */
-static int hf_lte_rrc_nonCriticalExtension_273 = -1;  /* UE_EUTRA_Capability_v1350_IEs */
+static int hf_lte_rrc_nonCriticalExtension_278 = -1;  /* UE_EUTRA_Capability_v1350_IEs */
 static int hf_lte_rrc_ue_CategoryDL_v1350 = -1;   /* T_ue_CategoryDL_v1350 */
 static int hf_lte_rrc_ue_CategoryUL_v1350 = -1;   /* T_ue_CategoryUL_v1350 */
 static int hf_lte_rrc_ce_Parameters_v1350 = -1;   /* CE_Parameters_v1350 */
-static int hf_lte_rrc_nonCriticalExtension_274 = -1;  /* UE_EUTRA_Capability_v1360_IEs */
+static int hf_lte_rrc_nonCriticalExtension_279 = -1;  /* UE_EUTRA_Capability_v1360_IEs */
 static int hf_lte_rrc_other_Parameters_v1360 = -1;  /* Other_Parameters_v1360 */
-static int hf_lte_rrc_nonCriticalExtension_275 = -1;  /* UE_EUTRA_Capability_v1430_IEs */
+static int hf_lte_rrc_nonCriticalExtension_280 = -1;  /* UE_EUTRA_Capability_v1430_IEs */
 static int hf_lte_rrc_phyLayerParameters_v1430 = -1;  /* PhyLayerParameters_v1430 */
 static int hf_lte_rrc_ue_CategoryDL_v1430 = -1;   /* T_ue_CategoryDL_v1430 */
 static int hf_lte_rrc_ue_CategoryUL_v1430 = -1;   /* T_ue_CategoryUL_v1430 */
@@ -5381,26 +5429,26 @@ static int hf_lte_rrc_mbms_Parameters_v1430 = -1;  /* MBMS_Parameters_v1430 */
 static int hf_lte_rrc_sl_Parameters_v1430 = -1;   /* SL_Parameters_v1430 */
 static int hf_lte_rrc_ue_BasedNetwPerfMeasParameters_v1430 = -1;  /* UE_BasedNetwPerfMeasParameters_v1430 */
 static int hf_lte_rrc_highSpeedEnhParameters_r14 = -1;  /* HighSpeedEnhParameters_r14 */
-static int hf_lte_rrc_nonCriticalExtension_276 = -1;  /* UE_EUTRA_Capability_v1440_IEs */
+static int hf_lte_rrc_nonCriticalExtension_281 = -1;  /* UE_EUTRA_Capability_v1440_IEs */
 static int hf_lte_rrc_lwa_Parameters_v1440 = -1;  /* LWA_Parameters_v1440 */
 static int hf_lte_rrc_mac_Parameters_v1440 = -1;  /* MAC_Parameters_v1440 */
-static int hf_lte_rrc_nonCriticalExtension_277 = -1;  /* UE_EUTRA_Capability_v1450_IEs */
+static int hf_lte_rrc_nonCriticalExtension_282 = -1;  /* UE_EUTRA_Capability_v1450_IEs */
 static int hf_lte_rrc_phyLayerParameters_v1450 = -1;  /* PhyLayerParameters_v1450 */
 static int hf_lte_rrc_rf_Parameters_v1450 = -1;   /* RF_Parameters_v1450 */
 static int hf_lte_rrc_otherParameters_v1450 = -1;  /* OtherParameters_v1450 */
 static int hf_lte_rrc_ue_CategoryDL_v1450 = -1;   /* INTEGER_20 */
-static int hf_lte_rrc_nonCriticalExtension_278 = -1;  /* UE_EUTRA_Capability_v1460_IEs */
+static int hf_lte_rrc_nonCriticalExtension_283 = -1;  /* UE_EUTRA_Capability_v1460_IEs */
 static int hf_lte_rrc_ue_CategoryDL_v1460 = -1;   /* INTEGER_21 */
 static int hf_lte_rrc_otherParameters_v1460 = -1;  /* Other_Parameters_v1460 */
-static int hf_lte_rrc_nonCriticalExtension_279 = -1;  /* UE_EUTRA_Capability_v1510_IEs */
+static int hf_lte_rrc_nonCriticalExtension_284 = -1;  /* UE_EUTRA_Capability_v1510_IEs */
 static int hf_lte_rrc_irat_ParametersNR_r15 = -1;  /* IRAT_ParametersNR_r15 */
 static int hf_lte_rrc_featureSetsEUTRA_r15 = -1;  /* FeatureSetsEUTRA_r15 */
 static int hf_lte_rrc_pdcp_ParametersNR_r15 = -1;  /* PDCP_ParametersNR_r15 */
 static int hf_lte_rrc_fdd_Add_UE_EUTRA_Capabilities_v1510 = -1;  /* UE_EUTRA_CapabilityAddXDD_Mode_v1510 */
 static int hf_lte_rrc_tdd_Add_UE_EUTRA_Capabilities_v1510 = -1;  /* UE_EUTRA_CapabilityAddXDD_Mode_v1510 */
-static int hf_lte_rrc_nonCriticalExtension_280 = -1;  /* UE_EUTRA_Capability_v1520_IEs */
+static int hf_lte_rrc_nonCriticalExtension_285 = -1;  /* UE_EUTRA_Capability_v1520_IEs */
 static int hf_lte_rrc_measParameters_v1520 = -1;  /* MeasParameters_v1520 */
-static int hf_lte_rrc_nonCriticalExtension_281 = -1;  /* UE_EUTRA_Capability_v1530_IEs */
+static int hf_lte_rrc_nonCriticalExtension_286 = -1;  /* UE_EUTRA_Capability_v1530_IEs */
 static int hf_lte_rrc_measParameters_v1530 = -1;  /* MeasParameters_v1530 */
 static int hf_lte_rrc_otherParameters_v1530 = -1;  /* Other_Parameters_v1530 */
 static int hf_lte_rrc_neighCellSI_AcquisitionParameters_v1530 = -1;  /* NeighCellSI_AcquisitionParameters_v1530 */
@@ -5418,14 +5466,29 @@ static int hf_lte_rrc_laa_Parameters_v1530 = -1;  /* LAA_Parameters_v1530 */
 static int hf_lte_rrc_ue_CategoryUL_v1530 = -1;   /* INTEGER_22_26 */
 static int hf_lte_rrc_fdd_Add_UE_EUTRA_Capabilities_v1530 = -1;  /* UE_EUTRA_CapabilityAddXDD_Mode_v1530 */
 static int hf_lte_rrc_tdd_Add_UE_EUTRA_Capabilities_v1530 = -1;  /* UE_EUTRA_CapabilityAddXDD_Mode_v1530 */
-static int hf_lte_rrc_nonCriticalExtension_282 = -1;  /* UE_EUTRA_Capability_v1540_IEs */
+static int hf_lte_rrc_nonCriticalExtension_287 = -1;  /* UE_EUTRA_Capability_v1540_IEs */
 static int hf_lte_rrc_phyLayerParameters_v1540 = -1;  /* PhyLayerParameters_v1540 */
 static int hf_lte_rrc_otherParameters_v1540 = -1;  /* Other_Parameters_v1540 */
 static int hf_lte_rrc_fdd_Add_UE_EUTRA_Capabilities_v1540 = -1;  /* UE_EUTRA_CapabilityAddXDD_Mode_v1540 */
 static int hf_lte_rrc_tdd_Add_UE_EUTRA_Capabilities_v1540 = -1;  /* UE_EUTRA_CapabilityAddXDD_Mode_v1540 */
 static int hf_lte_rrc_sl_Parameters_v1540 = -1;   /* SL_Parameters_v1540 */
 static int hf_lte_rrc_irat_ParametersNR_v1540 = -1;  /* IRAT_ParametersNR_v1540 */
-static int hf_lte_rrc_nonCriticalExtension_283 = -1;  /* T_nonCriticalExtension_78 */
+static int hf_lte_rrc_nonCriticalExtension_288 = -1;  /* UE_EUTRA_Capability_v1550_IEs */
+static int hf_lte_rrc_neighCellSI_AcquisitionParameters_v1550 = -1;  /* NeighCellSI_AcquisitionParameters_v1550 */
+static int hf_lte_rrc_phyLayerParameters_v1550 = -1;  /* PhyLayerParameters_v1550 */
+static int hf_lte_rrc_mac_Parameters_v1550 = -1;  /* MAC_Parameters_v1550 */
+static int hf_lte_rrc_fdd_Add_UE_EUTRA_Capabilities_v1550 = -1;  /* UE_EUTRA_CapabilityAddXDD_Mode_v1550 */
+static int hf_lte_rrc_tdd_Add_UE_EUTRA_Capabilities_v1550 = -1;  /* UE_EUTRA_CapabilityAddXDD_Mode_v1550 */
+static int hf_lte_rrc_nonCriticalExtension_289 = -1;  /* UE_EUTRA_Capability_v1560_IEs */
+static int hf_lte_rrc_pdcp_ParametersNR_v1560 = -1;  /* PDCP_ParametersNR_v1560 */
+static int hf_lte_rrc_irat_ParametersNR_v1560 = -1;  /* IRAT_ParametersNR_v1560 */
+static int hf_lte_rrc_appliedCapabilityFilterCommon_r15 = -1;  /* T_appliedCapabilityFilterCommon_r15 */
+static int hf_lte_rrc_fdd_Add_UE_EUTRA_Capabilities_v1560 = -1;  /* UE_EUTRA_CapabilityAddXDD_Mode_v1560 */
+static int hf_lte_rrc_tdd_Add_UE_EUTRA_Capabilities_v1560 = -1;  /* UE_EUTRA_CapabilityAddXDD_Mode_v1560 */
+static int hf_lte_rrc_nonCriticalExtension_290 = -1;  /* UE_EUTRA_Capability_v1570_IEs */
+static int hf_lte_rrc_rf_Parameters_v1570 = -1;   /* RF_Parameters_v1570 */
+static int hf_lte_rrc_irat_ParametersNR_v1570 = -1;  /* IRAT_ParametersNR_v1570 */
+static int hf_lte_rrc_nonCriticalExtension_291 = -1;  /* T_nonCriticalExtension_79 */
 static int hf_lte_rrc_phyLayerParameters_r9 = -1;  /* PhyLayerParameters */
 static int hf_lte_rrc_featureGroupIndicators_r9 = -1;  /* T_featureGroupIndicators_r9 */
 static int hf_lte_rrc_featureGroupIndRel9Add_r9_01 = -1;  /* T_featureGroupIndRel9Add_r9_01 */
@@ -5446,6 +5509,8 @@ static int hf_lte_rrc_featureSetsUL_r15 = -1;     /* SEQUENCE_SIZE_1_maxFeatureS
 static int hf_lte_rrc_featureSetsUL_r15_item = -1;  /* FeatureSetUL_r15 */
 static int hf_lte_rrc_featureSetsUL_PerCC_r15 = -1;  /* SEQUENCE_SIZE_1_maxPerCC_FeatureSets_r15_OF_FeatureSetUL_PerCC_r15 */
 static int hf_lte_rrc_featureSetsUL_PerCC_r15_item = -1;  /* FeatureSetUL_PerCC_r15 */
+static int hf_lte_rrc_featureSetsDL_v1550 = -1;   /* SEQUENCE_SIZE_1_maxFeatureSets_r15_OF_FeatureSetDL_v1550 */
+static int hf_lte_rrc_featureSetsDL_v1550_item = -1;  /* FeatureSetDL_v1550 */
 static int hf_lte_rrc_makeBeforeBreak_r14_01 = -1;  /* T_makeBeforeBreak_r14_01 */
 static int hf_lte_rrc_rach_Less_r14 = -1;         /* T_rach_Less_r14 */
 static int hf_lte_rrc_drb_TypeSplit_r12 = -1;     /* T_drb_TypeSplit_r12 */
@@ -5472,6 +5537,7 @@ static int hf_lte_rrc_directSCellActivation_r15 = -1;  /* T_directSCellActivatio
 static int hf_lte_rrc_directSCellHibernation_r15 = -1;  /* T_directSCellHibernation_r15 */
 static int hf_lte_rrc_extendedLCID_Duplication_r15 = -1;  /* T_extendedLCID_Duplication_r15 */
 static int hf_lte_rrc_sps_ServingCell_r15 = -1;   /* T_sps_ServingCell_r15 */
+static int hf_lte_rrc_eLCID_Support_r15 = -1;     /* T_eLCID_Support_r15 */
 static int hf_lte_rrc_extended_RLC_LI_Field_r12 = -1;  /* T_extended_RLC_LI_Field_r12 */
 static int hf_lte_rrc_extendedRLC_SN_SO_Field_r13 = -1;  /* T_extendedRLC_SN_SO_Field_r13 */
 static int hf_lte_rrc_extendedPollByte_r14 = -1;  /* T_extendedPollByte_r14 */
@@ -5545,6 +5611,7 @@ static int hf_lte_rrc_cch_InterfMitigation_RefRecTypeA_r13 = -1;  /* T_cch_Inter
 static int hf_lte_rrc_cch_InterfMitigation_RefRecTypeB_r13 = -1;  /* T_cch_InterfMitigation_RefRecTypeB_r13 */
 static int hf_lte_rrc_cch_InterfMitigation_MaxNumCCs_r13 = -1;  /* INTEGER_1_maxServCell_r13 */
 static int hf_lte_rrc_crs_InterfMitigationTM1toTM9_r13 = -1;  /* INTEGER_1_maxServCell_r13 */
+static int hf_lte_rrc_mimo_UE_Parameters_v13e0 = -1;  /* MIMO_UE_Parameters_v13e0 */
 static int hf_lte_rrc_ce_PUSCH_NB_MaxTBS_r14_01 = -1;  /* T_ce_PUSCH_NB_MaxTBS_r14_01 */
 static int hf_lte_rrc_ce_PDSCH_PUSCH_MaxBandwidth_r14 = -1;  /* T_ce_PDSCH_PUSCH_MaxBandwidth_r14 */
 static int hf_lte_rrc_ce_HARQ_AckBundling_r14_01 = -1;  /* T_ce_HARQ_AckBundling_r14_01 */
@@ -5565,6 +5632,7 @@ static int hf_lte_rrc_ce_SRS_EnhancementWithoutComb4_r14 = -1;  /* T_ce_SRS_Enha
 static int hf_lte_rrc_crs_LessDwPTS_r14 = -1;     /* T_crs_LessDwPTS_r14 */
 static int hf_lte_rrc_mimo_UE_Parameters_v1470 = -1;  /* MIMO_UE_Parameters_v1470 */
 static int hf_lte_rrc_srs_UpPTS_6sym_r14 = -1;    /* T_srs_UpPTS_6sym_r14 */
+static int hf_lte_rrc_ssp10_TDD_Only_r14 = -1;    /* T_ssp10_TDD_Only_r14 */
 static int hf_lte_rrc_stti_SPT_Capabilities_r15 = -1;  /* T_stti_SPT_Capabilities_r15 */
 static int hf_lte_rrc_aperiodicCsi_ReportingSTTI_r15 = -1;  /* T_aperiodicCsi_ReportingSTTI_r15 */
 static int hf_lte_rrc_dmrs_BasedSPDCCH_MBSFN_r15 = -1;  /* T_dmrs_BasedSPDCCH_MBSFN_r15 */
@@ -5640,11 +5708,13 @@ static int hf_lte_rrc_stti_SPT_Capabilities_v1540 = -1;  /* T_stti_SPT_Capabilit
 static int hf_lte_rrc_slotPDSCH_TxDiv_TM8_r15 = -1;  /* T_slotPDSCH_TxDiv_TM8_r15 */
 static int hf_lte_rrc_crs_IM_TM1_toTM9_OneRX_Port_v1540 = -1;  /* T_crs_IM_TM1_toTM9_OneRX_Port_v1540 */
 static int hf_lte_rrc_cch_IM_RefRecTypeA_OneRX_Port_v1540 = -1;  /* T_cch_IM_RefRecTypeA_OneRX_Port_v1540 */
+static int hf_lte_rrc_dmrs_OverheadReduction_r15 = -1;  /* T_dmrs_OverheadReduction_r15 */
 static int hf_lte_rrc_parametersTM9_r13 = -1;     /* MIMO_UE_ParametersPerTM_r13 */
 static int hf_lte_rrc_parametersTM10_r13 = -1;    /* MIMO_UE_ParametersPerTM_r13 */
 static int hf_lte_rrc_srs_EnhancementsTDD_r13 = -1;  /* T_srs_EnhancementsTDD_r13 */
 static int hf_lte_rrc_srs_Enhancements_r13 = -1;  /* T_srs_Enhancements_r13 */
 static int hf_lte_rrc_interferenceMeasRestriction_r13_01 = -1;  /* T_interferenceMeasRestriction_r13 */
+static int hf_lte_rrc_mimo_WeightedLayersCapabilities_r13 = -1;  /* MIMO_WeightedLayersCapabilities_r13 */
 static int hf_lte_rrc_parametersTM9_v1430 = -1;   /* MIMO_UE_ParametersPerTM_v1430 */
 static int hf_lte_rrc_parametersTM10_v1430 = -1;  /* MIMO_UE_ParametersPerTM_v1430 */
 static int hf_lte_rrc_parametersTM9_v1470 = -1;   /* MIMO_UE_ParametersPerTM_v1470 */
@@ -5693,6 +5763,10 @@ static int hf_lte_rrc_mimo_BeamformedCapabilities_r13 = -1;  /* MIMO_BeamformedC
 static int hf_lte_rrc_MIMO_BeamformedCapabilityList_r13_item = -1;  /* MIMO_BeamformedCapabilities_r13 */
 static int hf_lte_rrc_k_Max_r13 = -1;             /* INTEGER_1_8 */
 static int hf_lte_rrc_n_MaxList_r13 = -1;         /* BIT_STRING_SIZE_1_7 */
+static int hf_lte_rrc_relWeightTwoLayers_r13 = -1;  /* T_relWeightTwoLayers_r13 */
+static int hf_lte_rrc_relWeightFourLayers_r13 = -1;  /* T_relWeightFourLayers_r13 */
+static int hf_lte_rrc_relWeightEightLayers_r13 = -1;  /* T_relWeightEightLayers_r13 */
+static int hf_lte_rrc_totalWeightedLayers_r13 = -1;  /* INTEGER_2_128 */
 static int hf_lte_rrc_NonContiguousUL_RA_WithinCC_List_r10_item = -1;  /* NonContiguousUL_RA_WithinCC_r10 */
 static int hf_lte_rrc_nonContiguousUL_RA_WithinCC_Info_r10 = -1;  /* T_nonContiguousUL_RA_WithinCC_Info_r10 */
 static int hf_lte_rrc_supportedBandListEUTRA = -1;  /* SupportedBandListEUTRA */
@@ -5748,11 +5822,16 @@ static int hf_lte_rrc_supportedBandCombinationReduced_v1450 = -1;  /* SupportedB
 static int hf_lte_rrc_supportedBandCombination_v1470 = -1;  /* SupportedBandCombination_v1470 */
 static int hf_lte_rrc_supportedBandCombinationAdd_v1470 = -1;  /* SupportedBandCombinationAdd_v1470 */
 static int hf_lte_rrc_supportedBandCombinationReduced_v1470 = -1;  /* SupportedBandCombinationReduced_v1470 */
+static int hf_lte_rrc_supportedBandCombination_v14b0 = -1;  /* SupportedBandCombination_v14b0 */
+static int hf_lte_rrc_supportedBandCombinationAdd_v14b0 = -1;  /* SupportedBandCombinationAdd_v14b0 */
+static int hf_lte_rrc_supportedBandCombinationReduced_v14b0 = -1;  /* SupportedBandCombinationReduced_v14b0 */
 static int hf_lte_rrc_sTTI_SPT_Supported_r15 = -1;  /* T_sTTI_SPT_Supported_r15 */
 static int hf_lte_rrc_supportedBandCombination_v1530 = -1;  /* SupportedBandCombination_v1530 */
 static int hf_lte_rrc_supportedBandCombinationAdd_v1530 = -1;  /* SupportedBandCombinationAdd_v1530 */
 static int hf_lte_rrc_supportedBandCombinationReduced_v1530 = -1;  /* SupportedBandCombinationReduced_v1530 */
 static int hf_lte_rrc_powerClass_14dBm_r15 = -1;  /* T_powerClass_14dBm_r15 */
+static int hf_lte_rrc_dl_1024QAM_ScalingFactor_r15 = -1;  /* T_dl_1024QAM_ScalingFactor_r15 */
+static int hf_lte_rrc_dl_1024QAM_TotalWeightedLayers_r15 = -1;  /* INTEGER_0_10 */
 static int hf_lte_rrc_skipProcessingDL_Slot_r15 = -1;  /* INTEGER_0_3 */
 static int hf_lte_rrc_skipProcessingDL_SubSlot_r15 = -1;  /* INTEGER_0_3 */
 static int hf_lte_rrc_skipProcessingUL_Slot_r15 = -1;  /* INTEGER_0_3 */
@@ -5796,6 +5875,7 @@ static int hf_lte_rrc_SupportedBandCombination_v1390_item = -1;  /* BandCombinat
 static int hf_lte_rrc_SupportedBandCombination_v1430_item = -1;  /* BandCombinationParameters_v1430 */
 static int hf_lte_rrc_SupportedBandCombination_v1450_item = -1;  /* BandCombinationParameters_v1450 */
 static int hf_lte_rrc_SupportedBandCombination_v1470_item = -1;  /* BandCombinationParameters_v1470 */
+static int hf_lte_rrc_SupportedBandCombination_v14b0_item = -1;  /* BandCombinationParameters_v14b0 */
 static int hf_lte_rrc_SupportedBandCombination_v1530_item = -1;  /* BandCombinationParameters_v1530 */
 static int hf_lte_rrc_SupportedBandCombinationAdd_r11_item = -1;  /* BandCombinationParameters_r11 */
 static int hf_lte_rrc_SupportedBandCombinationAdd_v11d0_item = -1;  /* BandCombinationParameters_v10i0 */
@@ -5807,6 +5887,7 @@ static int hf_lte_rrc_SupportedBandCombinationAdd_v1390_item = -1;  /* BandCombi
 static int hf_lte_rrc_SupportedBandCombinationAdd_v1430_item = -1;  /* BandCombinationParameters_v1430 */
 static int hf_lte_rrc_SupportedBandCombinationAdd_v1450_item = -1;  /* BandCombinationParameters_v1450 */
 static int hf_lte_rrc_SupportedBandCombinationAdd_v1470_item = -1;  /* BandCombinationParameters_v1470 */
+static int hf_lte_rrc_SupportedBandCombinationAdd_v14b0_item = -1;  /* BandCombinationParameters_v14b0 */
 static int hf_lte_rrc_SupportedBandCombinationAdd_v1530_item = -1;  /* BandCombinationParameters_v1530 */
 static int hf_lte_rrc_SupportedBandCombinationReduced_r13_item = -1;  /* BandCombinationParameters_r13 */
 static int hf_lte_rrc_SupportedBandCombinationReduced_v1320_item = -1;  /* BandCombinationParameters_v1320 */
@@ -5815,6 +5896,7 @@ static int hf_lte_rrc_SupportedBandCombinationReduced_v1390_item = -1;  /* BandC
 static int hf_lte_rrc_SupportedBandCombinationReduced_v1430_item = -1;  /* BandCombinationParameters_v1430 */
 static int hf_lte_rrc_SupportedBandCombinationReduced_v1450_item = -1;  /* BandCombinationParameters_v1450 */
 static int hf_lte_rrc_SupportedBandCombinationReduced_v1470_item = -1;  /* BandCombinationParameters_v1470 */
+static int hf_lte_rrc_SupportedBandCombinationReduced_v14b0_item = -1;  /* BandCombinationParameters_v14b0 */
 static int hf_lte_rrc_SupportedBandCombinationReduced_v1530_item = -1;  /* BandCombinationParameters_v1530 */
 static int hf_lte_rrc_BandCombinationParameters_r10_item = -1;  /* BandParameters_r10 */
 static int hf_lte_rrc_supportedBandwidthCombinationSet_r10 = -1;  /* SupportedBandwidthCombinationSet_r10 */
@@ -5871,6 +5953,8 @@ static int hf_lte_rrc_bandParameterList_v1450_item = -1;  /* BandParameters_v145
 static int hf_lte_rrc_bandParameterList_v1470 = -1;  /* SEQUENCE_SIZE_1_maxSimultaneousBands_r10_OF_BandParameters_v1470 */
 static int hf_lte_rrc_bandParameterList_v1470_item = -1;  /* BandParameters_v1470 */
 static int hf_lte_rrc_srs_MaxSimultaneousCCs_r14 = -1;  /* INTEGER_1_31 */
+static int hf_lte_rrc_bandParameterList_v14b0 = -1;  /* SEQUENCE_SIZE_1_maxSimultaneousBands_r10_OF_BandParameters_v14b0 */
+static int hf_lte_rrc_bandParameterList_v14b0_item = -1;  /* BandParameters_v14b0 */
 static int hf_lte_rrc_bandParameterList_v1530 = -1;  /* SEQUENCE_SIZE_1_maxSimultaneousBands_r10_OF_BandParameters_v1530 */
 static int hf_lte_rrc_bandParameterList_v1530_item = -1;  /* BandParameters_v1530 */
 static int hf_lte_rrc_spt_Parameters_r15 = -1;    /* SPT_Parameters_r15 */
@@ -5898,10 +5982,12 @@ static int hf_lte_rrc_bandParametersDL_v1430 = -1;  /* MIMO_CA_ParametersPerBoBC
 static int hf_lte_rrc_ul_256QAM_r14 = -1;         /* T_ul_256QAM_r14 */
 static int hf_lte_rrc_ul_256QAM_perCC_InfoList_r14 = -1;  /* SEQUENCE_SIZE_2_maxServCell_r13_OF_UL_256QAM_perCC_Info_r14 */
 static int hf_lte_rrc_ul_256QAM_perCC_InfoList_r14_item = -1;  /* UL_256QAM_perCC_Info_r14 */
-static int hf_lte_rrc_retuningTimeInfoBandList_r14 = -1;  /* SEQUENCE_SIZE_1_maxSimultaneousBands_r10_OF_RetuningTimeInfo_r14 */
-static int hf_lte_rrc_retuningTimeInfoBandList_r14_item = -1;  /* RetuningTimeInfo_r14 */
+static int hf_lte_rrc_srs_CapabilityPerBandPairList_r14 = -1;  /* SEQUENCE_SIZE_1_maxSimultaneousBands_r10_OF_SRS_CapabilityPerBandPair_r14 */
+static int hf_lte_rrc_srs_CapabilityPerBandPairList_r14_item = -1;  /* SRS_CapabilityPerBandPair_r14 */
 static int hf_lte_rrc_must_CapabilityPerBand_r14 = -1;  /* MUST_Parameters_r14 */
 static int hf_lte_rrc_bandParametersDL_v1470 = -1;  /* MIMO_CA_ParametersPerBoBC_v1470 */
+static int hf_lte_rrc_srs_CapabilityPerBandPairList_v14b0 = -1;  /* SEQUENCE_SIZE_1_maxSimultaneousBands_r10_OF_SRS_CapabilityPerBandPair_v14b0 */
+static int hf_lte_rrc_srs_CapabilityPerBandPairList_v14b0_item = -1;  /* SRS_CapabilityPerBandPair_v14b0 */
 static int hf_lte_rrc_ue_TxAntennaSelection_SRS_1T4R_r15 = -1;  /* T_ue_TxAntennaSelection_SRS_1T4R_r15 */
 static int hf_lte_rrc_ue_TxAntennaSelection_SRS_2T4R_2Pairs_r15 = -1;  /* T_ue_TxAntennaSelection_SRS_2T4R_2Pairs_r15 */
 static int hf_lte_rrc_ue_TxAntennaSelection_SRS_2T4R_3Pairs_r15 = -1;  /* T_ue_TxAntennaSelection_SRS_2T4R_3Pairs_r15 */
@@ -5923,6 +6009,7 @@ static int hf_lte_rrc_ul_256QAM_perCC_r14 = -1;   /* T_ul_256QAM_perCC_r14 */
 static int hf_lte_rrc_mimo_CA_ParametersPerBoBC_r15 = -1;  /* MIMO_CA_ParametersPerBoBC_r15 */
 static int hf_lte_rrc_featureSetPerCC_ListDL_r15 = -1;  /* SEQUENCE_SIZE_1_maxServCell_r13_OF_FeatureSetDL_PerCC_Id_r15 */
 static int hf_lte_rrc_featureSetPerCC_ListDL_r15_item = -1;  /* FeatureSetDL_PerCC_Id_r15 */
+static int hf_lte_rrc_dl_1024QAM_r15_01 = -1;     /* T_dl_1024QAM_r15_01 */
 static int hf_lte_rrc_fourLayerTM3_TM4_r15 = -1;  /* T_fourLayerTM3_TM4_r15 */
 static int hf_lte_rrc_supportedMIMO_CapabilityDL_MRDC_r15 = -1;  /* MIMO_CapabilityDL_r10 */
 static int hf_lte_rrc_supportedCSI_Proc_r15 = -1;  /* T_supportedCSI_Proc_r15 */
@@ -5994,7 +6081,7 @@ static int hf_lte_rrc_ncsg_r14 = -1;              /* T_ncsg_r14 */
 static int hf_lte_rrc_shortMeasurementGap_r14 = -1;  /* T_shortMeasurementGap_r14 */
 static int hf_lte_rrc_perServingCellMeasurementGap_r14 = -1;  /* T_perServingCellMeasurementGap_r14 */
 static int hf_lte_rrc_nonUniformGap_r14 = -1;     /* T_nonUniformGap_r14 */
-static int hf_lte_rrc_measGapPatterns_v1520 = -1;  /* T_measGapPatterns_v1520 */
+static int hf_lte_rrc_measGapPatterns_r15 = -1;   /* T_measGapPatterns_r15 */
 static int hf_lte_rrc_qoe_MeasReport_r15 = -1;    /* T_qoe_MeasReport_r15 */
 static int hf_lte_rrc_qoe_MTSI_MeasReport_r15 = -1;  /* T_qoe_MTSI_MeasReport_r15 */
 static int hf_lte_rrc_ca_IdleModeMeasurements_r15 = -1;  /* T_ca_IdleModeMeasurements_r15 */
@@ -6024,6 +6111,9 @@ static int hf_lte_rrc_ims_VoiceOverNR_FR1_r15 = -1;  /* T_ims_VoiceOverNR_FR1_r1
 static int hf_lte_rrc_ims_VoiceOverNR_FR2_r15 = -1;  /* T_ims_VoiceOverNR_FR2_r15 */
 static int hf_lte_rrc_sa_NR_r15 = -1;             /* T_sa_NR_r15 */
 static int hf_lte_rrc_supportedBandListNR_SA_r15 = -1;  /* SupportedBandListNR_r15 */
+static int hf_lte_rrc_ng_EN_DC_r15 = -1;          /* T_ng_EN_DC_r15 */
+static int hf_lte_rrc_ss_SINR_Meas_NR_FR1_r15 = -1;  /* T_ss_SINR_Meas_NR_FR1_r15 */
+static int hf_lte_rrc_ss_SINR_Meas_NR_FR2_r15 = -1;  /* T_ss_SINR_Meas_NR_FR2_r15 */
 static int hf_lte_rrc_eutra_5GC_r15 = -1;         /* T_eutra_5GC_r15 */
 static int hf_lte_rrc_eutra_EPC_HO_EUTRA_5GC_r15 = -1;  /* T_eutra_EPC_HO_EUTRA_5GC_r15 */
 static int hf_lte_rrc_ho_EUTRA_5GC_FDD_TDD_r15 = -1;  /* T_ho_EUTRA_5GC_FDD_TDD_r15 */
@@ -6040,6 +6130,7 @@ static int hf_lte_rrc_outOfOrderDelivery_r15 = -1;  /* T_outOfOrderDelivery_r15 
 static int hf_lte_rrc_sn_SizeLo_r15 = -1;         /* T_sn_SizeLo_r15 */
 static int hf_lte_rrc_ims_VoiceOverNR_PDCP_MCG_Bearer_r15 = -1;  /* T_ims_VoiceOverNR_PDCP_MCG_Bearer_r15 */
 static int hf_lte_rrc_ims_VoiceOverNR_PDCP_SCG_Bearer_r15 = -1;  /* T_ims_VoiceOverNR_PDCP_SCG_Bearer_r15 */
+static int hf_lte_rrc_ims_VoNR_PDCP_SCG_NGENDC_r15 = -1;  /* T_ims_VoNR_PDCP_SCG_NGENDC_r15 */
 static int hf_lte_rrc_profile0x0001_r15 = -1;     /* BOOLEAN */
 static int hf_lte_rrc_profile0x0002_r15 = -1;     /* BOOLEAN */
 static int hf_lte_rrc_profile0x0003_r15 = -1;     /* BOOLEAN */
@@ -6094,6 +6185,8 @@ static int hf_lte_rrc_interFreqSI_AcquisitionForHO_r9 = -1;  /* T_interFreqSI_Ac
 static int hf_lte_rrc_utran_SI_AcquisitionForHO_r9 = -1;  /* T_utran_SI_AcquisitionForHO_r9 */
 static int hf_lte_rrc_reportCGI_NR_EN_DC_r15 = -1;  /* T_reportCGI_NR_EN_DC_r15 */
 static int hf_lte_rrc_reportCGI_NR_NoEN_DC_r15 = -1;  /* T_reportCGI_NR_NoEN_DC_r15 */
+static int hf_lte_rrc_eutra_CGI_Reporting_ENDC_r15 = -1;  /* T_eutra_CGI_Reporting_ENDC_r15 */
+static int hf_lte_rrc_utra_GERAN_CGI_Reporting_ENDC_r15 = -1;  /* T_utra_GERAN_CGI_Reporting_ENDC_r15 */
 static int hf_lte_rrc_rach_Report_r9_01 = -1;     /* T_rach_Report_r9_01 */
 static int hf_lte_rrc_loggedMeasurementsIdle_r10 = -1;  /* T_loggedMeasurementsIdle_r10 */
 static int hf_lte_rrc_standaloneGNSS_Location_r10 = -1;  /* T_standaloneGNSS_Location_r10 */
@@ -6228,6 +6321,8 @@ static int hf_lte_rrc_recommendedBitRateQuery_r14 = -1;  /* T_recommendedBitRate
 static int hf_lte_rrc_retuningInfo = -1;          /* T_retuningInfo */
 static int hf_lte_rrc_rf_RetuningTimeDL_r14 = -1;  /* T_rf_RetuningTimeDL_r14 */
 static int hf_lte_rrc_rf_RetuningTimeUL_r14 = -1;  /* T_rf_RetuningTimeUL_r14 */
+static int hf_lte_rrc_srs_FlexibleTiming_r14 = -1;  /* T_srs_FlexibleTiming_r14 */
+static int hf_lte_rrc_srs_HARQ_ReferenceConfig_r14 = -1;  /* T_srs_HARQ_ReferenceConfig_r14 */
 static int hf_lte_rrc_measurementEnhancements_r14 = -1;  /* T_measurementEnhancements_r14 */
 static int hf_lte_rrc_demodulationEnhancements_r14 = -1;  /* T_demodulationEnhancements_r14 */
 static int hf_lte_rrc_prach_Enhancements_r14 = -1;  /* T_prach_Enhancements_r14 */
@@ -6393,7 +6488,7 @@ static int hf_lte_rrc_cbr_ConfigIndex_r15 = -1;   /* INTEGER_0_maxSL_V2X_CBRConf
 static int hf_lte_rrc_tx_ConfigIndexList_r15 = -1;  /* SEQUENCE_SIZE_1_maxCBR_Level_r14_OF_Tx_ConfigIndex_r14 */
 static int hf_lte_rrc_tx_ConfigIndexList_r15_item = -1;  /* Tx_ConfigIndex_r14 */
 static int hf_lte_rrc_commTxResources_r12 = -1;   /* T_commTxResources_r12 */
-static int hf_lte_rrc_setup_184 = -1;             /* T_setup_161 */
+static int hf_lte_rrc_setup_186 = -1;             /* T_setup_162 */
 static int hf_lte_rrc_scheduled_r12 = -1;         /* T_scheduled_r12 */
 static int hf_lte_rrc_sl_RNTI_r12 = -1;           /* C_RNTI */
 static int hf_lte_rrc_mac_MainConfig_r12 = -1;    /* MAC_MainConfigSL_r12 */
@@ -6404,7 +6499,7 @@ static int hf_lte_rrc_commTxPoolNormalDedicated_r12 = -1;  /* T_commTxPoolNormal
 static int hf_lte_rrc_poolToReleaseList_r12 = -1;  /* SL_TxPoolToReleaseList_r12 */
 static int hf_lte_rrc_poolToAddModList_r12 = -1;  /* SL_CommTxPoolToAddModList_r12 */
 static int hf_lte_rrc_commTxResources_v1310 = -1;  /* T_commTxResources_v1310 */
-static int hf_lte_rrc_setup_185 = -1;             /* T_setup_162 */
+static int hf_lte_rrc_setup_187 = -1;             /* T_setup_163 */
 static int hf_lte_rrc_scheduled_v1310 = -1;       /* T_scheduled_v1310 */
 static int hf_lte_rrc_logicalChGroupInfoList_r13 = -1;  /* LogicalChGroupInfoList_r13 */
 static int hf_lte_rrc_multipleTx_r13 = -1;        /* BOOLEAN */
@@ -6472,7 +6567,7 @@ static int hf_lte_rrc_minNumCandidateSF_r14 = -1;  /* INTEGER_1_13 */
 static int hf_lte_rrc_gapCandidateSensing_r14 = -1;  /* BIT_STRING_SIZE_10 */
 static int hf_lte_rrc_sl_ReselectAfter_r14 = -1;  /* T_sl_ReselectAfter_r14 */
 static int hf_lte_rrc_discTxResources_r12 = -1;   /* T_discTxResources_r12 */
-static int hf_lte_rrc_setup_186 = -1;             /* T_setup_163 */
+static int hf_lte_rrc_setup_188 = -1;             /* T_setup_164 */
 static int hf_lte_rrc_scheduled_r12_01 = -1;      /* T_scheduled_r12_01 */
 static int hf_lte_rrc_discTxConfig_r12 = -1;      /* SL_DiscResourcePool_r12 */
 static int hf_lte_rrc_discTF_IndexList_r12 = -1;  /* SL_TF_IndexPairList_r12 */
@@ -6481,24 +6576,24 @@ static int hf_lte_rrc_ue_Selected_r12_01 = -1;    /* T_ue_Selected_r12_01 */
 static int hf_lte_rrc_discTxPoolDedicated_r12 = -1;  /* T_discTxPoolDedicated_r12 */
 static int hf_lte_rrc_poolToAddModList_r12_01 = -1;  /* SL_DiscTxPoolToAddModList_r12 */
 static int hf_lte_rrc_discTF_IndexList_v1260 = -1;  /* T_discTF_IndexList_v1260 */
-static int hf_lte_rrc_setup_187 = -1;             /* T_setup_164 */
+static int hf_lte_rrc_setup_189 = -1;             /* T_setup_165 */
 static int hf_lte_rrc_discTF_IndexList_r12b = -1;  /* SL_TF_IndexPairList_r12b */
 static int hf_lte_rrc_discTxResourcesPS_r13 = -1;  /* T_discTxResourcesPS_r13 */
-static int hf_lte_rrc_setup_188 = -1;             /* T_setup_165 */
+static int hf_lte_rrc_setup_190 = -1;             /* T_setup_166 */
 static int hf_lte_rrc_scheduled_r13 = -1;         /* SL_DiscTxConfigScheduled_r13 */
 static int hf_lte_rrc_ue_Selected_r13 = -1;       /* T_ue_Selected_r13 */
 static int hf_lte_rrc_discTxPoolPS_Dedicated_r13 = -1;  /* SL_DiscTxPoolDedicated_r13 */
 static int hf_lte_rrc_discTxInterFreqInfo_r13 = -1;  /* T_discTxInterFreqInfo_r13 */
-static int hf_lte_rrc_setup_189 = -1;             /* T_setup_166 */
+static int hf_lte_rrc_setup_191 = -1;             /* T_setup_167 */
 static int hf_lte_rrc_discTxCarrierFreq_r13 = -1;  /* ARFCN_ValueEUTRA_r9 */
 static int hf_lte_rrc_discTxRefCarrierDedicated_r13 = -1;  /* SL_DiscTxRefCarrierDedicated_r13 */
 static int hf_lte_rrc_discTxInfoInterFreqListAdd_r13 = -1;  /* SL_DiscTxInfoInterFreqListAdd_r13 */
 static int hf_lte_rrc_gapRequestsAllowedDedicated_r13 = -1;  /* BOOLEAN */
 static int hf_lte_rrc_discRxGapConfig_r13 = -1;   /* T_discRxGapConfig_r13 */
-static int hf_lte_rrc_setup_190 = -1;             /* SL_GapConfig_r13 */
+static int hf_lte_rrc_setup_192 = -1;             /* SL_GapConfig_r13 */
 static int hf_lte_rrc_discTxGapConfig_r13 = -1;   /* T_discTxGapConfig_r13 */
 static int hf_lte_rrc_discSysInfoToReportConfig_r13 = -1;  /* T_discSysInfoToReportConfig_r13 */
-static int hf_lte_rrc_setup_191 = -1;             /* SL_DiscSysInfoToReportFreqList_r13 */
+static int hf_lte_rrc_setup_193 = -1;             /* SL_DiscSysInfoToReportFreqList_r13 */
 static int hf_lte_rrc_SL_DiscSysInfoToReportFreqList_r13_item = -1;  /* ARFCN_ValueEUTRA_r9 */
 static int hf_lte_rrc_discTxFreqToAddModList_r13 = -1;  /* SEQUENCE_SIZE_1_maxFreq_OF_SL_DiscTxResourceInfoPerFreq_r13 */
 static int hf_lte_rrc_discTxFreqToAddModList_r13_item = -1;  /* SL_DiscTxResourceInfoPerFreq_r13 */
@@ -6506,7 +6601,7 @@ static int hf_lte_rrc_discTxFreqToReleaseList_r13 = -1;  /* SEQUENCE_SIZE_1_maxF
 static int hf_lte_rrc_discTxFreqToReleaseList_r13_item = -1;  /* ARFCN_ValueEUTRA_r9 */
 static int hf_lte_rrc_discTxResources_r13 = -1;   /* SL_DiscTxResource_r13 */
 static int hf_lte_rrc_discTxResourcesPS_r13_01 = -1;  /* SL_DiscTxResource_r13 */
-static int hf_lte_rrc_setup_192 = -1;             /* T_setup_167 */
+static int hf_lte_rrc_setup_194 = -1;             /* T_setup_168 */
 static int hf_lte_rrc_ue_Selected_r13_01 = -1;    /* SL_DiscTxPoolDedicated_r13 */
 static int hf_lte_rrc_SL_DiscTxPoolToAddModList_r12_item = -1;  /* SL_DiscTxPoolToAddMod_r12 */
 static int hf_lte_rrc_pool_r12_01 = -1;           /* SL_DiscResourcePool_r12 */
@@ -6539,18 +6634,18 @@ static int hf_lte_rrc_random_r12 = -1;            /* NULL */
 static int hf_lte_rrc_txProbability_r12 = -1;     /* T_txProbability_r12 */
 static int hf_lte_rrc_rxParameters_r12 = -1;      /* T_rxParameters_r12 */
 static int hf_lte_rrc_discPeriod_v1310 = -1;      /* T_discPeriod_v1310 */
-static int hf_lte_rrc_setup_193 = -1;             /* T_setup_168 */
+static int hf_lte_rrc_setup_195 = -1;             /* T_setup_169 */
 static int hf_lte_rrc_rxParamsAddNeighFreq_r13 = -1;  /* T_rxParamsAddNeighFreq_r13 */
-static int hf_lte_rrc_setup_194 = -1;             /* T_setup_169 */
+static int hf_lte_rrc_setup_196 = -1;             /* T_setup_170 */
 static int hf_lte_rrc_physCellId_r13_01 = -1;     /* PhysCellIdList_r13 */
 static int hf_lte_rrc_txParamsAddNeighFreq_r13 = -1;  /* T_txParamsAddNeighFreq_r13 */
-static int hf_lte_rrc_setup_195 = -1;             /* T_setup_170 */
+static int hf_lte_rrc_setup_197 = -1;             /* T_setup_171 */
 static int hf_lte_rrc_tdd_Config_r13 = -1;        /* TDD_Config */
 static int hf_lte_rrc_freqInfo_01 = -1;           /* T_freqInfo_01 */
 static int hf_lte_rrc_ul_Bandwidth_02 = -1;       /* T_ul_Bandwidth_02 */
 static int hf_lte_rrc_syncConfigIndex_r13 = -1;   /* INTEGER_0_15 */
 static int hf_lte_rrc_txParamsAddNeighFreq_v1370 = -1;  /* T_txParamsAddNeighFreq_v1370 */
-static int hf_lte_rrc_setup_196 = -1;             /* T_setup_171 */
+static int hf_lte_rrc_setup_198 = -1;             /* T_setup_172 */
 static int hf_lte_rrc_freqInfo_v1370 = -1;        /* T_freqInfo_v1370 */
 static int hf_lte_rrc_additionalSpectrumEmission_v1370 = -1;  /* AdditionalSpectrumEmission_v10l0 */
 static int hf_lte_rrc_PhysCellIdList_r13_item = -1;  /* PhysCellId */
@@ -6683,7 +6778,7 @@ static int hf_lte_rrc_p0_r12 = -1;                /* P0_SL_r12 */
 static int hf_lte_rrc_SL_TxPoolToReleaseList_r12_item = -1;  /* SL_TxPoolIdentity_r12 */
 static int hf_lte_rrc_SL_TxPoolToReleaseListExt_r13_item = -1;  /* SL_TxPoolIdentity_v1310 */
 static int hf_lte_rrc_commTxResources_r14 = -1;   /* T_commTxResources_r14 */
-static int hf_lte_rrc_setup_197 = -1;             /* T_setup_172 */
+static int hf_lte_rrc_setup_199 = -1;             /* T_setup_173 */
 static int hf_lte_rrc_scheduled_r14 = -1;         /* T_scheduled_r14 */
 static int hf_lte_rrc_sl_V_RNTI_r14 = -1;         /* C_RNTI */
 static int hf_lte_rrc_mac_MainConfig_r14 = -1;    /* MAC_MainConfigSL_r12 */
@@ -6696,7 +6791,7 @@ static int hf_lte_rrc_poolToAddModList_r14 = -1;  /* SL_TxPoolToAddModListV2X_r1
 static int hf_lte_rrc_v2x_CommTxPoolSensingConfig_r14 = -1;  /* SL_CommTxPoolSensingConfig_r14 */
 static int hf_lte_rrc_cbr_DedicatedTxConfigList_r14 = -1;  /* SL_CBR_CommonTxConfigList_r14 */
 static int hf_lte_rrc_commTxResources_v1530 = -1;  /* T_commTxResources_v1530 */
-static int hf_lte_rrc_setup_198 = -1;             /* T_setup_173 */
+static int hf_lte_rrc_setup_200 = -1;             /* T_setup_174 */
 static int hf_lte_rrc_scheduled_v1530 = -1;       /* T_scheduled_v1530 */
 static int hf_lte_rrc_logicalChGroupInfoList_v1530 = -1;  /* LogicalChGroupInfoList_v1530 */
 static int hf_lte_rrc_mcs_r15 = -1;               /* INTEGER_0_31 */
@@ -6747,35 +6842,36 @@ static int hf_lte_rrc_ue_RadioAccessCapabilityInfo_r13 = -1;  /* UE_Capability_N
 static int hf_lte_rrc_as_Config_r13 = -1;         /* AS_Config_NB */
 static int hf_lte_rrc_rrm_Config_r13 = -1;        /* RRM_Config_NB */
 static int hf_lte_rrc_as_Context_r13 = -1;        /* AS_Context_NB */
-static int hf_lte_rrc_nonCriticalExtension_284 = -1;  /* HandoverPreparationInformation_NB_v1380_IEs */
-static int hf_lte_rrc_nonCriticalExtension_285 = -1;  /* HandoverPreparationInformation_NB_Ext_r14_IEs */
+static int hf_lte_rrc_nonCriticalExtension_292 = -1;  /* HandoverPreparationInformation_NB_v1380_IEs */
+static int hf_lte_rrc_nonCriticalExtension_293 = -1;  /* HandoverPreparationInformation_NB_Ext_r14_IEs */
 static int hf_lte_rrc_ue_RadioAccessCapabilityInfoExt_r14 = -1;  /* T_ue_RadioAccessCapabilityInfoExt_r14 */
-static int hf_lte_rrc_nonCriticalExtension_286 = -1;  /* T_nonCriticalExtension_79 */
+static int hf_lte_rrc_nonCriticalExtension_294 = -1;  /* T_nonCriticalExtension_80 */
 static int hf_lte_rrc_criticalExtensions_57 = -1;  /* T_criticalExtensions_57 */
 static int hf_lte_rrc_c1_51 = -1;                 /* T_c1_51 */
 static int hf_lte_rrc_uePagingCoverageInformation_r13_01 = -1;  /* UEPagingCoverageInformation_NB_IEs */
 static int hf_lte_rrc_criticalExtensionsFuture_55 = -1;  /* T_criticalExtensionsFuture_55 */
 static int hf_lte_rrc_npdcch_NumRepetitionPaging_r13 = -1;  /* INTEGER_1_2048 */
-static int hf_lte_rrc_nonCriticalExtension_287 = -1;  /* T_nonCriticalExtension_80 */
+static int hf_lte_rrc_nonCriticalExtension_295 = -1;  /* T_nonCriticalExtension_81 */
 static int hf_lte_rrc_criticalExtensions_58 = -1;  /* T_criticalExtensions_58 */
 static int hf_lte_rrc_c1_52 = -1;                 /* T_c1_52 */
 static int hf_lte_rrc_ueRadioAccessCapabilityInformation_r13 = -1;  /* UERadioAccessCapabilityInformation_NB_IEs */
 static int hf_lte_rrc_criticalExtensionsFuture_56 = -1;  /* T_criticalExtensionsFuture_56 */
 static int hf_lte_rrc_ue_RadioAccessCapabilityInfo_r13_01 = -1;  /* T_ue_RadioAccessCapabilityInfo_r13 */
-static int hf_lte_rrc_nonCriticalExtension_288 = -1;  /* UERadioAccessCapabilityInformation_NB_v1380_IEs */
-static int hf_lte_rrc_nonCriticalExtension_289 = -1;  /* UERadioAccessCapabilityInformation_NB_r14_IEs */
+static int hf_lte_rrc_nonCriticalExtension_296 = -1;  /* UERadioAccessCapabilityInformation_NB_v1380_IEs */
+static int hf_lte_rrc_nonCriticalExtension_297 = -1;  /* UERadioAccessCapabilityInformation_NB_r14_IEs */
 static int hf_lte_rrc_ue_RadioAccessCapabilityInfo_r14 = -1;  /* T_ue_RadioAccessCapabilityInfo_r14 */
-static int hf_lte_rrc_nonCriticalExtension_290 = -1;  /* T_nonCriticalExtension_81 */
+static int hf_lte_rrc_nonCriticalExtension_298 = -1;  /* T_nonCriticalExtension_82 */
 static int hf_lte_rrc_criticalExtensions_59 = -1;  /* T_criticalExtensions_59 */
 static int hf_lte_rrc_c1_53 = -1;                 /* T_c1_53 */
 static int hf_lte_rrc_ueRadioPagingInformation_r13 = -1;  /* UERadioPagingInformation_NB_IEs */
 static int hf_lte_rrc_criticalExtensionsFuture_57 = -1;  /* T_criticalExtensionsFuture_57 */
 static int hf_lte_rrc_ue_RadioPagingInfo_r13 = -1;  /* T_ue_RadioPagingInfo_r13 */
-static int hf_lte_rrc_nonCriticalExtension_291 = -1;  /* T_nonCriticalExtension_82 */
+static int hf_lte_rrc_nonCriticalExtension_299 = -1;  /* T_nonCriticalExtension_83 */
 static int hf_lte_rrc_sourceRadioResourceConfig_r13 = -1;  /* RadioResourceConfigDedicated_NB_r13 */
 static int hf_lte_rrc_sourceSecurityAlgorithmConfig_r13 = -1;  /* SecurityAlgorithmConfig */
 static int hf_lte_rrc_sourceUE_Identity_r13 = -1;  /* C_RNTI */
 static int hf_lte_rrc_sourceDl_CarrierFreq_r13 = -1;  /* CarrierFreq_NB_r13 */
+static int hf_lte_rrc_sourceDL_CarrierFreq_v1550 = -1;  /* CarrierFreq_NB_v1550 */
 static int hf_lte_rrc_reestablishmentInfo_r13 = -1;  /* ReestablishmentInfo_NB */
 static int hf_lte_rrc_sourcePhysCellId_r13 = -1;  /* PhysCellId */
 static int hf_lte_rrc_targetCellShortMAC_I_r13 = -1;  /* ShortMAC_I */
@@ -6836,7 +6932,7 @@ static int hf_lte_rrc_criticalExtensions_60 = -1;  /* T_criticalExtensions_60 */
 static int hf_lte_rrc_c1_61 = -1;                 /* T_c1_61 */
 static int hf_lte_rrc_dlInformationTransfer_r13_01 = -1;  /* DLInformationTransfer_NB_r13_IEs */
 static int hf_lte_rrc_criticalExtensionsFuture_58 = -1;  /* T_criticalExtensionsFuture_58 */
-static int hf_lte_rrc_nonCriticalExtension_292 = -1;  /* T_nonCriticalExtension_83 */
+static int hf_lte_rrc_nonCriticalExtension_300 = -1;  /* T_nonCriticalExtension_84 */
 static int hf_lte_rrc_systemFrameNumber_MSB_r13 = -1;  /* BIT_STRING_SIZE_4 */
 static int hf_lte_rrc_hyperSFN_LSB_r13 = -1;      /* BIT_STRING_SIZE_2 */
 static int hf_lte_rrc_schedulingInfoSIB1_r13 = -1;  /* INTEGER_0_15 */
@@ -6883,7 +6979,7 @@ static int hf_lte_rrc_sib_EUTRA_NumCRS_Ports_r15 = -1;  /* T_sib_EUTRA_NumCRS_Po
 static int hf_lte_rrc_pagingRecordList_r13 = -1;  /* PagingRecordList_NB_r13 */
 static int hf_lte_rrc_systemInfoModification_r13 = -1;  /* T_systemInfoModification_r13 */
 static int hf_lte_rrc_systemInfoModification_eDRX_r13_01 = -1;  /* T_systemInfoModification_eDRX_r13_01 */
-static int hf_lte_rrc_nonCriticalExtension_293 = -1;  /* T_nonCriticalExtension_84 */
+static int hf_lte_rrc_nonCriticalExtension_301 = -1;  /* T_nonCriticalExtension_85 */
 static int hf_lte_rrc_PagingRecordList_NB_r13_item = -1;  /* PagingRecord_NB_r13 */
 static int hf_lte_rrc_ue_Identity_r13 = -1;       /* PagingUE_Identity */
 static int hf_lte_rrc_criticalExtensions_61 = -1;  /* T_criticalExtensions_61 */
@@ -6894,24 +6990,24 @@ static int hf_lte_rrc_dedicatedInfoNASList_r13 = -1;  /* SEQUENCE_SIZE_1_maxDRB_
 static int hf_lte_rrc_dedicatedInfoNASList_r13_item = -1;  /* DedicatedInfoNAS */
 static int hf_lte_rrc_radioResourceConfigDedicated_r13_01 = -1;  /* RadioResourceConfigDedicated_NB_r13 */
 static int hf_lte_rrc_fullConfig_r13 = -1;        /* T_fullConfig_r13 */
-static int hf_lte_rrc_nonCriticalExtension_294 = -1;  /* T_nonCriticalExtension_85 */
+static int hf_lte_rrc_nonCriticalExtension_302 = -1;  /* T_nonCriticalExtension_86 */
 static int hf_lte_rrc_criticalExtensions_62 = -1;  /* T_criticalExtensions_62 */
 static int hf_lte_rrc_rrcConnectionReconfigurationComplete_r13_01 = -1;  /* RRCConnectionReconfigurationComplete_NB_r13_IEs */
 static int hf_lte_rrc_criticalExtensionsFuture_60 = -1;  /* T_criticalExtensionsFuture_60 */
-static int hf_lte_rrc_nonCriticalExtension_295 = -1;  /* T_nonCriticalExtension_86 */
+static int hf_lte_rrc_nonCriticalExtension_303 = -1;  /* T_nonCriticalExtension_87 */
 static int hf_lte_rrc_criticalExtensions_63 = -1;  /* T_criticalExtensions_63 */
 static int hf_lte_rrc_c1_63 = -1;                 /* T_c1_63 */
 static int hf_lte_rrc_rrcConnectionReestablishment_r13_01 = -1;  /* RRCConnectionReestablishment_NB_r13_IEs */
 static int hf_lte_rrc_criticalExtensionsFuture_61 = -1;  /* T_criticalExtensionsFuture_61 */
-static int hf_lte_rrc_nonCriticalExtension_296 = -1;  /* RRCConnectionReestablishment_NB_v1430_IEs */
+static int hf_lte_rrc_nonCriticalExtension_304 = -1;  /* RRCConnectionReestablishment_NB_v1430_IEs */
 static int hf_lte_rrc_dl_NAS_MAC = -1;            /* BIT_STRING_SIZE_16 */
-static int hf_lte_rrc_nonCriticalExtension_297 = -1;  /* T_nonCriticalExtension_87 */
+static int hf_lte_rrc_nonCriticalExtension_305 = -1;  /* T_nonCriticalExtension_88 */
 static int hf_lte_rrc_criticalExtensions_64 = -1;  /* T_criticalExtensions_64 */
 static int hf_lte_rrc_rrcConnectionReestablishmentComplete_r13_01 = -1;  /* RRCConnectionReestablishmentComplete_NB_r13_IEs */
 static int hf_lte_rrc_criticalExtensionsFuture_62 = -1;  /* T_criticalExtensionsFuture_62 */
-static int hf_lte_rrc_nonCriticalExtension_298 = -1;  /* RRCConnectionReestablishmentComplete_NB_v1470_IEs */
+static int hf_lte_rrc_nonCriticalExtension_306 = -1;  /* RRCConnectionReestablishmentComplete_NB_v1470_IEs */
 static int hf_lte_rrc_measResultServCell_r14 = -1;  /* MeasResultServCell_NB_r14 */
-static int hf_lte_rrc_nonCriticalExtension_299 = -1;  /* T_nonCriticalExtension_88 */
+static int hf_lte_rrc_nonCriticalExtension_307 = -1;  /* T_nonCriticalExtension_89 */
 static int hf_lte_rrc_criticalExtensions_65 = -1;  /* T_criticalExtensions_65 */
 static int hf_lte_rrc_rrcConnectionReestablishmentRequest_r13_01 = -1;  /* RRCConnectionReestablishmentRequest_NB_r13_IEs */
 static int hf_lte_rrc_later_01 = -1;              /* T_later_01 */
@@ -6934,19 +7030,21 @@ static int hf_lte_rrc_rrcConnectionReject_r13_01 = -1;  /* RRCConnectionReject_N
 static int hf_lte_rrc_criticalExtensionsFuture_64 = -1;  /* T_criticalExtensionsFuture_64 */
 static int hf_lte_rrc_extendedWaitTime_r13 = -1;  /* INTEGER_1_1800 */
 static int hf_lte_rrc_rrc_SuspendIndication_r13_01 = -1;  /* T_rrc_SuspendIndication_r13_01 */
-static int hf_lte_rrc_nonCriticalExtension_300 = -1;  /* T_nonCriticalExtension_89 */
+static int hf_lte_rrc_nonCriticalExtension_308 = -1;  /* T_nonCriticalExtension_90 */
 static int hf_lte_rrc_criticalExtensions_67 = -1;  /* T_criticalExtensions_67 */
 static int hf_lte_rrc_c1_65 = -1;                 /* T_c1_65 */
 static int hf_lte_rrc_rrcConnectionRelease_r13_01 = -1;  /* RRCConnectionRelease_NB_r13_IEs */
 static int hf_lte_rrc_criticalExtensionsFuture_65 = -1;  /* T_criticalExtensionsFuture_65 */
 static int hf_lte_rrc_releaseCause_r13 = -1;      /* ReleaseCause_NB_r13 */
 static int hf_lte_rrc_redirectedCarrierInfo_r13 = -1;  /* RedirectedCarrierInfo_NB_r13 */
-static int hf_lte_rrc_nonCriticalExtension_301 = -1;  /* RRCConnectionRelease_NB_v1430_IEs */
+static int hf_lte_rrc_nonCriticalExtension_309 = -1;  /* RRCConnectionRelease_NB_v1430_IEs */
 static int hf_lte_rrc_redirectedCarrierInfo_v1430 = -1;  /* RedirectedCarrierInfo_NB_v1430 */
 static int hf_lte_rrc_extendedWaitTime_CPdata_r14 = -1;  /* INTEGER_1_1800 */
-static int hf_lte_rrc_nonCriticalExtension_302 = -1;  /* RRCConnectionRelease_NB_v1530_IEs */
+static int hf_lte_rrc_nonCriticalExtension_310 = -1;  /* RRCConnectionRelease_NB_v1530_IEs */
 static int hf_lte_rrc_drb_ContinueROHC_r15_01 = -1;  /* T_drb_ContinueROHC_r15_01 */
-static int hf_lte_rrc_nonCriticalExtension_303 = -1;  /* T_nonCriticalExtension_90 */
+static int hf_lte_rrc_nonCriticalExtension_311 = -1;  /* RRCConnectionRelease_NB_v1550_IEs */
+static int hf_lte_rrc_redirectedCarrierInfo_v1550 = -1;  /* RedirectedCarrierInfo_NB_v1550 */
+static int hf_lte_rrc_nonCriticalExtension_312 = -1;  /* T_nonCriticalExtension_91 */
 static int hf_lte_rrc_redirectedCarrierOffsetDedicated_r14 = -1;  /* T_redirectedCarrierOffsetDedicated_r14 */
 static int hf_lte_rrc_t322_r14 = -1;              /* T_t322_r14 */
 static int hf_lte_rrc_criticalExtensions_68 = -1;  /* T_criticalExtensions_68 */
@@ -6962,12 +7060,12 @@ static int hf_lte_rrc_c1_66 = -1;                 /* T_c1_66 */
 static int hf_lte_rrc_rrcConnectionResume_r13_03 = -1;  /* RRCConnectionResume_NB_r13_IEs */
 static int hf_lte_rrc_criticalExtensionsFuture_67 = -1;  /* T_criticalExtensionsFuture_67 */
 static int hf_lte_rrc_drb_ContinueROHC_r13_01 = -1;  /* T_drb_ContinueROHC_r13_01 */
-static int hf_lte_rrc_nonCriticalExtension_304 = -1;  /* T_nonCriticalExtension_91 */
+static int hf_lte_rrc_nonCriticalExtension_313 = -1;  /* T_nonCriticalExtension_92 */
 static int hf_lte_rrc_criticalExtensions_70 = -1;  /* T_criticalExtensions_70 */
 static int hf_lte_rrc_rrcConnectionResumeComplete_r13_03 = -1;  /* RRCConnectionResumeComplete_NB_r13_IEs */
 static int hf_lte_rrc_criticalExtensionsFuture_68 = -1;  /* T_criticalExtensionsFuture_68 */
-static int hf_lte_rrc_nonCriticalExtension_305 = -1;  /* RRCConnectionResumeComplete_NB_v1470_IEs */
-static int hf_lte_rrc_nonCriticalExtension_306 = -1;  /* T_nonCriticalExtension_92 */
+static int hf_lte_rrc_nonCriticalExtension_314 = -1;  /* RRCConnectionResumeComplete_NB_v1470_IEs */
+static int hf_lte_rrc_nonCriticalExtension_315 = -1;  /* T_nonCriticalExtension_93 */
 static int hf_lte_rrc_criticalExtensions_71 = -1;  /* T_criticalExtensions_71 */
 static int hf_lte_rrc_rrcConnectionResumeRequest_r13_03 = -1;  /* RRCConnectionResumeRequest_NB_r13_IEs */
 static int hf_lte_rrc_criticalExtensionsFuture_69 = -1;  /* T_criticalExtensionsFuture_69 */
@@ -6977,32 +7075,32 @@ static int hf_lte_rrc_criticalExtensions_72 = -1;  /* T_criticalExtensions_72 */
 static int hf_lte_rrc_c1_67 = -1;                 /* T_c1_67 */
 static int hf_lte_rrc_rrcConnectionSetup_r13_01 = -1;  /* RRCConnectionSetup_NB_r13_IEs */
 static int hf_lte_rrc_criticalExtensionsFuture_70 = -1;  /* T_criticalExtensionsFuture_70 */
-static int hf_lte_rrc_nonCriticalExtension_307 = -1;  /* T_nonCriticalExtension_93 */
+static int hf_lte_rrc_nonCriticalExtension_316 = -1;  /* T_nonCriticalExtension_94 */
 static int hf_lte_rrc_criticalExtensions_73 = -1;  /* T_criticalExtensions_73 */
 static int hf_lte_rrc_rrcConnectionSetupComplete_r13_01 = -1;  /* RRCConnectionSetupComplete_NB_r13_IEs */
 static int hf_lte_rrc_criticalExtensionsFuture_71 = -1;  /* T_criticalExtensionsFuture_71 */
 static int hf_lte_rrc_registeredMME_r13 = -1;     /* RegisteredMME */
 static int hf_lte_rrc_attachWithoutPDN_Connectivity_r13_02 = -1;  /* T_attachWithoutPDN_Connectivity_r13_02 */
 static int hf_lte_rrc_up_CIoT_EPS_Optimisation_r13_02 = -1;  /* T_up_CIoT_EPS_Optimisation_r13_02 */
-static int hf_lte_rrc_nonCriticalExtension_308 = -1;  /* RRCConnectionSetupComplete_NB_v1430_IEs */
+static int hf_lte_rrc_nonCriticalExtension_317 = -1;  /* RRCConnectionSetupComplete_NB_v1430_IEs */
 static int hf_lte_rrc_gummei_Type_r14 = -1;       /* T_gummei_Type_r14 */
-static int hf_lte_rrc_nonCriticalExtension_309 = -1;  /* RRCConnectionSetupComplete_NB_v1470_IEs */
-static int hf_lte_rrc_nonCriticalExtension_310 = -1;  /* T_nonCriticalExtension_94 */
+static int hf_lte_rrc_nonCriticalExtension_318 = -1;  /* RRCConnectionSetupComplete_NB_v1470_IEs */
+static int hf_lte_rrc_nonCriticalExtension_319 = -1;  /* T_nonCriticalExtension_95 */
 static int hf_lte_rrc_criticalExtensions_74 = -1;  /* T_criticalExtensions_74 */
 static int hf_lte_rrc_rrcEarlyDataComplete_r15_03 = -1;  /* RRCEarlyDataComplete_NB_r15_IEs */
 static int hf_lte_rrc_criticalExtensionsFuture_72 = -1;  /* T_criticalExtensionsFuture_72 */
 static int hf_lte_rrc_redirectedCarrierInfo_r15_01 = -1;  /* RedirectedCarrierInfo_NB_r13 */
 static int hf_lte_rrc_redirectedCarrierInfoExt_r15 = -1;  /* RedirectedCarrierInfo_NB_v1430 */
-static int hf_lte_rrc_nonCriticalExtension_311 = -1;  /* T_nonCriticalExtension_95 */
+static int hf_lte_rrc_nonCriticalExtension_320 = -1;  /* T_nonCriticalExtension_96 */
 static int hf_lte_rrc_criticalExtensions_75 = -1;  /* T_criticalExtensions_75 */
 static int hf_lte_rrc_rrcEarlyDataRequest_r15_03 = -1;  /* RRCEarlyDataRequest_NB_r15_IEs */
 static int hf_lte_rrc_criticalExtensionsFuture_73 = -1;  /* T_criticalExtensionsFuture_73 */
 static int hf_lte_rrc_establishmentCause_r15_01 = -1;  /* T_establishmentCause_r15_01 */
 static int hf_lte_rrc_cqi_NPDCCH_r15 = -1;        /* CQI_NPDCCH_NB_r14 */
-static int hf_lte_rrc_nonCriticalExtension_312 = -1;  /* T_nonCriticalExtension_96 */
+static int hf_lte_rrc_nonCriticalExtension_321 = -1;  /* T_nonCriticalExtension_97 */
 static int hf_lte_rrc_sc_mtch_InfoList_r14_01 = -1;  /* SC_MTCH_InfoList_NB_r14 */
 static int hf_lte_rrc_scptm_NeighbourCellList_r14_01 = -1;  /* SCPTM_NeighbourCellList_NB_r14 */
-static int hf_lte_rrc_nonCriticalExtension_313 = -1;  /* T_nonCriticalExtension_97 */
+static int hf_lte_rrc_nonCriticalExtension_322 = -1;  /* T_nonCriticalExtension_98 */
 static int hf_lte_rrc_criticalExtensions_76 = -1;  /* T_criticalExtensions_76 */
 static int hf_lte_rrc_systemInformation_r13_01 = -1;  /* SystemInformation_NB_r13_IEs */
 static int hf_lte_rrc_criticalExtensionsFuture_74 = -1;  /* T_criticalExtensionsFuture_74 */
@@ -7018,7 +7116,7 @@ static int hf_lte_rrc_sib15_v1430 = -1;           /* SystemInformationBlockType1
 static int hf_lte_rrc_sib20_v1430 = -1;           /* SystemInformationBlockType20_NB_r14 */
 static int hf_lte_rrc_sib22_v1430 = -1;           /* SystemInformationBlockType22_NB_r14 */
 static int hf_lte_rrc_sib23_v1530 = -1;           /* SystemInformationBlockType23_NB_r15 */
-static int hf_lte_rrc_nonCriticalExtension_314 = -1;  /* T_nonCriticalExtension_98 */
+static int hf_lte_rrc_nonCriticalExtension_323 = -1;  /* T_nonCriticalExtension_99 */
 static int hf_lte_rrc_hyperSFN_MSB_r13 = -1;      /* BIT_STRING_SIZE_8 */
 static int hf_lte_rrc_cellAccessRelatedInfo_r13 = -1;  /* T_cellAccessRelatedInfo_r13 */
 static int hf_lte_rrc_plmn_IdentityList_r13_01 = -1;  /* PLMN_IdentityList_NB_r13 */
@@ -7038,19 +7136,19 @@ static int hf_lte_rrc_schedulingInfoList_r13 = -1;  /* SchedulingInfoList_NB_r13
 static int hf_lte_rrc_si_WindowLength_r13 = -1;   /* T_si_WindowLength_r13 */
 static int hf_lte_rrc_si_RadioFrameOffset_r13 = -1;  /* INTEGER_1_15 */
 static int hf_lte_rrc_systemInfoValueTagList_r13_01 = -1;  /* SystemInfoValueTagList_NB_r13 */
-static int hf_lte_rrc_nonCriticalExtension_315 = -1;  /* SystemInformationBlockType1_NB_v1350 */
+static int hf_lte_rrc_nonCriticalExtension_324 = -1;  /* SystemInformationBlockType1_NB_v1350 */
 static int hf_lte_rrc_cellSelectionInfo_v1350 = -1;  /* CellSelectionInfo_NB_v1350 */
-static int hf_lte_rrc_nonCriticalExtension_316 = -1;  /* SystemInformationBlockType1_NB_v1430 */
+static int hf_lte_rrc_nonCriticalExtension_325 = -1;  /* SystemInformationBlockType1_NB_v1430 */
 static int hf_lte_rrc_cellSelectionInfo_v1430 = -1;  /* CellSelectionInfo_NB_v1430 */
-static int hf_lte_rrc_nonCriticalExtension_317 = -1;  /* SystemInformationBlockType1_NB_v1450 */
+static int hf_lte_rrc_nonCriticalExtension_326 = -1;  /* SystemInformationBlockType1_NB_v1450 */
 static int hf_lte_rrc_nrs_CRS_PowerOffset_v1450 = -1;  /* T_nrs_CRS_PowerOffset_v1450 */
-static int hf_lte_rrc_nonCriticalExtension_318 = -1;  /* SystemInformationBlockType1_NB_v1530 */
+static int hf_lte_rrc_nonCriticalExtension_327 = -1;  /* SystemInformationBlockType1_NB_v1530 */
 static int hf_lte_rrc_tdd_Parameters_r15 = -1;    /* T_tdd_Parameters_r15 */
 static int hf_lte_rrc_tdd_Config_r15 = -1;        /* TDD_Config_NB_r15 */
 static int hf_lte_rrc_tdd_SI_CarrierInfo_r15 = -1;  /* T_tdd_SI_CarrierInfo_r15 */
 static int hf_lte_rrc_tdd_SI_SubframesBitmap_r15 = -1;  /* DL_Bitmap_NB_r13 */
 static int hf_lte_rrc_schedulingInfoList_v1530 = -1;  /* SchedulingInfoList_NB_v1530 */
-static int hf_lte_rrc_nonCriticalExtension_319 = -1;  /* T_nonCriticalExtension_99 */
+static int hf_lte_rrc_nonCriticalExtension_328 = -1;  /* T_nonCriticalExtension_100 */
 static int hf_lte_rrc_PLMN_IdentityList_NB_r13_item = -1;  /* PLMN_IdentityInfo_NB_r13 */
 static int hf_lte_rrc_plmn_Identity_r13 = -1;     /* PLMN_Identity */
 static int hf_lte_rrc_cellReservedForOperatorUse_r13 = -1;  /* T_cellReservedForOperatorUse_r13 */
@@ -7072,19 +7170,19 @@ static int hf_lte_rrc_criticalExtensions_77 = -1;  /* T_criticalExtensions_77 */
 static int hf_lte_rrc_c1_68 = -1;                 /* T_c1_68 */
 static int hf_lte_rrc_ueCapabilityEnquiry_r13_01 = -1;  /* UECapabilityEnquiry_NB_r13_IEs */
 static int hf_lte_rrc_criticalExtensionsFuture_75 = -1;  /* T_criticalExtensionsFuture_75 */
-static int hf_lte_rrc_nonCriticalExtension_320 = -1;  /* T_nonCriticalExtension_100 */
+static int hf_lte_rrc_nonCriticalExtension_329 = -1;  /* T_nonCriticalExtension_101 */
 static int hf_lte_rrc_criticalExtensions_78 = -1;  /* T_criticalExtensions_78 */
 static int hf_lte_rrc_ueCapabilityInformation_r13_01 = -1;  /* UECapabilityInformation_NB_r13_IEs */
 static int hf_lte_rrc_criticalExtensionsFuture_76 = -1;  /* T_criticalExtensionsFuture_76 */
 static int hf_lte_rrc_ue_Capability_r13 = -1;     /* UE_Capability_NB_r13 */
 static int hf_lte_rrc_ue_RadioPagingInfo_r13_01 = -1;  /* UE_RadioPagingInfo_NB_r13 */
-static int hf_lte_rrc_nonCriticalExtension_321 = -1;  /* UECapabilityInformation_NB_Ext_r14_IEs */
+static int hf_lte_rrc_nonCriticalExtension_330 = -1;  /* UECapabilityInformation_NB_Ext_r14_IEs */
 static int hf_lte_rrc_ue_Capability_ContainerExt_r14 = -1;  /* T_ue_Capability_ContainerExt_r14 */
-static int hf_lte_rrc_nonCriticalExtension_322 = -1;  /* T_nonCriticalExtension_101 */
+static int hf_lte_rrc_nonCriticalExtension_331 = -1;  /* T_nonCriticalExtension_102 */
 static int hf_lte_rrc_criticalExtensions_79 = -1;  /* T_criticalExtensions_79 */
 static int hf_lte_rrc_ulInformationTransfer_r13_01 = -1;  /* ULInformationTransfer_NB_r13_IEs */
 static int hf_lte_rrc_criticalExtensionsFuture_77 = -1;  /* T_criticalExtensionsFuture_77 */
-static int hf_lte_rrc_nonCriticalExtension_323 = -1;  /* T_nonCriticalExtension_102 */
+static int hf_lte_rrc_nonCriticalExtension_332 = -1;  /* T_nonCriticalExtension_103 */
 static int hf_lte_rrc_radioResourceConfigCommon_r13 = -1;  /* RadioResourceConfigCommonSIB_NB_r13 */
 static int hf_lte_rrc_ue_TimersAndConstants_r13 = -1;  /* UE_TimersAndConstants_NB_r13 */
 static int hf_lte_rrc_freqInfo_r13_01 = -1;       /* T_freqInfo_r13_01 */
@@ -7132,6 +7230,7 @@ static int hf_lte_rrc_interFreqBlackCellList_r13 = -1;  /* InterFreqBlackCellLis
 static int hf_lte_rrc_powerClass14dBm_Offset_r14_02 = -1;  /* T_powerClass14dBm_Offset_r14_02 */
 static int hf_lte_rrc_ce_AuthorisationOffset_r14_01 = -1;  /* T_ce_AuthorisationOffset_r14_01 */
 static int hf_lte_rrc_interFreqNeighCellList_v1530 = -1;  /* InterFreqNeighCellList_NB_v1530 */
+static int hf_lte_rrc_dl_CarrierFreq_v1550 = -1;  /* CarrierFreq_NB_v1550 */
 static int hf_lte_rrc_InterFreqNeighCellList_NB_r13_item = -1;  /* PhysCellId */
 static int hf_lte_rrc_InterFreqNeighCellList_NB_v1530_item = -1;  /* InterFreqNeighCellInfo_NB_v1530 */
 static int hf_lte_rrc_InterFreqBlackCellList_NB_r13_item = -1;  /* PhysCellId */
@@ -7213,6 +7312,7 @@ static int hf_lte_rrc_eutraControlRegionSize_r13_01 = -1;  /* T_eutraControlRegi
 static int hf_lte_rrc_nrs_PowerOffsetNonAnchor_v1330 = -1;  /* T_nrs_PowerOffsetNonAnchor_v1330 */
 static int hf_lte_rrc_dl_GapNonAnchor_v1530 = -1;  /* DL_GapConfig_NB_v1530 */
 static int hf_lte_rrc_carrierFreqOffset_r13 = -1;  /* T_carrierFreqOffset_r13 */
+static int hf_lte_rrc_carrierFreqOffset_v1550 = -1;  /* T_carrierFreqOffset_v1550 */
 static int hf_lte_rrc_downlinkBitmapNonAnchor_r14 = -1;  /* T_downlinkBitmapNonAnchor_r14 */
 static int hf_lte_rrc_useNoBitmap_r14 = -1;       /* NULL */
 static int hf_lte_rrc_useAnchorBitmap_r14 = -1;   /* NULL */
@@ -7241,14 +7341,14 @@ static int hf_lte_rrc_retxBSR_Timer_r13 = -1;     /* RetxBSR_Timer_NB_r13 */
 static int hf_lte_rrc_drx_Config_r13_01 = -1;     /* DRX_Config_NB_r13 */
 static int hf_lte_rrc_timeAlignmentTimerDedicated_r13 = -1;  /* TimeAlignmentTimer */
 static int hf_lte_rrc_logicalChannelSR_Config_r13 = -1;  /* T_logicalChannelSR_Config_r13 */
-static int hf_lte_rrc_setup_199 = -1;             /* T_setup_174 */
+static int hf_lte_rrc_setup_201 = -1;             /* T_setup_175 */
 static int hf_lte_rrc_logicalChannelSR_ProhibitTimer_r13 = -1;  /* T_logicalChannelSR_ProhibitTimer_r13 */
 static int hf_lte_rrc_rai_Activation_r14_01 = -1;  /* T_rai_Activation_r14_01 */
 static int hf_lte_rrc_dataInactivityTimerConfig_r14_01 = -1;  /* T_dataInactivityTimerConfig_r14_01 */
-static int hf_lte_rrc_setup_200 = -1;             /* T_setup_175 */
+static int hf_lte_rrc_setup_202 = -1;             /* T_setup_176 */
 static int hf_lte_rrc_drx_Cycle_v1430 = -1;       /* T_drx_Cycle_v1430 */
 static int hf_lte_rrc_ra_CFRA_Config_r14 = -1;    /* T_ra_CFRA_Config_r14 */
-static int hf_lte_rrc_setup_201 = -1;             /* T_setup_176 */
+static int hf_lte_rrc_setup_203 = -1;             /* T_setup_177 */
 static int hf_lte_rrc_onDurationTimer_r13 = -1;   /* T_onDurationTimer_r13 */
 static int hf_lte_rrc_drx_InactivityTimer_r13 = -1;  /* T_drx_InactivityTimer_r13 */
 static int hf_lte_rrc_drx_RetransmissionTimer_r13 = -1;  /* T_drx_RetransmissionTimer_r13 */
@@ -7267,11 +7367,13 @@ static int hf_lte_rrc_nprach_ParametersList_v1330 = -1;  /* NPRACH_ParametersLis
 static int hf_lte_rrc_maxNumPreambleAttemptCE_r14 = -1;  /* T_maxNumPreambleAttemptCE_r14 */
 static int hf_lte_rrc_tdd_Parameters_r15_01 = -1;  /* T_tdd_Parameters_r15_01 */
 static int hf_lte_rrc_nprach_PreambleFormat_r15 = -1;  /* T_nprach_PreambleFormat_r15 */
-static int hf_lte_rrc_numRepetitionsPerPreambleAttempt_r15 = -1;  /* T_numRepetitionsPerPreambleAttempt_r15 */
+static int hf_lte_rrc_dummy_08 = -1;              /* T_dummy_05 */
 static int hf_lte_rrc_fmt2_Parameters_r15 = -1;   /* T_fmt2_Parameters_r15 */
 static int hf_lte_rrc_edt_Parameters_r15_01 = -1;  /* T_edt_Parameters_r15_01 */
 static int hf_lte_rrc_edt_SmallTBS_Subset_r15_01 = -1;  /* T_edt_SmallTBS_Subset_r15_01 */
 static int hf_lte_rrc_edt_TBS_InfoList_r15 = -1;  /* EDT_TBS_InfoList_NB_r15 */
+static int hf_lte_rrc_tdd_Parameters_v1550 = -1;  /* T_tdd_Parameters_v1550 */
+static int hf_lte_rrc_nprach_ParametersListTDD_v1550 = -1;  /* NPRACH_ParametersListTDD_NB_v1550 */
 static int hf_lte_rrc_NPRACH_ParametersList_NB_r13_item = -1;  /* NPRACH_Parameters_NB_r13 */
 static int hf_lte_rrc_NPRACH_ParametersList_NB_v1330_item = -1;  /* NPRACH_Parameters_NB_v1330 */
 static int hf_lte_rrc_nprach_Periodicity_r13 = -1;  /* T_nprach_Periodicity_r13 */
@@ -7308,6 +7410,9 @@ static int hf_lte_rrc_npdcch_NumRepetitions_RA_r15 = -1;  /* T_npdcch_NumRepetit
 static int hf_lte_rrc_npdcch_StartSF_CSS_RA_r15 = -1;  /* T_npdcch_StartSF_CSS_RA_r15 */
 static int hf_lte_rrc_npdcch_Offset_RA_r15 = -1;  /* T_npdcch_Offset_RA_r15 */
 static int hf_lte_rrc_nprach_NumCBRA_StartSubcarriers_r15 = -1;  /* T_nprach_NumCBRA_StartSubcarriers_r15 */
+static int hf_lte_rrc_NPRACH_ParametersListTDD_NB_v1550_item = -1;  /* NPRACH_ParametersTDD_NB_v1550 */
+static int hf_lte_rrc_maxNumPreambleAttemptCE_v1550 = -1;  /* T_maxNumPreambleAttemptCE_v1550 */
+static int hf_lte_rrc_numRepetitionsPerPreambleAttempt_v1550 = -1;  /* T_numRepetitionsPerPreambleAttempt_v1550 */
 static int hf_lte_rrc_NPRACH_ParametersListFmt2_NB_r15_item = -1;  /* NPRACH_ParametersFmt2_NB_r15 */
 static int hf_lte_rrc_nprach_Parameters_r15_01 = -1;  /* T_nprach_Parameters_r15_01 */
 static int hf_lte_rrc_nprach_Periodicity_r15_01 = -1;  /* T_nprach_Periodicity_r15_01 */
@@ -7378,6 +7483,7 @@ static int hf_lte_rrc_nprach_Config_v1450 = -1;   /* NPRACH_ConfigSIB_NB_v1450 *
 static int hf_lte_rrc_nprach_Config_v1530 = -1;   /* NPRACH_ConfigSIB_NB_v1530 */
 static int hf_lte_rrc_dl_Gap_v1530 = -1;          /* DL_GapConfig_NB_v1530 */
 static int hf_lte_rrc_wus_Config_r15_02 = -1;     /* WUS_Config_NB_r15 */
+static int hf_lte_rrc_nprach_Config_v1550 = -1;   /* NPRACH_ConfigSIB_NB_v1550 */
 static int hf_lte_rrc_modificationPeriodCoeff_r13 = -1;  /* T_modificationPeriodCoeff_r13 */
 static int hf_lte_rrc_defaultPagingCycle_r13 = -1;  /* T_defaultPagingCycle_r13 */
 static int hf_lte_rrc_nB_r13 = -1;                /* T_nB_r13 */
@@ -7415,7 +7521,7 @@ static int hf_lte_rrc_t_Reordering_r14 = -1;      /* T_Reordering */
 static int hf_lte_rrc_t_PollRetransmit_r13 = -1;  /* T_PollRetransmit_NB_r13 */
 static int hf_lte_rrc_maxRetxThreshold_r13 = -1;  /* T_maxRetxThreshold_r13 */
 static int hf_lte_rrc_enableStatusReportSN_Gap_r13 = -1;  /* T_enableStatusReportSN_Gap_r13 */
-static int hf_lte_rrc_setup_202 = -1;             /* T_setup_177 */
+static int hf_lte_rrc_setup_204 = -1;             /* T_setup_178 */
 static int hf_lte_rrc_t301_r13 = -1;              /* T_t301_r13 */
 static int hf_lte_rrc_t310_r13 = -1;              /* T_t310_r13 */
 static int hf_lte_rrc_n310_r13 = -1;              /* T_n310_r13 */
@@ -7427,7 +7533,7 @@ static int hf_lte_rrc_t311_v1530 = -1;            /* T_t311_v1530 */
 static int hf_lte_rrc_sr_WithHARQ_ACK_Config_r15 = -1;  /* T_sr_WithHARQ_ACK_Config_r15 */
 static int hf_lte_rrc_sr_WithoutHARQ_ACK_Config_r15 = -1;  /* SR_WithoutHARQ_ACK_Config_NB_r15 */
 static int hf_lte_rrc_sr_SPS_BSR_Config_r15 = -1;  /* SR_SPS_BSR_Config_NB_r15 */
-static int hf_lte_rrc_setup_203 = -1;             /* T_setup_178 */
+static int hf_lte_rrc_setup_205 = -1;             /* T_setup_179 */
 static int hf_lte_rrc_sr_ProhibitTimer_r15 = -1;  /* INTEGER_0_7 */
 static int hf_lte_rrc_sr_NPRACH_Resource_r15 = -1;  /* SR_NPRACH_Resource_NB_r15 */
 static int hf_lte_rrc_nprach_CarrierIndex_r15 = -1;  /* INTEGER_0_maxNonAnchorCarriers_NB_r14 */
@@ -7437,7 +7543,7 @@ static int hf_lte_rrc_nprach_Fmt0Fmt1_r15 = -1;   /* INTEGER_0_47 */
 static int hf_lte_rrc_nprach_Fmt2_r15 = -1;       /* INTEGER_0_143 */
 static int hf_lte_rrc_p0_SR_r15 = -1;             /* INTEGER_M126_24 */
 static int hf_lte_rrc_alpha_r15 = -1;             /* T_alpha_r15 */
-static int hf_lte_rrc_setup_204 = -1;             /* T_setup_179 */
+static int hf_lte_rrc_setup_206 = -1;             /* T_setup_180 */
 static int hf_lte_rrc_semiPersistSchedIntervalUL_r15 = -1;  /* T_semiPersistSchedIntervalUL_r15 */
 static int hf_lte_rrc_subframeAssignment_r15_01 = -1;  /* T_subframeAssignment_r15 */
 static int hf_lte_rrc_specialSubframePatterns_r15 = -1;  /* T_specialSubframePatterns_r15 */
@@ -7465,21 +7571,21 @@ static int hf_lte_rrc_multipleDRB_r13 = -1;       /* T_multipleDRB_r13 */
 static int hf_lte_rrc_pdcp_Parameters_r13 = -1;   /* PDCP_Parameters_NB_r13 */
 static int hf_lte_rrc_phyLayerParameters_r13 = -1;  /* PhyLayerParameters_NB_r13 */
 static int hf_lte_rrc_rf_Parameters_r13 = -1;     /* RF_Parameters_NB_r13 */
-static int hf_lte_rrc_dummy_06 = -1;              /* T_dummy_04 */
+static int hf_lte_rrc_dummy_09 = -1;              /* T_dummy_06 */
 static int hf_lte_rrc_ue_Category_NB_r14 = -1;    /* T_ue_Category_NB_r14 */
 static int hf_lte_rrc_mac_Parameters_r14 = -1;    /* MAC_Parameters_NB_r14 */
 static int hf_lte_rrc_phyLayerParameters_v1430_01 = -1;  /* PhyLayerParameters_NB_v1430 */
 static int hf_lte_rrc_rf_Parameters_v1430_01 = -1;  /* RF_Parameters_NB_v1430 */
-static int hf_lte_rrc_nonCriticalExtension_324 = -1;  /* UE_Capability_NB_v1440_IEs */
+static int hf_lte_rrc_nonCriticalExtension_333 = -1;  /* UE_Capability_NB_v1440_IEs */
 static int hf_lte_rrc_phyLayerParameters_v1440 = -1;  /* PhyLayerParameters_NB_v1440 */
-static int hf_lte_rrc_nonCriticalExtension_325 = -1;  /* UE_Capability_NB_v14x0_IEs */
-static int hf_lte_rrc_nonCriticalExtension_326 = -1;  /* UE_Capability_NB_v1530_IEs */
+static int hf_lte_rrc_nonCriticalExtension_334 = -1;  /* UE_Capability_NB_v14x0_IEs */
+static int hf_lte_rrc_nonCriticalExtension_335 = -1;  /* UE_Capability_NB_v1530_IEs */
 static int hf_lte_rrc_earlyData_UP_r15_01 = -1;   /* T_earlyData_UP_r15_01 */
 static int hf_lte_rrc_rlc_Parameters_r15 = -1;    /* RLC_Parameters_NB_r15 */
 static int hf_lte_rrc_mac_Parameters_v1530_01 = -1;  /* MAC_Parameters_NB_v1530 */
 static int hf_lte_rrc_phyLayerParameters_v1530_01 = -1;  /* PhyLayerParameters_NB_v1530 */
 static int hf_lte_rrc_tdd_UE_Capability_r15 = -1;  /* TDD_UE_Capability_NB_r15 */
-static int hf_lte_rrc_nonCriticalExtension_327 = -1;  /* T_nonCriticalExtension_103 */
+static int hf_lte_rrc_nonCriticalExtension_336 = -1;  /* T_nonCriticalExtension_104 */
 static int hf_lte_rrc_ue_Category_NB_r15 = -1;    /* T_ue_Category_NB_r15 */
 static int hf_lte_rrc_phyLayerParametersRel13_r15 = -1;  /* PhyLayerParameters_NB_r13 */
 static int hf_lte_rrc_phyLayerParametersRel14_r15 = -1;  /* PhyLayerParameters_NB_v1430 */
@@ -7722,14 +7828,14 @@ static int hf_lte_rrc_sib12_fragment_count = -1;
 static int hf_lte_rrc_sib12_reassembled_in = -1;
 static int hf_lte_rrc_sib12_reassembled_length = -1;
 static int hf_lte_rrc_sib12_reassembled_data = -1;
-static int hf_lte_rrc_measGapPatterns_v1520_bit1 = -1;
-static int hf_lte_rrc_measGapPatterns_v1520_bit2 = -1;
-static int hf_lte_rrc_measGapPatterns_v1520_bit3 = -1;
-static int hf_lte_rrc_measGapPatterns_v1520_bit4 = -1;
-static int hf_lte_rrc_measGapPatterns_v1520_bit5 = -1;
-static int hf_lte_rrc_measGapPatterns_v1520_bit6 = -1;
-static int hf_lte_rrc_measGapPatterns_v1520_bit7 = -1;
-static int hf_lte_rrc_measGapPatterns_v1520_bit8 = -1;
+static int hf_lte_rrc_measGapPatterns_r15_bit1 = -1;
+static int hf_lte_rrc_measGapPatterns_r15_bit2 = -1;
+static int hf_lte_rrc_measGapPatterns_r15_bit3 = -1;
+static int hf_lte_rrc_measGapPatterns_r15_bit4 = -1;
+static int hf_lte_rrc_measGapPatterns_r15_bit5 = -1;
+static int hf_lte_rrc_measGapPatterns_r15_bit6 = -1;
+static int hf_lte_rrc_measGapPatterns_r15_bit7 = -1;
+static int hf_lte_rrc_measGapPatterns_r15_bit8 = -1;
 
 /* Initialize the subtree pointers */
 static int ett_lte_rrc = -1;
@@ -7768,9 +7874,11 @@ static gint ett_lte_rrc_T_criticalExtensions_02 = -1;
 static gint ett_lte_rrc_T_c1_02 = -1;
 static gint ett_lte_rrc_T_criticalExtensionsFuture_02 = -1;
 static gint ett_lte_rrc_SCG_Config_r12_IEs = -1;
-static gint ett_lte_rrc_SCG_Config_v12x0_IEs = -1;
-static gint ett_lte_rrc_SCG_Config_v13c0_IEs = -1;
+static gint ett_lte_rrc_SCG_Config_v12i0a_IEs = -1;
+static gint ett_lte_rrc_SCG_Config_v12i0b_IEs = -1;
 static gint ett_lte_rrc_T_nonCriticalExtension_03 = -1;
+static gint ett_lte_rrc_SCG_Config_v13c0_IEs = -1;
+static gint ett_lte_rrc_T_nonCriticalExtension_04 = -1;
 static gint ett_lte_rrc_SCG_ConfigInfo_r12 = -1;
 static gint ett_lte_rrc_T_criticalExtensions_03 = -1;
 static gint ett_lte_rrc_T_c1_03 = -1;
@@ -7780,7 +7888,7 @@ static gint ett_lte_rrc_SCG_ConfigInfo_v1310_IEs = -1;
 static gint ett_lte_rrc_SCG_ConfigInfo_v1330_IEs = -1;
 static gint ett_lte_rrc_SCG_ConfigInfo_v1430_IEs = -1;
 static gint ett_lte_rrc_SCG_ConfigInfo_v1530_IEs = -1;
-static gint ett_lte_rrc_T_nonCriticalExtension_04 = -1;
+static gint ett_lte_rrc_T_nonCriticalExtension_05 = -1;
 static gint ett_lte_rrc_DRB_InfoListSCG_r12 = -1;
 static gint ett_lte_rrc_DRB_InfoListSCG_r15 = -1;
 static gint ett_lte_rrc_DRB_InfoSCG_r12 = -1;
@@ -7803,13 +7911,13 @@ static gint ett_lte_rrc_T_criticalExtensions_04 = -1;
 static gint ett_lte_rrc_T_c1_04 = -1;
 static gint ett_lte_rrc_T_criticalExtensionsFuture_04 = -1;
 static gint ett_lte_rrc_UEPagingCoverageInformation_r13_IEs = -1;
-static gint ett_lte_rrc_T_nonCriticalExtension_05 = -1;
+static gint ett_lte_rrc_T_nonCriticalExtension_06 = -1;
 static gint ett_lte_rrc_UERadioAccessCapabilityInformation = -1;
 static gint ett_lte_rrc_T_criticalExtensions_05 = -1;
 static gint ett_lte_rrc_T_c1_05 = -1;
 static gint ett_lte_rrc_T_criticalExtensionsFuture_05 = -1;
 static gint ett_lte_rrc_UERadioAccessCapabilityInformation_r8_IEs = -1;
-static gint ett_lte_rrc_T_nonCriticalExtension_06 = -1;
+static gint ett_lte_rrc_T_nonCriticalExtension_07 = -1;
 static gint ett_lte_rrc_UERadioPagingInformation = -1;
 static gint ett_lte_rrc_T_criticalExtensions_06 = -1;
 static gint ett_lte_rrc_T_c1_06 = -1;
@@ -7817,7 +7925,7 @@ static gint ett_lte_rrc_T_criticalExtensionsFuture_06 = -1;
 static gint ett_lte_rrc_UERadioPagingInformation_r12_IEs = -1;
 static gint ett_lte_rrc_UERadioPagingInformation_v1310_IEs = -1;
 static gint ett_lte_rrc_SEQUENCE_SIZE_1_maxBands_OF_FreqBandIndicator_r11 = -1;
-static gint ett_lte_rrc_T_nonCriticalExtension_07 = -1;
+static gint ett_lte_rrc_T_nonCriticalExtension_08 = -1;
 static gint ett_lte_rrc_AS_Config = -1;
 static gint ett_lte_rrc_AS_Config_v9e0 = -1;
 static gint ett_lte_rrc_AS_Config_v10j0 = -1;
@@ -7826,6 +7934,9 @@ static gint ett_lte_rrc_AS_Config_v1320 = -1;
 static gint ett_lte_rrc_AS_Config_v13c0 = -1;
 static gint ett_lte_rrc_AS_Config_v1430 = -1;
 static gint ett_lte_rrc_AS_ConfigNR_r15 = -1;
+static gint ett_lte_rrc_AS_ConfigNR_v1570 = -1;
+static gint ett_lte_rrc_AS_Config_v1550 = -1;
+static gint ett_lte_rrc_T_tdm_PatternConfig_r15 = -1;
 static gint ett_lte_rrc_AS_Context = -1;
 static gint ett_lte_rrc_AS_Context_v1130 = -1;
 static gint ett_lte_rrc_AS_Context_v1320 = -1;
@@ -7896,7 +8007,7 @@ static gint ett_lte_rrc_T_criticalExtensionsFuture_07 = -1;
 static gint ett_lte_rrc_CounterCheck_r8_IEs = -1;
 static gint ett_lte_rrc_CounterCheck_v8a0_IEs = -1;
 static gint ett_lte_rrc_CounterCheck_v1530_IEs = -1;
-static gint ett_lte_rrc_T_nonCriticalExtension_08 = -1;
+static gint ett_lte_rrc_T_nonCriticalExtension_09 = -1;
 static gint ett_lte_rrc_DRB_CountMSB_InfoList = -1;
 static gint ett_lte_rrc_DRB_CountMSB_InfoListExt_r15 = -1;
 static gint ett_lte_rrc_DRB_CountMSB_Info = -1;
@@ -7906,7 +8017,7 @@ static gint ett_lte_rrc_T_criticalExtensionsFuture_08 = -1;
 static gint ett_lte_rrc_CounterCheckResponse_r8_IEs = -1;
 static gint ett_lte_rrc_CounterCheckResponse_v8a0_IEs = -1;
 static gint ett_lte_rrc_CounterCheckResponse_v1530_IEs = -1;
-static gint ett_lte_rrc_T_nonCriticalExtension_09 = -1;
+static gint ett_lte_rrc_T_nonCriticalExtension_10 = -1;
 static gint ett_lte_rrc_DRB_CountInfoList = -1;
 static gint ett_lte_rrc_DRB_CountInfoListExt_r15 = -1;
 static gint ett_lte_rrc_DRB_CountInfo = -1;
@@ -7915,13 +8026,13 @@ static gint ett_lte_rrc_T_criticalExtensions_09 = -1;
 static gint ett_lte_rrc_T_criticalExtensionsFuture_09 = -1;
 static gint ett_lte_rrc_CSFBParametersRequestCDMA2000_r8_IEs = -1;
 static gint ett_lte_rrc_CSFBParametersRequestCDMA2000_v8a0_IEs = -1;
-static gint ett_lte_rrc_T_nonCriticalExtension_10 = -1;
+static gint ett_lte_rrc_T_nonCriticalExtension_11 = -1;
 static gint ett_lte_rrc_CSFBParametersResponseCDMA2000 = -1;
 static gint ett_lte_rrc_T_criticalExtensions_10 = -1;
 static gint ett_lte_rrc_T_criticalExtensionsFuture_10 = -1;
 static gint ett_lte_rrc_CSFBParametersResponseCDMA2000_r8_IEs = -1;
 static gint ett_lte_rrc_CSFBParametersResponseCDMA2000_v8a0_IEs = -1;
-static gint ett_lte_rrc_T_nonCriticalExtension_11 = -1;
+static gint ett_lte_rrc_T_nonCriticalExtension_12 = -1;
 static gint ett_lte_rrc_DLInformationTransfer = -1;
 static gint ett_lte_rrc_T_criticalExtensions_11 = -1;
 static gint ett_lte_rrc_T_c1_18 = -1;
@@ -7929,11 +8040,10 @@ static gint ett_lte_rrc_T_criticalExtensionsFuture_11 = -1;
 static gint ett_lte_rrc_DLInformationTransfer_r8_IEs = -1;
 static gint ett_lte_rrc_T_dedicatedInfoType = -1;
 static gint ett_lte_rrc_DLInformationTransfer_v8a0_IEs = -1;
-static gint ett_lte_rrc_T_nonCriticalExtension_12 = -1;
+static gint ett_lte_rrc_T_nonCriticalExtension_13 = -1;
 static gint ett_lte_rrc_DLInformationTransfer_r15_IEs = -1;
 static gint ett_lte_rrc_T_dedicatedInfoType_r15 = -1;
 static gint ett_lte_rrc_FailureInformation_r15 = -1;
-static gint ett_lte_rrc_T_nonCriticalExtension_13 = -1;
 static gint ett_lte_rrc_FailedLogicalChannelInfo_r15 = -1;
 static gint ett_lte_rrc_T_failedLogicalChannelIdentity_r15 = -1;
 static gint ett_lte_rrc_HandoverFromEUTRAPreparationRequest = -1;
@@ -8120,8 +8230,6 @@ static gint ett_lte_rrc_RRCConnectionReconfiguration_v1430_IEs = -1;
 static gint ett_lte_rrc_RRCConnectionReconfiguration_v1510_IEs = -1;
 static gint ett_lte_rrc_T_nr_Config_r15 = -1;
 static gint ett_lte_rrc_T_setup_01 = -1;
-static gint ett_lte_rrc_T_tdm_PatternConfig_r15 = -1;
-static gint ett_lte_rrc_T_setup_02 = -1;
 static gint ett_lte_rrc_RRCConnectionReconfiguration_v1530_IEs = -1;
 static gint ett_lte_rrc_SEQUENCE_SIZE_1_maxDRB_r15_OF_DedicatedInfoNAS = -1;
 static gint ett_lte_rrc_T_nonCriticalExtension_31 = -1;
@@ -8153,12 +8261,12 @@ static gint ett_lte_rrc_SCellToReleaseListExt_r13 = -1;
 static gint ett_lte_rrc_SCellGroupToReleaseList_r15 = -1;
 static gint ett_lte_rrc_SCellConfigCommon_r15 = -1;
 static gint ett_lte_rrc_SCG_Configuration_r12 = -1;
-static gint ett_lte_rrc_T_setup_03 = -1;
+static gint ett_lte_rrc_T_setup_02 = -1;
 static gint ett_lte_rrc_T_scg_ConfigPartMCG_r12 = -1;
 static gint ett_lte_rrc_SCG_Configuration_v12f0 = -1;
-static gint ett_lte_rrc_T_setup_04 = -1;
+static gint ett_lte_rrc_T_setup_03 = -1;
 static gint ett_lte_rrc_SCG_Configuration_v13c0 = -1;
-static gint ett_lte_rrc_T_setup_05 = -1;
+static gint ett_lte_rrc_T_setup_04 = -1;
 static gint ett_lte_rrc_SCG_ConfigPartSCG_r12 = -1;
 static gint ett_lte_rrc_SCG_ConfigPartSCG_v12f0 = -1;
 static gint ett_lte_rrc_SCG_ConfigPartSCG_v13c0 = -1;
@@ -8171,6 +8279,8 @@ static gint ett_lte_rrc_T_handoverType_v1530 = -1;
 static gint ett_lte_rrc_T_intra5GC_r15 = -1;
 static gint ett_lte_rrc_T_fivegc_ToEPC_r15 = -1;
 static gint ett_lte_rrc_T_epc_To5GC_r15 = -1;
+static gint ett_lte_rrc_TDM_PatternConfig_r15 = -1;
+static gint ett_lte_rrc_T_setup_05 = -1;
 static gint ett_lte_rrc_RRCConnectionReconfigurationComplete = -1;
 static gint ett_lte_rrc_T_criticalExtensions_25 = -1;
 static gint ett_lte_rrc_T_criticalExtensionsFuture_25 = -1;
@@ -8353,9 +8463,9 @@ static gint ett_lte_rrc_T_criticalExtensions_40 = -1;
 static gint ett_lte_rrc_T_c1_37 = -1;
 static gint ett_lte_rrc_T_criticalExtensionsFuture_38 = -1;
 static gint ett_lte_rrc_SCGFailureInformation_r12_IEs = -1;
-static gint ett_lte_rrc_SCGFailureInformation_v1310_IEs = -1;
+static gint ett_lte_rrc_SCGFailureInformation_v12d0a_IEs = -1;
 static gint ett_lte_rrc_T_nonCriticalExtension_46 = -1;
-static gint ett_lte_rrc_SCGFailureInformation_v12d0_IEs = -1;
+static gint ett_lte_rrc_SCGFailureInformation_v12d0b_IEs = -1;
 static gint ett_lte_rrc_T_nonCriticalExtension_47 = -1;
 static gint ett_lte_rrc_FailureReportSCG_r12 = -1;
 static gint ett_lte_rrc_FailureReportSCG_v12d0 = -1;
@@ -8520,6 +8630,8 @@ static gint ett_lte_rrc_UECapabilityEnquiry_v1310_IEs = -1;
 static gint ett_lte_rrc_UECapabilityEnquiry_v1430_IEs = -1;
 static gint ett_lte_rrc_UECapabilityEnquiry_v1510_IEs = -1;
 static gint ett_lte_rrc_UECapabilityEnquiry_v1530_IEs = -1;
+static gint ett_lte_rrc_UECapabilityEnquiry_v1550_IEs = -1;
+static gint ett_lte_rrc_UECapabilityEnquiry_v1560_IEs = -1;
 static gint ett_lte_rrc_T_nonCriticalExtension_61 = -1;
 static gint ett_lte_rrc_UE_CapabilityRequest = -1;
 static gint ett_lte_rrc_UECapabilityInformation = -1;
@@ -8833,6 +8945,8 @@ static gint ett_lte_rrc_SystemInformationBlockType24_r15 = -1;
 static gint ett_lte_rrc_CarrierFreqListNR_r15 = -1;
 static gint ett_lte_rrc_CarrierFreqNR_r15 = -1;
 static gint ett_lte_rrc_T_threshX_Q_r15 = -1;
+static gint ett_lte_rrc_MultiBandNsPmaxListNR_1_v1550 = -1;
+static gint ett_lte_rrc_MultiBandNsPmaxListNR_v1550 = -1;
 static gint ett_lte_rrc_SystemInformationBlockType25_r15 = -1;
 static gint ett_lte_rrc_T_uac_AC1_SelectAssistInfo_r15 = -1;
 static gint ett_lte_rrc_SEQUENCE_SIZE_2_maxPLMN_r11_OF_UAC_AC1_SelectAssistInfo_r15 = -1;
@@ -9390,7 +9504,7 @@ static gint ett_lte_rrc_RadioResourceConfigDedicatedSCG_r12 = -1;
 static gint ett_lte_rrc_RadioResourceConfigDedicatedSCell_r10 = -1;
 static gint ett_lte_rrc_RadioResourceConfigDedicatedSCell_v13c0 = -1;
 static gint ett_lte_rrc_SRB_ToAddModList = -1;
-static gint ett_lte_rrc_SRB_ToAddModExtList_r15 = -1;
+static gint ett_lte_rrc_SRB_ToAddModListExt_r15 = -1;
 static gint ett_lte_rrc_SRB_ToAddMod = -1;
 static gint ett_lte_rrc_T_rlc_Config = -1;
 static gint ett_lte_rrc_T_logicalChannelConfig = -1;
@@ -9563,16 +9677,20 @@ static gint ett_lte_rrc_T_p0_PersistentSubframeSet2_r15 = -1;
 static gint ett_lte_rrc_T_setup_137 = -1;
 static gint ett_lte_rrc_SPUCCH_Config_r15 = -1;
 static gint ett_lte_rrc_T_setup_138 = -1;
-static gint ett_lte_rrc_T_twoAntennaPortActivatedSPUCCH_Format3_r15 = -1;
+static gint ett_lte_rrc_T_dummy_04 = -1;
 static gint ett_lte_rrc_T_n3SPUCCH_AN_List_r15 = -1;
+static gint ett_lte_rrc_SPUCCH_Config_v1550 = -1;
+static gint ett_lte_rrc_T_setup_139 = -1;
+static gint ett_lte_rrc_T_twoAntennaPortActivatedSPUCCH_Format3_v1550 = -1;
+static gint ett_lte_rrc_T_n3SPUCCH_AN_List_v1550 = -1;
 static gint ett_lte_rrc_SPUCCH_Set_r15 = -1;
 static gint ett_lte_rrc_SPUCCH_Elements_r15 = -1;
-static gint ett_lte_rrc_T_setup_139 = -1;
+static gint ett_lte_rrc_T_setup_140 = -1;
 static gint ett_lte_rrc_T_n1SubslotSPUCCH_AN_List_r15 = -1;
 static gint ett_lte_rrc_SEQUENCE_SIZE_1_2_OF_N4SPUCCH_Resource_r15 = -1;
 static gint ett_lte_rrc_N4SPUCCH_Resource_r15 = -1;
 static gint ett_lte_rrc_SRS_TPC_PDCCH_Config_r14 = -1;
-static gint ett_lte_rrc_T_setup_140 = -1;
+static gint ett_lte_rrc_T_setup_141 = -1;
 static gint ett_lte_rrc_SRS_CC_SetIndex_r14 = -1;
 static gint ett_lte_rrc_TDD_Config = -1;
 static gint ett_lte_rrc_TDD_Config_v1130 = -1;
@@ -9582,9 +9700,9 @@ static gint ett_lte_rrc_TDD_ConfigSL_r12 = -1;
 static gint ett_lte_rrc_TimeReferenceInfo_r15 = -1;
 static gint ett_lte_rrc_ReferenceTime_r15 = -1;
 static gint ett_lte_rrc_TPC_PDCCH_Config = -1;
-static gint ett_lte_rrc_T_setup_141 = -1;
-static gint ett_lte_rrc_TPC_PDCCH_ConfigSCell_r13 = -1;
 static gint ett_lte_rrc_T_setup_142 = -1;
+static gint ett_lte_rrc_TPC_PDCCH_ConfigSCell_r13 = -1;
+static gint ett_lte_rrc_T_setup_143 = -1;
 static gint ett_lte_rrc_TPC_Index = -1;
 static gint ett_lte_rrc_TunnelConfigLWIP_r13 = -1;
 static gint ett_lte_rrc_IKE_Identity_r13 = -1;
@@ -9603,7 +9721,7 @@ static gint ett_lte_rrc_UplinkPowerControlDedicated_v1020 = -1;
 static gint ett_lte_rrc_UplinkPowerControlDedicated_v1130 = -1;
 static gint ett_lte_rrc_UplinkPowerControlDedicated_v1250 = -1;
 static gint ett_lte_rrc_T_set2PowerControlParameter = -1;
-static gint ett_lte_rrc_T_setup_143 = -1;
+static gint ett_lte_rrc_T_setup_144 = -1;
 static gint ett_lte_rrc_UplinkPowerControlDedicated_v1530 = -1;
 static gint ett_lte_rrc_UplinkPowerControlDedicatedSTTI_r15 = -1;
 static gint ett_lte_rrc_UplinkPUSCH_LessPowerControlDedicated_v1430 = -1;
@@ -9611,13 +9729,14 @@ static gint ett_lte_rrc_UplinkPowerControlDedicatedSCell_r10 = -1;
 static gint ett_lte_rrc_UplinkPowerControlDedicatedSCell_v1310 = -1;
 static gint ett_lte_rrc_DeltaFList_PUCCH = -1;
 static gint ett_lte_rrc_DeltaFList_SPUCCH_r15 = -1;
-static gint ett_lte_rrc_T_setup_144 = -1;
+static gint ett_lte_rrc_T_setup_145 = -1;
 static gint ett_lte_rrc_DeltaTxD_OffsetListPUCCH_r10 = -1;
 static gint ett_lte_rrc_DeltaTxD_OffsetListPUCCH_v1130 = -1;
 static gint ett_lte_rrc_DeltaTxD_OffsetListSPUCCH_r15 = -1;
 static gint ett_lte_rrc_WLAN_Id_List_r13 = -1;
 static gint ett_lte_rrc_WLAN_MobilityConfig_r13 = -1;
 static gint ett_lte_rrc_WUS_Config_r15 = -1;
+static gint ett_lte_rrc_WUS_Config_v1560 = -1;
 static gint ett_lte_rrc_SecurityAlgorithmConfig = -1;
 static gint ett_lte_rrc_CarrierFreqCDMA2000 = -1;
 static gint ett_lte_rrc_CarrierFreqGERAN = -1;
@@ -9689,7 +9808,7 @@ static gint ett_lte_rrc_LogMeasResultListWLAN_r15 = -1;
 static gint ett_lte_rrc_LogMeasResultWLAN_r15 = -1;
 static gint ett_lte_rrc_MeasConfig = -1;
 static gint ett_lte_rrc_T_speedStatePars = -1;
-static gint ett_lte_rrc_T_setup_145 = -1;
+static gint ett_lte_rrc_T_setup_146 = -1;
 static gint ett_lte_rrc_T_measScaleFactor_r12 = -1;
 static gint ett_lte_rrc_T_heightThreshRef_r15 = -1;
 static gint ett_lte_rrc_MeasIdToRemoveList = -1;
@@ -9698,25 +9817,25 @@ static gint ett_lte_rrc_MeasObjectToRemoveList = -1;
 static gint ett_lte_rrc_MeasObjectToRemoveListExt_r13 = -1;
 static gint ett_lte_rrc_ReportConfigToRemoveList = -1;
 static gint ett_lte_rrc_MeasDS_Config_r12 = -1;
-static gint ett_lte_rrc_T_setup_146 = -1;
+static gint ett_lte_rrc_T_setup_147 = -1;
 static gint ett_lte_rrc_T_dmtc_PeriodOffset_r12 = -1;
 static gint ett_lte_rrc_T_ds_OccasionDuration_r12 = -1;
 static gint ett_lte_rrc_MeasCSI_RS_ToRemoveList_r12 = -1;
 static gint ett_lte_rrc_MeasCSI_RS_ToAddModList_r12 = -1;
 static gint ett_lte_rrc_MeasCSI_RS_Config_r12 = -1;
 static gint ett_lte_rrc_MeasGapConfig = -1;
-static gint ett_lte_rrc_T_setup_147 = -1;
+static gint ett_lte_rrc_T_setup_148 = -1;
 static gint ett_lte_rrc_T_gapOffset = -1;
 static gint ett_lte_rrc_MeasGapConfigDensePRS_r15 = -1;
-static gint ett_lte_rrc_T_setup_148 = -1;
+static gint ett_lte_rrc_T_setup_149 = -1;
 static gint ett_lte_rrc_T_gapOffsetDensePRS_r15 = -1;
 static gint ett_lte_rrc_MeasGapConfigPerCC_List_r14 = -1;
-static gint ett_lte_rrc_T_setup_149 = -1;
+static gint ett_lte_rrc_T_setup_150 = -1;
 static gint ett_lte_rrc_MeasGapConfigToRemoveList_r14 = -1;
 static gint ett_lte_rrc_MeasGapConfigToAddModList_r14 = -1;
 static gint ett_lte_rrc_MeasGapConfigPerCC_r14 = -1;
 static gint ett_lte_rrc_MeasGapSharingConfig_r14 = -1;
-static gint ett_lte_rrc_T_setup_150 = -1;
+static gint ett_lte_rrc_T_setup_151 = -1;
 static gint ett_lte_rrc_MeasIdleConfigSIB_r15 = -1;
 static gint ett_lte_rrc_MeasIdleConfigDedicated_r15 = -1;
 static gint ett_lte_rrc_EUTRA_CarrierList_r15 = -1;
@@ -9741,20 +9860,21 @@ static gint ett_lte_rrc_CellsToAddMod = -1;
 static gint ett_lte_rrc_BlackCellsToAddModList = -1;
 static gint ett_lte_rrc_BlackCellsToAddMod = -1;
 static gint ett_lte_rrc_MeasSubframePatternConfigNeigh_r10 = -1;
-static gint ett_lte_rrc_T_setup_152 = -1;
+static gint ett_lte_rrc_T_setup_153 = -1;
 static gint ett_lte_rrc_MeasSubframeCellList_r10 = -1;
 static gint ett_lte_rrc_AltTTT_CellsToAddModList_r12 = -1;
 static gint ett_lte_rrc_AltTTT_CellsToAddMod_r12 = -1;
 static gint ett_lte_rrc_WhiteCellsToAddModList_r13 = -1;
 static gint ett_lte_rrc_WhiteCellsToAddMod_r13 = -1;
 static gint ett_lte_rrc_RMTC_Config_r13 = -1;
-static gint ett_lte_rrc_T_setup_153 = -1;
+static gint ett_lte_rrc_T_setup_154 = -1;
 static gint ett_lte_rrc_Tx_ResourcePoolMeasList_r14 = -1;
 static gint ett_lte_rrc_MeasObjectGERAN = -1;
 static gint ett_lte_rrc_MeasObjectNR_r15 = -1;
 static gint ett_lte_rrc_SEQUENCE_SIZE_1_maxCellSFTD_OF_PhysCellIdNR_r15 = -1;
 static gint ett_lte_rrc_T_bandNR_r15 = -1;
 static gint ett_lte_rrc_RS_ConfigSSB_NR_r15 = -1;
+static gint ett_lte_rrc_T_ssb_ToMeasure_r15 = -1;
 static gint ett_lte_rrc_CellsToAddModListNR_r15 = -1;
 static gint ett_lte_rrc_CellsToAddModNR_r15 = -1;
 static gint ett_lte_rrc_MeasObjectToAddModList = -1;
@@ -9847,6 +9967,9 @@ static gint ett_lte_rrc_PLMN_IdentityInfoListNR_r15 = -1;
 static gint ett_lte_rrc_PLMN_IdentityInfoNR_r15 = -1;
 static gint ett_lte_rrc_MeasResultCellListSFTD_r15 = -1;
 static gint ett_lte_rrc_MeasResultCellSFTD_r15 = -1;
+static gint ett_lte_rrc_MeasResultSCG_FailureMRDC_r15 = -1;
+static gint ett_lte_rrc_MeasResultList3EUTRA_r15 = -1;
+static gint ett_lte_rrc_MeasResult3EUTRA_r15 = -1;
 static gint ett_lte_rrc_MeasResultSSTD_r13 = -1;
 static gint ett_lte_rrc_MeasSensing_Config_r15 = -1;
 static gint ett_lte_rrc_MTC_SSB_NR_r15 = -1;
@@ -9882,7 +10005,7 @@ static gint ett_lte_rrc_T_eventH2_r15 = -1;
 static gint ett_lte_rrc_T_periodical = -1;
 static gint ett_lte_rrc_T_alternativeTimeToTrigger_r12 = -1;
 static gint ett_lte_rrc_T_rs_sinr_Config_r13 = -1;
-static gint ett_lte_rrc_T_setup_154 = -1;
+static gint ett_lte_rrc_T_setup_155 = -1;
 static gint ett_lte_rrc_RSRQ_RangeConfig_r12 = -1;
 static gint ett_lte_rrc_ThresholdEUTRA = -1;
 static gint ett_lte_rrc_MeasRSSI_ReportConfig_r13 = -1;
@@ -9909,8 +10032,9 @@ static gint ett_lte_rrc_ReportConfigToAddMod = -1;
 static gint ett_lte_rrc_T_reportConfig = -1;
 static gint ett_lte_rrc_RSRQ_Type_r12 = -1;
 static gint ett_lte_rrc_SS_RSSI_Measurement_r15 = -1;
+static gint ett_lte_rrc_SSB_ToMeasure_r15 = -1;
 static gint ett_lte_rrc_UL_DelayConfig_r13 = -1;
-static gint ett_lte_rrc_T_setup_155 = -1;
+static gint ett_lte_rrc_T_setup_156 = -1;
 static gint ett_lte_rrc_WLAN_CarrierInfo_r13 = -1;
 static gint ett_lte_rrc_WLAN_ChannelList_r13 = -1;
 static gint ett_lte_rrc_WLAN_NameListConfig_r15 = -1;
@@ -9932,19 +10056,19 @@ static gint ett_lte_rrc_MeasSubframePattern_r10 = -1;
 static gint ett_lte_rrc_T_subframePatternTDD_r10 = -1;
 static gint ett_lte_rrc_OtherConfig_r9 = -1;
 static gint ett_lte_rrc_T_delayBudgetReportingConfig_r14 = -1;
-static gint ett_lte_rrc_T_setup_156 = -1;
-static gint ett_lte_rrc_T_rlm_ReportConfig_r14 = -1;
 static gint ett_lte_rrc_T_setup_157 = -1;
-static gint ett_lte_rrc_T_overheatingAssistanceConfig_r14 = -1;
+static gint ett_lte_rrc_T_rlm_ReportConfig_r14 = -1;
 static gint ett_lte_rrc_T_setup_158 = -1;
-static gint ett_lte_rrc_T_measConfigAppLayer_r15 = -1;
+static gint ett_lte_rrc_T_overheatingAssistanceConfig_r14 = -1;
 static gint ett_lte_rrc_T_setup_159 = -1;
+static gint ett_lte_rrc_T_measConfigAppLayer_r15 = -1;
+static gint ett_lte_rrc_T_setup_160 = -1;
 static gint ett_lte_rrc_IDC_Config_r11 = -1;
 static gint ett_lte_rrc_T_autonomousDenialParameters_r11 = -1;
 static gint ett_lte_rrc_T_idc_Indication_MRDC_r15 = -1;
 static gint ett_lte_rrc_ObtainLocationConfig_r11 = -1;
 static gint ett_lte_rrc_PowerPrefIndicationConfig_r11 = -1;
-static gint ett_lte_rrc_T_setup_160 = -1;
+static gint ett_lte_rrc_T_setup_161 = -1;
 static gint ett_lte_rrc_ReportProximityConfig_r9 = -1;
 static gint ett_lte_rrc_CandidateServingFreqListNR_r15 = -1;
 static gint ett_lte_rrc_SBAS_ID_r15 = -1;
@@ -9972,9 +10096,13 @@ static gint ett_lte_rrc_UE_EUTRA_Capability_v12x0_IEs = -1;
 static gint ett_lte_rrc_UE_EUTRA_Capability_v1370_IEs = -1;
 static gint ett_lte_rrc_UE_EUTRA_Capability_v1380_IEs = -1;
 static gint ett_lte_rrc_UE_EUTRA_Capability_v1390_IEs = -1;
-static gint ett_lte_rrc_UE_EUTRA_Capability_v13x0_IEs = -1;
-static gint ett_lte_rrc_UE_EUTRA_Capability_v1470_IEs = -1;
+static gint ett_lte_rrc_UE_EUTRA_Capability_v13e0a_IEs = -1;
+static gint ett_lte_rrc_UE_EUTRA_Capability_v13e0b_IEs = -1;
 static gint ett_lte_rrc_T_nonCriticalExtension_77 = -1;
+static gint ett_lte_rrc_UE_EUTRA_Capability_v1470_IEs = -1;
+static gint ett_lte_rrc_UE_EUTRA_Capability_v14a0_IEs = -1;
+static gint ett_lte_rrc_UE_EUTRA_Capability_v14b0_IEs = -1;
+static gint ett_lte_rrc_T_nonCriticalExtension_78 = -1;
 static gint ett_lte_rrc_UE_EUTRA_Capability_v920_IEs = -1;
 static gint ett_lte_rrc_UE_EUTRA_Capability_v940_IEs = -1;
 static gint ett_lte_rrc_UE_EUTRA_Capability_v1020_IEs = -1;
@@ -10002,7 +10130,10 @@ static gint ett_lte_rrc_UE_EUTRA_Capability_v1510_IEs = -1;
 static gint ett_lte_rrc_UE_EUTRA_Capability_v1520_IEs = -1;
 static gint ett_lte_rrc_UE_EUTRA_Capability_v1530_IEs = -1;
 static gint ett_lte_rrc_UE_EUTRA_Capability_v1540_IEs = -1;
-static gint ett_lte_rrc_T_nonCriticalExtension_78 = -1;
+static gint ett_lte_rrc_UE_EUTRA_Capability_v1550_IEs = -1;
+static gint ett_lte_rrc_UE_EUTRA_Capability_v1560_IEs = -1;
+static gint ett_lte_rrc_UE_EUTRA_Capability_v1570_IEs = -1;
+static gint ett_lte_rrc_T_nonCriticalExtension_79 = -1;
 static gint ett_lte_rrc_UE_EUTRA_CapabilityAddXDD_Mode_r9 = -1;
 static gint ett_lte_rrc_UE_EUTRA_CapabilityAddXDD_Mode_v1060 = -1;
 static gint ett_lte_rrc_UE_EUTRA_CapabilityAddXDD_Mode_v1130 = -1;
@@ -10016,11 +10147,14 @@ static gint ett_lte_rrc_UE_EUTRA_CapabilityAddXDD_Mode_v1430 = -1;
 static gint ett_lte_rrc_UE_EUTRA_CapabilityAddXDD_Mode_v1510 = -1;
 static gint ett_lte_rrc_UE_EUTRA_CapabilityAddXDD_Mode_v1530 = -1;
 static gint ett_lte_rrc_UE_EUTRA_CapabilityAddXDD_Mode_v1540 = -1;
+static gint ett_lte_rrc_UE_EUTRA_CapabilityAddXDD_Mode_v1550 = -1;
+static gint ett_lte_rrc_UE_EUTRA_CapabilityAddXDD_Mode_v1560 = -1;
 static gint ett_lte_rrc_FeatureSetsEUTRA_r15 = -1;
 static gint ett_lte_rrc_SEQUENCE_SIZE_1_maxFeatureSets_r15_OF_FeatureSetDL_r15 = -1;
 static gint ett_lte_rrc_SEQUENCE_SIZE_1_maxPerCC_FeatureSets_r15_OF_FeatureSetDL_PerCC_r15 = -1;
 static gint ett_lte_rrc_SEQUENCE_SIZE_1_maxFeatureSets_r15_OF_FeatureSetUL_r15 = -1;
 static gint ett_lte_rrc_SEQUENCE_SIZE_1_maxPerCC_FeatureSets_r15_OF_FeatureSetUL_PerCC_r15 = -1;
+static gint ett_lte_rrc_SEQUENCE_SIZE_1_maxFeatureSets_r15_OF_FeatureSetDL_v1550 = -1;
 static gint ett_lte_rrc_MobilityParameters_r14 = -1;
 static gint ett_lte_rrc_DC_Parameters_r12 = -1;
 static gint ett_lte_rrc_DC_Parameters_v1310 = -1;
@@ -10030,6 +10164,7 @@ static gint ett_lte_rrc_MAC_Parameters_v1430 = -1;
 static gint ett_lte_rrc_MAC_Parameters_v1440 = -1;
 static gint ett_lte_rrc_MAC_Parameters_v1530 = -1;
 static gint ett_lte_rrc_SEQUENCE_SIZE_1_3_OF_ProcessingTimelineSet_r15 = -1;
+static gint ett_lte_rrc_MAC_Parameters_v1550 = -1;
 static gint ett_lte_rrc_RLC_Parameters_r12 = -1;
 static gint ett_lte_rrc_RLC_Parameters_v1310 = -1;
 static gint ett_lte_rrc_RLC_Parameters_v1430 = -1;
@@ -10054,16 +10189,20 @@ static gint ett_lte_rrc_PhyLayerParameters_v1310 = -1;
 static gint ett_lte_rrc_T_supportedBlindDecoding_r13 = -1;
 static gint ett_lte_rrc_PhyLayerParameters_v1320 = -1;
 static gint ett_lte_rrc_PhyLayerParameters_v1330 = -1;
+static gint ett_lte_rrc_PhyLayerParameters_v13e0 = -1;
 static gint ett_lte_rrc_PhyLayerParameters_v1430 = -1;
 static gint ett_lte_rrc_PhyLayerParameters_v1450 = -1;
 static gint ett_lte_rrc_PhyLayerParameters_v1470 = -1;
+static gint ett_lte_rrc_PhyLayerParameters_v14a0 = -1;
 static gint ett_lte_rrc_PhyLayerParameters_v1530 = -1;
 static gint ett_lte_rrc_T_stti_SPT_Capabilities_r15 = -1;
 static gint ett_lte_rrc_T_ce_Capabilities_r15 = -1;
 static gint ett_lte_rrc_T_urllc_Capabilities_r15 = -1;
 static gint ett_lte_rrc_PhyLayerParameters_v1540 = -1;
 static gint ett_lte_rrc_T_stti_SPT_Capabilities_v1540 = -1;
+static gint ett_lte_rrc_PhyLayerParameters_v1550 = -1;
 static gint ett_lte_rrc_MIMO_UE_Parameters_r13 = -1;
+static gint ett_lte_rrc_MIMO_UE_Parameters_v13e0 = -1;
 static gint ett_lte_rrc_MIMO_UE_Parameters_v1430 = -1;
 static gint ett_lte_rrc_MIMO_UE_Parameters_v1470 = -1;
 static gint ett_lte_rrc_MIMO_UE_ParametersPerTM_r13 = -1;
@@ -10083,6 +10222,7 @@ static gint ett_lte_rrc_MIMO_NonPrecodedCapabilities_r13 = -1;
 static gint ett_lte_rrc_MIMO_UE_BeamformedCapabilities_r13 = -1;
 static gint ett_lte_rrc_MIMO_BeamformedCapabilityList_r13 = -1;
 static gint ett_lte_rrc_MIMO_BeamformedCapabilities_r13 = -1;
+static gint ett_lte_rrc_MIMO_WeightedLayersCapabilities_r13 = -1;
 static gint ett_lte_rrc_NonContiguousUL_RA_WithinCC_List_r10 = -1;
 static gint ett_lte_rrc_NonContiguousUL_RA_WithinCC_r10 = -1;
 static gint ett_lte_rrc_RF_Parameters = -1;
@@ -10108,7 +10248,9 @@ static gint ett_lte_rrc_RF_Parameters_v1430 = -1;
 static gint ett_lte_rrc_T_eNB_RequestedParameters_v1430 = -1;
 static gint ett_lte_rrc_RF_Parameters_v1450 = -1;
 static gint ett_lte_rrc_RF_Parameters_v1470 = -1;
+static gint ett_lte_rrc_RF_Parameters_v14b0 = -1;
 static gint ett_lte_rrc_RF_Parameters_v1530 = -1;
+static gint ett_lte_rrc_RF_Parameters_v1570 = -1;
 static gint ett_lte_rrc_SkipSubframeProcessing_r15 = -1;
 static gint ett_lte_rrc_SPT_Parameters_r15 = -1;
 static gint ett_lte_rrc_STTI_SPT_BandParameters_r15 = -1;
@@ -10128,6 +10270,7 @@ static gint ett_lte_rrc_SupportedBandCombination_v1390 = -1;
 static gint ett_lte_rrc_SupportedBandCombination_v1430 = -1;
 static gint ett_lte_rrc_SupportedBandCombination_v1450 = -1;
 static gint ett_lte_rrc_SupportedBandCombination_v1470 = -1;
+static gint ett_lte_rrc_SupportedBandCombination_v14b0 = -1;
 static gint ett_lte_rrc_SupportedBandCombination_v1530 = -1;
 static gint ett_lte_rrc_SupportedBandCombinationAdd_r11 = -1;
 static gint ett_lte_rrc_SupportedBandCombinationAdd_v11d0 = -1;
@@ -10139,6 +10282,7 @@ static gint ett_lte_rrc_SupportedBandCombinationAdd_v1390 = -1;
 static gint ett_lte_rrc_SupportedBandCombinationAdd_v1430 = -1;
 static gint ett_lte_rrc_SupportedBandCombinationAdd_v1450 = -1;
 static gint ett_lte_rrc_SupportedBandCombinationAdd_v1470 = -1;
+static gint ett_lte_rrc_SupportedBandCombinationAdd_v14b0 = -1;
 static gint ett_lte_rrc_SupportedBandCombinationAdd_v1530 = -1;
 static gint ett_lte_rrc_SupportedBandCombinationReduced_r13 = -1;
 static gint ett_lte_rrc_SupportedBandCombinationReduced_v1320 = -1;
@@ -10147,6 +10291,7 @@ static gint ett_lte_rrc_SupportedBandCombinationReduced_v1390 = -1;
 static gint ett_lte_rrc_SupportedBandCombinationReduced_v1430 = -1;
 static gint ett_lte_rrc_SupportedBandCombinationReduced_v1450 = -1;
 static gint ett_lte_rrc_SupportedBandCombinationReduced_v1470 = -1;
+static gint ett_lte_rrc_SupportedBandCombinationReduced_v14b0 = -1;
 static gint ett_lte_rrc_SupportedBandCombinationReduced_v1530 = -1;
 static gint ett_lte_rrc_BandCombinationParameters_r10 = -1;
 static gint ett_lte_rrc_BandCombinationParametersExt_r10 = -1;
@@ -10177,6 +10322,8 @@ static gint ett_lte_rrc_BandCombinationParameters_v1450 = -1;
 static gint ett_lte_rrc_SEQUENCE_SIZE_1_maxSimultaneousBands_r10_OF_BandParameters_v1450 = -1;
 static gint ett_lte_rrc_BandCombinationParameters_v1470 = -1;
 static gint ett_lte_rrc_SEQUENCE_SIZE_1_maxSimultaneousBands_r10_OF_BandParameters_v1470 = -1;
+static gint ett_lte_rrc_BandCombinationParameters_v14b0 = -1;
+static gint ett_lte_rrc_SEQUENCE_SIZE_1_maxSimultaneousBands_r10_OF_BandParameters_v14b0 = -1;
 static gint ett_lte_rrc_BandCombinationParameters_v1530 = -1;
 static gint ett_lte_rrc_SEQUENCE_SIZE_1_maxSimultaneousBands_r10_OF_BandParameters_v1530 = -1;
 static gint ett_lte_rrc_BandParameters_r10 = -1;
@@ -10192,9 +10339,11 @@ static gint ett_lte_rrc_BandParameters_v1320 = -1;
 static gint ett_lte_rrc_BandParameters_v1380 = -1;
 static gint ett_lte_rrc_BandParameters_v1430 = -1;
 static gint ett_lte_rrc_SEQUENCE_SIZE_2_maxServCell_r13_OF_UL_256QAM_perCC_Info_r14 = -1;
-static gint ett_lte_rrc_SEQUENCE_SIZE_1_maxSimultaneousBands_r10_OF_RetuningTimeInfo_r14 = -1;
+static gint ett_lte_rrc_SEQUENCE_SIZE_1_maxSimultaneousBands_r10_OF_SRS_CapabilityPerBandPair_r14 = -1;
 static gint ett_lte_rrc_BandParameters_v1450 = -1;
 static gint ett_lte_rrc_BandParameters_v1470 = -1;
+static gint ett_lte_rrc_BandParameters_v14b0 = -1;
+static gint ett_lte_rrc_SEQUENCE_SIZE_1_maxSimultaneousBands_r10_OF_SRS_CapabilityPerBandPair_v14b0 = -1;
 static gint ett_lte_rrc_BandParameters_v1530 = -1;
 static gint ett_lte_rrc_V2X_BandParameters_r14 = -1;
 static gint ett_lte_rrc_V2X_BandParameters_v1530 = -1;
@@ -10204,6 +10353,7 @@ static gint ett_lte_rrc_V2X_BandwidthClassSL_r14 = -1;
 static gint ett_lte_rrc_UL_256QAM_perCC_Info_r14 = -1;
 static gint ett_lte_rrc_FeatureSetDL_r15 = -1;
 static gint ett_lte_rrc_SEQUENCE_SIZE_1_maxServCell_r13_OF_FeatureSetDL_PerCC_Id_r15 = -1;
+static gint ett_lte_rrc_FeatureSetDL_v1550 = -1;
 static gint ett_lte_rrc_FeatureSetDL_PerCC_r15 = -1;
 static gint ett_lte_rrc_FeatureSetUL_r15 = -1;
 static gint ett_lte_rrc_SEQUENCE_SIZE_1_maxServCell_r13_OF_FeatureSetUL_PerCC_Id_r15 = -1;
@@ -10249,9 +10399,12 @@ static gint ett_lte_rrc_InterRAT_BandList = -1;
 static gint ett_lte_rrc_InterRAT_BandInfo = -1;
 static gint ett_lte_rrc_IRAT_ParametersNR_r15 = -1;
 static gint ett_lte_rrc_IRAT_ParametersNR_v1540 = -1;
+static gint ett_lte_rrc_IRAT_ParametersNR_v1560 = -1;
+static gint ett_lte_rrc_IRAT_ParametersNR_v1570 = -1;
 static gint ett_lte_rrc_EUTRA_5GC_Parameters_r15 = -1;
 static gint ett_lte_rrc_PDCP_ParametersNR_r15 = -1;
 static gint ett_lte_rrc_T_rohc_ProfilesUL_Only_r15 = -1;
+static gint ett_lte_rrc_PDCP_ParametersNR_v1560 = -1;
 static gint ett_lte_rrc_ROHC_ProfileSupportList_r15 = -1;
 static gint ett_lte_rrc_SupportedBandListNR_r15 = -1;
 static gint ett_lte_rrc_SupportedBandNR_r15 = -1;
@@ -10282,6 +10435,7 @@ static gint ett_lte_rrc_SupportedBandListWLAN_r13 = -1;
 static gint ett_lte_rrc_CSG_ProximityIndicationParameters_r9 = -1;
 static gint ett_lte_rrc_NeighCellSI_AcquisitionParameters_r9 = -1;
 static gint ett_lte_rrc_NeighCellSI_AcquisitionParameters_v1530 = -1;
+static gint ett_lte_rrc_NeighCellSI_AcquisitionParameters_v1550 = -1;
 static gint ett_lte_rrc_SON_Parameters_r9 = -1;
 static gint ett_lte_rrc_UE_BasedNetwPerfMeasParameters_r10 = -1;
 static gint ett_lte_rrc_UE_BasedNetwPerfMeasParameters_v1250 = -1;
@@ -10335,8 +10489,9 @@ static gint ett_lte_rrc_SupportedBandInfoList_r12 = -1;
 static gint ett_lte_rrc_SupportedBandInfo_r12 = -1;
 static gint ett_lte_rrc_FreqBandIndicatorListEUTRA_r12 = -1;
 static gint ett_lte_rrc_MMTEL_Parameters_r14 = -1;
-static gint ett_lte_rrc_RetuningTimeInfo_r14 = -1;
+static gint ett_lte_rrc_SRS_CapabilityPerBandPair_r14 = -1;
 static gint ett_lte_rrc_T_retuningInfo = -1;
+static gint ett_lte_rrc_SRS_CapabilityPerBandPair_v14b0 = -1;
 static gint ett_lte_rrc_HighSpeedEnhParameters_r14 = -1;
 static gint ett_lte_rrc_UE_RadioPagingInfo_r12 = -1;
 static gint ett_lte_rrc_UE_TimersAndConstants = -1;
@@ -10405,12 +10560,12 @@ static gint ett_lte_rrc_SL_CBR_PPPP_TxConfigList_r15 = -1;
 static gint ett_lte_rrc_SL_PPPP_TxConfigIndex_r15 = -1;
 static gint ett_lte_rrc_SL_CommConfig_r12 = -1;
 static gint ett_lte_rrc_T_commTxResources_r12 = -1;
-static gint ett_lte_rrc_T_setup_161 = -1;
+static gint ett_lte_rrc_T_setup_162 = -1;
 static gint ett_lte_rrc_T_scheduled_r12 = -1;
 static gint ett_lte_rrc_T_ue_Selected_r12 = -1;
 static gint ett_lte_rrc_T_commTxPoolNormalDedicated_r12 = -1;
 static gint ett_lte_rrc_T_commTxResources_v1310 = -1;
-static gint ett_lte_rrc_T_setup_162 = -1;
+static gint ett_lte_rrc_T_setup_163 = -1;
 static gint ett_lte_rrc_T_scheduled_v1310 = -1;
 static gint ett_lte_rrc_T_ue_Selected_v1310 = -1;
 static gint ett_lte_rrc_T_commTxPoolNormalDedicatedExt_r13 = -1;
@@ -10437,17 +10592,17 @@ static gint ett_lte_rrc_SL_CommTxPoolSensingConfig_r14 = -1;
 static gint ett_lte_rrc_T_p2x_SensingConfig_r14 = -1;
 static gint ett_lte_rrc_SL_DiscConfig_r12 = -1;
 static gint ett_lte_rrc_T_discTxResources_r12 = -1;
-static gint ett_lte_rrc_T_setup_163 = -1;
+static gint ett_lte_rrc_T_setup_164 = -1;
 static gint ett_lte_rrc_T_scheduled_r12_01 = -1;
 static gint ett_lte_rrc_T_ue_Selected_r12_01 = -1;
 static gint ett_lte_rrc_T_discTxPoolDedicated_r12 = -1;
 static gint ett_lte_rrc_T_discTF_IndexList_v1260 = -1;
-static gint ett_lte_rrc_T_setup_164 = -1;
-static gint ett_lte_rrc_T_discTxResourcesPS_r13 = -1;
 static gint ett_lte_rrc_T_setup_165 = -1;
+static gint ett_lte_rrc_T_discTxResourcesPS_r13 = -1;
+static gint ett_lte_rrc_T_setup_166 = -1;
 static gint ett_lte_rrc_T_ue_Selected_r13 = -1;
 static gint ett_lte_rrc_T_discTxInterFreqInfo_r13 = -1;
-static gint ett_lte_rrc_T_setup_166 = -1;
+static gint ett_lte_rrc_T_setup_167 = -1;
 static gint ett_lte_rrc_T_discRxGapConfig_r13 = -1;
 static gint ett_lte_rrc_T_discTxGapConfig_r13 = -1;
 static gint ett_lte_rrc_T_discSysInfoToReportConfig_r13 = -1;
@@ -10457,7 +10612,7 @@ static gint ett_lte_rrc_SEQUENCE_SIZE_1_maxFreq_OF_SL_DiscTxResourceInfoPerFreq_
 static gint ett_lte_rrc_SEQUENCE_SIZE_1_maxFreq_OF_ARFCN_ValueEUTRA_r9 = -1;
 static gint ett_lte_rrc_SL_DiscTxResourceInfoPerFreq_r13 = -1;
 static gint ett_lte_rrc_SL_DiscTxResource_r13 = -1;
-static gint ett_lte_rrc_T_setup_167 = -1;
+static gint ett_lte_rrc_T_setup_168 = -1;
 static gint ett_lte_rrc_SL_DiscTxPoolToAddModList_r12 = -1;
 static gint ett_lte_rrc_SL_DiscTxPoolToAddMod_r12 = -1;
 static gint ett_lte_rrc_SL_DiscTxConfigScheduled_r13 = -1;
@@ -10476,12 +10631,12 @@ static gint ett_lte_rrc_T_poolSelection_r12 = -1;
 static gint ett_lte_rrc_T_rxParameters_r12 = -1;
 static gint ett_lte_rrc_T_discPeriod_v1310 = -1;
 static gint ett_lte_rrc_T_rxParamsAddNeighFreq_r13 = -1;
-static gint ett_lte_rrc_T_setup_169 = -1;
-static gint ett_lte_rrc_T_txParamsAddNeighFreq_r13 = -1;
 static gint ett_lte_rrc_T_setup_170 = -1;
+static gint ett_lte_rrc_T_txParamsAddNeighFreq_r13 = -1;
+static gint ett_lte_rrc_T_setup_171 = -1;
 static gint ett_lte_rrc_T_freqInfo_01 = -1;
 static gint ett_lte_rrc_T_txParamsAddNeighFreq_v1370 = -1;
-static gint ett_lte_rrc_T_setup_171 = -1;
+static gint ett_lte_rrc_T_setup_172 = -1;
 static gint ett_lte_rrc_T_freqInfo_v1370 = -1;
 static gint ett_lte_rrc_PhysCellIdList_r13 = -1;
 static gint ett_lte_rrc_SL_PoolSelectionConfig_r12 = -1;
@@ -10535,12 +10690,12 @@ static gint ett_lte_rrc_SL_TxPoolToReleaseList_r12 = -1;
 static gint ett_lte_rrc_SL_TxPoolToReleaseListExt_r13 = -1;
 static gint ett_lte_rrc_SL_V2X_ConfigDedicated_r14 = -1;
 static gint ett_lte_rrc_T_commTxResources_r14 = -1;
-static gint ett_lte_rrc_T_setup_172 = -1;
+static gint ett_lte_rrc_T_setup_173 = -1;
 static gint ett_lte_rrc_T_scheduled_r14 = -1;
 static gint ett_lte_rrc_T_ue_Selected_r14 = -1;
 static gint ett_lte_rrc_T_v2x_CommTxPoolNormalDedicated_r14 = -1;
 static gint ett_lte_rrc_T_commTxResources_v1530 = -1;
-static gint ett_lte_rrc_T_setup_173 = -1;
+static gint ett_lte_rrc_T_setup_174 = -1;
 static gint ett_lte_rrc_T_scheduled_v1530 = -1;
 static gint ett_lte_rrc_T_ue_Selected_v1530 = -1;
 static gint ett_lte_rrc_LogicalChGroupInfoList_v1530 = -1;
@@ -10567,13 +10722,13 @@ static gint ett_lte_rrc_T_criticalExtensionsFuture_54 = -1;
 static gint ett_lte_rrc_HandoverPreparationInformation_NB_IEs = -1;
 static gint ett_lte_rrc_HandoverPreparationInformation_NB_v1380_IEs = -1;
 static gint ett_lte_rrc_HandoverPreparationInformation_NB_Ext_r14_IEs = -1;
-static gint ett_lte_rrc_T_nonCriticalExtension_79 = -1;
+static gint ett_lte_rrc_T_nonCriticalExtension_80 = -1;
 static gint ett_lte_rrc_UEPagingCoverageInformation_NB = -1;
 static gint ett_lte_rrc_T_criticalExtensions_57 = -1;
 static gint ett_lte_rrc_T_c1_51 = -1;
 static gint ett_lte_rrc_T_criticalExtensionsFuture_55 = -1;
 static gint ett_lte_rrc_UEPagingCoverageInformation_NB_IEs = -1;
-static gint ett_lte_rrc_T_nonCriticalExtension_80 = -1;
+static gint ett_lte_rrc_T_nonCriticalExtension_81 = -1;
 static gint ett_lte_rrc_UERadioAccessCapabilityInformation_NB = -1;
 static gint ett_lte_rrc_T_criticalExtensions_58 = -1;
 static gint ett_lte_rrc_T_c1_52 = -1;
@@ -10581,13 +10736,13 @@ static gint ett_lte_rrc_T_criticalExtensionsFuture_56 = -1;
 static gint ett_lte_rrc_UERadioAccessCapabilityInformation_NB_IEs = -1;
 static gint ett_lte_rrc_UERadioAccessCapabilityInformation_NB_v1380_IEs = -1;
 static gint ett_lte_rrc_UERadioAccessCapabilityInformation_NB_r14_IEs = -1;
-static gint ett_lte_rrc_T_nonCriticalExtension_81 = -1;
+static gint ett_lte_rrc_T_nonCriticalExtension_82 = -1;
 static gint ett_lte_rrc_UERadioPagingInformation_NB = -1;
 static gint ett_lte_rrc_T_criticalExtensions_59 = -1;
 static gint ett_lte_rrc_T_c1_53 = -1;
 static gint ett_lte_rrc_T_criticalExtensionsFuture_57 = -1;
 static gint ett_lte_rrc_UERadioPagingInformation_NB_IEs = -1;
-static gint ett_lte_rrc_T_nonCriticalExtension_82 = -1;
+static gint ett_lte_rrc_T_nonCriticalExtension_83 = -1;
 static gint ett_lte_rrc_AS_Config_NB = -1;
 static gint ett_lte_rrc_AS_Context_NB = -1;
 static gint ett_lte_rrc_ReestablishmentInfo_NB = -1;
@@ -10627,7 +10782,7 @@ static gint ett_lte_rrc_T_criticalExtensions_60 = -1;
 static gint ett_lte_rrc_T_c1_61 = -1;
 static gint ett_lte_rrc_T_criticalExtensionsFuture_58 = -1;
 static gint ett_lte_rrc_DLInformationTransfer_NB_r13_IEs = -1;
-static gint ett_lte_rrc_T_nonCriticalExtension_83 = -1;
+static gint ett_lte_rrc_T_nonCriticalExtension_84 = -1;
 static gint ett_lte_rrc_MasterInformationBlock_NB = -1;
 static gint ett_lte_rrc_T_operationModeInfo_r13 = -1;
 static gint ett_lte_rrc_Guardband_NB_r13 = -1;
@@ -10646,7 +10801,7 @@ static gint ett_lte_rrc_SIB_GuardbandGuardbandTDD_NB_r15 = -1;
 static gint ett_lte_rrc_SIB_GuardbandInbandSamePCI_TDD_NB_r15 = -1;
 static gint ett_lte_rrc_SIB_GuardbandInbandDiffPCI_TDD_NB_r15 = -1;
 static gint ett_lte_rrc_Paging_NB = -1;
-static gint ett_lte_rrc_T_nonCriticalExtension_84 = -1;
+static gint ett_lte_rrc_T_nonCriticalExtension_85 = -1;
 static gint ett_lte_rrc_PagingRecordList_NB_r13 = -1;
 static gint ett_lte_rrc_PagingRecord_NB_r13 = -1;
 static gint ett_lte_rrc_RRCConnectionReconfiguration_NB = -1;
@@ -10655,25 +10810,25 @@ static gint ett_lte_rrc_T_c1_62 = -1;
 static gint ett_lte_rrc_T_criticalExtensionsFuture_59 = -1;
 static gint ett_lte_rrc_RRCConnectionReconfiguration_NB_r13_IEs = -1;
 static gint ett_lte_rrc_SEQUENCE_SIZE_1_maxDRB_NB_r13_OF_DedicatedInfoNAS = -1;
-static gint ett_lte_rrc_T_nonCriticalExtension_85 = -1;
+static gint ett_lte_rrc_T_nonCriticalExtension_86 = -1;
 static gint ett_lte_rrc_RRCConnectionReconfigurationComplete_NB = -1;
 static gint ett_lte_rrc_T_criticalExtensions_62 = -1;
 static gint ett_lte_rrc_T_criticalExtensionsFuture_60 = -1;
 static gint ett_lte_rrc_RRCConnectionReconfigurationComplete_NB_r13_IEs = -1;
-static gint ett_lte_rrc_T_nonCriticalExtension_86 = -1;
+static gint ett_lte_rrc_T_nonCriticalExtension_87 = -1;
 static gint ett_lte_rrc_RRCConnectionReestablishment_NB = -1;
 static gint ett_lte_rrc_T_criticalExtensions_63 = -1;
 static gint ett_lte_rrc_T_c1_63 = -1;
 static gint ett_lte_rrc_T_criticalExtensionsFuture_61 = -1;
 static gint ett_lte_rrc_RRCConnectionReestablishment_NB_r13_IEs = -1;
 static gint ett_lte_rrc_RRCConnectionReestablishment_NB_v1430_IEs = -1;
-static gint ett_lte_rrc_T_nonCriticalExtension_87 = -1;
+static gint ett_lte_rrc_T_nonCriticalExtension_88 = -1;
 static gint ett_lte_rrc_RRCConnectionReestablishmentComplete_NB = -1;
 static gint ett_lte_rrc_T_criticalExtensions_64 = -1;
 static gint ett_lte_rrc_T_criticalExtensionsFuture_62 = -1;
 static gint ett_lte_rrc_RRCConnectionReestablishmentComplete_NB_r13_IEs = -1;
 static gint ett_lte_rrc_RRCConnectionReestablishmentComplete_NB_v1470_IEs = -1;
-static gint ett_lte_rrc_T_nonCriticalExtension_88 = -1;
+static gint ett_lte_rrc_T_nonCriticalExtension_89 = -1;
 static gint ett_lte_rrc_RRCConnectionReestablishmentRequest_NB = -1;
 static gint ett_lte_rrc_T_criticalExtensions_65 = -1;
 static gint ett_lte_rrc_T_later_01 = -1;
@@ -10686,7 +10841,7 @@ static gint ett_lte_rrc_T_criticalExtensions_66 = -1;
 static gint ett_lte_rrc_T_c1_64 = -1;
 static gint ett_lte_rrc_T_criticalExtensionsFuture_64 = -1;
 static gint ett_lte_rrc_RRCConnectionReject_NB_r13_IEs = -1;
-static gint ett_lte_rrc_T_nonCriticalExtension_89 = -1;
+static gint ett_lte_rrc_T_nonCriticalExtension_90 = -1;
 static gint ett_lte_rrc_RRCConnectionRelease_NB = -1;
 static gint ett_lte_rrc_T_criticalExtensions_67 = -1;
 static gint ett_lte_rrc_T_c1_65 = -1;
@@ -10694,7 +10849,8 @@ static gint ett_lte_rrc_T_criticalExtensionsFuture_65 = -1;
 static gint ett_lte_rrc_RRCConnectionRelease_NB_r13_IEs = -1;
 static gint ett_lte_rrc_RRCConnectionRelease_NB_v1430_IEs = -1;
 static gint ett_lte_rrc_RRCConnectionRelease_NB_v1530_IEs = -1;
-static gint ett_lte_rrc_T_nonCriticalExtension_90 = -1;
+static gint ett_lte_rrc_RRCConnectionRelease_NB_v1550_IEs = -1;
+static gint ett_lte_rrc_T_nonCriticalExtension_91 = -1;
 static gint ett_lte_rrc_RedirectedCarrierInfo_NB_v1430 = -1;
 static gint ett_lte_rrc_RRCConnectionRequest_NB = -1;
 static gint ett_lte_rrc_T_criticalExtensions_68 = -1;
@@ -10705,13 +10861,13 @@ static gint ett_lte_rrc_T_criticalExtensions_69 = -1;
 static gint ett_lte_rrc_T_c1_66 = -1;
 static gint ett_lte_rrc_T_criticalExtensionsFuture_67 = -1;
 static gint ett_lte_rrc_RRCConnectionResume_NB_r13_IEs = -1;
-static gint ett_lte_rrc_T_nonCriticalExtension_91 = -1;
+static gint ett_lte_rrc_T_nonCriticalExtension_92 = -1;
 static gint ett_lte_rrc_RRCConnectionResumeComplete_NB = -1;
 static gint ett_lte_rrc_T_criticalExtensions_70 = -1;
 static gint ett_lte_rrc_T_criticalExtensionsFuture_68 = -1;
 static gint ett_lte_rrc_RRCConnectionResumeComplete_NB_r13_IEs = -1;
 static gint ett_lte_rrc_RRCConnectionResumeComplete_NB_v1470_IEs = -1;
-static gint ett_lte_rrc_T_nonCriticalExtension_92 = -1;
+static gint ett_lte_rrc_T_nonCriticalExtension_93 = -1;
 static gint ett_lte_rrc_RRCConnectionResumeRequest_NB = -1;
 static gint ett_lte_rrc_T_criticalExtensions_71 = -1;
 static gint ett_lte_rrc_T_criticalExtensionsFuture_69 = -1;
@@ -10721,33 +10877,33 @@ static gint ett_lte_rrc_T_criticalExtensions_72 = -1;
 static gint ett_lte_rrc_T_c1_67 = -1;
 static gint ett_lte_rrc_T_criticalExtensionsFuture_70 = -1;
 static gint ett_lte_rrc_RRCConnectionSetup_NB_r13_IEs = -1;
-static gint ett_lte_rrc_T_nonCriticalExtension_93 = -1;
+static gint ett_lte_rrc_T_nonCriticalExtension_94 = -1;
 static gint ett_lte_rrc_RRCConnectionSetupComplete_NB = -1;
 static gint ett_lte_rrc_T_criticalExtensions_73 = -1;
 static gint ett_lte_rrc_T_criticalExtensionsFuture_71 = -1;
 static gint ett_lte_rrc_RRCConnectionSetupComplete_NB_r13_IEs = -1;
 static gint ett_lte_rrc_RRCConnectionSetupComplete_NB_v1430_IEs = -1;
 static gint ett_lte_rrc_RRCConnectionSetupComplete_NB_v1470_IEs = -1;
-static gint ett_lte_rrc_T_nonCriticalExtension_94 = -1;
+static gint ett_lte_rrc_T_nonCriticalExtension_95 = -1;
 static gint ett_lte_rrc_RRCEarlyDataComplete_NB_r15 = -1;
 static gint ett_lte_rrc_T_criticalExtensions_74 = -1;
 static gint ett_lte_rrc_T_criticalExtensionsFuture_72 = -1;
 static gint ett_lte_rrc_RRCEarlyDataComplete_NB_r15_IEs = -1;
-static gint ett_lte_rrc_T_nonCriticalExtension_95 = -1;
+static gint ett_lte_rrc_T_nonCriticalExtension_96 = -1;
 static gint ett_lte_rrc_RRCEarlyDataRequest_NB_r15 = -1;
 static gint ett_lte_rrc_T_criticalExtensions_75 = -1;
 static gint ett_lte_rrc_T_criticalExtensionsFuture_73 = -1;
 static gint ett_lte_rrc_RRCEarlyDataRequest_NB_r15_IEs = -1;
-static gint ett_lte_rrc_T_nonCriticalExtension_96 = -1;
-static gint ett_lte_rrc_SCPTMConfiguration_NB_r14 = -1;
 static gint ett_lte_rrc_T_nonCriticalExtension_97 = -1;
+static gint ett_lte_rrc_SCPTMConfiguration_NB_r14 = -1;
+static gint ett_lte_rrc_T_nonCriticalExtension_98 = -1;
 static gint ett_lte_rrc_SystemInformation_NB = -1;
 static gint ett_lte_rrc_T_criticalExtensions_76 = -1;
 static gint ett_lte_rrc_T_criticalExtensionsFuture_74 = -1;
 static gint ett_lte_rrc_SystemInformation_NB_r13_IEs = -1;
 static gint ett_lte_rrc_T_sib_TypeAndInfo_r13 = -1;
 static gint ett_lte_rrc_T_sib_TypeAndInfo_r13_item = -1;
-static gint ett_lte_rrc_T_nonCriticalExtension_98 = -1;
+static gint ett_lte_rrc_T_nonCriticalExtension_99 = -1;
 static gint ett_lte_rrc_SystemInformationBlockType1_NB = -1;
 static gint ett_lte_rrc_T_cellAccessRelatedInfo_r13 = -1;
 static gint ett_lte_rrc_T_cellSelectionInfo_r13 = -1;
@@ -10756,7 +10912,7 @@ static gint ett_lte_rrc_SystemInformationBlockType1_NB_v1430 = -1;
 static gint ett_lte_rrc_SystemInformationBlockType1_NB_v1450 = -1;
 static gint ett_lte_rrc_SystemInformationBlockType1_NB_v1530 = -1;
 static gint ett_lte_rrc_T_tdd_Parameters_r15 = -1;
-static gint ett_lte_rrc_T_nonCriticalExtension_99 = -1;
+static gint ett_lte_rrc_T_nonCriticalExtension_100 = -1;
 static gint ett_lte_rrc_PLMN_IdentityList_NB_r13 = -1;
 static gint ett_lte_rrc_PLMN_IdentityInfo_NB_r13 = -1;
 static gint ett_lte_rrc_SchedulingInfoList_NB_r13 = -1;
@@ -10773,18 +10929,18 @@ static gint ett_lte_rrc_T_criticalExtensions_77 = -1;
 static gint ett_lte_rrc_T_c1_68 = -1;
 static gint ett_lte_rrc_T_criticalExtensionsFuture_75 = -1;
 static gint ett_lte_rrc_UECapabilityEnquiry_NB_r13_IEs = -1;
-static gint ett_lte_rrc_T_nonCriticalExtension_100 = -1;
+static gint ett_lte_rrc_T_nonCriticalExtension_101 = -1;
 static gint ett_lte_rrc_UECapabilityInformation_NB = -1;
 static gint ett_lte_rrc_T_criticalExtensions_78 = -1;
 static gint ett_lte_rrc_T_criticalExtensionsFuture_76 = -1;
 static gint ett_lte_rrc_UECapabilityInformation_NB_r13_IEs = -1;
 static gint ett_lte_rrc_UECapabilityInformation_NB_Ext_r14_IEs = -1;
-static gint ett_lte_rrc_T_nonCriticalExtension_101 = -1;
+static gint ett_lte_rrc_T_nonCriticalExtension_102 = -1;
 static gint ett_lte_rrc_ULInformationTransfer_NB = -1;
 static gint ett_lte_rrc_T_criticalExtensions_79 = -1;
 static gint ett_lte_rrc_T_criticalExtensionsFuture_77 = -1;
 static gint ett_lte_rrc_ULInformationTransfer_NB_r13_IEs = -1;
-static gint ett_lte_rrc_T_nonCriticalExtension_102 = -1;
+static gint ett_lte_rrc_T_nonCriticalExtension_103 = -1;
 static gint ett_lte_rrc_SystemInformationBlockType2_NB_r13 = -1;
 static gint ett_lte_rrc_T_freqInfo_r13_01 = -1;
 static gint ett_lte_rrc_AdditionalSpectrumEmission_r13 = -1;
@@ -10845,6 +11001,7 @@ static gint ett_lte_rrc_T_samePCI_r13 = -1;
 static gint ett_lte_rrc_T_differentPCI_r13 = -1;
 static gint ett_lte_rrc_UL_CarrierConfigDedicated_NB_r13 = -1;
 static gint ett_lte_rrc_CarrierFreq_NB_r13 = -1;
+static gint ett_lte_rrc_CarrierFreq_NB_v1550 = -1;
 static gint ett_lte_rrc_DL_Bitmap_NB_r13 = -1;
 static gint ett_lte_rrc_DL_CarrierConfigCommon_NB_r14 = -1;
 static gint ett_lte_rrc_T_downlinkBitmapNonAnchor_r14 = -1;
@@ -10859,11 +11016,11 @@ static gint ett_lte_rrc_LogicalChannelConfig_NB_r13 = -1;
 static gint ett_lte_rrc_MAC_MainConfig_NB_r13 = -1;
 static gint ett_lte_rrc_T_ul_SCH_Config_r13 = -1;
 static gint ett_lte_rrc_T_logicalChannelSR_Config_r13 = -1;
-static gint ett_lte_rrc_T_setup_174 = -1;
-static gint ett_lte_rrc_T_dataInactivityTimerConfig_r14_01 = -1;
 static gint ett_lte_rrc_T_setup_175 = -1;
-static gint ett_lte_rrc_DRX_Config_NB_r13 = -1;
+static gint ett_lte_rrc_T_dataInactivityTimerConfig_r14_01 = -1;
 static gint ett_lte_rrc_T_setup_176 = -1;
+static gint ett_lte_rrc_DRX_Config_NB_r13 = -1;
+static gint ett_lte_rrc_T_setup_177 = -1;
 static gint ett_lte_rrc_NPDCCH_ConfigDedicated_NB_r13 = -1;
 static gint ett_lte_rrc_NPDCCH_ConfigDedicated_NB_v1530 = -1;
 static gint ett_lte_rrc_NPDSCH_ConfigCommon_NB_r13 = -1;
@@ -10874,6 +11031,8 @@ static gint ett_lte_rrc_NPRACH_ConfigSIB_NB_v1530 = -1;
 static gint ett_lte_rrc_T_tdd_Parameters_r15_01 = -1;
 static gint ett_lte_rrc_T_fmt2_Parameters_r15 = -1;
 static gint ett_lte_rrc_T_edt_Parameters_r15_01 = -1;
+static gint ett_lte_rrc_NPRACH_ConfigSIB_NB_v1550 = -1;
+static gint ett_lte_rrc_T_tdd_Parameters_v1550 = -1;
 static gint ett_lte_rrc_NPRACH_ParametersList_NB_r13 = -1;
 static gint ett_lte_rrc_NPRACH_ParametersList_NB_v1330 = -1;
 static gint ett_lte_rrc_NPRACH_Parameters_NB_r13 = -1;
@@ -10884,6 +11043,8 @@ static gint ett_lte_rrc_T_nprach_Parameters_r14 = -1;
 static gint ett_lte_rrc_NPRACH_ParametersListTDD_NB_r15 = -1;
 static gint ett_lte_rrc_NPRACH_ParametersTDD_NB_r15 = -1;
 static gint ett_lte_rrc_T_nprach_Parameters_r15 = -1;
+static gint ett_lte_rrc_NPRACH_ParametersListTDD_NB_v1550 = -1;
+static gint ett_lte_rrc_NPRACH_ParametersTDD_NB_v1550 = -1;
 static gint ett_lte_rrc_NPRACH_ParametersListFmt2_NB_r15 = -1;
 static gint ett_lte_rrc_NPRACH_ParametersFmt2_NB_r15 = -1;
 static gint ett_lte_rrc_T_nprach_Parameters_r15_01 = -1;
@@ -10925,14 +11086,14 @@ static gint ett_lte_rrc_RLC_Config_NB_v1430 = -1;
 static gint ett_lte_rrc_UL_AM_RLC_NB_r13 = -1;
 static gint ett_lte_rrc_DL_AM_RLC_NB_r13 = -1;
 static gint ett_lte_rrc_RLF_TimersAndConstants_NB_r13 = -1;
-static gint ett_lte_rrc_T_setup_177 = -1;
+static gint ett_lte_rrc_T_setup_178 = -1;
 static gint ett_lte_rrc_SchedulingRequestConfig_NB_r15 = -1;
 static gint ett_lte_rrc_SR_WithoutHARQ_ACK_Config_NB_r15 = -1;
-static gint ett_lte_rrc_T_setup_178 = -1;
+static gint ett_lte_rrc_T_setup_179 = -1;
 static gint ett_lte_rrc_SR_NPRACH_Resource_NB_r15 = -1;
 static gint ett_lte_rrc_T_nprach_SubCarrierIndex_r15 = -1;
 static gint ett_lte_rrc_SR_SPS_BSR_Config_NB_r15 = -1;
-static gint ett_lte_rrc_T_setup_179 = -1;
+static gint ett_lte_rrc_T_setup_180 = -1;
 static gint ett_lte_rrc_TDD_Config_NB_r15 = -1;
 static gint ett_lte_rrc_UplinkPowerControlCommon_NB_r13 = -1;
 static gint ett_lte_rrc_UplinkPowerControlDedicated_NB_r13 = -1;
@@ -10946,12 +11107,12 @@ static gint ett_lte_rrc_NS_PmaxValue_NB_r13 = -1;
 static gint ett_lte_rrc_MeasResultServCell_NB_r14 = -1;
 static gint ett_lte_rrc_NSSS_RRM_Config_NB_r15 = -1;
 static gint ett_lte_rrc_UE_Capability_NB_r13 = -1;
-static gint ett_lte_rrc_T_dummy_04 = -1;
+static gint ett_lte_rrc_T_dummy_06 = -1;
 static gint ett_lte_rrc_UE_Capability_NB_Ext_r14_IEs = -1;
 static gint ett_lte_rrc_UE_Capability_NB_v1440_IEs = -1;
 static gint ett_lte_rrc_UE_Capability_NB_v14x0_IEs = -1;
 static gint ett_lte_rrc_UE_Capability_NB_v1530_IEs = -1;
-static gint ett_lte_rrc_T_nonCriticalExtension_103 = -1;
+static gint ett_lte_rrc_T_nonCriticalExtension_104 = -1;
 static gint ett_lte_rrc_TDD_UE_Capability_NB_r15 = -1;
 static gint ett_lte_rrc_PDCP_Parameters_NB_r13 = -1;
 static gint ett_lte_rrc_T_supportedROHC_Profiles_r13 = -1;
@@ -11014,10 +11175,11 @@ static gint ett_lte_rrc_sourceRB_ConfigSN_NR_r15 = -1;
 static gint ett_lte_rrc_sourceOtherConfigSN_NR_r15 = -1;
 static gint ett_lte_rrc_sourceContextEN_DC_r15 = -1;
 static gint ett_lte_rrc_requestedFreqBandsNR_MRDC_r15 = -1;
-static gint ett_lte_rrc_measGapPatterns_v1520 = -1;
+static gint ett_lte_rrc_measGapPatterns_r15 = -1;
 static gint ett_lte_rrc_nas_Container_r15 = -1;
 static gint ett_lte_rrc_sourceRB_ConfigIntra5GC_r15 = -1;
 static gint ett_lte_rrc_selectedbandCombinationInfoEN_DC_v1540 = -1;
+static gint ett_lte_rrc_requestedCapabilityCommon_r15 = -1;
 
 static expert_field ei_lte_rrc_number_pages_le15 = EI_INIT;
 static expert_field ei_lte_rrc_si_info_value_changed = EI_INIT;
@@ -12857,6 +13019,20 @@ static const value_string lte_rrc_RSRP_RangeSL4_vals[] = {
 };
 static value_string_ext lte_rrc_RSRP_RangeSL4_vals_ext = VALUE_STRING_EXT_INIT(lte_rrc_RSRP_RangeSL4_vals);
 
+static void
+lte_rrc_RSRP_RangeNR_r15_fmt(gchar *s, guint32 v)
+{
+  if (v == 0) {
+    g_snprintf(s, ITEM_LABEL_LENGTH, "SS-RSRP < -156dBm (0)");
+  } else if (v == 126) {
+    g_snprintf(s, ITEM_LABEL_LENGTH, "-31dBm <= SS-RSRP (126)");
+  } else if (v == 127) {
+    g_snprintf(s, ITEM_LABEL_LENGTH, "Infinity (127)");
+  } else {
+    g_snprintf(s, ITEM_LABEL_LENGTH, "%ddBm <= SS-RSRP < %ddBm (%u)", -157+v, -156+v, v);
+  }
+}
+
 static const value_string lte_rrc_RSRQ_Range_vals[] = {
   {-34, "RSRQ < -36dB"},
   {-33, "-36dB <= RSRQ < -35.5dB"},
@@ -12942,6 +13118,18 @@ static const value_string lte_rrc_RSRQ_Range_vals[] = {
   {  0, NULL}
 };
 static value_string_ext lte_rrc_RSRQ_Range_vals_ext = VALUE_STRING_EXT_INIT(lte_rrc_RSRQ_Range_vals);
+
+static void
+lte_rrc_RSRQ_RangeNR_r15_fmt(gchar *s, guint32 v)
+{
+  if (v == 0) {
+    g_snprintf(s, ITEM_LABEL_LENGTH, "SS-RSRQ < -43dB (0)");
+  } else if (v == 127) {
+    g_snprintf(s, ITEM_LABEL_LENGTH, "20dB < SS-RSRQ (127)");
+  } else {
+    g_snprintf(s, ITEM_LABEL_LENGTH, "%.1fdB <= SS-RSRQ < %.1fdB (%u)", (((float)v-1)/2)-43, ((float)v/2)-43, v);
+  }
+}
 
 static const value_string lte_rrc_MBSFN_RSRQ_Range_vals[] = {
   {  0, "RSRQ < -23dB"},
@@ -13191,6 +13379,18 @@ lte_rrc_RS_SINR_Range_r13_fmt(gchar *s, guint32 v)
 }
 
 static void
+lte_rrc_RS_SINR_RangeNR_r15_fmt(gchar *s, guint32 v)
+{
+  if (v == 0) {
+    g_snprintf(s, ITEM_LABEL_LENGTH, "SS-SINR < -23dB (0)");
+  } else if (v == 127) {
+    g_snprintf(s, ITEM_LABEL_LENGTH, "40dB < SS-SINR (127)");
+  } else {
+    g_snprintf(s, ITEM_LABEL_LENGTH, "%.1fdB <= SS-SINR < %.1fdB (%u)", (((float)v-1)/2)-23, ((float)v/2)-23, v);
+  }
+}
+
+static void
 lte_rrc_RSSI_Range_r13_fmt(gchar *s, guint32 v)
 {
   if (v == 0) {
@@ -13310,6 +13510,12 @@ static void
 lte_rrc_mbms_MaxBW_r14_fmt(gchar *s, guint32 v)
 {
   g_snprintf(s, ITEM_LABEL_LENGTH, "%u MHz (%u)", 40*v, v);
+}
+
+static void
+lte_rrc_dl_1024QAM_TotalWeightedLayers_r15_fmt(gchar *s, guint32 v)
+{
+  g_snprintf(s, ITEM_LABEL_LENGTH, "%u (%u)", 10+(2*v), v);
 }
 
 static void
@@ -13847,6 +14053,7 @@ static void sr_lookup_configindex(guint32 config_index, guint16 *periodicity, gu
 #line 1 "./asn1/lte-rrc/packet-lte-rrc-fn.c"
 /*--- PDUs declarations ---*/
 static int dissect_HandoverPreparationInformation_v9j0_IEs_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_);
+static int dissect_SCG_Config_v12i0b_IEs_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_);
 static int dissect_MBMSInterestIndication_r11_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_);
 static int dissect_UE_RadioPagingInfo_r12_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_);
 static int dissect_SystemInformationBlockType1_v890_IEs_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_);
@@ -13858,7 +14065,7 @@ static int dissect_SystemInformationBlockType1_PDU(tvbuff_t *tvb _U_, packet_inf
 static int dissect_RRCConnectionReconfiguration_v8m0_IEs_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_);
 static int dissect_SystemInformationBlockType2_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_);
 static int dissect_RRCConnectionRelease_v9e0_IEs_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_);
-static int dissect_SCGFailureInformation_v12d0_IEs_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_);
+static int dissect_SCGFailureInformation_v12d0b_IEs_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_);
 static int dissect_SystemInformationBlockType1_v8h0_IEs_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_);
 static int dissect_UEInformationResponse_v9e0_IEs_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_);
 static int dissect_SystemInformationBlockType2_v8h0_IEs_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_);
@@ -13867,6 +14074,7 @@ static int dissect_SystemInformationBlockType3_v10j0_IEs_PDU(tvbuff_t *tvb _U_, 
 static int dissect_SystemInformationBlockType5_v8h0_IEs_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_);
 static int dissect_SystemInformationBlockType6_v8h0_IEs_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_);
 static int dissect_UE_EUTRA_Capability_v10j0_IEs_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_);
+static int dissect_UE_EUTRA_Capability_v13e0b_IEs_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_);
 static int dissect_UE_EUTRA_Capability_v9a0_IEs_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_);
 static int dissect_UE_Capability_NB_Ext_r14_IEs_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_);
 static int dissect_UE_Capability_NB_r13_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_);
@@ -13997,6 +14205,8 @@ static const per_sequence_t HandoverCommand_sequence[] = {
 
 static int
 dissect_lte_rrc_HandoverCommand(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_lte_rrc_HandoverCommand, HandoverCommand_sequence);
 
@@ -14207,7 +14417,7 @@ static int
 dissect_lte_rrc_NeighCellConfig(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   tvbuff_t *neigh_cell_config_tvb = NULL;
   offset = dissect_per_bit_string(tvb, offset, actx, tree, -1,
-                                     2, 2, FALSE, &neigh_cell_config_tvb, NULL);
+                                     2, 2, FALSE, NULL, 0, &neigh_cell_config_tvb, NULL);
 
 
 
@@ -14441,7 +14651,7 @@ dissect_lte_rrc_MeasCycleSCell_r10(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t
 static int
 dissect_lte_rrc_BIT_STRING_SIZE_40(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     40, 40, FALSE, NULL, NULL);
+                                     40, 40, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -14451,7 +14661,7 @@ dissect_lte_rrc_BIT_STRING_SIZE_40(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t
 static int
 dissect_lte_rrc_BIT_STRING_SIZE_20(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     20, 20, FALSE, NULL, NULL);
+                                     20, 20, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -14461,7 +14671,7 @@ dissect_lte_rrc_BIT_STRING_SIZE_20(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t
 static int
 dissect_lte_rrc_BIT_STRING_SIZE_70(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     70, 70, FALSE, NULL, NULL);
+                                     70, 70, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -14471,7 +14681,7 @@ dissect_lte_rrc_BIT_STRING_SIZE_70(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t
 static int
 dissect_lte_rrc_BIT_STRING_SIZE_60(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     60, 60, FALSE, NULL, NULL);
+                                     60, 60, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -14537,16 +14747,16 @@ dissect_lte_rrc_MeasSubframeCellList_r10(tvbuff_t *tvb _U_, int offset _U_, asn1
 }
 
 
-static const per_sequence_t T_setup_152_sequence[] = {
+static const per_sequence_t T_setup_153_sequence[] = {
   { &hf_lte_rrc_measSubframePatternNeigh_r10, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_MeasSubframePattern_r10 },
   { &hf_lte_rrc_measSubframeCellList_r10, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_MeasSubframeCellList_r10 },
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_setup_152(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_setup_153(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_setup_152, T_setup_152_sequence);
+                                   ett_lte_rrc_T_setup_153, T_setup_153_sequence);
 
   return offset;
 }
@@ -14560,7 +14770,7 @@ static const value_string lte_rrc_MeasSubframePatternConfigNeigh_r10_vals[] = {
 
 static const per_choice_t MeasSubframePatternConfigNeigh_r10_choice[] = {
   {   0, &hf_lte_rrc_release     , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_NULL },
-  {   1, &hf_lte_rrc_setup_170   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_152 },
+  {   1, &hf_lte_rrc_setup_171   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_153 },
   { 0, NULL, 0, NULL }
 };
 
@@ -14639,7 +14849,7 @@ dissect_lte_rrc_AltTTT_CellsToAddModList_r12(tvbuff_t *tvb _U_, int offset _U_, 
 }
 
 
-static const value_string lte_rrc_T_setup_151_vals[] = {
+static const value_string lte_rrc_T_setup_152_vals[] = {
   {   0, "ms0" },
   {   1, "ms50" },
   {   2, "ms100" },
@@ -14653,7 +14863,7 @@ static const value_string lte_rrc_T_setup_151_vals[] = {
 
 
 static int
-dissect_lte_rrc_T_setup_151(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_setup_152(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_enumerated(tvb, offset, actx, tree, hf_index,
                                      8, NULL, FALSE, 0, NULL);
 
@@ -14669,7 +14879,7 @@ static const value_string lte_rrc_T_t312_r12_vals[] = {
 
 static const per_choice_t T_t312_r12_choice[] = {
   {   0, &hf_lte_rrc_release     , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_NULL },
-  {   1, &hf_lte_rrc_setup_169   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_151 },
+  {   1, &hf_lte_rrc_setup_170   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_152 },
   { 0, NULL, 0, NULL }
 };
 
@@ -14866,7 +15076,7 @@ dissect_lte_rrc_MeasCSI_RS_ToAddModList_r12(tvbuff_t *tvb _U_, int offset _U_, a
 }
 
 
-static const per_sequence_t T_setup_146_sequence[] = {
+static const per_sequence_t T_setup_147_sequence[] = {
   { &hf_lte_rrc_dmtc_PeriodOffset_r12, ASN1_EXTENSION_ROOT    , ASN1_NOT_OPTIONAL, dissect_lte_rrc_T_dmtc_PeriodOffset_r12 },
   { &hf_lte_rrc_ds_OccasionDuration_r12, ASN1_EXTENSION_ROOT    , ASN1_NOT_OPTIONAL, dissect_lte_rrc_T_ds_OccasionDuration_r12 },
   { &hf_lte_rrc_measCSI_RS_ToRemoveList_r12, ASN1_EXTENSION_ROOT    , ASN1_OPTIONAL    , dissect_lte_rrc_MeasCSI_RS_ToRemoveList_r12 },
@@ -14875,9 +15085,9 @@ static const per_sequence_t T_setup_146_sequence[] = {
 };
 
 static int
-dissect_lte_rrc_T_setup_146(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_setup_147(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_setup_146, T_setup_146_sequence);
+                                   ett_lte_rrc_T_setup_147, T_setup_147_sequence);
 
   return offset;
 }
@@ -14891,7 +15101,7 @@ static const value_string lte_rrc_MeasDS_Config_r12_vals[] = {
 
 static const per_choice_t MeasDS_Config_r12_choice[] = {
   {   0, &hf_lte_rrc_release     , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_NULL },
-  {   1, &hf_lte_rrc_setup_164   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_146 },
+  {   1, &hf_lte_rrc_setup_165   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_147 },
   { 0, NULL, 0, NULL }
 };
 
@@ -14999,7 +15209,7 @@ dissect_lte_rrc_T_measDuration_r13(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t
 }
 
 
-static const per_sequence_t T_setup_153_sequence[] = {
+static const per_sequence_t T_setup_154_sequence[] = {
   { &hf_lte_rrc_rmtc_Period_r13, ASN1_EXTENSION_ROOT    , ASN1_NOT_OPTIONAL, dissect_lte_rrc_T_rmtc_Period_r13 },
   { &hf_lte_rrc_rmtc_SubframeOffset_r13, ASN1_EXTENSION_ROOT    , ASN1_OPTIONAL    , dissect_lte_rrc_INTEGER_0_639 },
   { &hf_lte_rrc_measDuration_r13, ASN1_EXTENSION_ROOT    , ASN1_NOT_OPTIONAL, dissect_lte_rrc_T_measDuration_r13 },
@@ -15007,9 +15217,9 @@ static const per_sequence_t T_setup_153_sequence[] = {
 };
 
 static int
-dissect_lte_rrc_T_setup_153(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_setup_154(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_setup_153, T_setup_153_sequence);
+                                   ett_lte_rrc_T_setup_154, T_setup_154_sequence);
 
   return offset;
 }
@@ -15023,7 +15233,7 @@ static const value_string lte_rrc_RMTC_Config_r13_vals[] = {
 
 static const per_choice_t RMTC_Config_r13_choice[] = {
   {   0, &hf_lte_rrc_release     , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_NULL },
-  {   1, &hf_lte_rrc_setup_171   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_153 },
+  {   1, &hf_lte_rrc_setup_172   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_154 },
   { 0, NULL, 0, NULL }
 };
 
@@ -15567,7 +15777,7 @@ dissect_lte_rrc_CarrierFreqsGERAN(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t 
 static int
 dissect_lte_rrc_BIT_STRING_SIZE_8(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     8, 8, FALSE, NULL, NULL);
+                                     8, 8, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -15577,7 +15787,7 @@ dissect_lte_rrc_BIT_STRING_SIZE_8(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t 
 static int
 dissect_lte_rrc_BIT_STRING_SIZE_3(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     3, 3, FALSE, NULL, NULL);
+                                     3, 3, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -16096,9 +16306,89 @@ dissect_lte_rrc_T_subcarrierSpacingSSB_r15_02(tvbuff_t *tvb _U_, int offset _U_,
 }
 
 
+
+static int
+dissect_lte_rrc_BIT_STRING_SIZE_4(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
+                                     4, 4, FALSE, NULL, 0, NULL, NULL);
+
+  return offset;
+}
+
+
+
+static int
+dissect_lte_rrc_BIT_STRING_SIZE_64(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
+                                     64, 64, FALSE, NULL, 0, NULL, NULL);
+
+  return offset;
+}
+
+
+static const value_string lte_rrc_SSB_ToMeasure_r15_vals[] = {
+  {   0, "shortBitmap-r15" },
+  {   1, "mediumBitmap-r15" },
+  {   2, "longBitmap-r15" },
+  { 0, NULL }
+};
+
+static const per_choice_t SSB_ToMeasure_r15_choice[] = {
+  {   0, &hf_lte_rrc_shortBitmap_r15, ASN1_NO_EXTENSIONS     , dissect_lte_rrc_BIT_STRING_SIZE_4 },
+  {   1, &hf_lte_rrc_mediumBitmap_r15, ASN1_NO_EXTENSIONS     , dissect_lte_rrc_BIT_STRING_SIZE_8 },
+  {   2, &hf_lte_rrc_longBitmap_r15, ASN1_NO_EXTENSIONS     , dissect_lte_rrc_BIT_STRING_SIZE_64 },
+  { 0, NULL, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_SSB_ToMeasure_r15(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_choice(tvb, offset, actx, tree, hf_index,
+                                 ett_lte_rrc_SSB_ToMeasure_r15, SSB_ToMeasure_r15_choice,
+                                 NULL);
+
+  return offset;
+}
+
+
+static const value_string lte_rrc_T_ssb_ToMeasure_r15_vals[] = {
+  {   0, "release" },
+  {   1, "setup" },
+  { 0, NULL }
+};
+
+static const per_choice_t T_ssb_ToMeasure_r15_choice[] = {
+  {   0, &hf_lte_rrc_release     , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_NULL },
+  {   1, &hf_lte_rrc_setup_174   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_SSB_ToMeasure_r15 },
+  { 0, NULL, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_T_ssb_ToMeasure_r15(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_choice(tvb, offset, actx, tree, hf_index,
+                                 ett_lte_rrc_T_ssb_ToMeasure_r15, T_ssb_ToMeasure_r15_choice,
+                                 NULL);
+
+  return offset;
+}
+
+
+static const per_sequence_t RS_ConfigSSB_NR_r15_eag_1_sequence[] = {
+  { &hf_lte_rrc_ssb_ToMeasure_r15_01, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_ssb_ToMeasure_r15 },
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_RS_ConfigSSB_NR_r15_eag_1(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence_eag(tvb, offset, actx, tree, RS_ConfigSSB_NR_r15_eag_1_sequence);
+
+  return offset;
+}
+
+
 static const per_sequence_t RS_ConfigSSB_NR_r15_sequence[] = {
   { &hf_lte_rrc_measTimingConfig_r15, ASN1_EXTENSION_ROOT    , ASN1_NOT_OPTIONAL, dissect_lte_rrc_MTC_SSB_NR_r15 },
   { &hf_lte_rrc_subcarrierSpacingSSB_r15_02, ASN1_EXTENSION_ROOT    , ASN1_NOT_OPTIONAL, dissect_lte_rrc_T_subcarrierSpacingSSB_r15_02 },
+  { &dummy_hf_lte_rrc_eag_field, ASN1_NOT_EXTENSION_ROOT, ASN1_NOT_OPTIONAL, dissect_lte_rrc_RS_ConfigSSB_NR_r15_eag_1 },
   { NULL, 0, 0, NULL }
 };
 
@@ -16234,7 +16524,7 @@ dissect_lte_rrc_SEQUENCE_SIZE_1_maxCellSFTD_OF_PhysCellIdNR_r15(tvbuff_t *tvb _U
 static int
 dissect_lte_rrc_BIT_STRING_SIZE_1_80(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     1, 80, FALSE, NULL, NULL);
+                                     1, 80, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -16283,7 +16573,7 @@ static const value_string lte_rrc_T_bandNR_r15_vals[] = {
 
 static const per_choice_t T_bandNR_r15_choice[] = {
   {   0, &hf_lte_rrc_release     , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_NULL },
-  {   1, &hf_lte_rrc_setup_172   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_FreqBandIndicatorNR_r15 },
+  {   1, &hf_lte_rrc_setup_173   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_FreqBandIndicatorNR_r15 },
   { 0, NULL, 0, NULL }
 };
 
@@ -17054,7 +17344,7 @@ static const value_string lte_rrc_T_alternativeTimeToTrigger_r12_vals[] = {
 
 static const per_choice_t T_alternativeTimeToTrigger_r12_choice[] = {
   {   0, &hf_lte_rrc_release     , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_NULL },
-  {   1, &hf_lte_rrc_setup_173   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_TimeToTrigger },
+  {   1, &hf_lte_rrc_setup_175   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_TimeToTrigger },
   { 0, NULL, 0, NULL }
 };
 
@@ -17086,7 +17376,7 @@ static const value_string lte_rrc_RSRQ_RangeConfig_r12_vals[] = {
 
 static const per_choice_t RSRQ_RangeConfig_r12_choice[] = {
   {   0, &hf_lte_rrc_release     , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_NULL },
-  {   1, &hf_lte_rrc_setup_175   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_RSRQ_Range_v1250 },
+  {   1, &hf_lte_rrc_setup_177   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_RSRQ_Range_v1250 },
   { 0, NULL, 0, NULL }
 };
 
@@ -17162,7 +17452,7 @@ dissect_lte_rrc_T_reportQuantity_v1310(tvbuff_t *tvb _U_, int offset _U_, asn1_c
 }
 
 
-static const per_sequence_t T_setup_154_sequence[] = {
+static const per_sequence_t T_setup_155_sequence[] = {
   { &hf_lte_rrc_triggerQuantity_v1310, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_triggerQuantity_v1310 },
   { &hf_lte_rrc_aN_Threshold1_r13, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_RS_SINR_Range_r13 },
   { &hf_lte_rrc_a5_Threshold2_r13, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_RS_SINR_Range_r13 },
@@ -17171,9 +17461,9 @@ static const per_sequence_t T_setup_154_sequence[] = {
 };
 
 static int
-dissect_lte_rrc_T_setup_154(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_setup_155(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_setup_154, T_setup_154_sequence);
+                                   ett_lte_rrc_T_setup_155, T_setup_155_sequence);
 
   return offset;
 }
@@ -17187,7 +17477,7 @@ static const value_string lte_rrc_T_rs_sinr_Config_r13_vals[] = {
 
 static const per_choice_t T_rs_sinr_Config_r13_choice[] = {
   {   0, &hf_lte_rrc_release     , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_NULL },
-  {   1, &hf_lte_rrc_setup_174   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_154 },
+  {   1, &hf_lte_rrc_setup_176   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_155 },
   { 0, NULL, 0, NULL }
 };
 
@@ -17270,15 +17560,15 @@ dissect_lte_rrc_T_delayThreshold_r13(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx
 }
 
 
-static const per_sequence_t T_setup_155_sequence[] = {
+static const per_sequence_t T_setup_156_sequence[] = {
   { &hf_lte_rrc_delayThreshold_r13, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_T_delayThreshold_r13 },
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_setup_155(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_setup_156(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_setup_155, T_setup_155_sequence);
+                                   ett_lte_rrc_T_setup_156, T_setup_156_sequence);
 
   return offset;
 }
@@ -17292,7 +17582,7 @@ static const value_string lte_rrc_UL_DelayConfig_r13_vals[] = {
 
 static const per_choice_t UL_DelayConfig_r13_choice[] = {
   {   0, &hf_lte_rrc_release     , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_NULL },
-  {   1, &hf_lte_rrc_setup_176   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_155 },
+  {   1, &hf_lte_rrc_setup_178   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_156 },
   { 0, NULL, 0, NULL }
 };
 
@@ -17423,7 +17713,7 @@ static const value_string lte_rrc_BT_NameListConfig_r15_vals[] = {
 
 static const per_choice_t BT_NameListConfig_r15_choice[] = {
   {   0, &hf_lte_rrc_release     , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_NULL },
-  {   1, &hf_lte_rrc_setup_160   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_BT_NameList_r15 },
+  {   1, &hf_lte_rrc_setup_161   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_BT_NameList_r15 },
   { 0, NULL, 0, NULL }
 };
 
@@ -17469,7 +17759,7 @@ static const value_string lte_rrc_WLAN_NameListConfig_r15_vals[] = {
 
 static const per_choice_t WLAN_NameListConfig_r15_choice[] = {
   {   0, &hf_lte_rrc_release     , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_NULL },
-  {   1, &hf_lte_rrc_setup_177   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_WLAN_NameList_r15 },
+  {   1, &hf_lte_rrc_setup_179   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_WLAN_NameList_r15 },
   { 0, NULL, 0, NULL }
 };
 
@@ -17999,7 +18289,7 @@ static const value_string lte_rrc_T_b2_Threshold1_v1250_vals[] = {
 
 static const per_choice_t T_b2_Threshold1_v1250_choice[] = {
   {   0, &hf_lte_rrc_release     , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_NULL },
-  {   1, &hf_lte_rrc_setup_175   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_RSRQ_Range_v1250 },
+  {   1, &hf_lte_rrc_setup_177   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_RSRQ_Range_v1250 },
   { 0, NULL, 0, NULL }
 };
 
@@ -18798,15 +19088,15 @@ dissect_lte_rrc_T_gapOffset(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx 
 }
 
 
-static const per_sequence_t T_setup_147_sequence[] = {
+static const per_sequence_t T_setup_148_sequence[] = {
   { &hf_lte_rrc_gapOffset   , ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_T_gapOffset },
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_setup_147(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_setup_148(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_setup_147, T_setup_147_sequence);
+                                   ett_lte_rrc_T_setup_148, T_setup_148_sequence);
 
   return offset;
 }
@@ -18820,7 +19110,7 @@ static const value_string lte_rrc_MeasGapConfig_vals[] = {
 
 static const per_choice_t MeasGapConfig_choice[] = {
   {   0, &hf_lte_rrc_release     , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_NULL },
-  {   1, &hf_lte_rrc_setup_165   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_147 },
+  {   1, &hf_lte_rrc_setup_166   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_148 },
   { 0, NULL, 0, NULL }
 };
 
@@ -18995,16 +19285,16 @@ dissect_lte_rrc_SpeedStateScaleFactors(tvbuff_t *tvb _U_, int offset _U_, asn1_c
 }
 
 
-static const per_sequence_t T_setup_145_sequence[] = {
+static const per_sequence_t T_setup_146_sequence[] = {
   { &hf_lte_rrc_mobilityStateParameters, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_MobilityStateParameters },
   { &hf_lte_rrc_timeToTrigger_SF, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_SpeedStateScaleFactors },
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_setup_145(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_setup_146(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_setup_145, T_setup_145_sequence);
+                                   ett_lte_rrc_T_setup_146, T_setup_146_sequence);
 
   return offset;
 }
@@ -19018,7 +19308,7 @@ static const value_string lte_rrc_T_speedStatePars_vals[] = {
 
 static const per_choice_t T_speedStatePars_choice[] = {
   {   0, &hf_lte_rrc_release     , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_NULL },
-  {   1, &hf_lte_rrc_setup_161   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_145 },
+  {   1, &hf_lte_rrc_setup_162   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_146 },
   { 0, NULL, 0, NULL }
 };
 
@@ -19124,7 +19414,7 @@ static const value_string lte_rrc_T_measScaleFactor_r12_vals[] = {
 
 static const per_choice_t T_measScaleFactor_r12_choice[] = {
   {   0, &hf_lte_rrc_release     , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_NULL },
-  {   1, &hf_lte_rrc_setup_162   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_MeasScaleFactor_r12 },
+  {   1, &hf_lte_rrc_setup_163   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_MeasScaleFactor_r12 },
   { 0, NULL, 0, NULL }
 };
 
@@ -19402,16 +19692,16 @@ dissect_lte_rrc_MeasGapConfigToAddModList_r14(tvbuff_t *tvb _U_, int offset _U_,
 }
 
 
-static const per_sequence_t T_setup_149_sequence[] = {
+static const per_sequence_t T_setup_150_sequence[] = {
   { &hf_lte_rrc_measGapConfigToRemoveList_r14, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_MeasGapConfigToRemoveList_r14 },
   { &hf_lte_rrc_measGapConfigToAddModList_r14, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_MeasGapConfigToAddModList_r14 },
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_setup_149(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_setup_150(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_setup_149, T_setup_149_sequence);
+                                   ett_lte_rrc_T_setup_150, T_setup_150_sequence);
 
   return offset;
 }
@@ -19425,7 +19715,7 @@ static const value_string lte_rrc_MeasGapConfigPerCC_List_r14_vals[] = {
 
 static const per_choice_t MeasGapConfigPerCC_List_r14_choice[] = {
   {   0, &hf_lte_rrc_release     , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_NULL },
-  {   1, &hf_lte_rrc_setup_167   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_149 },
+  {   1, &hf_lte_rrc_setup_168   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_150 },
   { 0, NULL, 0, NULL }
 };
 
@@ -19457,15 +19747,15 @@ dissect_lte_rrc_T_measGapSharingScheme_r14(tvbuff_t *tvb _U_, int offset _U_, as
 }
 
 
-static const per_sequence_t T_setup_150_sequence[] = {
+static const per_sequence_t T_setup_151_sequence[] = {
   { &hf_lte_rrc_measGapSharingScheme_r14, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_T_measGapSharingScheme_r14 },
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_setup_150(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_setup_151(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_setup_150, T_setup_150_sequence);
+                                   ett_lte_rrc_T_setup_151, T_setup_151_sequence);
 
   return offset;
 }
@@ -19479,7 +19769,7 @@ static const value_string lte_rrc_MeasGapSharingConfig_r14_vals[] = {
 
 static const per_choice_t MeasGapSharingConfig_r14_choice[] = {
   {   0, &hf_lte_rrc_release     , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_NULL },
-  {   1, &hf_lte_rrc_setup_168   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_150 },
+  {   1, &hf_lte_rrc_setup_169   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_151 },
   { 0, NULL, 0, NULL }
 };
 
@@ -19593,15 +19883,15 @@ dissect_lte_rrc_T_gapOffsetDensePRS_r15(tvbuff_t *tvb _U_, int offset _U_, asn1_
 }
 
 
-static const per_sequence_t T_setup_148_sequence[] = {
+static const per_sequence_t T_setup_149_sequence[] = {
   { &hf_lte_rrc_gapOffsetDensePRS_r15, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_T_gapOffsetDensePRS_r15 },
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_setup_148(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_setup_149(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_setup_148, T_setup_148_sequence);
+                                   ett_lte_rrc_T_setup_149, T_setup_149_sequence);
 
   return offset;
 }
@@ -19615,7 +19905,7 @@ static const value_string lte_rrc_MeasGapConfigDensePRS_r15_vals[] = {
 
 static const per_choice_t MeasGapConfigDensePRS_r15_choice[] = {
   {   0, &hf_lte_rrc_release     , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_NULL },
-  {   1, &hf_lte_rrc_setup_166   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_148 },
+  {   1, &hf_lte_rrc_setup_167   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_149 },
   { 0, NULL, 0, NULL }
 };
 
@@ -19637,7 +19927,7 @@ static const value_string lte_rrc_T_heightThreshRef_r15_vals[] = {
 
 static const per_choice_t T_heightThreshRef_r15_choice[] = {
   {   0, &hf_lte_rrc_release     , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_NULL },
-  {   1, &hf_lte_rrc_setup_163   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_INTEGER_0_31 },
+  {   1, &hf_lte_rrc_setup_164   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_INTEGER_0_31 },
   { 0, NULL, 0, NULL }
 };
 
@@ -20467,7 +20757,7 @@ dissect_lte_rrc_T_channellAccessPriority_r15(tvbuff_t *tvb _U_, int offset _U_, 
 static int
 dissect_lte_rrc_BIT_STRING_SIZE_maxServCell_r13(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     maxServCell_r13, maxServCell_r13, FALSE, NULL, NULL);
+                                     maxServCell_r13, maxServCell_r13, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -20984,7 +21274,7 @@ dissect_lte_rrc_INTEGER_4(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U
 static const per_sequence_t SRB_ToAddMod_eag_1_sequence[] = {
   { &hf_lte_rrc_pdcp_verChange_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_pdcp_verChange_r15 },
   { &hf_lte_rrc_rlc_Config_v1530, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_RLC_Config_v1530 },
-  { &hf_lte_rrc_rlc_BearerConfigDupl_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_RLC_BearerConfig_r15 },
+  { &hf_lte_rrc_rlc_BearerConfigSecondary_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_RLC_BearerConfig_r15 },
   { &hf_lte_rrc_srb_Identity_v1530, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_INTEGER_4 },
   { NULL, 0, 0, NULL }
 };
@@ -20997,11 +21287,54 @@ dissect_lte_rrc_SRB_ToAddMod_eag_1(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t
 }
 
 
+static const value_string lte_rrc_T_reestablishRLC_r15_vals[] = {
+  {   0, "true" },
+  { 0, NULL }
+};
+
+
+static int
+dissect_lte_rrc_T_reestablishRLC_r15(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_enumerated(tvb, offset, actx, tree, hf_index,
+                                     1, NULL, FALSE, 0, NULL);
+
+  return offset;
+}
+
+
+static const per_sequence_t RLC_Config_v1510_sequence[] = {
+  { &hf_lte_rrc_reestablishRLC_r15, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_T_reestablishRLC_r15 },
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_RLC_Config_v1510(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
+                                   ett_lte_rrc_RLC_Config_v1510, RLC_Config_v1510_sequence);
+
+  return offset;
+}
+
+
+static const per_sequence_t SRB_ToAddMod_eag_2_sequence[] = {
+  { &hf_lte_rrc_rlc_Config_v1560, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_RLC_Config_v1510 },
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_SRB_ToAddMod_eag_2(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence_eag(tvb, offset, actx, tree, SRB_ToAddMod_eag_2_sequence);
+
+  return offset;
+}
+
+
 static const per_sequence_t SRB_ToAddMod_sequence[] = {
   { &hf_lte_rrc_srb_Identity, ASN1_EXTENSION_ROOT    , ASN1_NOT_OPTIONAL, dissect_lte_rrc_INTEGER_1_2 },
   { &hf_lte_rrc_rlc_Config  , ASN1_EXTENSION_ROOT    , ASN1_OPTIONAL    , dissect_lte_rrc_T_rlc_Config },
   { &hf_lte_rrc_logicalChannelConfig, ASN1_EXTENSION_ROOT    , ASN1_OPTIONAL    , dissect_lte_rrc_T_logicalChannelConfig },
   { &dummy_hf_lte_rrc_eag_field, ASN1_NOT_EXTENSION_ROOT, ASN1_NOT_OPTIONAL, dissect_lte_rrc_SRB_ToAddMod_eag_1 },
+  { &dummy_hf_lte_rrc_eag_field, ASN1_NOT_EXTENSION_ROOT, ASN1_NOT_OPTIONAL, dissect_lte_rrc_SRB_ToAddMod_eag_2 },
   { NULL, 0, 0, NULL }
 };
 
@@ -22093,35 +22426,6 @@ dissect_lte_rrc_DRB_ToAddMod_eag_3(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t
 }
 
 
-static const value_string lte_rrc_T_reestablishRLC_r15_vals[] = {
-  {   0, "true" },
-  { 0, NULL }
-};
-
-
-static int
-dissect_lte_rrc_T_reestablishRLC_r15(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-  offset = dissect_per_enumerated(tvb, offset, actx, tree, hf_index,
-                                     1, NULL, FALSE, 0, NULL);
-
-  return offset;
-}
-
-
-static const per_sequence_t RLC_Config_v1510_sequence[] = {
-  { &hf_lte_rrc_reestablishRLC_r15, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_T_reestablishRLC_r15 },
-  { NULL, 0, 0, NULL }
-};
-
-static int
-dissect_lte_rrc_RLC_Config_v1510(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-  offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_RLC_Config_v1510, RLC_Config_v1510_sequence);
-
-  return offset;
-}
-
-
 static const per_sequence_t DRB_ToAddMod_eag_4_sequence[] = {
   { &hf_lte_rrc_rlc_Config_v1510, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_RLC_Config_v1510 },
   { NULL, 0, 0, NULL }
@@ -22137,7 +22441,7 @@ dissect_lte_rrc_DRB_ToAddMod_eag_4(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t
 
 static const per_sequence_t DRB_ToAddMod_eag_5_sequence[] = {
   { &hf_lte_rrc_rlc_Config_v1530, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_RLC_Config_v1530 },
-  { &hf_lte_rrc_rlc_BearerConfigDupl_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_RLC_BearerConfig_r15 },
+  { &hf_lte_rrc_rlc_BearerConfigSecondary_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_RLC_BearerConfig_r15 },
   { &hf_lte_rrc_logicalChannelIdentity_r15_01, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_INTEGER_32_38 },
   { NULL, 0, 0, NULL }
 };
@@ -24186,7 +24490,7 @@ dissect_lte_rrc_T_mac_MainConfig(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *
 static int
 dissect_lte_rrc_C_RNTI(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     16, 16, FALSE, NULL, NULL);
+                                     16, 16, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -24608,7 +24912,7 @@ dissect_lte_rrc_T_rv_SPS_UL_Repetitions_r15(tvbuff_t *tvb _U_, int offset _U_, a
 static int
 dissect_lte_rrc_BIT_STRING_SIZE_16(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     16, 16, FALSE, NULL, NULL);
+                                     16, 16, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -24656,16 +24960,16 @@ dissect_lte_rrc_TPC_Index(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U
 }
 
 
-static const per_sequence_t T_setup_141_sequence[] = {
+static const per_sequence_t T_setup_142_sequence[] = {
   { &hf_lte_rrc_tpc_RNTI    , ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_BIT_STRING_SIZE_16 },
   { &hf_lte_rrc_tpc_Index   , ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_TPC_Index },
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_setup_141(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_setup_142(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_setup_141, T_setup_141_sequence);
+                                   ett_lte_rrc_T_setup_142, T_setup_142_sequence);
 
   return offset;
 }
@@ -24679,7 +24983,7 @@ static const value_string lte_rrc_TPC_PDCCH_Config_vals[] = {
 
 static const per_choice_t TPC_PDCCH_Config_choice[] = {
   {   0, &hf_lte_rrc_release     , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_NULL },
-  {   1, &hf_lte_rrc_setup_156   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_141 },
+  {   1, &hf_lte_rrc_setup_157   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_142 },
   { 0, NULL, 0, NULL }
 };
 
@@ -25262,17 +25566,7 @@ dissect_lte_rrc_T_transmissionMode(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t
 static int
 dissect_lte_rrc_BIT_STRING_SIZE_2(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     2, 2, FALSE, NULL, NULL);
-
-  return offset;
-}
-
-
-
-static int
-dissect_lte_rrc_BIT_STRING_SIZE_4(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-  offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     4, 4, FALSE, NULL, NULL);
+                                     2, 2, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -25282,17 +25576,7 @@ dissect_lte_rrc_BIT_STRING_SIZE_4(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t 
 static int
 dissect_lte_rrc_BIT_STRING_SIZE_6(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     6, 6, FALSE, NULL, NULL);
-
-  return offset;
-}
-
-
-
-static int
-dissect_lte_rrc_BIT_STRING_SIZE_64(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-  offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     64, 64, FALSE, NULL, NULL);
+                                     6, 6, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -25424,9 +25708,9 @@ dissect_lte_rrc_T_sr_ConfigIndex(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *
   /* Show parts as generated fields */
   subtree = proto_item_add_subtree(actx->created_item, ett_lte_rrc_sr_ConfigIndex);
   ti = proto_tree_add_uint(subtree, hf_lte_rrc_sr_config_periodicity, tvb, index_offset>>3, 1, periodicity);
-  PROTO_ITEM_SET_GENERATED(ti);
+  proto_item_set_generated(ti);
   ti = proto_tree_add_uint(subtree, hf_lte_rrc_sr_config_subframe_offset, tvb, index_offset>>3, 1, subframe_offset);
-  PROTO_ITEM_SET_GENERATED(ti);
+  proto_item_set_generated(ti);
 
 
   return offset;
@@ -25542,7 +25826,7 @@ dissect_lte_rrc_CQI_ReportConfig_v920(tvbuff_t *tvb _U_, int offset _U_, asn1_ct
 static int
 dissect_lte_rrc_BIT_STRING_SIZE_32(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     32, 32, FALSE, NULL, NULL);
+                                     32, 32, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -25632,7 +25916,7 @@ dissect_lte_rrc_T_transmissionMode_r10(tvbuff_t *tvb _U_, int offset _U_, asn1_c
 static int
 dissect_lte_rrc_BIT_STRING(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     NO_BOUND, NO_BOUND, FALSE, NULL, NULL);
+                                     NO_BOUND, NO_BOUND, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -26968,7 +27252,7 @@ dissect_lte_rrc_T_radioframeAllocationPeriod(tvbuff_t *tvb _U_, int offset _U_, 
 static int
 dissect_lte_rrc_BIT_STRING_SIZE_24(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     24, 24, FALSE, NULL, NULL);
+                                     24, 24, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -27428,7 +27712,7 @@ dissect_lte_rrc_T_numberPRB_Pairs_r11(tvbuff_t *tvb _U_, int offset _U_, asn1_ct
 static int
 dissect_lte_rrc_BIT_STRING_SIZE_4_38(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     4, 38, FALSE, NULL, NULL);
+                                     4, 38, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -30215,7 +30499,7 @@ dissect_lte_rrc_T_eimta_CommandPeriodicity_r12(tvbuff_t *tvb _U_, int offset _U_
 static int
 dissect_lte_rrc_BIT_STRING_SIZE_10(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     10, 10, FALSE, NULL, NULL);
+                                     10, 10, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -30637,7 +30921,7 @@ dissect_lte_rrc_Alpha_r12(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U
 }
 
 
-static const per_sequence_t T_setup_143_sequence[] = {
+static const per_sequence_t T_setup_144_sequence[] = {
   { &hf_lte_rrc_tpc_SubframeSet_r12, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_BIT_STRING_SIZE_10 },
   { &hf_lte_rrc_p0_NominalPUSCH_SubframeSet2_r12, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_INTEGER_M126_24 },
   { &hf_lte_rrc_alpha_SubframeSet2_r12, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_Alpha_r12 },
@@ -30646,9 +30930,9 @@ static const per_sequence_t T_setup_143_sequence[] = {
 };
 
 static int
-dissect_lte_rrc_T_setup_143(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_setup_144(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_setup_143, T_setup_143_sequence);
+                                   ett_lte_rrc_T_setup_144, T_setup_144_sequence);
 
   return offset;
 }
@@ -30662,7 +30946,7 @@ static const value_string lte_rrc_T_set2PowerControlParameter_vals[] = {
 
 static const per_choice_t T_set2PowerControlParameter_choice[] = {
   {   0, &hf_lte_rrc_release     , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_NULL },
-  {   1, &hf_lte_rrc_setup_158   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_143 },
+  {   1, &hf_lte_rrc_setup_159   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_144 },
   { 0, NULL, 0, NULL }
 };
 
@@ -32747,7 +33031,7 @@ dissect_lte_rrc_SEQUENCE_SIZE_1_4_OF_SRS_CC_SetIndex_r14(tvbuff_t *tvb _U_, int 
 }
 
 
-static const per_sequence_t T_setup_140_sequence[] = {
+static const per_sequence_t T_setup_141_sequence[] = {
   { &hf_lte_rrc_srs_TPC_RNTI_r14, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_BIT_STRING_SIZE_16 },
   { &hf_lte_rrc_startingBitOfFormat3B_r14, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_INTEGER_0_31 },
   { &hf_lte_rrc_fieldTypeFormat3B_r14, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_INTEGER_1_4 },
@@ -32756,9 +33040,9 @@ static const per_sequence_t T_setup_140_sequence[] = {
 };
 
 static int
-dissect_lte_rrc_T_setup_140(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_setup_141(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_setup_140, T_setup_140_sequence);
+                                   ett_lte_rrc_T_setup_141, T_setup_141_sequence);
 
   return offset;
 }
@@ -32772,7 +33056,7 @@ static const value_string lte_rrc_SRS_TPC_PDCCH_Config_r14_vals[] = {
 
 static const per_choice_t SRS_TPC_PDCCH_Config_r14_choice[] = {
   {   0, &hf_lte_rrc_release     , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_NULL },
-  {   1, &hf_lte_rrc_setup_155   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_140 },
+  {   1, &hf_lte_rrc_setup_156   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_141 },
   { 0, NULL, 0, NULL }
 };
 
@@ -33674,7 +33958,7 @@ dissect_lte_rrc_T_transmissionModeDL_nonMBSFN_r15(tvbuff_t *tvb _U_, int offset 
 static int
 dissect_lte_rrc_BIT_STRING_SIZE_96(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     96, 96, FALSE, NULL, NULL);
+                                     96, 96, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -33684,7 +33968,7 @@ dissect_lte_rrc_BIT_STRING_SIZE_96(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t
 static int
 dissect_lte_rrc_BIT_STRING_SIZE_109(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     109, 109, FALSE, NULL, NULL);
+                                     109, 109, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -34534,7 +34818,7 @@ dissect_lte_rrc_INTEGER_2_100(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *act
 static int
 dissect_lte_rrc_BIT_STRING_SIZE_98(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     98, 98, FALSE, NULL, NULL);
+                                     98, 98, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -34559,7 +34843,7 @@ dissect_lte_rrc_T_resourceBlockAssignment_r15(tvbuff_t *tvb _U_, int offset _U_,
 static int
 dissect_lte_rrc_BIT_STRING_SIZE_5(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     5, 5, FALSE, NULL, NULL);
+                                     5, 5, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -34765,7 +35049,7 @@ dissect_lte_rrc_SEQUENCE_SIZE_1_2_OF_N4SPUCCH_Resource_r15(tvbuff_t *tvb _U_, in
 }
 
 
-static const per_sequence_t T_setup_139_sequence[] = {
+static const per_sequence_t T_setup_140_sequence[] = {
   { &hf_lte_rrc_n1SubslotSPUCCH_AN_List_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_n1SubslotSPUCCH_AN_List_r15 },
   { &hf_lte_rrc_n1SlotSPUCCH_FH_AN_List_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_INTEGER_0_1319 },
   { &hf_lte_rrc_n1SlotSPUCCH_NoFH_AN_List_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_INTEGER_0_3959 },
@@ -34780,9 +35064,9 @@ static const per_sequence_t T_setup_139_sequence[] = {
 };
 
 static int
-dissect_lte_rrc_T_setup_139(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_setup_140(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_setup_139, T_setup_139_sequence);
+                                   ett_lte_rrc_T_setup_140, T_setup_140_sequence);
 
   return offset;
 }
@@ -34796,7 +35080,7 @@ static const value_string lte_rrc_SPUCCH_Elements_r15_vals[] = {
 
 static const per_choice_t SPUCCH_Elements_r15_choice[] = {
   {   0, &hf_lte_rrc_release     , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_NULL },
-  {   1, &hf_lte_rrc_setup_154   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_139 },
+  {   1, &hf_lte_rrc_setup_155   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_140 },
   { 0, NULL, 0, NULL }
 };
 
@@ -34853,15 +35137,15 @@ dissect_lte_rrc_T_n3SPUCCH_AN_List_r15(tvbuff_t *tvb _U_, int offset _U_, asn1_c
 }
 
 
-static const per_sequence_t T_twoAntennaPortActivatedSPUCCH_Format3_r15_sequence[] = {
+static const per_sequence_t T_dummy_04_sequence[] = {
   { &hf_lte_rrc_n3SPUCCH_AN_List_r15, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_T_n3SPUCCH_AN_List_r15 },
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_twoAntennaPortActivatedSPUCCH_Format3_r15(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_dummy_04(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_twoAntennaPortActivatedSPUCCH_Format3_r15, T_twoAntennaPortActivatedSPUCCH_Format3_r15_sequence);
+                                   ett_lte_rrc_T_dummy_04, T_dummy_04_sequence);
 
   return offset;
 }
@@ -34870,7 +35154,7 @@ dissect_lte_rrc_T_twoAntennaPortActivatedSPUCCH_Format3_r15(tvbuff_t *tvb _U_, i
 static const per_sequence_t T_setup_138_sequence[] = {
   { &hf_lte_rrc_spucch_Set_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SPUCCH_Set_r15 },
   { &hf_lte_rrc_twoAntennaPortActivatedSPUCCH_Format1a1b_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_twoAntennaPortActivatedSPUCCH_Format1a1b_r15 },
-  { &hf_lte_rrc_twoAntennaPortActivatedSPUCCH_Format3_r15, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_T_twoAntennaPortActivatedSPUCCH_Format3_r15 },
+  { &hf_lte_rrc_dummy_07    , ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_T_dummy_04 },
   { NULL, 0, 0, NULL }
 };
 
@@ -35621,6 +35905,83 @@ dissect_lte_rrc_PhysicalConfigDedicated_eag_11(tvbuff_t *tvb _U_, int offset _U_
 }
 
 
+static const per_sequence_t T_n3SPUCCH_AN_List_v1550_sequence_of[1] = {
+  { &hf_lte_rrc_n3SPUCCH_AN_List_v1550_item, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_INTEGER_0_549 },
+};
+
+static int
+dissect_lte_rrc_T_n3SPUCCH_AN_List_v1550(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_constrained_sequence_of(tvb, offset, actx, tree, hf_index,
+                                                  ett_lte_rrc_T_n3SPUCCH_AN_List_v1550, T_n3SPUCCH_AN_List_v1550_sequence_of,
+                                                  1, 4, FALSE);
+
+  return offset;
+}
+
+
+static const per_sequence_t T_twoAntennaPortActivatedSPUCCH_Format3_v1550_sequence[] = {
+  { &hf_lte_rrc_n3SPUCCH_AN_List_v1550, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_T_n3SPUCCH_AN_List_v1550 },
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_T_twoAntennaPortActivatedSPUCCH_Format3_v1550(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
+                                   ett_lte_rrc_T_twoAntennaPortActivatedSPUCCH_Format3_v1550, T_twoAntennaPortActivatedSPUCCH_Format3_v1550_sequence);
+
+  return offset;
+}
+
+
+static const per_sequence_t T_setup_139_sequence[] = {
+  { &hf_lte_rrc_twoAntennaPortActivatedSPUCCH_Format3_v1550, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_T_twoAntennaPortActivatedSPUCCH_Format3_v1550 },
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_T_setup_139(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
+                                   ett_lte_rrc_T_setup_139, T_setup_139_sequence);
+
+  return offset;
+}
+
+
+static const value_string lte_rrc_SPUCCH_Config_v1550_vals[] = {
+  {   0, "release" },
+  {   1, "setup" },
+  { 0, NULL }
+};
+
+static const per_choice_t SPUCCH_Config_v1550_choice[] = {
+  {   0, &hf_lte_rrc_release     , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_NULL },
+  {   1, &hf_lte_rrc_setup_154   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_139 },
+  { 0, NULL, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_SPUCCH_Config_v1550(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_choice(tvb, offset, actx, tree, hf_index,
+                                 ett_lte_rrc_SPUCCH_Config_v1550, SPUCCH_Config_v1550_choice,
+                                 NULL);
+
+  return offset;
+}
+
+
+static const per_sequence_t PhysicalConfigDedicated_eag_12_sequence[] = {
+  { &hf_lte_rrc_spucch_Config_v1550, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SPUCCH_Config_v1550 },
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_PhysicalConfigDedicated_eag_12(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence_eag(tvb, offset, actx, tree, PhysicalConfigDedicated_eag_12_sequence);
+
+  return offset;
+}
+
+
 static const per_sequence_t PhysicalConfigDedicated_sequence[] = {
   { &hf_lte_rrc_pdsch_ConfigDedicated, ASN1_EXTENSION_ROOT    , ASN1_OPTIONAL    , dissect_lte_rrc_PDSCH_ConfigDedicated },
   { &hf_lte_rrc_pucch_ConfigDedicated, ASN1_EXTENSION_ROOT    , ASN1_OPTIONAL    , dissect_lte_rrc_PUCCH_ConfigDedicated },
@@ -35643,6 +36004,7 @@ static const per_sequence_t PhysicalConfigDedicated_sequence[] = {
   { &dummy_hf_lte_rrc_eag_field, ASN1_NOT_EXTENSION_ROOT, ASN1_NOT_OPTIONAL, dissect_lte_rrc_PhysicalConfigDedicated_eag_9 },
   { &dummy_hf_lte_rrc_eag_field, ASN1_NOT_EXTENSION_ROOT, ASN1_NOT_OPTIONAL, dissect_lte_rrc_PhysicalConfigDedicated_eag_10 },
   { &dummy_hf_lte_rrc_eag_field, ASN1_NOT_EXTENSION_ROOT, ASN1_NOT_OPTIONAL, dissect_lte_rrc_PhysicalConfigDedicated_eag_11 },
+  { &dummy_hf_lte_rrc_eag_field, ASN1_NOT_EXTENSION_ROOT, ASN1_NOT_OPTIONAL, dissect_lte_rrc_PhysicalConfigDedicated_eag_12 },
   { NULL, 0, 0, NULL }
 };
 
@@ -36022,7 +36384,7 @@ dissect_lte_rrc_T_transmissionModeList_r12(tvbuff_t *tvb _U_, int offset _U_, as
   tvbuff_t *tm_list_tvb=NULL;
   proto_tree *subtree;
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     8, 8, FALSE, &tm_list_tvb, NULL);
+                                     8, 8, FALSE, NULL, 0, &tm_list_tvb, NULL);
 
   if (tm_list_tvb) {
     subtree = proto_item_add_subtree(actx->created_item, ett_lte_rrc_transmissionModeList_r12);
@@ -36445,14 +36807,14 @@ dissect_lte_rrc_RadioResourceConfigDedicated_eag_6(tvbuff_t *tvb _U_, int offset
 }
 
 
-static const per_sequence_t SRB_ToAddModExtList_r15_sequence_of[1] = {
-  { &hf_lte_rrc_SRB_ToAddModExtList_r15_item, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_SRB_ToAddMod },
+static const per_sequence_t SRB_ToAddModListExt_r15_sequence_of[1] = {
+  { &hf_lte_rrc_SRB_ToAddModListExt_r15_item, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_SRB_ToAddMod },
 };
 
 static int
-dissect_lte_rrc_SRB_ToAddModExtList_r15(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_SRB_ToAddModListExt_r15(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_constrained_sequence_of(tvb, offset, actx, tree, hf_index,
-                                                  ett_lte_rrc_SRB_ToAddModExtList_r15, SRB_ToAddModExtList_r15_sequence_of,
+                                                  ett_lte_rrc_SRB_ToAddModListExt_r15, SRB_ToAddModListExt_r15_sequence_of,
                                                   1, 1, FALSE);
 
   return offset;
@@ -36951,14 +37313,14 @@ dissect_lte_rrc_T_dummy_03(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _
 
 
 static const per_sequence_t RadioResourceConfigDedicated_eag_7_sequence[] = {
-  { &hf_lte_rrc_srb_ToAddModExtList_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SRB_ToAddModExtList_r15 },
-  { &hf_lte_rrc_srb_ToReleaseExtList_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_INTEGER_4 },
+  { &hf_lte_rrc_srb_ToAddModListExt_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SRB_ToAddModListExt_r15 },
+  { &hf_lte_rrc_srb_ToReleaseListExt_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_INTEGER_4 },
   { &hf_lte_rrc_sps_Config_v1530, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SPS_Config_v1530 },
   { &hf_lte_rrc_crs_IntfMitigConfig_r15_01, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_crs_IntfMitigConfig_r15_01 },
   { &hf_lte_rrc_neighCellsCRS_Info_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_NeighCellsCRS_Info_r15 },
   { &hf_lte_rrc_drb_ToAddModList_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_DRB_ToAddModList_r15 },
   { &hf_lte_rrc_drb_ToReleaseList_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_DRB_ToReleaseList_r15 },
-  { &hf_lte_rrc_dummy_05    , ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_dummy_03 },
+  { &hf_lte_rrc_dummy_06    , ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_dummy_03 },
   { NULL, 0, 0, NULL }
 };
 
@@ -37309,7 +37671,7 @@ dissect_lte_rrc_T_systemFrameNumber(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_
   tvbuff_t *value_tvb = NULL;
   guint32 sfn;
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     8, 8, FALSE, &value_tvb, NULL);
+                                     8, 8, FALSE, NULL, 0, &value_tvb, NULL);
 
   /* Show SFN in info column */
   sfn = tvb_get_guint8(value_tvb, 0);
@@ -37444,7 +37806,7 @@ dissect_lte_rrc_PLMN_IdentityList(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t 
 static int
 dissect_lte_rrc_TrackingAreaCode(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     16, 16, FALSE, NULL, NULL);
+                                     16, 16, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -37454,7 +37816,7 @@ dissect_lte_rrc_TrackingAreaCode(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *
 static int
 dissect_lte_rrc_CellIdentity(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     28, 28, FALSE, NULL, NULL);
+                                     28, 28, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -37496,7 +37858,7 @@ dissect_lte_rrc_T_intraFreqReselection(tvbuff_t *tvb _U_, int offset _U_, asn1_c
 static int
 dissect_lte_rrc_CSG_Identity(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     27, 27, FALSE, NULL, NULL);
+                                     27, 27, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -37790,7 +38152,7 @@ dissect_lte_rrc_T_systemInfoValueTag(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx
 
 
 static int
-dissect_lte_rrc_T_lateNonCriticalExtension_04(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_lateNonCriticalExtension_05(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_octet_string_containing_pdu_new(tvb, offset, actx, tree, hf_index,
                                                                 NO_BOUND, NO_BOUND, FALSE, dissect_SystemInformationBlockType1_v8h0_IEs_PDU);
 
@@ -38945,7 +39307,7 @@ dissect_lte_rrc_RAN_AreaCode_r15(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *
 static int
 dissect_lte_rrc_TrackingAreaCode_5GC_r15(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     24, 24, FALSE, NULL, NULL);
+                                     24, 24, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -39261,7 +39623,7 @@ dissect_lte_rrc_SystemInformationBlockType1_v920_IEs(tvbuff_t *tvb _U_, int offs
 
 
 static const per_sequence_t SystemInformationBlockType1_v890_IEs_sequence[] = {
-  { &hf_lte_rrc_lateNonCriticalExtension_05, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_lateNonCriticalExtension_04 },
+  { &hf_lte_rrc_lateNonCriticalExtension_06, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_lateNonCriticalExtension_05 },
   { &hf_lte_rrc_nonCriticalExtension_172, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SystemInformationBlockType1_v920_IEs },
   { NULL, 0, 0, NULL }
 };
@@ -41006,7 +41368,7 @@ dissect_lte_rrc_T_interval_ULHoppingConfigCommonModeB_r13(tvbuff_t *tvb _U_, int
 
 
 static const per_sequence_t FreqHoppingParameters_r13_sequence[] = {
-  { &hf_lte_rrc_dummy_04    , ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_dummy_02 },
+  { &hf_lte_rrc_dummy_05    , ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_dummy_02 },
   { &hf_lte_rrc_dummy2_01   , ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_dummy2_01 },
   { &hf_lte_rrc_dummy3      , ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_dummy3 },
   { &hf_lte_rrc_interval_ULHoppingConfigCommonModeA_r13, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_interval_ULHoppingConfigCommonModeA_r13 },
@@ -42179,7 +42541,7 @@ dissect_lte_rrc_T_deltaF_subslotSPUCCH_TBCC_Format4_r15(tvbuff_t *tvb _U_, int o
 }
 
 
-static const per_sequence_t T_setup_144_sequence[] = {
+static const per_sequence_t T_setup_145_sequence[] = {
   { &hf_lte_rrc_deltaF_slotSPUCCH_Format1_r15, ASN1_EXTENSION_ROOT    , ASN1_OPTIONAL    , dissect_lte_rrc_T_deltaF_slotSPUCCH_Format1_r15 },
   { &hf_lte_rrc_deltaF_slotSPUCCH_Format1a_r15, ASN1_EXTENSION_ROOT    , ASN1_OPTIONAL    , dissect_lte_rrc_T_deltaF_slotSPUCCH_Format1a_r15 },
   { &hf_lte_rrc_deltaF_slotSPUCCH_Format1b_r15, ASN1_EXTENSION_ROOT    , ASN1_OPTIONAL    , dissect_lte_rrc_T_deltaF_slotSPUCCH_Format1b_r15 },
@@ -42194,9 +42556,9 @@ static const per_sequence_t T_setup_144_sequence[] = {
 };
 
 static int
-dissect_lte_rrc_T_setup_144(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_setup_145(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_setup_144, T_setup_144_sequence);
+                                   ett_lte_rrc_T_setup_145, T_setup_145_sequence);
 
   return offset;
 }
@@ -42210,7 +42572,7 @@ static const value_string lte_rrc_DeltaFList_SPUCCH_r15_vals[] = {
 
 static const per_choice_t DeltaFList_SPUCCH_r15_choice[] = {
   {   0, &hf_lte_rrc_release     , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_NULL },
-  {   1, &hf_lte_rrc_setup_159   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_144 },
+  {   1, &hf_lte_rrc_setup_160   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_145 },
   { 0, NULL, 0, NULL }
 };
 
@@ -42251,6 +42613,51 @@ dissect_lte_rrc_RadioResourceConfigCommonSIB_eag_7(tvbuff_t *tvb _U_, int offset
 }
 
 
+static const value_string lte_rrc_T_powerBoost_r15_01_vals[] = {
+  {   0, "dB0" },
+  {   1, "dB1dot8" },
+  {   2, "dB3" },
+  {   3, "dB4dot8" },
+  { 0, NULL }
+};
+
+
+static int
+dissect_lte_rrc_T_powerBoost_r15_01(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_enumerated(tvb, offset, actx, tree, hf_index,
+                                     4, NULL, FALSE, 0, NULL);
+
+  return offset;
+}
+
+
+static const per_sequence_t WUS_Config_v1560_sequence[] = {
+  { &hf_lte_rrc_powerBoost_r15_01, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_T_powerBoost_r15_01 },
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_WUS_Config_v1560(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
+                                   ett_lte_rrc_WUS_Config_v1560, WUS_Config_v1560_sequence);
+
+  return offset;
+}
+
+
+static const per_sequence_t RadioResourceConfigCommonSIB_eag_8_sequence[] = {
+  { &hf_lte_rrc_wus_Config_v1560, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_WUS_Config_v1560 },
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_RadioResourceConfigCommonSIB_eag_8(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence_eag(tvb, offset, actx, tree, RadioResourceConfigCommonSIB_eag_8_sequence);
+
+  return offset;
+}
+
+
 static const per_sequence_t RadioResourceConfigCommonSIB_sequence[] = {
   { &hf_lte_rrc_rach_ConfigCommon, ASN1_EXTENSION_ROOT    , ASN1_NOT_OPTIONAL, dissect_lte_rrc_RACH_ConfigCommon },
   { &hf_lte_rrc_bcch_Config , ASN1_EXTENSION_ROOT    , ASN1_NOT_OPTIONAL, dissect_lte_rrc_BCCH_Config },
@@ -42269,6 +42676,7 @@ static const per_sequence_t RadioResourceConfigCommonSIB_sequence[] = {
   { &dummy_hf_lte_rrc_eag_field, ASN1_NOT_EXTENSION_ROOT, ASN1_NOT_OPTIONAL, dissect_lte_rrc_RadioResourceConfigCommonSIB_eag_5 },
   { &dummy_hf_lte_rrc_eag_field, ASN1_NOT_EXTENSION_ROOT, ASN1_NOT_OPTIONAL, dissect_lte_rrc_RadioResourceConfigCommonSIB_eag_6 },
   { &dummy_hf_lte_rrc_eag_field, ASN1_NOT_EXTENSION_ROOT, ASN1_NOT_OPTIONAL, dissect_lte_rrc_RadioResourceConfigCommonSIB_eag_7 },
+  { &dummy_hf_lte_rrc_eag_field, ASN1_NOT_EXTENSION_ROOT, ASN1_NOT_OPTIONAL, dissect_lte_rrc_RadioResourceConfigCommonSIB_eag_8 },
   { NULL, 0, 0, NULL }
 };
 
@@ -42593,7 +43001,7 @@ dissect_lte_rrc_T_freqInfo(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _
 
 
 static int
-dissect_lte_rrc_T_lateNonCriticalExtension_06(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_lateNonCriticalExtension_07(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_octet_string_containing_pdu_new(tvb, offset, actx, tree, hf_index,
                                                                 NO_BOUND, NO_BOUND, FALSE, dissect_SystemInformationBlockType2_v8h0_IEs_PDU);
 
@@ -43389,7 +43797,7 @@ static const per_sequence_t SystemInformationBlockType2_sequence[] = {
   { &hf_lte_rrc_freqInfo    , ASN1_EXTENSION_ROOT    , ASN1_NOT_OPTIONAL, dissect_lte_rrc_T_freqInfo },
   { &hf_lte_rrc_mbsfn_SubframeConfigList, ASN1_EXTENSION_ROOT    , ASN1_OPTIONAL    , dissect_lte_rrc_MBSFN_SubframeConfigList },
   { &hf_lte_rrc_timeAlignmentTimerCommon, ASN1_EXTENSION_ROOT    , ASN1_NOT_OPTIONAL, dissect_lte_rrc_TimeAlignmentTimer },
-  { &hf_lte_rrc_lateNonCriticalExtension_07, ASN1_NOT_EXTENSION_ROOT, ASN1_OPTIONAL    , dissect_lte_rrc_T_lateNonCriticalExtension_06 },
+  { &hf_lte_rrc_lateNonCriticalExtension_08, ASN1_NOT_EXTENSION_ROOT, ASN1_OPTIONAL    , dissect_lte_rrc_T_lateNonCriticalExtension_07 },
   { &dummy_hf_lte_rrc_eag_field, ASN1_NOT_EXTENSION_ROOT, ASN1_NOT_OPTIONAL, dissect_lte_rrc_SystemInformationBlockType2_eag_1 },
   { &dummy_hf_lte_rrc_eag_field, ASN1_NOT_EXTENSION_ROOT, ASN1_NOT_OPTIONAL, dissect_lte_rrc_SystemInformationBlockType2_eag_2 },
   { &dummy_hf_lte_rrc_eag_field, ASN1_NOT_EXTENSION_ROOT, ASN1_NOT_OPTIONAL, dissect_lte_rrc_SystemInformationBlockType2_eag_3 },
@@ -43655,7 +44063,7 @@ static const value_string lte_rrc_T_idc_Indication_MRDC_r15_vals[] = {
 
 static const per_choice_t T_idc_Indication_MRDC_r15_choice[] = {
   {   0, &hf_lte_rrc_release     , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_NULL },
-  {   1, &hf_lte_rrc_setup_182   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_CandidateServingFreqListNR_r15 },
+  {   1, &hf_lte_rrc_setup_184   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_CandidateServingFreqListNR_r15 },
   { 0, NULL, 0, NULL }
 };
 
@@ -43730,15 +44138,15 @@ dissect_lte_rrc_T_powerPrefIndicationTimer_r11(tvbuff_t *tvb _U_, int offset _U_
 }
 
 
-static const per_sequence_t T_setup_160_sequence[] = {
+static const per_sequence_t T_setup_161_sequence[] = {
   { &hf_lte_rrc_powerPrefIndicationTimer_r11, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_T_powerPrefIndicationTimer_r11 },
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_setup_160(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_setup_161(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_setup_160, T_setup_160_sequence);
+                                   ett_lte_rrc_T_setup_161, T_setup_161_sequence);
 
   return offset;
 }
@@ -43752,7 +44160,7 @@ static const value_string lte_rrc_PowerPrefIndicationConfig_r11_vals[] = {
 
 static const per_choice_t PowerPrefIndicationConfig_r11_choice[] = {
   {   0, &hf_lte_rrc_release     , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_NULL },
-  {   1, &hf_lte_rrc_setup_183   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_160 },
+  {   1, &hf_lte_rrc_setup_185   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_161 },
   { 0, NULL, 0, NULL }
 };
 
@@ -43862,15 +44270,15 @@ dissect_lte_rrc_T_delayBudgetReportingProhibitTimer_r14(tvbuff_t *tvb _U_, int o
 }
 
 
-static const per_sequence_t T_setup_156_sequence[] = {
+static const per_sequence_t T_setup_157_sequence[] = {
   { &hf_lte_rrc_delayBudgetReportingProhibitTimer_r14, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_T_delayBudgetReportingProhibitTimer_r14 },
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_setup_156(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_setup_157(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_setup_156, T_setup_156_sequence);
+                                   ett_lte_rrc_T_setup_157, T_setup_157_sequence);
 
   return offset;
 }
@@ -43884,7 +44292,7 @@ static const value_string lte_rrc_T_delayBudgetReportingConfig_r14_vals[] = {
 
 static const per_choice_t T_delayBudgetReportingConfig_r14_choice[] = {
   {   0, &hf_lte_rrc_release     , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_NULL },
-  {   1, &hf_lte_rrc_setup_178   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_156 },
+  {   1, &hf_lte_rrc_setup_180   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_157 },
   { 0, NULL, 0, NULL }
 };
 
@@ -43943,16 +44351,16 @@ dissect_lte_rrc_T_rlmReportRep_MPDCCH_r14(tvbuff_t *tvb _U_, int offset _U_, asn
 }
 
 
-static const per_sequence_t T_setup_157_sequence[] = {
+static const per_sequence_t T_setup_158_sequence[] = {
   { &hf_lte_rrc_rlmReportTimer_r14, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_T_rlmReportTimer_r14 },
   { &hf_lte_rrc_rlmReportRep_MPDCCH_r14, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_rlmReportRep_MPDCCH_r14 },
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_setup_157(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_setup_158(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_setup_157, T_setup_157_sequence);
+                                   ett_lte_rrc_T_setup_158, T_setup_158_sequence);
 
   return offset;
 }
@@ -43966,7 +44374,7 @@ static const value_string lte_rrc_T_rlm_ReportConfig_r14_vals[] = {
 
 static const per_choice_t T_rlm_ReportConfig_r14_choice[] = {
   {   0, &hf_lte_rrc_release     , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_NULL },
-  {   1, &hf_lte_rrc_setup_179   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_157 },
+  {   1, &hf_lte_rrc_setup_181   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_158 },
   { 0, NULL, 0, NULL }
 };
 
@@ -44026,15 +44434,15 @@ dissect_lte_rrc_T_overheatingIndicationProhibitTimer_r14(tvbuff_t *tvb _U_, int 
 }
 
 
-static const per_sequence_t T_setup_158_sequence[] = {
+static const per_sequence_t T_setup_159_sequence[] = {
   { &hf_lte_rrc_overheatingIndicationProhibitTimer_r14, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_T_overheatingIndicationProhibitTimer_r14 },
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_setup_158(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_setup_159(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_setup_158, T_setup_158_sequence);
+                                   ett_lte_rrc_T_setup_159, T_setup_159_sequence);
 
   return offset;
 }
@@ -44048,7 +44456,7 @@ static const value_string lte_rrc_T_overheatingAssistanceConfig_r14_vals[] = {
 
 static const per_choice_t T_overheatingAssistanceConfig_r14_choice[] = {
   {   0, &hf_lte_rrc_release     , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_NULL },
-  {   1, &hf_lte_rrc_setup_180   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_158 },
+  {   1, &hf_lte_rrc_setup_182   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_159 },
   { 0, NULL, 0, NULL }
 };
 
@@ -44107,16 +44515,16 @@ dissect_lte_rrc_T_serviceType_01(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *
 }
 
 
-static const per_sequence_t T_setup_159_sequence[] = {
+static const per_sequence_t T_setup_160_sequence[] = {
   { &hf_lte_rrc_measConfigAppLayerContainer_r15, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_OCTET_STRING_SIZE_1_1000 },
   { &hf_lte_rrc_serviceType_01, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_T_serviceType_01 },
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_setup_159(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_setup_160(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_setup_159, T_setup_159_sequence);
+                                   ett_lte_rrc_T_setup_160, T_setup_160_sequence);
 
   return offset;
 }
@@ -44130,7 +44538,7 @@ static const value_string lte_rrc_T_measConfigAppLayer_r15_vals[] = {
 
 static const per_choice_t T_measConfigAppLayer_r15_choice[] = {
   {   0, &hf_lte_rrc_release     , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_NULL },
-  {   1, &hf_lte_rrc_setup_181   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_159 },
+  {   1, &hf_lte_rrc_setup_183   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_160 },
   { 0, NULL, 0, NULL }
 };
 
@@ -45088,9 +45496,9 @@ dissect_lte_rrc_T_sr_ConfigIndex_r13(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx
   /* Show parts as generated fields */
   subtree = proto_item_add_subtree(actx->created_item, ett_lte_rrc_sr_ConfigIndex);
   ti = proto_tree_add_uint(subtree, hf_lte_rrc_sr_config_periodicity, tvb, index_offset>>3, 1, periodicity);
-  PROTO_ITEM_SET_GENERATED(ti);
+  proto_item_set_generated(ti);
   ti = proto_tree_add_uint(subtree, hf_lte_rrc_sr_config_subframe_offset, tvb, index_offset>>3, 1, subframe_offset);
-  PROTO_ITEM_SET_GENERATED(ti);
+  proto_item_set_generated(ti);
 
 
   return offset;
@@ -45158,15 +45566,15 @@ dissect_lte_rrc_SchedulingRequestConfigSCell_r13(tvbuff_t *tvb _U_, int offset _
 }
 
 
-static const per_sequence_t T_setup_142_sequence[] = {
+static const per_sequence_t T_setup_143_sequence[] = {
   { &hf_lte_rrc_tpc_Index_PUCCH_SCell_r13, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_TPC_Index },
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_setup_142(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_setup_143(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_setup_142, T_setup_142_sequence);
+                                   ett_lte_rrc_T_setup_143, T_setup_143_sequence);
 
   return offset;
 }
@@ -45180,7 +45588,7 @@ static const value_string lte_rrc_TPC_PDCCH_ConfigSCell_r13_vals[] = {
 
 static const per_choice_t TPC_PDCCH_ConfigSCell_r13_choice[] = {
   {   0, &hf_lte_rrc_release     , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_NULL },
-  {   1, &hf_lte_rrc_setup_157   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_142 },
+  {   1, &hf_lte_rrc_setup_158   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_143 },
   { 0, NULL, 0, NULL }
 };
 
@@ -46293,7 +46701,7 @@ dissect_lte_rrc_T_transmissionModeUL_AUL_r15(tvbuff_t *tvb _U_, int offset _U_, 
 static int
 dissect_lte_rrc_BIT_STRING_SIZE_7(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     7, 7, FALSE, NULL, NULL);
+                                     7, 7, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -46725,7 +47133,7 @@ dissect_lte_rrc_T_blindPDSCH_Repetition_Config_r15_01(tvbuff_t *tvb _U_, int off
 static const per_sequence_t PhysicalConfigDedicatedSCell_r10_eag_8_sequence[] = {
   { &hf_lte_rrc_physicalConfigDedicatedSTTI_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_PhysicalConfigDedicatedSTTI_r15 },
   { &hf_lte_rrc_pdsch_ConfigDedicated_v1530, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_PDSCH_ConfigDedicated_v1530 },
-  { &hf_lte_rrc_cqi_ReportConfig_v1530, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_CQI_ReportConfig_v1530 },
+  { &hf_lte_rrc_dummy_04    , ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_CQI_ReportConfig_v1530 },
   { &hf_lte_rrc_cqi_ReportConfigSCell_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_CQI_ReportConfigSCell_r15 },
   { &hf_lte_rrc_cqi_ShortConfigSCell_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_CQI_ShortConfigSCell_r15 },
   { &hf_lte_rrc_csi_RS_Config_v1530, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_CSI_RS_Config_v1530 },
@@ -46745,6 +47153,19 @@ dissect_lte_rrc_PhysicalConfigDedicatedSCell_r10_eag_8(tvbuff_t *tvb _U_, int of
 }
 
 
+static const per_sequence_t PhysicalConfigDedicatedSCell_r10_eag_9_sequence[] = {
+  { &hf_lte_rrc_spucch_Config_v1550, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SPUCCH_Config_v1550 },
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_PhysicalConfigDedicatedSCell_r10_eag_9(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence_eag(tvb, offset, actx, tree, PhysicalConfigDedicatedSCell_r10_eag_9_sequence);
+
+  return offset;
+}
+
+
 static const per_sequence_t PhysicalConfigDedicatedSCell_r10_sequence[] = {
   { &hf_lte_rrc_nonUL_Configuration_r10, ASN1_EXTENSION_ROOT    , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonUL_Configuration_r10 },
   { &hf_lte_rrc_ul_Configuration_r10, ASN1_EXTENSION_ROOT    , ASN1_OPTIONAL    , dissect_lte_rrc_T_ul_Configuration_r10 },
@@ -46756,6 +47177,7 @@ static const per_sequence_t PhysicalConfigDedicatedSCell_r10_sequence[] = {
   { &dummy_hf_lte_rrc_eag_field, ASN1_NOT_EXTENSION_ROOT, ASN1_NOT_OPTIONAL, dissect_lte_rrc_PhysicalConfigDedicatedSCell_r10_eag_6 },
   { &dummy_hf_lte_rrc_eag_field, ASN1_NOT_EXTENSION_ROOT, ASN1_NOT_OPTIONAL, dissect_lte_rrc_PhysicalConfigDedicatedSCell_r10_eag_7 },
   { &dummy_hf_lte_rrc_eag_field, ASN1_NOT_EXTENSION_ROOT, ASN1_NOT_OPTIONAL, dissect_lte_rrc_PhysicalConfigDedicatedSCell_r10_eag_8 },
+  { &dummy_hf_lte_rrc_eag_field, ASN1_NOT_EXTENSION_ROOT, ASN1_NOT_OPTIONAL, dissect_lte_rrc_PhysicalConfigDedicatedSCell_r10_eag_9 },
   { NULL, 0, 0, NULL }
 };
 
@@ -47164,13 +47586,26 @@ dissect_lte_rrc_DRB_ToAddModSCG_r12_eag_1(tvbuff_t *tvb _U_, int offset _U_, asn
 static const per_sequence_t DRB_ToAddModSCG_r12_eag_2_sequence[] = {
   { &hf_lte_rrc_logicalChannelIdentitySCG_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_INTEGER_32_38 },
   { &hf_lte_rrc_rlc_Config_v1530, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_RLC_Config_v1530 },
-  { &hf_lte_rrc_rlc_BearerConfigDupl_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_RLC_BearerConfig_r15 },
+  { &hf_lte_rrc_rlc_BearerConfigSecondary_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_RLC_BearerConfig_r15 },
   { NULL, 0, 0, NULL }
 };
 
 static int
 dissect_lte_rrc_DRB_ToAddModSCG_r12_eag_2(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence_eag(tvb, offset, actx, tree, DRB_ToAddModSCG_r12_eag_2_sequence);
+
+  return offset;
+}
+
+
+static const per_sequence_t DRB_ToAddModSCG_r12_eag_3_sequence[] = {
+  { &hf_lte_rrc_rlc_Config_v1560, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_RLC_Config_v1510 },
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_DRB_ToAddModSCG_r12_eag_3(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence_eag(tvb, offset, actx, tree, DRB_ToAddModSCG_r12_eag_3_sequence);
 
   return offset;
 }
@@ -47185,6 +47620,7 @@ static const per_sequence_t DRB_ToAddModSCG_r12_sequence[] = {
   { &hf_lte_rrc_logicalChannelConfigSCG_r12, ASN1_EXTENSION_ROOT    , ASN1_OPTIONAL    , dissect_lte_rrc_LogicalChannelConfig },
   { &dummy_hf_lte_rrc_eag_field, ASN1_NOT_EXTENSION_ROOT, ASN1_NOT_OPTIONAL, dissect_lte_rrc_DRB_ToAddModSCG_r12_eag_1 },
   { &dummy_hf_lte_rrc_eag_field, ASN1_NOT_EXTENSION_ROOT, ASN1_NOT_OPTIONAL, dissect_lte_rrc_DRB_ToAddModSCG_r12_eag_2 },
+  { &dummy_hf_lte_rrc_eag_field, ASN1_NOT_EXTENSION_ROOT, ASN1_NOT_OPTIONAL, dissect_lte_rrc_DRB_ToAddModSCG_r12_eag_3 },
   { NULL, 0, 0, NULL }
 };
 
@@ -47369,12 +47805,26 @@ dissect_lte_rrc_RadioResourceConfigDedicatedSCG_r12_eag_2(tvbuff_t *tvb _U_, int
 }
 
 
+static const per_sequence_t RadioResourceConfigDedicatedSCG_r12_eag_3_sequence[] = {
+  { &hf_lte_rrc_drb_ToReleaseListSCG_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_DRB_ToReleaseList_r15 },
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_RadioResourceConfigDedicatedSCG_r12_eag_3(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence_eag(tvb, offset, actx, tree, RadioResourceConfigDedicatedSCG_r12_eag_3_sequence);
+
+  return offset;
+}
+
+
 static const per_sequence_t RadioResourceConfigDedicatedSCG_r12_sequence[] = {
   { &hf_lte_rrc_drb_ToAddModListSCG_r12_01, ASN1_EXTENSION_ROOT    , ASN1_OPTIONAL    , dissect_lte_rrc_DRB_ToAddModListSCG_r12 },
   { &hf_lte_rrc_mac_MainConfigSCG_r12, ASN1_EXTENSION_ROOT    , ASN1_OPTIONAL    , dissect_lte_rrc_MAC_MainConfig },
   { &hf_lte_rrc_rlf_TimersAndConstantsSCG_r12, ASN1_EXTENSION_ROOT    , ASN1_OPTIONAL    , dissect_lte_rrc_RLF_TimersAndConstantsSCG_r12 },
   { &dummy_hf_lte_rrc_eag_field, ASN1_NOT_EXTENSION_ROOT, ASN1_NOT_OPTIONAL, dissect_lte_rrc_RadioResourceConfigDedicatedSCG_r12_eag_1 },
   { &dummy_hf_lte_rrc_eag_field, ASN1_NOT_EXTENSION_ROOT, ASN1_NOT_OPTIONAL, dissect_lte_rrc_RadioResourceConfigDedicatedSCG_r12_eag_2 },
+  { &dummy_hf_lte_rrc_eag_field, ASN1_NOT_EXTENSION_ROOT, ASN1_NOT_OPTIONAL, dissect_lte_rrc_RadioResourceConfigDedicatedSCG_r12_eag_3 },
   { NULL, 0, 0, NULL }
 };
 
@@ -48354,6 +48804,91 @@ dissect_lte_rrc_SCG_ConfigPartSCG_r12_eag_4(tvbuff_t *tvb _U_, int offset _U_, a
 }
 
 
+static const value_string lte_rrc_SubframeAssignment_r15_vals[] = {
+  {   0, "sa0" },
+  {   1, "sa1" },
+  {   2, "sa2" },
+  {   3, "sa3" },
+  {   4, "sa4" },
+  {   5, "sa5" },
+  {   6, "sa6" },
+  { 0, NULL }
+};
+
+
+static int
+dissect_lte_rrc_SubframeAssignment_r15(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_enumerated(tvb, offset, actx, tree, hf_index,
+                                     7, NULL, FALSE, 0, NULL);
+
+  return offset;
+}
+
+
+static const per_sequence_t T_setup_05_sequence[] = {
+  { &hf_lte_rrc_subframeAssignment_r15, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_SubframeAssignment_r15 },
+  { &hf_lte_rrc_harq_Offset_r15, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_INTEGER_0_9 },
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_T_setup_05(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
+                                   ett_lte_rrc_T_setup_05, T_setup_05_sequence);
+
+  return offset;
+}
+
+
+static const value_string lte_rrc_TDM_PatternConfig_r15_vals[] = {
+  {   0, "release" },
+  {   1, "setup" },
+  { 0, NULL }
+};
+
+static const per_choice_t TDM_PatternConfig_r15_choice[] = {
+  {   0, &hf_lte_rrc_release     , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_NULL },
+  {   1, &hf_lte_rrc_setup_05    , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_05 },
+  { 0, NULL, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_TDM_PatternConfig_r15(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_choice(tvb, offset, actx, tree, hf_index,
+                                 ett_lte_rrc_TDM_PatternConfig_r15, TDM_PatternConfig_r15_choice,
+                                 NULL);
+
+  return offset;
+}
+
+
+static const per_sequence_t SCG_ConfigPartSCG_r12_eag_5_sequence[] = {
+  { &hf_lte_rrc_measConfigSN_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_MeasConfig },
+  { &hf_lte_rrc_tdm_PatternConfigNE_DC_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_TDM_PatternConfig_r15 },
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_SCG_ConfigPartSCG_r12_eag_5(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence_eag(tvb, offset, actx, tree, SCG_ConfigPartSCG_r12_eag_5_sequence);
+
+  return offset;
+}
+
+
+static const per_sequence_t SCG_ConfigPartSCG_r12_eag_6_sequence[] = {
+  { &hf_lte_rrc_p_MaxEUTRA_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_P_Max },
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_SCG_ConfigPartSCG_r12_eag_6(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence_eag(tvb, offset, actx, tree, SCG_ConfigPartSCG_r12_eag_6_sequence);
+
+  return offset;
+}
+
+
 static const per_sequence_t SCG_ConfigPartSCG_r12_sequence[] = {
   { &hf_lte_rrc_radioResourceConfigDedicatedSCG_r12, ASN1_EXTENSION_ROOT    , ASN1_OPTIONAL    , dissect_lte_rrc_RadioResourceConfigDedicatedSCG_r12 },
   { &hf_lte_rrc_sCellToReleaseListSCG_r12, ASN1_EXTENSION_ROOT    , ASN1_OPTIONAL    , dissect_lte_rrc_SCellToReleaseList_r10 },
@@ -48364,6 +48899,8 @@ static const per_sequence_t SCG_ConfigPartSCG_r12_sequence[] = {
   { &dummy_hf_lte_rrc_eag_field, ASN1_NOT_EXTENSION_ROOT, ASN1_NOT_OPTIONAL, dissect_lte_rrc_SCG_ConfigPartSCG_r12_eag_2 },
   { &dummy_hf_lte_rrc_eag_field, ASN1_NOT_EXTENSION_ROOT, ASN1_NOT_OPTIONAL, dissect_lte_rrc_SCG_ConfigPartSCG_r12_eag_3 },
   { &dummy_hf_lte_rrc_eag_field, ASN1_NOT_EXTENSION_ROOT, ASN1_NOT_OPTIONAL, dissect_lte_rrc_SCG_ConfigPartSCG_r12_eag_4 },
+  { &dummy_hf_lte_rrc_eag_field, ASN1_NOT_EXTENSION_ROOT, ASN1_NOT_OPTIONAL, dissect_lte_rrc_SCG_ConfigPartSCG_r12_eag_5 },
+  { &dummy_hf_lte_rrc_eag_field, ASN1_NOT_EXTENSION_ROOT, ASN1_NOT_OPTIONAL, dissect_lte_rrc_SCG_ConfigPartSCG_r12_eag_6 },
   { NULL, 0, 0, NULL }
 };
 
@@ -48378,9 +48915,9 @@ dissect_lte_rrc_SCG_ConfigPartSCG_r12(tvbuff_t *tvb _U_, int offset _U_, asn1_ct
 
 
 static int
-dissect_lte_rrc_OCTET_STRING(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-  offset = dissect_per_octet_string(tvb, offset, actx, tree, hf_index,
-                                       NO_BOUND, NO_BOUND, FALSE, NULL);
+dissect_lte_rrc_T_lateNonCriticalExtension_01(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_octet_string_containing_pdu_new(tvb, offset, actx, tree, hf_index,
+                                                                NO_BOUND, NO_BOUND, FALSE, dissect_SCG_Config_v12i0b_IEs_PDU);
 
   return offset;
 }
@@ -48507,14 +49044,14 @@ dissect_lte_rrc_SCG_ConfigPartSCG_v13c0(tvbuff_t *tvb _U_, int offset _U_, asn1_
 }
 
 
-static const per_sequence_t T_nonCriticalExtension_03_sequence[] = {
+static const per_sequence_t T_nonCriticalExtension_04_sequence[] = {
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_nonCriticalExtension_03(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_nonCriticalExtension_04(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_nonCriticalExtension_03, T_nonCriticalExtension_03_sequence);
+                                   ett_lte_rrc_T_nonCriticalExtension_04, T_nonCriticalExtension_04_sequence);
 
   return offset;
 }
@@ -48522,7 +49059,7 @@ dissect_lte_rrc_T_nonCriticalExtension_03(tvbuff_t *tvb _U_, int offset _U_, asn
 
 static const per_sequence_t SCG_Config_v13c0_IEs_sequence[] = {
   { &hf_lte_rrc_scg_RadioConfig_v13c0, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SCG_ConfigPartSCG_v13c0 },
-  { &hf_lte_rrc_nonCriticalExtension_17, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_03 },
+  { &hf_lte_rrc_nonCriticalExtension_18, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_04 },
   { NULL, 0, 0, NULL }
 };
 
@@ -48535,16 +49072,16 @@ dissect_lte_rrc_SCG_Config_v13c0_IEs(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx
 }
 
 
-static const per_sequence_t SCG_Config_v12x0_IEs_sequence[] = {
-  { &hf_lte_rrc_lateNonCriticalExtension_01, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_OCTET_STRING },
+static const per_sequence_t SCG_Config_v12i0a_IEs_sequence[] = {
+  { &hf_lte_rrc_lateNonCriticalExtension_02, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_lateNonCriticalExtension_01 },
   { &hf_lte_rrc_nonCriticalExtension_16, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SCG_Config_v13c0_IEs },
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_SCG_Config_v12x0_IEs(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_SCG_Config_v12i0a_IEs(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_SCG_Config_v12x0_IEs, SCG_Config_v12x0_IEs_sequence);
+                                   ett_lte_rrc_SCG_Config_v12i0a_IEs, SCG_Config_v12i0a_IEs_sequence);
 
   return offset;
 }
@@ -48552,7 +49089,7 @@ dissect_lte_rrc_SCG_Config_v12x0_IEs(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx
 
 static const per_sequence_t SCG_Config_r12_IEs_sequence[] = {
   { &hf_lte_rrc_scg_RadioConfig_r12, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SCG_ConfigPartSCG_r12 },
-  { &hf_lte_rrc_nonCriticalExtension_15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SCG_Config_v12x0_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SCG_Config_v12i0a_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -48750,6 +49287,91 @@ dissect_lte_rrc_AS_Config_eag_4(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *a
 }
 
 
+static const per_sequence_t T_tdm_PatternConfig_r15_sequence[] = {
+  { &hf_lte_rrc_subframeAssignment_r15, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_SubframeAssignment_r15 },
+  { &hf_lte_rrc_harq_Offset_r15, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_INTEGER_0_9 },
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_T_tdm_PatternConfig_r15(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
+                                   ett_lte_rrc_T_tdm_PatternConfig_r15, T_tdm_PatternConfig_r15_sequence);
+
+  return offset;
+}
+
+
+static const per_sequence_t AS_Config_v1550_sequence[] = {
+  { &hf_lte_rrc_tdm_PatternConfig_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_tdm_PatternConfig_r15 },
+  { &hf_lte_rrc_p_MaxEUTRA_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_P_Max },
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_AS_Config_v1550(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
+                                   ett_lte_rrc_AS_Config_v1550, AS_Config_v1550_sequence);
+
+  return offset;
+}
+
+
+static const per_sequence_t AS_Config_eag_5_sequence[] = {
+  { &hf_lte_rrc_as_Config_v1550, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_AS_Config_v1550 },
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_AS_Config_eag_5(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence_eag(tvb, offset, actx, tree, AS_Config_eag_5_sequence);
+
+  return offset;
+}
+
+
+static const value_string lte_rrc_T_sourceSCG_ConfiguredNR_r15_vals[] = {
+  {   0, "true" },
+  { 0, NULL }
+};
+
+
+static int
+dissect_lte_rrc_T_sourceSCG_ConfiguredNR_r15(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_enumerated(tvb, offset, actx, tree, hf_index,
+                                     1, NULL, FALSE, 0, NULL);
+
+  return offset;
+}
+
+
+static const per_sequence_t AS_ConfigNR_v1570_sequence[] = {
+  { &hf_lte_rrc_sourceSCG_ConfiguredNR_r15, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_T_sourceSCG_ConfiguredNR_r15 },
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_AS_ConfigNR_v1570(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
+                                   ett_lte_rrc_AS_ConfigNR_v1570, AS_ConfigNR_v1570_sequence);
+
+  return offset;
+}
+
+
+static const per_sequence_t AS_Config_eag_6_sequence[] = {
+  { &hf_lte_rrc_as_ConfigNR_v1570, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_AS_ConfigNR_v1570 },
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_AS_Config_eag_6(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence_eag(tvb, offset, actx, tree, AS_Config_eag_6_sequence);
+
+  return offset;
+}
+
+
 static const per_sequence_t AS_Config_sequence[] = {
   { &hf_lte_rrc_sourceMeasConfig, ASN1_EXTENSION_ROOT    , ASN1_NOT_OPTIONAL, dissect_lte_rrc_MeasConfig },
   { &hf_lte_rrc_sourceRadioResourceConfig, ASN1_EXTENSION_ROOT    , ASN1_NOT_OPTIONAL, dissect_lte_rrc_RadioResourceConfigDedicated },
@@ -48764,6 +49386,8 @@ static const per_sequence_t AS_Config_sequence[] = {
   { &dummy_hf_lte_rrc_eag_field, ASN1_NOT_EXTENSION_ROOT, ASN1_NOT_OPTIONAL, dissect_lte_rrc_AS_Config_eag_2 },
   { &dummy_hf_lte_rrc_eag_field, ASN1_NOT_EXTENSION_ROOT, ASN1_NOT_OPTIONAL, dissect_lte_rrc_AS_Config_eag_3 },
   { &dummy_hf_lte_rrc_eag_field, ASN1_NOT_EXTENSION_ROOT, ASN1_NOT_OPTIONAL, dissect_lte_rrc_AS_Config_eag_4 },
+  { &dummy_hf_lte_rrc_eag_field, ASN1_NOT_EXTENSION_ROOT, ASN1_NOT_OPTIONAL, dissect_lte_rrc_AS_Config_eag_5 },
+  { &dummy_hf_lte_rrc_eag_field, ASN1_NOT_EXTENSION_ROOT, ASN1_NOT_OPTIONAL, dissect_lte_rrc_AS_Config_eag_6 },
   { NULL, 0, 0, NULL }
 };
 
@@ -49015,7 +49639,7 @@ dissect_lte_rrc_PLMN_IdentityListNR_r15(tvbuff_t *tvb _U_, int offset _U_, asn1_
 static int
 dissect_lte_rrc_TrackingAreaCodeNR_r15(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     24, 24, FALSE, NULL, NULL);
+                                     24, 24, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -49025,7 +49649,7 @@ dissect_lte_rrc_TrackingAreaCodeNR_r15(tvbuff_t *tvb _U_, int offset _U_, asn1_c
 static int
 dissect_lte_rrc_CellIdentityNR_r15(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     36, 36, FALSE, NULL, NULL);
+                                     36, 36, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -49200,7 +49824,7 @@ dissect_lte_rrc_RRM_Config(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _
 static int
 dissect_lte_rrc_ShortMAC_I(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     16, 16, FALSE, NULL, NULL);
+                                     16, 16, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -49210,7 +49834,7 @@ dissect_lte_rrc_ShortMAC_I(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _
 static int
 dissect_lte_rrc_Key_eNodeB_Star(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     256, 256, FALSE, NULL, NULL);
+                                     256, 256, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -49794,7 +50418,7 @@ dissect_lte_rrc_SL_OffsetIndicator_r12(tvbuff_t *tvb _U_, int offset _U_, asn1_c
 static int
 dissect_lte_rrc_BIT_STRING_SIZE_12(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     12, 12, FALSE, NULL, NULL);
+                                     12, 12, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -49804,7 +50428,7 @@ dissect_lte_rrc_BIT_STRING_SIZE_12(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t
 static int
 dissect_lte_rrc_BIT_STRING_SIZE_30(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     30, 30, FALSE, NULL, NULL);
+                                     30, 30, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -49814,7 +50438,7 @@ dissect_lte_rrc_BIT_STRING_SIZE_30(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t
 static int
 dissect_lte_rrc_BIT_STRING_SIZE_42(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     42, 42, FALSE, NULL, NULL);
+                                     42, 42, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -49927,7 +50551,7 @@ dissect_lte_rrc_SL_HoppingConfigComm_r12(tvbuff_t *tvb _U_, int offset _U_, asn1
 static int
 dissect_lte_rrc_SL_TRPT_Subset_r12(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     3, 5, FALSE, NULL, NULL);
+                                     3, 5, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -50171,22 +50795,22 @@ dissect_lte_rrc_T_ue_Selected_r12(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t 
 }
 
 
-static const value_string lte_rrc_T_setup_161_vals[] = {
+static const value_string lte_rrc_T_setup_162_vals[] = {
   {   0, "scheduled-r12" },
   {   1, "ue-Selected-r12" },
   { 0, NULL }
 };
 
-static const per_choice_t T_setup_161_choice[] = {
+static const per_choice_t T_setup_162_choice[] = {
   {   0, &hf_lte_rrc_scheduled_r12, ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_scheduled_r12 },
   {   1, &hf_lte_rrc_ue_Selected_r12, ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_ue_Selected_r12 },
   { 0, NULL, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_setup_161(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_setup_162(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_choice(tvb, offset, actx, tree, hf_index,
-                                 ett_lte_rrc_T_setup_161, T_setup_161_choice,
+                                 ett_lte_rrc_T_setup_162, T_setup_162_choice,
                                  NULL);
 
   return offset;
@@ -50201,7 +50825,7 @@ static const value_string lte_rrc_T_commTxResources_r12_vals[] = {
 
 static const per_choice_t T_commTxResources_r12_choice[] = {
   {   0, &hf_lte_rrc_release     , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_NULL },
-  {   1, &hf_lte_rrc_setup_184   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_161 },
+  {   1, &hf_lte_rrc_setup_186   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_162 },
   { 0, NULL, 0, NULL }
 };
 
@@ -50326,22 +50950,22 @@ dissect_lte_rrc_T_ue_Selected_v1310(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_
 }
 
 
-static const value_string lte_rrc_T_setup_162_vals[] = {
+static const value_string lte_rrc_T_setup_163_vals[] = {
   {   0, "scheduled-v1310" },
   {   1, "ue-Selected-v1310" },
   { 0, NULL }
 };
 
-static const per_choice_t T_setup_162_choice[] = {
+static const per_choice_t T_setup_163_choice[] = {
   {   0, &hf_lte_rrc_scheduled_v1310, ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_scheduled_v1310 },
   {   1, &hf_lte_rrc_ue_Selected_v1310, ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_ue_Selected_v1310 },
   { 0, NULL, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_setup_162(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_setup_163(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_choice(tvb, offset, actx, tree, hf_index,
-                                 ett_lte_rrc_T_setup_162, T_setup_162_choice,
+                                 ett_lte_rrc_T_setup_163, T_setup_163_choice,
                                  NULL);
 
   return offset;
@@ -50356,7 +50980,7 @@ static const value_string lte_rrc_T_commTxResources_v1310_vals[] = {
 
 static const per_choice_t T_commTxResources_v1310_choice[] = {
   {   0, &hf_lte_rrc_release     , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_NULL },
-  {   1, &hf_lte_rrc_setup_185   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_162 },
+  {   1, &hf_lte_rrc_setup_187   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_163 },
   { 0, NULL, 0, NULL }
 };
 
@@ -50541,7 +51165,7 @@ dissect_lte_rrc_T_rxParameters_r12(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t
 }
 
 
-static const value_string lte_rrc_T_setup_168_vals[] = {
+static const value_string lte_rrc_T_setup_169_vals[] = {
   {   0, "rf4" },
   {   1, "rf6" },
   {   2, "rf7" },
@@ -50555,7 +51179,7 @@ static const value_string lte_rrc_T_setup_168_vals[] = {
 
 
 static int
-dissect_lte_rrc_T_setup_168(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_setup_169(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_enumerated(tvb, offset, actx, tree, hf_index,
                                      8, NULL, FALSE, 0, NULL);
 
@@ -50571,7 +51195,7 @@ static const value_string lte_rrc_T_discPeriod_v1310_vals[] = {
 
 static const per_choice_t T_discPeriod_v1310_choice[] = {
   {   0, &hf_lte_rrc_release     , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_NULL },
-  {   1, &hf_lte_rrc_setup_193   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_168 },
+  {   1, &hf_lte_rrc_setup_195   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_169 },
   { 0, NULL, 0, NULL }
 };
 
@@ -50599,15 +51223,15 @@ dissect_lte_rrc_PhysCellIdList_r13(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t
 }
 
 
-static const per_sequence_t T_setup_169_sequence[] = {
+static const per_sequence_t T_setup_170_sequence[] = {
   { &hf_lte_rrc_physCellId_r13_01, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_PhysCellIdList_r13 },
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_setup_169(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_setup_170(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_setup_169, T_setup_169_sequence);
+                                   ett_lte_rrc_T_setup_170, T_setup_170_sequence);
 
   return offset;
 }
@@ -50621,7 +51245,7 @@ static const value_string lte_rrc_T_rxParamsAddNeighFreq_r13_vals[] = {
 
 static const per_choice_t T_rxParamsAddNeighFreq_r13_choice[] = {
   {   0, &hf_lte_rrc_release     , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_NULL },
-  {   1, &hf_lte_rrc_setup_194   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_169 },
+  {   1, &hf_lte_rrc_setup_196   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_170 },
   { 0, NULL, 0, NULL }
 };
 
@@ -50671,7 +51295,7 @@ dissect_lte_rrc_T_freqInfo_01(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *act
 }
 
 
-static const per_sequence_t T_setup_170_sequence[] = {
+static const per_sequence_t T_setup_171_sequence[] = {
   { &hf_lte_rrc_physCellId_r13_01, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_PhysCellIdList_r13 },
   { &hf_lte_rrc_p_Max       , ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_P_Max },
   { &hf_lte_rrc_tdd_Config_r13, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_TDD_Config },
@@ -50683,9 +51307,9 @@ static const per_sequence_t T_setup_170_sequence[] = {
 };
 
 static int
-dissect_lte_rrc_T_setup_170(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_setup_171(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_setup_170, T_setup_170_sequence);
+                                   ett_lte_rrc_T_setup_171, T_setup_171_sequence);
 
   return offset;
 }
@@ -50699,7 +51323,7 @@ static const value_string lte_rrc_T_txParamsAddNeighFreq_r13_vals[] = {
 
 static const per_choice_t T_txParamsAddNeighFreq_r13_choice[] = {
   {   0, &hf_lte_rrc_release     , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_NULL },
-  {   1, &hf_lte_rrc_setup_195   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_170 },
+  {   1, &hf_lte_rrc_setup_197   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_171 },
   { 0, NULL, 0, NULL }
 };
 
@@ -50742,15 +51366,15 @@ dissect_lte_rrc_T_freqInfo_v1370(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *
 }
 
 
-static const per_sequence_t T_setup_171_sequence[] = {
+static const per_sequence_t T_setup_172_sequence[] = {
   { &hf_lte_rrc_freqInfo_v1370, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_T_freqInfo_v1370 },
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_setup_171(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_setup_172(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_setup_171, T_setup_171_sequence);
+                                   ett_lte_rrc_T_setup_172, T_setup_172_sequence);
 
   return offset;
 }
@@ -50764,7 +51388,7 @@ static const value_string lte_rrc_T_txParamsAddNeighFreq_v1370_vals[] = {
 
 static const per_choice_t T_txParamsAddNeighFreq_v1370_choice[] = {
   {   0, &hf_lte_rrc_release     , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_NULL },
-  {   1, &hf_lte_rrc_setup_196   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_171 },
+  {   1, &hf_lte_rrc_setup_198   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_172 },
   { 0, NULL, 0, NULL }
 };
 
@@ -50958,22 +51582,22 @@ dissect_lte_rrc_T_ue_Selected_r12_01(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx
 }
 
 
-static const value_string lte_rrc_T_setup_163_vals[] = {
+static const value_string lte_rrc_T_setup_164_vals[] = {
   {   0, "scheduled-r12" },
   {   1, "ue-Selected-r12" },
   { 0, NULL }
 };
 
-static const per_choice_t T_setup_163_choice[] = {
+static const per_choice_t T_setup_164_choice[] = {
   {   0, &hf_lte_rrc_scheduled_r12_01, ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_scheduled_r12_01 },
   {   1, &hf_lte_rrc_ue_Selected_r12_01, ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_ue_Selected_r12_01 },
   { 0, NULL, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_setup_163(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_setup_164(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_choice(tvb, offset, actx, tree, hf_index,
-                                 ett_lte_rrc_T_setup_163, T_setup_163_choice,
+                                 ett_lte_rrc_T_setup_164, T_setup_164_choice,
                                  NULL);
 
   return offset;
@@ -50988,7 +51612,7 @@ static const value_string lte_rrc_T_discTxResources_r12_vals[] = {
 
 static const per_choice_t T_discTxResources_r12_choice[] = {
   {   0, &hf_lte_rrc_release     , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_NULL },
-  {   1, &hf_lte_rrc_setup_186   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_163 },
+  {   1, &hf_lte_rrc_setup_188   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_164 },
   { 0, NULL, 0, NULL }
 };
 
@@ -51041,15 +51665,15 @@ dissect_lte_rrc_SL_TF_IndexPairList_r12b(tvbuff_t *tvb _U_, int offset _U_, asn1
 }
 
 
-static const per_sequence_t T_setup_164_sequence[] = {
+static const per_sequence_t T_setup_165_sequence[] = {
   { &hf_lte_rrc_discTF_IndexList_r12b, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_SL_TF_IndexPairList_r12b },
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_setup_164(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_setup_165(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_setup_164, T_setup_164_sequence);
+                                   ett_lte_rrc_T_setup_165, T_setup_165_sequence);
 
   return offset;
 }
@@ -51063,7 +51687,7 @@ static const value_string lte_rrc_T_discTF_IndexList_v1260_vals[] = {
 
 static const per_choice_t T_discTF_IndexList_v1260_choice[] = {
   {   0, &hf_lte_rrc_release     , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_NULL },
-  {   1, &hf_lte_rrc_setup_187   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_164 },
+  {   1, &hf_lte_rrc_setup_189   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_165 },
   { 0, NULL, 0, NULL }
 };
 
@@ -51135,22 +51759,22 @@ dissect_lte_rrc_T_ue_Selected_r13(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t 
 }
 
 
-static const value_string lte_rrc_T_setup_165_vals[] = {
+static const value_string lte_rrc_T_setup_166_vals[] = {
   {   0, "scheduled-r13" },
   {   1, "ue-Selected-r13" },
   { 0, NULL }
 };
 
-static const per_choice_t T_setup_165_choice[] = {
+static const per_choice_t T_setup_166_choice[] = {
   {   0, &hf_lte_rrc_scheduled_r13, ASN1_NO_EXTENSIONS     , dissect_lte_rrc_SL_DiscTxConfigScheduled_r13 },
   {   1, &hf_lte_rrc_ue_Selected_r13, ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_ue_Selected_r13 },
   { 0, NULL, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_setup_165(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_setup_166(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_choice(tvb, offset, actx, tree, hf_index,
-                                 ett_lte_rrc_T_setup_165, T_setup_165_choice,
+                                 ett_lte_rrc_T_setup_166, T_setup_166_choice,
                                  NULL);
 
   return offset;
@@ -51165,7 +51789,7 @@ static const value_string lte_rrc_T_discTxResourcesPS_r13_vals[] = {
 
 static const per_choice_t T_discTxResourcesPS_r13_choice[] = {
   {   0, &hf_lte_rrc_release     , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_NULL },
-  {   1, &hf_lte_rrc_setup_188   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_165 },
+  {   1, &hf_lte_rrc_setup_190   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_166 },
   { 0, NULL, 0, NULL }
 };
 
@@ -51201,22 +51825,22 @@ dissect_lte_rrc_SL_DiscTxRefCarrierDedicated_r13(tvbuff_t *tvb _U_, int offset _
 }
 
 
-static const value_string lte_rrc_T_setup_167_vals[] = {
+static const value_string lte_rrc_T_setup_168_vals[] = {
   {   0, "scheduled-r13" },
   {   1, "ue-Selected-r13" },
   { 0, NULL }
 };
 
-static const per_choice_t T_setup_167_choice[] = {
+static const per_choice_t T_setup_168_choice[] = {
   {   0, &hf_lte_rrc_scheduled_r13, ASN1_NO_EXTENSIONS     , dissect_lte_rrc_SL_DiscTxConfigScheduled_r13 },
   {   1, &hf_lte_rrc_ue_Selected_r13_01, ASN1_NO_EXTENSIONS     , dissect_lte_rrc_SL_DiscTxPoolDedicated_r13 },
   { 0, NULL, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_setup_167(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_setup_168(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_choice(tvb, offset, actx, tree, hf_index,
-                                 ett_lte_rrc_T_setup_167, T_setup_167_choice,
+                                 ett_lte_rrc_T_setup_168, T_setup_168_choice,
                                  NULL);
 
   return offset;
@@ -51231,7 +51855,7 @@ static const value_string lte_rrc_SL_DiscTxResource_r13_vals[] = {
 
 static const per_choice_t SL_DiscTxResource_r13_choice[] = {
   {   0, &hf_lte_rrc_release     , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_NULL },
-  {   1, &hf_lte_rrc_setup_192   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_167 },
+  {   1, &hf_lte_rrc_setup_194   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_168 },
   { 0, NULL, 0, NULL }
 };
 
@@ -51354,7 +51978,7 @@ dissect_lte_rrc_SL_DiscTxInfoInterFreqListAdd_r13(tvbuff_t *tvb _U_, int offset 
 }
 
 
-static const per_sequence_t T_setup_166_sequence[] = {
+static const per_sequence_t T_setup_167_sequence[] = {
   { &hf_lte_rrc_discTxCarrierFreq_r13, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_ARFCN_ValueEUTRA_r9 },
   { &hf_lte_rrc_discTxRefCarrierDedicated_r13, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SL_DiscTxRefCarrierDedicated_r13 },
   { &hf_lte_rrc_discTxInfoInterFreqListAdd_r13, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SL_DiscTxInfoInterFreqListAdd_r13 },
@@ -51362,9 +51986,9 @@ static const per_sequence_t T_setup_166_sequence[] = {
 };
 
 static int
-dissect_lte_rrc_T_setup_166(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_setup_167(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_setup_166, T_setup_166_sequence);
+                                   ett_lte_rrc_T_setup_167, T_setup_167_sequence);
 
   return offset;
 }
@@ -51378,7 +52002,7 @@ static const value_string lte_rrc_T_discTxInterFreqInfo_r13_vals[] = {
 
 static const per_choice_t T_discTxInterFreqInfo_r13_choice[] = {
   {   0, &hf_lte_rrc_release     , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_NULL },
-  {   1, &hf_lte_rrc_setup_189   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_166 },
+  {   1, &hf_lte_rrc_setup_191   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_167 },
   { 0, NULL, 0, NULL }
 };
 
@@ -51425,7 +52049,7 @@ dissect_lte_rrc_T_gapPeriod_r13(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *a
 static int
 dissect_lte_rrc_BIT_STRING_SIZE_1_10240(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     1, 10240, FALSE, NULL, NULL);
+                                     1, 10240, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -51483,7 +52107,7 @@ static const value_string lte_rrc_T_discRxGapConfig_r13_vals[] = {
 
 static const per_choice_t T_discRxGapConfig_r13_choice[] = {
   {   0, &hf_lte_rrc_release     , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_NULL },
-  {   1, &hf_lte_rrc_setup_190   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_SL_GapConfig_r13 },
+  {   1, &hf_lte_rrc_setup_192   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_SL_GapConfig_r13 },
   { 0, NULL, 0, NULL }
 };
 
@@ -51505,7 +52129,7 @@ static const value_string lte_rrc_T_discTxGapConfig_r13_vals[] = {
 
 static const per_choice_t T_discTxGapConfig_r13_choice[] = {
   {   0, &hf_lte_rrc_release     , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_NULL },
-  {   1, &hf_lte_rrc_setup_190   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_SL_GapConfig_r13 },
+  {   1, &hf_lte_rrc_setup_192   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_SL_GapConfig_r13 },
   { 0, NULL, 0, NULL }
 };
 
@@ -51541,7 +52165,7 @@ static const value_string lte_rrc_T_discSysInfoToReportConfig_r13_vals[] = {
 
 static const per_choice_t T_discSysInfoToReportConfig_r13_choice[] = {
   {   0, &hf_lte_rrc_release     , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_NULL },
-  {   1, &hf_lte_rrc_setup_191   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_SL_DiscSysInfoToReportFreqList_r13 },
+  {   1, &hf_lte_rrc_setup_193   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_SL_DiscSysInfoToReportFreqList_r13 },
   { 0, NULL, 0, NULL }
 };
 
@@ -51748,7 +52372,7 @@ dissect_lte_rrc_AS_Context_v1320(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *
 static int
 dissect_lte_rrc_BIT_STRING_SIZE_50(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     50, 50, FALSE, NULL, NULL);
+                                     50, 50, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -51758,7 +52382,7 @@ dissect_lte_rrc_BIT_STRING_SIZE_50(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t
 static int
 dissect_lte_rrc_BIT_STRING_SIZE_100(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     100, 100, FALSE, NULL, NULL);
+                                     100, 100, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -52648,22 +53272,22 @@ dissect_lte_rrc_T_ue_Selected_r14(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t 
 }
 
 
-static const value_string lte_rrc_T_setup_172_vals[] = {
+static const value_string lte_rrc_T_setup_173_vals[] = {
   {   0, "scheduled-r14" },
   {   1, "ue-Selected-r14" },
   { 0, NULL }
 };
 
-static const per_choice_t T_setup_172_choice[] = {
+static const per_choice_t T_setup_173_choice[] = {
   {   0, &hf_lte_rrc_scheduled_r14, ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_scheduled_r14 },
   {   1, &hf_lte_rrc_ue_Selected_r14, ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_ue_Selected_r14 },
   { 0, NULL, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_setup_172(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_setup_173(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_choice(tvb, offset, actx, tree, hf_index,
-                                 ett_lte_rrc_T_setup_172, T_setup_172_choice,
+                                 ett_lte_rrc_T_setup_173, T_setup_173_choice,
                                  NULL);
 
   return offset;
@@ -52678,7 +53302,7 @@ static const value_string lte_rrc_T_commTxResources_r14_vals[] = {
 
 static const per_choice_t T_commTxResources_r14_choice[] = {
   {   0, &hf_lte_rrc_release     , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_NULL },
-  {   1, &hf_lte_rrc_setup_197   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_172 },
+  {   1, &hf_lte_rrc_setup_199   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_173 },
   { 0, NULL, 0, NULL }
 };
 
@@ -52762,7 +53386,7 @@ dissect_lte_rrc_RSRP_RangeSL_r12(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *
 static int
 dissect_lte_rrc_BIT_STRING_SIZE_19(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     19, 19, FALSE, NULL, NULL);
+                                     19, 19, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -53352,22 +53976,22 @@ dissect_lte_rrc_T_ue_Selected_v1530(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_
 }
 
 
-static const value_string lte_rrc_T_setup_173_vals[] = {
+static const value_string lte_rrc_T_setup_174_vals[] = {
   {   0, "scheduled-v1530" },
   {   1, "ue-Selected-v1530" },
   { 0, NULL }
 };
 
-static const per_choice_t T_setup_173_choice[] = {
+static const per_choice_t T_setup_174_choice[] = {
   {   0, &hf_lte_rrc_scheduled_v1530, ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_scheduled_v1530 },
   {   1, &hf_lte_rrc_ue_Selected_v1530, ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_ue_Selected_v1530 },
   { 0, NULL, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_setup_173(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_setup_174(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_choice(tvb, offset, actx, tree, hf_index,
-                                 ett_lte_rrc_T_setup_173, T_setup_173_choice,
+                                 ett_lte_rrc_T_setup_174, T_setup_174_choice,
                                  NULL);
 
   return offset;
@@ -53382,7 +54006,7 @@ static const value_string lte_rrc_T_commTxResources_v1530_vals[] = {
 
 static const per_choice_t T_commTxResources_v1530_choice[] = {
   {   0, &hf_lte_rrc_release     , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_NULL },
-  {   1, &hf_lte_rrc_setup_198   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_173 },
+  {   1, &hf_lte_rrc_setup_200   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_174 },
   { 0, NULL, 0, NULL }
 };
 
@@ -53400,7 +54024,7 @@ dissect_lte_rrc_T_commTxResources_v1530(tvbuff_t *tvb _U_, int offset _U_, asn1_
 static int
 dissect_lte_rrc_SL_DestinationIdentity_r12(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     24, 24, FALSE, NULL, NULL);
+                                     24, 24, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -54200,8 +54824,20 @@ static const per_sequence_t HandoverPreparationInformation_sequence[] = {
 
 static int
 dissect_lte_rrc_HandoverPreparationInformation(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_lte_rrc_HandoverPreparationInformation, HandoverPreparationInformation_sequence);
+
+  return offset;
+}
+
+
+
+static int
+dissect_lte_rrc_OCTET_STRING(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_octet_string(tvb, offset, actx, tree, hf_index,
+                                       NO_BOUND, NO_BOUND, FALSE, NULL);
 
   return offset;
 }
@@ -54334,6 +54970,105 @@ static int
 dissect_lte_rrc_HandoverPreparationInformation_v9j0_IEs(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_lte_rrc_HandoverPreparationInformation_v9j0_IEs, HandoverPreparationInformation_v9j0_IEs_sequence);
+
+  return offset;
+}
+
+
+static const per_sequence_t RadioResourceConfigCommonPSCell_v12f0_sequence[] = {
+  { &hf_lte_rrc_basicFields_v12f0, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_RadioResourceConfigCommonSCell_v10l0 },
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_RadioResourceConfigCommonPSCell_v12f0(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
+                                   ett_lte_rrc_RadioResourceConfigCommonPSCell_v12f0, RadioResourceConfigCommonPSCell_v12f0_sequence);
+
+  return offset;
+}
+
+
+static const per_sequence_t PSCellToAddMod_v12f0_sequence[] = {
+  { &hf_lte_rrc_radioResourceConfigCommonPSCell_r12_01, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_RadioResourceConfigCommonPSCell_v12f0 },
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_PSCellToAddMod_v12f0(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
+                                   ett_lte_rrc_PSCellToAddMod_v12f0, PSCellToAddMod_v12f0_sequence);
+
+  return offset;
+}
+
+
+static const per_sequence_t SCellToAddMod_v10l0_sequence[] = {
+  { &hf_lte_rrc_radioResourceConfigCommonSCell_v10l0, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_RadioResourceConfigCommonSCell_v10l0 },
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_SCellToAddMod_v10l0(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
+                                   ett_lte_rrc_SCellToAddMod_v10l0, SCellToAddMod_v10l0_sequence);
+
+  return offset;
+}
+
+
+static const per_sequence_t SCellToAddModList_v10l0_sequence_of[1] = {
+  { &hf_lte_rrc_SCellToAddModList_v10l0_item, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_SCellToAddMod_v10l0 },
+};
+
+static int
+dissect_lte_rrc_SCellToAddModList_v10l0(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_constrained_sequence_of(tvb, offset, actx, tree, hf_index,
+                                                  ett_lte_rrc_SCellToAddModList_v10l0, SCellToAddModList_v10l0_sequence_of,
+                                                  1, maxSCell_r10, FALSE);
+
+  return offset;
+}
+
+
+static const per_sequence_t SCG_ConfigPartSCG_v12f0_sequence[] = {
+  { &hf_lte_rrc_pSCellToAddMod_v12f0, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_PSCellToAddMod_v12f0 },
+  { &hf_lte_rrc_sCellToAddModListSCG_v12f0, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SCellToAddModList_v10l0 },
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_SCG_ConfigPartSCG_v12f0(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
+                                   ett_lte_rrc_SCG_ConfigPartSCG_v12f0, SCG_ConfigPartSCG_v12f0_sequence);
+
+  return offset;
+}
+
+
+static const per_sequence_t T_nonCriticalExtension_03_sequence[] = {
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_T_nonCriticalExtension_03(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
+                                   ett_lte_rrc_T_nonCriticalExtension_03, T_nonCriticalExtension_03_sequence);
+
+  return offset;
+}
+
+
+static const per_sequence_t SCG_Config_v12i0b_IEs_sequence[] = {
+  { &hf_lte_rrc_scg_RadioConfig_v12i0, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SCG_ConfigPartSCG_v12f0 },
+  { &hf_lte_rrc_nonCriticalExtension_17, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_03 },
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_SCG_Config_v12i0b_IEs(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
+                                   ett_lte_rrc_SCG_Config_v12i0b_IEs, SCG_Config_v12i0b_IEs_sequence);
 
   return offset;
 }
@@ -54745,14 +55480,14 @@ dissect_lte_rrc_DRB_InfoListSCG_r15(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_
 }
 
 
-static const per_sequence_t T_nonCriticalExtension_04_sequence[] = {
+static const per_sequence_t T_nonCriticalExtension_05_sequence[] = {
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_nonCriticalExtension_04(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_nonCriticalExtension_05(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_nonCriticalExtension_04, T_nonCriticalExtension_04_sequence);
+                                   ett_lte_rrc_T_nonCriticalExtension_05, T_nonCriticalExtension_05_sequence);
 
   return offset;
 }
@@ -54761,7 +55496,7 @@ dissect_lte_rrc_T_nonCriticalExtension_04(tvbuff_t *tvb _U_, int offset _U_, asn
 static const per_sequence_t SCG_ConfigInfo_v1530_IEs_sequence[] = {
   { &hf_lte_rrc_drb_ToAddModListSCG_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_DRB_InfoListSCG_r15 },
   { &hf_lte_rrc_drb_ToReleaseListSCG_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_DRB_ToReleaseList_r15 },
-  { &hf_lte_rrc_nonCriticalExtension_22, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_04 },
+  { &hf_lte_rrc_nonCriticalExtension_23, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_05 },
   { NULL, 0, 0, NULL }
 };
 
@@ -54777,7 +55512,7 @@ dissect_lte_rrc_SCG_ConfigInfo_v1530_IEs(tvbuff_t *tvb _U_, int offset _U_, asn1
 static const per_sequence_t SCG_ConfigInfo_v1430_IEs_sequence[] = {
   { &hf_lte_rrc_makeBeforeBreakSCG_Req_r14, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_makeBeforeBreakSCG_Req_r14 },
   { &hf_lte_rrc_measGapConfigPerCC_List, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_MeasGapConfigPerCC_List_r14 },
-  { &hf_lte_rrc_nonCriticalExtension_21, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SCG_ConfigInfo_v1530_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_22, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SCG_ConfigInfo_v1530_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -54792,7 +55527,7 @@ dissect_lte_rrc_SCG_ConfigInfo_v1430_IEs(tvbuff_t *tvb _U_, int offset _U_, asn1
 
 static const per_sequence_t SCG_ConfigInfo_v1330_IEs_sequence[] = {
   { &hf_lte_rrc_measResultListRSSI_SCG_r13, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_MeasResultListRSSI_SCG_r13 },
-  { &hf_lte_rrc_nonCriticalExtension_20, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SCG_ConfigInfo_v1430_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_21, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SCG_ConfigInfo_v1430_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -54811,7 +55546,7 @@ static const per_sequence_t SCG_ConfigInfo_v1310_IEs_sequence[] = {
   { &hf_lte_rrc_measResultServCellListSCG_Ext_r13, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_MeasResultServCellListSCG_Ext_r13 },
   { &hf_lte_rrc_sCellToAddModListSCG_Ext_r13, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SCellToAddModListSCG_Ext_r13 },
   { &hf_lte_rrc_sCellToReleaseListSCG_Ext_r13, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SCellToReleaseListExt_r13 },
-  { &hf_lte_rrc_nonCriticalExtension_19, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SCG_ConfigInfo_v1330_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_20, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SCG_ConfigInfo_v1330_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -54839,7 +55574,7 @@ static const per_sequence_t SCG_ConfigInfo_r12_IEs_sequence[] = {
   { &hf_lte_rrc_sCellToAddModListSCG_r12, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SCellToAddModListSCG_r12 },
   { &hf_lte_rrc_sCellToReleaseListSCG_r12, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SCellToReleaseList_r10 },
   { &hf_lte_rrc_p_Max_r12   , ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_P_Max },
-  { &hf_lte_rrc_nonCriticalExtension_18, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SCG_ConfigInfo_v1310_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_19, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SCG_ConfigInfo_v1310_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -54945,14 +55680,14 @@ dissect_lte_rrc_INTEGER_1_256(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *act
 }
 
 
-static const per_sequence_t T_nonCriticalExtension_05_sequence[] = {
+static const per_sequence_t T_nonCriticalExtension_06_sequence[] = {
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_nonCriticalExtension_05(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_nonCriticalExtension_06(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_nonCriticalExtension_05, T_nonCriticalExtension_05_sequence);
+                                   ett_lte_rrc_T_nonCriticalExtension_06, T_nonCriticalExtension_06_sequence);
 
   return offset;
 }
@@ -54960,7 +55695,7 @@ dissect_lte_rrc_T_nonCriticalExtension_05(tvbuff_t *tvb _U_, int offset _U_, asn
 
 static const per_sequence_t UEPagingCoverageInformation_r13_IEs_sequence[] = {
   { &hf_lte_rrc_mpdcch_NumRepetition_r13, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_INTEGER_1_256 },
-  { &hf_lte_rrc_nonCriticalExtension_23, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_05 },
+  { &hf_lte_rrc_nonCriticalExtension_24, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_06 },
   { NULL, 0, 0, NULL }
 };
 
@@ -55049,6 +55784,8 @@ static const per_sequence_t UEPagingCoverageInformation_sequence[] = {
 
 static int
 dissect_lte_rrc_UEPagingCoverageInformation(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_lte_rrc_UEPagingCoverageInformation, UEPagingCoverageInformation_sequence);
 
@@ -55066,14 +55803,14 @@ dissect_lte_rrc_T_ue_RadioAccessCapabilityInfo(tvbuff_t *tvb _U_, int offset _U_
 }
 
 
-static const per_sequence_t T_nonCriticalExtension_06_sequence[] = {
+static const per_sequence_t T_nonCriticalExtension_07_sequence[] = {
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_nonCriticalExtension_06(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_nonCriticalExtension_07(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_nonCriticalExtension_06, T_nonCriticalExtension_06_sequence);
+                                   ett_lte_rrc_T_nonCriticalExtension_07, T_nonCriticalExtension_07_sequence);
 
   return offset;
 }
@@ -55081,7 +55818,7 @@ dissect_lte_rrc_T_nonCriticalExtension_06(tvbuff_t *tvb _U_, int offset _U_, asn
 
 static const per_sequence_t UERadioAccessCapabilityInformation_r8_IEs_sequence[] = {
   { &hf_lte_rrc_ue_RadioAccessCapabilityInfo_01, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_T_ue_RadioAccessCapabilityInfo },
-  { &hf_lte_rrc_nonCriticalExtension_24, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_06 },
+  { &hf_lte_rrc_nonCriticalExtension_25, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_07 },
   { NULL, 0, 0, NULL }
 };
 
@@ -55170,6 +55907,8 @@ static const per_sequence_t UERadioAccessCapabilityInformation_sequence[] = {
 
 static int
 dissect_lte_rrc_UERadioAccessCapabilityInformation(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_lte_rrc_UERadioAccessCapabilityInformation, UERadioAccessCapabilityInformation_sequence);
 
@@ -55211,14 +55950,14 @@ dissect_lte_rrc_SEQUENCE_SIZE_1_maxBands_OF_FreqBandIndicator_r11(tvbuff_t *tvb 
 }
 
 
-static const per_sequence_t T_nonCriticalExtension_07_sequence[] = {
+static const per_sequence_t T_nonCriticalExtension_08_sequence[] = {
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_nonCriticalExtension_07(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_nonCriticalExtension_08(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_nonCriticalExtension_07, T_nonCriticalExtension_07_sequence);
+                                   ett_lte_rrc_T_nonCriticalExtension_08, T_nonCriticalExtension_08_sequence);
 
   return offset;
 }
@@ -55226,7 +55965,7 @@ dissect_lte_rrc_T_nonCriticalExtension_07(tvbuff_t *tvb _U_, int offset _U_, asn
 
 static const per_sequence_t UERadioPagingInformation_v1310_IEs_sequence[] = {
   { &hf_lte_rrc_supportedBandListEUTRAForPaging_r13, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SEQUENCE_SIZE_1_maxBands_OF_FreqBandIndicator_r11 },
-  { &hf_lte_rrc_nonCriticalExtension_26, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_07 },
+  { &hf_lte_rrc_nonCriticalExtension_27, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_08 },
   { NULL, 0, 0, NULL }
 };
 
@@ -55241,7 +55980,7 @@ dissect_lte_rrc_UERadioPagingInformation_v1310_IEs(tvbuff_t *tvb _U_, int offset
 
 static const per_sequence_t UERadioPagingInformation_r12_IEs_sequence[] = {
   { &hf_lte_rrc_ue_RadioPagingInfo_r12, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_T_ue_RadioPagingInfo_r12 },
-  { &hf_lte_rrc_nonCriticalExtension_25, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UERadioPagingInformation_v1310_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_26, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UERadioPagingInformation_v1310_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -55330,6 +56069,8 @@ static const per_sequence_t UERadioPagingInformation_sequence[] = {
 
 static int
 dissect_lte_rrc_UERadioPagingInformation(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_lte_rrc_UERadioPagingInformation, UERadioPagingInformation_sequence);
 
@@ -55384,7 +56125,7 @@ dissect_lte_rrc_T_dl_Bandwidth_MBMS_r14(tvbuff_t *tvb _U_, int offset _U_, asn1_
 static int
 dissect_lte_rrc_BIT_STRING_SIZE_13(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     13, 13, FALSE, NULL, NULL);
+                                     13, 13, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -55600,7 +56341,7 @@ dissect_lte_rrc_T_intraFreqCellReselectionInfo(tvbuff_t *tvb _U_, int offset _U_
 
 
 static int
-dissect_lte_rrc_T_lateNonCriticalExtension_07(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_lateNonCriticalExtension_08(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_octet_string_containing_pdu_new(tvb, offset, actx, tree, hf_index,
                                                                 NO_BOUND, NO_BOUND, FALSE, dissect_SystemInformationBlockType3_v10j0_IEs_PDU);
 
@@ -55956,7 +56697,7 @@ static const per_sequence_t SystemInformationBlockType3_sequence[] = {
   { &hf_lte_rrc_cellReselectionInfoCommon, ASN1_EXTENSION_ROOT    , ASN1_NOT_OPTIONAL, dissect_lte_rrc_T_cellReselectionInfoCommon },
   { &hf_lte_rrc_cellReselectionServingFreqInfo, ASN1_EXTENSION_ROOT    , ASN1_NOT_OPTIONAL, dissect_lte_rrc_T_cellReselectionServingFreqInfo },
   { &hf_lte_rrc_intraFreqCellReselectionInfo, ASN1_EXTENSION_ROOT    , ASN1_NOT_OPTIONAL, dissect_lte_rrc_T_intraFreqCellReselectionInfo },
-  { &hf_lte_rrc_lateNonCriticalExtension_08, ASN1_NOT_EXTENSION_ROOT, ASN1_OPTIONAL    , dissect_lte_rrc_T_lateNonCriticalExtension_07 },
+  { &hf_lte_rrc_lateNonCriticalExtension_09, ASN1_NOT_EXTENSION_ROOT, ASN1_OPTIONAL    , dissect_lte_rrc_T_lateNonCriticalExtension_08 },
   { &dummy_hf_lte_rrc_eag_field, ASN1_NOT_EXTENSION_ROOT, ASN1_NOT_OPTIONAL, dissect_lte_rrc_SystemInformationBlockType3_eag_1 },
   { &dummy_hf_lte_rrc_eag_field, ASN1_NOT_EXTENSION_ROOT, ASN1_NOT_OPTIONAL, dissect_lte_rrc_SystemInformationBlockType3_eag_2 },
   { &dummy_hf_lte_rrc_eag_field, ASN1_NOT_EXTENSION_ROOT, ASN1_NOT_OPTIONAL, dissect_lte_rrc_SystemInformationBlockType3_eag_3 },
@@ -56201,7 +56942,7 @@ dissect_lte_rrc_InterFreqCarrierFreqList(tvbuff_t *tvb _U_, int offset _U_, asn1
 
 
 static int
-dissect_lte_rrc_T_lateNonCriticalExtension_08(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_lateNonCriticalExtension_09(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_octet_string_containing_pdu_new(tvb, offset, actx, tree, hf_index,
                                                                 NO_BOUND, NO_BOUND, FALSE, dissect_SystemInformationBlockType5_v8h0_IEs_PDU);
 
@@ -56844,7 +57585,7 @@ dissect_lte_rrc_SystemInformationBlockType5_eag_7(tvbuff_t *tvb _U_, int offset 
 
 static const per_sequence_t SystemInformationBlockType5_sequence[] = {
   { &hf_lte_rrc_interFreqCarrierFreqList, ASN1_EXTENSION_ROOT    , ASN1_NOT_OPTIONAL, dissect_lte_rrc_InterFreqCarrierFreqList },
-  { &hf_lte_rrc_lateNonCriticalExtension_09, ASN1_NOT_EXTENSION_ROOT, ASN1_OPTIONAL    , dissect_lte_rrc_T_lateNonCriticalExtension_08 },
+  { &hf_lte_rrc_lateNonCriticalExtension_10, ASN1_NOT_EXTENSION_ROOT, ASN1_OPTIONAL    , dissect_lte_rrc_T_lateNonCriticalExtension_09 },
   { &dummy_hf_lte_rrc_eag_field, ASN1_NOT_EXTENSION_ROOT, ASN1_NOT_OPTIONAL, dissect_lte_rrc_SystemInformationBlockType5_eag_1 },
   { &dummy_hf_lte_rrc_eag_field, ASN1_NOT_EXTENSION_ROOT, ASN1_NOT_OPTIONAL, dissect_lte_rrc_SystemInformationBlockType5_eag_2 },
   { &dummy_hf_lte_rrc_eag_field, ASN1_NOT_EXTENSION_ROOT, ASN1_NOT_OPTIONAL, dissect_lte_rrc_SystemInformationBlockType5_eag_3 },
@@ -56995,7 +57736,7 @@ dissect_lte_rrc_CarrierFreqListUTRA_TDD(tvbuff_t *tvb _U_, int offset _U_, asn1_
 
 
 static int
-dissect_lte_rrc_T_lateNonCriticalExtension_09(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_lateNonCriticalExtension_10(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_octet_string_containing_pdu_new(tvb, offset, actx, tree, hf_index,
                                                                 NO_BOUND, NO_BOUND, FALSE, dissect_SystemInformationBlockType6_v8h0_IEs_PDU);
 
@@ -57221,7 +57962,7 @@ static const per_sequence_t SystemInformationBlockType6_sequence[] = {
   { &hf_lte_rrc_carrierFreqListUTRA_TDD, ASN1_EXTENSION_ROOT    , ASN1_OPTIONAL    , dissect_lte_rrc_CarrierFreqListUTRA_TDD },
   { &hf_lte_rrc_t_ReselectionUTRA, ASN1_EXTENSION_ROOT    , ASN1_NOT_OPTIONAL, dissect_lte_rrc_T_Reselection },
   { &hf_lte_rrc_t_ReselectionUTRA_SF, ASN1_EXTENSION_ROOT    , ASN1_OPTIONAL    , dissect_lte_rrc_SpeedStateScaleFactors },
-  { &hf_lte_rrc_lateNonCriticalExtension_10, ASN1_NOT_EXTENSION_ROOT, ASN1_OPTIONAL    , dissect_lte_rrc_T_lateNonCriticalExtension_09 },
+  { &hf_lte_rrc_lateNonCriticalExtension_11, ASN1_NOT_EXTENSION_ROOT, ASN1_OPTIONAL    , dissect_lte_rrc_T_lateNonCriticalExtension_10 },
   { &dummy_hf_lte_rrc_eag_field, ASN1_NOT_EXTENSION_ROOT, ASN1_NOT_OPTIONAL, dissect_lte_rrc_SystemInformationBlockType6_eag_1 },
   { NULL, 0, 0, NULL }
 };
@@ -57311,7 +58052,7 @@ static int
 dissect_lte_rrc_T_synchronousSystemTime(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   tvbuff_t *sync_system_time_tvb = NULL;
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     39, 39, FALSE, &sync_system_time_tvb, NULL);
+                                     39, 39, FALSE, NULL, 0, &sync_system_time_tvb, NULL);
 
 
 
@@ -57336,7 +58077,7 @@ static int
 dissect_lte_rrc_T_asynchronousSystemTime(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   tvbuff_t *async_system_time_tvb = NULL;
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     49, 49, FALSE, &async_system_time_tvb, NULL);
+                                     49, 49, FALSE, NULL, 0, &async_system_time_tvb, NULL);
 
 
 
@@ -57532,7 +58273,7 @@ dissect_lte_rrc_T_parametersHRPD(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *
 static int
 dissect_lte_rrc_BIT_STRING_SIZE_15(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     15, 15, FALSE, NULL, NULL);
+                                     15, 15, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -58065,7 +58806,7 @@ static int
 dissect_lte_rrc_T_messageIdentifier(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   tvbuff_t *msg_id_tvb = NULL;
   offset = dissect_per_bit_string(tvb, offset, actx, tree, -1,
-                                     16, 16, FALSE, &msg_id_tvb, NULL);
+                                     16, 16, FALSE, NULL, 0, &msg_id_tvb, NULL);
 
 
 
@@ -58082,7 +58823,7 @@ static int
 dissect_lte_rrc_T_serialNumber(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   tvbuff_t *serial_nb_tvb = NULL;
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     16, 16, FALSE, &serial_nb_tvb, NULL);
+                                     16, 16, FALSE, NULL, 0, &serial_nb_tvb, NULL);
 
 
 
@@ -58155,7 +58896,7 @@ static int
 dissect_lte_rrc_T_messageIdentifier_01(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   tvbuff_t *msg_id_tvb = NULL;
   offset = dissect_per_bit_string(tvb, offset, actx, tree, -1,
-                                     16, 16, FALSE, &msg_id_tvb, NULL);
+                                     16, 16, FALSE, NULL, 0, &msg_id_tvb, NULL);
 
 
 
@@ -58173,7 +58914,7 @@ static int
 dissect_lte_rrc_T_serialNumber_01(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   tvbuff_t *serial_nb_tvb = NULL;
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     16, 16, FALSE, &serial_nb_tvb, NULL);
+                                     16, 16, FALSE, NULL, 0, &serial_nb_tvb, NULL);
 
 
 
@@ -58306,7 +59047,7 @@ static int
 dissect_lte_rrc_T_messageIdentifier_r9(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   tvbuff_t *msg_id_tvb = NULL;
   offset = dissect_per_bit_string(tvb, offset, actx, tree, -1,
-                                     16, 16, FALSE, &msg_id_tvb, NULL);
+                                     16, 16, FALSE, NULL, 0, &msg_id_tvb, NULL);
 
 
 
@@ -58324,7 +59065,7 @@ static int
 dissect_lte_rrc_T_serialNumber_r9(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   tvbuff_t *serial_nb_tvb = NULL;
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     16, 16, FALSE, &serial_nb_tvb, NULL);
+                                     16, 16, FALSE, NULL, 0, &serial_nb_tvb, NULL);
 
 
 
@@ -59108,7 +59849,7 @@ static int
 dissect_lte_rrc_T_dayLightSavingTime_r11(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   tvbuff_t *daylight_saving_time_tvb = NULL;
   offset = dissect_per_bit_string(tvb, offset, actx, tree, -1,
-                                     2, 2, FALSE, &daylight_saving_time_tvb, NULL);
+                                     2, 2, FALSE, NULL, 0, &daylight_saving_time_tvb, NULL);
 
 
 
@@ -60823,6 +61564,59 @@ dissect_lte_rrc_NS_PmaxListNR_r15(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t 
 }
 
 
+
+static int
+dissect_lte_rrc_INTEGER_M43_M12(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_constrained_integer(tvb, offset, actx, tree, hf_index,
+                                                            -43, -12, NULL, FALSE);
+
+  return offset;
+}
+
+
+static const per_sequence_t MultiBandNsPmaxListNR_1_v1550_sequence_of[1] = {
+  { &hf_lte_rrc_MultiBandNsPmaxListNR_1_v1550_item, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_NS_PmaxListNR_r15 },
+};
+
+static int
+dissect_lte_rrc_MultiBandNsPmaxListNR_1_v1550(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_constrained_sequence_of(tvb, offset, actx, tree, hf_index,
+                                                  ett_lte_rrc_MultiBandNsPmaxListNR_1_v1550, MultiBandNsPmaxListNR_1_v1550_sequence_of,
+                                                  1, maxMultiBandsNR_1_r15, FALSE);
+
+  return offset;
+}
+
+
+static const per_sequence_t MultiBandNsPmaxListNR_v1550_sequence_of[1] = {
+  { &hf_lte_rrc_MultiBandNsPmaxListNR_v1550_item, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_NS_PmaxListNR_r15 },
+};
+
+static int
+dissect_lte_rrc_MultiBandNsPmaxListNR_v1550(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_constrained_sequence_of(tvb, offset, actx, tree, hf_index,
+                                                  ett_lte_rrc_MultiBandNsPmaxListNR_v1550, MultiBandNsPmaxListNR_v1550_sequence_of,
+                                                  1, maxMultiBandsNR_r15, FALSE);
+
+  return offset;
+}
+
+
+static const per_sequence_t CarrierFreqNR_r15_eag_1_sequence[] = {
+  { &hf_lte_rrc_multiBandNsPmaxListNR_v1550, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_MultiBandNsPmaxListNR_1_v1550 },
+  { &hf_lte_rrc_multiBandNsPmaxListNR_SUL_v1550, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_MultiBandNsPmaxListNR_v1550 },
+  { &hf_lte_rrc_ssb_ToMeasure_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SSB_ToMeasure_r15 },
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_CarrierFreqNR_r15_eag_1(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence_eag(tvb, offset, actx, tree, CarrierFreqNR_r15_eag_1_sequence);
+
+  return offset;
+}
+
+
 static const per_sequence_t CarrierFreqNR_r15_sequence[] = {
   { &hf_lte_rrc_carrierFreq_r15, ASN1_EXTENSION_ROOT    , ASN1_NOT_OPTIONAL, dissect_lte_rrc_ARFCN_ValueNR_r15 },
   { &hf_lte_rrc_multiBandInfoList_r15, ASN1_EXTENSION_ROOT    , ASN1_OPTIONAL    , dissect_lte_rrc_MultiFrequencyBandListNR_r15 },
@@ -60839,10 +61633,11 @@ static const per_sequence_t CarrierFreqNR_r15_sequence[] = {
   { &hf_lte_rrc_q_RxLevMinSUL_r15, ASN1_EXTENSION_ROOT    , ASN1_OPTIONAL    , dissect_lte_rrc_INTEGER_M70_M22 },
   { &hf_lte_rrc_p_MaxNR_r15 , ASN1_EXTENSION_ROOT    , ASN1_NOT_OPTIONAL, dissect_lte_rrc_P_MaxNR_r15 },
   { &hf_lte_rrc_ns_PmaxListNR_r15, ASN1_EXTENSION_ROOT    , ASN1_OPTIONAL    , dissect_lte_rrc_NS_PmaxListNR_r15 },
-  { &hf_lte_rrc_q_QualMin_r15, ASN1_EXTENSION_ROOT    , ASN1_OPTIONAL    , dissect_lte_rrc_Q_QualMin_r9 },
+  { &hf_lte_rrc_q_QualMin_r15, ASN1_EXTENSION_ROOT    , ASN1_OPTIONAL    , dissect_lte_rrc_INTEGER_M43_M12 },
   { &hf_lte_rrc_deriveSSB_IndexFromCell_r15, ASN1_EXTENSION_ROOT    , ASN1_NOT_OPTIONAL, dissect_lte_rrc_BOOLEAN },
   { &hf_lte_rrc_maxRS_IndexCellQual_r15, ASN1_EXTENSION_ROOT    , ASN1_OPTIONAL    , dissect_lte_rrc_MaxRS_IndexCellQualNR_r15 },
   { &hf_lte_rrc_threshRS_Index_r15, ASN1_EXTENSION_ROOT    , ASN1_OPTIONAL    , dissect_lte_rrc_ThresholdListNR_r15 },
+  { &dummy_hf_lte_rrc_eag_field, ASN1_NOT_EXTENSION_ROOT, ASN1_NOT_OPTIONAL, dissect_lte_rrc_CarrierFreqNR_r15_eag_1 },
   { NULL, 0, 0, NULL }
 };
 
@@ -61914,7 +62709,7 @@ dissect_lte_rrc_T_radioFrameAllocationPeriod_r14(tvbuff_t *tvb _U_, int offset _
 static int
 dissect_lte_rrc_BIT_STRING_SIZE_9(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     9, 9, FALSE, NULL, NULL);
+                                     9, 9, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -62653,7 +63448,7 @@ dissect_lte_rrc_MCCH_Message(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx
 static int
 dissect_lte_rrc_MMEC(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     8, 8, FALSE, NULL, NULL);
+                                     8, 8, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -62702,7 +63497,7 @@ dissect_lte_rrc_IMSI(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, pr
 static int
 dissect_lte_rrc_NG_5G_S_TMSI_r15(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     48, 48, FALSE, NULL, NULL);
+                                     48, 48, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -62712,7 +63507,7 @@ dissect_lte_rrc_NG_5G_S_TMSI_r15(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *
 static int
 dissect_lte_rrc_I_RNTI_r15(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     40, 40, FALSE, NULL, NULL);
+                                     40, 40, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -64412,7 +65207,7 @@ dissect_lte_rrc_DL_CCCH_Message(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *a
 static int
 dissect_lte_rrc_RAND_CDMA2000(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     32, 32, FALSE, NULL, NULL);
+                                     32, 32, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -64428,14 +65223,14 @@ dissect_lte_rrc_MobilityParametersCDMA2000(tvbuff_t *tvb _U_, int offset _U_, as
 }
 
 
-static const per_sequence_t T_nonCriticalExtension_11_sequence[] = {
+static const per_sequence_t T_nonCriticalExtension_12_sequence[] = {
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_nonCriticalExtension_11(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_nonCriticalExtension_12(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_nonCriticalExtension_11, T_nonCriticalExtension_11_sequence);
+                                   ett_lte_rrc_T_nonCriticalExtension_12, T_nonCriticalExtension_12_sequence);
 
   return offset;
 }
@@ -64443,7 +65238,7 @@ dissect_lte_rrc_T_nonCriticalExtension_11(tvbuff_t *tvb _U_, int offset _U_, asn
 
 static const per_sequence_t CSFBParametersResponseCDMA2000_v8a0_IEs_sequence[] = {
   { &hf_lte_rrc_lateNonCriticalExtension_01, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_OCTET_STRING },
-  { &hf_lte_rrc_nonCriticalExtension_36, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_11 },
+  { &hf_lte_rrc_nonCriticalExtension_37, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_12 },
   { NULL, 0, 0, NULL }
 };
 
@@ -64459,7 +65254,7 @@ dissect_lte_rrc_CSFBParametersResponseCDMA2000_v8a0_IEs(tvbuff_t *tvb _U_, int o
 static const per_sequence_t CSFBParametersResponseCDMA2000_r8_IEs_sequence[] = {
   { &hf_lte_rrc_rand        , ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_RAND_CDMA2000 },
   { &hf_lte_rrc_mobilityParameters, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_MobilityParametersCDMA2000 },
-  { &hf_lte_rrc_nonCriticalExtension_35, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_CSFBParametersResponseCDMA2000_v8a0_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_36, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_CSFBParametersResponseCDMA2000_v8a0_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -64559,14 +65354,14 @@ dissect_lte_rrc_T_dedicatedInfoType(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_
 }
 
 
-static const per_sequence_t T_nonCriticalExtension_12_sequence[] = {
+static const per_sequence_t T_nonCriticalExtension_13_sequence[] = {
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_nonCriticalExtension_12(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_nonCriticalExtension_13(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_nonCriticalExtension_12, T_nonCriticalExtension_12_sequence);
+                                   ett_lte_rrc_T_nonCriticalExtension_13, T_nonCriticalExtension_13_sequence);
 
   return offset;
 }
@@ -64574,7 +65369,7 @@ dissect_lte_rrc_T_nonCriticalExtension_12(tvbuff_t *tvb _U_, int offset _U_, asn
 
 static const per_sequence_t DLInformationTransfer_v8a0_IEs_sequence[] = {
   { &hf_lte_rrc_lateNonCriticalExtension_01, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_OCTET_STRING },
-  { &hf_lte_rrc_nonCriticalExtension_38, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_12 },
+  { &hf_lte_rrc_nonCriticalExtension_39, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_13 },
   { NULL, 0, 0, NULL }
 };
 
@@ -64589,7 +65384,7 @@ dissect_lte_rrc_DLInformationTransfer_v8a0_IEs(tvbuff_t *tvb _U_, int offset _U_
 
 static const per_sequence_t DLInformationTransfer_r8_IEs_sequence[] = {
   { &hf_lte_rrc_dedicatedInfoType, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_T_dedicatedInfoType },
-  { &hf_lte_rrc_nonCriticalExtension_37, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_DLInformationTransfer_v8a0_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_38, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_DLInformationTransfer_v8a0_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -64629,7 +65424,7 @@ dissect_lte_rrc_T_dedicatedInfoType_r15(tvbuff_t *tvb _U_, int offset _U_, asn1_
 static const per_sequence_t DLInformationTransfer_r15_IEs_sequence[] = {
   { &hf_lte_rrc_dedicatedInfoType_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_dedicatedInfoType_r15 },
   { &hf_lte_rrc_timeReferenceInfo_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_TimeReferenceInfo_r15 },
-  { &hf_lte_rrc_nonCriticalExtension_37, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_DLInformationTransfer_v8a0_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_38, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_DLInformationTransfer_v8a0_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -66116,7 +66911,7 @@ dissect_lte_rrc_SecurityConfigHO(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *
 
 
 static int
-dissect_lte_rrc_T_lateNonCriticalExtension_01(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_lateNonCriticalExtension_02(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_octet_string_containing_pdu_new(tvb, offset, actx, tree, hf_index,
                                                                 NO_BOUND, NO_BOUND, FALSE, dissect_RRCConnectionReconfiguration_v8m0_IEs_PDU);
 
@@ -66223,16 +67018,16 @@ dissect_lte_rrc_T_scg_ConfigPartMCG_r12(tvbuff_t *tvb _U_, int offset _U_, asn1_
 }
 
 
-static const per_sequence_t T_setup_03_sequence[] = {
+static const per_sequence_t T_setup_02_sequence[] = {
   { &hf_lte_rrc_scg_ConfigPartMCG_r12, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_scg_ConfigPartMCG_r12 },
   { &hf_lte_rrc_scg_ConfigPartSCG_r12, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SCG_ConfigPartSCG_r12 },
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_setup_03(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_setup_02(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_setup_03, T_setup_03_sequence);
+                                   ett_lte_rrc_T_setup_02, T_setup_02_sequence);
 
   return offset;
 }
@@ -66246,7 +67041,7 @@ static const value_string lte_rrc_SCG_Configuration_r12_vals[] = {
 
 static const per_choice_t SCG_Configuration_r12_choice[] = {
   {   0, &hf_lte_rrc_release     , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_NULL },
-  {   1, &hf_lte_rrc_setup_03    , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_03 },
+  {   1, &hf_lte_rrc_setup_02    , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_02 },
   { 0, NULL, 0, NULL }
 };
 
@@ -66331,7 +67126,7 @@ static int
 dissect_lte_rrc_T_ipv4_r13(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   tvbuff_t *ipv4_tvb = NULL;
   offset = dissect_per_bit_string(tvb, offset, actx, tree, -1,
-                                     32, 32, FALSE, &ipv4_tvb, NULL);
+                                     32, 32, FALSE, NULL, 0, &ipv4_tvb, NULL);
 
   if (ipv4_tvb) {
     actx->created_item = proto_tree_add_item(tree, hf_index, ipv4_tvb, 0, 4, ENC_BIG_ENDIAN);
@@ -66347,7 +67142,7 @@ static int
 dissect_lte_rrc_T_ipv6_r13(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   tvbuff_t *ipv6_tvb = NULL;
   offset = dissect_per_bit_string(tvb, offset, actx, tree, -1,
-                                     128, 128, FALSE, &ipv6_tvb, NULL);
+                                     128, 128, FALSE, NULL, 0, &ipv6_tvb, NULL);
 
   if (ipv6_tvb) {
     actx->created_item = proto_tree_add_item(tree, hf_index, ipv6_tvb, 0, 16, ENC_BIG_ENDIAN);
@@ -66655,64 +67450,6 @@ dissect_lte_rrc_T_nr_RadioBearerConfig2_r15(tvbuff_t *tvb _U_, int offset _U_, a
 }
 
 
-static const value_string lte_rrc_SubframeAssignment_r15_vals[] = {
-  {   0, "sa0" },
-  {   1, "sa1" },
-  {   2, "sa2" },
-  {   3, "sa3" },
-  {   4, "sa4" },
-  {   5, "sa5" },
-  {   6, "sa6" },
-  { 0, NULL }
-};
-
-
-static int
-dissect_lte_rrc_SubframeAssignment_r15(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-  offset = dissect_per_enumerated(tvb, offset, actx, tree, hf_index,
-                                     7, NULL, FALSE, 0, NULL);
-
-  return offset;
-}
-
-
-static const per_sequence_t T_setup_02_sequence[] = {
-  { &hf_lte_rrc_subframeAssignment_r15, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_SubframeAssignment_r15 },
-  { &hf_lte_rrc_harq_Offset_r15, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_INTEGER_0_9 },
-  { NULL, 0, 0, NULL }
-};
-
-static int
-dissect_lte_rrc_T_setup_02(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-  offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_setup_02, T_setup_02_sequence);
-
-  return offset;
-}
-
-
-static const value_string lte_rrc_T_tdm_PatternConfig_r15_vals[] = {
-  {   0, "release" },
-  {   1, "setup" },
-  { 0, NULL }
-};
-
-static const per_choice_t T_tdm_PatternConfig_r15_choice[] = {
-  {   0, &hf_lte_rrc_release     , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_NULL },
-  {   1, &hf_lte_rrc_setup_02    , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_02 },
-  { 0, NULL, 0, NULL }
-};
-
-static int
-dissect_lte_rrc_T_tdm_PatternConfig_r15(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-  offset = dissect_per_choice(tvb, offset, actx, tree, hf_index,
-                                 ett_lte_rrc_T_tdm_PatternConfig_r15, T_tdm_PatternConfig_r15_choice,
-                                 NULL);
-
-  return offset;
-}
-
-
 
 static int
 dissect_lte_rrc_T_nas_Container_r15(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
@@ -66886,7 +67623,7 @@ static const per_sequence_t RRCConnectionReconfiguration_v1510_IEs_sequence[] = 
   { &hf_lte_rrc_sk_Counter_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_INTEGER_0_65535 },
   { &hf_lte_rrc_nr_RadioBearerConfig1_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nr_RadioBearerConfig1_r15 },
   { &hf_lte_rrc_nr_RadioBearerConfig2_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nr_RadioBearerConfig2_r15 },
-  { &hf_lte_rrc_tdm_PatternConfig_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_tdm_PatternConfig_r15 },
+  { &hf_lte_rrc_tdm_PatternConfig_r15_01, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_TDM_PatternConfig_r15 },
   { &hf_lte_rrc_nonCriticalExtension_98, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_RRCConnectionReconfiguration_v1530_IEs },
   { NULL, 0, 0, NULL }
 };
@@ -67004,7 +67741,7 @@ dissect_lte_rrc_RRCConnectionReconfiguration_v920_IEs(tvbuff_t *tvb _U_, int off
 
 
 static const per_sequence_t RRCConnectionReconfiguration_v890_IEs_sequence[] = {
-  { &hf_lte_rrc_lateNonCriticalExtension_02, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_lateNonCriticalExtension_01 },
+  { &hf_lte_rrc_lateNonCriticalExtension_03, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_lateNonCriticalExtension_02 },
   { &hf_lte_rrc_nonCriticalExtension_85, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_RRCConnectionReconfiguration_v920_IEs },
   { NULL, 0, 0, NULL }
 };
@@ -67114,6 +67851,8 @@ static const per_sequence_t RRCConnectionReconfiguration_sequence[] = {
 
 static int
 dissect_lte_rrc_RRCConnectionReconfiguration(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
 
   col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "RRCConnectionReconfiguration");
 
@@ -67217,7 +67956,7 @@ dissect_lte_rrc_RedirectedCarrierInfo(tvbuff_t *tvb _U_, int offset _U_, asn1_ct
 
 
 static int
-dissect_lte_rrc_T_lateNonCriticalExtension_02(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_lateNonCriticalExtension_03(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_octet_string_containing_pdu_new(tvb, offset, actx, tree, hf_index,
                                                                 NO_BOUND, NO_BOUND, FALSE, dissect_RRCConnectionRelease_v9e0_IEs_PDU);
 
@@ -67439,7 +68178,7 @@ dissect_lte_rrc_T_cellInfoList_r9(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t 
 static int
 dissect_lte_rrc_ResumeIdentity_r13(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     40, 40, FALSE, NULL, NULL);
+                                     40, 40, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -67501,7 +68240,7 @@ dissect_lte_rrc_MeasIdleConfigDedicated_r15(tvbuff_t *tvb _U_, int offset _U_, a
 static int
 dissect_lte_rrc_ShortI_RNTI_r15(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     24, 24, FALSE, NULL, NULL);
+                                     24, 24, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -67689,7 +68428,7 @@ dissect_lte_rrc_RRCConnectionRelease_v920_IEs(tvbuff_t *tvb _U_, int offset _U_,
 
 
 static const per_sequence_t RRCConnectionRelease_v890_IEs_sequence[] = {
-  { &hf_lte_rrc_lateNonCriticalExtension_03, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_lateNonCriticalExtension_02 },
+  { &hf_lte_rrc_lateNonCriticalExtension_04, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_lateNonCriticalExtension_03 },
   { &hf_lte_rrc_nonCriticalExtension_125, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_RRCConnectionRelease_v920_IEs },
   { NULL, 0, 0, NULL }
 };
@@ -68129,6 +68868,40 @@ dissect_lte_rrc_T_eutra_nr_only_r15(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_
 }
 
 
+
+static int
+dissect_lte_rrc_T_requestedCapabilityNR_r15(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  tvbuff_t *ue_cap_req_filter_nr_tvb = NULL;
+  offset = dissect_per_octet_string(tvb, offset, actx, tree, hf_index,
+                                       NO_BOUND, NO_BOUND, FALSE, &ue_cap_req_filter_nr_tvb);
+
+  if (ue_cap_req_filter_nr_tvb) {
+    proto_tree *subtree = proto_item_add_subtree(actx->created_item, ett_lte_rrc_requestedFreqBandsNR_MRDC_r15);
+    dissect_nr_rrc_UE_CapabilityRequestFilterNR_PDU(ue_cap_req_filter_nr_tvb, actx->pinfo, subtree, NULL);
+  }
+
+
+  return offset;
+}
+
+
+
+static int
+dissect_lte_rrc_T_requestedCapabilityCommon_r15(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  tvbuff_t *ue_cap_req_filter_common_tvb = NULL;
+  offset = dissect_per_octet_string(tvb, offset, actx, tree, hf_index,
+                                       NO_BOUND, NO_BOUND, FALSE, &ue_cap_req_filter_common_tvb);
+
+  if (ue_cap_req_filter_common_tvb) {
+    proto_tree *subtree = proto_item_add_subtree(actx->created_item, ett_lte_rrc_requestedCapabilityCommon_r15);
+    dissect_nr_rrc_UE_CapabilityRequestFilterCommon_PDU(ue_cap_req_filter_common_tvb, actx->pinfo, subtree, NULL);
+  }
+
+
+  return offset;
+}
+
+
 static const per_sequence_t T_nonCriticalExtension_61_sequence[] = {
   { NULL, 0, 0, NULL }
 };
@@ -68142,10 +68915,40 @@ dissect_lte_rrc_T_nonCriticalExtension_61(tvbuff_t *tvb _U_, int offset _U_, asn
 }
 
 
+static const per_sequence_t UECapabilityEnquiry_v1560_IEs_sequence[] = {
+  { &hf_lte_rrc_requestedCapabilityCommon_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_requestedCapabilityCommon_r15 },
+  { &hf_lte_rrc_nonCriticalExtension_201, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_61 },
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_UECapabilityEnquiry_v1560_IEs(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
+                                   ett_lte_rrc_UECapabilityEnquiry_v1560_IEs, UECapabilityEnquiry_v1560_IEs_sequence);
+
+  return offset;
+}
+
+
+static const per_sequence_t UECapabilityEnquiry_v1550_IEs_sequence[] = {
+  { &hf_lte_rrc_requestedCapabilityNR_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_requestedCapabilityNR_r15 },
+  { &hf_lte_rrc_nonCriticalExtension_200, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UECapabilityEnquiry_v1560_IEs },
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_UECapabilityEnquiry_v1550_IEs(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
+                                   ett_lte_rrc_UECapabilityEnquiry_v1550_IEs, UECapabilityEnquiry_v1550_IEs_sequence);
+
+  return offset;
+}
+
+
 static const per_sequence_t UECapabilityEnquiry_v1530_IEs_sequence[] = {
   { &hf_lte_rrc_requestSTTI_SPT_Capability_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_requestSTTI_SPT_Capability_r15 },
   { &hf_lte_rrc_eutra_nr_only_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_eutra_nr_only_r15 },
-  { &hf_lte_rrc_nonCriticalExtension_199, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_61 },
+  { &hf_lte_rrc_nonCriticalExtension_199, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UECapabilityEnquiry_v1550_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -68385,14 +69188,14 @@ dissect_lte_rrc_DRB_CountMSB_InfoListExt_r15(tvbuff_t *tvb _U_, int offset _U_, 
 }
 
 
-static const per_sequence_t T_nonCriticalExtension_08_sequence[] = {
+static const per_sequence_t T_nonCriticalExtension_09_sequence[] = {
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_nonCriticalExtension_08(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_nonCriticalExtension_09(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_nonCriticalExtension_08, T_nonCriticalExtension_08_sequence);
+                                   ett_lte_rrc_T_nonCriticalExtension_09, T_nonCriticalExtension_09_sequence);
 
   return offset;
 }
@@ -68400,7 +69203,7 @@ dissect_lte_rrc_T_nonCriticalExtension_08(tvbuff_t *tvb _U_, int offset _U_, asn
 
 static const per_sequence_t CounterCheck_v1530_IEs_sequence[] = {
   { &hf_lte_rrc_drb_CountMSB_InfoListExt_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_DRB_CountMSB_InfoListExt_r15 },
-  { &hf_lte_rrc_nonCriticalExtension_29, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_08 },
+  { &hf_lte_rrc_nonCriticalExtension_30, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_09 },
   { NULL, 0, 0, NULL }
 };
 
@@ -68415,7 +69218,7 @@ dissect_lte_rrc_CounterCheck_v1530_IEs(tvbuff_t *tvb _U_, int offset _U_, asn1_c
 
 static const per_sequence_t CounterCheck_v8a0_IEs_sequence[] = {
   { &hf_lte_rrc_lateNonCriticalExtension_01, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_OCTET_STRING },
-  { &hf_lte_rrc_nonCriticalExtension_28, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_CounterCheck_v1530_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_29, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_CounterCheck_v1530_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -68430,7 +69233,7 @@ dissect_lte_rrc_CounterCheck_v8a0_IEs(tvbuff_t *tvb _U_, int offset _U_, asn1_ct
 
 static const per_sequence_t CounterCheck_r8_IEs_sequence[] = {
   { &hf_lte_rrc_drb_CountMSB_InfoList, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_DRB_CountMSB_InfoList },
-  { &hf_lte_rrc_nonCriticalExtension_27, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_CounterCheck_v8a0_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_28, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_CounterCheck_v8a0_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -68638,7 +69441,7 @@ dissect_lte_rrc_T_nonCriticalExtension_63(tvbuff_t *tvb _U_, int offset _U_, asn
 static const per_sequence_t UEInformationRequest_v1530_IEs_sequence[] = {
   { &hf_lte_rrc_idleModeMeasurementReq_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_idleModeMeasurementReq_r15 },
   { &hf_lte_rrc_flightPathInfoReq_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_FlightPathInfoReportConfig_r15 },
-  { &hf_lte_rrc_nonCriticalExtension_208, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_63 },
+  { &hf_lte_rrc_nonCriticalExtension_210, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_63 },
   { NULL, 0, 0, NULL }
 };
 
@@ -68653,7 +69456,7 @@ dissect_lte_rrc_UEInformationRequest_v1530_IEs(tvbuff_t *tvb _U_, int offset _U_
 
 static const per_sequence_t UEInformationRequest_v1250_IEs_sequence[] = {
   { &hf_lte_rrc_mobilityHistoryReportReq_r12, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_mobilityHistoryReportReq_r12 },
-  { &hf_lte_rrc_nonCriticalExtension_207, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UEInformationRequest_v1530_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_209, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UEInformationRequest_v1530_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -68668,7 +69471,7 @@ dissect_lte_rrc_UEInformationRequest_v1250_IEs(tvbuff_t *tvb _U_, int offset _U_
 
 static const per_sequence_t UEInformationRequest_v1130_IEs_sequence[] = {
   { &hf_lte_rrc_connEstFailReportReq_r11, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_connEstFailReportReq_r11 },
-  { &hf_lte_rrc_nonCriticalExtension_206, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UEInformationRequest_v1250_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_208, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UEInformationRequest_v1250_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -68683,7 +69486,7 @@ dissect_lte_rrc_UEInformationRequest_v1130_IEs(tvbuff_t *tvb _U_, int offset _U_
 
 static const per_sequence_t UEInformationRequest_v1020_IEs_sequence[] = {
   { &hf_lte_rrc_logMeasReportReq_r10, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_logMeasReportReq_r10 },
-  { &hf_lte_rrc_nonCriticalExtension_205, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UEInformationRequest_v1130_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_207, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UEInformationRequest_v1130_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -68698,7 +69501,7 @@ dissect_lte_rrc_UEInformationRequest_v1020_IEs(tvbuff_t *tvb _U_, int offset _U_
 
 static const per_sequence_t UEInformationRequest_v930_IEs_sequence[] = {
   { &hf_lte_rrc_lateNonCriticalExtension_01, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_OCTET_STRING },
-  { &hf_lte_rrc_nonCriticalExtension_204, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UEInformationRequest_v1020_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_206, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UEInformationRequest_v1020_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -68714,7 +69517,7 @@ dissect_lte_rrc_UEInformationRequest_v930_IEs(tvbuff_t *tvb _U_, int offset _U_,
 static const per_sequence_t UEInformationRequest_r9_IEs_sequence[] = {
   { &hf_lte_rrc_rach_ReportReq_r9, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_BOOLEAN },
   { &hf_lte_rrc_rlf_ReportReq_r9, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_BOOLEAN },
-  { &hf_lte_rrc_nonCriticalExtension_203, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UEInformationRequest_v930_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_205, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UEInformationRequest_v930_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -68836,7 +69639,7 @@ static int
 dissect_lte_rrc_AbsoluteTimeInfo_r10(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   tvbuff_t *abs_time_info_tvb = NULL;
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     48, 48, FALSE, &abs_time_info_tvb, NULL);
+                                     48, 48, FALSE, NULL, 0, &abs_time_info_tvb, NULL);
 
 
   if (abs_time_info_tvb) {
@@ -69294,7 +70097,7 @@ dissect_lte_rrc_T_resourceAllocationType_r10(tvbuff_t *tvb _U_, int offset _U_, 
 static int
 dissect_lte_rrc_BIT_STRING_SIZE_17(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     17, 17, FALSE, NULL, NULL);
+                                     17, 17, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -69304,7 +70107,7 @@ dissect_lte_rrc_BIT_STRING_SIZE_17(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t
 static int
 dissect_lte_rrc_BIT_STRING_SIZE_25(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     25, 25, FALSE, NULL, NULL);
+                                     25, 25, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -69344,7 +70147,7 @@ dissect_lte_rrc_T_type01_r10(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx
 static int
 dissect_lte_rrc_BIT_STRING_SIZE_11(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     11, 11, FALSE, NULL, NULL);
+                                     11, 11, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -70179,7 +70982,7 @@ dissect_lte_rrc_EstablishmentCause(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t
 static int
 dissect_lte_rrc_BIT_STRING_SIZE_1(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     1, 1, FALSE, NULL, NULL);
+                                     1, 1, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -70722,14 +71525,14 @@ dissect_lte_rrc_UL_CCCH_Message(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *a
 }
 
 
-static const per_sequence_t T_nonCriticalExtension_10_sequence[] = {
+static const per_sequence_t T_nonCriticalExtension_11_sequence[] = {
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_nonCriticalExtension_10(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_nonCriticalExtension_11(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_nonCriticalExtension_10, T_nonCriticalExtension_10_sequence);
+                                   ett_lte_rrc_T_nonCriticalExtension_11, T_nonCriticalExtension_11_sequence);
 
   return offset;
 }
@@ -70737,7 +71540,7 @@ dissect_lte_rrc_T_nonCriticalExtension_10(tvbuff_t *tvb _U_, int offset _U_, asn
 
 static const per_sequence_t CSFBParametersRequestCDMA2000_v8a0_IEs_sequence[] = {
   { &hf_lte_rrc_lateNonCriticalExtension_01, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_OCTET_STRING },
-  { &hf_lte_rrc_nonCriticalExtension_34, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_10 },
+  { &hf_lte_rrc_nonCriticalExtension_35, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_11 },
   { NULL, 0, 0, NULL }
 };
 
@@ -70751,7 +71554,7 @@ dissect_lte_rrc_CSFBParametersRequestCDMA2000_v8a0_IEs(tvbuff_t *tvb _U_, int of
 
 
 static const per_sequence_t CSFBParametersRequestCDMA2000_r8_IEs_sequence[] = {
-  { &hf_lte_rrc_nonCriticalExtension_33, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_CSFBParametersRequestCDMA2000_v8a0_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_34, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_CSFBParametersRequestCDMA2000_v8a0_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -71090,7 +71893,7 @@ dissect_lte_rrc_T_physCellId(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx
 static int
 dissect_lte_rrc_BIT_STRING_SIZE_28(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     28, 28, FALSE, NULL, NULL);
+                                     28, 28, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -71306,7 +72109,7 @@ dissect_lte_rrc_MeasResultListGERAN(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_
 static int
 dissect_lte_rrc_BIT_STRING_SIZE_47(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     47, 47, FALSE, NULL, NULL);
+                                     47, 47, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -71316,7 +72119,7 @@ dissect_lte_rrc_BIT_STRING_SIZE_47(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t
 static int
 dissect_lte_rrc_BIT_STRING_SIZE_128(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     128, 128, FALSE, NULL, NULL);
+                                     128, 128, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -72229,7 +73032,7 @@ dissect_lte_rrc_T_bt_Addr_r15(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *act
   tvbuff_t *bt_Addr_tvb = NULL;
 
   offset = dissect_per_bit_string(tvb, offset, actx, tree, -1,
-                                     48, 48, FALSE, &bt_Addr_tvb, NULL);
+                                     48, 48, FALSE, NULL, 0, &bt_Addr_tvb, NULL);
 
   actx->created_item = proto_tree_add_item(tree, hf_index, bt_Addr_tvb, 0, 6, ENC_NA);
 
@@ -72574,6 +73377,8 @@ static const per_sequence_t MeasurementReport_sequence[] = {
 
 static int
 dissect_lte_rrc_MeasurementReport(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
 
   col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "MeasurementReport");
 
@@ -72935,6 +73740,8 @@ static const per_sequence_t RRCConnectionReconfigurationComplete_sequence[] = {
 
 static int
 dissect_lte_rrc_RRCConnectionReconfigurationComplete(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
 
   col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "RRCConnectionReconfigurationComplete");
 
@@ -73517,7 +74324,7 @@ dissect_lte_rrc_T_connectTo5GC_r15(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t
 static int
 dissect_lte_rrc_AMF_Identifier_r15(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     24, 24, FALSE, NULL, NULL);
+                                     24, 24, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -74271,7 +75078,7 @@ dissect_lte_rrc_T_nonCriticalExtension_62(tvbuff_t *tvb _U_, int offset _U_, asn
 
 static const per_sequence_t UECapabilityInformation_v1250_IEs_sequence[] = {
   { &hf_lte_rrc_ue_RadioPagingInfo_r12_01, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_RadioPagingInfo_r12 },
-  { &hf_lte_rrc_nonCriticalExtension_202, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_62 },
+  { &hf_lte_rrc_nonCriticalExtension_204, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_62 },
   { NULL, 0, 0, NULL }
 };
 
@@ -74286,7 +75093,7 @@ dissect_lte_rrc_UECapabilityInformation_v1250_IEs(tvbuff_t *tvb _U_, int offset 
 
 static const per_sequence_t UECapabilityInformation_v8a0_IEs_sequence[] = {
   { &hf_lte_rrc_lateNonCriticalExtension_01, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_OCTET_STRING },
-  { &hf_lte_rrc_nonCriticalExtension_201, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UECapabilityInformation_v1250_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_203, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UECapabilityInformation_v1250_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -74301,7 +75108,7 @@ dissect_lte_rrc_UECapabilityInformation_v8a0_IEs(tvbuff_t *tvb _U_, int offset _
 
 static const per_sequence_t UECapabilityInformation_r8_IEs_sequence[] = {
   { &hf_lte_rrc_ue_CapabilityRAT_ContainerList, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_UE_CapabilityRAT_ContainerList },
-  { &hf_lte_rrc_nonCriticalExtension_200, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UECapabilityInformation_v8a0_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_202, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UECapabilityInformation_v8a0_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -74391,6 +75198,8 @@ static const per_sequence_t UECapabilityInformation_sequence[] = {
 
 static int
 dissect_lte_rrc_UECapabilityInformation(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
 
   col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "UECapabilityInformation");
 
@@ -74405,7 +75214,7 @@ dissect_lte_rrc_UECapabilityInformation(tvbuff_t *tvb _U_, int offset _U_, asn1_
 static int
 dissect_lte_rrc_BIT_STRING_SIZE_56(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     56, 56, FALSE, NULL, NULL);
+                                     56, 56, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -74426,7 +75235,7 @@ dissect_lte_rrc_T_nonCriticalExtension_67(tvbuff_t *tvb _U_, int offset _U_, asn
 
 static const per_sequence_t ULHandoverPreparationTransfer_v8a0_IEs_sequence[] = {
   { &hf_lte_rrc_lateNonCriticalExtension_01, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_OCTET_STRING },
-  { &hf_lte_rrc_nonCriticalExtension_218, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_67 },
+  { &hf_lte_rrc_nonCriticalExtension_220, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_67 },
   { NULL, 0, 0, NULL }
 };
 
@@ -74443,7 +75252,7 @@ static const per_sequence_t ULHandoverPreparationTransfer_r8_IEs_sequence[] = {
   { &hf_lte_rrc_cdma2000_Type, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_CDMA2000_Type },
   { &hf_lte_rrc_meid        , ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_BIT_STRING_SIZE_56 },
   { &hf_lte_rrc_dedicatedInfo, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_DedicatedInfoCDMA2000 },
-  { &hf_lte_rrc_nonCriticalExtension_217, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_ULHandoverPreparationTransfer_v8a0_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_219, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_ULHandoverPreparationTransfer_v8a0_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -74573,7 +75382,7 @@ dissect_lte_rrc_T_nonCriticalExtension_68(tvbuff_t *tvb _U_, int offset _U_, asn
 
 static const per_sequence_t ULInformationTransfer_v8a0_IEs_sequence[] = {
   { &hf_lte_rrc_lateNonCriticalExtension_01, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_OCTET_STRING },
-  { &hf_lte_rrc_nonCriticalExtension_220, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_68 },
+  { &hf_lte_rrc_nonCriticalExtension_222, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_68 },
   { NULL, 0, 0, NULL }
 };
 
@@ -74588,7 +75397,7 @@ dissect_lte_rrc_ULInformationTransfer_v8a0_IEs(tvbuff_t *tvb _U_, int offset _U_
 
 static const per_sequence_t ULInformationTransfer_r8_IEs_sequence[] = {
   { &hf_lte_rrc_dedicatedInfoType_01, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_T_dedicatedInfoType_01 },
-  { &hf_lte_rrc_nonCriticalExtension_219, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_ULInformationTransfer_v8a0_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_221, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_ULInformationTransfer_v8a0_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -74733,14 +75542,14 @@ dissect_lte_rrc_DRB_CountInfoListExt_r15(tvbuff_t *tvb _U_, int offset _U_, asn1
 }
 
 
-static const per_sequence_t T_nonCriticalExtension_09_sequence[] = {
+static const per_sequence_t T_nonCriticalExtension_10_sequence[] = {
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_nonCriticalExtension_09(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_nonCriticalExtension_10(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_nonCriticalExtension_09, T_nonCriticalExtension_09_sequence);
+                                   ett_lte_rrc_T_nonCriticalExtension_10, T_nonCriticalExtension_10_sequence);
 
   return offset;
 }
@@ -74748,7 +75557,7 @@ dissect_lte_rrc_T_nonCriticalExtension_09(tvbuff_t *tvb _U_, int offset _U_, asn
 
 static const per_sequence_t CounterCheckResponse_v1530_IEs_sequence[] = {
   { &hf_lte_rrc_drb_CountInfoListExt_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_DRB_CountInfoListExt_r15 },
-  { &hf_lte_rrc_nonCriticalExtension_32, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_09 },
+  { &hf_lte_rrc_nonCriticalExtension_33, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_10 },
   { NULL, 0, 0, NULL }
 };
 
@@ -74763,7 +75572,7 @@ dissect_lte_rrc_CounterCheckResponse_v1530_IEs(tvbuff_t *tvb _U_, int offset _U_
 
 static const per_sequence_t CounterCheckResponse_v8a0_IEs_sequence[] = {
   { &hf_lte_rrc_lateNonCriticalExtension_01, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_OCTET_STRING },
-  { &hf_lte_rrc_nonCriticalExtension_31, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_CounterCheckResponse_v1530_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_32, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_CounterCheckResponse_v1530_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -74778,7 +75587,7 @@ dissect_lte_rrc_CounterCheckResponse_v8a0_IEs(tvbuff_t *tvb _U_, int offset _U_,
 
 static const per_sequence_t CounterCheckResponse_r8_IEs_sequence[] = {
   { &hf_lte_rrc_drb_CountInfoList, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_DRB_CountInfoList },
-  { &hf_lte_rrc_nonCriticalExtension_30, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_CounterCheckResponse_v8a0_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_31, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_CounterCheckResponse_v8a0_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -75372,7 +76181,7 @@ dissect_lte_rrc_RLF_Report_r9(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *act
 
 
 static int
-dissect_lte_rrc_T_lateNonCriticalExtension_05(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_lateNonCriticalExtension_06(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_octet_string_containing_pdu_new(tvb, offset, actx, tree, hf_index,
                                                                 NO_BOUND, NO_BOUND, FALSE, dissect_UEInformationResponse_v9e0_IEs_PDU);
 
@@ -75517,7 +76326,7 @@ static int
 dissect_lte_rrc_T_n_r12(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   tvbuff_t *n_r12_tvb = NULL;
   offset = dissect_per_bit_string(tvb, offset, actx, tree, -1,
-                                     3, 3, FALSE, &n_r12_tvb, NULL);
+                                     3, 3, FALSE, NULL, 0, &n_r12_tvb, NULL);
 
   if (n_r12_tvb) {
     guint bitvalue = tvb_get_bits8(n_r12_tvb, 0, 3);
@@ -75534,7 +76343,7 @@ static int
 dissect_lte_rrc_T_m_r12(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   tvbuff_t *m_r12_tvb = NULL;
   offset = dissect_per_bit_string(tvb, offset, actx, tree, -1,
-                                     8, 8, FALSE, &m_r12_tvb, NULL);
+                                     8, 8, FALSE, NULL, 0, &m_r12_tvb, NULL);
 
   if (m_r12_tvb) {
     actx->created_item = proto_tree_add_item(tree, hf_index, m_r12_tvb, 0, 1, ENC_BIG_ENDIAN);
@@ -76189,7 +76998,7 @@ dissect_lte_rrc_T_nonCriticalExtension_66(tvbuff_t *tvb _U_, int offset _U_, asn
 
 static const per_sequence_t FlightPathInfoReport_r15_sequence[] = {
   { &hf_lte_rrc_flightPath_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SEQUENCE_SIZE_1_maxWayPoint_r15_OF_WayPointLocation_r15 },
-  { &hf_lte_rrc_nonCriticalExtension_216, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_66 },
+  { &hf_lte_rrc_nonCriticalExtension_218, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_66 },
   { NULL, 0, 0, NULL }
 };
 
@@ -76218,7 +77027,7 @@ dissect_lte_rrc_T_nonCriticalExtension_65(tvbuff_t *tvb _U_, int offset _U_, asn
 static const per_sequence_t UEInformationResponse_v1530_IEs_sequence[] = {
   { &hf_lte_rrc_measResultListIdle_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_MeasResultListIdle_r15 },
   { &hf_lte_rrc_flightPathInfoReport_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_FlightPathInfoReport_r15 },
-  { &hf_lte_rrc_nonCriticalExtension_215, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_65 },
+  { &hf_lte_rrc_nonCriticalExtension_217, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_65 },
   { NULL, 0, 0, NULL }
 };
 
@@ -76233,7 +77042,7 @@ dissect_lte_rrc_UEInformationResponse_v1530_IEs(tvbuff_t *tvb _U_, int offset _U
 
 static const per_sequence_t UEInformationResponse_v1250_IEs_sequence[] = {
   { &hf_lte_rrc_mobilityHistoryReport_r12, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_MobilityHistoryReport_r12 },
-  { &hf_lte_rrc_nonCriticalExtension_214, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UEInformationResponse_v1530_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_216, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UEInformationResponse_v1530_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -76248,7 +77057,7 @@ dissect_lte_rrc_UEInformationResponse_v1250_IEs(tvbuff_t *tvb _U_, int offset _U
 
 static const per_sequence_t UEInformationResponse_v1130_IEs_sequence[] = {
   { &hf_lte_rrc_connEstFailReport_r11, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_ConnEstFailReport_r11 },
-  { &hf_lte_rrc_nonCriticalExtension_213, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UEInformationResponse_v1250_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_215, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UEInformationResponse_v1250_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -76263,7 +77072,7 @@ dissect_lte_rrc_UEInformationResponse_v1130_IEs(tvbuff_t *tvb _U_, int offset _U
 
 static const per_sequence_t UEInformationResponse_v1020_IEs_sequence[] = {
   { &hf_lte_rrc_logMeasReport_r10, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_LogMeasReport_r10 },
-  { &hf_lte_rrc_nonCriticalExtension_212, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UEInformationResponse_v1130_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_214, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UEInformationResponse_v1130_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -76277,8 +77086,8 @@ dissect_lte_rrc_UEInformationResponse_v1020_IEs(tvbuff_t *tvb _U_, int offset _U
 
 
 static const per_sequence_t UEInformationResponse_v930_IEs_sequence[] = {
-  { &hf_lte_rrc_lateNonCriticalExtension_06, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_lateNonCriticalExtension_05 },
-  { &hf_lte_rrc_nonCriticalExtension_211, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UEInformationResponse_v1020_IEs },
+  { &hf_lte_rrc_lateNonCriticalExtension_07, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_lateNonCriticalExtension_06 },
+  { &hf_lte_rrc_nonCriticalExtension_213, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UEInformationResponse_v1020_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -76294,7 +77103,7 @@ dissect_lte_rrc_UEInformationResponse_v930_IEs(tvbuff_t *tvb _U_, int offset _U_
 static const per_sequence_t UEInformationResponse_r9_IEs_sequence[] = {
   { &hf_lte_rrc_rach_Report_r9, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_rach_Report_r9 },
   { &hf_lte_rrc_rlf_Report_r9, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_RLF_Report_r9 },
-  { &hf_lte_rrc_nonCriticalExtension_209, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UEInformationResponse_v930_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_211, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UEInformationResponse_v930_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -77218,7 +78027,7 @@ static int
 dissect_lte_rrc_T_messageSize_r14(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   tvbuff_t *messageSize_r14_tvb = NULL;
   offset = dissect_per_bit_string(tvb, offset, actx, tree, -1,
-                                     6, 6, FALSE, &messageSize_r14_tvb, NULL);
+                                     6, 6, FALSE, NULL, 0, &messageSize_r14_tvb, NULL);
 
   if (messageSize_r14_tvb) {
     guint bitvalue = tvb_get_bits8(messageSize_r14_tvb, 0, 6);
@@ -78706,9 +79515,9 @@ dissect_lte_rrc_FailureReportSCG_r12(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx
 
 
 static int
-dissect_lte_rrc_T_lateNonCriticalExtension_03(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_lateNonCriticalExtension_04(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_octet_string_containing_pdu_new(tvb, offset, actx, tree, hf_index,
-                                                                NO_BOUND, NO_BOUND, FALSE, dissect_SCGFailureInformation_v12d0_IEs_PDU);
+                                                                NO_BOUND, NO_BOUND, FALSE, dissect_SCGFailureInformation_v12d0b_IEs_PDU);
 
   return offset;
 }
@@ -78727,16 +79536,16 @@ dissect_lte_rrc_T_nonCriticalExtension_46(tvbuff_t *tvb _U_, int offset _U_, asn
 }
 
 
-static const per_sequence_t SCGFailureInformation_v1310_IEs_sequence[] = {
-  { &hf_lte_rrc_lateNonCriticalExtension_04, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_lateNonCriticalExtension_03 },
+static const per_sequence_t SCGFailureInformation_v12d0a_IEs_sequence[] = {
+  { &hf_lte_rrc_lateNonCriticalExtension_05, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_lateNonCriticalExtension_04 },
   { &hf_lte_rrc_nonCriticalExtension_152, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_46 },
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_SCGFailureInformation_v1310_IEs(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_SCGFailureInformation_v12d0a_IEs(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_SCGFailureInformation_v1310_IEs, SCGFailureInformation_v1310_IEs_sequence);
+                                   ett_lte_rrc_SCGFailureInformation_v12d0a_IEs, SCGFailureInformation_v12d0a_IEs_sequence);
 
   return offset;
 }
@@ -78744,7 +79553,7 @@ dissect_lte_rrc_SCGFailureInformation_v1310_IEs(tvbuff_t *tvb _U_, int offset _U
 
 static const per_sequence_t SCGFailureInformation_r12_IEs_sequence[] = {
   { &hf_lte_rrc_failureReportSCG_r12, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_FailureReportSCG_r12 },
-  { &hf_lte_rrc_nonCriticalExtension_151, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SCGFailureInformation_v1310_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_151, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SCGFailureInformation_v12d0a_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -79436,7 +80245,7 @@ dissect_lte_rrc_T_nonCriticalExtension_70(tvbuff_t *tvb _U_, int offset _U_, asn
 
 static const per_sequence_t WLANConnectionStatusReport_v1430_IEs_sequence[] = {
   { &hf_lte_rrc_wlan_Status_v1430, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_WLAN_Status_v1430 },
-  { &hf_lte_rrc_nonCriticalExtension_223, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_70 },
+  { &hf_lte_rrc_nonCriticalExtension_225, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_70 },
   { NULL, 0, 0, NULL }
 };
 
@@ -79452,7 +80261,7 @@ dissect_lte_rrc_WLANConnectionStatusReport_v1430_IEs(tvbuff_t *tvb _U_, int offs
 static const per_sequence_t WLANConnectionStatusReport_r13_IEs_sequence[] = {
   { &hf_lte_rrc_wlan_Status_r13, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_WLAN_Status_r13 },
   { &hf_lte_rrc_lateNonCriticalExtension_01, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_OCTET_STRING },
-  { &hf_lte_rrc_nonCriticalExtension_222, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_WLANConnectionStatusReport_v1430_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_224, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_WLANConnectionStatusReport_v1430_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -79840,7 +80649,7 @@ dissect_lte_rrc_T_nonCriticalExtension_69(tvbuff_t *tvb _U_, int offset _U_, asn
 static const per_sequence_t ULInformationTransferMRDC_r15_IEs_sequence[] = {
   { &hf_lte_rrc_ul_DCCH_MessageNR_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_ul_DCCH_MessageNR_r15 },
   { &hf_lte_rrc_lateNonCriticalExtension_01, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_OCTET_STRING },
-  { &hf_lte_rrc_nonCriticalExtension_221, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_69 },
+  { &hf_lte_rrc_nonCriticalExtension_223, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_69 },
   { NULL, 0, 0, NULL }
 };
 
@@ -80300,22 +81109,8 @@ dissect_lte_rrc_FailedLogicalChannelInfo_r15(tvbuff_t *tvb _U_, int offset _U_, 
 }
 
 
-static const per_sequence_t T_nonCriticalExtension_13_sequence[] = {
-  { NULL, 0, 0, NULL }
-};
-
-static int
-dissect_lte_rrc_T_nonCriticalExtension_13(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-  offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_nonCriticalExtension_13, T_nonCriticalExtension_13_sequence);
-
-  return offset;
-}
-
-
 static const per_sequence_t FailureInformation_r15_sequence[] = {
   { &hf_lte_rrc_failedLogicalChannelInfo_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_FailedLogicalChannelInfo_r15 },
-  { &hf_lte_rrc_nonCriticalExtension_39, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_T_nonCriticalExtension_13 },
   { NULL, 0, 0, NULL }
 };
 
@@ -80629,7 +81424,7 @@ dissect_lte_rrc_SC_MTCH_SchedulingInfo_r13(tvbuff_t *tvb _U_, int offset _U_, as
 static int
 dissect_lte_rrc_BIT_STRING_SIZE_maxNeighCell_SCPTM_r13(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     maxNeighCell_SCPTM_r13, maxNeighCell_SCPTM_r13, FALSE, NULL, NULL);
+                                     maxNeighCell_SCPTM_r13, maxNeighCell_SCPTM_r13, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -81278,86 +82073,15 @@ dissect_lte_rrc_MobilityControlInfo_v10l0(tvbuff_t *tvb _U_, int offset _U_, asn
 }
 
 
-static const per_sequence_t SCellToAddMod_v10l0_sequence[] = {
-  { &hf_lte_rrc_radioResourceConfigCommonSCell_v10l0, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_RadioResourceConfigCommonSCell_v10l0 },
-  { NULL, 0, 0, NULL }
-};
-
-static int
-dissect_lte_rrc_SCellToAddMod_v10l0(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-  offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_SCellToAddMod_v10l0, SCellToAddMod_v10l0_sequence);
-
-  return offset;
-}
-
-
-static const per_sequence_t SCellToAddModList_v10l0_sequence_of[1] = {
-  { &hf_lte_rrc_SCellToAddModList_v10l0_item, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_SCellToAddMod_v10l0 },
-};
-
-static int
-dissect_lte_rrc_SCellToAddModList_v10l0(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-  offset = dissect_per_constrained_sequence_of(tvb, offset, actx, tree, hf_index,
-                                                  ett_lte_rrc_SCellToAddModList_v10l0, SCellToAddModList_v10l0_sequence_of,
-                                                  1, maxSCell_r10, FALSE);
-
-  return offset;
-}
-
-
-static const per_sequence_t RadioResourceConfigCommonPSCell_v12f0_sequence[] = {
-  { &hf_lte_rrc_basicFields_v12f0, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_RadioResourceConfigCommonSCell_v10l0 },
-  { NULL, 0, 0, NULL }
-};
-
-static int
-dissect_lte_rrc_RadioResourceConfigCommonPSCell_v12f0(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-  offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_RadioResourceConfigCommonPSCell_v12f0, RadioResourceConfigCommonPSCell_v12f0_sequence);
-
-  return offset;
-}
-
-
-static const per_sequence_t PSCellToAddMod_v12f0_sequence[] = {
-  { &hf_lte_rrc_radioResourceConfigCommonPSCell_r12_01, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_RadioResourceConfigCommonPSCell_v12f0 },
-  { NULL, 0, 0, NULL }
-};
-
-static int
-dissect_lte_rrc_PSCellToAddMod_v12f0(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-  offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_PSCellToAddMod_v12f0, PSCellToAddMod_v12f0_sequence);
-
-  return offset;
-}
-
-
-static const per_sequence_t SCG_ConfigPartSCG_v12f0_sequence[] = {
-  { &hf_lte_rrc_pSCellToAddMod_v12f0, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_PSCellToAddMod_v12f0 },
-  { &hf_lte_rrc_sCellToAddModListSCG_v12f0, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SCellToAddModList_v10l0 },
-  { NULL, 0, 0, NULL }
-};
-
-static int
-dissect_lte_rrc_SCG_ConfigPartSCG_v12f0(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-  offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_SCG_ConfigPartSCG_v12f0, SCG_ConfigPartSCG_v12f0_sequence);
-
-  return offset;
-}
-
-
-static const per_sequence_t T_setup_04_sequence[] = {
+static const per_sequence_t T_setup_03_sequence[] = {
   { &hf_lte_rrc_scg_ConfigPartSCG_v12f0, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SCG_ConfigPartSCG_v12f0 },
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_setup_04(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_setup_03(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_setup_04, T_setup_04_sequence);
+                                   ett_lte_rrc_T_setup_03, T_setup_03_sequence);
 
   return offset;
 }
@@ -81371,7 +82095,7 @@ static const value_string lte_rrc_SCG_Configuration_v12f0_vals[] = {
 
 static const per_choice_t SCG_Configuration_v12f0_choice[] = {
   {   0, &hf_lte_rrc_release     , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_NULL },
-  {   1, &hf_lte_rrc_setup_04    , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_04 },
+  {   1, &hf_lte_rrc_setup_03    , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_03 },
   { 0, NULL, 0, NULL }
 };
 
@@ -81385,15 +82109,15 @@ dissect_lte_rrc_SCG_Configuration_v12f0(tvbuff_t *tvb _U_, int offset _U_, asn1_
 }
 
 
-static const per_sequence_t T_setup_05_sequence[] = {
+static const per_sequence_t T_setup_04_sequence[] = {
   { &hf_lte_rrc_scg_ConfigPartSCG_v13c0, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SCG_ConfigPartSCG_v13c0 },
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_setup_05(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_setup_04(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_setup_05, T_setup_05_sequence);
+                                   ett_lte_rrc_T_setup_04, T_setup_04_sequence);
 
   return offset;
 }
@@ -81407,7 +82131,7 @@ static const value_string lte_rrc_SCG_Configuration_v13c0_vals[] = {
 
 static const per_choice_t SCG_Configuration_v13c0_choice[] = {
   {   0, &hf_lte_rrc_release     , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_NULL },
-  {   1, &hf_lte_rrc_setup_05    , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_05 },
+  {   1, &hf_lte_rrc_setup_04    , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_04 },
   { 0, NULL, 0, NULL }
 };
 
@@ -81601,16 +82325,16 @@ dissect_lte_rrc_T_nonCriticalExtension_47(tvbuff_t *tvb _U_, int offset _U_, asn
 }
 
 
-static const per_sequence_t SCGFailureInformation_v12d0_IEs_sequence[] = {
+static const per_sequence_t SCGFailureInformation_v12d0b_IEs_sequence[] = {
   { &hf_lte_rrc_failureReportSCG_v12d0, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_FailureReportSCG_v12d0 },
   { &hf_lte_rrc_nonCriticalExtension_153, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_47 },
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_SCGFailureInformation_v12d0_IEs(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_SCGFailureInformation_v12d0b_IEs(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_SCGFailureInformation_v12d0_IEs, SCGFailureInformation_v12d0_IEs_sequence);
+                                   ett_lte_rrc_SCGFailureInformation_v12d0b_IEs, SCGFailureInformation_v12d0b_IEs_sequence);
 
   return offset;
 }
@@ -81815,7 +82539,7 @@ dissect_lte_rrc_T_nonCriticalExtension_64(tvbuff_t *tvb _U_, int offset _U_, asn
 
 static const per_sequence_t UEInformationResponse_v9e0_IEs_sequence[] = {
   { &hf_lte_rrc_rlf_Report_v9e0, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_RLF_Report_v9e0 },
-  { &hf_lte_rrc_nonCriticalExtension_210, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_64 },
+  { &hf_lte_rrc_nonCriticalExtension_212, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_64 },
   { NULL, 0, 0, NULL }
 };
 
@@ -81866,7 +82590,7 @@ dissect_lte_rrc_T_dummy(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_,
 
 
 static const per_sequence_t SystemInformationBlockType2_v9i0_IEs_sequence[] = {
-  { &hf_lte_rrc_nonCriticalExtension_226, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_71 },
+  { &hf_lte_rrc_nonCriticalExtension_228, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_71 },
   { &hf_lte_rrc_dummy       , ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_dummy },
   { NULL, 0, 0, NULL }
 };
@@ -81882,7 +82606,7 @@ dissect_lte_rrc_SystemInformationBlockType2_v9i0_IEs(tvbuff_t *tvb _U_, int offs
 
 static const per_sequence_t SystemInformationBlockType2_v9e0_IEs_sequence[] = {
   { &hf_lte_rrc_ul_CarrierFreq_v9e0, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_ARFCN_ValueEUTRA_v9e0 },
-  { &hf_lte_rrc_nonCriticalExtension_225, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SystemInformationBlockType2_v9i0_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_227, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SystemInformationBlockType2_v9i0_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -81897,7 +82621,7 @@ dissect_lte_rrc_SystemInformationBlockType2_v9e0_IEs(tvbuff_t *tvb _U_, int offs
 
 static const per_sequence_t SystemInformationBlockType2_v8h0_IEs_sequence[] = {
   { &hf_lte_rrc_multiBandInfoList_01, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SEQUENCE_SIZE_1_maxMultiBands_OF_AdditionalSpectrumEmission },
-  { &hf_lte_rrc_nonCriticalExtension_224, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SystemInformationBlockType2_v9e0_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_226, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SystemInformationBlockType2_v9e0_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -81953,7 +82677,7 @@ dissect_lte_rrc_T_nonCriticalExtension_72(tvbuff_t *tvb _U_, int offset _U_, asn
 
 static const per_sequence_t SystemInformationBlockType2_v13c0_IEs_sequence[] = {
   { &hf_lte_rrc_uplinkPowerControlCommon_v13c0, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UplinkPowerControlCommon_v1310 },
-  { &hf_lte_rrc_nonCriticalExtension_229, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_72 },
+  { &hf_lte_rrc_nonCriticalExtension_231, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_72 },
   { NULL, 0, 0, NULL }
 };
 
@@ -81968,7 +82692,7 @@ dissect_lte_rrc_SystemInformationBlockType2_v13c0_IEs(tvbuff_t *tvb _U_, int off
 
 static const per_sequence_t SystemInformationBlockType2_v10n0_IEs_sequence[] = {
   { &hf_lte_rrc_lateNonCriticalExtension_01, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_OCTET_STRING },
-  { &hf_lte_rrc_nonCriticalExtension_228, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SystemInformationBlockType2_v13c0_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_230, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SystemInformationBlockType2_v13c0_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -81984,7 +82708,7 @@ dissect_lte_rrc_SystemInformationBlockType2_v10n0_IEs(tvbuff_t *tvb _U_, int off
 static const per_sequence_t SystemInformationBlockType2_v10m0_IEs_sequence[] = {
   { &hf_lte_rrc_freqInfo_v10l0, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_freqInfo_v10l0 },
   { &hf_lte_rrc_multiBandInfoList_v10l0_01, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SEQUENCE_SIZE_1_maxMultiBands_OF_AdditionalSpectrumEmission_v10l0 },
-  { &hf_lte_rrc_nonCriticalExtension_227, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SystemInformationBlockType2_v10n0_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_229, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SystemInformationBlockType2_v10n0_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -82013,7 +82737,7 @@ dissect_lte_rrc_T_nonCriticalExtension_73(tvbuff_t *tvb _U_, int offset _U_, asn
 static const per_sequence_t SystemInformationBlockType3_v10l0_IEs_sequence[] = {
   { &hf_lte_rrc_freqBandInfo_v10l0, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_NS_PmaxList_v10l0 },
   { &hf_lte_rrc_multiBandInfoList_v10l0, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_MultiBandInfoList_v10l0 },
-  { &hf_lte_rrc_nonCriticalExtension_231, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_73 },
+  { &hf_lte_rrc_nonCriticalExtension_233, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_73 },
   { NULL, 0, 0, NULL }
 };
 
@@ -82029,7 +82753,7 @@ dissect_lte_rrc_SystemInformationBlockType3_v10l0_IEs(tvbuff_t *tvb _U_, int off
 static const per_sequence_t SystemInformationBlockType3_v10j0_IEs_sequence[] = {
   { &hf_lte_rrc_freqBandInfo_r10, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_NS_PmaxList_r10 },
   { &hf_lte_rrc_multiBandInfoList_v10j0, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_MultiBandInfoList_v10j0 },
-  { &hf_lte_rrc_nonCriticalExtension_230, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SystemInformationBlockType3_v10l0_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_232, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SystemInformationBlockType3_v10l0_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -82172,7 +82896,7 @@ dissect_lte_rrc_T_nonCriticalExtension_74(tvbuff_t *tvb _U_, int offset _U_, asn
 static const per_sequence_t SystemInformationBlockType5_v13a0_IEs_sequence[] = {
   { &hf_lte_rrc_lateNonCriticalExtension_01, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_OCTET_STRING },
   { &hf_lte_rrc_interFreqCarrierFreqList_v13a0, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_InterFreqCarrierFreqList_v13a0 },
-  { &hf_lte_rrc_nonCriticalExtension_236, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_74 },
+  { &hf_lte_rrc_nonCriticalExtension_238, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_74 },
   { NULL, 0, 0, NULL }
 };
 
@@ -82187,7 +82911,7 @@ dissect_lte_rrc_SystemInformationBlockType5_v13a0_IEs(tvbuff_t *tvb _U_, int off
 
 static const per_sequence_t SystemInformationBlockType5_v10l0_IEs_sequence[] = {
   { &hf_lte_rrc_interFreqCarrierFreqList_v10l0, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SEQUENCE_SIZE_1_maxFreq_OF_InterFreqCarrierFreqInfo_v10l0 },
-  { &hf_lte_rrc_nonCriticalExtension_235, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SystemInformationBlockType5_v13a0_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_237, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SystemInformationBlockType5_v13a0_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -82202,7 +82926,7 @@ dissect_lte_rrc_SystemInformationBlockType5_v10l0_IEs(tvbuff_t *tvb _U_, int off
 
 static const per_sequence_t SystemInformationBlockType5_v10j0_IEs_sequence[] = {
   { &hf_lte_rrc_interFreqCarrierFreqList_v10j0, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SEQUENCE_SIZE_1_maxFreq_OF_InterFreqCarrierFreqInfo_v10j0 },
-  { &hf_lte_rrc_nonCriticalExtension_234, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SystemInformationBlockType5_v10l0_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_236, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SystemInformationBlockType5_v10l0_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -82217,7 +82941,7 @@ dissect_lte_rrc_SystemInformationBlockType5_v10j0_IEs(tvbuff_t *tvb _U_, int off
 
 static const per_sequence_t SystemInformationBlockType5_v9e0_IEs_sequence[] = {
   { &hf_lte_rrc_interFreqCarrierFreqList_v9e0, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SEQUENCE_SIZE_1_maxFreq_OF_InterFreqCarrierFreqInfo_v9e0 },
-  { &hf_lte_rrc_nonCriticalExtension_233, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SystemInformationBlockType5_v10j0_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_235, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SystemInformationBlockType5_v10j0_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -82232,7 +82956,7 @@ dissect_lte_rrc_SystemInformationBlockType5_v9e0_IEs(tvbuff_t *tvb _U_, int offs
 
 static const per_sequence_t SystemInformationBlockType5_v8h0_IEs_sequence[] = {
   { &hf_lte_rrc_interFreqCarrierFreqList_v8h0, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SEQUENCE_SIZE_1_maxFreq_OF_InterFreqCarrierFreqInfo_v8h0 },
-  { &hf_lte_rrc_nonCriticalExtension_232, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SystemInformationBlockType5_v9e0_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_234, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SystemInformationBlockType5_v9e0_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -82302,7 +83026,7 @@ dissect_lte_rrc_T_nonCriticalExtension_75(tvbuff_t *tvb _U_, int offset _U_, asn
 
 static const per_sequence_t SystemInformationBlockType6_v8h0_IEs_sequence[] = {
   { &hf_lte_rrc_carrierFreqListUTRA_FDD_v8h0, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SEQUENCE_SIZE_1_maxUTRA_FDD_Carrier_OF_CarrierFreqInfoUTRA_FDD_v8h0 },
-  { &hf_lte_rrc_nonCriticalExtension_237, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_75 },
+  { &hf_lte_rrc_nonCriticalExtension_239, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_75 },
   { NULL, 0, 0, NULL }
 };
 
@@ -82346,6 +83070,50 @@ static int
 dissect_lte_rrc_TDD_ConfigSL_r12(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_lte_rrc_TDD_ConfigSL_r12, TDD_ConfigSL_r12_sequence);
+
+  return offset;
+}
+
+
+static const per_sequence_t MeasResult3EUTRA_r15_sequence[] = {
+  { &hf_lte_rrc_carrierFreq_r15_01, ASN1_EXTENSION_ROOT    , ASN1_NOT_OPTIONAL, dissect_lte_rrc_ARFCN_ValueEUTRA_r9 },
+  { &hf_lte_rrc_measResultServingCell_r15_01, ASN1_EXTENSION_ROOT    , ASN1_OPTIONAL    , dissect_lte_rrc_MeasResultEUTRA },
+  { &hf_lte_rrc_measResultNeighCellList_r15, ASN1_EXTENSION_ROOT    , ASN1_OPTIONAL    , dissect_lte_rrc_MeasResultListEUTRA },
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_MeasResult3EUTRA_r15(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
+                                   ett_lte_rrc_MeasResult3EUTRA_r15, MeasResult3EUTRA_r15_sequence);
+
+  return offset;
+}
+
+
+static const per_sequence_t MeasResultList3EUTRA_r15_sequence_of[1] = {
+  { &hf_lte_rrc_MeasResultList3EUTRA_r15_item, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_MeasResult3EUTRA_r15 },
+};
+
+static int
+dissect_lte_rrc_MeasResultList3EUTRA_r15(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_constrained_sequence_of(tvb, offset, actx, tree, hf_index,
+                                                  ett_lte_rrc_MeasResultList3EUTRA_r15, MeasResultList3EUTRA_r15_sequence_of,
+                                                  1, maxFreq, FALSE);
+
+  return offset;
+}
+
+
+static const per_sequence_t MeasResultSCG_FailureMRDC_r15_sequence[] = {
+  { &hf_lte_rrc_measResultFreqListEUTRA_r15, ASN1_EXTENSION_ROOT    , ASN1_NOT_OPTIONAL, dissect_lte_rrc_MeasResultList3EUTRA_r15 },
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_MeasResultSCG_FailureMRDC_r15(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
+                                   ett_lte_rrc_MeasResultSCG_FailureMRDC_r15, MeasResultSCG_FailureMRDC_r15_sequence);
 
   return offset;
 }
@@ -82522,7 +83290,7 @@ dissect_lte_rrc_InterFreqBandInfo(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t 
     /* Add a generated item showing serving & target band for this entry */
     it = proto_tree_add_uint(tree, hf_lte_rrc_bandEUTRA, tvb, 0, 0, serving_band);
     proto_item_append_text(it, " -> band %u", target_band);
-    PROTO_ITEM_SET_GENERATED(it);
+    proto_item_set_generated(it);
   }
 
 
@@ -82635,7 +83403,7 @@ static int
 dissect_lte_rrc_T_featureGroupIndicators(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   tvbuff_t *featureGroupIndicators_tvb=NULL;
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     32, 32, FALSE, &featureGroupIndicators_tvb, NULL);
+                                     32, 32, FALSE, NULL, 0, &featureGroupIndicators_tvb, NULL);
 
   if(featureGroupIndicators_tvb){
     /* Dissect featureGroupIndicators */
@@ -83432,7 +84200,7 @@ dissect_lte_rrc_SON_Parameters_r9(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t 
 
 
 static int
-dissect_lte_rrc_T_lateNonCriticalExtension_11(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_lateNonCriticalExtension_13(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_octet_string_containing_pdu_new(tvb, offset, actx, tree, hf_index,
                                                                 NO_BOUND, NO_BOUND, FALSE, dissect_UE_EUTRA_Capability_v9a0_IEs_PDU);
 
@@ -83796,7 +84564,7 @@ static int
 dissect_lte_rrc_T_featureGroupIndRel10_r10(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   tvbuff_t *featureGroupIndRel10_tvb=NULL;
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     32, 32, FALSE, &featureGroupIndRel10_tvb, NULL);
+                                     32, 32, FALSE, NULL, 0, &featureGroupIndRel10_tvb, NULL);
 
   if(featureGroupIndRel10_tvb){
     /* Dissect featureGroupIndRel10-r10 */
@@ -83916,7 +84684,7 @@ static int
 dissect_lte_rrc_T_featureGroupIndRel10_v1060(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   tvbuff_t *featureGroupIndRel10_tvb=NULL;
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     32, 32, FALSE, &featureGroupIndRel10_tvb, NULL);
+                                     32, 32, FALSE, NULL, 0, &featureGroupIndRel10_tvb, NULL);
 
   if(featureGroupIndRel10_tvb){
     /* Dissect featureGroupIndRel10-v1060 */
@@ -84008,7 +84776,7 @@ dissect_lte_rrc_UE_EUTRA_CapabilityAddXDD_Mode_v1060(tvbuff_t *tvb _U_, int offs
 static int
 dissect_lte_rrc_SupportedBandwidthCombinationSet_r10(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     1, maxBandwidthCombSet_r10, FALSE, NULL, NULL);
+                                     1, maxBandwidthCombSet_r10, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -84542,7 +85310,7 @@ dissect_lte_rrc_T_interBandTDD_CA_WithDifferentConfig_r11(tvbuff_t *tvb _U_, int
   tvbuff_t *inter_band_tdd_ca_tvb=NULL;
   proto_tree *subtree;
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     2, 2, FALSE, &inter_band_tdd_ca_tvb, NULL);
+                                     2, 2, FALSE, NULL, 0, &inter_band_tdd_ca_tvb, NULL);
 
   if (inter_band_tdd_ca_tvb) {
     subtree = proto_item_add_subtree(actx->created_item, ett_lte_rrc_interBandTDD_CA_WithDifferentConfig);
@@ -84854,7 +85622,7 @@ dissect_lte_rrc_T_tdd_FDD_CA_PCellDuplex_r12(tvbuff_t *tvb _U_, int offset _U_, 
   tvbuff_t *pcellduplex_tvb=NULL;
   proto_tree *subtree;
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     2, 2, FALSE, &pcellduplex_tvb, NULL);
+                                     2, 2, FALSE, NULL, 0, &pcellduplex_tvb, NULL);
 
   if (pcellduplex_tvb) {
     subtree = proto_item_add_subtree(actx->created_item, ett_lte_rrc_tdd_FDD_CA_PCellDuplex_r12);
@@ -85172,7 +85940,7 @@ dissect_lte_rrc_T_dc_Support_r12(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *
 static int
 dissect_lte_rrc_BIT_STRING_SIZE_1_maxNAICS_Entries_r12(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     1, maxNAICS_Entries_r12, FALSE, NULL, NULL);
+                                     1, maxNAICS_Entries_r12, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -85182,7 +85950,7 @@ dissect_lte_rrc_BIT_STRING_SIZE_1_maxNAICS_Entries_r12(tvbuff_t *tvb _U_, int of
 static int
 dissect_lte_rrc_BIT_STRING_SIZE_1_maxBands(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     1, maxBands, FALSE, NULL, NULL);
+                                     1, maxBands, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -86186,7 +86954,7 @@ dissect_lte_rrc_T_aperiodicCSI_Reporting_r13(tvbuff_t *tvb _U_, int offset _U_, 
   tvbuff_t *aperiodicCSI_tvb=NULL;
   proto_tree *subtree;
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     2, 2, FALSE, &aperiodicCSI_tvb, NULL);
+                                     2, 2, FALSE, NULL, 0, &aperiodicCSI_tvb, NULL);
 
   if (aperiodicCSI_tvb) {
     subtree = proto_item_add_subtree(actx->created_item, ett_lte_rrc_aperiodicCSI_Reporting_r13);
@@ -86205,7 +86973,7 @@ dissect_lte_rrc_T_codebook_HARQ_ACK_r13(tvbuff_t *tvb _U_, int offset _U_, asn1_
   tvbuff_t *codebook_tvb=NULL;
   proto_tree *subtree;
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     2, 2, FALSE, &codebook_tvb, NULL);
+                                     2, 2, FALSE, NULL, 0, &codebook_tvb, NULL);
 
   if (codebook_tvb) {
     subtree = proto_item_add_subtree(actx->created_item, ett_lte_rrc_codebook_HARQ_ACK_r13);
@@ -87675,7 +88443,7 @@ dissect_lte_rrc_T_altCodebook_r13(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t 
 static int
 dissect_lte_rrc_BIT_STRING_SIZE_1_7(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     1, 7, FALSE, NULL, NULL);
+                                     1, 7, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -89326,28 +90094,28 @@ dissect_lte_rrc_T_retuningInfo(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *ac
 }
 
 
-static const per_sequence_t RetuningTimeInfo_r14_sequence[] = {
+static const per_sequence_t SRS_CapabilityPerBandPair_r14_sequence[] = {
   { &hf_lte_rrc_retuningInfo, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_T_retuningInfo },
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_RetuningTimeInfo_r14(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_SRS_CapabilityPerBandPair_r14(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_RetuningTimeInfo_r14, RetuningTimeInfo_r14_sequence);
+                                   ett_lte_rrc_SRS_CapabilityPerBandPair_r14, SRS_CapabilityPerBandPair_r14_sequence);
 
   return offset;
 }
 
 
-static const per_sequence_t SEQUENCE_SIZE_1_maxSimultaneousBands_r10_OF_RetuningTimeInfo_r14_sequence_of[1] = {
-  { &hf_lte_rrc_retuningTimeInfoBandList_r14_item, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_RetuningTimeInfo_r14 },
+static const per_sequence_t SEQUENCE_SIZE_1_maxSimultaneousBands_r10_OF_SRS_CapabilityPerBandPair_r14_sequence_of[1] = {
+  { &hf_lte_rrc_srs_CapabilityPerBandPairList_r14_item, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_SRS_CapabilityPerBandPair_r14 },
 };
 
 static int
-dissect_lte_rrc_SEQUENCE_SIZE_1_maxSimultaneousBands_r10_OF_RetuningTimeInfo_r14(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_SEQUENCE_SIZE_1_maxSimultaneousBands_r10_OF_SRS_CapabilityPerBandPair_r14(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_constrained_sequence_of(tvb, offset, actx, tree, hf_index,
-                                                  ett_lte_rrc_SEQUENCE_SIZE_1_maxSimultaneousBands_r10_OF_RetuningTimeInfo_r14, SEQUENCE_SIZE_1_maxSimultaneousBands_r10_OF_RetuningTimeInfo_r14_sequence_of,
+                                                  ett_lte_rrc_SEQUENCE_SIZE_1_maxSimultaneousBands_r10_OF_SRS_CapabilityPerBandPair_r14, SEQUENCE_SIZE_1_maxSimultaneousBands_r10_OF_SRS_CapabilityPerBandPair_r14_sequence_of,
                                                   1, maxSimultaneousBands_r10, FALSE);
 
   return offset;
@@ -89358,7 +90126,7 @@ static const per_sequence_t BandParameters_v1430_sequence[] = {
   { &hf_lte_rrc_bandParametersDL_v1430, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_MIMO_CA_ParametersPerBoBC_v1430 },
   { &hf_lte_rrc_ul_256QAM_r14, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_ul_256QAM_r14 },
   { &hf_lte_rrc_ul_256QAM_perCC_InfoList_r14, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SEQUENCE_SIZE_2_maxServCell_r13_OF_UL_256QAM_perCC_Info_r14 },
-  { &hf_lte_rrc_retuningTimeInfoBandList_r14, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SEQUENCE_SIZE_1_maxSimultaneousBands_r10_OF_RetuningTimeInfo_r14 },
+  { &hf_lte_rrc_srs_CapabilityPerBandPairList_r14, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SEQUENCE_SIZE_1_maxSimultaneousBands_r10_OF_SRS_CapabilityPerBandPair_r14 },
   { NULL, 0, 0, NULL }
 };
 
@@ -89389,7 +90157,7 @@ dissect_lte_rrc_SEQUENCE_SIZE_1_maxSimultaneousBands_r10_OF_BandParameters_v1430
 static int
 dissect_lte_rrc_BIT_STRING_SIZE_1_maxBandComb_r13(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     1, maxBandComb_r13, FALSE, NULL, NULL);
+                                     1, maxBandComb_r13, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -91141,11 +91909,68 @@ dissect_lte_rrc_SEQUENCE_SIZE_1_maxPerCC_FeatureSets_r15_OF_FeatureSetUL_PerCC_r
 }
 
 
+static const value_string lte_rrc_T_dl_1024QAM_r15_01_vals[] = {
+  {   0, "supported" },
+  { 0, NULL }
+};
+
+
+static int
+dissect_lte_rrc_T_dl_1024QAM_r15_01(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_enumerated(tvb, offset, actx, tree, hf_index,
+                                     1, NULL, FALSE, 0, NULL);
+
+  return offset;
+}
+
+
+static const per_sequence_t FeatureSetDL_v1550_sequence[] = {
+  { &hf_lte_rrc_dl_1024QAM_r15_01, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_dl_1024QAM_r15_01 },
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_FeatureSetDL_v1550(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
+                                   ett_lte_rrc_FeatureSetDL_v1550, FeatureSetDL_v1550_sequence);
+
+  return offset;
+}
+
+
+static const per_sequence_t SEQUENCE_SIZE_1_maxFeatureSets_r15_OF_FeatureSetDL_v1550_sequence_of[1] = {
+  { &hf_lte_rrc_featureSetsDL_v1550_item, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_FeatureSetDL_v1550 },
+};
+
+static int
+dissect_lte_rrc_SEQUENCE_SIZE_1_maxFeatureSets_r15_OF_FeatureSetDL_v1550(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_constrained_sequence_of(tvb, offset, actx, tree, hf_index,
+                                                  ett_lte_rrc_SEQUENCE_SIZE_1_maxFeatureSets_r15_OF_FeatureSetDL_v1550, SEQUENCE_SIZE_1_maxFeatureSets_r15_OF_FeatureSetDL_v1550_sequence_of,
+                                                  1, maxFeatureSets_r15, FALSE);
+
+  return offset;
+}
+
+
+static const per_sequence_t FeatureSetsEUTRA_r15_eag_1_sequence[] = {
+  { &hf_lte_rrc_featureSetsDL_v1550, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SEQUENCE_SIZE_1_maxFeatureSets_r15_OF_FeatureSetDL_v1550 },
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_FeatureSetsEUTRA_r15_eag_1(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence_eag(tvb, offset, actx, tree, FeatureSetsEUTRA_r15_eag_1_sequence);
+
+  return offset;
+}
+
+
 static const per_sequence_t FeatureSetsEUTRA_r15_sequence[] = {
   { &hf_lte_rrc_featureSetsDL_r15, ASN1_EXTENSION_ROOT    , ASN1_OPTIONAL    , dissect_lte_rrc_SEQUENCE_SIZE_1_maxFeatureSets_r15_OF_FeatureSetDL_r15 },
   { &hf_lte_rrc_featureSetsDL_PerCC_r15, ASN1_EXTENSION_ROOT    , ASN1_OPTIONAL    , dissect_lte_rrc_SEQUENCE_SIZE_1_maxPerCC_FeatureSets_r15_OF_FeatureSetDL_PerCC_r15 },
   { &hf_lte_rrc_featureSetsUL_r15, ASN1_EXTENSION_ROOT    , ASN1_OPTIONAL    , dissect_lte_rrc_SEQUENCE_SIZE_1_maxFeatureSets_r15_OF_FeatureSetUL_r15 },
   { &hf_lte_rrc_featureSetsUL_PerCC_r15, ASN1_EXTENSION_ROOT    , ASN1_OPTIONAL    , dissect_lte_rrc_SEQUENCE_SIZE_1_maxPerCC_FeatureSets_r15_OF_FeatureSetUL_PerCC_r15 },
+  { &dummy_hf_lte_rrc_eag_field, ASN1_NOT_EXTENSION_ROOT, ASN1_NOT_OPTIONAL, dissect_lte_rrc_FeatureSetsEUTRA_r15_eag_1 },
   { NULL, 0, 0, NULL }
 };
 
@@ -91314,27 +92139,27 @@ dissect_lte_rrc_UE_EUTRA_CapabilityAddXDD_Mode_v1510(tvbuff_t *tvb _U_, int offs
 
 
 static int
-dissect_lte_rrc_T_measGapPatterns_v1520(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_measGapPatterns_r15(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   tvbuff_t *meas_gap_pattern_tvb = NULL;
   proto_tree *subtree;
 
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     8, 8, FALSE, &meas_gap_pattern_tvb, NULL);
+                                     8, 8, FALSE, NULL, 0, &meas_gap_pattern_tvb, NULL);
 
 
   if (meas_gap_pattern_tvb) {
     static const int *lte_rrc_meas_gap_pattern_flags[] = {
-      &hf_lte_rrc_measGapPatterns_v1520_bit1,
-      &hf_lte_rrc_measGapPatterns_v1520_bit2,
-      &hf_lte_rrc_measGapPatterns_v1520_bit3,
-      &hf_lte_rrc_measGapPatterns_v1520_bit4,
-      &hf_lte_rrc_measGapPatterns_v1520_bit5,
-      &hf_lte_rrc_measGapPatterns_v1520_bit6,
-      &hf_lte_rrc_measGapPatterns_v1520_bit7,
-      &hf_lte_rrc_measGapPatterns_v1520_bit8,
+      &hf_lte_rrc_measGapPatterns_r15_bit1,
+      &hf_lte_rrc_measGapPatterns_r15_bit2,
+      &hf_lte_rrc_measGapPatterns_r15_bit3,
+      &hf_lte_rrc_measGapPatterns_r15_bit4,
+      &hf_lte_rrc_measGapPatterns_r15_bit5,
+      &hf_lte_rrc_measGapPatterns_r15_bit6,
+      &hf_lte_rrc_measGapPatterns_r15_bit7,
+      &hf_lte_rrc_measGapPatterns_r15_bit8,
       NULL
     };
-    subtree = proto_item_add_subtree(actx->created_item, ett_lte_rrc_measGapPatterns_v1520);
+    subtree = proto_item_add_subtree(actx->created_item, ett_lte_rrc_measGapPatterns_r15);
     proto_tree_add_bitmask_list(subtree, meas_gap_pattern_tvb, 0, 1, lte_rrc_meas_gap_pattern_flags, ENC_NA);
   }
 
@@ -91344,7 +92169,7 @@ dissect_lte_rrc_T_measGapPatterns_v1520(tvbuff_t *tvb _U_, int offset _U_, asn1_
 
 
 static const per_sequence_t MeasParameters_v1520_sequence[] = {
-  { &hf_lte_rrc_measGapPatterns_v1520, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_measGapPatterns_v1520 },
+  { &hf_lte_rrc_measGapPatterns_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_measGapPatterns_r15 },
   { NULL, 0, 0, NULL }
 };
 
@@ -94179,14 +95004,351 @@ dissect_lte_rrc_SL_Parameters_v1540(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_
 }
 
 
-static const per_sequence_t T_nonCriticalExtension_78_sequence[] = {
+static const value_string lte_rrc_T_eutra_CGI_Reporting_ENDC_r15_vals[] = {
+  {   0, "supported" },
+  { 0, NULL }
+};
+
+
+static int
+dissect_lte_rrc_T_eutra_CGI_Reporting_ENDC_r15(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_enumerated(tvb, offset, actx, tree, hf_index,
+                                     1, NULL, FALSE, 0, NULL);
+
+  return offset;
+}
+
+
+static const value_string lte_rrc_T_utra_GERAN_CGI_Reporting_ENDC_r15_vals[] = {
+  {   0, "supported" },
+  { 0, NULL }
+};
+
+
+static int
+dissect_lte_rrc_T_utra_GERAN_CGI_Reporting_ENDC_r15(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_enumerated(tvb, offset, actx, tree, hf_index,
+                                     1, NULL, FALSE, 0, NULL);
+
+  return offset;
+}
+
+
+static const per_sequence_t NeighCellSI_AcquisitionParameters_v1550_sequence[] = {
+  { &hf_lte_rrc_eutra_CGI_Reporting_ENDC_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_eutra_CGI_Reporting_ENDC_r15 },
+  { &hf_lte_rrc_utra_GERAN_CGI_Reporting_ENDC_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_utra_GERAN_CGI_Reporting_ENDC_r15 },
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_nonCriticalExtension_78(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_NeighCellSI_AcquisitionParameters_v1550(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_nonCriticalExtension_78, T_nonCriticalExtension_78_sequence);
+                                   ett_lte_rrc_NeighCellSI_AcquisitionParameters_v1550, NeighCellSI_AcquisitionParameters_v1550_sequence);
+
+  return offset;
+}
+
+
+static const value_string lte_rrc_T_dmrs_OverheadReduction_r15_vals[] = {
+  {   0, "supported" },
+  { 0, NULL }
+};
+
+
+static int
+dissect_lte_rrc_T_dmrs_OverheadReduction_r15(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_enumerated(tvb, offset, actx, tree, hf_index,
+                                     1, NULL, FALSE, 0, NULL);
+
+  return offset;
+}
+
+
+static const per_sequence_t PhyLayerParameters_v1550_sequence[] = {
+  { &hf_lte_rrc_dmrs_OverheadReduction_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_dmrs_OverheadReduction_r15 },
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_PhyLayerParameters_v1550(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
+                                   ett_lte_rrc_PhyLayerParameters_v1550, PhyLayerParameters_v1550_sequence);
+
+  return offset;
+}
+
+
+static const value_string lte_rrc_T_eLCID_Support_r15_vals[] = {
+  {   0, "supported" },
+  { 0, NULL }
+};
+
+
+static int
+dissect_lte_rrc_T_eLCID_Support_r15(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_enumerated(tvb, offset, actx, tree, hf_index,
+                                     1, NULL, FALSE, 0, NULL);
+
+  return offset;
+}
+
+
+static const per_sequence_t MAC_Parameters_v1550_sequence[] = {
+  { &hf_lte_rrc_eLCID_Support_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_eLCID_Support_r15 },
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_MAC_Parameters_v1550(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
+                                   ett_lte_rrc_MAC_Parameters_v1550, MAC_Parameters_v1550_sequence);
+
+  return offset;
+}
+
+
+static const per_sequence_t UE_EUTRA_CapabilityAddXDD_Mode_v1550_sequence[] = {
+  { &hf_lte_rrc_neighCellSI_AcquisitionParameters_v1550, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_NeighCellSI_AcquisitionParameters_v1550 },
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_UE_EUTRA_CapabilityAddXDD_Mode_v1550(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
+                                   ett_lte_rrc_UE_EUTRA_CapabilityAddXDD_Mode_v1550, UE_EUTRA_CapabilityAddXDD_Mode_v1550_sequence);
+
+  return offset;
+}
+
+
+static const value_string lte_rrc_T_ims_VoNR_PDCP_SCG_NGENDC_r15_vals[] = {
+  {   0, "supported" },
+  { 0, NULL }
+};
+
+
+static int
+dissect_lte_rrc_T_ims_VoNR_PDCP_SCG_NGENDC_r15(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_enumerated(tvb, offset, actx, tree, hf_index,
+                                     1, NULL, FALSE, 0, NULL);
+
+  return offset;
+}
+
+
+static const per_sequence_t PDCP_ParametersNR_v1560_sequence[] = {
+  { &hf_lte_rrc_ims_VoNR_PDCP_SCG_NGENDC_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_ims_VoNR_PDCP_SCG_NGENDC_r15 },
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_PDCP_ParametersNR_v1560(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
+                                   ett_lte_rrc_PDCP_ParametersNR_v1560, PDCP_ParametersNR_v1560_sequence);
+
+  return offset;
+}
+
+
+static const value_string lte_rrc_T_ng_EN_DC_r15_vals[] = {
+  {   0, "supported" },
+  { 0, NULL }
+};
+
+
+static int
+dissect_lte_rrc_T_ng_EN_DC_r15(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_enumerated(tvb, offset, actx, tree, hf_index,
+                                     1, NULL, FALSE, 0, NULL);
+
+  return offset;
+}
+
+
+static const per_sequence_t IRAT_ParametersNR_v1560_sequence[] = {
+  { &hf_lte_rrc_ng_EN_DC_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_ng_EN_DC_r15 },
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_IRAT_ParametersNR_v1560(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
+                                   ett_lte_rrc_IRAT_ParametersNR_v1560, IRAT_ParametersNR_v1560_sequence);
+
+  return offset;
+}
+
+
+
+static int
+dissect_lte_rrc_T_appliedCapabilityFilterCommon_r15(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  tvbuff_t *ue_cap_req_filter_common_tvb = NULL;
+  offset = dissect_per_octet_string(tvb, offset, actx, tree, hf_index,
+                                       NO_BOUND, NO_BOUND, FALSE, &ue_cap_req_filter_common_tvb);
+
+  if (ue_cap_req_filter_common_tvb) {
+    proto_tree *subtree = proto_item_add_subtree(actx->created_item, ett_lte_rrc_requestedCapabilityCommon_r15);
+    dissect_nr_rrc_UE_CapabilityRequestFilterCommon_PDU(ue_cap_req_filter_common_tvb, actx->pinfo, subtree, NULL);
+  }
+
+
+  return offset;
+}
+
+
+static const per_sequence_t UE_EUTRA_CapabilityAddXDD_Mode_v1560_sequence[] = {
+  { &hf_lte_rrc_pdcp_ParametersNR_v1560, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_PDCP_ParametersNR_v1560 },
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_UE_EUTRA_CapabilityAddXDD_Mode_v1560(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
+                                   ett_lte_rrc_UE_EUTRA_CapabilityAddXDD_Mode_v1560, UE_EUTRA_CapabilityAddXDD_Mode_v1560_sequence);
+
+  return offset;
+}
+
+
+static const value_string lte_rrc_T_dl_1024QAM_ScalingFactor_r15_vals[] = {
+  {   0, "v1" },
+  {   1, "v1dot2" },
+  {   2, "v1dot25" },
+  { 0, NULL }
+};
+
+
+static int
+dissect_lte_rrc_T_dl_1024QAM_ScalingFactor_r15(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_enumerated(tvb, offset, actx, tree, hf_index,
+                                     3, NULL, FALSE, 0, NULL);
+
+  return offset;
+}
+
+
+static const per_sequence_t RF_Parameters_v1570_sequence[] = {
+  { &hf_lte_rrc_dl_1024QAM_ScalingFactor_r15, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_T_dl_1024QAM_ScalingFactor_r15 },
+  { &hf_lte_rrc_dl_1024QAM_TotalWeightedLayers_r15, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_INTEGER_0_10 },
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_RF_Parameters_v1570(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
+                                   ett_lte_rrc_RF_Parameters_v1570, RF_Parameters_v1570_sequence);
+
+  return offset;
+}
+
+
+static const value_string lte_rrc_T_ss_SINR_Meas_NR_FR1_r15_vals[] = {
+  {   0, "supported" },
+  { 0, NULL }
+};
+
+
+static int
+dissect_lte_rrc_T_ss_SINR_Meas_NR_FR1_r15(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_enumerated(tvb, offset, actx, tree, hf_index,
+                                     1, NULL, FALSE, 0, NULL);
+
+  return offset;
+}
+
+
+static const value_string lte_rrc_T_ss_SINR_Meas_NR_FR2_r15_vals[] = {
+  {   0, "supported" },
+  { 0, NULL }
+};
+
+
+static int
+dissect_lte_rrc_T_ss_SINR_Meas_NR_FR2_r15(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_enumerated(tvb, offset, actx, tree, hf_index,
+                                     1, NULL, FALSE, 0, NULL);
+
+  return offset;
+}
+
+
+static const per_sequence_t IRAT_ParametersNR_v1570_sequence[] = {
+  { &hf_lte_rrc_ss_SINR_Meas_NR_FR1_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_ss_SINR_Meas_NR_FR1_r15 },
+  { &hf_lte_rrc_ss_SINR_Meas_NR_FR2_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_ss_SINR_Meas_NR_FR2_r15 },
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_IRAT_ParametersNR_v1570(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
+                                   ett_lte_rrc_IRAT_ParametersNR_v1570, IRAT_ParametersNR_v1570_sequence);
+
+  return offset;
+}
+
+
+static const per_sequence_t T_nonCriticalExtension_79_sequence[] = {
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_T_nonCriticalExtension_79(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
+                                   ett_lte_rrc_T_nonCriticalExtension_79, T_nonCriticalExtension_79_sequence);
+
+  return offset;
+}
+
+
+static const per_sequence_t UE_EUTRA_Capability_v1570_IEs_sequence[] = {
+  { &hf_lte_rrc_rf_Parameters_v1570, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_RF_Parameters_v1570 },
+  { &hf_lte_rrc_irat_ParametersNR_v1570, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_IRAT_ParametersNR_v1570 },
+  { &hf_lte_rrc_nonCriticalExtension_291, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_79 },
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_UE_EUTRA_Capability_v1570_IEs(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
+                                   ett_lte_rrc_UE_EUTRA_Capability_v1570_IEs, UE_EUTRA_Capability_v1570_IEs_sequence);
+
+  return offset;
+}
+
+
+static const per_sequence_t UE_EUTRA_Capability_v1560_IEs_sequence[] = {
+  { &hf_lte_rrc_pdcp_ParametersNR_v1560, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_PDCP_ParametersNR_v1560 },
+  { &hf_lte_rrc_irat_ParametersNR_v1560, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_IRAT_ParametersNR_v1560 },
+  { &hf_lte_rrc_appliedCapabilityFilterCommon_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_appliedCapabilityFilterCommon_r15 },
+  { &hf_lte_rrc_fdd_Add_UE_EUTRA_Capabilities_v1560, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_UE_EUTRA_CapabilityAddXDD_Mode_v1560 },
+  { &hf_lte_rrc_tdd_Add_UE_EUTRA_Capabilities_v1560, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_UE_EUTRA_CapabilityAddXDD_Mode_v1560 },
+  { &hf_lte_rrc_nonCriticalExtension_290, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v1570_IEs },
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_UE_EUTRA_Capability_v1560_IEs(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
+                                   ett_lte_rrc_UE_EUTRA_Capability_v1560_IEs, UE_EUTRA_Capability_v1560_IEs_sequence);
+
+  return offset;
+}
+
+
+static const per_sequence_t UE_EUTRA_Capability_v1550_IEs_sequence[] = {
+  { &hf_lte_rrc_neighCellSI_AcquisitionParameters_v1550, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_NeighCellSI_AcquisitionParameters_v1550 },
+  { &hf_lte_rrc_phyLayerParameters_v1550, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_PhyLayerParameters_v1550 },
+  { &hf_lte_rrc_mac_Parameters_v1550, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_MAC_Parameters_v1550 },
+  { &hf_lte_rrc_fdd_Add_UE_EUTRA_Capabilities_v1550, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_UE_EUTRA_CapabilityAddXDD_Mode_v1550 },
+  { &hf_lte_rrc_tdd_Add_UE_EUTRA_Capabilities_v1550, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_UE_EUTRA_CapabilityAddXDD_Mode_v1550 },
+  { &hf_lte_rrc_nonCriticalExtension_289, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v1560_IEs },
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_UE_EUTRA_Capability_v1550_IEs(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
+                                   ett_lte_rrc_UE_EUTRA_Capability_v1550_IEs, UE_EUTRA_Capability_v1550_IEs_sequence);
 
   return offset;
 }
@@ -94199,7 +95361,7 @@ static const per_sequence_t UE_EUTRA_Capability_v1540_IEs_sequence[] = {
   { &hf_lte_rrc_tdd_Add_UE_EUTRA_Capabilities_v1540, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_CapabilityAddXDD_Mode_v1540 },
   { &hf_lte_rrc_sl_Parameters_v1540, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SL_Parameters_v1540 },
   { &hf_lte_rrc_irat_ParametersNR_v1540, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_IRAT_ParametersNR_v1540 },
-  { &hf_lte_rrc_nonCriticalExtension_283, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_78 },
+  { &hf_lte_rrc_nonCriticalExtension_288, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v1550_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -94230,7 +95392,7 @@ static const per_sequence_t UE_EUTRA_Capability_v1530_IEs_sequence[] = {
   { &hf_lte_rrc_ue_CategoryUL_v1530, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_INTEGER_22_26 },
   { &hf_lte_rrc_fdd_Add_UE_EUTRA_Capabilities_v1530, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_CapabilityAddXDD_Mode_v1530 },
   { &hf_lte_rrc_tdd_Add_UE_EUTRA_Capabilities_v1530, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_CapabilityAddXDD_Mode_v1530 },
-  { &hf_lte_rrc_nonCriticalExtension_282, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v1540_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_287, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v1540_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -94245,7 +95407,7 @@ dissect_lte_rrc_UE_EUTRA_Capability_v1530_IEs(tvbuff_t *tvb _U_, int offset _U_,
 
 static const per_sequence_t UE_EUTRA_Capability_v1520_IEs_sequence[] = {
   { &hf_lte_rrc_measParameters_v1520, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_MeasParameters_v1520 },
-  { &hf_lte_rrc_nonCriticalExtension_281, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v1530_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_286, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v1530_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -94264,7 +95426,7 @@ static const per_sequence_t UE_EUTRA_Capability_v1510_IEs_sequence[] = {
   { &hf_lte_rrc_pdcp_ParametersNR_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_PDCP_ParametersNR_r15 },
   { &hf_lte_rrc_fdd_Add_UE_EUTRA_Capabilities_v1510, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_CapabilityAddXDD_Mode_v1510 },
   { &hf_lte_rrc_tdd_Add_UE_EUTRA_Capabilities_v1510, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_CapabilityAddXDD_Mode_v1510 },
-  { &hf_lte_rrc_nonCriticalExtension_280, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v1520_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_285, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v1520_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -94280,7 +95442,7 @@ dissect_lte_rrc_UE_EUTRA_Capability_v1510_IEs(tvbuff_t *tvb _U_, int offset _U_,
 static const per_sequence_t UE_EUTRA_Capability_v1460_IEs_sequence[] = {
   { &hf_lte_rrc_ue_CategoryDL_v1460, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_INTEGER_21 },
   { &hf_lte_rrc_otherParameters_v1460, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_Other_Parameters_v1460 },
-  { &hf_lte_rrc_nonCriticalExtension_279, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v1510_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_284, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v1510_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -94298,7 +95460,7 @@ static const per_sequence_t UE_EUTRA_Capability_v1450_IEs_sequence[] = {
   { &hf_lte_rrc_rf_Parameters_v1450, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_RF_Parameters_v1450 },
   { &hf_lte_rrc_otherParameters_v1450, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_OtherParameters_v1450 },
   { &hf_lte_rrc_ue_CategoryDL_v1450, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_INTEGER_20 },
-  { &hf_lte_rrc_nonCriticalExtension_278, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v1460_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_283, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v1460_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -94314,7 +95476,7 @@ dissect_lte_rrc_UE_EUTRA_Capability_v1450_IEs(tvbuff_t *tvb _U_, int offset _U_,
 static const per_sequence_t UE_EUTRA_Capability_v1440_IEs_sequence[] = {
   { &hf_lte_rrc_lwa_Parameters_v1440, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_LWA_Parameters_v1440 },
   { &hf_lte_rrc_mac_Parameters_v1440, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_MAC_Parameters_v1440 },
-  { &hf_lte_rrc_nonCriticalExtension_277, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v1450_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_282, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v1450_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -94350,7 +95512,7 @@ static const per_sequence_t UE_EUTRA_Capability_v1430_IEs_sequence[] = {
   { &hf_lte_rrc_sl_Parameters_v1430, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SL_Parameters_v1430 },
   { &hf_lte_rrc_ue_BasedNetwPerfMeasParameters_v1430, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_BasedNetwPerfMeasParameters_v1430 },
   { &hf_lte_rrc_highSpeedEnhParameters_r14, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_HighSpeedEnhParameters_r14 },
-  { &hf_lte_rrc_nonCriticalExtension_276, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v1440_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_281, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v1440_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -94365,7 +95527,7 @@ dissect_lte_rrc_UE_EUTRA_Capability_v1430_IEs(tvbuff_t *tvb _U_, int offset _U_,
 
 static const per_sequence_t UE_EUTRA_Capability_v1360_IEs_sequence[] = {
   { &hf_lte_rrc_other_Parameters_v1360, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_Other_Parameters_v1360 },
-  { &hf_lte_rrc_nonCriticalExtension_275, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v1430_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_280, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v1430_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -94382,7 +95544,7 @@ static const per_sequence_t UE_EUTRA_Capability_v1350_IEs_sequence[] = {
   { &hf_lte_rrc_ue_CategoryDL_v1350, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_ue_CategoryDL_v1350 },
   { &hf_lte_rrc_ue_CategoryUL_v1350, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_ue_CategoryUL_v1350 },
   { &hf_lte_rrc_ce_Parameters_v1350, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_CE_Parameters_v1350 },
-  { &hf_lte_rrc_nonCriticalExtension_274, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v1360_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_279, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v1360_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -94397,7 +95559,7 @@ dissect_lte_rrc_UE_EUTRA_Capability_v1350_IEs(tvbuff_t *tvb _U_, int offset _U_,
 
 static const per_sequence_t UE_EUTRA_Capability_v1340_IEs_sequence[] = {
   { &hf_lte_rrc_ue_CategoryUL_v1340, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_INTEGER_15 },
-  { &hf_lte_rrc_nonCriticalExtension_273, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v1350_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_278, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v1350_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -94414,7 +95576,7 @@ static const per_sequence_t UE_EUTRA_Capability_v1330_IEs_sequence[] = {
   { &hf_lte_rrc_ue_CategoryDL_v1330, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_INTEGER_18_19 },
   { &hf_lte_rrc_phyLayerParameters_v1330, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_PhyLayerParameters_v1330 },
   { &hf_lte_rrc_ue_CE_NeedULGaps_r13_01, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_ue_CE_NeedULGaps_r13_01 },
-  { &hf_lte_rrc_nonCriticalExtension_272, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v1340_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_277, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v1340_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -94433,7 +95595,7 @@ static const per_sequence_t UE_EUTRA_Capability_v1320_IEs_sequence[] = {
   { &hf_lte_rrc_rf_Parameters_v1320, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_RF_Parameters_v1320 },
   { &hf_lte_rrc_fdd_Add_UE_EUTRA_Capabilities_v1320, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_CapabilityAddXDD_Mode_v1320 },
   { &hf_lte_rrc_tdd_Add_UE_EUTRA_Capabilities_v1320, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_CapabilityAddXDD_Mode_v1320 },
-  { &hf_lte_rrc_nonCriticalExtension_271, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v1330_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_276, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v1330_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -94466,7 +95628,7 @@ static const per_sequence_t UE_EUTRA_Capability_v1310_IEs_sequence[] = {
   { &hf_lte_rrc_lwip_Parameters_r13, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_LWIP_Parameters_r13 },
   { &hf_lte_rrc_fdd_Add_UE_EUTRA_Capabilities_v1310, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_CapabilityAddXDD_Mode_v1310 },
   { &hf_lte_rrc_tdd_Add_UE_EUTRA_Capabilities_v1310, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_CapabilityAddXDD_Mode_v1310 },
-  { &hf_lte_rrc_nonCriticalExtension_270, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v1320_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_275, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v1320_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -94481,7 +95643,7 @@ dissect_lte_rrc_UE_EUTRA_Capability_v1310_IEs(tvbuff_t *tvb _U_, int offset _U_,
 
 static const per_sequence_t UE_EUTRA_Capability_v1280_IEs_sequence[] = {
   { &hf_lte_rrc_phyLayerParameters_v1280, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_PhyLayerParameters_v1280 },
-  { &hf_lte_rrc_nonCriticalExtension_269, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v1310_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_274, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v1310_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -94496,7 +95658,7 @@ dissect_lte_rrc_UE_EUTRA_Capability_v1280_IEs(tvbuff_t *tvb _U_, int offset _U_,
 
 static const per_sequence_t UE_EUTRA_Capability_v1270_IEs_sequence[] = {
   { &hf_lte_rrc_rf_Parameters_v1270, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_RF_Parameters_v1270 },
-  { &hf_lte_rrc_nonCriticalExtension_268, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v1280_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_273, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v1280_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -94511,7 +95673,7 @@ dissect_lte_rrc_UE_EUTRA_Capability_v1270_IEs(tvbuff_t *tvb _U_, int offset _U_,
 
 static const per_sequence_t UE_EUTRA_Capability_v1260_IEs_sequence[] = {
   { &hf_lte_rrc_ue_CategoryDL_v1260, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_INTEGER_15_16 },
-  { &hf_lte_rrc_nonCriticalExtension_267, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v1270_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_272, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v1270_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -94539,7 +95701,7 @@ static const per_sequence_t UE_EUTRA_Capability_v1250_IEs_sequence[] = {
   { &hf_lte_rrc_fdd_Add_UE_EUTRA_Capabilities_v1250, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_CapabilityAddXDD_Mode_v1250 },
   { &hf_lte_rrc_tdd_Add_UE_EUTRA_Capabilities_v1250, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_CapabilityAddXDD_Mode_v1250 },
   { &hf_lte_rrc_sl_Parameters_r12, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SL_Parameters_r12 },
-  { &hf_lte_rrc_nonCriticalExtension_266, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v1260_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_271, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v1260_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -94555,7 +95717,7 @@ dissect_lte_rrc_UE_EUTRA_Capability_v1250_IEs(tvbuff_t *tvb _U_, int offset _U_,
 static const per_sequence_t UE_EUTRA_Capability_v11a0_IEs_sequence[] = {
   { &hf_lte_rrc_ue_Category_v11a0, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_INTEGER_11_12 },
   { &hf_lte_rrc_measParameters_v11a0, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_MeasParameters_v11a0 },
-  { &hf_lte_rrc_nonCriticalExtension_265, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v1250_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_270, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v1250_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -94573,7 +95735,7 @@ static const per_sequence_t UE_EUTRA_Capability_v1180_IEs_sequence[] = {
   { &hf_lte_rrc_mbms_Parameters_r11, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_MBMS_Parameters_r11 },
   { &hf_lte_rrc_fdd_Add_UE_EUTRA_Capabilities_v1180, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_CapabilityAddXDD_Mode_v1180 },
   { &hf_lte_rrc_tdd_Add_UE_EUTRA_Capabilities_v1180, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_CapabilityAddXDD_Mode_v1180 },
-  { &hf_lte_rrc_nonCriticalExtension_264, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v11a0_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_269, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v11a0_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -94589,7 +95751,7 @@ dissect_lte_rrc_UE_EUTRA_Capability_v1180_IEs(tvbuff_t *tvb _U_, int offset _U_,
 static const per_sequence_t UE_EUTRA_Capability_v1170_IEs_sequence[] = {
   { &hf_lte_rrc_phyLayerParameters_v1170, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_PhyLayerParameters_v1170 },
   { &hf_lte_rrc_ue_Category_v1170, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_INTEGER_9_10 },
-  { &hf_lte_rrc_nonCriticalExtension_263, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v1180_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_268, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v1180_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -94611,7 +95773,7 @@ static const per_sequence_t UE_EUTRA_Capability_v1130_IEs_sequence[] = {
   { &hf_lte_rrc_otherParameters_r11, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_Other_Parameters_r11 },
   { &hf_lte_rrc_fdd_Add_UE_EUTRA_Capabilities_v1130, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_CapabilityAddXDD_Mode_v1130 },
   { &hf_lte_rrc_tdd_Add_UE_EUTRA_Capabilities_v1130, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_CapabilityAddXDD_Mode_v1130 },
-  { &hf_lte_rrc_nonCriticalExtension_262, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v1170_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_267, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v1170_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -94626,7 +95788,7 @@ dissect_lte_rrc_UE_EUTRA_Capability_v1130_IEs(tvbuff_t *tvb _U_, int offset _U_,
 
 static const per_sequence_t UE_EUTRA_Capability_v1090_IEs_sequence[] = {
   { &hf_lte_rrc_rf_Parameters_v1090, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_RF_Parameters_v1090 },
-  { &hf_lte_rrc_nonCriticalExtension_261, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v1130_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_266, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v1130_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -94643,7 +95805,7 @@ static const per_sequence_t UE_EUTRA_Capability_v1060_IEs_sequence[] = {
   { &hf_lte_rrc_fdd_Add_UE_EUTRA_Capabilities_v1060, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_CapabilityAddXDD_Mode_v1060 },
   { &hf_lte_rrc_tdd_Add_UE_EUTRA_Capabilities_v1060, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_CapabilityAddXDD_Mode_v1060 },
   { &hf_lte_rrc_rf_Parameters_v1060, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_RF_Parameters_v1060 },
-  { &hf_lte_rrc_nonCriticalExtension_260, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v1090_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_265, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v1090_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -94665,7 +95827,7 @@ static const per_sequence_t UE_EUTRA_Capability_v1020_IEs_sequence[] = {
   { &hf_lte_rrc_interRAT_ParametersCDMA2000_v1020, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_IRAT_ParametersCDMA2000_1XRTT_v1020 },
   { &hf_lte_rrc_ue_BasedNetwPerfMeasParameters_r10, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_BasedNetwPerfMeasParameters_r10 },
   { &hf_lte_rrc_interRAT_ParametersUTRA_TDD_v1020, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_IRAT_ParametersUTRA_TDD_v1020 },
-  { &hf_lte_rrc_nonCriticalExtension_259, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v1060_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_264, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v1060_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -94679,8 +95841,8 @@ dissect_lte_rrc_UE_EUTRA_Capability_v1020_IEs(tvbuff_t *tvb _U_, int offset _U_,
 
 
 static const per_sequence_t UE_EUTRA_Capability_v940_IEs_sequence[] = {
-  { &hf_lte_rrc_lateNonCriticalExtension_12, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_lateNonCriticalExtension_11 },
-  { &hf_lte_rrc_nonCriticalExtension_258, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v1020_IEs },
+  { &hf_lte_rrc_lateNonCriticalExtension_14, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_lateNonCriticalExtension_13 },
+  { &hf_lte_rrc_nonCriticalExtension_263, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v1020_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -94702,7 +95864,7 @@ static const per_sequence_t UE_EUTRA_Capability_v920_IEs_sequence[] = {
   { &hf_lte_rrc_csg_ProximityIndicationParameters_r9, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_CSG_ProximityIndicationParameters_r9 },
   { &hf_lte_rrc_neighCellSI_AcquisitionParameters_r9, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_NeighCellSI_AcquisitionParameters_r9 },
   { &hf_lte_rrc_son_Parameters_r9, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_SON_Parameters_r9 },
-  { &hf_lte_rrc_nonCriticalExtension_257, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v940_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_262, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v940_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -94724,7 +95886,7 @@ static const per_sequence_t UE_EUTRA_Capability_sequence[] = {
   { &hf_lte_rrc_measParameters, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_T_measParameters },
   { &hf_lte_rrc_featureGroupIndicators, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_featureGroupIndicators },
   { &hf_lte_rrc_interRAT_Parameters, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_T_interRAT_Parameters },
-  { &hf_lte_rrc_nonCriticalExtension_238, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v920_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_240, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v920_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -94742,7 +95904,7 @@ static int
 dissect_lte_rrc_T_featureGroupIndRel9Add_r9(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   tvbuff_t *featureGroupIndRel9Add_tvb=NULL;
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     32, 32, FALSE, &featureGroupIndRel9Add_tvb, NULL);
+                                     32, 32, FALSE, NULL, 0, &featureGroupIndRel9Add_tvb, NULL);
 
   if(featureGroupIndRel9Add_tvb){
     /* Dissect featureGroupIndRel9Add-r9 */
@@ -94759,7 +95921,7 @@ static int
 dissect_lte_rrc_T_featureGroupIndicators_r9(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   tvbuff_t *featureGroupIndicators_tvb=NULL;
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     32, 32, FALSE, &featureGroupIndicators_tvb, NULL);
+                                     32, 32, FALSE, NULL, 0, &featureGroupIndicators_tvb, NULL);
 
   if(featureGroupIndicators_tvb){
     /* Dissect featureGroupIndicators-r9 */
@@ -94776,7 +95938,7 @@ static int
 dissect_lte_rrc_T_featureGroupIndRel9Add_r9_01(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   tvbuff_t *featureGroupIndRel9Add_tvb=NULL;
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     32, 32, FALSE, &featureGroupIndRel9Add_tvb, NULL);
+                                     32, 32, FALSE, NULL, 0, &featureGroupIndRel9Add_tvb, NULL);
 
   if(featureGroupIndRel9Add_tvb){
     /* Dissect featureGroupIndRel9Add-r9 */
@@ -95039,7 +96201,7 @@ dissect_lte_rrc_T_modifiedMPR_Behavior_r10(tvbuff_t *tvb _U_, int offset _U_, as
   tvbuff_t *modifiedMPR_Behavior_r10_tvb=NULL;
   proto_tree *subtree;
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     32, 32, FALSE, &modifiedMPR_Behavior_r10_tvb, NULL);
+                                     32, 32, FALSE, NULL, 0, &modifiedMPR_Behavior_r10_tvb, NULL);
 
   if (modifiedMPR_Behavior_r10_tvb) {
     subtree = proto_item_add_subtree(actx->created_item, ett_lte_rrc_modifiedMPR_Behavior_r10);
@@ -95211,7 +96373,7 @@ dissect_lte_rrc_RF_Parameters_v10i0(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_
 
 
 static int
-dissect_lte_rrc_T_lateNonCriticalExtension_10(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_lateNonCriticalExtension_11(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_octet_string_containing_pdu_new(tvb, offset, actx, tree, hf_index,
                                                                 NO_BOUND, NO_BOUND, FALSE, dissect_UE_EUTRA_Capability_v10j0_IEs_PDU);
 
@@ -95597,6 +96759,16 @@ dissect_lte_rrc_RF_Parameters_v1390(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_
 
 
 static int
+dissect_lte_rrc_T_lateNonCriticalExtension_12(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_octet_string_containing_pdu_new(tvb, offset, actx, tree, hf_index,
+                                                                NO_BOUND, NO_BOUND, FALSE, dissect_UE_EUTRA_Capability_v13e0b_IEs_PDU);
+
+  return offset;
+}
+
+
+
+static int
 dissect_lte_rrc_INTEGER_2_20(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_constrained_integer(tvb, offset, actx, tree, hf_index,
                                                             2U, 20U, NULL, FALSE);
@@ -95908,14 +97080,232 @@ dissect_lte_rrc_RF_Parameters_v1470(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_
 }
 
 
-static const per_sequence_t T_nonCriticalExtension_77_sequence[] = {
+static const value_string lte_rrc_T_ssp10_TDD_Only_r14_vals[] = {
+  {   0, "supported" },
+  { 0, NULL }
+};
+
+
+static int
+dissect_lte_rrc_T_ssp10_TDD_Only_r14(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_enumerated(tvb, offset, actx, tree, hf_index,
+                                     1, NULL, FALSE, 0, NULL);
+
+  return offset;
+}
+
+
+static const per_sequence_t PhyLayerParameters_v14a0_sequence[] = {
+  { &hf_lte_rrc_ssp10_TDD_Only_r14, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_ssp10_TDD_Only_r14 },
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_nonCriticalExtension_77(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_PhyLayerParameters_v14a0(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_nonCriticalExtension_77, T_nonCriticalExtension_77_sequence);
+                                   ett_lte_rrc_PhyLayerParameters_v14a0, PhyLayerParameters_v14a0_sequence);
+
+  return offset;
+}
+
+
+static const value_string lte_rrc_T_srs_FlexibleTiming_r14_vals[] = {
+  {   0, "supported" },
+  { 0, NULL }
+};
+
+
+static int
+dissect_lte_rrc_T_srs_FlexibleTiming_r14(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_enumerated(tvb, offset, actx, tree, hf_index,
+                                     1, NULL, FALSE, 0, NULL);
+
+  return offset;
+}
+
+
+static const value_string lte_rrc_T_srs_HARQ_ReferenceConfig_r14_vals[] = {
+  {   0, "supported" },
+  { 0, NULL }
+};
+
+
+static int
+dissect_lte_rrc_T_srs_HARQ_ReferenceConfig_r14(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_enumerated(tvb, offset, actx, tree, hf_index,
+                                     1, NULL, FALSE, 0, NULL);
+
+  return offset;
+}
+
+
+static const per_sequence_t SRS_CapabilityPerBandPair_v14b0_sequence[] = {
+  { &hf_lte_rrc_srs_FlexibleTiming_r14, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_srs_FlexibleTiming_r14 },
+  { &hf_lte_rrc_srs_HARQ_ReferenceConfig_r14, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_srs_HARQ_ReferenceConfig_r14 },
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_SRS_CapabilityPerBandPair_v14b0(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
+                                   ett_lte_rrc_SRS_CapabilityPerBandPair_v14b0, SRS_CapabilityPerBandPair_v14b0_sequence);
+
+  return offset;
+}
+
+
+static const per_sequence_t SEQUENCE_SIZE_1_maxSimultaneousBands_r10_OF_SRS_CapabilityPerBandPair_v14b0_sequence_of[1] = {
+  { &hf_lte_rrc_srs_CapabilityPerBandPairList_v14b0_item, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_SRS_CapabilityPerBandPair_v14b0 },
+};
+
+static int
+dissect_lte_rrc_SEQUENCE_SIZE_1_maxSimultaneousBands_r10_OF_SRS_CapabilityPerBandPair_v14b0(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_constrained_sequence_of(tvb, offset, actx, tree, hf_index,
+                                                  ett_lte_rrc_SEQUENCE_SIZE_1_maxSimultaneousBands_r10_OF_SRS_CapabilityPerBandPair_v14b0, SEQUENCE_SIZE_1_maxSimultaneousBands_r10_OF_SRS_CapabilityPerBandPair_v14b0_sequence_of,
+                                                  1, maxSimultaneousBands_r10, FALSE);
+
+  return offset;
+}
+
+
+static const per_sequence_t BandParameters_v14b0_sequence[] = {
+  { &hf_lte_rrc_srs_CapabilityPerBandPairList_v14b0, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SEQUENCE_SIZE_1_maxSimultaneousBands_r10_OF_SRS_CapabilityPerBandPair_v14b0 },
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_BandParameters_v14b0(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
+                                   ett_lte_rrc_BandParameters_v14b0, BandParameters_v14b0_sequence);
+
+  return offset;
+}
+
+
+static const per_sequence_t SEQUENCE_SIZE_1_maxSimultaneousBands_r10_OF_BandParameters_v14b0_sequence_of[1] = {
+  { &hf_lte_rrc_bandParameterList_v14b0_item, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_BandParameters_v14b0 },
+};
+
+static int
+dissect_lte_rrc_SEQUENCE_SIZE_1_maxSimultaneousBands_r10_OF_BandParameters_v14b0(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_constrained_sequence_of(tvb, offset, actx, tree, hf_index,
+                                                  ett_lte_rrc_SEQUENCE_SIZE_1_maxSimultaneousBands_r10_OF_BandParameters_v14b0, SEQUENCE_SIZE_1_maxSimultaneousBands_r10_OF_BandParameters_v14b0_sequence_of,
+                                                  1, maxSimultaneousBands_r10, FALSE);
+
+  return offset;
+}
+
+
+static const per_sequence_t BandCombinationParameters_v14b0_sequence[] = {
+  { &hf_lte_rrc_bandParameterList_v14b0, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SEQUENCE_SIZE_1_maxSimultaneousBands_r10_OF_BandParameters_v14b0 },
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_BandCombinationParameters_v14b0(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
+                                   ett_lte_rrc_BandCombinationParameters_v14b0, BandCombinationParameters_v14b0_sequence);
+
+  return offset;
+}
+
+
+static const per_sequence_t SupportedBandCombination_v14b0_sequence_of[1] = {
+  { &hf_lte_rrc_SupportedBandCombination_v14b0_item, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_BandCombinationParameters_v14b0 },
+};
+
+static int
+dissect_lte_rrc_SupportedBandCombination_v14b0(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_constrained_sequence_of(tvb, offset, actx, tree, hf_index,
+                                                  ett_lte_rrc_SupportedBandCombination_v14b0, SupportedBandCombination_v14b0_sequence_of,
+                                                  1, maxBandComb_r10, FALSE);
+
+  return offset;
+}
+
+
+static const per_sequence_t SupportedBandCombinationAdd_v14b0_sequence_of[1] = {
+  { &hf_lte_rrc_SupportedBandCombinationAdd_v14b0_item, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_BandCombinationParameters_v14b0 },
+};
+
+static int
+dissect_lte_rrc_SupportedBandCombinationAdd_v14b0(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_constrained_sequence_of(tvb, offset, actx, tree, hf_index,
+                                                  ett_lte_rrc_SupportedBandCombinationAdd_v14b0, SupportedBandCombinationAdd_v14b0_sequence_of,
+                                                  1, maxBandComb_r11, FALSE);
+
+  return offset;
+}
+
+
+static const per_sequence_t SupportedBandCombinationReduced_v14b0_sequence_of[1] = {
+  { &hf_lte_rrc_SupportedBandCombinationReduced_v14b0_item, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_BandCombinationParameters_v14b0 },
+};
+
+static int
+dissect_lte_rrc_SupportedBandCombinationReduced_v14b0(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_constrained_sequence_of(tvb, offset, actx, tree, hf_index,
+                                                  ett_lte_rrc_SupportedBandCombinationReduced_v14b0, SupportedBandCombinationReduced_v14b0_sequence_of,
+                                                  1, maxBandComb_r13, FALSE);
+
+  return offset;
+}
+
+
+static const per_sequence_t RF_Parameters_v14b0_sequence[] = {
+  { &hf_lte_rrc_supportedBandCombination_v14b0, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SupportedBandCombination_v14b0 },
+  { &hf_lte_rrc_supportedBandCombinationAdd_v14b0, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SupportedBandCombinationAdd_v14b0 },
+  { &hf_lte_rrc_supportedBandCombinationReduced_v14b0, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SupportedBandCombinationReduced_v14b0 },
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_RF_Parameters_v14b0(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
+                                   ett_lte_rrc_RF_Parameters_v14b0, RF_Parameters_v14b0_sequence);
+
+  return offset;
+}
+
+
+static const per_sequence_t T_nonCriticalExtension_78_sequence[] = {
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_T_nonCriticalExtension_78(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
+                                   ett_lte_rrc_T_nonCriticalExtension_78, T_nonCriticalExtension_78_sequence);
+
+  return offset;
+}
+
+
+static const per_sequence_t UE_EUTRA_Capability_v14b0_IEs_sequence[] = {
+  { &hf_lte_rrc_rf_Parameters_v14b0, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_RF_Parameters_v14b0 },
+  { &hf_lte_rrc_nonCriticalExtension_261, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_78 },
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_UE_EUTRA_Capability_v14b0_IEs(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
+                                   ett_lte_rrc_UE_EUTRA_Capability_v14b0_IEs, UE_EUTRA_Capability_v14b0_IEs_sequence);
+
+  return offset;
+}
+
+
+static const per_sequence_t UE_EUTRA_Capability_v14a0_IEs_sequence[] = {
+  { &hf_lte_rrc_phyLayerParameters_v14a0, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_PhyLayerParameters_v14a0 },
+  { &hf_lte_rrc_nonCriticalExtension_260, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v14b0_IEs },
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_UE_EUTRA_Capability_v14a0_IEs(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
+                                   ett_lte_rrc_UE_EUTRA_Capability_v14a0_IEs, UE_EUTRA_Capability_v14a0_IEs_sequence);
 
   return offset;
 }
@@ -95925,7 +97315,7 @@ static const per_sequence_t UE_EUTRA_Capability_v1470_IEs_sequence[] = {
   { &hf_lte_rrc_mbms_Parameters_v1470, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_MBMS_Parameters_v1470 },
   { &hf_lte_rrc_phyLayerParameters_v1470, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_PhyLayerParameters_v1470 },
   { &hf_lte_rrc_rf_Parameters_v1470, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_RF_Parameters_v1470 },
-  { &hf_lte_rrc_nonCriticalExtension_256, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_77 },
+  { &hf_lte_rrc_nonCriticalExtension_259, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v14a0_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -95938,16 +97328,16 @@ dissect_lte_rrc_UE_EUTRA_Capability_v1470_IEs(tvbuff_t *tvb _U_, int offset _U_,
 }
 
 
-static const per_sequence_t UE_EUTRA_Capability_v13x0_IEs_sequence[] = {
-  { &hf_lte_rrc_lateNonCriticalExtension_01, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_OCTET_STRING },
-  { &hf_lte_rrc_nonCriticalExtension_255, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v1470_IEs },
+static const per_sequence_t UE_EUTRA_Capability_v13e0a_IEs_sequence[] = {
+  { &hf_lte_rrc_lateNonCriticalExtension_13, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_lateNonCriticalExtension_12 },
+  { &hf_lte_rrc_nonCriticalExtension_257, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v1470_IEs },
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_UE_EUTRA_Capability_v13x0_IEs(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_UE_EUTRA_Capability_v13e0a_IEs(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_UE_EUTRA_Capability_v13x0_IEs, UE_EUTRA_Capability_v13x0_IEs_sequence);
+                                   ett_lte_rrc_UE_EUTRA_Capability_v13e0a_IEs, UE_EUTRA_Capability_v13e0a_IEs_sequence);
 
   return offset;
 }
@@ -95955,7 +97345,7 @@ dissect_lte_rrc_UE_EUTRA_Capability_v13x0_IEs(tvbuff_t *tvb _U_, int offset _U_,
 
 static const per_sequence_t UE_EUTRA_Capability_v1390_IEs_sequence[] = {
   { &hf_lte_rrc_rf_Parameters_v1390, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_RF_Parameters_v1390 },
-  { &hf_lte_rrc_nonCriticalExtension_254, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v13x0_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_256, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v13e0a_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -95973,7 +97363,7 @@ static const per_sequence_t UE_EUTRA_Capability_v1380_IEs_sequence[] = {
   { &hf_lte_rrc_ce_Parameters_v1380, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_CE_Parameters_v1380 },
   { &hf_lte_rrc_fdd_Add_UE_EUTRA_Capabilities_v1380, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_UE_EUTRA_CapabilityAddXDD_Mode_v1380 },
   { &hf_lte_rrc_tdd_Add_UE_EUTRA_Capabilities_v1380, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_UE_EUTRA_CapabilityAddXDD_Mode_v1380 },
-  { &hf_lte_rrc_nonCriticalExtension_253, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v1390_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_255, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v1390_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -95990,7 +97380,7 @@ static const per_sequence_t UE_EUTRA_Capability_v1370_IEs_sequence[] = {
   { &hf_lte_rrc_ce_Parameters_v1370, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_CE_Parameters_v1370 },
   { &hf_lte_rrc_fdd_Add_UE_EUTRA_Capabilities_v1370, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_CapabilityAddXDD_Mode_v1370 },
   { &hf_lte_rrc_tdd_Add_UE_EUTRA_Capabilities_v1370, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_CapabilityAddXDD_Mode_v1370 },
-  { &hf_lte_rrc_nonCriticalExtension_252, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v1380_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_254, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v1380_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -96005,7 +97395,7 @@ dissect_lte_rrc_UE_EUTRA_Capability_v1370_IEs(tvbuff_t *tvb _U_, int offset _U_,
 
 static const per_sequence_t UE_EUTRA_Capability_v12x0_IEs_sequence[] = {
   { &hf_lte_rrc_lateNonCriticalExtension_01, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_OCTET_STRING },
-  { &hf_lte_rrc_nonCriticalExtension_251, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v1370_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_253, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v1370_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -96020,7 +97410,7 @@ dissect_lte_rrc_UE_EUTRA_Capability_v12x0_IEs(tvbuff_t *tvb _U_, int offset _U_,
 
 static const per_sequence_t UE_EUTRA_Capability_v12b0_IEs_sequence[] = {
   { &hf_lte_rrc_rf_Parameters_v12b0, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_RF_Parameters_v12b0 },
-  { &hf_lte_rrc_nonCriticalExtension_250, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v12x0_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_252, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v12x0_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -96035,7 +97425,7 @@ dissect_lte_rrc_UE_EUTRA_Capability_v12b0_IEs(tvbuff_t *tvb _U_, int offset _U_,
 
 static const per_sequence_t UE_EUTRA_Capability_v11x0_IEs_sequence[] = {
   { &hf_lte_rrc_lateNonCriticalExtension_01, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_OCTET_STRING },
-  { &hf_lte_rrc_nonCriticalExtension_249, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v12b0_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_251, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v12b0_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -96051,7 +97441,7 @@ dissect_lte_rrc_UE_EUTRA_Capability_v11x0_IEs(tvbuff_t *tvb _U_, int offset _U_,
 static const per_sequence_t UE_EUTRA_Capability_v11d0_IEs_sequence[] = {
   { &hf_lte_rrc_rf_Parameters_v11d0, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_RF_Parameters_v11d0 },
   { &hf_lte_rrc_otherParameters_v11d0, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_Other_Parameters_v11d0 },
-  { &hf_lte_rrc_nonCriticalExtension_248, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v11x0_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_250, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v11x0_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -96066,8 +97456,8 @@ dissect_lte_rrc_UE_EUTRA_Capability_v11d0_IEs(tvbuff_t *tvb _U_, int offset _U_,
 
 static const per_sequence_t UE_EUTRA_Capability_v10i0_IEs_sequence[] = {
   { &hf_lte_rrc_rf_Parameters_v10i0, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_RF_Parameters_v10i0 },
-  { &hf_lte_rrc_lateNonCriticalExtension_11, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_lateNonCriticalExtension_10 },
-  { &hf_lte_rrc_nonCriticalExtension_246, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v11d0_IEs },
+  { &hf_lte_rrc_lateNonCriticalExtension_12, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_lateNonCriticalExtension_11 },
+  { &hf_lte_rrc_nonCriticalExtension_248, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v11d0_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -96082,7 +97472,7 @@ dissect_lte_rrc_UE_EUTRA_Capability_v10i0_IEs(tvbuff_t *tvb _U_, int offset _U_,
 
 static const per_sequence_t UE_EUTRA_Capability_v10f0_IEs_sequence[] = {
   { &hf_lte_rrc_rf_Parameters_v10f0, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_RF_Parameters_v10f0 },
-  { &hf_lte_rrc_nonCriticalExtension_245, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v10i0_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_247, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v10i0_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -96097,7 +97487,7 @@ dissect_lte_rrc_UE_EUTRA_Capability_v10f0_IEs(tvbuff_t *tvb _U_, int offset _U_,
 
 static const per_sequence_t UE_EUTRA_Capability_v10c0_IEs_sequence[] = {
   { &hf_lte_rrc_otdoa_PositioningCapabilities_r10, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_OTDOA_PositioningCapabilities_r10 },
-  { &hf_lte_rrc_nonCriticalExtension_244, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v10f0_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_246, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v10f0_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -96113,7 +97503,7 @@ dissect_lte_rrc_UE_EUTRA_Capability_v10c0_IEs(tvbuff_t *tvb _U_, int offset _U_,
 static const per_sequence_t UE_EUTRA_Capability_v9h0_IEs_sequence[] = {
   { &hf_lte_rrc_interRAT_ParametersUTRA_v9h0, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_IRAT_ParametersUTRA_v9h0 },
   { &hf_lte_rrc_lateNonCriticalExtension_01, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_OCTET_STRING },
-  { &hf_lte_rrc_nonCriticalExtension_243, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v10c0_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_245, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v10c0_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -96128,7 +97518,7 @@ dissect_lte_rrc_UE_EUTRA_Capability_v9h0_IEs(tvbuff_t *tvb _U_, int offset _U_, 
 
 static const per_sequence_t UE_EUTRA_Capability_v9e0_IEs_sequence[] = {
   { &hf_lte_rrc_rf_Parameters_v9e0, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_RF_Parameters_v9e0 },
-  { &hf_lte_rrc_nonCriticalExtension_242, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v9h0_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_244, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v9h0_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -96143,7 +97533,7 @@ dissect_lte_rrc_UE_EUTRA_Capability_v9e0_IEs(tvbuff_t *tvb _U_, int offset _U_, 
 
 static const per_sequence_t UE_EUTRA_Capability_v9d0_IEs_sequence[] = {
   { &hf_lte_rrc_phyLayerParameters_v9d0, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_PhyLayerParameters_v9d0 },
-  { &hf_lte_rrc_nonCriticalExtension_241, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v9e0_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_243, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v9e0_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -96158,7 +97548,7 @@ dissect_lte_rrc_UE_EUTRA_Capability_v9d0_IEs(tvbuff_t *tvb _U_, int offset _U_, 
 
 static const per_sequence_t UE_EUTRA_Capability_v9c0_IEs_sequence[] = {
   { &hf_lte_rrc_interRAT_ParametersUTRA_v9c0, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_IRAT_ParametersUTRA_v9c0 },
-  { &hf_lte_rrc_nonCriticalExtension_240, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v9d0_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_242, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v9d0_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -96175,7 +97565,7 @@ static const per_sequence_t UE_EUTRA_Capability_v9a0_IEs_sequence[] = {
   { &hf_lte_rrc_featureGroupIndRel9Add_r9, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_featureGroupIndRel9Add_r9 },
   { &hf_lte_rrc_fdd_Add_UE_EUTRA_Capabilities_r9, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_CapabilityAddXDD_Mode_r9 },
   { &hf_lte_rrc_tdd_Add_UE_EUTRA_Capabilities_r9, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_CapabilityAddXDD_Mode_r9 },
-  { &hf_lte_rrc_nonCriticalExtension_239, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v9c0_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_241, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_EUTRA_Capability_v9c0_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -96232,7 +97622,7 @@ dissect_lte_rrc_T_nonCriticalExtension_76(tvbuff_t *tvb _U_, int offset _U_, asn
 
 static const per_sequence_t UE_EUTRA_Capability_v10j0_IEs_sequence[] = {
   { &hf_lte_rrc_rf_Parameters_v10j0, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_RF_Parameters_v10j0 },
-  { &hf_lte_rrc_nonCriticalExtension_247, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_76 },
+  { &hf_lte_rrc_nonCriticalExtension_249, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_76 },
   { NULL, 0, 0, NULL }
 };
 
@@ -96240,6 +97630,155 @@ static int
 dissect_lte_rrc_UE_EUTRA_Capability_v10j0_IEs(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_lte_rrc_UE_EUTRA_Capability_v10j0_IEs, UE_EUTRA_Capability_v10j0_IEs_sequence);
+
+  return offset;
+}
+
+
+static const value_string lte_rrc_T_relWeightTwoLayers_r13_vals[] = {
+  {   0, "v1" },
+  {   1, "v1dot25" },
+  {   2, "v1dot5" },
+  {   3, "v1dot75" },
+  {   4, "v2" },
+  {   5, "v2dot5" },
+  {   6, "v3" },
+  {   7, "v4" },
+  { 0, NULL }
+};
+
+
+static int
+dissect_lte_rrc_T_relWeightTwoLayers_r13(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_enumerated(tvb, offset, actx, tree, hf_index,
+                                     8, NULL, FALSE, 0, NULL);
+
+  return offset;
+}
+
+
+static const value_string lte_rrc_T_relWeightFourLayers_r13_vals[] = {
+  {   0, "v1" },
+  {   1, "v1dot25" },
+  {   2, "v1dot5" },
+  {   3, "v1dot75" },
+  {   4, "v2" },
+  {   5, "v2dot5" },
+  {   6, "v3" },
+  {   7, "v4" },
+  { 0, NULL }
+};
+
+
+static int
+dissect_lte_rrc_T_relWeightFourLayers_r13(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_enumerated(tvb, offset, actx, tree, hf_index,
+                                     8, NULL, FALSE, 0, NULL);
+
+  return offset;
+}
+
+
+static const value_string lte_rrc_T_relWeightEightLayers_r13_vals[] = {
+  {   0, "v1" },
+  {   1, "v1dot25" },
+  {   2, "v1dot5" },
+  {   3, "v1dot75" },
+  {   4, "v2" },
+  {   5, "v2dot5" },
+  {   6, "v3" },
+  {   7, "v4" },
+  { 0, NULL }
+};
+
+
+static int
+dissect_lte_rrc_T_relWeightEightLayers_r13(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_enumerated(tvb, offset, actx, tree, hf_index,
+                                     8, NULL, FALSE, 0, NULL);
+
+  return offset;
+}
+
+
+
+static int
+dissect_lte_rrc_INTEGER_2_128(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_constrained_integer(tvb, offset, actx, tree, hf_index,
+                                                            2U, 128U, NULL, FALSE);
+
+  return offset;
+}
+
+
+static const per_sequence_t MIMO_WeightedLayersCapabilities_r13_sequence[] = {
+  { &hf_lte_rrc_relWeightTwoLayers_r13, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_T_relWeightTwoLayers_r13 },
+  { &hf_lte_rrc_relWeightFourLayers_r13, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_relWeightFourLayers_r13 },
+  { &hf_lte_rrc_relWeightEightLayers_r13, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_relWeightEightLayers_r13 },
+  { &hf_lte_rrc_totalWeightedLayers_r13, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_INTEGER_2_128 },
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_MIMO_WeightedLayersCapabilities_r13(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
+                                   ett_lte_rrc_MIMO_WeightedLayersCapabilities_r13, MIMO_WeightedLayersCapabilities_r13_sequence);
+
+  return offset;
+}
+
+
+static const per_sequence_t MIMO_UE_Parameters_v13e0_sequence[] = {
+  { &hf_lte_rrc_mimo_WeightedLayersCapabilities_r13, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_MIMO_WeightedLayersCapabilities_r13 },
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_MIMO_UE_Parameters_v13e0(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
+                                   ett_lte_rrc_MIMO_UE_Parameters_v13e0, MIMO_UE_Parameters_v13e0_sequence);
+
+  return offset;
+}
+
+
+static const per_sequence_t PhyLayerParameters_v13e0_sequence[] = {
+  { &hf_lte_rrc_mimo_UE_Parameters_v13e0, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_MIMO_UE_Parameters_v13e0 },
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_PhyLayerParameters_v13e0(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
+                                   ett_lte_rrc_PhyLayerParameters_v13e0, PhyLayerParameters_v13e0_sequence);
+
+  return offset;
+}
+
+
+static const per_sequence_t T_nonCriticalExtension_77_sequence[] = {
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_T_nonCriticalExtension_77(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
+                                   ett_lte_rrc_T_nonCriticalExtension_77, T_nonCriticalExtension_77_sequence);
+
+  return offset;
+}
+
+
+static const per_sequence_t UE_EUTRA_Capability_v13e0b_IEs_sequence[] = {
+  { &hf_lte_rrc_phyLayerParameters_v13e0, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_PhyLayerParameters_v13e0 },
+  { &hf_lte_rrc_nonCriticalExtension_258, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_77 },
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_UE_EUTRA_Capability_v13e0b_IEs(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
+                                   ett_lte_rrc_UE_EUTRA_Capability_v13e0b_IEs, UE_EUTRA_Capability_v13e0b_IEs_sequence);
 
   return offset;
 }
@@ -96333,7 +97872,7 @@ dissect_lte_rrc_T_sl_Bandwidth_r14_01(tvbuff_t *tvb _U_, int offset _U_, asn1_ct
 static int
 dissect_lte_rrc_BIT_STRING_SIZE_27(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     27, 27, FALSE, NULL, NULL);
+                                     27, 27, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -96618,14 +98157,14 @@ dissect_lte_rrc_RF_Parameters_NB_r13(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx
 }
 
 
-static const per_sequence_t T_dummy_04_sequence[] = {
+static const per_sequence_t T_dummy_06_sequence[] = {
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_dummy_04(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_dummy_06(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_dummy_04, T_dummy_04_sequence);
+                                   ett_lte_rrc_T_dummy_06, T_dummy_06_sequence);
 
   return offset;
 }
@@ -96638,7 +98177,7 @@ static const per_sequence_t UE_Capability_NB_r13_sequence[] = {
   { &hf_lte_rrc_pdcp_Parameters_r13, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_PDCP_Parameters_NB_r13 },
   { &hf_lte_rrc_phyLayerParameters_r13, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_PhyLayerParameters_NB_r13 },
   { &hf_lte_rrc_rf_Parameters_r13, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_RF_Parameters_NB_r13 },
-  { &hf_lte_rrc_dummy_06    , ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_dummy_04 },
+  { &hf_lte_rrc_dummy_09    , ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_dummy_06 },
   { NULL, 0, 0, NULL }
 };
 
@@ -97395,7 +98934,7 @@ dissect_lte_rrc_T_drx_ULRetransmissionTimer_r13_01(tvbuff_t *tvb _U_, int offset
 }
 
 
-static const per_sequence_t T_setup_176_sequence[] = {
+static const per_sequence_t T_setup_177_sequence[] = {
   { &hf_lte_rrc_onDurationTimer_r13, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_T_onDurationTimer_r13 },
   { &hf_lte_rrc_drx_InactivityTimer_r13, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_T_drx_InactivityTimer_r13 },
   { &hf_lte_rrc_drx_RetransmissionTimer_r13, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_T_drx_RetransmissionTimer_r13 },
@@ -97406,9 +98945,9 @@ static const per_sequence_t T_setup_176_sequence[] = {
 };
 
 static int
-dissect_lte_rrc_T_setup_176(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_setup_177(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_setup_176, T_setup_176_sequence);
+                                   ett_lte_rrc_T_setup_177, T_setup_177_sequence);
 
   return offset;
 }
@@ -97422,7 +98961,7 @@ static const value_string lte_rrc_DRX_Config_NB_r13_vals[] = {
 
 static const per_choice_t DRX_Config_NB_r13_choice[] = {
   {   0, &hf_lte_rrc_release     , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_NULL },
-  {   1, &hf_lte_rrc_setup_201   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_176 },
+  {   1, &hf_lte_rrc_setup_203   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_177 },
   { 0, NULL, 0, NULL }
 };
 
@@ -97458,15 +98997,15 @@ dissect_lte_rrc_T_logicalChannelSR_ProhibitTimer_r13(tvbuff_t *tvb _U_, int offs
 }
 
 
-static const per_sequence_t T_setup_174_sequence[] = {
+static const per_sequence_t T_setup_175_sequence[] = {
   { &hf_lte_rrc_logicalChannelSR_ProhibitTimer_r13, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_T_logicalChannelSR_ProhibitTimer_r13 },
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_setup_174(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_setup_175(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_setup_174, T_setup_174_sequence);
+                                   ett_lte_rrc_T_setup_175, T_setup_175_sequence);
 
   return offset;
 }
@@ -97480,7 +99019,7 @@ static const value_string lte_rrc_T_logicalChannelSR_Config_r13_vals[] = {
 
 static const per_choice_t T_logicalChannelSR_Config_r13_choice[] = {
   {   0, &hf_lte_rrc_release     , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_NULL },
-  {   1, &hf_lte_rrc_setup_199   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_174 },
+  {   1, &hf_lte_rrc_setup_201   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_175 },
   { 0, NULL, 0, NULL }
 };
 
@@ -97509,15 +99048,15 @@ dissect_lte_rrc_T_rai_Activation_r14_01(tvbuff_t *tvb _U_, int offset _U_, asn1_
 }
 
 
-static const per_sequence_t T_setup_175_sequence[] = {
+static const per_sequence_t T_setup_176_sequence[] = {
   { &hf_lte_rrc_dataInactivityTimer_r14, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_DataInactivityTimer_r14 },
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_setup_175(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_setup_176(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_setup_175, T_setup_175_sequence);
+                                   ett_lte_rrc_T_setup_176, T_setup_176_sequence);
 
   return offset;
 }
@@ -97531,7 +99070,7 @@ static const value_string lte_rrc_T_dataInactivityTimerConfig_r14_01_vals[] = {
 
 static const per_choice_t T_dataInactivityTimerConfig_r14_01_choice[] = {
   {   0, &hf_lte_rrc_release     , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_NULL },
-  {   1, &hf_lte_rrc_setup_200   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_175 },
+  {   1, &hf_lte_rrc_setup_202   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_176 },
   { 0, NULL, 0, NULL }
 };
 
@@ -98041,6 +99580,51 @@ dissect_lte_rrc_DL_CarrierConfigDedicated_NB_r13_eag_2(tvbuff_t *tvb _U_, int of
 }
 
 
+static const value_string lte_rrc_T_carrierFreqOffset_v1550_vals[] = {
+  {   0, "v-8dot5" },
+  {   1, "v-4dot5" },
+  {   2, "v3dot5" },
+  {   3, "v7dot5" },
+  { 0, NULL }
+};
+
+
+static int
+dissect_lte_rrc_T_carrierFreqOffset_v1550(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_enumerated(tvb, offset, actx, tree, hf_index,
+                                     4, NULL, FALSE, 0, NULL);
+
+  return offset;
+}
+
+
+static const per_sequence_t CarrierFreq_NB_v1550_sequence[] = {
+  { &hf_lte_rrc_carrierFreqOffset_v1550, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_T_carrierFreqOffset_v1550 },
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_CarrierFreq_NB_v1550(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
+                                   ett_lte_rrc_CarrierFreq_NB_v1550, CarrierFreq_NB_v1550_sequence);
+
+  return offset;
+}
+
+
+static const per_sequence_t DL_CarrierConfigDedicated_NB_r13_eag_3_sequence[] = {
+  { &hf_lte_rrc_dl_CarrierFreq_v1550, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_CarrierFreq_NB_v1550 },
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_DL_CarrierConfigDedicated_NB_r13_eag_3(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence_eag(tvb, offset, actx, tree, DL_CarrierConfigDedicated_NB_r13_eag_3_sequence);
+
+  return offset;
+}
+
+
 static const per_sequence_t DL_CarrierConfigDedicated_NB_r13_sequence[] = {
   { &hf_lte_rrc_dl_CarrierFreq_r13_01, ASN1_EXTENSION_ROOT    , ASN1_NOT_OPTIONAL, dissect_lte_rrc_CarrierFreq_NB_r13 },
   { &hf_lte_rrc_downlinkBitmapNonAnchor_r13, ASN1_EXTENSION_ROOT    , ASN1_OPTIONAL    , dissect_lte_rrc_T_downlinkBitmapNonAnchor_r13 },
@@ -98048,6 +99632,7 @@ static const per_sequence_t DL_CarrierConfigDedicated_NB_r13_sequence[] = {
   { &hf_lte_rrc_inbandCarrierInfo_r13, ASN1_EXTENSION_ROOT    , ASN1_OPTIONAL    , dissect_lte_rrc_T_inbandCarrierInfo_r13 },
   { &dummy_hf_lte_rrc_eag_field, ASN1_NOT_EXTENSION_ROOT, ASN1_NOT_OPTIONAL, dissect_lte_rrc_DL_CarrierConfigDedicated_NB_r13_eag_1 },
   { &dummy_hf_lte_rrc_eag_field, ASN1_NOT_EXTENSION_ROOT, ASN1_NOT_OPTIONAL, dissect_lte_rrc_DL_CarrierConfigDedicated_NB_r13_eag_2 },
+  { &dummy_hf_lte_rrc_eag_field, ASN1_NOT_EXTENSION_ROOT, ASN1_NOT_OPTIONAL, dissect_lte_rrc_DL_CarrierConfigDedicated_NB_r13_eag_3 },
   { NULL, 0, 0, NULL }
 };
 
@@ -98607,7 +100192,7 @@ dissect_lte_rrc_T_eag_2_03(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _
 }
 
 
-static const per_sequence_t T_setup_177_sequence[] = {
+static const per_sequence_t T_setup_178_sequence[] = {
   { &hf_lte_rrc_t301_r13    , ASN1_EXTENSION_ROOT    , ASN1_NOT_OPTIONAL, dissect_lte_rrc_T_t301_r13 },
   { &hf_lte_rrc_t310_r13    , ASN1_EXTENSION_ROOT    , ASN1_NOT_OPTIONAL, dissect_lte_rrc_T_t310_r13 },
   { &hf_lte_rrc_n310_r13    , ASN1_EXTENSION_ROOT    , ASN1_NOT_OPTIONAL, dissect_lte_rrc_T_n310_r13 },
@@ -98619,9 +100204,9 @@ static const per_sequence_t T_setup_177_sequence[] = {
 };
 
 static int
-dissect_lte_rrc_T_setup_177(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_setup_178(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_setup_177, T_setup_177_sequence);
+                                   ett_lte_rrc_T_setup_178, T_setup_178_sequence);
 
   return offset;
 }
@@ -98635,7 +100220,7 @@ static const value_string lte_rrc_RLF_TimersAndConstants_NB_r13_vals[] = {
 
 static const per_choice_t RLF_TimersAndConstants_NB_r13_choice[] = {
   {   0, &hf_lte_rrc_release     , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_NULL },
-  {   1, &hf_lte_rrc_setup_202   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_177 },
+  {   1, &hf_lte_rrc_setup_204   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_178 },
   { 0, NULL, 0, NULL }
 };
 
@@ -98766,16 +100351,16 @@ dissect_lte_rrc_SR_NPRACH_Resource_NB_r15(tvbuff_t *tvb _U_, int offset _U_, asn
 }
 
 
-static const per_sequence_t T_setup_178_sequence[] = {
+static const per_sequence_t T_setup_179_sequence[] = {
   { &hf_lte_rrc_sr_ProhibitTimer_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_INTEGER_0_7 },
   { &hf_lte_rrc_sr_NPRACH_Resource_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SR_NPRACH_Resource_NB_r15 },
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_setup_178(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_setup_179(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_setup_178, T_setup_178_sequence);
+                                   ett_lte_rrc_T_setup_179, T_setup_179_sequence);
 
   return offset;
 }
@@ -98789,7 +100374,7 @@ static const value_string lte_rrc_SR_WithoutHARQ_ACK_Config_NB_r15_vals[] = {
 
 static const per_choice_t SR_WithoutHARQ_ACK_Config_NB_r15_choice[] = {
   {   0, &hf_lte_rrc_release     , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_NULL },
-  {   1, &hf_lte_rrc_setup_203   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_178 },
+  {   1, &hf_lte_rrc_setup_205   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_179 },
   { 0, NULL, 0, NULL }
 };
 
@@ -98825,16 +100410,16 @@ dissect_lte_rrc_T_semiPersistSchedIntervalUL_r15(tvbuff_t *tvb _U_, int offset _
 }
 
 
-static const per_sequence_t T_setup_179_sequence[] = {
+static const per_sequence_t T_setup_180_sequence[] = {
   { &hf_lte_rrc_semiPersistSchedC_RNTI_r15, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_C_RNTI },
   { &hf_lte_rrc_semiPersistSchedIntervalUL_r15, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_T_semiPersistSchedIntervalUL_r15 },
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_setup_179(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_setup_180(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_setup_179, T_setup_179_sequence);
+                                   ett_lte_rrc_T_setup_180, T_setup_180_sequence);
 
   return offset;
 }
@@ -98848,7 +100433,7 @@ static const value_string lte_rrc_SR_SPS_BSR_Config_NB_r15_vals[] = {
 
 static const per_choice_t SR_SPS_BSR_Config_NB_r15_choice[] = {
   {   0, &hf_lte_rrc_release     , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_NULL },
-  {   1, &hf_lte_rrc_setup_204   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_179 },
+  {   1, &hf_lte_rrc_setup_206   , ASN1_NO_EXTENSIONS     , dissect_lte_rrc_T_setup_180 },
   { 0, NULL, 0, NULL }
 };
 
@@ -98911,11 +100496,25 @@ dissect_lte_rrc_RadioResourceConfigDedicated_NB_r13(tvbuff_t *tvb _U_, int offse
 }
 
 
+static const per_sequence_t AS_Config_NB_eag_1_sequence[] = {
+  { &hf_lte_rrc_sourceDL_CarrierFreq_v1550, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_CarrierFreq_NB_v1550 },
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_AS_Config_NB_eag_1(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence_eag(tvb, offset, actx, tree, AS_Config_NB_eag_1_sequence);
+
+  return offset;
+}
+
+
 static const per_sequence_t AS_Config_NB_sequence[] = {
   { &hf_lte_rrc_sourceRadioResourceConfig_r13, ASN1_EXTENSION_ROOT    , ASN1_NOT_OPTIONAL, dissect_lte_rrc_RadioResourceConfigDedicated_NB_r13 },
   { &hf_lte_rrc_sourceSecurityAlgorithmConfig_r13, ASN1_EXTENSION_ROOT    , ASN1_NOT_OPTIONAL, dissect_lte_rrc_SecurityAlgorithmConfig },
   { &hf_lte_rrc_sourceUE_Identity_r13, ASN1_EXTENSION_ROOT    , ASN1_NOT_OPTIONAL, dissect_lte_rrc_C_RNTI },
   { &hf_lte_rrc_sourceDl_CarrierFreq_r13, ASN1_EXTENSION_ROOT    , ASN1_NOT_OPTIONAL, dissect_lte_rrc_CarrierFreq_NB_r13 },
+  { &dummy_hf_lte_rrc_eag_field, ASN1_NOT_EXTENSION_ROOT, ASN1_NOT_OPTIONAL, dissect_lte_rrc_AS_Config_NB_eag_1 },
   { NULL, 0, 0, NULL }
 };
 
@@ -99062,14 +100661,14 @@ dissect_lte_rrc_T_ue_RadioAccessCapabilityInfoExt_r14(tvbuff_t *tvb _U_, int off
 }
 
 
-static const per_sequence_t T_nonCriticalExtension_79_sequence[] = {
+static const per_sequence_t T_nonCriticalExtension_80_sequence[] = {
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_nonCriticalExtension_79(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_nonCriticalExtension_80(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_nonCriticalExtension_79, T_nonCriticalExtension_79_sequence);
+                                   ett_lte_rrc_T_nonCriticalExtension_80, T_nonCriticalExtension_80_sequence);
 
   return offset;
 }
@@ -99077,7 +100676,7 @@ dissect_lte_rrc_T_nonCriticalExtension_79(tvbuff_t *tvb _U_, int offset _U_, asn
 
 static const per_sequence_t HandoverPreparationInformation_NB_Ext_r14_IEs_sequence[] = {
   { &hf_lte_rrc_ue_RadioAccessCapabilityInfoExt_r14, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_ue_RadioAccessCapabilityInfoExt_r14 },
-  { &hf_lte_rrc_nonCriticalExtension_286, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_79 },
+  { &hf_lte_rrc_nonCriticalExtension_294, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_80 },
   { NULL, 0, 0, NULL }
 };
 
@@ -99092,7 +100691,7 @@ dissect_lte_rrc_HandoverPreparationInformation_NB_Ext_r14_IEs(tvbuff_t *tvb _U_,
 
 static const per_sequence_t HandoverPreparationInformation_NB_v1380_IEs_sequence[] = {
   { &hf_lte_rrc_lateNonCriticalExtension_01, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_OCTET_STRING },
-  { &hf_lte_rrc_nonCriticalExtension_285, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_HandoverPreparationInformation_NB_Ext_r14_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_293, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_HandoverPreparationInformation_NB_Ext_r14_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -99110,7 +100709,7 @@ static const per_sequence_t HandoverPreparationInformation_NB_IEs_sequence[] = {
   { &hf_lte_rrc_as_Config_r13, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_AS_Config_NB },
   { &hf_lte_rrc_rrm_Config_r13, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_RRM_Config_NB },
   { &hf_lte_rrc_as_Context_r13, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_AS_Context_NB },
-  { &hf_lte_rrc_nonCriticalExtension_284, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_HandoverPreparationInformation_NB_v1380_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_292, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_HandoverPreparationInformation_NB_v1380_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -99198,14 +100797,14 @@ dissect_lte_rrc_HandoverPreparationInformation_NB(tvbuff_t *tvb _U_, int offset 
 }
 
 
-static const per_sequence_t T_nonCriticalExtension_80_sequence[] = {
+static const per_sequence_t T_nonCriticalExtension_81_sequence[] = {
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_nonCriticalExtension_80(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_nonCriticalExtension_81(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_nonCriticalExtension_80, T_nonCriticalExtension_80_sequence);
+                                   ett_lte_rrc_T_nonCriticalExtension_81, T_nonCriticalExtension_81_sequence);
 
   return offset;
 }
@@ -99213,7 +100812,7 @@ dissect_lte_rrc_T_nonCriticalExtension_80(tvbuff_t *tvb _U_, int offset _U_, asn
 
 static const per_sequence_t UEPagingCoverageInformation_NB_IEs_sequence[] = {
   { &hf_lte_rrc_npdcch_NumRepetitionPaging_r13, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_INTEGER_1_2048 },
-  { &hf_lte_rrc_nonCriticalExtension_287, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_80 },
+  { &hf_lte_rrc_nonCriticalExtension_295, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_81 },
   { NULL, 0, 0, NULL }
 };
 
@@ -99321,14 +100920,14 @@ dissect_lte_rrc_T_ue_RadioAccessCapabilityInfo_r14(tvbuff_t *tvb _U_, int offset
 }
 
 
-static const per_sequence_t T_nonCriticalExtension_81_sequence[] = {
+static const per_sequence_t T_nonCriticalExtension_82_sequence[] = {
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_nonCriticalExtension_81(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_nonCriticalExtension_82(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_nonCriticalExtension_81, T_nonCriticalExtension_81_sequence);
+                                   ett_lte_rrc_T_nonCriticalExtension_82, T_nonCriticalExtension_82_sequence);
 
   return offset;
 }
@@ -99336,7 +100935,7 @@ dissect_lte_rrc_T_nonCriticalExtension_81(tvbuff_t *tvb _U_, int offset _U_, asn
 
 static const per_sequence_t UERadioAccessCapabilityInformation_NB_r14_IEs_sequence[] = {
   { &hf_lte_rrc_ue_RadioAccessCapabilityInfo_r14, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_ue_RadioAccessCapabilityInfo_r14 },
-  { &hf_lte_rrc_nonCriticalExtension_290, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_81 },
+  { &hf_lte_rrc_nonCriticalExtension_298, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_82 },
   { NULL, 0, 0, NULL }
 };
 
@@ -99351,7 +100950,7 @@ dissect_lte_rrc_UERadioAccessCapabilityInformation_NB_r14_IEs(tvbuff_t *tvb _U_,
 
 static const per_sequence_t UERadioAccessCapabilityInformation_NB_v1380_IEs_sequence[] = {
   { &hf_lte_rrc_lateNonCriticalExtension_01, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_OCTET_STRING },
-  { &hf_lte_rrc_nonCriticalExtension_289, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UERadioAccessCapabilityInformation_NB_r14_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_297, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UERadioAccessCapabilityInformation_NB_r14_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -99366,7 +100965,7 @@ dissect_lte_rrc_UERadioAccessCapabilityInformation_NB_v1380_IEs(tvbuff_t *tvb _U
 
 static const per_sequence_t UERadioAccessCapabilityInformation_NB_IEs_sequence[] = {
   { &hf_lte_rrc_ue_RadioAccessCapabilityInfo_r13_01, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_T_ue_RadioAccessCapabilityInfo_r13 },
-  { &hf_lte_rrc_nonCriticalExtension_288, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UERadioAccessCapabilityInformation_NB_v1380_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_296, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UERadioAccessCapabilityInformation_NB_v1380_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -99464,14 +101063,14 @@ dissect_lte_rrc_T_ue_RadioPagingInfo_r13(tvbuff_t *tvb _U_, int offset _U_, asn1
 }
 
 
-static const per_sequence_t T_nonCriticalExtension_82_sequence[] = {
+static const per_sequence_t T_nonCriticalExtension_83_sequence[] = {
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_nonCriticalExtension_82(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_nonCriticalExtension_83(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_nonCriticalExtension_82, T_nonCriticalExtension_82_sequence);
+                                   ett_lte_rrc_T_nonCriticalExtension_83, T_nonCriticalExtension_83_sequence);
 
   return offset;
 }
@@ -99479,7 +101078,7 @@ dissect_lte_rrc_T_nonCriticalExtension_82(tvbuff_t *tvb _U_, int offset _U_, asn
 
 static const per_sequence_t UERadioPagingInformation_NB_IEs_sequence[] = {
   { &hf_lte_rrc_ue_RadioPagingInfo_r13, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_T_ue_RadioPagingInfo_r13 },
-  { &hf_lte_rrc_nonCriticalExtension_291, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_82 },
+  { &hf_lte_rrc_nonCriticalExtension_299, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_83 },
   { NULL, 0, 0, NULL }
 };
 
@@ -101091,7 +102690,7 @@ dissect_lte_rrc_T_nprach_PreambleFormat_r15(tvbuff_t *tvb _U_, int offset _U_, a
 }
 
 
-static const value_string lte_rrc_T_numRepetitionsPerPreambleAttempt_r15_vals[] = {
+static const value_string lte_rrc_T_dummy_05_vals[] = {
   {   0, "n1" },
   {   1, "n2" },
   {   2, "n4" },
@@ -101108,7 +102707,7 @@ static const value_string lte_rrc_T_numRepetitionsPerPreambleAttempt_r15_vals[] 
 
 
 static int
-dissect_lte_rrc_T_numRepetitionsPerPreambleAttempt_r15(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_dummy_05(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_enumerated(tvb, offset, actx, tree, hf_index,
                                      11, NULL, FALSE, 0, NULL);
 
@@ -101378,7 +102977,7 @@ dissect_lte_rrc_NPRACH_ParametersListTDD_NB_r15(tvbuff_t *tvb _U_, int offset _U
 
 static const per_sequence_t T_tdd_Parameters_r15_01_sequence[] = {
   { &hf_lte_rrc_nprach_PreambleFormat_r15, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_T_nprach_PreambleFormat_r15 },
-  { &hf_lte_rrc_numRepetitionsPerPreambleAttempt_r15, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_T_numRepetitionsPerPreambleAttempt_r15 },
+  { &hf_lte_rrc_dummy_08    , ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_T_dummy_05 },
   { &hf_lte_rrc_nprach_ParametersListTDD_r15, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_NPRACH_ParametersListTDD_NB_r15 },
   { NULL, 0, 0, NULL }
 };
@@ -102171,6 +103770,123 @@ dissect_lte_rrc_RadioResourceConfigCommonSIB_NB_r13_eag_3(tvbuff_t *tvb _U_, int
 }
 
 
+static const value_string lte_rrc_T_maxNumPreambleAttemptCE_v1550_vals[] = {
+  {   0, "n3" },
+  {   1, "n4" },
+  {   2, "n5" },
+  {   3, "n6" },
+  {   4, "n7" },
+  {   5, "n8" },
+  {   6, "n10" },
+  {   7, "spare1" },
+  { 0, NULL }
+};
+
+
+static int
+dissect_lte_rrc_T_maxNumPreambleAttemptCE_v1550(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_enumerated(tvb, offset, actx, tree, hf_index,
+                                     8, NULL, FALSE, 0, NULL);
+
+  return offset;
+}
+
+
+static const value_string lte_rrc_T_numRepetitionsPerPreambleAttempt_v1550_vals[] = {
+  {   0, "n1" },
+  {   1, "n2" },
+  {   2, "n4" },
+  {   3, "n8" },
+  {   4, "n16" },
+  {   5, "n32" },
+  {   6, "n64" },
+  {   7, "n128" },
+  {   8, "n256" },
+  {   9, "n512" },
+  {  10, "n1024" },
+  { 0, NULL }
+};
+
+
+static int
+dissect_lte_rrc_T_numRepetitionsPerPreambleAttempt_v1550(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_enumerated(tvb, offset, actx, tree, hf_index,
+                                     11, NULL, FALSE, 0, NULL);
+
+  return offset;
+}
+
+
+static const per_sequence_t NPRACH_ParametersTDD_NB_v1550_sequence[] = {
+  { &hf_lte_rrc_maxNumPreambleAttemptCE_v1550, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_T_maxNumPreambleAttemptCE_v1550 },
+  { &hf_lte_rrc_numRepetitionsPerPreambleAttempt_v1550, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_T_numRepetitionsPerPreambleAttempt_v1550 },
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_NPRACH_ParametersTDD_NB_v1550(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
+                                   ett_lte_rrc_NPRACH_ParametersTDD_NB_v1550, NPRACH_ParametersTDD_NB_v1550_sequence);
+
+  return offset;
+}
+
+
+static const per_sequence_t NPRACH_ParametersListTDD_NB_v1550_sequence_of[1] = {
+  { &hf_lte_rrc_NPRACH_ParametersListTDD_NB_v1550_item, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_NPRACH_ParametersTDD_NB_v1550 },
+};
+
+static int
+dissect_lte_rrc_NPRACH_ParametersListTDD_NB_v1550(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_constrained_sequence_of(tvb, offset, actx, tree, hf_index,
+                                                  ett_lte_rrc_NPRACH_ParametersListTDD_NB_v1550, NPRACH_ParametersListTDD_NB_v1550_sequence_of,
+                                                  1, maxNPRACH_Resources_NB_r13, FALSE);
+
+  return offset;
+}
+
+
+static const per_sequence_t T_tdd_Parameters_v1550_sequence[] = {
+  { &hf_lte_rrc_nprach_ParametersListTDD_v1550, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_NPRACH_ParametersListTDD_NB_v1550 },
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_T_tdd_Parameters_v1550(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
+                                   ett_lte_rrc_T_tdd_Parameters_v1550, T_tdd_Parameters_v1550_sequence);
+
+  return offset;
+}
+
+
+static const per_sequence_t NPRACH_ConfigSIB_NB_v1550_sequence[] = {
+  { &hf_lte_rrc_tdd_Parameters_v1550, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_T_tdd_Parameters_v1550 },
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_NPRACH_ConfigSIB_NB_v1550(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
+                                   ett_lte_rrc_NPRACH_ConfigSIB_NB_v1550, NPRACH_ConfigSIB_NB_v1550_sequence);
+
+  return offset;
+}
+
+
+static const per_sequence_t RadioResourceConfigCommonSIB_NB_r13_eag_4_sequence[] = {
+  { &hf_lte_rrc_nprach_Config_v1550, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_NPRACH_ConfigSIB_NB_v1550 },
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_RadioResourceConfigCommonSIB_NB_r13_eag_4(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence_eag(tvb, offset, actx, tree, RadioResourceConfigCommonSIB_NB_r13_eag_4_sequence);
+
+  return offset;
+}
+
+
 static const per_sequence_t RadioResourceConfigCommonSIB_NB_r13_sequence[] = {
   { &hf_lte_rrc_rach_ConfigCommon_r13, ASN1_EXTENSION_ROOT    , ASN1_NOT_OPTIONAL, dissect_lte_rrc_RACH_ConfigCommon_NB_r13 },
   { &hf_lte_rrc_bcch_Config_r13, ASN1_EXTENSION_ROOT    , ASN1_NOT_OPTIONAL, dissect_lte_rrc_BCCH_Config_NB_r13 },
@@ -102183,6 +103899,7 @@ static const per_sequence_t RadioResourceConfigCommonSIB_NB_r13_sequence[] = {
   { &dummy_hf_lte_rrc_eag_field, ASN1_NOT_EXTENSION_ROOT, ASN1_NOT_OPTIONAL, dissect_lte_rrc_RadioResourceConfigCommonSIB_NB_r13_eag_1 },
   { &dummy_hf_lte_rrc_eag_field, ASN1_NOT_EXTENSION_ROOT, ASN1_NOT_OPTIONAL, dissect_lte_rrc_RadioResourceConfigCommonSIB_NB_r13_eag_2 },
   { &dummy_hf_lte_rrc_eag_field, ASN1_NOT_EXTENSION_ROOT, ASN1_NOT_OPTIONAL, dissect_lte_rrc_RadioResourceConfigCommonSIB_NB_r13_eag_3 },
+  { &dummy_hf_lte_rrc_eag_field, ASN1_NOT_EXTENSION_ROOT, ASN1_NOT_OPTIONAL, dissect_lte_rrc_RadioResourceConfigCommonSIB_NB_r13_eag_4 },
   { NULL, 0, 0, NULL }
 };
 
@@ -103317,6 +105034,19 @@ dissect_lte_rrc_InterFreqCarrierFreqInfo_NB_r13_eag_3(tvbuff_t *tvb _U_, int off
 }
 
 
+static const per_sequence_t InterFreqCarrierFreqInfo_NB_r13_eag_4_sequence[] = {
+  { &hf_lte_rrc_dl_CarrierFreq_v1550, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_CarrierFreq_NB_v1550 },
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_InterFreqCarrierFreqInfo_NB_r13_eag_4(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence_eag(tvb, offset, actx, tree, InterFreqCarrierFreqInfo_NB_r13_eag_4_sequence);
+
+  return offset;
+}
+
+
 static const per_sequence_t InterFreqCarrierFreqInfo_NB_r13_sequence[] = {
   { &hf_lte_rrc_dl_CarrierFreq_r13_01, ASN1_EXTENSION_ROOT    , ASN1_NOT_OPTIONAL, dissect_lte_rrc_CarrierFreq_NB_r13 },
   { &hf_lte_rrc_q_RxLevMin_r13, ASN1_EXTENSION_ROOT    , ASN1_NOT_OPTIONAL, dissect_lte_rrc_Q_RxLevMin },
@@ -103329,6 +105059,7 @@ static const per_sequence_t InterFreqCarrierFreqInfo_NB_r13_sequence[] = {
   { &dummy_hf_lte_rrc_eag_field, ASN1_NOT_EXTENSION_ROOT, ASN1_NOT_OPTIONAL, dissect_lte_rrc_InterFreqCarrierFreqInfo_NB_r13_eag_1 },
   { &dummy_hf_lte_rrc_eag_field, ASN1_NOT_EXTENSION_ROOT, ASN1_NOT_OPTIONAL, dissect_lte_rrc_InterFreqCarrierFreqInfo_NB_r13_eag_2 },
   { &dummy_hf_lte_rrc_eag_field, ASN1_NOT_EXTENSION_ROOT, ASN1_NOT_OPTIONAL, dissect_lte_rrc_InterFreqCarrierFreqInfo_NB_r13_eag_3 },
+  { &dummy_hf_lte_rrc_eag_field, ASN1_NOT_EXTENSION_ROOT, ASN1_NOT_OPTIONAL, dissect_lte_rrc_InterFreqCarrierFreqInfo_NB_r13_eag_4 },
   { NULL, 0, 0, NULL }
 };
 
@@ -103864,6 +105595,19 @@ dissect_lte_rrc_DL_CarrierConfigCommon_NB_r14_eag_1(tvbuff_t *tvb _U_, int offse
 }
 
 
+static const per_sequence_t DL_CarrierConfigCommon_NB_r14_eag_2_sequence[] = {
+  { &hf_lte_rrc_dl_CarrierFreq_v1550, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_CarrierFreq_NB_v1550 },
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_DL_CarrierConfigCommon_NB_r14_eag_2(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence_eag(tvb, offset, actx, tree, DL_CarrierConfigCommon_NB_r14_eag_2_sequence);
+
+  return offset;
+}
+
+
 static const per_sequence_t DL_CarrierConfigCommon_NB_r14_sequence[] = {
   { &hf_lte_rrc_dl_CarrierFreq_r14, ASN1_EXTENSION_ROOT    , ASN1_NOT_OPTIONAL, dissect_lte_rrc_CarrierFreq_NB_r13 },
   { &hf_lte_rrc_downlinkBitmapNonAnchor_r14, ASN1_EXTENSION_ROOT    , ASN1_NOT_OPTIONAL, dissect_lte_rrc_T_downlinkBitmapNonAnchor_r14 },
@@ -103871,6 +105615,7 @@ static const per_sequence_t DL_CarrierConfigCommon_NB_r14_sequence[] = {
   { &hf_lte_rrc_inbandCarrierInfo_r14, ASN1_EXTENSION_ROOT    , ASN1_OPTIONAL    , dissect_lte_rrc_T_inbandCarrierInfo_r14 },
   { &hf_lte_rrc_nrs_PowerOffsetNonAnchor_r14, ASN1_EXTENSION_ROOT    , ASN1_OPTIONAL    , dissect_lte_rrc_T_nrs_PowerOffsetNonAnchor_r14 },
   { &dummy_hf_lte_rrc_eag_field, ASN1_NOT_EXTENSION_ROOT, ASN1_NOT_OPTIONAL, dissect_lte_rrc_DL_CarrierConfigCommon_NB_r14_eag_1 },
+  { &dummy_hf_lte_rrc_eag_field, ASN1_NOT_EXTENSION_ROOT, ASN1_NOT_OPTIONAL, dissect_lte_rrc_DL_CarrierConfigCommon_NB_r14_eag_2 },
   { NULL, 0, 0, NULL }
 };
 
@@ -104532,14 +106277,14 @@ dissect_lte_rrc_T_sib_TypeAndInfo_r13(tvbuff_t *tvb _U_, int offset _U_, asn1_ct
 }
 
 
-static const per_sequence_t T_nonCriticalExtension_98_sequence[] = {
+static const per_sequence_t T_nonCriticalExtension_99_sequence[] = {
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_nonCriticalExtension_98(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_nonCriticalExtension_99(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_nonCriticalExtension_98, T_nonCriticalExtension_98_sequence);
+                                   ett_lte_rrc_T_nonCriticalExtension_99, T_nonCriticalExtension_99_sequence);
 
   return offset;
 }
@@ -104548,7 +106293,7 @@ dissect_lte_rrc_T_nonCriticalExtension_98(tvbuff_t *tvb _U_, int offset _U_, asn
 static const per_sequence_t SystemInformation_NB_r13_IEs_sequence[] = {
   { &hf_lte_rrc_sib_TypeAndInfo_r13, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_T_sib_TypeAndInfo_r13 },
   { &hf_lte_rrc_lateNonCriticalExtension_01, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_OCTET_STRING },
-  { &hf_lte_rrc_nonCriticalExtension_314, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_98 },
+  { &hf_lte_rrc_nonCriticalExtension_323, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_99 },
   { NULL, 0, 0, NULL }
 };
 
@@ -105209,14 +106954,14 @@ dissect_lte_rrc_SchedulingInfoList_NB_v1530(tvbuff_t *tvb _U_, int offset _U_, a
 }
 
 
-static const per_sequence_t T_nonCriticalExtension_99_sequence[] = {
+static const per_sequence_t T_nonCriticalExtension_100_sequence[] = {
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_nonCriticalExtension_99(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_nonCriticalExtension_100(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_nonCriticalExtension_99, T_nonCriticalExtension_99_sequence);
+                                   ett_lte_rrc_T_nonCriticalExtension_100, T_nonCriticalExtension_100_sequence);
 
   return offset;
 }
@@ -105225,7 +106970,7 @@ dissect_lte_rrc_T_nonCriticalExtension_99(tvbuff_t *tvb _U_, int offset _U_, asn
 static const per_sequence_t SystemInformationBlockType1_NB_v1530_sequence[] = {
   { &hf_lte_rrc_tdd_Parameters_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_tdd_Parameters_r15 },
   { &hf_lte_rrc_schedulingInfoList_v1530, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SchedulingInfoList_NB_v1530 },
-  { &hf_lte_rrc_nonCriticalExtension_319, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_99 },
+  { &hf_lte_rrc_nonCriticalExtension_328, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_100 },
   { NULL, 0, 0, NULL }
 };
 
@@ -105240,7 +106985,7 @@ dissect_lte_rrc_SystemInformationBlockType1_NB_v1530(tvbuff_t *tvb _U_, int offs
 
 static const per_sequence_t SystemInformationBlockType1_NB_v1450_sequence[] = {
   { &hf_lte_rrc_nrs_CRS_PowerOffset_v1450, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nrs_CRS_PowerOffset_v1450 },
-  { &hf_lte_rrc_nonCriticalExtension_318, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SystemInformationBlockType1_NB_v1530 },
+  { &hf_lte_rrc_nonCriticalExtension_327, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SystemInformationBlockType1_NB_v1530 },
   { NULL, 0, 0, NULL }
 };
 
@@ -105255,7 +107000,7 @@ dissect_lte_rrc_SystemInformationBlockType1_NB_v1450(tvbuff_t *tvb _U_, int offs
 
 static const per_sequence_t SystemInformationBlockType1_NB_v1430_sequence[] = {
   { &hf_lte_rrc_cellSelectionInfo_v1430, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_CellSelectionInfo_NB_v1430 },
-  { &hf_lte_rrc_nonCriticalExtension_317, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SystemInformationBlockType1_NB_v1450 },
+  { &hf_lte_rrc_nonCriticalExtension_326, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SystemInformationBlockType1_NB_v1450 },
   { NULL, 0, 0, NULL }
 };
 
@@ -105270,7 +107015,7 @@ dissect_lte_rrc_SystemInformationBlockType1_NB_v1430(tvbuff_t *tvb _U_, int offs
 
 static const per_sequence_t SystemInformationBlockType1_NB_v1350_sequence[] = {
   { &hf_lte_rrc_cellSelectionInfo_v1350, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_CellSelectionInfo_NB_v1350 },
-  { &hf_lte_rrc_nonCriticalExtension_316, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SystemInformationBlockType1_NB_v1430 },
+  { &hf_lte_rrc_nonCriticalExtension_325, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SystemInformationBlockType1_NB_v1430 },
   { NULL, 0, 0, NULL }
 };
 
@@ -105299,7 +107044,7 @@ static const per_sequence_t SystemInformationBlockType1_NB_sequence[] = {
   { &hf_lte_rrc_si_RadioFrameOffset_r13, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_INTEGER_1_15 },
   { &hf_lte_rrc_systemInfoValueTagList_r13_01, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SystemInfoValueTagList_NB_r13 },
   { &hf_lte_rrc_lateNonCriticalExtension_01, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_OCTET_STRING },
-  { &hf_lte_rrc_nonCriticalExtension_315, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SystemInformationBlockType1_NB_v1350 },
+  { &hf_lte_rrc_nonCriticalExtension_324, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SystemInformationBlockType1_NB_v1350 },
   { NULL, 0, 0, NULL }
 };
 
@@ -105443,14 +107188,14 @@ dissect_lte_rrc_T_systemInfoModification_eDRX_r13_01(tvbuff_t *tvb _U_, int offs
 }
 
 
-static const per_sequence_t T_nonCriticalExtension_84_sequence[] = {
+static const per_sequence_t T_nonCriticalExtension_85_sequence[] = {
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_nonCriticalExtension_84(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_nonCriticalExtension_85(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_nonCriticalExtension_84, T_nonCriticalExtension_84_sequence);
+                                   ett_lte_rrc_T_nonCriticalExtension_85, T_nonCriticalExtension_85_sequence);
 
   return offset;
 }
@@ -105460,7 +107205,7 @@ static const per_sequence_t Paging_NB_sequence[] = {
   { &hf_lte_rrc_pagingRecordList_r13, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_PagingRecordList_NB_r13 },
   { &hf_lte_rrc_systemInfoModification_r13, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_systemInfoModification_r13 },
   { &hf_lte_rrc_systemInfoModification_eDRX_r13_01, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_systemInfoModification_eDRX_r13_01 },
-  { &hf_lte_rrc_nonCriticalExtension_293, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_84 },
+  { &hf_lte_rrc_nonCriticalExtension_301, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_85 },
   { NULL, 0, 0, NULL }
 };
 
@@ -105544,14 +107289,14 @@ dissect_lte_rrc_PCCH_Message_NB(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *a
 }
 
 
-static const per_sequence_t T_nonCriticalExtension_87_sequence[] = {
+static const per_sequence_t T_nonCriticalExtension_88_sequence[] = {
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_nonCriticalExtension_87(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_nonCriticalExtension_88(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_nonCriticalExtension_87, T_nonCriticalExtension_87_sequence);
+                                   ett_lte_rrc_T_nonCriticalExtension_88, T_nonCriticalExtension_88_sequence);
 
   return offset;
 }
@@ -105559,7 +107304,7 @@ dissect_lte_rrc_T_nonCriticalExtension_87(tvbuff_t *tvb _U_, int offset _U_, asn
 
 static const per_sequence_t RRCConnectionReestablishment_NB_v1430_IEs_sequence[] = {
   { &hf_lte_rrc_dl_NAS_MAC  , ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_BIT_STRING_SIZE_16 },
-  { &hf_lte_rrc_nonCriticalExtension_297, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_87 },
+  { &hf_lte_rrc_nonCriticalExtension_305, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_88 },
   { NULL, 0, 0, NULL }
 };
 
@@ -105576,7 +107321,7 @@ static const per_sequence_t RRCConnectionReestablishment_NB_r13_IEs_sequence[] =
   { &hf_lte_rrc_radioResourceConfigDedicated_r13_01, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_RadioResourceConfigDedicated_NB_r13 },
   { &hf_lte_rrc_nextHopChainingCount_r13, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_NextHopChainingCount },
   { &hf_lte_rrc_lateNonCriticalExtension_01, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_OCTET_STRING },
-  { &hf_lte_rrc_nonCriticalExtension_296, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_RRCConnectionReestablishment_NB_v1430_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_304, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_RRCConnectionReestablishment_NB_v1430_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -105678,14 +107423,14 @@ dissect_lte_rrc_T_rrc_SuspendIndication_r13_01(tvbuff_t *tvb _U_, int offset _U_
 }
 
 
-static const per_sequence_t T_nonCriticalExtension_89_sequence[] = {
+static const per_sequence_t T_nonCriticalExtension_90_sequence[] = {
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_nonCriticalExtension_89(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_nonCriticalExtension_90(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_nonCriticalExtension_89, T_nonCriticalExtension_89_sequence);
+                                   ett_lte_rrc_T_nonCriticalExtension_90, T_nonCriticalExtension_90_sequence);
 
   return offset;
 }
@@ -105695,7 +107440,7 @@ static const per_sequence_t RRCConnectionReject_NB_r13_IEs_sequence[] = {
   { &hf_lte_rrc_extendedWaitTime_r13, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_INTEGER_1_1800 },
   { &hf_lte_rrc_rrc_SuspendIndication_r13_01, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_rrc_SuspendIndication_r13_01 },
   { &hf_lte_rrc_lateNonCriticalExtension_01, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_OCTET_STRING },
-  { &hf_lte_rrc_nonCriticalExtension_300, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_89 },
+  { &hf_lte_rrc_nonCriticalExtension_308, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_90 },
   { NULL, 0, 0, NULL }
 };
 
@@ -105781,14 +107526,14 @@ dissect_lte_rrc_RRCConnectionReject_NB(tvbuff_t *tvb _U_, int offset _U_, asn1_c
 }
 
 
-static const per_sequence_t T_nonCriticalExtension_93_sequence[] = {
+static const per_sequence_t T_nonCriticalExtension_94_sequence[] = {
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_nonCriticalExtension_93(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_nonCriticalExtension_94(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_nonCriticalExtension_93, T_nonCriticalExtension_93_sequence);
+                                   ett_lte_rrc_T_nonCriticalExtension_94, T_nonCriticalExtension_94_sequence);
 
   return offset;
 }
@@ -105797,7 +107542,7 @@ dissect_lte_rrc_T_nonCriticalExtension_93(tvbuff_t *tvb _U_, int offset _U_, asn
 static const per_sequence_t RRCConnectionSetup_NB_r13_IEs_sequence[] = {
   { &hf_lte_rrc_radioResourceConfigDedicated_r13_01, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_RadioResourceConfigDedicated_NB_r13 },
   { &hf_lte_rrc_lateNonCriticalExtension_01, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_OCTET_STRING },
-  { &hf_lte_rrc_nonCriticalExtension_307, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_93 },
+  { &hf_lte_rrc_nonCriticalExtension_316, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_94 },
   { NULL, 0, 0, NULL }
 };
 
@@ -105960,14 +107705,14 @@ dissect_lte_rrc_RedirectedCarrierInfo_NB_v1430(tvbuff_t *tvb _U_, int offset _U_
 }
 
 
-static const per_sequence_t T_nonCriticalExtension_95_sequence[] = {
+static const per_sequence_t T_nonCriticalExtension_96_sequence[] = {
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_nonCriticalExtension_95(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_nonCriticalExtension_96(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_nonCriticalExtension_95, T_nonCriticalExtension_95_sequence);
+                                   ett_lte_rrc_T_nonCriticalExtension_96, T_nonCriticalExtension_96_sequence);
 
   return offset;
 }
@@ -105978,7 +107723,7 @@ static const per_sequence_t RRCEarlyDataComplete_NB_r15_IEs_sequence[] = {
   { &hf_lte_rrc_extendedWaitTime_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_INTEGER_1_1800 },
   { &hf_lte_rrc_redirectedCarrierInfo_r15_01, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_RedirectedCarrierInfo_NB_r13 },
   { &hf_lte_rrc_redirectedCarrierInfoExt_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_RedirectedCarrierInfo_NB_v1430 },
-  { &hf_lte_rrc_nonCriticalExtension_311, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_95 },
+  { &hf_lte_rrc_nonCriticalExtension_320, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_96 },
   { NULL, 0, 0, NULL }
 };
 
@@ -106127,14 +107872,14 @@ dissect_lte_rrc_DL_CCCH_Message_NB(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t
 }
 
 
-static const per_sequence_t T_nonCriticalExtension_83_sequence[] = {
+static const per_sequence_t T_nonCriticalExtension_84_sequence[] = {
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_nonCriticalExtension_83(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_nonCriticalExtension_84(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_nonCriticalExtension_83, T_nonCriticalExtension_83_sequence);
+                                   ett_lte_rrc_T_nonCriticalExtension_84, T_nonCriticalExtension_84_sequence);
 
   return offset;
 }
@@ -106143,7 +107888,7 @@ dissect_lte_rrc_T_nonCriticalExtension_83(tvbuff_t *tvb _U_, int offset _U_, asn
 static const per_sequence_t DLInformationTransfer_NB_r13_IEs_sequence[] = {
   { &hf_lte_rrc_dedicatedInfoNAS_r13, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_DedicatedInfoNAS },
   { &hf_lte_rrc_lateNonCriticalExtension_01, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_OCTET_STRING },
-  { &hf_lte_rrc_nonCriticalExtension_292, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_83 },
+  { &hf_lte_rrc_nonCriticalExtension_300, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_84 },
   { NULL, 0, 0, NULL }
 };
 
@@ -106259,14 +108004,14 @@ dissect_lte_rrc_T_fullConfig_r13(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *
 }
 
 
-static const per_sequence_t T_nonCriticalExtension_85_sequence[] = {
+static const per_sequence_t T_nonCriticalExtension_86_sequence[] = {
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_nonCriticalExtension_85(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_nonCriticalExtension_86(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_nonCriticalExtension_85, T_nonCriticalExtension_85_sequence);
+                                   ett_lte_rrc_T_nonCriticalExtension_86, T_nonCriticalExtension_86_sequence);
 
   return offset;
 }
@@ -106277,7 +108022,7 @@ static const per_sequence_t RRCConnectionReconfiguration_NB_r13_IEs_sequence[] =
   { &hf_lte_rrc_radioResourceConfigDedicated_r13_01, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_RadioResourceConfigDedicated_NB_r13 },
   { &hf_lte_rrc_fullConfig_r13, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_fullConfig_r13 },
   { &hf_lte_rrc_lateNonCriticalExtension_01, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_OCTET_STRING },
-  { &hf_lte_rrc_nonCriticalExtension_294, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_85 },
+  { &hf_lte_rrc_nonCriticalExtension_302, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_86 },
   { NULL, 0, 0, NULL }
 };
 
@@ -106397,14 +108142,38 @@ dissect_lte_rrc_T_drb_ContinueROHC_r15_01(tvbuff_t *tvb _U_, int offset _U_, asn
 }
 
 
-static const per_sequence_t T_nonCriticalExtension_90_sequence[] = {
+
+static int
+dissect_lte_rrc_RedirectedCarrierInfo_NB_v1550(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_lte_rrc_CarrierFreq_NB_v1550(tvb, offset, actx, tree, hf_index);
+
+  return offset;
+}
+
+
+static const per_sequence_t T_nonCriticalExtension_91_sequence[] = {
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_nonCriticalExtension_90(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_nonCriticalExtension_91(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_nonCriticalExtension_90, T_nonCriticalExtension_90_sequence);
+                                   ett_lte_rrc_T_nonCriticalExtension_91, T_nonCriticalExtension_91_sequence);
+
+  return offset;
+}
+
+
+static const per_sequence_t RRCConnectionRelease_NB_v1550_IEs_sequence[] = {
+  { &hf_lte_rrc_redirectedCarrierInfo_v1550, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_RedirectedCarrierInfo_NB_v1550 },
+  { &hf_lte_rrc_nonCriticalExtension_312, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_91 },
+  { NULL, 0, 0, NULL }
+};
+
+static int
+dissect_lte_rrc_RRCConnectionRelease_NB_v1550_IEs(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
+                                   ett_lte_rrc_RRCConnectionRelease_NB_v1550_IEs, RRCConnectionRelease_NB_v1550_IEs_sequence);
 
   return offset;
 }
@@ -106413,7 +108182,7 @@ dissect_lte_rrc_T_nonCriticalExtension_90(tvbuff_t *tvb _U_, int offset _U_, asn
 static const per_sequence_t RRCConnectionRelease_NB_v1530_IEs_sequence[] = {
   { &hf_lte_rrc_drb_ContinueROHC_r15_01, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_drb_ContinueROHC_r15_01 },
   { &hf_lte_rrc_nextHopChainingCount_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_NextHopChainingCount },
-  { &hf_lte_rrc_nonCriticalExtension_303, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_90 },
+  { &hf_lte_rrc_nonCriticalExtension_311, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_RRCConnectionRelease_NB_v1550_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -106429,7 +108198,7 @@ dissect_lte_rrc_RRCConnectionRelease_NB_v1530_IEs(tvbuff_t *tvb _U_, int offset 
 static const per_sequence_t RRCConnectionRelease_NB_v1430_IEs_sequence[] = {
   { &hf_lte_rrc_redirectedCarrierInfo_v1430, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_RedirectedCarrierInfo_NB_v1430 },
   { &hf_lte_rrc_extendedWaitTime_CPdata_r14, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_INTEGER_1_1800 },
-  { &hf_lte_rrc_nonCriticalExtension_302, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_RRCConnectionRelease_NB_v1530_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_310, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_RRCConnectionRelease_NB_v1530_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -106448,7 +108217,7 @@ static const per_sequence_t RRCConnectionRelease_NB_r13_IEs_sequence[] = {
   { &hf_lte_rrc_extendedWaitTime_r13, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_INTEGER_1_1800 },
   { &hf_lte_rrc_redirectedCarrierInfo_r13, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_RedirectedCarrierInfo_NB_r13 },
   { &hf_lte_rrc_lateNonCriticalExtension_01, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_OCTET_STRING },
-  { &hf_lte_rrc_nonCriticalExtension_301, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_RRCConnectionRelease_NB_v1430_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_309, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_RRCConnectionRelease_NB_v1430_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -106535,14 +108304,14 @@ dissect_lte_rrc_RRCConnectionRelease_NB(tvbuff_t *tvb _U_, int offset _U_, asn1_
 }
 
 
-static const per_sequence_t T_nonCriticalExtension_100_sequence[] = {
+static const per_sequence_t T_nonCriticalExtension_101_sequence[] = {
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_nonCriticalExtension_100(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_nonCriticalExtension_101(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_nonCriticalExtension_100, T_nonCriticalExtension_100_sequence);
+                                   ett_lte_rrc_T_nonCriticalExtension_101, T_nonCriticalExtension_101_sequence);
 
   return offset;
 }
@@ -106550,7 +108319,7 @@ dissect_lte_rrc_T_nonCriticalExtension_100(tvbuff_t *tvb _U_, int offset _U_, as
 
 static const per_sequence_t UECapabilityEnquiry_NB_r13_IEs_sequence[] = {
   { &hf_lte_rrc_lateNonCriticalExtension_01, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_OCTET_STRING },
-  { &hf_lte_rrc_nonCriticalExtension_320, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_100 },
+  { &hf_lte_rrc_nonCriticalExtension_329, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_101 },
   { NULL, 0, 0, NULL }
 };
 
@@ -106652,14 +108421,14 @@ dissect_lte_rrc_T_drb_ContinueROHC_r13_01(tvbuff_t *tvb _U_, int offset _U_, asn
 }
 
 
-static const per_sequence_t T_nonCriticalExtension_91_sequence[] = {
+static const per_sequence_t T_nonCriticalExtension_92_sequence[] = {
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_nonCriticalExtension_91(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_nonCriticalExtension_92(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_nonCriticalExtension_91, T_nonCriticalExtension_91_sequence);
+                                   ett_lte_rrc_T_nonCriticalExtension_92, T_nonCriticalExtension_92_sequence);
 
   return offset;
 }
@@ -106670,7 +108439,7 @@ static const per_sequence_t RRCConnectionResume_NB_r13_IEs_sequence[] = {
   { &hf_lte_rrc_nextHopChainingCount_r13, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_NextHopChainingCount },
   { &hf_lte_rrc_drb_ContinueROHC_r13_01, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_drb_ContinueROHC_r13_01 },
   { &hf_lte_rrc_lateNonCriticalExtension_01, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_OCTET_STRING },
-  { &hf_lte_rrc_nonCriticalExtension_304, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_91 },
+  { &hf_lte_rrc_nonCriticalExtension_313, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_92 },
   { NULL, 0, 0, NULL }
 };
 
@@ -107241,14 +109010,14 @@ dissect_lte_rrc_T_establishmentCause_r15_01(tvbuff_t *tvb _U_, int offset _U_, a
 }
 
 
-static const per_sequence_t T_nonCriticalExtension_96_sequence[] = {
+static const per_sequence_t T_nonCriticalExtension_97_sequence[] = {
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_nonCriticalExtension_96(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_nonCriticalExtension_97(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_nonCriticalExtension_96, T_nonCriticalExtension_96_sequence);
+                                   ett_lte_rrc_T_nonCriticalExtension_97, T_nonCriticalExtension_97_sequence);
 
   return offset;
 }
@@ -107259,7 +109028,7 @@ static const per_sequence_t RRCEarlyDataRequest_NB_r15_IEs_sequence[] = {
   { &hf_lte_rrc_establishmentCause_r15_01, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_T_establishmentCause_r15_01 },
   { &hf_lte_rrc_cqi_NPDCCH_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_CQI_NPDCCH_NB_r14 },
   { &hf_lte_rrc_dedicatedInfoNAS_r15, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_DedicatedInfoNAS },
-  { &hf_lte_rrc_nonCriticalExtension_312, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_96 },
+  { &hf_lte_rrc_nonCriticalExtension_321, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_97 },
   { NULL, 0, 0, NULL }
 };
 
@@ -107536,7 +109305,7 @@ dissect_lte_rrc_SC_MTCH_SchedulingInfo_NB_r14(tvbuff_t *tvb _U_, int offset _U_,
 static int
 dissect_lte_rrc_BIT_STRING_SIZE_maxNeighCell_SCPTM_NB_r14(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     maxNeighCell_SCPTM_NB_r14, maxNeighCell_SCPTM_NB_r14, FALSE, NULL, NULL);
+                                     maxNeighCell_SCPTM_NB_r14, maxNeighCell_SCPTM_NB_r14, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -107697,14 +109466,14 @@ dissect_lte_rrc_SCPTM_NeighbourCellList_NB_r14(tvbuff_t *tvb _U_, int offset _U_
 }
 
 
-static const per_sequence_t T_nonCriticalExtension_97_sequence[] = {
+static const per_sequence_t T_nonCriticalExtension_98_sequence[] = {
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_nonCriticalExtension_97(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_nonCriticalExtension_98(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_nonCriticalExtension_97, T_nonCriticalExtension_97_sequence);
+                                   ett_lte_rrc_T_nonCriticalExtension_98, T_nonCriticalExtension_98_sequence);
 
   return offset;
 }
@@ -107714,7 +109483,7 @@ static const per_sequence_t SCPTMConfiguration_NB_r14_sequence[] = {
   { &hf_lte_rrc_sc_mtch_InfoList_r14_01, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_SC_MTCH_InfoList_NB_r14 },
   { &hf_lte_rrc_scptm_NeighbourCellList_r14_01, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_SCPTM_NeighbourCellList_NB_r14 },
   { &hf_lte_rrc_lateNonCriticalExtension_01, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_OCTET_STRING },
-  { &hf_lte_rrc_nonCriticalExtension_313, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_97 },
+  { &hf_lte_rrc_nonCriticalExtension_322, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_98 },
   { NULL, 0, 0, NULL }
 };
 
@@ -107798,14 +109567,14 @@ dissect_lte_rrc_SC_MCCH_Message_NB(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t
 }
 
 
-static const per_sequence_t T_nonCriticalExtension_86_sequence[] = {
+static const per_sequence_t T_nonCriticalExtension_87_sequence[] = {
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_nonCriticalExtension_86(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_nonCriticalExtension_87(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_nonCriticalExtension_86, T_nonCriticalExtension_86_sequence);
+                                   ett_lte_rrc_T_nonCriticalExtension_87, T_nonCriticalExtension_87_sequence);
 
   return offset;
 }
@@ -107813,7 +109582,7 @@ dissect_lte_rrc_T_nonCriticalExtension_86(tvbuff_t *tvb _U_, int offset _U_, asn
 
 static const per_sequence_t RRCConnectionReconfigurationComplete_NB_r13_IEs_sequence[] = {
   { &hf_lte_rrc_lateNonCriticalExtension_01, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_OCTET_STRING },
-  { &hf_lte_rrc_nonCriticalExtension_295, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_86 },
+  { &hf_lte_rrc_nonCriticalExtension_303, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_87 },
   { NULL, 0, 0, NULL }
 };
 
@@ -107913,14 +109682,14 @@ dissect_lte_rrc_MeasResultServCell_NB_r14(tvbuff_t *tvb _U_, int offset _U_, asn
 }
 
 
-static const per_sequence_t T_nonCriticalExtension_88_sequence[] = {
+static const per_sequence_t T_nonCriticalExtension_89_sequence[] = {
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_nonCriticalExtension_88(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_nonCriticalExtension_89(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_nonCriticalExtension_88, T_nonCriticalExtension_88_sequence);
+                                   ett_lte_rrc_T_nonCriticalExtension_89, T_nonCriticalExtension_89_sequence);
 
   return offset;
 }
@@ -107928,7 +109697,7 @@ dissect_lte_rrc_T_nonCriticalExtension_88(tvbuff_t *tvb _U_, int offset _U_, asn
 
 static const per_sequence_t RRCConnectionReestablishmentComplete_NB_v1470_IEs_sequence[] = {
   { &hf_lte_rrc_measResultServCell_r14, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_MeasResultServCell_NB_r14 },
-  { &hf_lte_rrc_nonCriticalExtension_299, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_88 },
+  { &hf_lte_rrc_nonCriticalExtension_307, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_89 },
   { NULL, 0, 0, NULL }
 };
 
@@ -107943,7 +109712,7 @@ dissect_lte_rrc_RRCConnectionReestablishmentComplete_NB_v1470_IEs(tvbuff_t *tvb 
 
 static const per_sequence_t RRCConnectionReestablishmentComplete_NB_r13_IEs_sequence[] = {
   { &hf_lte_rrc_lateNonCriticalExtension_01, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_OCTET_STRING },
-  { &hf_lte_rrc_nonCriticalExtension_298, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_RRCConnectionReestablishmentComplete_NB_v1470_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_306, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_RRCConnectionReestablishmentComplete_NB_v1470_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -108053,14 +109822,14 @@ dissect_lte_rrc_T_gummei_Type_r14(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t 
 }
 
 
-static const per_sequence_t T_nonCriticalExtension_94_sequence[] = {
+static const per_sequence_t T_nonCriticalExtension_95_sequence[] = {
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_nonCriticalExtension_94(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_nonCriticalExtension_95(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_nonCriticalExtension_94, T_nonCriticalExtension_94_sequence);
+                                   ett_lte_rrc_T_nonCriticalExtension_95, T_nonCriticalExtension_95_sequence);
 
   return offset;
 }
@@ -108068,7 +109837,7 @@ dissect_lte_rrc_T_nonCriticalExtension_94(tvbuff_t *tvb _U_, int offset _U_, asn
 
 static const per_sequence_t RRCConnectionSetupComplete_NB_v1470_IEs_sequence[] = {
   { &hf_lte_rrc_measResultServCell_r14, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_MeasResultServCell_NB_r14 },
-  { &hf_lte_rrc_nonCriticalExtension_310, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_94 },
+  { &hf_lte_rrc_nonCriticalExtension_319, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_95 },
   { NULL, 0, 0, NULL }
 };
 
@@ -108084,7 +109853,7 @@ dissect_lte_rrc_RRCConnectionSetupComplete_NB_v1470_IEs(tvbuff_t *tvb _U_, int o
 static const per_sequence_t RRCConnectionSetupComplete_NB_v1430_IEs_sequence[] = {
   { &hf_lte_rrc_gummei_Type_r14, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_gummei_Type_r14 },
   { &hf_lte_rrc_dcn_ID_r14  , ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_INTEGER_0_65535 },
-  { &hf_lte_rrc_nonCriticalExtension_309, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_RRCConnectionSetupComplete_NB_v1470_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_318, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_RRCConnectionSetupComplete_NB_v1470_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -108105,7 +109874,7 @@ static const per_sequence_t RRCConnectionSetupComplete_NB_r13_IEs_sequence[] = {
   { &hf_lte_rrc_attachWithoutPDN_Connectivity_r13_02, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_attachWithoutPDN_Connectivity_r13_02 },
   { &hf_lte_rrc_up_CIoT_EPS_Optimisation_r13_02, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_up_CIoT_EPS_Optimisation_r13_02 },
   { &hf_lte_rrc_lateNonCriticalExtension_01, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_OCTET_STRING },
-  { &hf_lte_rrc_nonCriticalExtension_308, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_RRCConnectionSetupComplete_NB_v1430_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_317, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_RRCConnectionSetupComplete_NB_v1430_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -108318,14 +110087,14 @@ dissect_lte_rrc_T_ue_Capability_ContainerExt_r14(tvbuff_t *tvb _U_, int offset _
 }
 
 
-static const per_sequence_t T_nonCriticalExtension_101_sequence[] = {
+static const per_sequence_t T_nonCriticalExtension_102_sequence[] = {
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_nonCriticalExtension_101(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_nonCriticalExtension_102(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_nonCriticalExtension_101, T_nonCriticalExtension_101_sequence);
+                                   ett_lte_rrc_T_nonCriticalExtension_102, T_nonCriticalExtension_102_sequence);
 
   return offset;
 }
@@ -108333,7 +110102,7 @@ dissect_lte_rrc_T_nonCriticalExtension_101(tvbuff_t *tvb _U_, int offset _U_, as
 
 static const per_sequence_t UECapabilityInformation_NB_Ext_r14_IEs_sequence[] = {
   { &hf_lte_rrc_ue_Capability_ContainerExt_r14, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_T_ue_Capability_ContainerExt_r14 },
-  { &hf_lte_rrc_nonCriticalExtension_322, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_101 },
+  { &hf_lte_rrc_nonCriticalExtension_331, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_102 },
   { NULL, 0, 0, NULL }
 };
 
@@ -108350,7 +110119,7 @@ static const per_sequence_t UECapabilityInformation_NB_r13_IEs_sequence[] = {
   { &hf_lte_rrc_ue_Capability_r13, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_UE_Capability_NB_r13 },
   { &hf_lte_rrc_ue_RadioPagingInfo_r13_01, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_UE_RadioPagingInfo_NB_r13 },
   { &hf_lte_rrc_lateNonCriticalExtension_01, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_OCTET_STRING },
-  { &hf_lte_rrc_nonCriticalExtension_321, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UECapabilityInformation_NB_Ext_r14_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_330, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UECapabilityInformation_NB_Ext_r14_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -108415,14 +110184,14 @@ dissect_lte_rrc_UECapabilityInformation_NB(tvbuff_t *tvb _U_, int offset _U_, as
 }
 
 
-static const per_sequence_t T_nonCriticalExtension_102_sequence[] = {
+static const per_sequence_t T_nonCriticalExtension_103_sequence[] = {
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_nonCriticalExtension_102(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_nonCriticalExtension_103(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_nonCriticalExtension_102, T_nonCriticalExtension_102_sequence);
+                                   ett_lte_rrc_T_nonCriticalExtension_103, T_nonCriticalExtension_103_sequence);
 
   return offset;
 }
@@ -108431,7 +110200,7 @@ dissect_lte_rrc_T_nonCriticalExtension_102(tvbuff_t *tvb _U_, int offset _U_, as
 static const per_sequence_t ULInformationTransfer_NB_r13_IEs_sequence[] = {
   { &hf_lte_rrc_dedicatedInfoNAS_r13, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_DedicatedInfoNAS },
   { &hf_lte_rrc_lateNonCriticalExtension_01, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_OCTET_STRING },
-  { &hf_lte_rrc_nonCriticalExtension_323, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_102 },
+  { &hf_lte_rrc_nonCriticalExtension_332, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_103 },
   { NULL, 0, 0, NULL }
 };
 
@@ -108495,14 +110264,14 @@ dissect_lte_rrc_ULInformationTransfer_NB(tvbuff_t *tvb _U_, int offset _U_, asn1
 }
 
 
-static const per_sequence_t T_nonCriticalExtension_92_sequence[] = {
+static const per_sequence_t T_nonCriticalExtension_93_sequence[] = {
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_nonCriticalExtension_92(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_nonCriticalExtension_93(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_nonCriticalExtension_92, T_nonCriticalExtension_92_sequence);
+                                   ett_lte_rrc_T_nonCriticalExtension_93, T_nonCriticalExtension_93_sequence);
 
   return offset;
 }
@@ -108510,7 +110279,7 @@ dissect_lte_rrc_T_nonCriticalExtension_92(tvbuff_t *tvb _U_, int offset _U_, asn
 
 static const per_sequence_t RRCConnectionResumeComplete_NB_v1470_IEs_sequence[] = {
   { &hf_lte_rrc_measResultServCell_r14, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_MeasResultServCell_NB_r14 },
-  { &hf_lte_rrc_nonCriticalExtension_306, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_92 },
+  { &hf_lte_rrc_nonCriticalExtension_315, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_93 },
   { NULL, 0, 0, NULL }
 };
 
@@ -108527,7 +110296,7 @@ static const per_sequence_t RRCConnectionResumeComplete_NB_r13_IEs_sequence[] = 
   { &hf_lte_rrc_selectedPLMN_Identity_r13, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_INTEGER_1_maxPLMN_r11 },
   { &hf_lte_rrc_dedicatedInfoNAS_r13, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_DedicatedInfoNAS },
   { &hf_lte_rrc_lateNonCriticalExtension_01, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_OCTET_STRING },
-  { &hf_lte_rrc_nonCriticalExtension_305, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_RRCConnectionResumeComplete_NB_v1470_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_314, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_RRCConnectionResumeComplete_NB_v1470_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -109070,14 +110839,14 @@ dissect_lte_rrc_TDD_UE_Capability_NB_r15(tvbuff_t *tvb _U_, int offset _U_, asn1
 }
 
 
-static const per_sequence_t T_nonCriticalExtension_103_sequence[] = {
+static const per_sequence_t T_nonCriticalExtension_104_sequence[] = {
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_lte_rrc_T_nonCriticalExtension_103(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_lte_rrc_T_nonCriticalExtension_104(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_lte_rrc_T_nonCriticalExtension_103, T_nonCriticalExtension_103_sequence);
+                                   ett_lte_rrc_T_nonCriticalExtension_104, T_nonCriticalExtension_104_sequence);
 
   return offset;
 }
@@ -109089,7 +110858,7 @@ static const per_sequence_t UE_Capability_NB_v1530_IEs_sequence[] = {
   { &hf_lte_rrc_mac_Parameters_v1530_01, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_MAC_Parameters_NB_v1530 },
   { &hf_lte_rrc_phyLayerParameters_v1530_01, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_PhyLayerParameters_NB_v1530 },
   { &hf_lte_rrc_tdd_UE_Capability_r15, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_TDD_UE_Capability_NB_r15 },
-  { &hf_lte_rrc_nonCriticalExtension_327, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_103 },
+  { &hf_lte_rrc_nonCriticalExtension_336, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_T_nonCriticalExtension_104 },
   { NULL, 0, 0, NULL }
 };
 
@@ -109104,7 +110873,7 @@ dissect_lte_rrc_UE_Capability_NB_v1530_IEs(tvbuff_t *tvb _U_, int offset _U_, as
 
 static const per_sequence_t UE_Capability_NB_v14x0_IEs_sequence[] = {
   { &hf_lte_rrc_lateNonCriticalExtension_01, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_OCTET_STRING },
-  { &hf_lte_rrc_nonCriticalExtension_326, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_Capability_NB_v1530_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_335, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_Capability_NB_v1530_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -109119,7 +110888,7 @@ dissect_lte_rrc_UE_Capability_NB_v14x0_IEs(tvbuff_t *tvb _U_, int offset _U_, as
 
 static const per_sequence_t UE_Capability_NB_v1440_IEs_sequence[] = {
   { &hf_lte_rrc_phyLayerParameters_v1440, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_PhyLayerParameters_NB_v1440 },
-  { &hf_lte_rrc_nonCriticalExtension_325, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_Capability_NB_v14x0_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_334, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_Capability_NB_v14x0_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -109137,7 +110906,7 @@ static const per_sequence_t UE_Capability_NB_Ext_r14_IEs_sequence[] = {
   { &hf_lte_rrc_mac_Parameters_r14, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_MAC_Parameters_NB_r14 },
   { &hf_lte_rrc_phyLayerParameters_v1430_01, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_PhyLayerParameters_NB_v1430 },
   { &hf_lte_rrc_rf_Parameters_v1430_01, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_lte_rrc_RF_Parameters_NB_v1430 },
-  { &hf_lte_rrc_nonCriticalExtension_324, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_Capability_NB_v1440_IEs },
+  { &hf_lte_rrc_nonCriticalExtension_333, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_lte_rrc_UE_Capability_NB_v1440_IEs },
   { NULL, 0, 0, NULL }
 };
 
@@ -109152,6 +110921,8 @@ dissect_lte_rrc_UE_Capability_NB_Ext_r14_IEs(tvbuff_t *tvb _U_, int offset _U_, 
 /*--- PDUs ---*/
 
 int dissect_lte_rrc_HandoverCommand_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109160,6 +110931,8 @@ int dissect_lte_rrc_HandoverCommand_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U
   return offset;
 }
 int dissect_lte_rrc_HandoverPreparationInformation_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109168,6 +110941,8 @@ int dissect_lte_rrc_HandoverPreparationInformation_PDU(tvbuff_t *tvb _U_, packet
   return offset;
 }
 int dissect_lte_rrc_SCG_Config_r12_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109176,6 +110951,8 @@ int dissect_lte_rrc_SCG_Config_r12_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_
   return offset;
 }
 int dissect_lte_rrc_SCG_ConfigInfo_r12_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109184,6 +110961,8 @@ int dissect_lte_rrc_SCG_ConfigInfo_r12_PDU(tvbuff_t *tvb _U_, packet_info *pinfo
   return offset;
 }
 int dissect_lte_rrc_UEPagingCoverageInformation_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109192,6 +110971,8 @@ int dissect_lte_rrc_UEPagingCoverageInformation_PDU(tvbuff_t *tvb _U_, packet_in
   return offset;
 }
 static int dissect_UERadioAccessCapabilityInformation_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109199,15 +110980,19 @@ static int dissect_UERadioAccessCapabilityInformation_PDU(tvbuff_t *tvb _U_, pac
   offset += 7; offset >>= 3;
   return offset;
 }
-static int dissect_UERadioPagingInformation_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+int dissect_lte_rrc_UERadioPagingInformation_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
-  offset = dissect_lte_rrc_UERadioPagingInformation(tvb, offset, &asn1_ctx, tree, hf_lte_rrc_UERadioPagingInformation_PDU);
+  offset = dissect_lte_rrc_UERadioPagingInformation(tvb, offset, &asn1_ctx, tree, hf_lte_rrc_lte_rrc_UERadioPagingInformation_PDU);
   offset += 7; offset >>= 3;
   return offset;
 }
 static int dissect_BCCH_BCH_Message_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109216,6 +111001,8 @@ static int dissect_BCCH_BCH_Message_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U
   return offset;
 }
 static int dissect_BCCH_BCH_Message_MBMS_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109224,6 +111011,8 @@ static int dissect_BCCH_BCH_Message_MBMS_PDU(tvbuff_t *tvb _U_, packet_info *pin
   return offset;
 }
 static int dissect_BCCH_DL_SCH_Message_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109232,6 +111021,8 @@ static int dissect_BCCH_DL_SCH_Message_PDU(tvbuff_t *tvb _U_, packet_info *pinfo
   return offset;
 }
 static int dissect_BCCH_DL_SCH_Message_BR_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109240,6 +111031,8 @@ static int dissect_BCCH_DL_SCH_Message_BR_PDU(tvbuff_t *tvb _U_, packet_info *pi
   return offset;
 }
 static int dissect_BCCH_DL_SCH_Message_MBMS_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109248,6 +111041,8 @@ static int dissect_BCCH_DL_SCH_Message_MBMS_PDU(tvbuff_t *tvb _U_, packet_info *
   return offset;
 }
 static int dissect_MCCH_Message_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109256,6 +111051,8 @@ static int dissect_MCCH_Message_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, p
   return offset;
 }
 static int dissect_PCCH_Message_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109264,6 +111061,8 @@ static int dissect_PCCH_Message_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, p
   return offset;
 }
 static int dissect_DL_CCCH_Message_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109272,6 +111071,8 @@ static int dissect_DL_CCCH_Message_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_
   return offset;
 }
 static int dissect_DL_DCCH_Message_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109280,6 +111081,8 @@ static int dissect_DL_DCCH_Message_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_
   return offset;
 }
 static int dissect_UL_CCCH_Message_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109288,6 +111091,8 @@ static int dissect_UL_CCCH_Message_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_
   return offset;
 }
 static int dissect_UL_DCCH_Message_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109296,6 +111101,8 @@ static int dissect_UL_DCCH_Message_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_
   return offset;
 }
 static int dissect_SC_MCCH_Message_r13_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109303,7 +111110,19 @@ static int dissect_SC_MCCH_Message_r13_PDU(tvbuff_t *tvb _U_, packet_info *pinfo
   offset += 7; offset >>= 3;
   return offset;
 }
+int dissect_lte_rrc_MeasurementReport_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
+  int offset = 0;
+  asn1_ctx_t asn1_ctx;
+  asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
+  offset = dissect_lte_rrc_MeasurementReport(tvb, offset, &asn1_ctx, tree, hf_lte_rrc_lte_rrc_MeasurementReport_PDU);
+  offset += 7; offset >>= 3;
+  return offset;
+}
 static int dissect_RRCConnectionReconfiguration_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109312,6 +111131,8 @@ static int dissect_RRCConnectionReconfiguration_PDU(tvbuff_t *tvb _U_, packet_in
   return offset;
 }
 int dissect_lte_rrc_RRCConnectionReconfigurationComplete_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109320,6 +111141,8 @@ int dissect_lte_rrc_RRCConnectionReconfigurationComplete_PDU(tvbuff_t *tvb _U_, 
   return offset;
 }
 static int dissect_UECapabilityInformation_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109328,6 +111151,8 @@ static int dissect_UECapabilityInformation_PDU(tvbuff_t *tvb _U_, packet_info *p
   return offset;
 }
 int dissect_lte_rrc_RLF_Report_r9_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109336,6 +111161,8 @@ int dissect_lte_rrc_RLF_Report_r9_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_,
   return offset;
 }
 int dissect_lte_rrc_RLF_Report_v9e0_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109343,7 +111170,29 @@ int dissect_lte_rrc_RLF_Report_v9e0_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U
   offset += 7; offset >>= 3;
   return offset;
 }
+int dissect_lte_rrc_MeasResultSCG_FailureMRDC_r15_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
+  int offset = 0;
+  asn1_ctx_t asn1_ctx;
+  asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
+  offset = dissect_lte_rrc_MeasResultSCG_FailureMRDC_r15(tvb, offset, &asn1_ctx, tree, hf_lte_rrc_lte_rrc_MeasResultSCG_FailureMRDC_r15_PDU);
+  offset += 7; offset >>= 3;
+  return offset;
+}
+int dissect_lte_rrc_MeasResultList3EUTRA_r15_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
+  int offset = 0;
+  asn1_ctx_t asn1_ctx;
+  asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
+  offset = dissect_lte_rrc_MeasResultList3EUTRA_r15(tvb, offset, &asn1_ctx, tree, hf_lte_rrc_lte_rrc_MeasResultList3EUTRA_r15_PDU);
+  offset += 7; offset >>= 3;
+  return offset;
+}
 int dissect_lte_rrc_UE_EUTRA_Capability_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109352,6 +111201,8 @@ int dissect_lte_rrc_UE_EUTRA_Capability_PDU(tvbuff_t *tvb _U_, packet_info *pinf
   return offset;
 }
 int dissect_lte_rrc_VisitedCellInfoList_r12_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109360,6 +111211,8 @@ int dissect_lte_rrc_VisitedCellInfoList_r12_PDU(tvbuff_t *tvb _U_, packet_info *
   return offset;
 }
 int dissect_lte_rrc_VisitedCellInfo_r12_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109368,6 +111221,8 @@ int dissect_lte_rrc_VisitedCellInfo_r12_PDU(tvbuff_t *tvb _U_, packet_info *pinf
   return offset;
 }
 static int dissect_SBCCH_SL_BCH_Message_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109376,6 +111231,8 @@ static int dissect_SBCCH_SL_BCH_Message_PDU(tvbuff_t *tvb _U_, packet_info *pinf
   return offset;
 }
 static int dissect_SBCCH_SL_BCH_Message_V2X_r14_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109384,6 +111241,8 @@ static int dissect_SBCCH_SL_BCH_Message_V2X_r14_PDU(tvbuff_t *tvb _U_, packet_in
   return offset;
 }
 int dissect_lte_rrc_HandoverPreparationInformation_NB_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109392,6 +111251,8 @@ int dissect_lte_rrc_HandoverPreparationInformation_NB_PDU(tvbuff_t *tvb _U_, pac
   return offset;
 }
 int dissect_lte_rrc_UEPagingCoverageInformation_NB_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109400,6 +111261,8 @@ int dissect_lte_rrc_UEPagingCoverageInformation_NB_PDU(tvbuff_t *tvb _U_, packet
   return offset;
 }
 static int dissect_UERadioAccessCapabilityInformation_NB_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109408,6 +111271,8 @@ static int dissect_UERadioAccessCapabilityInformation_NB_PDU(tvbuff_t *tvb _U_, 
   return offset;
 }
 static int dissect_UERadioPagingInformation_NB_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109416,6 +111281,8 @@ static int dissect_UERadioPagingInformation_NB_PDU(tvbuff_t *tvb _U_, packet_inf
   return offset;
 }
 static int dissect_BCCH_BCH_Message_NB_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109424,6 +111291,8 @@ static int dissect_BCCH_BCH_Message_NB_PDU(tvbuff_t *tvb _U_, packet_info *pinfo
   return offset;
 }
 static int dissect_BCCH_BCH_Message_TDD_NB_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109432,6 +111301,8 @@ static int dissect_BCCH_BCH_Message_TDD_NB_PDU(tvbuff_t *tvb _U_, packet_info *p
   return offset;
 }
 static int dissect_BCCH_DL_SCH_Message_NB_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109440,6 +111311,8 @@ static int dissect_BCCH_DL_SCH_Message_NB_PDU(tvbuff_t *tvb _U_, packet_info *pi
   return offset;
 }
 static int dissect_PCCH_Message_NB_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109448,6 +111321,8 @@ static int dissect_PCCH_Message_NB_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_
   return offset;
 }
 static int dissect_DL_CCCH_Message_NB_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109456,6 +111331,8 @@ static int dissect_DL_CCCH_Message_NB_PDU(tvbuff_t *tvb _U_, packet_info *pinfo 
   return offset;
 }
 static int dissect_DL_DCCH_Message_NB_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109464,6 +111341,8 @@ static int dissect_DL_DCCH_Message_NB_PDU(tvbuff_t *tvb _U_, packet_info *pinfo 
   return offset;
 }
 static int dissect_UL_CCCH_Message_NB_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109472,6 +111351,8 @@ static int dissect_UL_CCCH_Message_NB_PDU(tvbuff_t *tvb _U_, packet_info *pinfo 
   return offset;
 }
 static int dissect_SC_MCCH_Message_NB_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109480,6 +111361,8 @@ static int dissect_SC_MCCH_Message_NB_PDU(tvbuff_t *tvb _U_, packet_info *pinfo 
   return offset;
 }
 static int dissect_UL_DCCH_Message_NB_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109488,6 +111371,8 @@ static int dissect_UL_DCCH_Message_NB_PDU(tvbuff_t *tvb _U_, packet_info *pinfo 
   return offset;
 }
 static int dissect_HandoverPreparationInformation_v9j0_IEs_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109495,7 +111380,19 @@ static int dissect_HandoverPreparationInformation_v9j0_IEs_PDU(tvbuff_t *tvb _U_
   offset += 7; offset >>= 3;
   return offset;
 }
+static int dissect_SCG_Config_v12i0b_IEs_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
+  int offset = 0;
+  asn1_ctx_t asn1_ctx;
+  asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
+  offset = dissect_lte_rrc_SCG_Config_v12i0b_IEs(tvb, offset, &asn1_ctx, tree, hf_lte_rrc_SCG_Config_v12i0b_IEs_PDU);
+  offset += 7; offset >>= 3;
+  return offset;
+}
 static int dissect_MBMSInterestIndication_r11_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109504,6 +111401,8 @@ static int dissect_MBMSInterestIndication_r11_PDU(tvbuff_t *tvb _U_, packet_info
   return offset;
 }
 static int dissect_UE_RadioPagingInfo_r12_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109512,6 +111411,8 @@ static int dissect_UE_RadioPagingInfo_r12_PDU(tvbuff_t *tvb _U_, packet_info *pi
   return offset;
 }
 static int dissect_SystemInformationBlockType1_v890_IEs_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109520,6 +111421,8 @@ static int dissect_SystemInformationBlockType1_v890_IEs_PDU(tvbuff_t *tvb _U_, p
   return offset;
 }
 static int dissect_InDeviceCoexIndication_r11_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109528,6 +111431,8 @@ static int dissect_InDeviceCoexIndication_r11_PDU(tvbuff_t *tvb _U_, packet_info
   return offset;
 }
 static int dissect_UEAssistanceInformation_r11_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109536,6 +111441,8 @@ static int dissect_UEAssistanceInformation_r11_PDU(tvbuff_t *tvb _U_, packet_inf
   return offset;
 }
 static int dissect_SidelinkUEInformation_r12_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109544,6 +111451,8 @@ static int dissect_SidelinkUEInformation_r12_PDU(tvbuff_t *tvb _U_, packet_info 
   return offset;
 }
 static int dissect_WLANConnectionStatusReport_r13_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109552,6 +111461,8 @@ static int dissect_WLANConnectionStatusReport_r13_PDU(tvbuff_t *tvb _U_, packet_
   return offset;
 }
 static int dissect_SystemInformationBlockType1_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109560,6 +111471,8 @@ static int dissect_SystemInformationBlockType1_PDU(tvbuff_t *tvb _U_, packet_inf
   return offset;
 }
 static int dissect_RRCConnectionReconfiguration_v8m0_IEs_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109568,6 +111481,8 @@ static int dissect_RRCConnectionReconfiguration_v8m0_IEs_PDU(tvbuff_t *tvb _U_, 
   return offset;
 }
 static int dissect_SystemInformationBlockType2_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109576,6 +111491,8 @@ static int dissect_SystemInformationBlockType2_PDU(tvbuff_t *tvb _U_, packet_inf
   return offset;
 }
 static int dissect_RRCConnectionRelease_v9e0_IEs_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109583,15 +111500,19 @@ static int dissect_RRCConnectionRelease_v9e0_IEs_PDU(tvbuff_t *tvb _U_, packet_i
   offset += 7; offset >>= 3;
   return offset;
 }
-static int dissect_SCGFailureInformation_v12d0_IEs_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+static int dissect_SCGFailureInformation_v12d0b_IEs_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
-  offset = dissect_lte_rrc_SCGFailureInformation_v12d0_IEs(tvb, offset, &asn1_ctx, tree, hf_lte_rrc_SCGFailureInformation_v12d0_IEs_PDU);
+  offset = dissect_lte_rrc_SCGFailureInformation_v12d0b_IEs(tvb, offset, &asn1_ctx, tree, hf_lte_rrc_SCGFailureInformation_v12d0b_IEs_PDU);
   offset += 7; offset >>= 3;
   return offset;
 }
 static int dissect_SystemInformationBlockType1_v8h0_IEs_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109600,6 +111521,8 @@ static int dissect_SystemInformationBlockType1_v8h0_IEs_PDU(tvbuff_t *tvb _U_, p
   return offset;
 }
 static int dissect_UEInformationResponse_v9e0_IEs_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109608,6 +111531,8 @@ static int dissect_UEInformationResponse_v9e0_IEs_PDU(tvbuff_t *tvb _U_, packet_
   return offset;
 }
 static int dissect_SystemInformationBlockType2_v8h0_IEs_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109616,6 +111541,8 @@ static int dissect_SystemInformationBlockType2_v8h0_IEs_PDU(tvbuff_t *tvb _U_, p
   return offset;
 }
 static int dissect_SystemInformationBlockType2_v10m0_IEs_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109624,6 +111551,8 @@ static int dissect_SystemInformationBlockType2_v10m0_IEs_PDU(tvbuff_t *tvb _U_, 
   return offset;
 }
 static int dissect_SystemInformationBlockType3_v10j0_IEs_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109632,6 +111561,8 @@ static int dissect_SystemInformationBlockType3_v10j0_IEs_PDU(tvbuff_t *tvb _U_, 
   return offset;
 }
 static int dissect_SystemInformationBlockType5_v8h0_IEs_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109640,6 +111571,8 @@ static int dissect_SystemInformationBlockType5_v8h0_IEs_PDU(tvbuff_t *tvb _U_, p
   return offset;
 }
 static int dissect_SystemInformationBlockType6_v8h0_IEs_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109648,6 +111581,8 @@ static int dissect_SystemInformationBlockType6_v8h0_IEs_PDU(tvbuff_t *tvb _U_, p
   return offset;
 }
 static int dissect_UE_EUTRA_Capability_v10j0_IEs_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109655,7 +111590,19 @@ static int dissect_UE_EUTRA_Capability_v10j0_IEs_PDU(tvbuff_t *tvb _U_, packet_i
   offset += 7; offset >>= 3;
   return offset;
 }
+static int dissect_UE_EUTRA_Capability_v13e0b_IEs_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
+  int offset = 0;
+  asn1_ctx_t asn1_ctx;
+  asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
+  offset = dissect_lte_rrc_UE_EUTRA_Capability_v13e0b_IEs(tvb, offset, &asn1_ctx, tree, hf_lte_rrc_UE_EUTRA_Capability_v13e0b_IEs_PDU);
+  offset += 7; offset >>= 3;
+  return offset;
+}
 static int dissect_UE_EUTRA_Capability_v9a0_IEs_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109664,6 +111611,8 @@ static int dissect_UE_EUTRA_Capability_v9a0_IEs_PDU(tvbuff_t *tvb _U_, packet_in
   return offset;
 }
 static int dissect_UE_Capability_NB_Ext_r14_IEs_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109672,6 +111621,8 @@ static int dissect_UE_Capability_NB_Ext_r14_IEs_PDU(tvbuff_t *tvb _U_, packet_in
   return offset;
 }
 static int dissect_UE_Capability_NB_r13_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109680,6 +111631,8 @@ static int dissect_UE_Capability_NB_r13_PDU(tvbuff_t *tvb _U_, packet_info *pinf
   return offset;
 }
 static int dissect_UECapabilityInformation_NB_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109688,6 +111641,8 @@ static int dissect_UECapabilityInformation_NB_PDU(tvbuff_t *tvb _U_, packet_info
   return offset;
 }
 static int dissect_UE_RadioPagingInfo_NB_r13_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -109698,7 +111653,7 @@ static int dissect_UE_RadioPagingInfo_NB_r13_PDU(tvbuff_t *tvb _U_, packet_info 
 
 
 /*--- End of included file: packet-lte-rrc-fn.c ---*/
-#line 3137 "./asn1/lte-rrc/packet-lte-rrc-template.c"
+#line 3182 "./asn1/lte-rrc/packet-lte-rrc-template.c"
 
 static int
 dissect_lte_rrc_DL_CCCH(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U_)
@@ -110100,7 +112055,7 @@ void proto_register_lte_rrc(void) {
       { "UERadioAccessCapabilityInformation", "lte-rrc.UERadioAccessCapabilityInformation_element",
         FT_NONE, BASE_NONE, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_UERadioPagingInformation_PDU,
+    { &hf_lte_rrc_lte_rrc_UERadioPagingInformation_PDU,
       { "UERadioPagingInformation", "lte-rrc.UERadioPagingInformation_element",
         FT_NONE, BASE_NONE, NULL, 0,
         NULL, HFILL }},
@@ -110152,6 +112107,10 @@ void proto_register_lte_rrc(void) {
       { "SC-MCCH-Message-r13", "lte-rrc.SC_MCCH_Message_r13_element",
         FT_NONE, BASE_NONE, NULL, 0,
         NULL, HFILL }},
+    { &hf_lte_rrc_lte_rrc_MeasurementReport_PDU,
+      { "MeasurementReport", "lte-rrc.MeasurementReport_element",
+        FT_NONE, BASE_NONE, NULL, 0,
+        NULL, HFILL }},
     { &hf_lte_rrc_RRCConnectionReconfiguration_PDU,
       { "RRCConnectionReconfiguration", "lte-rrc.RRCConnectionReconfiguration_element",
         FT_NONE, BASE_NONE, NULL, 0,
@@ -110171,6 +112130,14 @@ void proto_register_lte_rrc(void) {
     { &hf_lte_rrc_lte_rrc_RLF_Report_v9e0_PDU,
       { "RLF-Report-v9e0", "lte-rrc.RLF_Report_v9e0_element",
         FT_NONE, BASE_NONE, NULL, 0,
+        NULL, HFILL }},
+    { &hf_lte_rrc_lte_rrc_MeasResultSCG_FailureMRDC_r15_PDU,
+      { "MeasResultSCG-FailureMRDC-r15", "lte-rrc.MeasResultSCG_FailureMRDC_r15_element",
+        FT_NONE, BASE_NONE, NULL, 0,
+        NULL, HFILL }},
+    { &hf_lte_rrc_lte_rrc_MeasResultList3EUTRA_r15_PDU,
+      { "MeasResultList3EUTRA-r15", "lte-rrc.MeasResultList3EUTRA_r15",
+        FT_UINT32, BASE_DEC, NULL, 0,
         NULL, HFILL }},
     { &hf_lte_rrc_lte_rrc_UE_EUTRA_Capability_PDU,
       { "UE-EUTRA-Capability", "lte-rrc.UE_EUTRA_Capability_element",
@@ -110248,6 +112215,10 @@ void proto_register_lte_rrc(void) {
       { "HandoverPreparationInformation-v9j0-IEs", "lte-rrc.HandoverPreparationInformation_v9j0_IEs_element",
         FT_NONE, BASE_NONE, NULL, 0,
         NULL, HFILL }},
+    { &hf_lte_rrc_SCG_Config_v12i0b_IEs_PDU,
+      { "SCG-Config-v12i0b-IEs", "lte-rrc.SCG_Config_v12i0b_IEs_element",
+        FT_NONE, BASE_NONE, NULL, 0,
+        NULL, HFILL }},
     { &hf_lte_rrc_MBMSInterestIndication_r11_PDU,
       { "MBMSInterestIndication-r11", "lte-rrc.MBMSInterestIndication_r11_element",
         FT_NONE, BASE_NONE, NULL, 0,
@@ -110292,8 +112263,8 @@ void proto_register_lte_rrc(void) {
       { "RRCConnectionRelease-v9e0-IEs", "lte-rrc.RRCConnectionRelease_v9e0_IEs_element",
         FT_NONE, BASE_NONE, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_SCGFailureInformation_v12d0_IEs_PDU,
-      { "SCGFailureInformation-v12d0-IEs", "lte-rrc.SCGFailureInformation_v12d0_IEs_element",
+    { &hf_lte_rrc_SCGFailureInformation_v12d0b_IEs_PDU,
+      { "SCGFailureInformation-v12d0b-IEs", "lte-rrc.SCGFailureInformation_v12d0b_IEs_element",
         FT_NONE, BASE_NONE, NULL, 0,
         NULL, HFILL }},
     { &hf_lte_rrc_SystemInformationBlockType1_v8h0_IEs_PDU,
@@ -110326,6 +112297,10 @@ void proto_register_lte_rrc(void) {
         NULL, HFILL }},
     { &hf_lte_rrc_UE_EUTRA_Capability_v10j0_IEs_PDU,
       { "UE-EUTRA-Capability-v10j0-IEs", "lte-rrc.UE_EUTRA_Capability_v10j0_IEs_element",
+        FT_NONE, BASE_NONE, NULL, 0,
+        NULL, HFILL }},
+    { &hf_lte_rrc_UE_EUTRA_Capability_v13e0b_IEs_PDU,
+      { "UE-EUTRA-Capability-v13e0b-IEs", "lte-rrc.UE_EUTRA_Capability_v13e0b_IEs_element",
         FT_NONE, BASE_NONE, NULL, 0,
         NULL, HFILL }},
     { &hf_lte_rrc_UE_EUTRA_Capability_v9a0_IEs_PDU,
@@ -110571,19 +112546,31 @@ void proto_register_lte_rrc(void) {
     { &hf_lte_rrc_nonCriticalExtension_15,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "SCG_Config_v12x0_IEs", HFILL }},
+        "SCG_Config_v12i0a_IEs", HFILL }},
+    { &hf_lte_rrc_lateNonCriticalExtension_02,
+      { "lateNonCriticalExtension", "lte-rrc.lateNonCriticalExtension",
+        FT_BYTES, BASE_NONE, NULL, 0,
+        "T_lateNonCriticalExtension_01", HFILL }},
     { &hf_lte_rrc_nonCriticalExtension_16,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "SCG_Config_v13c0_IEs", HFILL }},
-    { &hf_lte_rrc_scg_RadioConfig_v13c0,
-      { "scg-RadioConfig-v13c0", "lte-rrc.scg_RadioConfig_v13c0_element",
+    { &hf_lte_rrc_scg_RadioConfig_v12i0,
+      { "scg-RadioConfig-v12i0", "lte-rrc.scg_RadioConfig_v12i0_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "SCG_ConfigPartSCG_v13c0", HFILL }},
+        "SCG_ConfigPartSCG_v12f0", HFILL }},
     { &hf_lte_rrc_nonCriticalExtension_17,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "T_nonCriticalExtension_03", HFILL }},
+    { &hf_lte_rrc_scg_RadioConfig_v13c0,
+      { "scg-RadioConfig-v13c0", "lte-rrc.scg_RadioConfig_v13c0_element",
+        FT_NONE, BASE_NONE, NULL, 0,
+        "SCG_ConfigPartSCG_v13c0", HFILL }},
+    { &hf_lte_rrc_nonCriticalExtension_18,
+      { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
+        FT_NONE, BASE_NONE, NULL, 0,
+        "T_nonCriticalExtension_04", HFILL }},
     { &hf_lte_rrc_criticalExtensions_03,
       { "criticalExtensions", "lte-rrc.criticalExtensions",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_criticalExtensions_03_vals), 0,
@@ -110652,7 +112639,7 @@ void proto_register_lte_rrc(void) {
       { "p-Max-r12", "lte-rrc.p_Max_r12",
         FT_INT32, BASE_DEC|BASE_UNIT_STRING, &units_dbm, 0,
         "P_Max", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_18,
+    { &hf_lte_rrc_nonCriticalExtension_19,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "SCG_ConfigInfo_v1310_IEs", HFILL }},
@@ -110676,7 +112663,7 @@ void proto_register_lte_rrc(void) {
       { "sCellToReleaseListSCG-Ext-r13", "lte-rrc.sCellToReleaseListSCG_Ext_r13",
         FT_UINT32, BASE_DEC, NULL, 0,
         "SCellToReleaseListExt_r13", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_19,
+    { &hf_lte_rrc_nonCriticalExtension_20,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "SCG_ConfigInfo_v1330_IEs", HFILL }},
@@ -110684,7 +112671,7 @@ void proto_register_lte_rrc(void) {
       { "measResultListRSSI-SCG-r13", "lte-rrc.measResultListRSSI_SCG_r13",
         FT_UINT32, BASE_DEC, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_20,
+    { &hf_lte_rrc_nonCriticalExtension_21,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "SCG_ConfigInfo_v1430_IEs", HFILL }},
@@ -110696,7 +112683,7 @@ void proto_register_lte_rrc(void) {
       { "measGapConfigPerCC-List", "lte-rrc.measGapConfigPerCC_List",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_MeasGapConfigPerCC_List_r14_vals), 0,
         "MeasGapConfigPerCC_List_r14", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_21,
+    { &hf_lte_rrc_nonCriticalExtension_22,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "SCG_ConfigInfo_v1530_IEs", HFILL }},
@@ -110708,10 +112695,10 @@ void proto_register_lte_rrc(void) {
       { "drb-ToReleaseListSCG-r15", "lte-rrc.drb_ToReleaseListSCG_r15",
         FT_UINT32, BASE_DEC, NULL, 0,
         "DRB_ToReleaseList_r15", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_22,
+    { &hf_lte_rrc_nonCriticalExtension_23,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_nonCriticalExtension_04", HFILL }},
+        "T_nonCriticalExtension_05", HFILL }},
     { &hf_lte_rrc_DRB_InfoListSCG_r12_item,
       { "DRB-InfoSCG-r12", "lte-rrc.DRB_InfoSCG_r12_element",
         FT_NONE, BASE_NONE, NULL, 0,
@@ -110852,10 +112839,10 @@ void proto_register_lte_rrc(void) {
       { "mpdcch-NumRepetition-r13", "lte-rrc.mpdcch_NumRepetition_r13",
         FT_UINT32, BASE_DEC, NULL, 0,
         "INTEGER_1_256", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_23,
+    { &hf_lte_rrc_nonCriticalExtension_24,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_nonCriticalExtension_05", HFILL }},
+        "T_nonCriticalExtension_06", HFILL }},
     { &hf_lte_rrc_criticalExtensions_05,
       { "criticalExtensions", "lte-rrc.criticalExtensions",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_criticalExtensions_05_vals), 0,
@@ -110876,10 +112863,10 @@ void proto_register_lte_rrc(void) {
       { "ue-RadioAccessCapabilityInfo", "lte-rrc.ue_RadioAccessCapabilityInfo",
         FT_BYTES, BASE_NONE, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_24,
+    { &hf_lte_rrc_nonCriticalExtension_25,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_nonCriticalExtension_06", HFILL }},
+        "T_nonCriticalExtension_07", HFILL }},
     { &hf_lte_rrc_criticalExtensions_06,
       { "criticalExtensions", "lte-rrc.criticalExtensions",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_criticalExtensions_06_vals), 0,
@@ -110900,7 +112887,7 @@ void proto_register_lte_rrc(void) {
       { "ue-RadioPagingInfo-r12", "lte-rrc.ue_RadioPagingInfo_r12",
         FT_BYTES, BASE_NONE, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_25,
+    { &hf_lte_rrc_nonCriticalExtension_26,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UERadioPagingInformation_v1310_IEs", HFILL }},
@@ -110912,10 +112899,10 @@ void proto_register_lte_rrc(void) {
       { "FreqBandIndicator-r11", "lte-rrc.FreqBandIndicator_r11",
         FT_UINT32, BASE_DEC, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_26,
+    { &hf_lte_rrc_nonCriticalExtension_27,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_nonCriticalExtension_07", HFILL }},
+        "T_nonCriticalExtension_08", HFILL }},
     { &hf_lte_rrc_sourceMeasConfig,
       { "sourceMeasConfig", "lte-rrc.sourceMeasConfig_element",
         FT_NONE, BASE_NONE, NULL, 0,
@@ -110970,6 +112957,14 @@ void proto_register_lte_rrc(void) {
         "SCG_Config_r12", HFILL }},
     { &hf_lte_rrc_as_ConfigNR_r15,
       { "as-ConfigNR-r15", "lte-rrc.as_ConfigNR_r15_element",
+        FT_NONE, BASE_NONE, NULL, 0,
+        NULL, HFILL }},
+    { &hf_lte_rrc_as_Config_v1550,
+      { "as-Config-v1550", "lte-rrc.as_Config_v1550_element",
+        FT_NONE, BASE_NONE, NULL, 0,
+        NULL, HFILL }},
+    { &hf_lte_rrc_as_ConfigNR_v1570,
+      { "as-ConfigNR-v1570", "lte-rrc.as_ConfigNR_v1570_element",
         FT_NONE, BASE_NONE, NULL, 0,
         NULL, HFILL }},
     { &hf_lte_rrc_sourceDl_CarrierFreq_v9e0,
@@ -111040,6 +113035,26 @@ void proto_register_lte_rrc(void) {
       { "sourceOtherConfigSN-NR-r15", "lte-rrc.sourceOtherConfigSN_NR_r15",
         FT_BYTES, BASE_NONE, NULL, 0,
         NULL, HFILL }},
+    { &hf_lte_rrc_sourceSCG_ConfiguredNR_r15,
+      { "sourceSCG-ConfiguredNR-r15", "lte-rrc.sourceSCG_ConfiguredNR_r15",
+        FT_UINT32, BASE_DEC, VALS(lte_rrc_T_sourceSCG_ConfiguredNR_r15_vals), 0,
+        NULL, HFILL }},
+    { &hf_lte_rrc_tdm_PatternConfig_r15,
+      { "tdm-PatternConfig-r15", "lte-rrc.tdm_PatternConfig_r15_element",
+        FT_NONE, BASE_NONE, NULL, 0,
+        NULL, HFILL }},
+    { &hf_lte_rrc_subframeAssignment_r15,
+      { "subframeAssignment-r15", "lte-rrc.subframeAssignment_r15",
+        FT_UINT32, BASE_DEC, VALS(lte_rrc_SubframeAssignment_r15_vals), 0,
+        NULL, HFILL }},
+    { &hf_lte_rrc_harq_Offset_r15,
+      { "harq-Offset-r15", "lte-rrc.harq_Offset_r15",
+        FT_UINT32, BASE_DEC, NULL, 0,
+        "INTEGER_0_9", HFILL }},
+    { &hf_lte_rrc_p_MaxEUTRA_r15,
+      { "p-MaxEUTRA-r15", "lte-rrc.p_MaxEUTRA_r15",
+        FT_INT32, BASE_DEC|BASE_UNIT_STRING, &units_dbm, 0,
+        "P_Max", HFILL }},
     { &hf_lte_rrc_reestablishmentInfo,
       { "reestablishmentInfo", "lte-rrc.reestablishmentInfo_element",
         FT_NONE, BASE_NONE, NULL, 0,
@@ -111584,11 +113599,11 @@ void proto_register_lte_rrc(void) {
       { "drb-CountMSB-InfoList", "lte-rrc.drb_CountMSB_InfoList",
         FT_UINT32, BASE_DEC, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_27,
+    { &hf_lte_rrc_nonCriticalExtension_28,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "CounterCheck_v8a0_IEs", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_28,
+    { &hf_lte_rrc_nonCriticalExtension_29,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "CounterCheck_v1530_IEs", HFILL }},
@@ -111596,10 +113611,10 @@ void proto_register_lte_rrc(void) {
       { "drb-CountMSB-InfoListExt-r15", "lte-rrc.drb_CountMSB_InfoListExt_r15",
         FT_UINT32, BASE_DEC, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_29,
+    { &hf_lte_rrc_nonCriticalExtension_30,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_nonCriticalExtension_08", HFILL }},
+        "T_nonCriticalExtension_09", HFILL }},
     { &hf_lte_rrc_DRB_CountMSB_InfoList_item,
       { "DRB-CountMSB-Info", "lte-rrc.DRB_CountMSB_Info_element",
         FT_NONE, BASE_NONE, NULL, 0,
@@ -111636,11 +113651,11 @@ void proto_register_lte_rrc(void) {
       { "drb-CountInfoList", "lte-rrc.drb_CountInfoList",
         FT_UINT32, BASE_DEC, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_30,
+    { &hf_lte_rrc_nonCriticalExtension_31,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "CounterCheckResponse_v8a0_IEs", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_31,
+    { &hf_lte_rrc_nonCriticalExtension_32,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "CounterCheckResponse_v1530_IEs", HFILL }},
@@ -111648,10 +113663,10 @@ void proto_register_lte_rrc(void) {
       { "drb-CountInfoListExt-r15", "lte-rrc.drb_CountInfoListExt_r15",
         FT_UINT32, BASE_DEC, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_32,
+    { &hf_lte_rrc_nonCriticalExtension_33,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_nonCriticalExtension_09", HFILL }},
+        "T_nonCriticalExtension_10", HFILL }},
     { &hf_lte_rrc_DRB_CountInfoList_item,
       { "DRB-CountInfo", "lte-rrc.DRB_CountInfo_element",
         FT_NONE, BASE_NONE, NULL, 0,
@@ -111680,14 +113695,14 @@ void proto_register_lte_rrc(void) {
       { "criticalExtensionsFuture", "lte-rrc.criticalExtensionsFuture_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "T_criticalExtensionsFuture_09", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_33,
-      { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
-        FT_NONE, BASE_NONE, NULL, 0,
-        "CSFBParametersRequestCDMA2000_v8a0_IEs", HFILL }},
     { &hf_lte_rrc_nonCriticalExtension_34,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_nonCriticalExtension_10", HFILL }},
+        "CSFBParametersRequestCDMA2000_v8a0_IEs", HFILL }},
+    { &hf_lte_rrc_nonCriticalExtension_35,
+      { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
+        FT_NONE, BASE_NONE, NULL, 0,
+        "T_nonCriticalExtension_11", HFILL }},
     { &hf_lte_rrc_criticalExtensions_10,
       { "criticalExtensions", "lte-rrc.criticalExtensions",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_criticalExtensions_10_vals), 0,
@@ -111708,14 +113723,14 @@ void proto_register_lte_rrc(void) {
       { "mobilityParameters", "lte-rrc.mobilityParameters",
         FT_BYTES, BASE_NONE, NULL, 0,
         "MobilityParametersCDMA2000", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_35,
-      { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
-        FT_NONE, BASE_NONE, NULL, 0,
-        "CSFBParametersResponseCDMA2000_v8a0_IEs", HFILL }},
     { &hf_lte_rrc_nonCriticalExtension_36,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_nonCriticalExtension_11", HFILL }},
+        "CSFBParametersResponseCDMA2000_v8a0_IEs", HFILL }},
+    { &hf_lte_rrc_nonCriticalExtension_37,
+      { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
+        FT_NONE, BASE_NONE, NULL, 0,
+        "T_nonCriticalExtension_12", HFILL }},
     { &hf_lte_rrc_criticalExtensions_11,
       { "criticalExtensions", "lte-rrc.criticalExtensions",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_criticalExtensions_11_vals), 0,
@@ -111752,14 +113767,14 @@ void proto_register_lte_rrc(void) {
       { "dedicatedInfoCDMA2000-HRPD", "lte-rrc.dedicatedInfoCDMA2000_HRPD",
         FT_BYTES, BASE_NONE, NULL, 0,
         "DedicatedInfoCDMA2000", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_37,
-      { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
-        FT_NONE, BASE_NONE, NULL, 0,
-        "DLInformationTransfer_v8a0_IEs", HFILL }},
     { &hf_lte_rrc_nonCriticalExtension_38,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_nonCriticalExtension_12", HFILL }},
+        "DLInformationTransfer_v8a0_IEs", HFILL }},
+    { &hf_lte_rrc_nonCriticalExtension_39,
+      { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
+        FT_NONE, BASE_NONE, NULL, 0,
+        "T_nonCriticalExtension_13", HFILL }},
     { &hf_lte_rrc_dedicatedInfoType_r15,
       { "dedicatedInfoType-r15", "lte-rrc.dedicatedInfoType_r15",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_dedicatedInfoType_r15_vals), 0,
@@ -111784,10 +113799,6 @@ void proto_register_lte_rrc(void) {
       { "failedLogicalChannelInfo-r15", "lte-rrc.failedLogicalChannelInfo_r15_element",
         FT_NONE, BASE_NONE, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_39,
-      { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
-        FT_NONE, BASE_NONE, NULL, 0,
-        "T_nonCriticalExtension_13", HFILL }},
     { &hf_lte_rrc_failedLogicalChannelIdentity_r15,
       { "failedLogicalChannelIdentity-r15", "lte-rrc.failedLogicalChannelIdentity_r15_element",
         FT_NONE, BASE_NONE, NULL, 0,
@@ -112932,10 +114943,10 @@ void proto_register_lte_rrc(void) {
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "RRCConnectionReconfiguration_v890_IEs", HFILL }},
-    { &hf_lte_rrc_lateNonCriticalExtension_02,
+    { &hf_lte_rrc_lateNonCriticalExtension_03,
       { "lateNonCriticalExtension", "lte-rrc.lateNonCriticalExtension",
         FT_BYTES, BASE_NONE, NULL, 0,
-        "T_lateNonCriticalExtension_01", HFILL }},
+        "T_lateNonCriticalExtension_02", HFILL }},
     { &hf_lte_rrc_nonCriticalExtension_85,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
@@ -113124,10 +115135,6 @@ void proto_register_lte_rrc(void) {
       { "nr-SecondaryCellGroupConfig-r15", "lte-rrc.nr_SecondaryCellGroupConfig_r15",
         FT_BYTES, BASE_NONE, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_p_MaxEUTRA_r15,
-      { "p-MaxEUTRA-r15", "lte-rrc.p_MaxEUTRA_r15",
-        FT_INT32, BASE_DEC|BASE_UNIT_STRING, &units_dbm, 0,
-        "P_Max", HFILL }},
     { &hf_lte_rrc_sk_Counter_r15,
       { "sk-Counter-r15", "lte-rrc.sk_Counter_r15",
         FT_UINT32, BASE_DEC, NULL, 0,
@@ -113140,22 +115147,10 @@ void proto_register_lte_rrc(void) {
       { "nr-RadioBearerConfig2-r15", "lte-rrc.nr_RadioBearerConfig2_r15",
         FT_BYTES, BASE_NONE, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_tdm_PatternConfig_r15,
+    { &hf_lte_rrc_tdm_PatternConfig_r15_01,
       { "tdm-PatternConfig-r15", "lte-rrc.tdm_PatternConfig_r15",
-        FT_UINT32, BASE_DEC, VALS(lte_rrc_T_tdm_PatternConfig_r15_vals), 0,
+        FT_UINT32, BASE_DEC, VALS(lte_rrc_TDM_PatternConfig_r15_vals), 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_setup_02,
-      { "setup", "lte-rrc.setup_element",
-        FT_NONE, BASE_NONE, NULL, 0,
-        "T_setup_02", HFILL }},
-    { &hf_lte_rrc_subframeAssignment_r15,
-      { "subframeAssignment-r15", "lte-rrc.subframeAssignment_r15",
-        FT_UINT32, BASE_DEC, VALS(lte_rrc_SubframeAssignment_r15_vals), 0,
-        NULL, HFILL }},
-    { &hf_lte_rrc_harq_Offset_r15,
-      { "harq-Offset-r15", "lte-rrc.harq_Offset_r15",
-        FT_UINT32, BASE_DEC, NULL, 0,
-        "INTEGER_0_9", HFILL }},
     { &hf_lte_rrc_nonCriticalExtension_98,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
@@ -113376,10 +115371,10 @@ void proto_register_lte_rrc(void) {
       { "antennaInfoDedicatedSCell-r15", "lte-rrc.antennaInfoDedicatedSCell_r15_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "AntennaInfoDedicated_v10i0", HFILL }},
-    { &hf_lte_rrc_setup_03,
+    { &hf_lte_rrc_setup_02,
       { "setup", "lte-rrc.setup_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_setup_03", HFILL }},
+        "T_setup_02", HFILL }},
     { &hf_lte_rrc_scg_ConfigPartMCG_r12,
       { "scg-ConfigPartMCG-r12", "lte-rrc.scg_ConfigPartMCG_r12_element",
         FT_NONE, BASE_NONE, NULL, 0,
@@ -113392,18 +115387,18 @@ void proto_register_lte_rrc(void) {
       { "scg-ConfigPartSCG-r12", "lte-rrc.scg_ConfigPartSCG_r12_element",
         FT_NONE, BASE_NONE, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_setup_04,
+    { &hf_lte_rrc_setup_03,
       { "setup", "lte-rrc.setup_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_setup_04", HFILL }},
+        "T_setup_03", HFILL }},
     { &hf_lte_rrc_scg_ConfigPartSCG_v12f0,
       { "scg-ConfigPartSCG-v12f0", "lte-rrc.scg_ConfigPartSCG_v12f0_element",
         FT_NONE, BASE_NONE, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_setup_05,
+    { &hf_lte_rrc_setup_04,
       { "setup", "lte-rrc.setup_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_setup_05", HFILL }},
+        "T_setup_04", HFILL }},
     { &hf_lte_rrc_scg_ConfigPartSCG_v13c0,
       { "scg-ConfigPartSCG-v13c0", "lte-rrc.scg_ConfigPartSCG_v13c0_element",
         FT_NONE, BASE_NONE, NULL, 0,
@@ -113444,6 +115439,14 @@ void proto_register_lte_rrc(void) {
       { "sCellGroupToAddModListSCG-r15", "lte-rrc.sCellGroupToAddModListSCG_r15",
         FT_UINT32, BASE_DEC, NULL, 0,
         "SCellGroupToAddModList_r15", HFILL }},
+    { &hf_lte_rrc_measConfigSN_r15,
+      { "measConfigSN-r15", "lte-rrc.measConfigSN_r15_element",
+        FT_NONE, BASE_NONE, NULL, 0,
+        "MeasConfig", HFILL }},
+    { &hf_lte_rrc_tdm_PatternConfigNE_DC_r15,
+      { "tdm-PatternConfigNE-DC-r15", "lte-rrc.tdm_PatternConfigNE_DC_r15",
+        FT_UINT32, BASE_DEC, VALS(lte_rrc_TDM_PatternConfig_r15_vals), 0,
+        "TDM_PatternConfig_r15", HFILL }},
     { &hf_lte_rrc_pSCellToAddMod_v12f0,
       { "pSCellToAddMod-v12f0", "lte-rrc.pSCellToAddMod_v12f0_element",
         FT_NONE, BASE_NONE, NULL, 0,
@@ -113524,6 +115527,10 @@ void proto_register_lte_rrc(void) {
       { "nas-Container-r15", "lte-rrc.nas_Container_r15",
         FT_BYTES, BASE_NONE, NULL, 0,
         "T_nas_Container_r15_01", HFILL }},
+    { &hf_lte_rrc_setup_05,
+      { "setup", "lte-rrc.setup_element",
+        FT_NONE, BASE_NONE, NULL, 0,
+        "T_setup_05", HFILL }},
     { &hf_lte_rrc_criticalExtensions_25,
       { "criticalExtensions", "lte-rrc.criticalExtensions",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_criticalExtensions_25_vals), 0,
@@ -113848,10 +115855,10 @@ void proto_register_lte_rrc(void) {
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "RRCConnectionRelease_v890_IEs", HFILL }},
-    { &hf_lte_rrc_lateNonCriticalExtension_03,
+    { &hf_lte_rrc_lateNonCriticalExtension_04,
       { "lateNonCriticalExtension", "lte-rrc.lateNonCriticalExtension",
         FT_BYTES, BASE_NONE, NULL, 0,
-        "T_lateNonCriticalExtension_02", HFILL }},
+        "T_lateNonCriticalExtension_03", HFILL }},
     { &hf_lte_rrc_nonCriticalExtension_125,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
@@ -114763,11 +116770,11 @@ void proto_register_lte_rrc(void) {
     { &hf_lte_rrc_nonCriticalExtension_151,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "SCGFailureInformation_v1310_IEs", HFILL }},
-    { &hf_lte_rrc_lateNonCriticalExtension_04,
+        "SCGFailureInformation_v12d0a_IEs", HFILL }},
+    { &hf_lte_rrc_lateNonCriticalExtension_05,
       { "lateNonCriticalExtension", "lte-rrc.lateNonCriticalExtension",
         FT_BYTES, BASE_NONE, NULL, 0,
-        "T_lateNonCriticalExtension_03", HFILL }},
+        "T_lateNonCriticalExtension_04", HFILL }},
     { &hf_lte_rrc_nonCriticalExtension_152,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
@@ -115420,10 +117427,10 @@ void proto_register_lte_rrc(void) {
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "SystemInformationBlockType1_v890_IEs", HFILL }},
-    { &hf_lte_rrc_lateNonCriticalExtension_05,
+    { &hf_lte_rrc_lateNonCriticalExtension_06,
       { "lateNonCriticalExtension", "lte-rrc.lateNonCriticalExtension",
         FT_BYTES, BASE_NONE, NULL, 0,
-        "T_lateNonCriticalExtension_04", HFILL }},
+        "T_lateNonCriticalExtension_05", HFILL }},
     { &hf_lte_rrc_nonCriticalExtension_172,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
@@ -116207,6 +118214,22 @@ void proto_register_lte_rrc(void) {
     { &hf_lte_rrc_nonCriticalExtension_199,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
+        "UECapabilityEnquiry_v1550_IEs", HFILL }},
+    { &hf_lte_rrc_requestedCapabilityNR_r15,
+      { "requestedCapabilityNR-r15", "lte-rrc.requestedCapabilityNR_r15",
+        FT_BYTES, BASE_NONE, NULL, 0,
+        NULL, HFILL }},
+    { &hf_lte_rrc_nonCriticalExtension_200,
+      { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
+        FT_NONE, BASE_NONE, NULL, 0,
+        "UECapabilityEnquiry_v1560_IEs", HFILL }},
+    { &hf_lte_rrc_requestedCapabilityCommon_r15,
+      { "requestedCapabilityCommon-r15", "lte-rrc.requestedCapabilityCommon_r15",
+        FT_BYTES, BASE_NONE, NULL, 0,
+        NULL, HFILL }},
+    { &hf_lte_rrc_nonCriticalExtension_201,
+      { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
+        FT_NONE, BASE_NONE, NULL, 0,
         "T_nonCriticalExtension_61", HFILL }},
     { &hf_lte_rrc_UE_CapabilityRequest_item,
       { "RAT-Type", "lte-rrc.RAT_Type",
@@ -116232,11 +118255,11 @@ void proto_register_lte_rrc(void) {
       { "ue-CapabilityRAT-ContainerList", "lte-rrc.ue_CapabilityRAT_ContainerList",
         FT_UINT32, BASE_DEC, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_200,
+    { &hf_lte_rrc_nonCriticalExtension_202,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UECapabilityInformation_v8a0_IEs", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_201,
+    { &hf_lte_rrc_nonCriticalExtension_203,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UECapabilityInformation_v1250_IEs", HFILL }},
@@ -116244,7 +118267,7 @@ void proto_register_lte_rrc(void) {
       { "ue-RadioPagingInfo-r12", "lte-rrc.ue_RadioPagingInfo_r12_element",
         FT_NONE, BASE_NONE, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_202,
+    { &hf_lte_rrc_nonCriticalExtension_204,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "T_nonCriticalExtension_62", HFILL }},
@@ -116272,11 +118295,11 @@ void proto_register_lte_rrc(void) {
       { "rlf-ReportReq-r9", "lte-rrc.rlf_ReportReq_r9",
         FT_BOOLEAN, BASE_NONE, NULL, 0,
         "BOOLEAN", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_203,
+    { &hf_lte_rrc_nonCriticalExtension_205,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UEInformationRequest_v930_IEs", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_204,
+    { &hf_lte_rrc_nonCriticalExtension_206,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UEInformationRequest_v1020_IEs", HFILL }},
@@ -116284,7 +118307,7 @@ void proto_register_lte_rrc(void) {
       { "logMeasReportReq-r10", "lte-rrc.logMeasReportReq_r10",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_logMeasReportReq_r10_vals), 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_205,
+    { &hf_lte_rrc_nonCriticalExtension_207,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UEInformationRequest_v1130_IEs", HFILL }},
@@ -116292,7 +118315,7 @@ void proto_register_lte_rrc(void) {
       { "connEstFailReportReq-r11", "lte-rrc.connEstFailReportReq_r11",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_connEstFailReportReq_r11_vals), 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_206,
+    { &hf_lte_rrc_nonCriticalExtension_208,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UEInformationRequest_v1250_IEs", HFILL }},
@@ -116300,7 +118323,7 @@ void proto_register_lte_rrc(void) {
       { "mobilityHistoryReportReq-r12", "lte-rrc.mobilityHistoryReportReq_r12",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_mobilityHistoryReportReq_r12_vals), 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_207,
+    { &hf_lte_rrc_nonCriticalExtension_209,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UEInformationRequest_v1530_IEs", HFILL }},
@@ -116312,7 +118335,7 @@ void proto_register_lte_rrc(void) {
       { "flightPathInfoReq-r15", "lte-rrc.flightPathInfoReq_r15_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "FlightPathInfoReportConfig_r15", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_208,
+    { &hf_lte_rrc_nonCriticalExtension_210,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "T_nonCriticalExtension_63", HFILL }},
@@ -116348,7 +118371,7 @@ void proto_register_lte_rrc(void) {
       { "rlf-Report-r9", "lte-rrc.rlf_Report_r9_element",
         FT_NONE, BASE_NONE, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_209,
+    { &hf_lte_rrc_nonCriticalExtension_211,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UEInformationResponse_v930_IEs", HFILL }},
@@ -116356,15 +118379,15 @@ void proto_register_lte_rrc(void) {
       { "rlf-Report-v9e0", "lte-rrc.rlf_Report_v9e0_element",
         FT_NONE, BASE_NONE, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_210,
+    { &hf_lte_rrc_nonCriticalExtension_212,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "T_nonCriticalExtension_64", HFILL }},
-    { &hf_lte_rrc_lateNonCriticalExtension_06,
+    { &hf_lte_rrc_lateNonCriticalExtension_07,
       { "lateNonCriticalExtension", "lte-rrc.lateNonCriticalExtension",
         FT_BYTES, BASE_NONE, NULL, 0,
-        "T_lateNonCriticalExtension_05", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_211,
+        "T_lateNonCriticalExtension_06", HFILL }},
+    { &hf_lte_rrc_nonCriticalExtension_213,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UEInformationResponse_v1020_IEs", HFILL }},
@@ -116372,7 +118395,7 @@ void proto_register_lte_rrc(void) {
       { "logMeasReport-r10", "lte-rrc.logMeasReport_r10_element",
         FT_NONE, BASE_NONE, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_212,
+    { &hf_lte_rrc_nonCriticalExtension_214,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UEInformationResponse_v1130_IEs", HFILL }},
@@ -116380,7 +118403,7 @@ void proto_register_lte_rrc(void) {
       { "connEstFailReport-r11", "lte-rrc.connEstFailReport_r11_element",
         FT_NONE, BASE_NONE, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_213,
+    { &hf_lte_rrc_nonCriticalExtension_215,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UEInformationResponse_v1250_IEs", HFILL }},
@@ -116388,7 +118411,7 @@ void proto_register_lte_rrc(void) {
       { "mobilityHistoryReport-r12", "lte-rrc.mobilityHistoryReport_r12",
         FT_UINT32, BASE_DEC, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_214,
+    { &hf_lte_rrc_nonCriticalExtension_216,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UEInformationResponse_v1530_IEs", HFILL }},
@@ -116400,7 +118423,7 @@ void proto_register_lte_rrc(void) {
       { "flightPathInfoReport-r15", "lte-rrc.flightPathInfoReport_r15_element",
         FT_NONE, BASE_NONE, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_215,
+    { &hf_lte_rrc_nonCriticalExtension_217,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "T_nonCriticalExtension_65", HFILL }},
@@ -116824,7 +118847,7 @@ void proto_register_lte_rrc(void) {
       { "WayPointLocation-r15", "lte-rrc.WayPointLocation_r15_element",
         FT_NONE, BASE_NONE, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_216,
+    { &hf_lte_rrc_nonCriticalExtension_218,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "T_nonCriticalExtension_66", HFILL }},
@@ -116860,11 +118883,11 @@ void proto_register_lte_rrc(void) {
       { "dedicatedInfo", "lte-rrc.dedicatedInfo",
         FT_BYTES, BASE_NONE, NULL, 0,
         "DedicatedInfoCDMA2000", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_217,
+    { &hf_lte_rrc_nonCriticalExtension_219,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "ULHandoverPreparationTransfer_v8a0_IEs", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_218,
+    { &hf_lte_rrc_nonCriticalExtension_220,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "T_nonCriticalExtension_67", HFILL }},
@@ -116888,11 +118911,11 @@ void proto_register_lte_rrc(void) {
       { "dedicatedInfoType", "lte-rrc.dedicatedInfoType",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_dedicatedInfoType_01_vals), 0,
         "T_dedicatedInfoType_01", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_219,
+    { &hf_lte_rrc_nonCriticalExtension_221,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "ULInformationTransfer_v8a0_IEs", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_220,
+    { &hf_lte_rrc_nonCriticalExtension_222,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "T_nonCriticalExtension_68", HFILL }},
@@ -116916,7 +118939,7 @@ void proto_register_lte_rrc(void) {
       { "ul-DCCH-MessageNR-r15", "lte-rrc.ul_DCCH_MessageNR_r15",
         FT_BYTES, BASE_NONE, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_221,
+    { &hf_lte_rrc_nonCriticalExtension_223,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "T_nonCriticalExtension_69", HFILL }},
@@ -116940,7 +118963,7 @@ void proto_register_lte_rrc(void) {
       { "wlan-Status-r13", "lte-rrc.wlan_Status_r13",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_WLAN_Status_r13_vals), 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_222,
+    { &hf_lte_rrc_nonCriticalExtension_224,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "WLANConnectionStatusReport_v1430_IEs", HFILL }},
@@ -116948,7 +118971,7 @@ void proto_register_lte_rrc(void) {
       { "wlan-Status-v1430", "lte-rrc.wlan_Status_v1430",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_WLAN_Status_v1430_vals), 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_223,
+    { &hf_lte_rrc_nonCriticalExtension_225,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "T_nonCriticalExtension_70", HFILL }},
@@ -117004,10 +119027,10 @@ void proto_register_lte_rrc(void) {
       { "timeAlignmentTimerCommon", "lte-rrc.timeAlignmentTimerCommon",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_TimeAlignmentTimer_vals), 0,
         "TimeAlignmentTimer", HFILL }},
-    { &hf_lte_rrc_lateNonCriticalExtension_07,
+    { &hf_lte_rrc_lateNonCriticalExtension_08,
       { "lateNonCriticalExtension", "lte-rrc.lateNonCriticalExtension",
         FT_BYTES, BASE_NONE, NULL, 0,
-        "T_lateNonCriticalExtension_06", HFILL }},
+        "T_lateNonCriticalExtension_07", HFILL }},
     { &hf_lte_rrc_ssac_BarringForMMTEL_Voice_r9,
       { "ssac-BarringForMMTEL-Voice-r9", "lte-rrc.ssac_BarringForMMTEL_Voice_r9_element",
         FT_NONE, BASE_NONE, NULL, 0,
@@ -117108,7 +119131,7 @@ void proto_register_lte_rrc(void) {
       { "AdditionalSpectrumEmission", "lte-rrc.AdditionalSpectrumEmission",
         FT_UINT32, BASE_DEC, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_224,
+    { &hf_lte_rrc_nonCriticalExtension_226,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "SystemInformationBlockType2_v9e0_IEs", HFILL }},
@@ -117116,11 +119139,11 @@ void proto_register_lte_rrc(void) {
       { "ul-CarrierFreq-v9e0", "lte-rrc.ul_CarrierFreq_v9e0",
         FT_UINT32, BASE_DEC, NULL, 0,
         "ARFCN_ValueEUTRA_v9e0", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_225,
+    { &hf_lte_rrc_nonCriticalExtension_227,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "SystemInformationBlockType2_v9i0_IEs", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_226,
+    { &hf_lte_rrc_nonCriticalExtension_228,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension",
         FT_BYTES, BASE_NONE, NULL, 0,
         "T_nonCriticalExtension_71", HFILL }},
@@ -117144,11 +119167,11 @@ void proto_register_lte_rrc(void) {
       { "AdditionalSpectrumEmission-v10l0", "lte-rrc.AdditionalSpectrumEmission_v10l0",
         FT_UINT32, BASE_DEC, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_227,
+    { &hf_lte_rrc_nonCriticalExtension_229,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "SystemInformationBlockType2_v10n0_IEs", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_228,
+    { &hf_lte_rrc_nonCriticalExtension_230,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "SystemInformationBlockType2_v13c0_IEs", HFILL }},
@@ -117156,7 +119179,7 @@ void proto_register_lte_rrc(void) {
       { "uplinkPowerControlCommon-v13c0", "lte-rrc.uplinkPowerControlCommon_v13c0_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UplinkPowerControlCommon_v1310", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_229,
+    { &hf_lte_rrc_nonCriticalExtension_231,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "T_nonCriticalExtension_72", HFILL }},
@@ -117376,10 +119399,10 @@ void proto_register_lte_rrc(void) {
       { "t-ReselectionEUTRA-SF", "lte-rrc.t_ReselectionEUTRA_SF_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "SpeedStateScaleFactors", HFILL }},
-    { &hf_lte_rrc_lateNonCriticalExtension_08,
+    { &hf_lte_rrc_lateNonCriticalExtension_09,
       { "lateNonCriticalExtension", "lte-rrc.lateNonCriticalExtension",
         FT_BYTES, BASE_NONE, NULL, 0,
-        "T_lateNonCriticalExtension_07", HFILL }},
+        "T_lateNonCriticalExtension_08", HFILL }},
     { &hf_lte_rrc_s_IntraSearch_v920,
       { "s-IntraSearch-v920", "lte-rrc.s_IntraSearch_v920_element",
         FT_NONE, BASE_NONE, NULL, 0,
@@ -117448,11 +119471,11 @@ void proto_register_lte_rrc(void) {
       { "redistrOnPagingOnly-r13", "lte-rrc.redistrOnPagingOnly_r13",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_redistrOnPagingOnly_r13_vals), 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_230,
+    { &hf_lte_rrc_nonCriticalExtension_232,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "SystemInformationBlockType3_v10l0_IEs", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_231,
+    { &hf_lte_rrc_nonCriticalExtension_233,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "T_nonCriticalExtension_73", HFILL }},
@@ -117500,10 +119523,10 @@ void proto_register_lte_rrc(void) {
       { "interFreqCarrierFreqList", "lte-rrc.interFreqCarrierFreqList",
         FT_UINT32, BASE_DEC, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_lateNonCriticalExtension_09,
+    { &hf_lte_rrc_lateNonCriticalExtension_10,
       { "lateNonCriticalExtension", "lte-rrc.lateNonCriticalExtension",
         FT_BYTES, BASE_NONE, NULL, 0,
-        "T_lateNonCriticalExtension_08", HFILL }},
+        "T_lateNonCriticalExtension_09", HFILL }},
     { &hf_lte_rrc_interFreqCarrierFreqList_v1250,
       { "interFreqCarrierFreqList-v1250", "lte-rrc.interFreqCarrierFreqList_v1250",
         FT_UINT32, BASE_DEC, NULL, 0,
@@ -117560,7 +119583,7 @@ void proto_register_lte_rrc(void) {
       { "InterFreqCarrierFreqInfo-v8h0", "lte-rrc.InterFreqCarrierFreqInfo_v8h0_element",
         FT_NONE, BASE_NONE, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_232,
+    { &hf_lte_rrc_nonCriticalExtension_234,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "SystemInformationBlockType5_v9e0_IEs", HFILL }},
@@ -117572,7 +119595,7 @@ void proto_register_lte_rrc(void) {
       { "InterFreqCarrierFreqInfo-v9e0", "lte-rrc.InterFreqCarrierFreqInfo_v9e0_element",
         FT_NONE, BASE_NONE, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_233,
+    { &hf_lte_rrc_nonCriticalExtension_235,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "SystemInformationBlockType5_v10j0_IEs", HFILL }},
@@ -117584,7 +119607,7 @@ void proto_register_lte_rrc(void) {
       { "InterFreqCarrierFreqInfo-v10j0", "lte-rrc.InterFreqCarrierFreqInfo_v10j0_element",
         FT_NONE, BASE_NONE, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_234,
+    { &hf_lte_rrc_nonCriticalExtension_236,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "SystemInformationBlockType5_v10l0_IEs", HFILL }},
@@ -117596,7 +119619,7 @@ void proto_register_lte_rrc(void) {
       { "InterFreqCarrierFreqInfo-v10l0", "lte-rrc.InterFreqCarrierFreqInfo_v10l0_element",
         FT_NONE, BASE_NONE, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_235,
+    { &hf_lte_rrc_nonCriticalExtension_237,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "SystemInformationBlockType5_v13a0_IEs", HFILL }},
@@ -117604,7 +119627,7 @@ void proto_register_lte_rrc(void) {
       { "interFreqCarrierFreqList-v13a0", "lte-rrc.interFreqCarrierFreqList_v13a0",
         FT_UINT32, BASE_DEC, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_236,
+    { &hf_lte_rrc_nonCriticalExtension_238,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "T_nonCriticalExtension_74", HFILL }},
@@ -117828,10 +119851,10 @@ void proto_register_lte_rrc(void) {
       { "t-ReselectionUTRA-SF", "lte-rrc.t_ReselectionUTRA_SF_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "SpeedStateScaleFactors", HFILL }},
-    { &hf_lte_rrc_lateNonCriticalExtension_10,
+    { &hf_lte_rrc_lateNonCriticalExtension_11,
       { "lateNonCriticalExtension", "lte-rrc.lateNonCriticalExtension",
         FT_BYTES, BASE_NONE, NULL, 0,
-        "T_lateNonCriticalExtension_09", HFILL }},
+        "T_lateNonCriticalExtension_10", HFILL }},
     { &hf_lte_rrc_carrierFreqListUTRA_FDD_v1250,
       { "carrierFreqListUTRA-FDD-v1250", "lte-rrc.carrierFreqListUTRA_FDD_v1250",
         FT_UINT32, BASE_DEC, NULL, 0,
@@ -117864,7 +119887,7 @@ void proto_register_lte_rrc(void) {
       { "CarrierFreqInfoUTRA-FDD-v8h0", "lte-rrc.CarrierFreqInfoUTRA_FDD_v8h0_element",
         FT_NONE, BASE_NONE, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_237,
+    { &hf_lte_rrc_nonCriticalExtension_239,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "T_nonCriticalExtension_75", HFILL }},
@@ -118987,7 +121010,7 @@ void proto_register_lte_rrc(void) {
     { &hf_lte_rrc_q_QualMin_r15,
       { "q-QualMin-r15", "lte-rrc.q_QualMin_r15",
         FT_INT32, BASE_DEC|BASE_UNIT_STRING, &units_decibels, 0,
-        "Q_QualMin_r9", HFILL }},
+        "INTEGER_M43_M12", HFILL }},
     { &hf_lte_rrc_deriveSSB_IndexFromCell_r15,
       { "deriveSSB-IndexFromCell-r15", "lte-rrc.deriveSSB_IndexFromCell_r15",
         FT_BOOLEAN, BASE_NONE, NULL, 0,
@@ -119000,6 +121023,26 @@ void proto_register_lte_rrc(void) {
       { "threshRS-Index-r15", "lte-rrc.threshRS_Index_r15_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "ThresholdListNR_r15", HFILL }},
+    { &hf_lte_rrc_multiBandNsPmaxListNR_v1550,
+      { "multiBandNsPmaxListNR-v1550", "lte-rrc.multiBandNsPmaxListNR_v1550",
+        FT_UINT32, BASE_DEC, NULL, 0,
+        "MultiBandNsPmaxListNR_1_v1550", HFILL }},
+    { &hf_lte_rrc_multiBandNsPmaxListNR_SUL_v1550,
+      { "multiBandNsPmaxListNR-SUL-v1550", "lte-rrc.multiBandNsPmaxListNR_SUL_v1550",
+        FT_UINT32, BASE_DEC, NULL, 0,
+        "MultiBandNsPmaxListNR_v1550", HFILL }},
+    { &hf_lte_rrc_ssb_ToMeasure_r15,
+      { "ssb-ToMeasure-r15", "lte-rrc.ssb_ToMeasure_r15",
+        FT_UINT32, BASE_DEC, VALS(lte_rrc_SSB_ToMeasure_r15_vals), 0,
+        NULL, HFILL }},
+    { &hf_lte_rrc_MultiBandNsPmaxListNR_1_v1550_item,
+      { "NS-PmaxListNR-r15", "lte-rrc.NS_PmaxListNR_r15",
+        FT_UINT32, BASE_DEC, NULL, 0,
+        NULL, HFILL }},
+    { &hf_lte_rrc_MultiBandNsPmaxListNR_v1550_item,
+      { "NS-PmaxListNR-r15", "lte-rrc.NS_PmaxListNR_r15",
+        FT_UINT32, BASE_DEC, NULL, 0,
+        NULL, HFILL }},
     { &hf_lte_rrc_uac_BarringForCommon_r15,
       { "uac-BarringForCommon-r15", "lte-rrc.uac_BarringForCommon_r15",
         FT_UINT32, BASE_DEC, NULL, 0,
@@ -122248,6 +124291,10 @@ void proto_register_lte_rrc(void) {
       { "mcs-restrictionSlotSubslotPDSCH-Repetitions-r15", "lte-rrc.mcs_restrictionSlotSubslotPDSCH_Repetitions_r15",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_mcs_restrictionSlotSubslotPDSCH_Repetitions_r15_vals), 0,
         NULL, HFILL }},
+    { &hf_lte_rrc_spucch_Config_v1550,
+      { "spucch-Config-v1550", "lte-rrc.spucch_Config_v1550",
+        FT_UINT32, BASE_DEC, VALS(lte_rrc_SPUCCH_Config_v1550_vals), 0,
+        NULL, HFILL }},
     { &hf_lte_rrc_pucch_ConfigDedicated_v1370,
       { "pucch-ConfigDedicated-v1370", "lte-rrc.pucch_ConfigDedicated_v1370_element",
         FT_NONE, BASE_NONE, NULL, 0,
@@ -122396,6 +124443,10 @@ void proto_register_lte_rrc(void) {
       { "pdsch-ConfigDedicatedSCell-v1430", "lte-rrc.pdsch_ConfigDedicatedSCell_v1430_element",
         FT_NONE, BASE_NONE, NULL, 0,
         NULL, HFILL }},
+    { &hf_lte_rrc_dummy_04,
+      { "dummy", "lte-rrc.dummy_element",
+        FT_NONE, BASE_NONE, NULL, 0,
+        "CQI_ReportConfig_v1530", HFILL }},
     { &hf_lte_rrc_cqi_ReportConfigSCell_r15,
       { "cqi-ReportConfigSCell-r15", "lte-rrc.cqi_ReportConfigSCell_r15_element",
         FT_NONE, BASE_NONE, NULL, 0,
@@ -123956,6 +126007,10 @@ void proto_register_lte_rrc(void) {
       { "uplinkPowerControlCommon-v1540", "lte-rrc.uplinkPowerControlCommon_v1540_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UplinkPowerControlCommon_v1530", HFILL }},
+    { &hf_lte_rrc_wus_Config_v1560,
+      { "wus-Config-v1560", "lte-rrc.wus_Config_v1560_element",
+        FT_NONE, BASE_NONE, NULL, 0,
+        NULL, HFILL }},
     { &hf_lte_rrc_prach_Config_01,
       { "prach-Config", "lte-rrc.prach_Config_element",
         FT_NONE, BASE_NONE, NULL, 0,
@@ -124184,7 +126239,7 @@ void proto_register_lte_rrc(void) {
       { "modificationPeriodCoeff-v1310", "lte-rrc.modificationPeriodCoeff_v1310",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_modificationPeriodCoeff_v1310_vals), 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_dummy_04,
+    { &hf_lte_rrc_dummy_05,
       { "dummy", "lte-rrc.dummy",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_dummy_02_vals), 0,
         "T_dummy_02", HFILL }},
@@ -124332,12 +126387,12 @@ void proto_register_lte_rrc(void) {
       { "sps-Config-v1430", "lte-rrc.sps_Config_v1430_element",
         FT_NONE, BASE_NONE, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_srb_ToAddModExtList_r15,
-      { "srb-ToAddModExtList-r15", "lte-rrc.srb_ToAddModExtList_r15",
+    { &hf_lte_rrc_srb_ToAddModListExt_r15,
+      { "srb-ToAddModListExt-r15", "lte-rrc.srb_ToAddModListExt_r15",
         FT_UINT32, BASE_DEC, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_srb_ToReleaseExtList_r15,
-      { "srb-ToReleaseExtList-r15", "lte-rrc.srb_ToReleaseExtList_r15",
+    { &hf_lte_rrc_srb_ToReleaseListExt_r15,
+      { "srb-ToReleaseListExt-r15", "lte-rrc.srb_ToReleaseListExt_r15",
         FT_UINT32, BASE_DEC, NULL, 0,
         "INTEGER_4", HFILL }},
     { &hf_lte_rrc_sps_Config_v1530,
@@ -124368,7 +126423,7 @@ void proto_register_lte_rrc(void) {
       { "drb-ToReleaseList-r15", "lte-rrc.drb_ToReleaseList_r15",
         FT_UINT32, BASE_DEC, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_dummy_05,
+    { &hf_lte_rrc_dummy_06,
       { "dummy", "lte-rrc.dummy",
         FT_UINT32, BASE_DEC, NULL, 0,
         "T_dummy_03", HFILL }},
@@ -124460,7 +126515,7 @@ void proto_register_lte_rrc(void) {
       { "SRB-ToAddMod", "lte-rrc.SRB_ToAddMod_element",
         FT_NONE, BASE_NONE, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_SRB_ToAddModExtList_r15_item,
+    { &hf_lte_rrc_SRB_ToAddModListExt_r15_item,
       { "SRB-ToAddMod", "lte-rrc.SRB_ToAddMod_element",
         FT_NONE, BASE_NONE, NULL, 0,
         NULL, HFILL }},
@@ -124492,14 +126547,18 @@ void proto_register_lte_rrc(void) {
       { "rlc-Config-v1530", "lte-rrc.rlc_Config_v1530",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_RLC_Config_v1530_vals), 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_rlc_BearerConfigDupl_r15,
-      { "rlc-BearerConfigDupl-r15", "lte-rrc.rlc_BearerConfigDupl_r15",
+    { &hf_lte_rrc_rlc_BearerConfigSecondary_r15,
+      { "rlc-BearerConfigSecondary-r15", "lte-rrc.rlc_BearerConfigSecondary_r15",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_RLC_BearerConfig_r15_vals), 0,
         "RLC_BearerConfig_r15", HFILL }},
     { &hf_lte_rrc_srb_Identity_v1530,
       { "srb-Identity-v1530", "lte-rrc.srb_Identity_v1530",
         FT_UINT32, BASE_DEC, NULL, 0,
         "INTEGER_4", HFILL }},
+    { &hf_lte_rrc_rlc_Config_v1560,
+      { "rlc-Config-v1560", "lte-rrc.rlc_Config_v1560_element",
+        FT_NONE, BASE_NONE, NULL, 0,
+        "RLC_Config_v1510", HFILL }},
     { &hf_lte_rrc_DRB_ToAddModList_item,
       { "DRB-ToAddMod", "lte-rrc.DRB_ToAddMod_element",
         FT_NONE, BASE_NONE, NULL, 0,
@@ -126020,10 +128079,10 @@ void proto_register_lte_rrc(void) {
       { "twoAntennaPortActivatedSPUCCH-Format1a1b-r15", "lte-rrc.twoAntennaPortActivatedSPUCCH_Format1a1b_r15",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_twoAntennaPortActivatedSPUCCH_Format1a1b_r15_vals), 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_twoAntennaPortActivatedSPUCCH_Format3_r15,
-      { "twoAntennaPortActivatedSPUCCH-Format3-r15", "lte-rrc.twoAntennaPortActivatedSPUCCH_Format3_r15_element",
+    { &hf_lte_rrc_dummy_07,
+      { "dummy", "lte-rrc.dummy_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        NULL, HFILL }},
+        "T_dummy_04", HFILL }},
     { &hf_lte_rrc_n3SPUCCH_AN_List_r15,
       { "n3SPUCCH-AN-List-r15", "lte-rrc.n3SPUCCH_AN_List_r15",
         FT_UINT32, BASE_DEC, NULL, 0,
@@ -126032,14 +128091,30 @@ void proto_register_lte_rrc(void) {
       { "n3SPUCCH-AN-List-r15 item", "lte-rrc.n3SPUCCH_AN_List_r15_item",
         FT_UINT32, BASE_DEC, NULL, 0,
         "INTEGER_0_549", HFILL }},
-    { &hf_lte_rrc_SPUCCH_Set_r15_item,
-      { "SPUCCH-Elements-r15", "lte-rrc.SPUCCH_Elements_r15",
-        FT_UINT32, BASE_DEC, VALS(lte_rrc_SPUCCH_Elements_r15_vals), 0,
-        NULL, HFILL }},
     { &hf_lte_rrc_setup_154,
       { "setup", "lte-rrc.setup_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "T_setup_139", HFILL }},
+    { &hf_lte_rrc_twoAntennaPortActivatedSPUCCH_Format3_v1550,
+      { "twoAntennaPortActivatedSPUCCH-Format3-v1550", "lte-rrc.twoAntennaPortActivatedSPUCCH_Format3_v1550_element",
+        FT_NONE, BASE_NONE, NULL, 0,
+        NULL, HFILL }},
+    { &hf_lte_rrc_n3SPUCCH_AN_List_v1550,
+      { "n3SPUCCH-AN-List-v1550", "lte-rrc.n3SPUCCH_AN_List_v1550",
+        FT_UINT32, BASE_DEC, NULL, 0,
+        "T_n3SPUCCH_AN_List_v1550", HFILL }},
+    { &hf_lte_rrc_n3SPUCCH_AN_List_v1550_item,
+      { "n3SPUCCH-AN-List-v1550 item", "lte-rrc.n3SPUCCH_AN_List_v1550_item",
+        FT_UINT32, BASE_DEC, NULL, 0,
+        "INTEGER_0_549", HFILL }},
+    { &hf_lte_rrc_SPUCCH_Set_r15_item,
+      { "SPUCCH-Elements-r15", "lte-rrc.SPUCCH_Elements_r15",
+        FT_UINT32, BASE_DEC, VALS(lte_rrc_SPUCCH_Elements_r15_vals), 0,
+        NULL, HFILL }},
+    { &hf_lte_rrc_setup_155,
+      { "setup", "lte-rrc.setup_element",
+        FT_NONE, BASE_NONE, NULL, 0,
+        "T_setup_140", HFILL }},
     { &hf_lte_rrc_n1SubslotSPUCCH_AN_List_r15,
       { "n1SubslotSPUCCH-AN-List-r15", "lte-rrc.n1SubslotSPUCCH_AN_List_r15",
         FT_UINT32, BASE_DEC, NULL, 0,
@@ -126100,10 +128175,10 @@ void proto_register_lte_rrc(void) {
       { "n4numberOfPRB-r15", "lte-rrc.n4numberOfPRB_r15",
         FT_UINT32, BASE_DEC, NULL, 0,
         "INTEGER_0_7", HFILL }},
-    { &hf_lte_rrc_setup_155,
+    { &hf_lte_rrc_setup_156,
       { "setup", "lte-rrc.setup_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_setup_140", HFILL }},
+        "T_setup_141", HFILL }},
     { &hf_lte_rrc_srs_TPC_RNTI_r14,
       { "srs-TPC-RNTI-r14", "lte-rrc.srs_TPC_RNTI_r14",
         FT_BYTES, BASE_NONE, NULL, 0,
@@ -126188,10 +128263,10 @@ void proto_register_lte_rrc(void) {
       { "refQuarterMicroSeconds-r15", "lte-rrc.refQuarterMicroSeconds_r15",
         FT_UINT32, BASE_DEC, NULL, 0,
         "INTEGER_0_3999", HFILL }},
-    { &hf_lte_rrc_setup_156,
+    { &hf_lte_rrc_setup_157,
       { "setup", "lte-rrc.setup_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_setup_141", HFILL }},
+        "T_setup_142", HFILL }},
     { &hf_lte_rrc_tpc_RNTI,
       { "tpc-RNTI", "lte-rrc.tpc_RNTI",
         FT_BYTES, BASE_NONE, NULL, 0,
@@ -126200,10 +128275,10 @@ void proto_register_lte_rrc(void) {
       { "tpc-Index", "lte-rrc.tpc_Index",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_TPC_Index_vals), 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_setup_157,
+    { &hf_lte_rrc_setup_158,
       { "setup", "lte-rrc.setup_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_setup_142", HFILL }},
+        "T_setup_143", HFILL }},
     { &hf_lte_rrc_tpc_Index_PUCCH_SCell_r13,
       { "tpc-Index-PUCCH-SCell-r13", "lte-rrc.tpc_Index_PUCCH_SCell_r13",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_TPC_Index_vals), 0,
@@ -126384,10 +128459,10 @@ void proto_register_lte_rrc(void) {
       { "set2PowerControlParameter", "lte-rrc.set2PowerControlParameter",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_set2PowerControlParameter_vals), 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_setup_158,
+    { &hf_lte_rrc_setup_159,
       { "setup", "lte-rrc.setup_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_setup_143", HFILL }},
+        "T_setup_144", HFILL }},
     { &hf_lte_rrc_tpc_SubframeSet_r12,
       { "tpc-SubframeSet-r12", "lte-rrc.tpc_SubframeSet_r12",
         FT_BYTES, BASE_NONE, NULL, 0,
@@ -126480,10 +128555,10 @@ void proto_register_lte_rrc(void) {
       { "deltaF-PUCCH-Format2b", "lte-rrc.deltaF_PUCCH_Format2b",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_deltaF_PUCCH_Format2b_vals), 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_setup_159,
+    { &hf_lte_rrc_setup_160,
       { "setup", "lte-rrc.setup_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_setup_144", HFILL }},
+        "T_setup_145", HFILL }},
     { &hf_lte_rrc_deltaF_slotSPUCCH_Format1_r15,
       { "deltaF-slotSPUCCH-Format1-r15", "lte-rrc.deltaF_slotSPUCCH_Format1_r15",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_deltaF_slotSPUCCH_Format1_r15_vals), 0,
@@ -126608,6 +128683,10 @@ void proto_register_lte_rrc(void) {
       { "timeOffset-eDRX-Long-r15", "lte-rrc.timeOffset_eDRX_Long_r15",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_timeOffset_eDRX_Long_r15_vals), 0,
         "T_timeOffset_eDRX_Long_r15", HFILL }},
+    { &hf_lte_rrc_powerBoost_r15_01,
+      { "powerBoost-r15", "lte-rrc.powerBoost_r15",
+        FT_UINT32, BASE_DEC, VALS(lte_rrc_T_powerBoost_r15_01_vals), 0,
+        "T_powerBoost_r15_01", HFILL }},
     { &hf_lte_rrc_cipheringAlgorithm,
       { "cipheringAlgorithm", "lte-rrc.cipheringAlgorithm",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_CipheringAlgorithm_r12_vals), 0,
@@ -127086,17 +129165,17 @@ void proto_register_lte_rrc(void) {
         NULL, HFILL }},
     { &hf_lte_rrc_nr_RSRP_r15,
       { "nr-RSRP-r15", "lte-rrc.nr_RSRP_r15",
-        FT_UINT32, BASE_DEC, NULL, 0,
+        FT_UINT32, BASE_CUSTOM, CF_FUNC(lte_rrc_RSRP_RangeNR_r15_fmt), 0,
         "RSRP_RangeNR_r15", HFILL }},
     { &hf_lte_rrc_nr_RSRQ_r15,
       { "nr-RSRQ-r15", "lte-rrc.nr_RSRQ_r15",
-        FT_UINT32, BASE_DEC, NULL, 0,
+        FT_UINT32, BASE_CUSTOM, CF_FUNC(lte_rrc_RSRQ_RangeNR_r15_fmt), 0,
         "RSRQ_RangeNR_r15", HFILL }},
     { &hf_lte_rrc_nr_SINR_r15,
       { "nr-SINR-r15", "lte-rrc.nr_SINR_r15",
-        FT_UINT32, BASE_DEC, NULL, 0,
+        FT_UINT32, BASE_CUSTOM, CF_FUNC(lte_rrc_RS_SINR_RangeNR_r15_fmt), 0,
         "RS_SINR_RangeNR_r15", HFILL }},
-    { &hf_lte_rrc_setup_160,
+    { &hf_lte_rrc_setup_161,
       { "setup", "lte-rrc.setup",
         FT_UINT32, BASE_DEC, NULL, 0,
         "BT_NameList_r15", HFILL }},
@@ -127224,10 +129303,10 @@ void proto_register_lte_rrc(void) {
       { "speedStatePars", "lte-rrc.speedStatePars",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_speedStatePars_vals), 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_setup_161,
+    { &hf_lte_rrc_setup_162,
       { "setup", "lte-rrc.setup_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_setup_145", HFILL }},
+        "T_setup_146", HFILL }},
     { &hf_lte_rrc_timeToTrigger_SF,
       { "timeToTrigger-SF", "lte-rrc.timeToTrigger_SF_element",
         FT_NONE, BASE_NONE, NULL, 0,
@@ -127244,7 +129323,7 @@ void proto_register_lte_rrc(void) {
       { "measScaleFactor-r12", "lte-rrc.measScaleFactor_r12",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_measScaleFactor_r12_vals), 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_setup_162,
+    { &hf_lte_rrc_setup_163,
       { "setup", "lte-rrc.setup",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_MeasScaleFactor_r12_vals), 0,
         "MeasScaleFactor_r12", HFILL }},
@@ -127300,7 +129379,7 @@ void proto_register_lte_rrc(void) {
       { "heightThreshRef-r15", "lte-rrc.heightThreshRef_r15",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_heightThreshRef_r15_vals), 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_setup_163,
+    { &hf_lte_rrc_setup_164,
       { "setup", "lte-rrc.setup",
         FT_UINT32, BASE_DEC, NULL, 0,
         "INTEGER_0_31", HFILL }},
@@ -127324,10 +129403,10 @@ void proto_register_lte_rrc(void) {
       { "ReportConfigId", "lte-rrc.ReportConfigId",
         FT_UINT32, BASE_DEC, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_setup_164,
+    { &hf_lte_rrc_setup_165,
       { "setup", "lte-rrc.setup_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_setup_146", HFILL }},
+        "T_setup_147", HFILL }},
     { &hf_lte_rrc_dmtc_PeriodOffset_r12,
       { "dmtc-PeriodOffset-r12", "lte-rrc.dmtc_PeriodOffset_r12",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_dmtc_PeriodOffset_r12_vals), 0,
@@ -127392,10 +129471,10 @@ void proto_register_lte_rrc(void) {
       { "csi-RS-IndividualOffset-r12", "lte-rrc.csi_RS_IndividualOffset_r12",
         FT_UINT32, BASE_DEC|BASE_EXT_STRING, &lte_rrc_Q_OffsetRange_vals_ext, 0,
         "Q_OffsetRange", HFILL }},
-    { &hf_lte_rrc_setup_165,
+    { &hf_lte_rrc_setup_166,
       { "setup", "lte-rrc.setup_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_setup_147", HFILL }},
+        "T_setup_148", HFILL }},
     { &hf_lte_rrc_gapOffset,
       { "gapOffset", "lte-rrc.gapOffset",
         FT_UINT32, BASE_DEC|BASE_EXT_STRING, &lte_rrc_T_gapOffset_vals_ext, 0,
@@ -127480,18 +129559,18 @@ void proto_register_lte_rrc(void) {
       { "gp11-r15", "lte-rrc.gp11_r15",
         FT_UINT32, BASE_DEC, NULL, 0,
         "INTEGER_0_159", HFILL }},
-    { &hf_lte_rrc_setup_166,
-      { "setup", "lte-rrc.setup_element",
-        FT_NONE, BASE_NONE, NULL, 0,
-        "T_setup_148", HFILL }},
-    { &hf_lte_rrc_gapOffsetDensePRS_r15,
-      { "gapOffsetDensePRS-r15", "lte-rrc.gapOffsetDensePRS_r15",
-        FT_UINT32, BASE_DEC|BASE_EXT_STRING, &lte_rrc_T_gapOffsetDensePRS_r15_vals_ext, 0,
-        NULL, HFILL }},
     { &hf_lte_rrc_setup_167,
       { "setup", "lte-rrc.setup_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "T_setup_149", HFILL }},
+    { &hf_lte_rrc_gapOffsetDensePRS_r15,
+      { "gapOffsetDensePRS-r15", "lte-rrc.gapOffsetDensePRS_r15",
+        FT_UINT32, BASE_DEC|BASE_EXT_STRING, &lte_rrc_T_gapOffsetDensePRS_r15_vals_ext, 0,
+        NULL, HFILL }},
+    { &hf_lte_rrc_setup_168,
+      { "setup", "lte-rrc.setup_element",
+        FT_NONE, BASE_NONE, NULL, 0,
+        "T_setup_150", HFILL }},
     { &hf_lte_rrc_measGapConfigToRemoveList_r14,
       { "measGapConfigToRemoveList-r14", "lte-rrc.measGapConfigToRemoveList_r14",
         FT_UINT32, BASE_DEC, NULL, 0,
@@ -127512,10 +129591,10 @@ void proto_register_lte_rrc(void) {
       { "measGapConfigCC-r14", "lte-rrc.measGapConfigCC_r14",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_MeasGapConfig_vals), 0,
         "MeasGapConfig", HFILL }},
-    { &hf_lte_rrc_setup_168,
+    { &hf_lte_rrc_setup_169,
       { "setup", "lte-rrc.setup_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_setup_150", HFILL }},
+        "T_setup_151", HFILL }},
     { &hf_lte_rrc_measGapSharingScheme_r14,
       { "measGapSharingScheme-r14", "lte-rrc.measGapSharingScheme_r14",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_measGapSharingScheme_r14_vals), 0,
@@ -127688,10 +129767,10 @@ void proto_register_lte_rrc(void) {
       { "t312-r12", "lte-rrc.t312_r12",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_t312_r12_vals), 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_setup_169,
+    { &hf_lte_rrc_setup_170,
       { "setup", "lte-rrc.setup",
-        FT_UINT32, BASE_DEC, VALS(lte_rrc_T_setup_151_vals), 0,
-        "T_setup_151", HFILL }},
+        FT_UINT32, BASE_DEC, VALS(lte_rrc_T_setup_152_vals), 0,
+        "T_setup_152", HFILL }},
     { &hf_lte_rrc_reducedMeasPerformance_r12_05,
       { "reducedMeasPerformance-r12", "lte-rrc.reducedMeasPerformance_r12",
         FT_BOOLEAN, BASE_NONE, NULL, 0,
@@ -127748,10 +129827,10 @@ void proto_register_lte_rrc(void) {
       { "physCellIdRange", "lte-rrc.physCellIdRange_element",
         FT_NONE, BASE_NONE, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_setup_170,
+    { &hf_lte_rrc_setup_171,
       { "setup", "lte-rrc.setup_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_setup_152", HFILL }},
+        "T_setup_153", HFILL }},
     { &hf_lte_rrc_measSubframePatternNeigh_r10,
       { "measSubframePatternNeigh-r10", "lte-rrc.measSubframePatternNeigh_r10",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_MeasSubframePattern_r10_vals), 0,
@@ -127788,10 +129867,10 @@ void proto_register_lte_rrc(void) {
       { "physCellIdRange-r13", "lte-rrc.physCellIdRange_r13_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "PhysCellIdRange", HFILL }},
-    { &hf_lte_rrc_setup_171,
+    { &hf_lte_rrc_setup_172,
       { "setup", "lte-rrc.setup_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_setup_153", HFILL }},
+        "T_setup_154", HFILL }},
     { &hf_lte_rrc_rmtc_Period_r13,
       { "rmtc-Period-r13", "lte-rrc.rmtc_Period_r13",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_rmtc_Period_r13_vals), 0,
@@ -127848,7 +129927,7 @@ void proto_register_lte_rrc(void) {
       { "bandNR-r15", "lte-rrc.bandNR_r15",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_bandNR_r15_vals), 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_setup_172,
+    { &hf_lte_rrc_setup_173,
       { "setup", "lte-rrc.setup",
         FT_UINT32, BASE_DEC, NULL, 0,
         "FreqBandIndicatorNR_r15", HFILL }},
@@ -127856,6 +129935,14 @@ void proto_register_lte_rrc(void) {
       { "subcarrierSpacingSSB-r15", "lte-rrc.subcarrierSpacingSSB_r15",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_subcarrierSpacingSSB_r15_02_vals), 0,
         "T_subcarrierSpacingSSB_r15_02", HFILL }},
+    { &hf_lte_rrc_ssb_ToMeasure_r15_01,
+      { "ssb-ToMeasure-r15", "lte-rrc.ssb_ToMeasure_r15",
+        FT_UINT32, BASE_DEC, VALS(lte_rrc_T_ssb_ToMeasure_r15_vals), 0,
+        NULL, HFILL }},
+    { &hf_lte_rrc_setup_174,
+      { "setup", "lte-rrc.setup",
+        FT_UINT32, BASE_DEC, VALS(lte_rrc_SSB_ToMeasure_r15_vals), 0,
+        "SSB_ToMeasure_r15", HFILL }},
     { &hf_lte_rrc_CellsToAddModListNR_r15_item,
       { "CellsToAddModNR-r15", "lte-rrc.CellsToAddModNR_r15_element",
         FT_NONE, BASE_NONE, NULL, 0,
@@ -128234,15 +130321,15 @@ void proto_register_lte_rrc(void) {
         "CGI_InfoNR_r15", HFILL }},
     { &hf_lte_rrc_rsrpResult_r15_01,
       { "rsrpResult-r15", "lte-rrc.rsrpResult_r15",
-        FT_UINT32, BASE_DEC, NULL, 0,
+        FT_UINT32, BASE_CUSTOM, CF_FUNC(lte_rrc_RSRP_RangeNR_r15_fmt), 0,
         "RSRP_RangeNR_r15", HFILL }},
     { &hf_lte_rrc_rsrqResult_r15_01,
       { "rsrqResult-r15", "lte-rrc.rsrqResult_r15",
-        FT_UINT32, BASE_DEC, NULL, 0,
+        FT_UINT32, BASE_CUSTOM, CF_FUNC(lte_rrc_RSRQ_RangeNR_r15_fmt), 0,
         "RSRQ_RangeNR_r15", HFILL }},
     { &hf_lte_rrc_rs_sinr_Result_r15,
       { "rs-sinr-Result-r15", "lte-rrc.rs_sinr_Result_r15",
-        FT_UINT32, BASE_DEC, NULL, 0,
+        FT_UINT32, BASE_CUSTOM, CF_FUNC(lte_rrc_RS_SINR_RangeNR_r15_fmt), 0,
         "RS_SINR_RangeNR_r15", HFILL }},
     { &hf_lte_rrc_MeasResultSSB_IndexList_r15_item,
       { "MeasResultSSB-Index-r15", "lte-rrc.MeasResultSSB_Index_r15_element",
@@ -128616,6 +130703,22 @@ void proto_register_lte_rrc(void) {
       { "frameBoundaryOffsetResult-r15", "lte-rrc.frameBoundaryOffsetResult_r15",
         FT_INT32, BASE_DEC, NULL, 0,
         "INTEGER_M30720_30719", HFILL }},
+    { &hf_lte_rrc_measResultFreqListEUTRA_r15,
+      { "measResultFreqListEUTRA-r15", "lte-rrc.measResultFreqListEUTRA_r15",
+        FT_UINT32, BASE_DEC, NULL, 0,
+        "MeasResultList3EUTRA_r15", HFILL }},
+    { &hf_lte_rrc_MeasResultList3EUTRA_r15_item,
+      { "MeasResult3EUTRA-r15", "lte-rrc.MeasResult3EUTRA_r15_element",
+        FT_NONE, BASE_NONE, NULL, 0,
+        NULL, HFILL }},
+    { &hf_lte_rrc_measResultServingCell_r15_01,
+      { "measResultServingCell-r15", "lte-rrc.measResultServingCell_r15_element",
+        FT_NONE, BASE_NONE, NULL, 0,
+        "MeasResultEUTRA", HFILL }},
+    { &hf_lte_rrc_measResultNeighCellList_r15,
+      { "measResultNeighCellList-r15", "lte-rrc.measResultNeighCellList_r15",
+        FT_UINT32, BASE_DEC, NULL, 0,
+        "MeasResultListEUTRA", HFILL }},
     { &hf_lte_rrc_sfn_OffsetResult_r13,
       { "sfn-OffsetResult-r13", "lte-rrc.sfn_OffsetResult_r13",
         FT_UINT32, BASE_DEC, NULL, 0,
@@ -128972,7 +131075,7 @@ void proto_register_lte_rrc(void) {
       { "alternativeTimeToTrigger-r12", "lte-rrc.alternativeTimeToTrigger_r12",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_alternativeTimeToTrigger_r12_vals), 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_setup_173,
+    { &hf_lte_rrc_setup_175,
       { "setup", "lte-rrc.setup",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_TimeToTrigger_vals), 0,
         "TimeToTrigger", HFILL }},
@@ -129012,10 +131115,10 @@ void proto_register_lte_rrc(void) {
       { "rs-sinr-Config-r13", "lte-rrc.rs_sinr_Config_r13",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_rs_sinr_Config_r13_vals), 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_setup_174,
+    { &hf_lte_rrc_setup_176,
       { "setup", "lte-rrc.setup_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_setup_154", HFILL }},
+        "T_setup_155", HFILL }},
     { &hf_lte_rrc_triggerQuantity_v1310,
       { "triggerQuantity-v1310", "lte-rrc.triggerQuantity_v1310",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_triggerQuantity_v1310_vals), 0,
@@ -129080,7 +131183,7 @@ void proto_register_lte_rrc(void) {
       { "a4-a5-ReportOnLeave-r15", "lte-rrc.a4_a5_ReportOnLeave_r15",
         FT_BOOLEAN, BASE_NONE, NULL, 0,
         "BOOLEAN", HFILL }},
-    { &hf_lte_rrc_setup_175,
+    { &hf_lte_rrc_setup_177,
       { "setup", "lte-rrc.setup",
         FT_INT32, BASE_DEC|BASE_EXT_STRING, &lte_rrc_RSRQ_Range_vals_ext, 0,
         "RSRQ_Range_v1250", HFILL }},
@@ -129336,10 +131439,22 @@ void proto_register_lte_rrc(void) {
       { "endSymbol-r15", "lte-rrc.endSymbol_r15",
         FT_UINT32, BASE_DEC, NULL, 0,
         "INTEGER_0_3", HFILL }},
-    { &hf_lte_rrc_setup_176,
+    { &hf_lte_rrc_shortBitmap_r15,
+      { "shortBitmap-r15", "lte-rrc.shortBitmap_r15",
+        FT_BYTES, BASE_NONE, NULL, 0,
+        "BIT_STRING_SIZE_4", HFILL }},
+    { &hf_lte_rrc_mediumBitmap_r15,
+      { "mediumBitmap-r15", "lte-rrc.mediumBitmap_r15",
+        FT_BYTES, BASE_NONE, NULL, 0,
+        "BIT_STRING_SIZE_8", HFILL }},
+    { &hf_lte_rrc_longBitmap_r15,
+      { "longBitmap-r15", "lte-rrc.longBitmap_r15",
+        FT_BYTES, BASE_NONE, NULL, 0,
+        "BIT_STRING_SIZE_64", HFILL }},
+    { &hf_lte_rrc_setup_178,
       { "setup", "lte-rrc.setup_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_setup_155", HFILL }},
+        "T_setup_156", HFILL }},
     { &hf_lte_rrc_delayThreshold_r13,
       { "delayThreshold-r13", "lte-rrc.delayThreshold_r13",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_delayThreshold_r13_vals), 0,
@@ -129360,7 +131475,7 @@ void proto_register_lte_rrc(void) {
       { "WLAN-Channel-r13", "lte-rrc.WLAN_Channel_r13",
         FT_UINT32, BASE_DEC, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_setup_177,
+    { &hf_lte_rrc_setup_179,
       { "setup", "lte-rrc.setup",
         FT_UINT32, BASE_DEC, NULL, 0,
         "WLAN_NameList_r15", HFILL }},
@@ -129496,10 +131611,10 @@ void proto_register_lte_rrc(void) {
       { "delayBudgetReportingConfig-r14", "lte-rrc.delayBudgetReportingConfig_r14",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_delayBudgetReportingConfig_r14_vals), 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_setup_178,
+    { &hf_lte_rrc_setup_180,
       { "setup", "lte-rrc.setup_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_setup_156", HFILL }},
+        "T_setup_157", HFILL }},
     { &hf_lte_rrc_delayBudgetReportingProhibitTimer_r14,
       { "delayBudgetReportingProhibitTimer-r14", "lte-rrc.delayBudgetReportingProhibitTimer_r14",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_delayBudgetReportingProhibitTimer_r14_vals), 0,
@@ -129508,10 +131623,10 @@ void proto_register_lte_rrc(void) {
       { "rlm-ReportConfig-r14", "lte-rrc.rlm_ReportConfig_r14",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_rlm_ReportConfig_r14_vals), 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_setup_179,
+    { &hf_lte_rrc_setup_181,
       { "setup", "lte-rrc.setup_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_setup_157", HFILL }},
+        "T_setup_158", HFILL }},
     { &hf_lte_rrc_rlmReportTimer_r14,
       { "rlmReportTimer-r14", "lte-rrc.rlmReportTimer_r14",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_rlmReportTimer_r14_vals), 0,
@@ -129524,10 +131639,10 @@ void proto_register_lte_rrc(void) {
       { "overheatingAssistanceConfig-r14", "lte-rrc.overheatingAssistanceConfig_r14",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_overheatingAssistanceConfig_r14_vals), 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_setup_180,
+    { &hf_lte_rrc_setup_182,
       { "setup", "lte-rrc.setup_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_setup_158", HFILL }},
+        "T_setup_159", HFILL }},
     { &hf_lte_rrc_overheatingIndicationProhibitTimer_r14,
       { "overheatingIndicationProhibitTimer-r14", "lte-rrc.overheatingIndicationProhibitTimer_r14",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_overheatingIndicationProhibitTimer_r14_vals), 0,
@@ -129536,10 +131651,10 @@ void proto_register_lte_rrc(void) {
       { "measConfigAppLayer-r15", "lte-rrc.measConfigAppLayer_r15",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_measConfigAppLayer_r15_vals), 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_setup_181,
+    { &hf_lte_rrc_setup_183,
       { "setup", "lte-rrc.setup_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_setup_159", HFILL }},
+        "T_setup_160", HFILL }},
     { &hf_lte_rrc_measConfigAppLayerContainer_r15,
       { "measConfigAppLayerContainer-r15", "lte-rrc.measConfigAppLayerContainer_r15",
         FT_BYTES, BASE_NONE, NULL, 0,
@@ -129588,7 +131703,7 @@ void proto_register_lte_rrc(void) {
       { "idc-Indication-MRDC-r15", "lte-rrc.idc_Indication_MRDC_r15",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_idc_Indication_MRDC_r15_vals), 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_setup_182,
+    { &hf_lte_rrc_setup_184,
       { "setup", "lte-rrc.setup",
         FT_UINT32, BASE_DEC, NULL, 0,
         "CandidateServingFreqListNR_r15", HFILL }},
@@ -129596,10 +131711,10 @@ void proto_register_lte_rrc(void) {
       { "obtainLocation-r11", "lte-rrc.obtainLocation_r11",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_obtainLocation_r11_vals), 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_setup_183,
+    { &hf_lte_rrc_setup_185,
       { "setup", "lte-rrc.setup_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_setup_160", HFILL }},
+        "T_setup_161", HFILL }},
     { &hf_lte_rrc_powerPrefIndicationTimer_r11,
       { "powerPrefIndicationTimer-r11", "lte-rrc.powerPrefIndicationTimer_r11",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_powerPrefIndicationTimer_r11_vals), 0,
@@ -129712,7 +131827,7 @@ void proto_register_lte_rrc(void) {
       { "cdma2000-1xRTT", "lte-rrc.cdma2000_1xRTT_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "IRAT_ParametersCDMA2000_1XRTT", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_238,
+    { &hf_lte_rrc_nonCriticalExtension_240,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UE_EUTRA_Capability_v920_IEs", HFILL }},
@@ -129728,7 +131843,7 @@ void proto_register_lte_rrc(void) {
       { "tdd-Add-UE-EUTRA-Capabilities-r9", "lte-rrc.tdd_Add_UE_EUTRA_Capabilities_r9_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UE_EUTRA_CapabilityAddXDD_Mode_r9", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_239,
+    { &hf_lte_rrc_nonCriticalExtension_241,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UE_EUTRA_Capability_v9c0_IEs", HFILL }},
@@ -129736,7 +131851,7 @@ void proto_register_lte_rrc(void) {
       { "interRAT-ParametersUTRA-v9c0", "lte-rrc.interRAT_ParametersUTRA_v9c0_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "IRAT_ParametersUTRA_v9c0", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_240,
+    { &hf_lte_rrc_nonCriticalExtension_242,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UE_EUTRA_Capability_v9d0_IEs", HFILL }},
@@ -129744,7 +131859,7 @@ void proto_register_lte_rrc(void) {
       { "phyLayerParameters-v9d0", "lte-rrc.phyLayerParameters_v9d0_element",
         FT_NONE, BASE_NONE, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_241,
+    { &hf_lte_rrc_nonCriticalExtension_243,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UE_EUTRA_Capability_v9e0_IEs", HFILL }},
@@ -129752,7 +131867,7 @@ void proto_register_lte_rrc(void) {
       { "rf-Parameters-v9e0", "lte-rrc.rf_Parameters_v9e0_element",
         FT_NONE, BASE_NONE, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_242,
+    { &hf_lte_rrc_nonCriticalExtension_244,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UE_EUTRA_Capability_v9h0_IEs", HFILL }},
@@ -129760,7 +131875,7 @@ void proto_register_lte_rrc(void) {
       { "interRAT-ParametersUTRA-v9h0", "lte-rrc.interRAT_ParametersUTRA_v9h0_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "IRAT_ParametersUTRA_v9h0", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_243,
+    { &hf_lte_rrc_nonCriticalExtension_245,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UE_EUTRA_Capability_v10c0_IEs", HFILL }},
@@ -129768,7 +131883,7 @@ void proto_register_lte_rrc(void) {
       { "otdoa-PositioningCapabilities-r10", "lte-rrc.otdoa_PositioningCapabilities_r10_element",
         FT_NONE, BASE_NONE, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_244,
+    { &hf_lte_rrc_nonCriticalExtension_246,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UE_EUTRA_Capability_v10f0_IEs", HFILL }},
@@ -129776,7 +131891,7 @@ void proto_register_lte_rrc(void) {
       { "rf-Parameters-v10f0", "lte-rrc.rf_Parameters_v10f0_element",
         FT_NONE, BASE_NONE, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_245,
+    { &hf_lte_rrc_nonCriticalExtension_247,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UE_EUTRA_Capability_v10i0_IEs", HFILL }},
@@ -129784,11 +131899,11 @@ void proto_register_lte_rrc(void) {
       { "rf-Parameters-v10i0", "lte-rrc.rf_Parameters_v10i0_element",
         FT_NONE, BASE_NONE, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_lateNonCriticalExtension_11,
+    { &hf_lte_rrc_lateNonCriticalExtension_12,
       { "lateNonCriticalExtension", "lte-rrc.lateNonCriticalExtension",
         FT_BYTES, BASE_NONE, NULL, 0,
-        "T_lateNonCriticalExtension_10", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_246,
+        "T_lateNonCriticalExtension_11", HFILL }},
+    { &hf_lte_rrc_nonCriticalExtension_248,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UE_EUTRA_Capability_v11d0_IEs", HFILL }},
@@ -129796,7 +131911,7 @@ void proto_register_lte_rrc(void) {
       { "rf-Parameters-v10j0", "lte-rrc.rf_Parameters_v10j0_element",
         FT_NONE, BASE_NONE, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_247,
+    { &hf_lte_rrc_nonCriticalExtension_249,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "T_nonCriticalExtension_76", HFILL }},
@@ -129808,11 +131923,11 @@ void proto_register_lte_rrc(void) {
       { "otherParameters-v11d0", "lte-rrc.otherParameters_v11d0_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "Other_Parameters_v11d0", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_248,
+    { &hf_lte_rrc_nonCriticalExtension_250,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UE_EUTRA_Capability_v11x0_IEs", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_249,
+    { &hf_lte_rrc_nonCriticalExtension_251,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UE_EUTRA_Capability_v12b0_IEs", HFILL }},
@@ -129820,11 +131935,11 @@ void proto_register_lte_rrc(void) {
       { "rf-Parameters-v12b0", "lte-rrc.rf_Parameters_v12b0_element",
         FT_NONE, BASE_NONE, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_250,
+    { &hf_lte_rrc_nonCriticalExtension_252,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UE_EUTRA_Capability_v12x0_IEs", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_251,
+    { &hf_lte_rrc_nonCriticalExtension_253,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UE_EUTRA_Capability_v1370_IEs", HFILL }},
@@ -129840,7 +131955,7 @@ void proto_register_lte_rrc(void) {
       { "tdd-Add-UE-EUTRA-Capabilities-v1370", "lte-rrc.tdd_Add_UE_EUTRA_Capabilities_v1370_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UE_EUTRA_CapabilityAddXDD_Mode_v1370", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_252,
+    { &hf_lte_rrc_nonCriticalExtension_254,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UE_EUTRA_Capability_v1380_IEs", HFILL }},
@@ -129860,7 +131975,7 @@ void proto_register_lte_rrc(void) {
       { "tdd-Add-UE-EUTRA-Capabilities-v1380", "lte-rrc.tdd_Add_UE_EUTRA_Capabilities_v1380_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UE_EUTRA_CapabilityAddXDD_Mode_v1380", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_253,
+    { &hf_lte_rrc_nonCriticalExtension_255,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UE_EUTRA_Capability_v1390_IEs", HFILL }},
@@ -129868,14 +131983,26 @@ void proto_register_lte_rrc(void) {
       { "rf-Parameters-v1390", "lte-rrc.rf_Parameters_v1390_element",
         FT_NONE, BASE_NONE, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_254,
+    { &hf_lte_rrc_nonCriticalExtension_256,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "UE_EUTRA_Capability_v13x0_IEs", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_255,
+        "UE_EUTRA_Capability_v13e0a_IEs", HFILL }},
+    { &hf_lte_rrc_lateNonCriticalExtension_13,
+      { "lateNonCriticalExtension", "lte-rrc.lateNonCriticalExtension",
+        FT_BYTES, BASE_NONE, NULL, 0,
+        "T_lateNonCriticalExtension_12", HFILL }},
+    { &hf_lte_rrc_nonCriticalExtension_257,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UE_EUTRA_Capability_v1470_IEs", HFILL }},
+    { &hf_lte_rrc_phyLayerParameters_v13e0,
+      { "phyLayerParameters-v13e0", "lte-rrc.phyLayerParameters_v13e0_element",
+        FT_NONE, BASE_NONE, NULL, 0,
+        NULL, HFILL }},
+    { &hf_lte_rrc_nonCriticalExtension_258,
+      { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
+        FT_NONE, BASE_NONE, NULL, 0,
+        "T_nonCriticalExtension_77", HFILL }},
     { &hf_lte_rrc_mbms_Parameters_v1470,
       { "mbms-Parameters-v1470", "lte-rrc.mbms_Parameters_v1470_element",
         FT_NONE, BASE_NONE, NULL, 0,
@@ -129888,10 +132015,26 @@ void proto_register_lte_rrc(void) {
       { "rf-Parameters-v1470", "lte-rrc.rf_Parameters_v1470_element",
         FT_NONE, BASE_NONE, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_256,
+    { &hf_lte_rrc_nonCriticalExtension_259,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_nonCriticalExtension_77", HFILL }},
+        "UE_EUTRA_Capability_v14a0_IEs", HFILL }},
+    { &hf_lte_rrc_phyLayerParameters_v14a0,
+      { "phyLayerParameters-v14a0", "lte-rrc.phyLayerParameters_v14a0_element",
+        FT_NONE, BASE_NONE, NULL, 0,
+        NULL, HFILL }},
+    { &hf_lte_rrc_nonCriticalExtension_260,
+      { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
+        FT_NONE, BASE_NONE, NULL, 0,
+        "UE_EUTRA_Capability_v14b0_IEs", HFILL }},
+    { &hf_lte_rrc_rf_Parameters_v14b0,
+      { "rf-Parameters-v14b0", "lte-rrc.rf_Parameters_v14b0_element",
+        FT_NONE, BASE_NONE, NULL, 0,
+        NULL, HFILL }},
+    { &hf_lte_rrc_nonCriticalExtension_261,
+      { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
+        FT_NONE, BASE_NONE, NULL, 0,
+        "T_nonCriticalExtension_78", HFILL }},
     { &hf_lte_rrc_phyLayerParameters_v920,
       { "phyLayerParameters-v920", "lte-rrc.phyLayerParameters_v920_element",
         FT_NONE, BASE_NONE, NULL, 0,
@@ -129924,15 +132067,15 @@ void proto_register_lte_rrc(void) {
       { "son-Parameters-r9", "lte-rrc.son_Parameters_r9_element",
         FT_NONE, BASE_NONE, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_257,
+    { &hf_lte_rrc_nonCriticalExtension_262,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UE_EUTRA_Capability_v940_IEs", HFILL }},
-    { &hf_lte_rrc_lateNonCriticalExtension_12,
+    { &hf_lte_rrc_lateNonCriticalExtension_14,
       { "lateNonCriticalExtension", "lte-rrc.lateNonCriticalExtension",
         FT_BYTES, BASE_NONE, NULL, 0,
-        "T_lateNonCriticalExtension_11", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_258,
+        "T_lateNonCriticalExtension_13", HFILL }},
+    { &hf_lte_rrc_nonCriticalExtension_263,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UE_EUTRA_Capability_v1020_IEs", HFILL }},
@@ -129968,7 +132111,7 @@ void proto_register_lte_rrc(void) {
       { "interRAT-ParametersUTRA-TDD-v1020", "lte-rrc.interRAT_ParametersUTRA_TDD_v1020_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "IRAT_ParametersUTRA_TDD_v1020", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_259,
+    { &hf_lte_rrc_nonCriticalExtension_264,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UE_EUTRA_Capability_v1060_IEs", HFILL }},
@@ -129984,7 +132127,7 @@ void proto_register_lte_rrc(void) {
       { "rf-Parameters-v1060", "lte-rrc.rf_Parameters_v1060_element",
         FT_NONE, BASE_NONE, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_260,
+    { &hf_lte_rrc_nonCriticalExtension_265,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UE_EUTRA_Capability_v1090_IEs", HFILL }},
@@ -129992,7 +132135,7 @@ void proto_register_lte_rrc(void) {
       { "rf-Parameters-v1090", "lte-rrc.rf_Parameters_v1090_element",
         FT_NONE, BASE_NONE, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_261,
+    { &hf_lte_rrc_nonCriticalExtension_266,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UE_EUTRA_Capability_v1130_IEs", HFILL }},
@@ -130028,7 +132171,7 @@ void proto_register_lte_rrc(void) {
       { "tdd-Add-UE-EUTRA-Capabilities-v1130", "lte-rrc.tdd_Add_UE_EUTRA_Capabilities_v1130_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UE_EUTRA_CapabilityAddXDD_Mode_v1130", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_262,
+    { &hf_lte_rrc_nonCriticalExtension_267,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UE_EUTRA_Capability_v1170_IEs", HFILL }},
@@ -130040,7 +132183,7 @@ void proto_register_lte_rrc(void) {
       { "ue-Category-v1170", "lte-rrc.ue_Category_v1170",
         FT_UINT32, BASE_DEC, NULL, 0,
         "INTEGER_9_10", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_263,
+    { &hf_lte_rrc_nonCriticalExtension_268,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UE_EUTRA_Capability_v1180_IEs", HFILL }},
@@ -130060,7 +132203,7 @@ void proto_register_lte_rrc(void) {
       { "tdd-Add-UE-EUTRA-Capabilities-v1180", "lte-rrc.tdd_Add_UE_EUTRA_Capabilities_v1180_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UE_EUTRA_CapabilityAddXDD_Mode_v1180", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_264,
+    { &hf_lte_rrc_nonCriticalExtension_269,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UE_EUTRA_Capability_v11a0_IEs", HFILL }},
@@ -130072,7 +132215,7 @@ void proto_register_lte_rrc(void) {
       { "measParameters-v11a0", "lte-rrc.measParameters_v11a0_element",
         FT_NONE, BASE_NONE, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_265,
+    { &hf_lte_rrc_nonCriticalExtension_270,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UE_EUTRA_Capability_v1250_IEs", HFILL }},
@@ -130132,7 +132275,7 @@ void proto_register_lte_rrc(void) {
       { "sl-Parameters-r12", "lte-rrc.sl_Parameters_r12_element",
         FT_NONE, BASE_NONE, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_266,
+    { &hf_lte_rrc_nonCriticalExtension_271,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UE_EUTRA_Capability_v1260_IEs", HFILL }},
@@ -130140,7 +132283,7 @@ void proto_register_lte_rrc(void) {
       { "ue-CategoryDL-v1260", "lte-rrc.ue_CategoryDL_v1260",
         FT_UINT32, BASE_DEC, NULL, 0,
         "INTEGER_15_16", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_267,
+    { &hf_lte_rrc_nonCriticalExtension_272,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UE_EUTRA_Capability_v1270_IEs", HFILL }},
@@ -130148,7 +132291,7 @@ void proto_register_lte_rrc(void) {
       { "rf-Parameters-v1270", "lte-rrc.rf_Parameters_v1270_element",
         FT_NONE, BASE_NONE, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_268,
+    { &hf_lte_rrc_nonCriticalExtension_273,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UE_EUTRA_Capability_v1280_IEs", HFILL }},
@@ -130156,7 +132299,7 @@ void proto_register_lte_rrc(void) {
       { "phyLayerParameters-v1280", "lte-rrc.phyLayerParameters_v1280_element",
         FT_NONE, BASE_NONE, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_269,
+    { &hf_lte_rrc_nonCriticalExtension_274,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UE_EUTRA_Capability_v1310_IEs", HFILL }},
@@ -130236,7 +132379,7 @@ void proto_register_lte_rrc(void) {
       { "tdd-Add-UE-EUTRA-Capabilities-v1310", "lte-rrc.tdd_Add_UE_EUTRA_Capabilities_v1310_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UE_EUTRA_CapabilityAddXDD_Mode_v1310", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_270,
+    { &hf_lte_rrc_nonCriticalExtension_275,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UE_EUTRA_Capability_v1320_IEs", HFILL }},
@@ -130260,7 +132403,7 @@ void proto_register_lte_rrc(void) {
       { "tdd-Add-UE-EUTRA-Capabilities-v1320", "lte-rrc.tdd_Add_UE_EUTRA_Capabilities_v1320_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UE_EUTRA_CapabilityAddXDD_Mode_v1320", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_271,
+    { &hf_lte_rrc_nonCriticalExtension_276,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UE_EUTRA_Capability_v1330_IEs", HFILL }},
@@ -130276,7 +132419,7 @@ void proto_register_lte_rrc(void) {
       { "ue-CE-NeedULGaps-r13", "lte-rrc.ue_CE_NeedULGaps_r13",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_ue_CE_NeedULGaps_r13_01_vals), 0,
         "T_ue_CE_NeedULGaps_r13_01", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_272,
+    { &hf_lte_rrc_nonCriticalExtension_277,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UE_EUTRA_Capability_v1340_IEs", HFILL }},
@@ -130284,7 +132427,7 @@ void proto_register_lte_rrc(void) {
       { "ue-CategoryUL-v1340", "lte-rrc.ue_CategoryUL_v1340",
         FT_UINT32, BASE_DEC, NULL, 0,
         "INTEGER_15", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_273,
+    { &hf_lte_rrc_nonCriticalExtension_278,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UE_EUTRA_Capability_v1350_IEs", HFILL }},
@@ -130300,7 +132443,7 @@ void proto_register_lte_rrc(void) {
       { "ce-Parameters-v1350", "lte-rrc.ce_Parameters_v1350_element",
         FT_NONE, BASE_NONE, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_274,
+    { &hf_lte_rrc_nonCriticalExtension_279,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UE_EUTRA_Capability_v1360_IEs", HFILL }},
@@ -130308,7 +132451,7 @@ void proto_register_lte_rrc(void) {
       { "other-Parameters-v1360", "lte-rrc.other_Parameters_v1360_element",
         FT_NONE, BASE_NONE, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_275,
+    { &hf_lte_rrc_nonCriticalExtension_280,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UE_EUTRA_Capability_v1430_IEs", HFILL }},
@@ -130400,7 +132543,7 @@ void proto_register_lte_rrc(void) {
       { "highSpeedEnhParameters-r14", "lte-rrc.highSpeedEnhParameters_r14_element",
         FT_NONE, BASE_NONE, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_276,
+    { &hf_lte_rrc_nonCriticalExtension_281,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UE_EUTRA_Capability_v1440_IEs", HFILL }},
@@ -130412,7 +132555,7 @@ void proto_register_lte_rrc(void) {
       { "mac-Parameters-v1440", "lte-rrc.mac_Parameters_v1440_element",
         FT_NONE, BASE_NONE, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_277,
+    { &hf_lte_rrc_nonCriticalExtension_282,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UE_EUTRA_Capability_v1450_IEs", HFILL }},
@@ -130432,7 +132575,7 @@ void proto_register_lte_rrc(void) {
       { "ue-CategoryDL-v1450", "lte-rrc.ue_CategoryDL_v1450",
         FT_UINT32, BASE_DEC, NULL, 0,
         "INTEGER_20", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_278,
+    { &hf_lte_rrc_nonCriticalExtension_283,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UE_EUTRA_Capability_v1460_IEs", HFILL }},
@@ -130444,7 +132587,7 @@ void proto_register_lte_rrc(void) {
       { "otherParameters-v1460", "lte-rrc.otherParameters_v1460_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "Other_Parameters_v1460", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_279,
+    { &hf_lte_rrc_nonCriticalExtension_284,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UE_EUTRA_Capability_v1510_IEs", HFILL }},
@@ -130468,7 +132611,7 @@ void proto_register_lte_rrc(void) {
       { "tdd-Add-UE-EUTRA-Capabilities-v1510", "lte-rrc.tdd_Add_UE_EUTRA_Capabilities_v1510_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UE_EUTRA_CapabilityAddXDD_Mode_v1510", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_280,
+    { &hf_lte_rrc_nonCriticalExtension_285,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UE_EUTRA_Capability_v1520_IEs", HFILL }},
@@ -130476,7 +132619,7 @@ void proto_register_lte_rrc(void) {
       { "measParameters-v1520", "lte-rrc.measParameters_v1520_element",
         FT_NONE, BASE_NONE, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_281,
+    { &hf_lte_rrc_nonCriticalExtension_286,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UE_EUTRA_Capability_v1530_IEs", HFILL }},
@@ -130548,7 +132691,7 @@ void proto_register_lte_rrc(void) {
       { "tdd-Add-UE-EUTRA-Capabilities-v1530", "lte-rrc.tdd_Add_UE_EUTRA_Capabilities_v1530_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UE_EUTRA_CapabilityAddXDD_Mode_v1530", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_282,
+    { &hf_lte_rrc_nonCriticalExtension_287,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UE_EUTRA_Capability_v1540_IEs", HFILL }},
@@ -130576,10 +132719,70 @@ void proto_register_lte_rrc(void) {
       { "irat-ParametersNR-v1540", "lte-rrc.irat_ParametersNR_v1540_element",
         FT_NONE, BASE_NONE, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_283,
+    { &hf_lte_rrc_nonCriticalExtension_288,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_nonCriticalExtension_78", HFILL }},
+        "UE_EUTRA_Capability_v1550_IEs", HFILL }},
+    { &hf_lte_rrc_neighCellSI_AcquisitionParameters_v1550,
+      { "neighCellSI-AcquisitionParameters-v1550", "lte-rrc.neighCellSI_AcquisitionParameters_v1550_element",
+        FT_NONE, BASE_NONE, NULL, 0,
+        NULL, HFILL }},
+    { &hf_lte_rrc_phyLayerParameters_v1550,
+      { "phyLayerParameters-v1550", "lte-rrc.phyLayerParameters_v1550_element",
+        FT_NONE, BASE_NONE, NULL, 0,
+        NULL, HFILL }},
+    { &hf_lte_rrc_mac_Parameters_v1550,
+      { "mac-Parameters-v1550", "lte-rrc.mac_Parameters_v1550_element",
+        FT_NONE, BASE_NONE, NULL, 0,
+        NULL, HFILL }},
+    { &hf_lte_rrc_fdd_Add_UE_EUTRA_Capabilities_v1550,
+      { "fdd-Add-UE-EUTRA-Capabilities-v1550", "lte-rrc.fdd_Add_UE_EUTRA_Capabilities_v1550_element",
+        FT_NONE, BASE_NONE, NULL, 0,
+        "UE_EUTRA_CapabilityAddXDD_Mode_v1550", HFILL }},
+    { &hf_lte_rrc_tdd_Add_UE_EUTRA_Capabilities_v1550,
+      { "tdd-Add-UE-EUTRA-Capabilities-v1550", "lte-rrc.tdd_Add_UE_EUTRA_Capabilities_v1550_element",
+        FT_NONE, BASE_NONE, NULL, 0,
+        "UE_EUTRA_CapabilityAddXDD_Mode_v1550", HFILL }},
+    { &hf_lte_rrc_nonCriticalExtension_289,
+      { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
+        FT_NONE, BASE_NONE, NULL, 0,
+        "UE_EUTRA_Capability_v1560_IEs", HFILL }},
+    { &hf_lte_rrc_pdcp_ParametersNR_v1560,
+      { "pdcp-ParametersNR-v1560", "lte-rrc.pdcp_ParametersNR_v1560_element",
+        FT_NONE, BASE_NONE, NULL, 0,
+        NULL, HFILL }},
+    { &hf_lte_rrc_irat_ParametersNR_v1560,
+      { "irat-ParametersNR-v1560", "lte-rrc.irat_ParametersNR_v1560_element",
+        FT_NONE, BASE_NONE, NULL, 0,
+        NULL, HFILL }},
+    { &hf_lte_rrc_appliedCapabilityFilterCommon_r15,
+      { "appliedCapabilityFilterCommon-r15", "lte-rrc.appliedCapabilityFilterCommon_r15",
+        FT_BYTES, BASE_NONE, NULL, 0,
+        NULL, HFILL }},
+    { &hf_lte_rrc_fdd_Add_UE_EUTRA_Capabilities_v1560,
+      { "fdd-Add-UE-EUTRA-Capabilities-v1560", "lte-rrc.fdd_Add_UE_EUTRA_Capabilities_v1560_element",
+        FT_NONE, BASE_NONE, NULL, 0,
+        "UE_EUTRA_CapabilityAddXDD_Mode_v1560", HFILL }},
+    { &hf_lte_rrc_tdd_Add_UE_EUTRA_Capabilities_v1560,
+      { "tdd-Add-UE-EUTRA-Capabilities-v1560", "lte-rrc.tdd_Add_UE_EUTRA_Capabilities_v1560_element",
+        FT_NONE, BASE_NONE, NULL, 0,
+        "UE_EUTRA_CapabilityAddXDD_Mode_v1560", HFILL }},
+    { &hf_lte_rrc_nonCriticalExtension_290,
+      { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
+        FT_NONE, BASE_NONE, NULL, 0,
+        "UE_EUTRA_Capability_v1570_IEs", HFILL }},
+    { &hf_lte_rrc_rf_Parameters_v1570,
+      { "rf-Parameters-v1570", "lte-rrc.rf_Parameters_v1570_element",
+        FT_NONE, BASE_NONE, NULL, 0,
+        NULL, HFILL }},
+    { &hf_lte_rrc_irat_ParametersNR_v1570,
+      { "irat-ParametersNR-v1570", "lte-rrc.irat_ParametersNR_v1570_element",
+        FT_NONE, BASE_NONE, NULL, 0,
+        NULL, HFILL }},
+    { &hf_lte_rrc_nonCriticalExtension_291,
+      { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
+        FT_NONE, BASE_NONE, NULL, 0,
+        "T_nonCriticalExtension_79", HFILL }},
     { &hf_lte_rrc_phyLayerParameters_r9,
       { "phyLayerParameters-r9", "lte-rrc.phyLayerParameters_r9_element",
         FT_NONE, BASE_NONE, NULL, 0,
@@ -130658,6 +132861,14 @@ void proto_register_lte_rrc(void) {
         "SEQUENCE_SIZE_1_maxPerCC_FeatureSets_r15_OF_FeatureSetUL_PerCC_r15", HFILL }},
     { &hf_lte_rrc_featureSetsUL_PerCC_r15_item,
       { "FeatureSetUL-PerCC-r15", "lte-rrc.FeatureSetUL_PerCC_r15_element",
+        FT_NONE, BASE_NONE, NULL, 0,
+        NULL, HFILL }},
+    { &hf_lte_rrc_featureSetsDL_v1550,
+      { "featureSetsDL-v1550", "lte-rrc.featureSetsDL_v1550",
+        FT_UINT32, BASE_DEC, NULL, 0,
+        "SEQUENCE_SIZE_1_maxFeatureSets_r15_OF_FeatureSetDL_v1550", HFILL }},
+    { &hf_lte_rrc_featureSetsDL_v1550_item,
+      { "FeatureSetDL-v1550", "lte-rrc.FeatureSetDL_v1550_element",
         FT_NONE, BASE_NONE, NULL, 0,
         NULL, HFILL }},
     { &hf_lte_rrc_makeBeforeBreak_r14_01,
@@ -130764,6 +132975,10 @@ void proto_register_lte_rrc(void) {
       { "sps-ServingCell-r15", "lte-rrc.sps_ServingCell_r15",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_sps_ServingCell_r15_vals), 0,
         NULL, HFILL }},
+    { &hf_lte_rrc_eLCID_Support_r15,
+      { "eLCID-Support-r15", "lte-rrc.eLCID_Support_r15",
+        FT_UINT32, BASE_DEC, VALS(lte_rrc_T_eLCID_Support_r15_vals), 0,
+        "T_eLCID_Support_r15", HFILL }},
     { &hf_lte_rrc_extended_RLC_LI_Field_r12,
       { "extended-RLC-LI-Field-r12", "lte-rrc.extended_RLC_LI_Field_r12",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_extended_RLC_LI_Field_r12_vals), 0,
@@ -131056,6 +133271,10 @@ void proto_register_lte_rrc(void) {
       { "crs-InterfMitigationTM1toTM9-r13", "lte-rrc.crs_InterfMitigationTM1toTM9_r13",
         FT_UINT32, BASE_DEC, NULL, 0,
         "INTEGER_1_maxServCell_r13", HFILL }},
+    { &hf_lte_rrc_mimo_UE_Parameters_v13e0,
+      { "mimo-UE-Parameters-v13e0", "lte-rrc.mimo_UE_Parameters_v13e0_element",
+        FT_NONE, BASE_NONE, NULL, 0,
+        NULL, HFILL }},
     { &hf_lte_rrc_ce_PUSCH_NB_MaxTBS_r14_01,
       { "ce-PUSCH-NB-MaxTBS-r14", "lte-rrc.ce_PUSCH_NB_MaxTBS_r14",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_ce_PUSCH_NB_MaxTBS_r14_01_vals), 0,
@@ -131135,6 +133354,10 @@ void proto_register_lte_rrc(void) {
     { &hf_lte_rrc_srs_UpPTS_6sym_r14,
       { "srs-UpPTS-6sym-r14", "lte-rrc.srs_UpPTS_6sym_r14",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_srs_UpPTS_6sym_r14_vals), 0,
+        NULL, HFILL }},
+    { &hf_lte_rrc_ssp10_TDD_Only_r14,
+      { "ssp10-TDD-Only-r14", "lte-rrc.ssp10_TDD_Only_r14",
+        FT_UINT32, BASE_DEC, VALS(lte_rrc_T_ssp10_TDD_Only_r14_vals), 0,
         NULL, HFILL }},
     { &hf_lte_rrc_stti_SPT_Capabilities_r15,
       { "stti-SPT-Capabilities-r15", "lte-rrc.stti_SPT_Capabilities_r15_element",
@@ -131436,6 +133659,10 @@ void proto_register_lte_rrc(void) {
       { "cch-IM-RefRecTypeA-OneRX-Port-v1540", "lte-rrc.cch_IM_RefRecTypeA_OneRX_Port_v1540",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_cch_IM_RefRecTypeA_OneRX_Port_v1540_vals), 0,
         "T_cch_IM_RefRecTypeA_OneRX_Port_v1540", HFILL }},
+    { &hf_lte_rrc_dmrs_OverheadReduction_r15,
+      { "dmrs-OverheadReduction-r15", "lte-rrc.dmrs_OverheadReduction_r15",
+        FT_UINT32, BASE_DEC, VALS(lte_rrc_T_dmrs_OverheadReduction_r15_vals), 0,
+        NULL, HFILL }},
     { &hf_lte_rrc_parametersTM9_r13,
       { "parametersTM9-r13", "lte-rrc.parametersTM9_r13_element",
         FT_NONE, BASE_NONE, NULL, 0,
@@ -131455,6 +133682,10 @@ void proto_register_lte_rrc(void) {
     { &hf_lte_rrc_interferenceMeasRestriction_r13_01,
       { "interferenceMeasRestriction-r13", "lte-rrc.interferenceMeasRestriction_r13",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_interferenceMeasRestriction_r13_vals), 0,
+        NULL, HFILL }},
+    { &hf_lte_rrc_mimo_WeightedLayersCapabilities_r13,
+      { "mimo-WeightedLayersCapabilities-r13", "lte-rrc.mimo_WeightedLayersCapabilities_r13_element",
+        FT_NONE, BASE_NONE, NULL, 0,
         NULL, HFILL }},
     { &hf_lte_rrc_parametersTM9_v1430,
       { "parametersTM9-v1430", "lte-rrc.parametersTM9_v1430_element",
@@ -131648,6 +133879,22 @@ void proto_register_lte_rrc(void) {
       { "n-MaxList-r13", "lte-rrc.n_MaxList_r13",
         FT_BYTES, BASE_NONE, NULL, 0,
         "BIT_STRING_SIZE_1_7", HFILL }},
+    { &hf_lte_rrc_relWeightTwoLayers_r13,
+      { "relWeightTwoLayers-r13", "lte-rrc.relWeightTwoLayers_r13",
+        FT_UINT32, BASE_DEC, VALS(lte_rrc_T_relWeightTwoLayers_r13_vals), 0,
+        NULL, HFILL }},
+    { &hf_lte_rrc_relWeightFourLayers_r13,
+      { "relWeightFourLayers-r13", "lte-rrc.relWeightFourLayers_r13",
+        FT_UINT32, BASE_DEC, VALS(lte_rrc_T_relWeightFourLayers_r13_vals), 0,
+        NULL, HFILL }},
+    { &hf_lte_rrc_relWeightEightLayers_r13,
+      { "relWeightEightLayers-r13", "lte-rrc.relWeightEightLayers_r13",
+        FT_UINT32, BASE_DEC, VALS(lte_rrc_T_relWeightEightLayers_r13_vals), 0,
+        NULL, HFILL }},
+    { &hf_lte_rrc_totalWeightedLayers_r13,
+      { "totalWeightedLayers-r13", "lte-rrc.totalWeightedLayers_r13",
+        FT_UINT32, BASE_DEC, NULL, 0,
+        "INTEGER_2_128", HFILL }},
     { &hf_lte_rrc_NonContiguousUL_RA_WithinCC_List_r10_item,
       { "NonContiguousUL-RA-WithinCC-r10", "lte-rrc.NonContiguousUL_RA_WithinCC_r10_element",
         FT_NONE, BASE_NONE, NULL, 0,
@@ -131868,6 +134115,18 @@ void proto_register_lte_rrc(void) {
       { "supportedBandCombinationReduced-v1470", "lte-rrc.supportedBandCombinationReduced_v1470",
         FT_UINT32, BASE_DEC, NULL, 0,
         NULL, HFILL }},
+    { &hf_lte_rrc_supportedBandCombination_v14b0,
+      { "supportedBandCombination-v14b0", "lte-rrc.supportedBandCombination_v14b0",
+        FT_UINT32, BASE_DEC, NULL, 0,
+        NULL, HFILL }},
+    { &hf_lte_rrc_supportedBandCombinationAdd_v14b0,
+      { "supportedBandCombinationAdd-v14b0", "lte-rrc.supportedBandCombinationAdd_v14b0",
+        FT_UINT32, BASE_DEC, NULL, 0,
+        NULL, HFILL }},
+    { &hf_lte_rrc_supportedBandCombinationReduced_v14b0,
+      { "supportedBandCombinationReduced-v14b0", "lte-rrc.supportedBandCombinationReduced_v14b0",
+        FT_UINT32, BASE_DEC, NULL, 0,
+        NULL, HFILL }},
     { &hf_lte_rrc_sTTI_SPT_Supported_r15,
       { "sTTI-SPT-Supported-r15", "lte-rrc.sTTI_SPT_Supported_r15",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_sTTI_SPT_Supported_r15_vals), 0,
@@ -131888,6 +134147,14 @@ void proto_register_lte_rrc(void) {
       { "powerClass-14dBm-r15", "lte-rrc.powerClass_14dBm_r15",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_powerClass_14dBm_r15_vals), 0,
         NULL, HFILL }},
+    { &hf_lte_rrc_dl_1024QAM_ScalingFactor_r15,
+      { "dl-1024QAM-ScalingFactor-r15", "lte-rrc.dl_1024QAM_ScalingFactor_r15",
+        FT_UINT32, BASE_DEC, VALS(lte_rrc_T_dl_1024QAM_ScalingFactor_r15_vals), 0,
+        NULL, HFILL }},
+    { &hf_lte_rrc_dl_1024QAM_TotalWeightedLayers_r15,
+      { "dl-1024QAM-TotalWeightedLayers-r15", "lte-rrc.dl_1024QAM_TotalWeightedLayers_r15",
+        FT_UINT32, BASE_CUSTOM, CF_FUNC(lte_rrc_dl_1024QAM_TotalWeightedLayers_r15_fmt), 0,
+        "INTEGER_0_10", HFILL }},
     { &hf_lte_rrc_skipProcessingDL_Slot_r15,
       { "skipProcessingDL-Slot-r15", "lte-rrc.skipProcessingDL_Slot_r15",
         FT_UINT32, BASE_DEC, NULL, 0,
@@ -132060,6 +134327,10 @@ void proto_register_lte_rrc(void) {
       { "BandCombinationParameters-v1470", "lte-rrc.BandCombinationParameters_v1470_element",
         FT_NONE, BASE_NONE, NULL, 0,
         NULL, HFILL }},
+    { &hf_lte_rrc_SupportedBandCombination_v14b0_item,
+      { "BandCombinationParameters-v14b0", "lte-rrc.BandCombinationParameters_v14b0_element",
+        FT_NONE, BASE_NONE, NULL, 0,
+        NULL, HFILL }},
     { &hf_lte_rrc_SupportedBandCombination_v1530_item,
       { "BandCombinationParameters-v1530", "lte-rrc.BandCombinationParameters_v1530_element",
         FT_NONE, BASE_NONE, NULL, 0,
@@ -132104,6 +134375,10 @@ void proto_register_lte_rrc(void) {
       { "BandCombinationParameters-v1470", "lte-rrc.BandCombinationParameters_v1470_element",
         FT_NONE, BASE_NONE, NULL, 0,
         NULL, HFILL }},
+    { &hf_lte_rrc_SupportedBandCombinationAdd_v14b0_item,
+      { "BandCombinationParameters-v14b0", "lte-rrc.BandCombinationParameters_v14b0_element",
+        FT_NONE, BASE_NONE, NULL, 0,
+        NULL, HFILL }},
     { &hf_lte_rrc_SupportedBandCombinationAdd_v1530_item,
       { "BandCombinationParameters-v1530", "lte-rrc.BandCombinationParameters_v1530_element",
         FT_NONE, BASE_NONE, NULL, 0,
@@ -132134,6 +134409,10 @@ void proto_register_lte_rrc(void) {
         NULL, HFILL }},
     { &hf_lte_rrc_SupportedBandCombinationReduced_v1470_item,
       { "BandCombinationParameters-v1470", "lte-rrc.BandCombinationParameters_v1470_element",
+        FT_NONE, BASE_NONE, NULL, 0,
+        NULL, HFILL }},
+    { &hf_lte_rrc_SupportedBandCombinationReduced_v14b0_item,
+      { "BandCombinationParameters-v14b0", "lte-rrc.BandCombinationParameters_v14b0_element",
         FT_NONE, BASE_NONE, NULL, 0,
         NULL, HFILL }},
     { &hf_lte_rrc_SupportedBandCombinationReduced_v1530_item,
@@ -132360,6 +134639,14 @@ void proto_register_lte_rrc(void) {
       { "srs-MaxSimultaneousCCs-r14", "lte-rrc.srs_MaxSimultaneousCCs_r14",
         FT_UINT32, BASE_DEC, NULL, 0,
         "INTEGER_1_31", HFILL }},
+    { &hf_lte_rrc_bandParameterList_v14b0,
+      { "bandParameterList-v14b0", "lte-rrc.bandParameterList_v14b0",
+        FT_UINT32, BASE_DEC, NULL, 0,
+        "SEQUENCE_SIZE_1_maxSimultaneousBands_r10_OF_BandParameters_v14b0", HFILL }},
+    { &hf_lte_rrc_bandParameterList_v14b0_item,
+      { "BandParameters-v14b0", "lte-rrc.BandParameters_v14b0_element",
+        FT_NONE, BASE_NONE, NULL, 0,
+        NULL, HFILL }},
     { &hf_lte_rrc_bandParameterList_v1530,
       { "bandParameterList-v1530", "lte-rrc.bandParameterList_v1530",
         FT_UINT32, BASE_DEC, NULL, 0,
@@ -132468,12 +134755,12 @@ void proto_register_lte_rrc(void) {
       { "UL-256QAM-perCC-Info-r14", "lte-rrc.UL_256QAM_perCC_Info_r14_element",
         FT_NONE, BASE_NONE, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_retuningTimeInfoBandList_r14,
-      { "retuningTimeInfoBandList-r14", "lte-rrc.retuningTimeInfoBandList_r14",
+    { &hf_lte_rrc_srs_CapabilityPerBandPairList_r14,
+      { "srs-CapabilityPerBandPairList-r14", "lte-rrc.srs_CapabilityPerBandPairList_r14",
         FT_UINT32, BASE_DEC, NULL, 0,
-        "SEQUENCE_SIZE_1_maxSimultaneousBands_r10_OF_RetuningTimeInfo_r14", HFILL }},
-    { &hf_lte_rrc_retuningTimeInfoBandList_r14_item,
-      { "RetuningTimeInfo-r14", "lte-rrc.RetuningTimeInfo_r14_element",
+        "SEQUENCE_SIZE_1_maxSimultaneousBands_r10_OF_SRS_CapabilityPerBandPair_r14", HFILL }},
+    { &hf_lte_rrc_srs_CapabilityPerBandPairList_r14_item,
+      { "SRS-CapabilityPerBandPair-r14", "lte-rrc.SRS_CapabilityPerBandPair_r14_element",
         FT_NONE, BASE_NONE, NULL, 0,
         NULL, HFILL }},
     { &hf_lte_rrc_must_CapabilityPerBand_r14,
@@ -132484,6 +134771,14 @@ void proto_register_lte_rrc(void) {
       { "bandParametersDL-v1470", "lte-rrc.bandParametersDL_v1470_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "MIMO_CA_ParametersPerBoBC_v1470", HFILL }},
+    { &hf_lte_rrc_srs_CapabilityPerBandPairList_v14b0,
+      { "srs-CapabilityPerBandPairList-v14b0", "lte-rrc.srs_CapabilityPerBandPairList_v14b0",
+        FT_UINT32, BASE_DEC, NULL, 0,
+        "SEQUENCE_SIZE_1_maxSimultaneousBands_r10_OF_SRS_CapabilityPerBandPair_v14b0", HFILL }},
+    { &hf_lte_rrc_srs_CapabilityPerBandPairList_v14b0_item,
+      { "SRS-CapabilityPerBandPair-v14b0", "lte-rrc.SRS_CapabilityPerBandPair_v14b0_element",
+        FT_NONE, BASE_NONE, NULL, 0,
+        NULL, HFILL }},
     { &hf_lte_rrc_ue_TxAntennaSelection_SRS_1T4R_r15,
       { "ue-TxAntennaSelection-SRS-1T4R-r15", "lte-rrc.ue_TxAntennaSelection_SRS_1T4R_r15",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_ue_TxAntennaSelection_SRS_1T4R_r15_vals), 0,
@@ -132568,6 +134863,10 @@ void proto_register_lte_rrc(void) {
       { "FeatureSetDL-PerCC-Id-r15", "lte-rrc.FeatureSetDL_PerCC_Id_r15",
         FT_UINT32, BASE_DEC, NULL, 0,
         NULL, HFILL }},
+    { &hf_lte_rrc_dl_1024QAM_r15_01,
+      { "dl-1024QAM-r15", "lte-rrc.dl_1024QAM_r15",
+        FT_UINT32, BASE_DEC, VALS(lte_rrc_T_dl_1024QAM_r15_01_vals), 0,
+        "T_dl_1024QAM_r15_01", HFILL }},
     { &hf_lte_rrc_fourLayerTM3_TM4_r15,
       { "fourLayerTM3-TM4-r15", "lte-rrc.fourLayerTM3_TM4_r15",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_fourLayerTM3_TM4_r15_vals), 0,
@@ -132852,8 +135151,8 @@ void proto_register_lte_rrc(void) {
       { "nonUniformGap-r14", "lte-rrc.nonUniformGap_r14",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_nonUniformGap_r14_vals), 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_measGapPatterns_v1520,
-      { "measGapPatterns-v1520", "lte-rrc.measGapPatterns_v1520",
+    { &hf_lte_rrc_measGapPatterns_r15,
+      { "measGapPatterns-r15", "lte-rrc.measGapPatterns_r15",
         FT_BYTES, BASE_NONE, NULL, 0,
         NULL, HFILL }},
     { &hf_lte_rrc_qoe_MeasReport_r15,
@@ -132972,6 +135271,18 @@ void proto_register_lte_rrc(void) {
       { "supportedBandListNR-SA-r15", "lte-rrc.supportedBandListNR_SA_r15",
         FT_UINT32, BASE_DEC, NULL, 0,
         "SupportedBandListNR_r15", HFILL }},
+    { &hf_lte_rrc_ng_EN_DC_r15,
+      { "ng-EN-DC-r15", "lte-rrc.ng_EN_DC_r15",
+        FT_UINT32, BASE_DEC, VALS(lte_rrc_T_ng_EN_DC_r15_vals), 0,
+        NULL, HFILL }},
+    { &hf_lte_rrc_ss_SINR_Meas_NR_FR1_r15,
+      { "ss-SINR-Meas-NR-FR1-r15", "lte-rrc.ss_SINR_Meas_NR_FR1_r15",
+        FT_UINT32, BASE_DEC, VALS(lte_rrc_T_ss_SINR_Meas_NR_FR1_r15_vals), 0,
+        NULL, HFILL }},
+    { &hf_lte_rrc_ss_SINR_Meas_NR_FR2_r15,
+      { "ss-SINR-Meas-NR-FR2-r15", "lte-rrc.ss_SINR_Meas_NR_FR2_r15",
+        FT_UINT32, BASE_DEC, VALS(lte_rrc_T_ss_SINR_Meas_NR_FR2_r15_vals), 0,
+        NULL, HFILL }},
     { &hf_lte_rrc_eutra_5GC_r15,
       { "eutra-5GC-r15", "lte-rrc.eutra_5GC_r15",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_eutra_5GC_r15_vals), 0,
@@ -133035,6 +135346,10 @@ void proto_register_lte_rrc(void) {
     { &hf_lte_rrc_ims_VoiceOverNR_PDCP_SCG_Bearer_r15,
       { "ims-VoiceOverNR-PDCP-SCG-Bearer-r15", "lte-rrc.ims_VoiceOverNR_PDCP_SCG_Bearer_r15",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_ims_VoiceOverNR_PDCP_SCG_Bearer_r15_vals), 0,
+        NULL, HFILL }},
+    { &hf_lte_rrc_ims_VoNR_PDCP_SCG_NGENDC_r15,
+      { "ims-VoNR-PDCP-SCG-NGENDC-r15", "lte-rrc.ims_VoNR_PDCP_SCG_NGENDC_r15",
+        FT_UINT32, BASE_DEC, VALS(lte_rrc_T_ims_VoNR_PDCP_SCG_NGENDC_r15_vals), 0,
         NULL, HFILL }},
     { &hf_lte_rrc_profile0x0001_r15,
       { "profile0x0001-r15", "lte-rrc.profile0x0001_r15",
@@ -133251,6 +135566,14 @@ void proto_register_lte_rrc(void) {
     { &hf_lte_rrc_reportCGI_NR_NoEN_DC_r15,
       { "reportCGI-NR-NoEN-DC-r15", "lte-rrc.reportCGI_NR_NoEN_DC_r15",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_reportCGI_NR_NoEN_DC_r15_vals), 0,
+        NULL, HFILL }},
+    { &hf_lte_rrc_eutra_CGI_Reporting_ENDC_r15,
+      { "eutra-CGI-Reporting-ENDC-r15", "lte-rrc.eutra_CGI_Reporting_ENDC_r15",
+        FT_UINT32, BASE_DEC, VALS(lte_rrc_T_eutra_CGI_Reporting_ENDC_r15_vals), 0,
+        NULL, HFILL }},
+    { &hf_lte_rrc_utra_GERAN_CGI_Reporting_ENDC_r15,
+      { "utra-GERAN-CGI-Reporting-ENDC-r15", "lte-rrc.utra_GERAN_CGI_Reporting_ENDC_r15",
+        FT_UINT32, BASE_DEC, VALS(lte_rrc_T_utra_GERAN_CGI_Reporting_ENDC_r15_vals), 0,
         NULL, HFILL }},
     { &hf_lte_rrc_rach_Report_r9_01,
       { "rach-Report-r9", "lte-rrc.rach_Report_r9",
@@ -133787,6 +136110,14 @@ void proto_register_lte_rrc(void) {
     { &hf_lte_rrc_rf_RetuningTimeUL_r14,
       { "rf-RetuningTimeUL-r14", "lte-rrc.rf_RetuningTimeUL_r14",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_rf_RetuningTimeUL_r14_vals), 0,
+        NULL, HFILL }},
+    { &hf_lte_rrc_srs_FlexibleTiming_r14,
+      { "srs-FlexibleTiming-r14", "lte-rrc.srs_FlexibleTiming_r14",
+        FT_UINT32, BASE_DEC, VALS(lte_rrc_T_srs_FlexibleTiming_r14_vals), 0,
+        NULL, HFILL }},
+    { &hf_lte_rrc_srs_HARQ_ReferenceConfig_r14,
+      { "srs-HARQ-ReferenceConfig-r14", "lte-rrc.srs_HARQ_ReferenceConfig_r14",
+        FT_UINT32, BASE_DEC, VALS(lte_rrc_T_srs_HARQ_ReferenceConfig_r14_vals), 0,
         NULL, HFILL }},
     { &hf_lte_rrc_measurementEnhancements_r14,
       { "measurementEnhancements-r14", "lte-rrc.measurementEnhancements_r14",
@@ -134448,10 +136779,10 @@ void proto_register_lte_rrc(void) {
       { "commTxResources-r12", "lte-rrc.commTxResources_r12",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_commTxResources_r12_vals), 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_setup_184,
+    { &hf_lte_rrc_setup_186,
       { "setup", "lte-rrc.setup",
-        FT_UINT32, BASE_DEC, VALS(lte_rrc_T_setup_161_vals), 0,
-        "T_setup_161", HFILL }},
+        FT_UINT32, BASE_DEC, VALS(lte_rrc_T_setup_162_vals), 0,
+        "T_setup_162", HFILL }},
     { &hf_lte_rrc_scheduled_r12,
       { "scheduled-r12", "lte-rrc.scheduled_r12_element",
         FT_NONE, BASE_NONE, NULL, 0,
@@ -134492,10 +136823,10 @@ void proto_register_lte_rrc(void) {
       { "commTxResources-v1310", "lte-rrc.commTxResources_v1310",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_commTxResources_v1310_vals), 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_setup_185,
+    { &hf_lte_rrc_setup_187,
       { "setup", "lte-rrc.setup",
-        FT_UINT32, BASE_DEC, VALS(lte_rrc_T_setup_162_vals), 0,
-        "T_setup_162", HFILL }},
+        FT_UINT32, BASE_DEC, VALS(lte_rrc_T_setup_163_vals), 0,
+        "T_setup_163", HFILL }},
     { &hf_lte_rrc_scheduled_v1310,
       { "scheduled-v1310", "lte-rrc.scheduled_v1310_element",
         FT_NONE, BASE_NONE, NULL, 0,
@@ -134764,10 +137095,10 @@ void proto_register_lte_rrc(void) {
       { "discTxResources-r12", "lte-rrc.discTxResources_r12",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_discTxResources_r12_vals), 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_setup_186,
+    { &hf_lte_rrc_setup_188,
       { "setup", "lte-rrc.setup",
-        FT_UINT32, BASE_DEC, VALS(lte_rrc_T_setup_163_vals), 0,
-        "T_setup_163", HFILL }},
+        FT_UINT32, BASE_DEC, VALS(lte_rrc_T_setup_164_vals), 0,
+        "T_setup_164", HFILL }},
     { &hf_lte_rrc_scheduled_r12_01,
       { "scheduled-r12", "lte-rrc.scheduled_r12_element",
         FT_NONE, BASE_NONE, NULL, 0,
@@ -134800,10 +137131,10 @@ void proto_register_lte_rrc(void) {
       { "discTF-IndexList-v1260", "lte-rrc.discTF_IndexList_v1260",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_discTF_IndexList_v1260_vals), 0,
         "T_discTF_IndexList_v1260", HFILL }},
-    { &hf_lte_rrc_setup_187,
+    { &hf_lte_rrc_setup_189,
       { "setup", "lte-rrc.setup_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_setup_164", HFILL }},
+        "T_setup_165", HFILL }},
     { &hf_lte_rrc_discTF_IndexList_r12b,
       { "discTF-IndexList-r12b", "lte-rrc.discTF_IndexList_r12b",
         FT_UINT32, BASE_DEC, NULL, 0,
@@ -134812,10 +137143,10 @@ void proto_register_lte_rrc(void) {
       { "discTxResourcesPS-r13", "lte-rrc.discTxResourcesPS_r13",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_discTxResourcesPS_r13_vals), 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_setup_188,
+    { &hf_lte_rrc_setup_190,
       { "setup", "lte-rrc.setup",
-        FT_UINT32, BASE_DEC, VALS(lte_rrc_T_setup_165_vals), 0,
-        "T_setup_165", HFILL }},
+        FT_UINT32, BASE_DEC, VALS(lte_rrc_T_setup_166_vals), 0,
+        "T_setup_166", HFILL }},
     { &hf_lte_rrc_scheduled_r13,
       { "scheduled-r13", "lte-rrc.scheduled_r13_element",
         FT_NONE, BASE_NONE, NULL, 0,
@@ -134832,10 +137163,10 @@ void proto_register_lte_rrc(void) {
       { "discTxInterFreqInfo-r13", "lte-rrc.discTxInterFreqInfo_r13",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_discTxInterFreqInfo_r13_vals), 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_setup_189,
+    { &hf_lte_rrc_setup_191,
       { "setup", "lte-rrc.setup_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_setup_166", HFILL }},
+        "T_setup_167", HFILL }},
     { &hf_lte_rrc_discTxCarrierFreq_r13,
       { "discTxCarrierFreq-r13", "lte-rrc.discTxCarrierFreq_r13",
         FT_UINT32, BASE_DEC, NULL, 0,
@@ -134856,7 +137187,7 @@ void proto_register_lte_rrc(void) {
       { "discRxGapConfig-r13", "lte-rrc.discRxGapConfig_r13",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_discRxGapConfig_r13_vals), 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_setup_190,
+    { &hf_lte_rrc_setup_192,
       { "setup", "lte-rrc.setup_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "SL_GapConfig_r13", HFILL }},
@@ -134868,7 +137199,7 @@ void proto_register_lte_rrc(void) {
       { "discSysInfoToReportConfig-r13", "lte-rrc.discSysInfoToReportConfig_r13",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_discSysInfoToReportConfig_r13_vals), 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_setup_191,
+    { &hf_lte_rrc_setup_193,
       { "setup", "lte-rrc.setup",
         FT_UINT32, BASE_DEC, NULL, 0,
         "SL_DiscSysInfoToReportFreqList_r13", HFILL }},
@@ -134900,10 +137231,10 @@ void proto_register_lte_rrc(void) {
       { "discTxResourcesPS-r13", "lte-rrc.discTxResourcesPS_r13",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_SL_DiscTxResource_r13_vals), 0,
         "SL_DiscTxResource_r13", HFILL }},
-    { &hf_lte_rrc_setup_192,
+    { &hf_lte_rrc_setup_194,
       { "setup", "lte-rrc.setup",
-        FT_UINT32, BASE_DEC, VALS(lte_rrc_T_setup_167_vals), 0,
-        "T_setup_167", HFILL }},
+        FT_UINT32, BASE_DEC, VALS(lte_rrc_T_setup_168_vals), 0,
+        "T_setup_168", HFILL }},
     { &hf_lte_rrc_ue_Selected_r13_01,
       { "ue-Selected-r13", "lte-rrc.ue_Selected_r13_element",
         FT_NONE, BASE_NONE, NULL, 0,
@@ -135032,18 +137363,18 @@ void proto_register_lte_rrc(void) {
       { "discPeriod-v1310", "lte-rrc.discPeriod_v1310",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_discPeriod_v1310_vals), 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_setup_193,
+    { &hf_lte_rrc_setup_195,
       { "setup", "lte-rrc.setup",
-        FT_UINT32, BASE_DEC, VALS(lte_rrc_T_setup_168_vals), 0,
-        "T_setup_168", HFILL }},
+        FT_UINT32, BASE_DEC, VALS(lte_rrc_T_setup_169_vals), 0,
+        "T_setup_169", HFILL }},
     { &hf_lte_rrc_rxParamsAddNeighFreq_r13,
       { "rxParamsAddNeighFreq-r13", "lte-rrc.rxParamsAddNeighFreq_r13",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_rxParamsAddNeighFreq_r13_vals), 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_setup_194,
+    { &hf_lte_rrc_setup_196,
       { "setup", "lte-rrc.setup_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_setup_169", HFILL }},
+        "T_setup_170", HFILL }},
     { &hf_lte_rrc_physCellId_r13_01,
       { "physCellId-r13", "lte-rrc.physCellId_r13",
         FT_UINT32, BASE_DEC, NULL, 0,
@@ -135052,10 +137383,10 @@ void proto_register_lte_rrc(void) {
       { "txParamsAddNeighFreq-r13", "lte-rrc.txParamsAddNeighFreq_r13",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_txParamsAddNeighFreq_r13_vals), 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_setup_195,
+    { &hf_lte_rrc_setup_197,
       { "setup", "lte-rrc.setup_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_setup_170", HFILL }},
+        "T_setup_171", HFILL }},
     { &hf_lte_rrc_tdd_Config_r13,
       { "tdd-Config-r13", "lte-rrc.tdd_Config_r13_element",
         FT_NONE, BASE_NONE, NULL, 0,
@@ -135076,10 +137407,10 @@ void proto_register_lte_rrc(void) {
       { "txParamsAddNeighFreq-v1370", "lte-rrc.txParamsAddNeighFreq_v1370",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_txParamsAddNeighFreq_v1370_vals), 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_setup_196,
+    { &hf_lte_rrc_setup_198,
       { "setup", "lte-rrc.setup_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_setup_171", HFILL }},
+        "T_setup_172", HFILL }},
     { &hf_lte_rrc_freqInfo_v1370,
       { "freqInfo-v1370", "lte-rrc.freqInfo_v1370_element",
         FT_NONE, BASE_NONE, NULL, 0,
@@ -135608,10 +137939,10 @@ void proto_register_lte_rrc(void) {
       { "commTxResources-r14", "lte-rrc.commTxResources_r14",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_commTxResources_r14_vals), 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_setup_197,
+    { &hf_lte_rrc_setup_199,
       { "setup", "lte-rrc.setup",
-        FT_UINT32, BASE_DEC, VALS(lte_rrc_T_setup_172_vals), 0,
-        "T_setup_172", HFILL }},
+        FT_UINT32, BASE_DEC, VALS(lte_rrc_T_setup_173_vals), 0,
+        "T_setup_173", HFILL }},
     { &hf_lte_rrc_scheduled_r14,
       { "scheduled-r14", "lte-rrc.scheduled_r14_element",
         FT_NONE, BASE_NONE, NULL, 0,
@@ -135660,10 +137991,10 @@ void proto_register_lte_rrc(void) {
       { "commTxResources-v1530", "lte-rrc.commTxResources_v1530",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_commTxResources_v1530_vals), 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_setup_198,
+    { &hf_lte_rrc_setup_200,
       { "setup", "lte-rrc.setup",
-        FT_UINT32, BASE_DEC, VALS(lte_rrc_T_setup_173_vals), 0,
-        "T_setup_173", HFILL }},
+        FT_UINT32, BASE_DEC, VALS(lte_rrc_T_setup_174_vals), 0,
+        "T_setup_174", HFILL }},
     { &hf_lte_rrc_scheduled_v1530,
       { "scheduled-v1530", "lte-rrc.scheduled_v1530_element",
         FT_NONE, BASE_NONE, NULL, 0,
@@ -135864,11 +138195,11 @@ void proto_register_lte_rrc(void) {
       { "as-Context-r13", "lte-rrc.as_Context_r13_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "AS_Context_NB", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_284,
+    { &hf_lte_rrc_nonCriticalExtension_292,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "HandoverPreparationInformation_NB_v1380_IEs", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_285,
+    { &hf_lte_rrc_nonCriticalExtension_293,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "HandoverPreparationInformation_NB_Ext_r14_IEs", HFILL }},
@@ -135876,10 +138207,10 @@ void proto_register_lte_rrc(void) {
       { "ue-RadioAccessCapabilityInfoExt-r14", "lte-rrc.ue_RadioAccessCapabilityInfoExt_r14",
         FT_BYTES, BASE_NONE, NULL, 0,
         "T_ue_RadioAccessCapabilityInfoExt_r14", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_286,
+    { &hf_lte_rrc_nonCriticalExtension_294,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_nonCriticalExtension_79", HFILL }},
+        "T_nonCriticalExtension_80", HFILL }},
     { &hf_lte_rrc_criticalExtensions_57,
       { "criticalExtensions", "lte-rrc.criticalExtensions",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_criticalExtensions_57_vals), 0,
@@ -135900,10 +138231,10 @@ void proto_register_lte_rrc(void) {
       { "npdcch-NumRepetitionPaging-r13", "lte-rrc.npdcch_NumRepetitionPaging_r13",
         FT_UINT32, BASE_DEC, NULL, 0,
         "INTEGER_1_2048", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_287,
+    { &hf_lte_rrc_nonCriticalExtension_295,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_nonCriticalExtension_80", HFILL }},
+        "T_nonCriticalExtension_81", HFILL }},
     { &hf_lte_rrc_criticalExtensions_58,
       { "criticalExtensions", "lte-rrc.criticalExtensions",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_criticalExtensions_58_vals), 0,
@@ -135924,11 +138255,11 @@ void proto_register_lte_rrc(void) {
       { "ue-RadioAccessCapabilityInfo-r13", "lte-rrc.ue_RadioAccessCapabilityInfo_r13",
         FT_BYTES, BASE_NONE, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_288,
+    { &hf_lte_rrc_nonCriticalExtension_296,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UERadioAccessCapabilityInformation_NB_v1380_IEs", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_289,
+    { &hf_lte_rrc_nonCriticalExtension_297,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UERadioAccessCapabilityInformation_NB_r14_IEs", HFILL }},
@@ -135936,10 +138267,10 @@ void proto_register_lte_rrc(void) {
       { "ue-RadioAccessCapabilityInfo-r14", "lte-rrc.ue_RadioAccessCapabilityInfo_r14",
         FT_BYTES, BASE_NONE, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_290,
+    { &hf_lte_rrc_nonCriticalExtension_298,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_nonCriticalExtension_81", HFILL }},
+        "T_nonCriticalExtension_82", HFILL }},
     { &hf_lte_rrc_criticalExtensions_59,
       { "criticalExtensions", "lte-rrc.criticalExtensions",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_criticalExtensions_59_vals), 0,
@@ -135960,10 +138291,10 @@ void proto_register_lte_rrc(void) {
       { "ue-RadioPagingInfo-r13", "lte-rrc.ue_RadioPagingInfo_r13",
         FT_BYTES, BASE_NONE, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_291,
+    { &hf_lte_rrc_nonCriticalExtension_299,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_nonCriticalExtension_82", HFILL }},
+        "T_nonCriticalExtension_83", HFILL }},
     { &hf_lte_rrc_sourceRadioResourceConfig_r13,
       { "sourceRadioResourceConfig-r13", "lte-rrc.sourceRadioResourceConfig_r13_element",
         FT_NONE, BASE_NONE, NULL, 0,
@@ -135980,6 +138311,10 @@ void proto_register_lte_rrc(void) {
       { "sourceDl-CarrierFreq-r13", "lte-rrc.sourceDl_CarrierFreq_r13_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "CarrierFreq_NB_r13", HFILL }},
+    { &hf_lte_rrc_sourceDL_CarrierFreq_v1550,
+      { "sourceDL-CarrierFreq-v1550", "lte-rrc.sourceDL_CarrierFreq_v1550_element",
+        FT_NONE, BASE_NONE, NULL, 0,
+        "CarrierFreq_NB_v1550", HFILL }},
     { &hf_lte_rrc_reestablishmentInfo_r13,
       { "reestablishmentInfo-r13", "lte-rrc.reestablishmentInfo_r13_element",
         FT_NONE, BASE_NONE, NULL, 0,
@@ -136220,10 +138555,10 @@ void proto_register_lte_rrc(void) {
       { "criticalExtensionsFuture", "lte-rrc.criticalExtensionsFuture_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "T_criticalExtensionsFuture_58", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_292,
+    { &hf_lte_rrc_nonCriticalExtension_300,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_nonCriticalExtension_83", HFILL }},
+        "T_nonCriticalExtension_84", HFILL }},
     { &hf_lte_rrc_systemFrameNumber_MSB_r13,
       { "systemFrameNumber-MSB-r13", "lte-rrc.systemFrameNumber_MSB_r13",
         FT_BYTES, BASE_NONE, NULL, 0,
@@ -136408,10 +138743,10 @@ void proto_register_lte_rrc(void) {
       { "systemInfoModification-eDRX-r13", "lte-rrc.systemInfoModification_eDRX_r13",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_systemInfoModification_eDRX_r13_01_vals), 0,
         "T_systemInfoModification_eDRX_r13_01", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_293,
+    { &hf_lte_rrc_nonCriticalExtension_301,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_nonCriticalExtension_84", HFILL }},
+        "T_nonCriticalExtension_85", HFILL }},
     { &hf_lte_rrc_PagingRecordList_NB_r13_item,
       { "PagingRecord-NB-r13", "lte-rrc.PagingRecord_NB_r13_element",
         FT_NONE, BASE_NONE, NULL, 0,
@@ -136452,10 +138787,10 @@ void proto_register_lte_rrc(void) {
       { "fullConfig-r13", "lte-rrc.fullConfig_r13",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_fullConfig_r13_vals), 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_294,
+    { &hf_lte_rrc_nonCriticalExtension_302,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_nonCriticalExtension_85", HFILL }},
+        "T_nonCriticalExtension_86", HFILL }},
     { &hf_lte_rrc_criticalExtensions_62,
       { "criticalExtensions", "lte-rrc.criticalExtensions",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_criticalExtensions_62_vals), 0,
@@ -136468,10 +138803,10 @@ void proto_register_lte_rrc(void) {
       { "criticalExtensionsFuture", "lte-rrc.criticalExtensionsFuture_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "T_criticalExtensionsFuture_60", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_295,
+    { &hf_lte_rrc_nonCriticalExtension_303,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_nonCriticalExtension_86", HFILL }},
+        "T_nonCriticalExtension_87", HFILL }},
     { &hf_lte_rrc_criticalExtensions_63,
       { "criticalExtensions", "lte-rrc.criticalExtensions",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_criticalExtensions_63_vals), 0,
@@ -136488,7 +138823,7 @@ void proto_register_lte_rrc(void) {
       { "criticalExtensionsFuture", "lte-rrc.criticalExtensionsFuture_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "T_criticalExtensionsFuture_61", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_296,
+    { &hf_lte_rrc_nonCriticalExtension_304,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "RRCConnectionReestablishment_NB_v1430_IEs", HFILL }},
@@ -136496,10 +138831,10 @@ void proto_register_lte_rrc(void) {
       { "dl-NAS-MAC", "lte-rrc.dl_NAS_MAC",
         FT_BYTES, BASE_NONE, NULL, 0,
         "BIT_STRING_SIZE_16", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_297,
+    { &hf_lte_rrc_nonCriticalExtension_305,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_nonCriticalExtension_87", HFILL }},
+        "T_nonCriticalExtension_88", HFILL }},
     { &hf_lte_rrc_criticalExtensions_64,
       { "criticalExtensions", "lte-rrc.criticalExtensions",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_criticalExtensions_64_vals), 0,
@@ -136512,7 +138847,7 @@ void proto_register_lte_rrc(void) {
       { "criticalExtensionsFuture", "lte-rrc.criticalExtensionsFuture_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "T_criticalExtensionsFuture_62", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_298,
+    { &hf_lte_rrc_nonCriticalExtension_306,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "RRCConnectionReestablishmentComplete_NB_v1470_IEs", HFILL }},
@@ -136520,10 +138855,10 @@ void proto_register_lte_rrc(void) {
       { "measResultServCell-r14", "lte-rrc.measResultServCell_r14_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "MeasResultServCell_NB_r14", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_299,
+    { &hf_lte_rrc_nonCriticalExtension_307,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_nonCriticalExtension_88", HFILL }},
+        "T_nonCriticalExtension_89", HFILL }},
     { &hf_lte_rrc_criticalExtensions_65,
       { "criticalExtensions", "lte-rrc.criticalExtensions",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_criticalExtensions_65_vals), 0,
@@ -136612,10 +138947,10 @@ void proto_register_lte_rrc(void) {
       { "rrc-SuspendIndication-r13", "lte-rrc.rrc_SuspendIndication_r13",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_rrc_SuspendIndication_r13_01_vals), 0,
         "T_rrc_SuspendIndication_r13_01", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_300,
+    { &hf_lte_rrc_nonCriticalExtension_308,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_nonCriticalExtension_89", HFILL }},
+        "T_nonCriticalExtension_90", HFILL }},
     { &hf_lte_rrc_criticalExtensions_67,
       { "criticalExtensions", "lte-rrc.criticalExtensions",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_criticalExtensions_67_vals), 0,
@@ -136640,7 +138975,7 @@ void proto_register_lte_rrc(void) {
       { "redirectedCarrierInfo-r13", "lte-rrc.redirectedCarrierInfo_r13_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "RedirectedCarrierInfo_NB_r13", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_301,
+    { &hf_lte_rrc_nonCriticalExtension_309,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "RRCConnectionRelease_NB_v1430_IEs", HFILL }},
@@ -136652,7 +138987,7 @@ void proto_register_lte_rrc(void) {
       { "extendedWaitTime-CPdata-r14", "lte-rrc.extendedWaitTime_CPdata_r14",
         FT_UINT32, BASE_DEC|BASE_UNIT_STRING, &units_seconds, 0,
         "INTEGER_1_1800", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_302,
+    { &hf_lte_rrc_nonCriticalExtension_310,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "RRCConnectionRelease_NB_v1530_IEs", HFILL }},
@@ -136660,10 +138995,18 @@ void proto_register_lte_rrc(void) {
       { "drb-ContinueROHC-r15", "lte-rrc.drb_ContinueROHC_r15",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_drb_ContinueROHC_r15_01_vals), 0,
         "T_drb_ContinueROHC_r15_01", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_303,
+    { &hf_lte_rrc_nonCriticalExtension_311,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_nonCriticalExtension_90", HFILL }},
+        "RRCConnectionRelease_NB_v1550_IEs", HFILL }},
+    { &hf_lte_rrc_redirectedCarrierInfo_v1550,
+      { "redirectedCarrierInfo-v1550", "lte-rrc.redirectedCarrierInfo_v1550_element",
+        FT_NONE, BASE_NONE, NULL, 0,
+        "RedirectedCarrierInfo_NB_v1550", HFILL }},
+    { &hf_lte_rrc_nonCriticalExtension_312,
+      { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
+        FT_NONE, BASE_NONE, NULL, 0,
+        "T_nonCriticalExtension_91", HFILL }},
     { &hf_lte_rrc_redirectedCarrierOffsetDedicated_r14,
       { "redirectedCarrierOffsetDedicated-r14", "lte-rrc.redirectedCarrierOffsetDedicated_r14",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_redirectedCarrierOffsetDedicated_r14_vals), 0,
@@ -136724,10 +139067,10 @@ void proto_register_lte_rrc(void) {
       { "drb-ContinueROHC-r13", "lte-rrc.drb_ContinueROHC_r13",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_drb_ContinueROHC_r13_01_vals), 0,
         "T_drb_ContinueROHC_r13_01", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_304,
+    { &hf_lte_rrc_nonCriticalExtension_313,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_nonCriticalExtension_91", HFILL }},
+        "T_nonCriticalExtension_92", HFILL }},
     { &hf_lte_rrc_criticalExtensions_70,
       { "criticalExtensions", "lte-rrc.criticalExtensions",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_criticalExtensions_70_vals), 0,
@@ -136740,14 +139083,14 @@ void proto_register_lte_rrc(void) {
       { "criticalExtensionsFuture", "lte-rrc.criticalExtensionsFuture_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "T_criticalExtensionsFuture_68", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_305,
+    { &hf_lte_rrc_nonCriticalExtension_314,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "RRCConnectionResumeComplete_NB_v1470_IEs", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_306,
+    { &hf_lte_rrc_nonCriticalExtension_315,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_nonCriticalExtension_92", HFILL }},
+        "T_nonCriticalExtension_93", HFILL }},
     { &hf_lte_rrc_criticalExtensions_71,
       { "criticalExtensions", "lte-rrc.criticalExtensions",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_criticalExtensions_71_vals), 0,
@@ -136784,10 +139127,10 @@ void proto_register_lte_rrc(void) {
       { "criticalExtensionsFuture", "lte-rrc.criticalExtensionsFuture_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "T_criticalExtensionsFuture_70", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_307,
+    { &hf_lte_rrc_nonCriticalExtension_316,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_nonCriticalExtension_93", HFILL }},
+        "T_nonCriticalExtension_94", HFILL }},
     { &hf_lte_rrc_criticalExtensions_73,
       { "criticalExtensions", "lte-rrc.criticalExtensions",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_criticalExtensions_73_vals), 0,
@@ -136812,7 +139155,7 @@ void proto_register_lte_rrc(void) {
       { "up-CIoT-EPS-Optimisation-r13", "lte-rrc.up_CIoT_EPS_Optimisation_r13",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_up_CIoT_EPS_Optimisation_r13_02_vals), 0,
         "T_up_CIoT_EPS_Optimisation_r13_02", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_308,
+    { &hf_lte_rrc_nonCriticalExtension_317,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "RRCConnectionSetupComplete_NB_v1430_IEs", HFILL }},
@@ -136820,14 +139163,14 @@ void proto_register_lte_rrc(void) {
       { "gummei-Type-r14", "lte-rrc.gummei_Type_r14",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_gummei_Type_r14_vals), 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_309,
+    { &hf_lte_rrc_nonCriticalExtension_318,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "RRCConnectionSetupComplete_NB_v1470_IEs", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_310,
+    { &hf_lte_rrc_nonCriticalExtension_319,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_nonCriticalExtension_94", HFILL }},
+        "T_nonCriticalExtension_95", HFILL }},
     { &hf_lte_rrc_criticalExtensions_74,
       { "criticalExtensions", "lte-rrc.criticalExtensions",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_criticalExtensions_74_vals), 0,
@@ -136848,10 +139191,10 @@ void proto_register_lte_rrc(void) {
       { "redirectedCarrierInfoExt-r15", "lte-rrc.redirectedCarrierInfoExt_r15_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "RedirectedCarrierInfo_NB_v1430", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_311,
+    { &hf_lte_rrc_nonCriticalExtension_320,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_nonCriticalExtension_95", HFILL }},
+        "T_nonCriticalExtension_96", HFILL }},
     { &hf_lte_rrc_criticalExtensions_75,
       { "criticalExtensions", "lte-rrc.criticalExtensions",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_criticalExtensions_75_vals), 0,
@@ -136872,10 +139215,10 @@ void proto_register_lte_rrc(void) {
       { "cqi-NPDCCH-r15", "lte-rrc.cqi_NPDCCH_r15",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_CQI_NPDCCH_NB_r14_vals), 0,
         "CQI_NPDCCH_NB_r14", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_312,
+    { &hf_lte_rrc_nonCriticalExtension_321,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_nonCriticalExtension_96", HFILL }},
+        "T_nonCriticalExtension_97", HFILL }},
     { &hf_lte_rrc_sc_mtch_InfoList_r14_01,
       { "sc-mtch-InfoList-r14", "lte-rrc.sc_mtch_InfoList_r14",
         FT_UINT32, BASE_DEC, NULL, 0,
@@ -136884,10 +139227,10 @@ void proto_register_lte_rrc(void) {
       { "scptm-NeighbourCellList-r14", "lte-rrc.scptm_NeighbourCellList_r14",
         FT_UINT32, BASE_DEC, NULL, 0,
         "SCPTM_NeighbourCellList_NB_r14", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_313,
+    { &hf_lte_rrc_nonCriticalExtension_322,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_nonCriticalExtension_97", HFILL }},
+        "T_nonCriticalExtension_98", HFILL }},
     { &hf_lte_rrc_criticalExtensions_76,
       { "criticalExtensions", "lte-rrc.criticalExtensions",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_criticalExtensions_76_vals), 0,
@@ -136948,10 +139291,10 @@ void proto_register_lte_rrc(void) {
       { "sib23-v1530", "lte-rrc.sib23_v1530_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "SystemInformationBlockType23_NB_r15", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_314,
+    { &hf_lte_rrc_nonCriticalExtension_323,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_nonCriticalExtension_98", HFILL }},
+        "T_nonCriticalExtension_99", HFILL }},
     { &hf_lte_rrc_hyperSFN_MSB_r13,
       { "hyperSFN-MSB-r13", "lte-rrc.hyperSFN_MSB_r13",
         FT_BYTES, BASE_NONE, NULL, 0,
@@ -137028,7 +139371,7 @@ void proto_register_lte_rrc(void) {
       { "systemInfoValueTagList-r13", "lte-rrc.systemInfoValueTagList_r13",
         FT_UINT32, BASE_DEC, NULL, 0,
         "SystemInfoValueTagList_NB_r13", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_315,
+    { &hf_lte_rrc_nonCriticalExtension_324,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "SystemInformationBlockType1_NB_v1350", HFILL }},
@@ -137036,7 +139379,7 @@ void proto_register_lte_rrc(void) {
       { "cellSelectionInfo-v1350", "lte-rrc.cellSelectionInfo_v1350_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "CellSelectionInfo_NB_v1350", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_316,
+    { &hf_lte_rrc_nonCriticalExtension_325,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "SystemInformationBlockType1_NB_v1430", HFILL }},
@@ -137044,7 +139387,7 @@ void proto_register_lte_rrc(void) {
       { "cellSelectionInfo-v1430", "lte-rrc.cellSelectionInfo_v1430_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "CellSelectionInfo_NB_v1430", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_317,
+    { &hf_lte_rrc_nonCriticalExtension_326,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "SystemInformationBlockType1_NB_v1450", HFILL }},
@@ -137052,7 +139395,7 @@ void proto_register_lte_rrc(void) {
       { "nrs-CRS-PowerOffset-v1450", "lte-rrc.nrs_CRS_PowerOffset_v1450",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_nrs_CRS_PowerOffset_v1450_vals), 0,
         "T_nrs_CRS_PowerOffset_v1450", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_318,
+    { &hf_lte_rrc_nonCriticalExtension_327,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "SystemInformationBlockType1_NB_v1530", HFILL }},
@@ -137076,10 +139419,10 @@ void proto_register_lte_rrc(void) {
       { "schedulingInfoList-v1530", "lte-rrc.schedulingInfoList_v1530",
         FT_UINT32, BASE_DEC, NULL, 0,
         "SchedulingInfoList_NB_v1530", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_319,
+    { &hf_lte_rrc_nonCriticalExtension_328,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_nonCriticalExtension_99", HFILL }},
+        "T_nonCriticalExtension_100", HFILL }},
     { &hf_lte_rrc_PLMN_IdentityList_NB_r13_item,
       { "PLMN-IdentityInfo-NB-r13", "lte-rrc.PLMN_IdentityInfo_NB_r13_element",
         FT_NONE, BASE_NONE, NULL, 0,
@@ -137164,10 +139507,10 @@ void proto_register_lte_rrc(void) {
       { "criticalExtensionsFuture", "lte-rrc.criticalExtensionsFuture_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "T_criticalExtensionsFuture_75", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_320,
+    { &hf_lte_rrc_nonCriticalExtension_329,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_nonCriticalExtension_100", HFILL }},
+        "T_nonCriticalExtension_101", HFILL }},
     { &hf_lte_rrc_criticalExtensions_78,
       { "criticalExtensions", "lte-rrc.criticalExtensions",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_criticalExtensions_78_vals), 0,
@@ -137188,7 +139531,7 @@ void proto_register_lte_rrc(void) {
       { "ue-RadioPagingInfo-r13", "lte-rrc.ue_RadioPagingInfo_r13_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UE_RadioPagingInfo_NB_r13", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_321,
+    { &hf_lte_rrc_nonCriticalExtension_330,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UECapabilityInformation_NB_Ext_r14_IEs", HFILL }},
@@ -137196,10 +139539,10 @@ void proto_register_lte_rrc(void) {
       { "ue-Capability-ContainerExt-r14", "lte-rrc.ue_Capability_ContainerExt_r14",
         FT_BYTES, BASE_NONE, NULL, 0,
         "T_ue_Capability_ContainerExt_r14", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_322,
+    { &hf_lte_rrc_nonCriticalExtension_331,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_nonCriticalExtension_101", HFILL }},
+        "T_nonCriticalExtension_102", HFILL }},
     { &hf_lte_rrc_criticalExtensions_79,
       { "criticalExtensions", "lte-rrc.criticalExtensions",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_criticalExtensions_79_vals), 0,
@@ -137212,10 +139555,10 @@ void proto_register_lte_rrc(void) {
       { "criticalExtensionsFuture", "lte-rrc.criticalExtensionsFuture_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "T_criticalExtensionsFuture_77", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_323,
+    { &hf_lte_rrc_nonCriticalExtension_332,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_nonCriticalExtension_102", HFILL }},
+        "T_nonCriticalExtension_103", HFILL }},
     { &hf_lte_rrc_radioResourceConfigCommon_r13,
       { "radioResourceConfigCommon-r13", "lte-rrc.radioResourceConfigCommon_r13_element",
         FT_NONE, BASE_NONE, NULL, 0,
@@ -137404,6 +139747,10 @@ void proto_register_lte_rrc(void) {
       { "interFreqNeighCellList-v1530", "lte-rrc.interFreqNeighCellList_v1530",
         FT_UINT32, BASE_DEC, NULL, 0,
         "InterFreqNeighCellList_NB_v1530", HFILL }},
+    { &hf_lte_rrc_dl_CarrierFreq_v1550,
+      { "dl-CarrierFreq-v1550", "lte-rrc.dl_CarrierFreq_v1550_element",
+        FT_NONE, BASE_NONE, NULL, 0,
+        "CarrierFreq_NB_v1550", HFILL }},
     { &hf_lte_rrc_InterFreqNeighCellList_NB_r13_item,
       { "PhysCellId", "lte-rrc.PhysCellId",
         FT_UINT32, BASE_DEC, NULL, 0,
@@ -137728,6 +140075,10 @@ void proto_register_lte_rrc(void) {
       { "carrierFreqOffset-r13", "lte-rrc.carrierFreqOffset_r13",
         FT_UINT32, BASE_DEC|BASE_EXT_STRING, &lte_rrc_T_carrierFreqOffset_r13_vals_ext, 0,
         "T_carrierFreqOffset_r13", HFILL }},
+    { &hf_lte_rrc_carrierFreqOffset_v1550,
+      { "carrierFreqOffset-v1550", "lte-rrc.carrierFreqOffset_v1550",
+        FT_UINT32, BASE_DEC, VALS(lte_rrc_T_carrierFreqOffset_v1550_vals), 0,
+        "T_carrierFreqOffset_v1550", HFILL }},
     { &hf_lte_rrc_downlinkBitmapNonAnchor_r14,
       { "downlinkBitmapNonAnchor-r14", "lte-rrc.downlinkBitmapNonAnchor_r14",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_downlinkBitmapNonAnchor_r14_vals), 0,
@@ -137840,10 +140191,10 @@ void proto_register_lte_rrc(void) {
       { "logicalChannelSR-Config-r13", "lte-rrc.logicalChannelSR_Config_r13",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_logicalChannelSR_Config_r13_vals), 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_setup_199,
+    { &hf_lte_rrc_setup_201,
       { "setup", "lte-rrc.setup_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_setup_174", HFILL }},
+        "T_setup_175", HFILL }},
     { &hf_lte_rrc_logicalChannelSR_ProhibitTimer_r13,
       { "logicalChannelSR-ProhibitTimer-r13", "lte-rrc.logicalChannelSR_ProhibitTimer_r13",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_logicalChannelSR_ProhibitTimer_r13_vals), 0,
@@ -137856,10 +140207,10 @@ void proto_register_lte_rrc(void) {
       { "dataInactivityTimerConfig-r14", "lte-rrc.dataInactivityTimerConfig_r14",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_dataInactivityTimerConfig_r14_01_vals), 0,
         "T_dataInactivityTimerConfig_r14_01", HFILL }},
-    { &hf_lte_rrc_setup_200,
+    { &hf_lte_rrc_setup_202,
       { "setup", "lte-rrc.setup_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_setup_175", HFILL }},
+        "T_setup_176", HFILL }},
     { &hf_lte_rrc_drx_Cycle_v1430,
       { "drx-Cycle-v1430", "lte-rrc.drx_Cycle_v1430",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_drx_Cycle_v1430_vals), 0,
@@ -137868,10 +140219,10 @@ void proto_register_lte_rrc(void) {
       { "ra-CFRA-Config-r14", "lte-rrc.ra_CFRA_Config_r14",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_ra_CFRA_Config_r14_vals), 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_setup_201,
+    { &hf_lte_rrc_setup_203,
       { "setup", "lte-rrc.setup_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_setup_176", HFILL }},
+        "T_setup_177", HFILL }},
     { &hf_lte_rrc_onDurationTimer_r13,
       { "onDurationTimer-r13", "lte-rrc.onDurationTimer_r13",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_onDurationTimer_r13_vals), 0,
@@ -137944,10 +140295,10 @@ void proto_register_lte_rrc(void) {
       { "nprach-PreambleFormat-r15", "lte-rrc.nprach_PreambleFormat_r15",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_nprach_PreambleFormat_r15_vals), 0,
         "T_nprach_PreambleFormat_r15", HFILL }},
-    { &hf_lte_rrc_numRepetitionsPerPreambleAttempt_r15,
-      { "numRepetitionsPerPreambleAttempt-r15", "lte-rrc.numRepetitionsPerPreambleAttempt_r15",
-        FT_UINT32, BASE_DEC, VALS(lte_rrc_T_numRepetitionsPerPreambleAttempt_r15_vals), 0,
-        "T_numRepetitionsPerPreambleAttempt_r15", HFILL }},
+    { &hf_lte_rrc_dummy_08,
+      { "dummy", "lte-rrc.dummy",
+        FT_UINT32, BASE_DEC, VALS(lte_rrc_T_dummy_05_vals), 0,
+        "T_dummy_05", HFILL }},
     { &hf_lte_rrc_fmt2_Parameters_r15,
       { "fmt2-Parameters-r15", "lte-rrc.fmt2_Parameters_r15_element",
         FT_NONE, BASE_NONE, NULL, 0,
@@ -137964,6 +140315,14 @@ void proto_register_lte_rrc(void) {
       { "edt-TBS-InfoList-r15", "lte-rrc.edt_TBS_InfoList_r15",
         FT_UINT32, BASE_DEC, NULL, 0,
         "EDT_TBS_InfoList_NB_r15", HFILL }},
+    { &hf_lte_rrc_tdd_Parameters_v1550,
+      { "tdd-Parameters-v1550", "lte-rrc.tdd_Parameters_v1550_element",
+        FT_NONE, BASE_NONE, NULL, 0,
+        NULL, HFILL }},
+    { &hf_lte_rrc_nprach_ParametersListTDD_v1550,
+      { "nprach-ParametersListTDD-v1550", "lte-rrc.nprach_ParametersListTDD_v1550",
+        FT_UINT32, BASE_DEC, NULL, 0,
+        "NPRACH_ParametersListTDD_NB_v1550", HFILL }},
     { &hf_lte_rrc_NPRACH_ParametersList_NB_r13_item,
       { "NPRACH-Parameters-NB-r13", "lte-rrc.NPRACH_Parameters_NB_r13_element",
         FT_NONE, BASE_NONE, NULL, 0,
@@ -138108,6 +140467,18 @@ void proto_register_lte_rrc(void) {
       { "nprach-NumCBRA-StartSubcarriers-r15", "lte-rrc.nprach_NumCBRA_StartSubcarriers_r15",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_nprach_NumCBRA_StartSubcarriers_r15_vals), 0,
         NULL, HFILL }},
+    { &hf_lte_rrc_NPRACH_ParametersListTDD_NB_v1550_item,
+      { "NPRACH-ParametersTDD-NB-v1550", "lte-rrc.NPRACH_ParametersTDD_NB_v1550_element",
+        FT_NONE, BASE_NONE, NULL, 0,
+        NULL, HFILL }},
+    { &hf_lte_rrc_maxNumPreambleAttemptCE_v1550,
+      { "maxNumPreambleAttemptCE-v1550", "lte-rrc.maxNumPreambleAttemptCE_v1550",
+        FT_UINT32, BASE_DEC, VALS(lte_rrc_T_maxNumPreambleAttemptCE_v1550_vals), 0,
+        NULL, HFILL }},
+    { &hf_lte_rrc_numRepetitionsPerPreambleAttempt_v1550,
+      { "numRepetitionsPerPreambleAttempt-v1550", "lte-rrc.numRepetitionsPerPreambleAttempt_v1550",
+        FT_UINT32, BASE_DEC, VALS(lte_rrc_T_numRepetitionsPerPreambleAttempt_v1550_vals), 0,
+        "T_numRepetitionsPerPreambleAttempt_v1550", HFILL }},
     { &hf_lte_rrc_NPRACH_ParametersListFmt2_NB_r15_item,
       { "NPRACH-ParametersFmt2-NB-r15", "lte-rrc.NPRACH_ParametersFmt2_NB_r15_element",
         FT_NONE, BASE_NONE, NULL, 0,
@@ -138388,6 +140759,10 @@ void proto_register_lte_rrc(void) {
       { "wus-Config-r15", "lte-rrc.wus_Config_r15_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "WUS_Config_NB_r15", HFILL }},
+    { &hf_lte_rrc_nprach_Config_v1550,
+      { "nprach-Config-v1550", "lte-rrc.nprach_Config_v1550_element",
+        FT_NONE, BASE_NONE, NULL, 0,
+        "NPRACH_ConfigSIB_NB_v1550", HFILL }},
     { &hf_lte_rrc_modificationPeriodCoeff_r13,
       { "modificationPeriodCoeff-r13", "lte-rrc.modificationPeriodCoeff_r13",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_modificationPeriodCoeff_r13_vals), 0,
@@ -138536,10 +140911,10 @@ void proto_register_lte_rrc(void) {
       { "enableStatusReportSN-Gap-r13", "lte-rrc.enableStatusReportSN_Gap_r13",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_enableStatusReportSN_Gap_r13_vals), 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_setup_202,
+    { &hf_lte_rrc_setup_204,
       { "setup", "lte-rrc.setup_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_setup_177", HFILL }},
+        "T_setup_178", HFILL }},
     { &hf_lte_rrc_t301_r13,
       { "t301-r13", "lte-rrc.t301_r13",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_t301_r13_vals), 0,
@@ -138584,10 +140959,10 @@ void proto_register_lte_rrc(void) {
       { "sr-SPS-BSR-Config-r15", "lte-rrc.sr_SPS_BSR_Config_r15",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_SR_SPS_BSR_Config_NB_r15_vals), 0,
         "SR_SPS_BSR_Config_NB_r15", HFILL }},
-    { &hf_lte_rrc_setup_203,
+    { &hf_lte_rrc_setup_205,
       { "setup", "lte-rrc.setup_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_setup_178", HFILL }},
+        "T_setup_179", HFILL }},
     { &hf_lte_rrc_sr_ProhibitTimer_r15,
       { "sr-ProhibitTimer-r15", "lte-rrc.sr_ProhibitTimer_r15",
         FT_UINT32, BASE_DEC|BASE_UNIT_STRING, &units_sr_periods, 0,
@@ -138624,10 +140999,10 @@ void proto_register_lte_rrc(void) {
       { "alpha-r15", "lte-rrc.alpha_r15",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_alpha_r15_vals), 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_setup_204,
+    { &hf_lte_rrc_setup_206,
       { "setup", "lte-rrc.setup_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_setup_179", HFILL }},
+        "T_setup_180", HFILL }},
     { &hf_lte_rrc_semiPersistSchedIntervalUL_r15,
       { "semiPersistSchedIntervalUL-r15", "lte-rrc.semiPersistSchedIntervalUL_r15",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_semiPersistSchedIntervalUL_r15_vals), 0,
@@ -138736,10 +141111,10 @@ void proto_register_lte_rrc(void) {
       { "rf-Parameters-r13", "lte-rrc.rf_Parameters_r13_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "RF_Parameters_NB_r13", HFILL }},
-    { &hf_lte_rrc_dummy_06,
+    { &hf_lte_rrc_dummy_09,
       { "dummy", "lte-rrc.dummy_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_dummy_04", HFILL }},
+        "T_dummy_06", HFILL }},
     { &hf_lte_rrc_ue_Category_NB_r14,
       { "ue-Category-NB-r14", "lte-rrc.ue_Category_NB_r14",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_ue_Category_NB_r14_vals), 0,
@@ -138756,7 +141131,7 @@ void proto_register_lte_rrc(void) {
       { "rf-Parameters-v1430", "lte-rrc.rf_Parameters_v1430_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "RF_Parameters_NB_v1430", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_324,
+    { &hf_lte_rrc_nonCriticalExtension_333,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UE_Capability_NB_v1440_IEs", HFILL }},
@@ -138764,11 +141139,11 @@ void proto_register_lte_rrc(void) {
       { "phyLayerParameters-v1440", "lte-rrc.phyLayerParameters_v1440_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "PhyLayerParameters_NB_v1440", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_325,
+    { &hf_lte_rrc_nonCriticalExtension_334,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UE_Capability_NB_v14x0_IEs", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_326,
+    { &hf_lte_rrc_nonCriticalExtension_335,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "UE_Capability_NB_v1530_IEs", HFILL }},
@@ -138792,10 +141167,10 @@ void proto_register_lte_rrc(void) {
       { "tdd-UE-Capability-r15", "lte-rrc.tdd_UE_Capability_r15_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "TDD_UE_Capability_NB_r15", HFILL }},
-    { &hf_lte_rrc_nonCriticalExtension_327,
+    { &hf_lte_rrc_nonCriticalExtension_336,
       { "nonCriticalExtension", "lte-rrc.nonCriticalExtension_element",
         FT_NONE, BASE_NONE, NULL, 0,
-        "T_nonCriticalExtension_103", HFILL }},
+        "T_nonCriticalExtension_104", HFILL }},
     { &hf_lte_rrc_ue_Category_NB_r15,
       { "ue-Category-NB-r15", "lte-rrc.ue_Category_NB_r15",
         FT_UINT32, BASE_DEC, VALS(lte_rrc_T_ue_Category_NB_r15_vals), 0,
@@ -139026,7 +141401,7 @@ void proto_register_lte_rrc(void) {
         "CarrierFreq_NB_r13", HFILL }},
 
 /*--- End of included file: packet-lte-rrc-hfarr.c ---*/
-#line 3512 "./asn1/lte-rrc/packet-lte-rrc-template.c"
+#line 3557 "./asn1/lte-rrc/packet-lte-rrc-template.c"
 
     { &hf_lte_rrc_eutra_cap_feat_group_ind_1,
       { "Indicator 1", "lte-rrc.eutra_cap_feat_group_ind_1",
@@ -139748,36 +142123,36 @@ void proto_register_lte_rrc(void) {
       { "Reassembled Data", "lte-rrc.warningMessageSegment_r9.reassembled_data",
          FT_BYTES, BASE_NONE, NULL, 0,
         NULL, HFILL }},
-    { &hf_lte_rrc_measGapPatterns_v1520_bit1,
-      { "Gap Pattern 4", "lte-rrc.measGapPatterns_v1520.bit1",
+    { &hf_lte_rrc_measGapPatterns_r15_bit1,
+      { "Gap Pattern 4", "lte-rrc.measGapPatterns_r15.bit1",
         FT_BOOLEAN, 8, TFS(&tfs_supported_not_supported), 0x80,
         NULL, HFILL }},
-    { &hf_lte_rrc_measGapPatterns_v1520_bit2,
-      { "Gap Pattern 5", "lte-rrc.measGapPatterns_v1520.bit2",
+    { &hf_lte_rrc_measGapPatterns_r15_bit2,
+      { "Gap Pattern 5", "lte-rrc.measGapPatterns_r15.bit2",
         FT_BOOLEAN, 8, TFS(&tfs_supported_not_supported), 0x40,
         NULL, HFILL }},
-    { &hf_lte_rrc_measGapPatterns_v1520_bit3,
-      { "Gap Pattern 6", "lte-rrc.measGapPatterns_v1520.bit3",
+    { &hf_lte_rrc_measGapPatterns_r15_bit3,
+      { "Gap Pattern 6", "lte-rrc.measGapPatterns_r15.bit3",
         FT_BOOLEAN, 8, TFS(&tfs_supported_not_supported), 0x20,
         NULL, HFILL }},
-    { &hf_lte_rrc_measGapPatterns_v1520_bit4,
-      { "Gap Pattern 7", "lte-rrc.measGapPatterns_v1520.bit4",
+    { &hf_lte_rrc_measGapPatterns_r15_bit4,
+      { "Gap Pattern 7", "lte-rrc.measGapPatterns_r15.bit4",
         FT_BOOLEAN, 8, TFS(&tfs_supported_not_supported), 0x10,
         NULL, HFILL }},
-    { &hf_lte_rrc_measGapPatterns_v1520_bit5,
-      { "Gap Pattern 8", "lte-rrc.measGapPatterns_v1520.bit5",
+    { &hf_lte_rrc_measGapPatterns_r15_bit5,
+      { "Gap Pattern 8", "lte-rrc.measGapPatterns_r15.bit5",
         FT_BOOLEAN, 8, TFS(&tfs_supported_not_supported), 0x08,
         NULL, HFILL }},
-    { &hf_lte_rrc_measGapPatterns_v1520_bit6,
-      { "Gap Pattern 9", "lte-rrc.measGapPatterns_v1520.bit6",
+    { &hf_lte_rrc_measGapPatterns_r15_bit6,
+      { "Gap Pattern 9", "lte-rrc.measGapPatterns_r15.bit6",
         FT_BOOLEAN, 8, TFS(&tfs_supported_not_supported), 0x04,
         NULL, HFILL }},
-    { &hf_lte_rrc_measGapPatterns_v1520_bit7,
-      { "Gap Pattern 10", "lte-rrc.measGapPatterns_v1520.bit7",
+    { &hf_lte_rrc_measGapPatterns_r15_bit7,
+      { "Gap Pattern 10", "lte-rrc.measGapPatterns_r15.bit7",
         FT_BOOLEAN, 8, TFS(&tfs_supported_not_supported), 0x02,
         NULL, HFILL }},
-    { &hf_lte_rrc_measGapPatterns_v1520_bit8,
-      { "Gap Pattern 11", "lte-rrc.measGapPatterns_v1520.bit8",
+    { &hf_lte_rrc_measGapPatterns_r15_bit8,
+      { "Gap Pattern 11", "lte-rrc.measGapPatterns_r15.bit8",
         FT_BOOLEAN, 8, TFS(&tfs_supported_not_supported), 0x01,
         NULL, HFILL }}
   };
@@ -139819,9 +142194,11 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_T_c1_02,
     &ett_lte_rrc_T_criticalExtensionsFuture_02,
     &ett_lte_rrc_SCG_Config_r12_IEs,
-    &ett_lte_rrc_SCG_Config_v12x0_IEs,
-    &ett_lte_rrc_SCG_Config_v13c0_IEs,
+    &ett_lte_rrc_SCG_Config_v12i0a_IEs,
+    &ett_lte_rrc_SCG_Config_v12i0b_IEs,
     &ett_lte_rrc_T_nonCriticalExtension_03,
+    &ett_lte_rrc_SCG_Config_v13c0_IEs,
+    &ett_lte_rrc_T_nonCriticalExtension_04,
     &ett_lte_rrc_SCG_ConfigInfo_r12,
     &ett_lte_rrc_T_criticalExtensions_03,
     &ett_lte_rrc_T_c1_03,
@@ -139831,7 +142208,7 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_SCG_ConfigInfo_v1330_IEs,
     &ett_lte_rrc_SCG_ConfigInfo_v1430_IEs,
     &ett_lte_rrc_SCG_ConfigInfo_v1530_IEs,
-    &ett_lte_rrc_T_nonCriticalExtension_04,
+    &ett_lte_rrc_T_nonCriticalExtension_05,
     &ett_lte_rrc_DRB_InfoListSCG_r12,
     &ett_lte_rrc_DRB_InfoListSCG_r15,
     &ett_lte_rrc_DRB_InfoSCG_r12,
@@ -139854,13 +142231,13 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_T_c1_04,
     &ett_lte_rrc_T_criticalExtensionsFuture_04,
     &ett_lte_rrc_UEPagingCoverageInformation_r13_IEs,
-    &ett_lte_rrc_T_nonCriticalExtension_05,
+    &ett_lte_rrc_T_nonCriticalExtension_06,
     &ett_lte_rrc_UERadioAccessCapabilityInformation,
     &ett_lte_rrc_T_criticalExtensions_05,
     &ett_lte_rrc_T_c1_05,
     &ett_lte_rrc_T_criticalExtensionsFuture_05,
     &ett_lte_rrc_UERadioAccessCapabilityInformation_r8_IEs,
-    &ett_lte_rrc_T_nonCriticalExtension_06,
+    &ett_lte_rrc_T_nonCriticalExtension_07,
     &ett_lte_rrc_UERadioPagingInformation,
     &ett_lte_rrc_T_criticalExtensions_06,
     &ett_lte_rrc_T_c1_06,
@@ -139868,7 +142245,7 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_UERadioPagingInformation_r12_IEs,
     &ett_lte_rrc_UERadioPagingInformation_v1310_IEs,
     &ett_lte_rrc_SEQUENCE_SIZE_1_maxBands_OF_FreqBandIndicator_r11,
-    &ett_lte_rrc_T_nonCriticalExtension_07,
+    &ett_lte_rrc_T_nonCriticalExtension_08,
     &ett_lte_rrc_AS_Config,
     &ett_lte_rrc_AS_Config_v9e0,
     &ett_lte_rrc_AS_Config_v10j0,
@@ -139877,6 +142254,9 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_AS_Config_v13c0,
     &ett_lte_rrc_AS_Config_v1430,
     &ett_lte_rrc_AS_ConfigNR_r15,
+    &ett_lte_rrc_AS_ConfigNR_v1570,
+    &ett_lte_rrc_AS_Config_v1550,
+    &ett_lte_rrc_T_tdm_PatternConfig_r15,
     &ett_lte_rrc_AS_Context,
     &ett_lte_rrc_AS_Context_v1130,
     &ett_lte_rrc_AS_Context_v1320,
@@ -139947,7 +142327,7 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_CounterCheck_r8_IEs,
     &ett_lte_rrc_CounterCheck_v8a0_IEs,
     &ett_lte_rrc_CounterCheck_v1530_IEs,
-    &ett_lte_rrc_T_nonCriticalExtension_08,
+    &ett_lte_rrc_T_nonCriticalExtension_09,
     &ett_lte_rrc_DRB_CountMSB_InfoList,
     &ett_lte_rrc_DRB_CountMSB_InfoListExt_r15,
     &ett_lte_rrc_DRB_CountMSB_Info,
@@ -139957,7 +142337,7 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_CounterCheckResponse_r8_IEs,
     &ett_lte_rrc_CounterCheckResponse_v8a0_IEs,
     &ett_lte_rrc_CounterCheckResponse_v1530_IEs,
-    &ett_lte_rrc_T_nonCriticalExtension_09,
+    &ett_lte_rrc_T_nonCriticalExtension_10,
     &ett_lte_rrc_DRB_CountInfoList,
     &ett_lte_rrc_DRB_CountInfoListExt_r15,
     &ett_lte_rrc_DRB_CountInfo,
@@ -139966,13 +142346,13 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_T_criticalExtensionsFuture_09,
     &ett_lte_rrc_CSFBParametersRequestCDMA2000_r8_IEs,
     &ett_lte_rrc_CSFBParametersRequestCDMA2000_v8a0_IEs,
-    &ett_lte_rrc_T_nonCriticalExtension_10,
+    &ett_lte_rrc_T_nonCriticalExtension_11,
     &ett_lte_rrc_CSFBParametersResponseCDMA2000,
     &ett_lte_rrc_T_criticalExtensions_10,
     &ett_lte_rrc_T_criticalExtensionsFuture_10,
     &ett_lte_rrc_CSFBParametersResponseCDMA2000_r8_IEs,
     &ett_lte_rrc_CSFBParametersResponseCDMA2000_v8a0_IEs,
-    &ett_lte_rrc_T_nonCriticalExtension_11,
+    &ett_lte_rrc_T_nonCriticalExtension_12,
     &ett_lte_rrc_DLInformationTransfer,
     &ett_lte_rrc_T_criticalExtensions_11,
     &ett_lte_rrc_T_c1_18,
@@ -139980,11 +142360,10 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_DLInformationTransfer_r8_IEs,
     &ett_lte_rrc_T_dedicatedInfoType,
     &ett_lte_rrc_DLInformationTransfer_v8a0_IEs,
-    &ett_lte_rrc_T_nonCriticalExtension_12,
+    &ett_lte_rrc_T_nonCriticalExtension_13,
     &ett_lte_rrc_DLInformationTransfer_r15_IEs,
     &ett_lte_rrc_T_dedicatedInfoType_r15,
     &ett_lte_rrc_FailureInformation_r15,
-    &ett_lte_rrc_T_nonCriticalExtension_13,
     &ett_lte_rrc_FailedLogicalChannelInfo_r15,
     &ett_lte_rrc_T_failedLogicalChannelIdentity_r15,
     &ett_lte_rrc_HandoverFromEUTRAPreparationRequest,
@@ -140171,8 +142550,6 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_RRCConnectionReconfiguration_v1510_IEs,
     &ett_lte_rrc_T_nr_Config_r15,
     &ett_lte_rrc_T_setup_01,
-    &ett_lte_rrc_T_tdm_PatternConfig_r15,
-    &ett_lte_rrc_T_setup_02,
     &ett_lte_rrc_RRCConnectionReconfiguration_v1530_IEs,
     &ett_lte_rrc_SEQUENCE_SIZE_1_maxDRB_r15_OF_DedicatedInfoNAS,
     &ett_lte_rrc_T_nonCriticalExtension_31,
@@ -140204,12 +142581,12 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_SCellGroupToReleaseList_r15,
     &ett_lte_rrc_SCellConfigCommon_r15,
     &ett_lte_rrc_SCG_Configuration_r12,
-    &ett_lte_rrc_T_setup_03,
+    &ett_lte_rrc_T_setup_02,
     &ett_lte_rrc_T_scg_ConfigPartMCG_r12,
     &ett_lte_rrc_SCG_Configuration_v12f0,
-    &ett_lte_rrc_T_setup_04,
+    &ett_lte_rrc_T_setup_03,
     &ett_lte_rrc_SCG_Configuration_v13c0,
-    &ett_lte_rrc_T_setup_05,
+    &ett_lte_rrc_T_setup_04,
     &ett_lte_rrc_SCG_ConfigPartSCG_r12,
     &ett_lte_rrc_SCG_ConfigPartSCG_v12f0,
     &ett_lte_rrc_SCG_ConfigPartSCG_v13c0,
@@ -140222,6 +142599,8 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_T_intra5GC_r15,
     &ett_lte_rrc_T_fivegc_ToEPC_r15,
     &ett_lte_rrc_T_epc_To5GC_r15,
+    &ett_lte_rrc_TDM_PatternConfig_r15,
+    &ett_lte_rrc_T_setup_05,
     &ett_lte_rrc_RRCConnectionReconfigurationComplete,
     &ett_lte_rrc_T_criticalExtensions_25,
     &ett_lte_rrc_T_criticalExtensionsFuture_25,
@@ -140404,9 +142783,9 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_T_c1_37,
     &ett_lte_rrc_T_criticalExtensionsFuture_38,
     &ett_lte_rrc_SCGFailureInformation_r12_IEs,
-    &ett_lte_rrc_SCGFailureInformation_v1310_IEs,
+    &ett_lte_rrc_SCGFailureInformation_v12d0a_IEs,
     &ett_lte_rrc_T_nonCriticalExtension_46,
-    &ett_lte_rrc_SCGFailureInformation_v12d0_IEs,
+    &ett_lte_rrc_SCGFailureInformation_v12d0b_IEs,
     &ett_lte_rrc_T_nonCriticalExtension_47,
     &ett_lte_rrc_FailureReportSCG_r12,
     &ett_lte_rrc_FailureReportSCG_v12d0,
@@ -140571,6 +142950,8 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_UECapabilityEnquiry_v1430_IEs,
     &ett_lte_rrc_UECapabilityEnquiry_v1510_IEs,
     &ett_lte_rrc_UECapabilityEnquiry_v1530_IEs,
+    &ett_lte_rrc_UECapabilityEnquiry_v1550_IEs,
+    &ett_lte_rrc_UECapabilityEnquiry_v1560_IEs,
     &ett_lte_rrc_T_nonCriticalExtension_61,
     &ett_lte_rrc_UE_CapabilityRequest,
     &ett_lte_rrc_UECapabilityInformation,
@@ -140884,6 +143265,8 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_CarrierFreqListNR_r15,
     &ett_lte_rrc_CarrierFreqNR_r15,
     &ett_lte_rrc_T_threshX_Q_r15,
+    &ett_lte_rrc_MultiBandNsPmaxListNR_1_v1550,
+    &ett_lte_rrc_MultiBandNsPmaxListNR_v1550,
     &ett_lte_rrc_SystemInformationBlockType25_r15,
     &ett_lte_rrc_T_uac_AC1_SelectAssistInfo_r15,
     &ett_lte_rrc_SEQUENCE_SIZE_2_maxPLMN_r11_OF_UAC_AC1_SelectAssistInfo_r15,
@@ -141441,7 +143824,7 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_RadioResourceConfigDedicatedSCell_r10,
     &ett_lte_rrc_RadioResourceConfigDedicatedSCell_v13c0,
     &ett_lte_rrc_SRB_ToAddModList,
-    &ett_lte_rrc_SRB_ToAddModExtList_r15,
+    &ett_lte_rrc_SRB_ToAddModListExt_r15,
     &ett_lte_rrc_SRB_ToAddMod,
     &ett_lte_rrc_T_rlc_Config,
     &ett_lte_rrc_T_logicalChannelConfig,
@@ -141614,16 +143997,20 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_T_setup_137,
     &ett_lte_rrc_SPUCCH_Config_r15,
     &ett_lte_rrc_T_setup_138,
-    &ett_lte_rrc_T_twoAntennaPortActivatedSPUCCH_Format3_r15,
+    &ett_lte_rrc_T_dummy_04,
     &ett_lte_rrc_T_n3SPUCCH_AN_List_r15,
+    &ett_lte_rrc_SPUCCH_Config_v1550,
+    &ett_lte_rrc_T_setup_139,
+    &ett_lte_rrc_T_twoAntennaPortActivatedSPUCCH_Format3_v1550,
+    &ett_lte_rrc_T_n3SPUCCH_AN_List_v1550,
     &ett_lte_rrc_SPUCCH_Set_r15,
     &ett_lte_rrc_SPUCCH_Elements_r15,
-    &ett_lte_rrc_T_setup_139,
+    &ett_lte_rrc_T_setup_140,
     &ett_lte_rrc_T_n1SubslotSPUCCH_AN_List_r15,
     &ett_lte_rrc_SEQUENCE_SIZE_1_2_OF_N4SPUCCH_Resource_r15,
     &ett_lte_rrc_N4SPUCCH_Resource_r15,
     &ett_lte_rrc_SRS_TPC_PDCCH_Config_r14,
-    &ett_lte_rrc_T_setup_140,
+    &ett_lte_rrc_T_setup_141,
     &ett_lte_rrc_SRS_CC_SetIndex_r14,
     &ett_lte_rrc_TDD_Config,
     &ett_lte_rrc_TDD_Config_v1130,
@@ -141633,9 +144020,9 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_TimeReferenceInfo_r15,
     &ett_lte_rrc_ReferenceTime_r15,
     &ett_lte_rrc_TPC_PDCCH_Config,
-    &ett_lte_rrc_T_setup_141,
-    &ett_lte_rrc_TPC_PDCCH_ConfigSCell_r13,
     &ett_lte_rrc_T_setup_142,
+    &ett_lte_rrc_TPC_PDCCH_ConfigSCell_r13,
+    &ett_lte_rrc_T_setup_143,
     &ett_lte_rrc_TPC_Index,
     &ett_lte_rrc_TunnelConfigLWIP_r13,
     &ett_lte_rrc_IKE_Identity_r13,
@@ -141654,7 +144041,7 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_UplinkPowerControlDedicated_v1130,
     &ett_lte_rrc_UplinkPowerControlDedicated_v1250,
     &ett_lte_rrc_T_set2PowerControlParameter,
-    &ett_lte_rrc_T_setup_143,
+    &ett_lte_rrc_T_setup_144,
     &ett_lte_rrc_UplinkPowerControlDedicated_v1530,
     &ett_lte_rrc_UplinkPowerControlDedicatedSTTI_r15,
     &ett_lte_rrc_UplinkPUSCH_LessPowerControlDedicated_v1430,
@@ -141662,13 +144049,14 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_UplinkPowerControlDedicatedSCell_v1310,
     &ett_lte_rrc_DeltaFList_PUCCH,
     &ett_lte_rrc_DeltaFList_SPUCCH_r15,
-    &ett_lte_rrc_T_setup_144,
+    &ett_lte_rrc_T_setup_145,
     &ett_lte_rrc_DeltaTxD_OffsetListPUCCH_r10,
     &ett_lte_rrc_DeltaTxD_OffsetListPUCCH_v1130,
     &ett_lte_rrc_DeltaTxD_OffsetListSPUCCH_r15,
     &ett_lte_rrc_WLAN_Id_List_r13,
     &ett_lte_rrc_WLAN_MobilityConfig_r13,
     &ett_lte_rrc_WUS_Config_r15,
+    &ett_lte_rrc_WUS_Config_v1560,
     &ett_lte_rrc_SecurityAlgorithmConfig,
     &ett_lte_rrc_CarrierFreqCDMA2000,
     &ett_lte_rrc_CarrierFreqGERAN,
@@ -141740,7 +144128,7 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_LogMeasResultWLAN_r15,
     &ett_lte_rrc_MeasConfig,
     &ett_lte_rrc_T_speedStatePars,
-    &ett_lte_rrc_T_setup_145,
+    &ett_lte_rrc_T_setup_146,
     &ett_lte_rrc_T_measScaleFactor_r12,
     &ett_lte_rrc_T_heightThreshRef_r15,
     &ett_lte_rrc_MeasIdToRemoveList,
@@ -141749,25 +144137,25 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_MeasObjectToRemoveListExt_r13,
     &ett_lte_rrc_ReportConfigToRemoveList,
     &ett_lte_rrc_MeasDS_Config_r12,
-    &ett_lte_rrc_T_setup_146,
+    &ett_lte_rrc_T_setup_147,
     &ett_lte_rrc_T_dmtc_PeriodOffset_r12,
     &ett_lte_rrc_T_ds_OccasionDuration_r12,
     &ett_lte_rrc_MeasCSI_RS_ToRemoveList_r12,
     &ett_lte_rrc_MeasCSI_RS_ToAddModList_r12,
     &ett_lte_rrc_MeasCSI_RS_Config_r12,
     &ett_lte_rrc_MeasGapConfig,
-    &ett_lte_rrc_T_setup_147,
+    &ett_lte_rrc_T_setup_148,
     &ett_lte_rrc_T_gapOffset,
     &ett_lte_rrc_MeasGapConfigDensePRS_r15,
-    &ett_lte_rrc_T_setup_148,
+    &ett_lte_rrc_T_setup_149,
     &ett_lte_rrc_T_gapOffsetDensePRS_r15,
     &ett_lte_rrc_MeasGapConfigPerCC_List_r14,
-    &ett_lte_rrc_T_setup_149,
+    &ett_lte_rrc_T_setup_150,
     &ett_lte_rrc_MeasGapConfigToRemoveList_r14,
     &ett_lte_rrc_MeasGapConfigToAddModList_r14,
     &ett_lte_rrc_MeasGapConfigPerCC_r14,
     &ett_lte_rrc_MeasGapSharingConfig_r14,
-    &ett_lte_rrc_T_setup_150,
+    &ett_lte_rrc_T_setup_151,
     &ett_lte_rrc_MeasIdleConfigSIB_r15,
     &ett_lte_rrc_MeasIdleConfigDedicated_r15,
     &ett_lte_rrc_EUTRA_CarrierList_r15,
@@ -141792,20 +144180,21 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_BlackCellsToAddModList,
     &ett_lte_rrc_BlackCellsToAddMod,
     &ett_lte_rrc_MeasSubframePatternConfigNeigh_r10,
-    &ett_lte_rrc_T_setup_152,
+    &ett_lte_rrc_T_setup_153,
     &ett_lte_rrc_MeasSubframeCellList_r10,
     &ett_lte_rrc_AltTTT_CellsToAddModList_r12,
     &ett_lte_rrc_AltTTT_CellsToAddMod_r12,
     &ett_lte_rrc_WhiteCellsToAddModList_r13,
     &ett_lte_rrc_WhiteCellsToAddMod_r13,
     &ett_lte_rrc_RMTC_Config_r13,
-    &ett_lte_rrc_T_setup_153,
+    &ett_lte_rrc_T_setup_154,
     &ett_lte_rrc_Tx_ResourcePoolMeasList_r14,
     &ett_lte_rrc_MeasObjectGERAN,
     &ett_lte_rrc_MeasObjectNR_r15,
     &ett_lte_rrc_SEQUENCE_SIZE_1_maxCellSFTD_OF_PhysCellIdNR_r15,
     &ett_lte_rrc_T_bandNR_r15,
     &ett_lte_rrc_RS_ConfigSSB_NR_r15,
+    &ett_lte_rrc_T_ssb_ToMeasure_r15,
     &ett_lte_rrc_CellsToAddModListNR_r15,
     &ett_lte_rrc_CellsToAddModNR_r15,
     &ett_lte_rrc_MeasObjectToAddModList,
@@ -141898,6 +144287,9 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_PLMN_IdentityInfoNR_r15,
     &ett_lte_rrc_MeasResultCellListSFTD_r15,
     &ett_lte_rrc_MeasResultCellSFTD_r15,
+    &ett_lte_rrc_MeasResultSCG_FailureMRDC_r15,
+    &ett_lte_rrc_MeasResultList3EUTRA_r15,
+    &ett_lte_rrc_MeasResult3EUTRA_r15,
     &ett_lte_rrc_MeasResultSSTD_r13,
     &ett_lte_rrc_MeasSensing_Config_r15,
     &ett_lte_rrc_MTC_SSB_NR_r15,
@@ -141933,7 +144325,7 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_T_periodical,
     &ett_lte_rrc_T_alternativeTimeToTrigger_r12,
     &ett_lte_rrc_T_rs_sinr_Config_r13,
-    &ett_lte_rrc_T_setup_154,
+    &ett_lte_rrc_T_setup_155,
     &ett_lte_rrc_RSRQ_RangeConfig_r12,
     &ett_lte_rrc_ThresholdEUTRA,
     &ett_lte_rrc_MeasRSSI_ReportConfig_r13,
@@ -141960,8 +144352,9 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_T_reportConfig,
     &ett_lte_rrc_RSRQ_Type_r12,
     &ett_lte_rrc_SS_RSSI_Measurement_r15,
+    &ett_lte_rrc_SSB_ToMeasure_r15,
     &ett_lte_rrc_UL_DelayConfig_r13,
-    &ett_lte_rrc_T_setup_155,
+    &ett_lte_rrc_T_setup_156,
     &ett_lte_rrc_WLAN_CarrierInfo_r13,
     &ett_lte_rrc_WLAN_ChannelList_r13,
     &ett_lte_rrc_WLAN_NameListConfig_r15,
@@ -141983,19 +144376,19 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_T_subframePatternTDD_r10,
     &ett_lte_rrc_OtherConfig_r9,
     &ett_lte_rrc_T_delayBudgetReportingConfig_r14,
-    &ett_lte_rrc_T_setup_156,
-    &ett_lte_rrc_T_rlm_ReportConfig_r14,
     &ett_lte_rrc_T_setup_157,
-    &ett_lte_rrc_T_overheatingAssistanceConfig_r14,
+    &ett_lte_rrc_T_rlm_ReportConfig_r14,
     &ett_lte_rrc_T_setup_158,
-    &ett_lte_rrc_T_measConfigAppLayer_r15,
+    &ett_lte_rrc_T_overheatingAssistanceConfig_r14,
     &ett_lte_rrc_T_setup_159,
+    &ett_lte_rrc_T_measConfigAppLayer_r15,
+    &ett_lte_rrc_T_setup_160,
     &ett_lte_rrc_IDC_Config_r11,
     &ett_lte_rrc_T_autonomousDenialParameters_r11,
     &ett_lte_rrc_T_idc_Indication_MRDC_r15,
     &ett_lte_rrc_ObtainLocationConfig_r11,
     &ett_lte_rrc_PowerPrefIndicationConfig_r11,
-    &ett_lte_rrc_T_setup_160,
+    &ett_lte_rrc_T_setup_161,
     &ett_lte_rrc_ReportProximityConfig_r9,
     &ett_lte_rrc_CandidateServingFreqListNR_r15,
     &ett_lte_rrc_SBAS_ID_r15,
@@ -142023,9 +144416,13 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_UE_EUTRA_Capability_v1370_IEs,
     &ett_lte_rrc_UE_EUTRA_Capability_v1380_IEs,
     &ett_lte_rrc_UE_EUTRA_Capability_v1390_IEs,
-    &ett_lte_rrc_UE_EUTRA_Capability_v13x0_IEs,
-    &ett_lte_rrc_UE_EUTRA_Capability_v1470_IEs,
+    &ett_lte_rrc_UE_EUTRA_Capability_v13e0a_IEs,
+    &ett_lte_rrc_UE_EUTRA_Capability_v13e0b_IEs,
     &ett_lte_rrc_T_nonCriticalExtension_77,
+    &ett_lte_rrc_UE_EUTRA_Capability_v1470_IEs,
+    &ett_lte_rrc_UE_EUTRA_Capability_v14a0_IEs,
+    &ett_lte_rrc_UE_EUTRA_Capability_v14b0_IEs,
+    &ett_lte_rrc_T_nonCriticalExtension_78,
     &ett_lte_rrc_UE_EUTRA_Capability_v920_IEs,
     &ett_lte_rrc_UE_EUTRA_Capability_v940_IEs,
     &ett_lte_rrc_UE_EUTRA_Capability_v1020_IEs,
@@ -142053,7 +144450,10 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_UE_EUTRA_Capability_v1520_IEs,
     &ett_lte_rrc_UE_EUTRA_Capability_v1530_IEs,
     &ett_lte_rrc_UE_EUTRA_Capability_v1540_IEs,
-    &ett_lte_rrc_T_nonCriticalExtension_78,
+    &ett_lte_rrc_UE_EUTRA_Capability_v1550_IEs,
+    &ett_lte_rrc_UE_EUTRA_Capability_v1560_IEs,
+    &ett_lte_rrc_UE_EUTRA_Capability_v1570_IEs,
+    &ett_lte_rrc_T_nonCriticalExtension_79,
     &ett_lte_rrc_UE_EUTRA_CapabilityAddXDD_Mode_r9,
     &ett_lte_rrc_UE_EUTRA_CapabilityAddXDD_Mode_v1060,
     &ett_lte_rrc_UE_EUTRA_CapabilityAddXDD_Mode_v1130,
@@ -142067,11 +144467,14 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_UE_EUTRA_CapabilityAddXDD_Mode_v1510,
     &ett_lte_rrc_UE_EUTRA_CapabilityAddXDD_Mode_v1530,
     &ett_lte_rrc_UE_EUTRA_CapabilityAddXDD_Mode_v1540,
+    &ett_lte_rrc_UE_EUTRA_CapabilityAddXDD_Mode_v1550,
+    &ett_lte_rrc_UE_EUTRA_CapabilityAddXDD_Mode_v1560,
     &ett_lte_rrc_FeatureSetsEUTRA_r15,
     &ett_lte_rrc_SEQUENCE_SIZE_1_maxFeatureSets_r15_OF_FeatureSetDL_r15,
     &ett_lte_rrc_SEQUENCE_SIZE_1_maxPerCC_FeatureSets_r15_OF_FeatureSetDL_PerCC_r15,
     &ett_lte_rrc_SEQUENCE_SIZE_1_maxFeatureSets_r15_OF_FeatureSetUL_r15,
     &ett_lte_rrc_SEQUENCE_SIZE_1_maxPerCC_FeatureSets_r15_OF_FeatureSetUL_PerCC_r15,
+    &ett_lte_rrc_SEQUENCE_SIZE_1_maxFeatureSets_r15_OF_FeatureSetDL_v1550,
     &ett_lte_rrc_MobilityParameters_r14,
     &ett_lte_rrc_DC_Parameters_r12,
     &ett_lte_rrc_DC_Parameters_v1310,
@@ -142081,6 +144484,7 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_MAC_Parameters_v1440,
     &ett_lte_rrc_MAC_Parameters_v1530,
     &ett_lte_rrc_SEQUENCE_SIZE_1_3_OF_ProcessingTimelineSet_r15,
+    &ett_lte_rrc_MAC_Parameters_v1550,
     &ett_lte_rrc_RLC_Parameters_r12,
     &ett_lte_rrc_RLC_Parameters_v1310,
     &ett_lte_rrc_RLC_Parameters_v1430,
@@ -142105,16 +144509,20 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_T_supportedBlindDecoding_r13,
     &ett_lte_rrc_PhyLayerParameters_v1320,
     &ett_lte_rrc_PhyLayerParameters_v1330,
+    &ett_lte_rrc_PhyLayerParameters_v13e0,
     &ett_lte_rrc_PhyLayerParameters_v1430,
     &ett_lte_rrc_PhyLayerParameters_v1450,
     &ett_lte_rrc_PhyLayerParameters_v1470,
+    &ett_lte_rrc_PhyLayerParameters_v14a0,
     &ett_lte_rrc_PhyLayerParameters_v1530,
     &ett_lte_rrc_T_stti_SPT_Capabilities_r15,
     &ett_lte_rrc_T_ce_Capabilities_r15,
     &ett_lte_rrc_T_urllc_Capabilities_r15,
     &ett_lte_rrc_PhyLayerParameters_v1540,
     &ett_lte_rrc_T_stti_SPT_Capabilities_v1540,
+    &ett_lte_rrc_PhyLayerParameters_v1550,
     &ett_lte_rrc_MIMO_UE_Parameters_r13,
+    &ett_lte_rrc_MIMO_UE_Parameters_v13e0,
     &ett_lte_rrc_MIMO_UE_Parameters_v1430,
     &ett_lte_rrc_MIMO_UE_Parameters_v1470,
     &ett_lte_rrc_MIMO_UE_ParametersPerTM_r13,
@@ -142134,6 +144542,7 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_MIMO_UE_BeamformedCapabilities_r13,
     &ett_lte_rrc_MIMO_BeamformedCapabilityList_r13,
     &ett_lte_rrc_MIMO_BeamformedCapabilities_r13,
+    &ett_lte_rrc_MIMO_WeightedLayersCapabilities_r13,
     &ett_lte_rrc_NonContiguousUL_RA_WithinCC_List_r10,
     &ett_lte_rrc_NonContiguousUL_RA_WithinCC_r10,
     &ett_lte_rrc_RF_Parameters,
@@ -142159,7 +144568,9 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_T_eNB_RequestedParameters_v1430,
     &ett_lte_rrc_RF_Parameters_v1450,
     &ett_lte_rrc_RF_Parameters_v1470,
+    &ett_lte_rrc_RF_Parameters_v14b0,
     &ett_lte_rrc_RF_Parameters_v1530,
+    &ett_lte_rrc_RF_Parameters_v1570,
     &ett_lte_rrc_SkipSubframeProcessing_r15,
     &ett_lte_rrc_SPT_Parameters_r15,
     &ett_lte_rrc_STTI_SPT_BandParameters_r15,
@@ -142179,6 +144590,7 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_SupportedBandCombination_v1430,
     &ett_lte_rrc_SupportedBandCombination_v1450,
     &ett_lte_rrc_SupportedBandCombination_v1470,
+    &ett_lte_rrc_SupportedBandCombination_v14b0,
     &ett_lte_rrc_SupportedBandCombination_v1530,
     &ett_lte_rrc_SupportedBandCombinationAdd_r11,
     &ett_lte_rrc_SupportedBandCombinationAdd_v11d0,
@@ -142190,6 +144602,7 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_SupportedBandCombinationAdd_v1430,
     &ett_lte_rrc_SupportedBandCombinationAdd_v1450,
     &ett_lte_rrc_SupportedBandCombinationAdd_v1470,
+    &ett_lte_rrc_SupportedBandCombinationAdd_v14b0,
     &ett_lte_rrc_SupportedBandCombinationAdd_v1530,
     &ett_lte_rrc_SupportedBandCombinationReduced_r13,
     &ett_lte_rrc_SupportedBandCombinationReduced_v1320,
@@ -142198,6 +144611,7 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_SupportedBandCombinationReduced_v1430,
     &ett_lte_rrc_SupportedBandCombinationReduced_v1450,
     &ett_lte_rrc_SupportedBandCombinationReduced_v1470,
+    &ett_lte_rrc_SupportedBandCombinationReduced_v14b0,
     &ett_lte_rrc_SupportedBandCombinationReduced_v1530,
     &ett_lte_rrc_BandCombinationParameters_r10,
     &ett_lte_rrc_BandCombinationParametersExt_r10,
@@ -142228,6 +144642,8 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_SEQUENCE_SIZE_1_maxSimultaneousBands_r10_OF_BandParameters_v1450,
     &ett_lte_rrc_BandCombinationParameters_v1470,
     &ett_lte_rrc_SEQUENCE_SIZE_1_maxSimultaneousBands_r10_OF_BandParameters_v1470,
+    &ett_lte_rrc_BandCombinationParameters_v14b0,
+    &ett_lte_rrc_SEQUENCE_SIZE_1_maxSimultaneousBands_r10_OF_BandParameters_v14b0,
     &ett_lte_rrc_BandCombinationParameters_v1530,
     &ett_lte_rrc_SEQUENCE_SIZE_1_maxSimultaneousBands_r10_OF_BandParameters_v1530,
     &ett_lte_rrc_BandParameters_r10,
@@ -142243,9 +144659,11 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_BandParameters_v1380,
     &ett_lte_rrc_BandParameters_v1430,
     &ett_lte_rrc_SEQUENCE_SIZE_2_maxServCell_r13_OF_UL_256QAM_perCC_Info_r14,
-    &ett_lte_rrc_SEQUENCE_SIZE_1_maxSimultaneousBands_r10_OF_RetuningTimeInfo_r14,
+    &ett_lte_rrc_SEQUENCE_SIZE_1_maxSimultaneousBands_r10_OF_SRS_CapabilityPerBandPair_r14,
     &ett_lte_rrc_BandParameters_v1450,
     &ett_lte_rrc_BandParameters_v1470,
+    &ett_lte_rrc_BandParameters_v14b0,
+    &ett_lte_rrc_SEQUENCE_SIZE_1_maxSimultaneousBands_r10_OF_SRS_CapabilityPerBandPair_v14b0,
     &ett_lte_rrc_BandParameters_v1530,
     &ett_lte_rrc_V2X_BandParameters_r14,
     &ett_lte_rrc_V2X_BandParameters_v1530,
@@ -142255,6 +144673,7 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_UL_256QAM_perCC_Info_r14,
     &ett_lte_rrc_FeatureSetDL_r15,
     &ett_lte_rrc_SEQUENCE_SIZE_1_maxServCell_r13_OF_FeatureSetDL_PerCC_Id_r15,
+    &ett_lte_rrc_FeatureSetDL_v1550,
     &ett_lte_rrc_FeatureSetDL_PerCC_r15,
     &ett_lte_rrc_FeatureSetUL_r15,
     &ett_lte_rrc_SEQUENCE_SIZE_1_maxServCell_r13_OF_FeatureSetUL_PerCC_Id_r15,
@@ -142300,9 +144719,12 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_InterRAT_BandInfo,
     &ett_lte_rrc_IRAT_ParametersNR_r15,
     &ett_lte_rrc_IRAT_ParametersNR_v1540,
+    &ett_lte_rrc_IRAT_ParametersNR_v1560,
+    &ett_lte_rrc_IRAT_ParametersNR_v1570,
     &ett_lte_rrc_EUTRA_5GC_Parameters_r15,
     &ett_lte_rrc_PDCP_ParametersNR_r15,
     &ett_lte_rrc_T_rohc_ProfilesUL_Only_r15,
+    &ett_lte_rrc_PDCP_ParametersNR_v1560,
     &ett_lte_rrc_ROHC_ProfileSupportList_r15,
     &ett_lte_rrc_SupportedBandListNR_r15,
     &ett_lte_rrc_SupportedBandNR_r15,
@@ -142333,6 +144755,7 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_CSG_ProximityIndicationParameters_r9,
     &ett_lte_rrc_NeighCellSI_AcquisitionParameters_r9,
     &ett_lte_rrc_NeighCellSI_AcquisitionParameters_v1530,
+    &ett_lte_rrc_NeighCellSI_AcquisitionParameters_v1550,
     &ett_lte_rrc_SON_Parameters_r9,
     &ett_lte_rrc_UE_BasedNetwPerfMeasParameters_r10,
     &ett_lte_rrc_UE_BasedNetwPerfMeasParameters_v1250,
@@ -142386,8 +144809,9 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_SupportedBandInfo_r12,
     &ett_lte_rrc_FreqBandIndicatorListEUTRA_r12,
     &ett_lte_rrc_MMTEL_Parameters_r14,
-    &ett_lte_rrc_RetuningTimeInfo_r14,
+    &ett_lte_rrc_SRS_CapabilityPerBandPair_r14,
     &ett_lte_rrc_T_retuningInfo,
+    &ett_lte_rrc_SRS_CapabilityPerBandPair_v14b0,
     &ett_lte_rrc_HighSpeedEnhParameters_r14,
     &ett_lte_rrc_UE_RadioPagingInfo_r12,
     &ett_lte_rrc_UE_TimersAndConstants,
@@ -142456,12 +144880,12 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_SL_PPPP_TxConfigIndex_r15,
     &ett_lte_rrc_SL_CommConfig_r12,
     &ett_lte_rrc_T_commTxResources_r12,
-    &ett_lte_rrc_T_setup_161,
+    &ett_lte_rrc_T_setup_162,
     &ett_lte_rrc_T_scheduled_r12,
     &ett_lte_rrc_T_ue_Selected_r12,
     &ett_lte_rrc_T_commTxPoolNormalDedicated_r12,
     &ett_lte_rrc_T_commTxResources_v1310,
-    &ett_lte_rrc_T_setup_162,
+    &ett_lte_rrc_T_setup_163,
     &ett_lte_rrc_T_scheduled_v1310,
     &ett_lte_rrc_T_ue_Selected_v1310,
     &ett_lte_rrc_T_commTxPoolNormalDedicatedExt_r13,
@@ -142488,17 +144912,17 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_T_p2x_SensingConfig_r14,
     &ett_lte_rrc_SL_DiscConfig_r12,
     &ett_lte_rrc_T_discTxResources_r12,
-    &ett_lte_rrc_T_setup_163,
+    &ett_lte_rrc_T_setup_164,
     &ett_lte_rrc_T_scheduled_r12_01,
     &ett_lte_rrc_T_ue_Selected_r12_01,
     &ett_lte_rrc_T_discTxPoolDedicated_r12,
     &ett_lte_rrc_T_discTF_IndexList_v1260,
-    &ett_lte_rrc_T_setup_164,
-    &ett_lte_rrc_T_discTxResourcesPS_r13,
     &ett_lte_rrc_T_setup_165,
+    &ett_lte_rrc_T_discTxResourcesPS_r13,
+    &ett_lte_rrc_T_setup_166,
     &ett_lte_rrc_T_ue_Selected_r13,
     &ett_lte_rrc_T_discTxInterFreqInfo_r13,
-    &ett_lte_rrc_T_setup_166,
+    &ett_lte_rrc_T_setup_167,
     &ett_lte_rrc_T_discRxGapConfig_r13,
     &ett_lte_rrc_T_discTxGapConfig_r13,
     &ett_lte_rrc_T_discSysInfoToReportConfig_r13,
@@ -142508,7 +144932,7 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_SEQUENCE_SIZE_1_maxFreq_OF_ARFCN_ValueEUTRA_r9,
     &ett_lte_rrc_SL_DiscTxResourceInfoPerFreq_r13,
     &ett_lte_rrc_SL_DiscTxResource_r13,
-    &ett_lte_rrc_T_setup_167,
+    &ett_lte_rrc_T_setup_168,
     &ett_lte_rrc_SL_DiscTxPoolToAddModList_r12,
     &ett_lte_rrc_SL_DiscTxPoolToAddMod_r12,
     &ett_lte_rrc_SL_DiscTxConfigScheduled_r13,
@@ -142527,12 +144951,12 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_T_rxParameters_r12,
     &ett_lte_rrc_T_discPeriod_v1310,
     &ett_lte_rrc_T_rxParamsAddNeighFreq_r13,
-    &ett_lte_rrc_T_setup_169,
-    &ett_lte_rrc_T_txParamsAddNeighFreq_r13,
     &ett_lte_rrc_T_setup_170,
+    &ett_lte_rrc_T_txParamsAddNeighFreq_r13,
+    &ett_lte_rrc_T_setup_171,
     &ett_lte_rrc_T_freqInfo_01,
     &ett_lte_rrc_T_txParamsAddNeighFreq_v1370,
-    &ett_lte_rrc_T_setup_171,
+    &ett_lte_rrc_T_setup_172,
     &ett_lte_rrc_T_freqInfo_v1370,
     &ett_lte_rrc_PhysCellIdList_r13,
     &ett_lte_rrc_SL_PoolSelectionConfig_r12,
@@ -142586,12 +145010,12 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_SL_TxPoolToReleaseListExt_r13,
     &ett_lte_rrc_SL_V2X_ConfigDedicated_r14,
     &ett_lte_rrc_T_commTxResources_r14,
-    &ett_lte_rrc_T_setup_172,
+    &ett_lte_rrc_T_setup_173,
     &ett_lte_rrc_T_scheduled_r14,
     &ett_lte_rrc_T_ue_Selected_r14,
     &ett_lte_rrc_T_v2x_CommTxPoolNormalDedicated_r14,
     &ett_lte_rrc_T_commTxResources_v1530,
-    &ett_lte_rrc_T_setup_173,
+    &ett_lte_rrc_T_setup_174,
     &ett_lte_rrc_T_scheduled_v1530,
     &ett_lte_rrc_T_ue_Selected_v1530,
     &ett_lte_rrc_LogicalChGroupInfoList_v1530,
@@ -142618,13 +145042,13 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_HandoverPreparationInformation_NB_IEs,
     &ett_lte_rrc_HandoverPreparationInformation_NB_v1380_IEs,
     &ett_lte_rrc_HandoverPreparationInformation_NB_Ext_r14_IEs,
-    &ett_lte_rrc_T_nonCriticalExtension_79,
+    &ett_lte_rrc_T_nonCriticalExtension_80,
     &ett_lte_rrc_UEPagingCoverageInformation_NB,
     &ett_lte_rrc_T_criticalExtensions_57,
     &ett_lte_rrc_T_c1_51,
     &ett_lte_rrc_T_criticalExtensionsFuture_55,
     &ett_lte_rrc_UEPagingCoverageInformation_NB_IEs,
-    &ett_lte_rrc_T_nonCriticalExtension_80,
+    &ett_lte_rrc_T_nonCriticalExtension_81,
     &ett_lte_rrc_UERadioAccessCapabilityInformation_NB,
     &ett_lte_rrc_T_criticalExtensions_58,
     &ett_lte_rrc_T_c1_52,
@@ -142632,13 +145056,13 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_UERadioAccessCapabilityInformation_NB_IEs,
     &ett_lte_rrc_UERadioAccessCapabilityInformation_NB_v1380_IEs,
     &ett_lte_rrc_UERadioAccessCapabilityInformation_NB_r14_IEs,
-    &ett_lte_rrc_T_nonCriticalExtension_81,
+    &ett_lte_rrc_T_nonCriticalExtension_82,
     &ett_lte_rrc_UERadioPagingInformation_NB,
     &ett_lte_rrc_T_criticalExtensions_59,
     &ett_lte_rrc_T_c1_53,
     &ett_lte_rrc_T_criticalExtensionsFuture_57,
     &ett_lte_rrc_UERadioPagingInformation_NB_IEs,
-    &ett_lte_rrc_T_nonCriticalExtension_82,
+    &ett_lte_rrc_T_nonCriticalExtension_83,
     &ett_lte_rrc_AS_Config_NB,
     &ett_lte_rrc_AS_Context_NB,
     &ett_lte_rrc_ReestablishmentInfo_NB,
@@ -142678,7 +145102,7 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_T_c1_61,
     &ett_lte_rrc_T_criticalExtensionsFuture_58,
     &ett_lte_rrc_DLInformationTransfer_NB_r13_IEs,
-    &ett_lte_rrc_T_nonCriticalExtension_83,
+    &ett_lte_rrc_T_nonCriticalExtension_84,
     &ett_lte_rrc_MasterInformationBlock_NB,
     &ett_lte_rrc_T_operationModeInfo_r13,
     &ett_lte_rrc_Guardband_NB_r13,
@@ -142697,7 +145121,7 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_SIB_GuardbandInbandSamePCI_TDD_NB_r15,
     &ett_lte_rrc_SIB_GuardbandInbandDiffPCI_TDD_NB_r15,
     &ett_lte_rrc_Paging_NB,
-    &ett_lte_rrc_T_nonCriticalExtension_84,
+    &ett_lte_rrc_T_nonCriticalExtension_85,
     &ett_lte_rrc_PagingRecordList_NB_r13,
     &ett_lte_rrc_PagingRecord_NB_r13,
     &ett_lte_rrc_RRCConnectionReconfiguration_NB,
@@ -142706,25 +145130,25 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_T_criticalExtensionsFuture_59,
     &ett_lte_rrc_RRCConnectionReconfiguration_NB_r13_IEs,
     &ett_lte_rrc_SEQUENCE_SIZE_1_maxDRB_NB_r13_OF_DedicatedInfoNAS,
-    &ett_lte_rrc_T_nonCriticalExtension_85,
+    &ett_lte_rrc_T_nonCriticalExtension_86,
     &ett_lte_rrc_RRCConnectionReconfigurationComplete_NB,
     &ett_lte_rrc_T_criticalExtensions_62,
     &ett_lte_rrc_T_criticalExtensionsFuture_60,
     &ett_lte_rrc_RRCConnectionReconfigurationComplete_NB_r13_IEs,
-    &ett_lte_rrc_T_nonCriticalExtension_86,
+    &ett_lte_rrc_T_nonCriticalExtension_87,
     &ett_lte_rrc_RRCConnectionReestablishment_NB,
     &ett_lte_rrc_T_criticalExtensions_63,
     &ett_lte_rrc_T_c1_63,
     &ett_lte_rrc_T_criticalExtensionsFuture_61,
     &ett_lte_rrc_RRCConnectionReestablishment_NB_r13_IEs,
     &ett_lte_rrc_RRCConnectionReestablishment_NB_v1430_IEs,
-    &ett_lte_rrc_T_nonCriticalExtension_87,
+    &ett_lte_rrc_T_nonCriticalExtension_88,
     &ett_lte_rrc_RRCConnectionReestablishmentComplete_NB,
     &ett_lte_rrc_T_criticalExtensions_64,
     &ett_lte_rrc_T_criticalExtensionsFuture_62,
     &ett_lte_rrc_RRCConnectionReestablishmentComplete_NB_r13_IEs,
     &ett_lte_rrc_RRCConnectionReestablishmentComplete_NB_v1470_IEs,
-    &ett_lte_rrc_T_nonCriticalExtension_88,
+    &ett_lte_rrc_T_nonCriticalExtension_89,
     &ett_lte_rrc_RRCConnectionReestablishmentRequest_NB,
     &ett_lte_rrc_T_criticalExtensions_65,
     &ett_lte_rrc_T_later_01,
@@ -142737,7 +145161,7 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_T_c1_64,
     &ett_lte_rrc_T_criticalExtensionsFuture_64,
     &ett_lte_rrc_RRCConnectionReject_NB_r13_IEs,
-    &ett_lte_rrc_T_nonCriticalExtension_89,
+    &ett_lte_rrc_T_nonCriticalExtension_90,
     &ett_lte_rrc_RRCConnectionRelease_NB,
     &ett_lte_rrc_T_criticalExtensions_67,
     &ett_lte_rrc_T_c1_65,
@@ -142745,7 +145169,8 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_RRCConnectionRelease_NB_r13_IEs,
     &ett_lte_rrc_RRCConnectionRelease_NB_v1430_IEs,
     &ett_lte_rrc_RRCConnectionRelease_NB_v1530_IEs,
-    &ett_lte_rrc_T_nonCriticalExtension_90,
+    &ett_lte_rrc_RRCConnectionRelease_NB_v1550_IEs,
+    &ett_lte_rrc_T_nonCriticalExtension_91,
     &ett_lte_rrc_RedirectedCarrierInfo_NB_v1430,
     &ett_lte_rrc_RRCConnectionRequest_NB,
     &ett_lte_rrc_T_criticalExtensions_68,
@@ -142756,13 +145181,13 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_T_c1_66,
     &ett_lte_rrc_T_criticalExtensionsFuture_67,
     &ett_lte_rrc_RRCConnectionResume_NB_r13_IEs,
-    &ett_lte_rrc_T_nonCriticalExtension_91,
+    &ett_lte_rrc_T_nonCriticalExtension_92,
     &ett_lte_rrc_RRCConnectionResumeComplete_NB,
     &ett_lte_rrc_T_criticalExtensions_70,
     &ett_lte_rrc_T_criticalExtensionsFuture_68,
     &ett_lte_rrc_RRCConnectionResumeComplete_NB_r13_IEs,
     &ett_lte_rrc_RRCConnectionResumeComplete_NB_v1470_IEs,
-    &ett_lte_rrc_T_nonCriticalExtension_92,
+    &ett_lte_rrc_T_nonCriticalExtension_93,
     &ett_lte_rrc_RRCConnectionResumeRequest_NB,
     &ett_lte_rrc_T_criticalExtensions_71,
     &ett_lte_rrc_T_criticalExtensionsFuture_69,
@@ -142772,33 +145197,33 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_T_c1_67,
     &ett_lte_rrc_T_criticalExtensionsFuture_70,
     &ett_lte_rrc_RRCConnectionSetup_NB_r13_IEs,
-    &ett_lte_rrc_T_nonCriticalExtension_93,
+    &ett_lte_rrc_T_nonCriticalExtension_94,
     &ett_lte_rrc_RRCConnectionSetupComplete_NB,
     &ett_lte_rrc_T_criticalExtensions_73,
     &ett_lte_rrc_T_criticalExtensionsFuture_71,
     &ett_lte_rrc_RRCConnectionSetupComplete_NB_r13_IEs,
     &ett_lte_rrc_RRCConnectionSetupComplete_NB_v1430_IEs,
     &ett_lte_rrc_RRCConnectionSetupComplete_NB_v1470_IEs,
-    &ett_lte_rrc_T_nonCriticalExtension_94,
+    &ett_lte_rrc_T_nonCriticalExtension_95,
     &ett_lte_rrc_RRCEarlyDataComplete_NB_r15,
     &ett_lte_rrc_T_criticalExtensions_74,
     &ett_lte_rrc_T_criticalExtensionsFuture_72,
     &ett_lte_rrc_RRCEarlyDataComplete_NB_r15_IEs,
-    &ett_lte_rrc_T_nonCriticalExtension_95,
+    &ett_lte_rrc_T_nonCriticalExtension_96,
     &ett_lte_rrc_RRCEarlyDataRequest_NB_r15,
     &ett_lte_rrc_T_criticalExtensions_75,
     &ett_lte_rrc_T_criticalExtensionsFuture_73,
     &ett_lte_rrc_RRCEarlyDataRequest_NB_r15_IEs,
-    &ett_lte_rrc_T_nonCriticalExtension_96,
-    &ett_lte_rrc_SCPTMConfiguration_NB_r14,
     &ett_lte_rrc_T_nonCriticalExtension_97,
+    &ett_lte_rrc_SCPTMConfiguration_NB_r14,
+    &ett_lte_rrc_T_nonCriticalExtension_98,
     &ett_lte_rrc_SystemInformation_NB,
     &ett_lte_rrc_T_criticalExtensions_76,
     &ett_lte_rrc_T_criticalExtensionsFuture_74,
     &ett_lte_rrc_SystemInformation_NB_r13_IEs,
     &ett_lte_rrc_T_sib_TypeAndInfo_r13,
     &ett_lte_rrc_T_sib_TypeAndInfo_r13_item,
-    &ett_lte_rrc_T_nonCriticalExtension_98,
+    &ett_lte_rrc_T_nonCriticalExtension_99,
     &ett_lte_rrc_SystemInformationBlockType1_NB,
     &ett_lte_rrc_T_cellAccessRelatedInfo_r13,
     &ett_lte_rrc_T_cellSelectionInfo_r13,
@@ -142807,7 +145232,7 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_SystemInformationBlockType1_NB_v1450,
     &ett_lte_rrc_SystemInformationBlockType1_NB_v1530,
     &ett_lte_rrc_T_tdd_Parameters_r15,
-    &ett_lte_rrc_T_nonCriticalExtension_99,
+    &ett_lte_rrc_T_nonCriticalExtension_100,
     &ett_lte_rrc_PLMN_IdentityList_NB_r13,
     &ett_lte_rrc_PLMN_IdentityInfo_NB_r13,
     &ett_lte_rrc_SchedulingInfoList_NB_r13,
@@ -142824,18 +145249,18 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_T_c1_68,
     &ett_lte_rrc_T_criticalExtensionsFuture_75,
     &ett_lte_rrc_UECapabilityEnquiry_NB_r13_IEs,
-    &ett_lte_rrc_T_nonCriticalExtension_100,
+    &ett_lte_rrc_T_nonCriticalExtension_101,
     &ett_lte_rrc_UECapabilityInformation_NB,
     &ett_lte_rrc_T_criticalExtensions_78,
     &ett_lte_rrc_T_criticalExtensionsFuture_76,
     &ett_lte_rrc_UECapabilityInformation_NB_r13_IEs,
     &ett_lte_rrc_UECapabilityInformation_NB_Ext_r14_IEs,
-    &ett_lte_rrc_T_nonCriticalExtension_101,
+    &ett_lte_rrc_T_nonCriticalExtension_102,
     &ett_lte_rrc_ULInformationTransfer_NB,
     &ett_lte_rrc_T_criticalExtensions_79,
     &ett_lte_rrc_T_criticalExtensionsFuture_77,
     &ett_lte_rrc_ULInformationTransfer_NB_r13_IEs,
-    &ett_lte_rrc_T_nonCriticalExtension_102,
+    &ett_lte_rrc_T_nonCriticalExtension_103,
     &ett_lte_rrc_SystemInformationBlockType2_NB_r13,
     &ett_lte_rrc_T_freqInfo_r13_01,
     &ett_lte_rrc_AdditionalSpectrumEmission_r13,
@@ -142896,6 +145321,7 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_T_differentPCI_r13,
     &ett_lte_rrc_UL_CarrierConfigDedicated_NB_r13,
     &ett_lte_rrc_CarrierFreq_NB_r13,
+    &ett_lte_rrc_CarrierFreq_NB_v1550,
     &ett_lte_rrc_DL_Bitmap_NB_r13,
     &ett_lte_rrc_DL_CarrierConfigCommon_NB_r14,
     &ett_lte_rrc_T_downlinkBitmapNonAnchor_r14,
@@ -142910,11 +145336,11 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_MAC_MainConfig_NB_r13,
     &ett_lte_rrc_T_ul_SCH_Config_r13,
     &ett_lte_rrc_T_logicalChannelSR_Config_r13,
-    &ett_lte_rrc_T_setup_174,
-    &ett_lte_rrc_T_dataInactivityTimerConfig_r14_01,
     &ett_lte_rrc_T_setup_175,
-    &ett_lte_rrc_DRX_Config_NB_r13,
+    &ett_lte_rrc_T_dataInactivityTimerConfig_r14_01,
     &ett_lte_rrc_T_setup_176,
+    &ett_lte_rrc_DRX_Config_NB_r13,
+    &ett_lte_rrc_T_setup_177,
     &ett_lte_rrc_NPDCCH_ConfigDedicated_NB_r13,
     &ett_lte_rrc_NPDCCH_ConfigDedicated_NB_v1530,
     &ett_lte_rrc_NPDSCH_ConfigCommon_NB_r13,
@@ -142925,6 +145351,8 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_T_tdd_Parameters_r15_01,
     &ett_lte_rrc_T_fmt2_Parameters_r15,
     &ett_lte_rrc_T_edt_Parameters_r15_01,
+    &ett_lte_rrc_NPRACH_ConfigSIB_NB_v1550,
+    &ett_lte_rrc_T_tdd_Parameters_v1550,
     &ett_lte_rrc_NPRACH_ParametersList_NB_r13,
     &ett_lte_rrc_NPRACH_ParametersList_NB_v1330,
     &ett_lte_rrc_NPRACH_Parameters_NB_r13,
@@ -142935,6 +145363,8 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_NPRACH_ParametersListTDD_NB_r15,
     &ett_lte_rrc_NPRACH_ParametersTDD_NB_r15,
     &ett_lte_rrc_T_nprach_Parameters_r15,
+    &ett_lte_rrc_NPRACH_ParametersListTDD_NB_v1550,
+    &ett_lte_rrc_NPRACH_ParametersTDD_NB_v1550,
     &ett_lte_rrc_NPRACH_ParametersListFmt2_NB_r15,
     &ett_lte_rrc_NPRACH_ParametersFmt2_NB_r15,
     &ett_lte_rrc_T_nprach_Parameters_r15_01,
@@ -142976,14 +145406,14 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_UL_AM_RLC_NB_r13,
     &ett_lte_rrc_DL_AM_RLC_NB_r13,
     &ett_lte_rrc_RLF_TimersAndConstants_NB_r13,
-    &ett_lte_rrc_T_setup_177,
+    &ett_lte_rrc_T_setup_178,
     &ett_lte_rrc_SchedulingRequestConfig_NB_r15,
     &ett_lte_rrc_SR_WithoutHARQ_ACK_Config_NB_r15,
-    &ett_lte_rrc_T_setup_178,
+    &ett_lte_rrc_T_setup_179,
     &ett_lte_rrc_SR_NPRACH_Resource_NB_r15,
     &ett_lte_rrc_T_nprach_SubCarrierIndex_r15,
     &ett_lte_rrc_SR_SPS_BSR_Config_NB_r15,
-    &ett_lte_rrc_T_setup_179,
+    &ett_lte_rrc_T_setup_180,
     &ett_lte_rrc_TDD_Config_NB_r15,
     &ett_lte_rrc_UplinkPowerControlCommon_NB_r13,
     &ett_lte_rrc_UplinkPowerControlDedicated_NB_r13,
@@ -142997,12 +145427,12 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_MeasResultServCell_NB_r14,
     &ett_lte_rrc_NSSS_RRM_Config_NB_r15,
     &ett_lte_rrc_UE_Capability_NB_r13,
-    &ett_lte_rrc_T_dummy_04,
+    &ett_lte_rrc_T_dummy_06,
     &ett_lte_rrc_UE_Capability_NB_Ext_r14_IEs,
     &ett_lte_rrc_UE_Capability_NB_v1440_IEs,
     &ett_lte_rrc_UE_Capability_NB_v14x0_IEs,
     &ett_lte_rrc_UE_Capability_NB_v1530_IEs,
-    &ett_lte_rrc_T_nonCriticalExtension_103,
+    &ett_lte_rrc_T_nonCriticalExtension_104,
     &ett_lte_rrc_TDD_UE_Capability_NB_r15,
     &ett_lte_rrc_PDCP_Parameters_NB_r13,
     &ett_lte_rrc_T_supportedROHC_Profiles_r13,
@@ -143028,7 +145458,7 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_PCI_ARFCN_NB_r14,
 
 /*--- End of included file: packet-lte-rrc-ettarr.c ---*/
-#line 4271 "./asn1/lte-rrc/packet-lte-rrc-template.c"
+#line 4316 "./asn1/lte-rrc/packet-lte-rrc-template.c"
 
     &ett_lte_rrc_featureGroupIndicators,
     &ett_lte_rrc_featureGroupIndRel9Add,
@@ -143065,10 +145495,11 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_sourceOtherConfigSN_NR_r15,
     &ett_lte_rrc_sourceContextEN_DC_r15,
     &ett_lte_rrc_requestedFreqBandsNR_MRDC_r15,
-    &ett_lte_rrc_measGapPatterns_v1520,
+    &ett_lte_rrc_measGapPatterns_r15,
     &ett_lte_rrc_nas_Container_r15,
     &ett_lte_rrc_sourceRB_ConfigIntra5GC_r15,
-    &ett_lte_rrc_selectedbandCombinationInfoEN_DC_v1540
+    &ett_lte_rrc_selectedbandCombinationInfoEN_DC_v1540,
+    &ett_lte_rrc_requestedCapabilityCommon_r15
   };
 
   static ei_register_info ei[] = {
@@ -143125,8 +145556,9 @@ void proto_register_lte_rrc(void) {
 
 /*--- Included file: packet-lte-rrc-dis-reg.c ---*/
 #line 1 "./asn1/lte-rrc/packet-lte-rrc-dis-reg.c"
+  register_dissector("lte-rrc.ue_paging_coverage_info", dissect_lte_rrc_UEPagingCoverageInformation_PDU, proto_lte_rrc);
   register_dissector("lte-rrc.ue_radio_access_cap_info", dissect_UERadioAccessCapabilityInformation_PDU, proto_lte_rrc);
-  register_dissector("lte-rrc.ue_radio_paging_info", dissect_UERadioPagingInformation_PDU, proto_lte_rrc);
+  register_dissector("lte-rrc.ue_radio_paging_info", dissect_lte_rrc_UERadioPagingInformation_PDU, proto_lte_rrc);
   register_dissector("lte-rrc.bcch.bch", dissect_BCCH_BCH_Message_PDU, proto_lte_rrc);
   register_dissector("lte-rrc.bcch.bch.mbms", dissect_BCCH_BCH_Message_MBMS_PDU, proto_lte_rrc);
   register_dissector("lte-rrc.bcch.dl.sch", dissect_BCCH_DL_SCH_Message_PDU, proto_lte_rrc);
@@ -143140,10 +145572,12 @@ void proto_register_lte_rrc(void) {
   register_dissector("lte-rrc.ul.dcch", dissect_UL_DCCH_Message_PDU, proto_lte_rrc);
   register_dissector("lte-rrc.sc.mcch", dissect_SC_MCCH_Message_r13_PDU, proto_lte_rrc);
   register_dissector("lte-rrc.rrc_conn_reconf", dissect_RRCConnectionReconfiguration_PDU, proto_lte_rrc);
+  register_dissector("lte-rrc.rrc_conn_reconf_compl", dissect_lte_rrc_RRCConnectionReconfigurationComplete_PDU, proto_lte_rrc);
   register_dissector("lte-rrc.ue_cap_info", dissect_UECapabilityInformation_PDU, proto_lte_rrc);
   register_dissector("lte-rrc.ue_eutra_cap", dissect_lte_rrc_UE_EUTRA_Capability_PDU, proto_lte_rrc);
   register_dissector("lte-rrc.sbcch.sl.bch", dissect_SBCCH_SL_BCH_Message_PDU, proto_lte_rrc);
   register_dissector("lte-rrc.sbcch.sl.bch.v2x", dissect_SBCCH_SL_BCH_Message_V2X_r14_PDU, proto_lte_rrc);
+  register_dissector("lte-rrc.ue_paging_coverage_info.nb", dissect_lte_rrc_UEPagingCoverageInformation_NB_PDU, proto_lte_rrc);
   register_dissector("lte-rrc.ue_radio_access_cap_info.nb", dissect_UERadioAccessCapabilityInformation_NB_PDU, proto_lte_rrc);
   register_dissector("lte-rrc.ue_radio_paging_info.nb", dissect_UERadioPagingInformation_NB_PDU, proto_lte_rrc);
   register_dissector("lte-rrc.bcch.bch.nb", dissect_BCCH_BCH_Message_NB_PDU, proto_lte_rrc);
@@ -143158,7 +145592,7 @@ void proto_register_lte_rrc(void) {
 
 
 /*--- End of included file: packet-lte-rrc-dis-reg.c ---*/
-#line 4365 "./asn1/lte-rrc/packet-lte-rrc-template.c"
+#line 4411 "./asn1/lte-rrc/packet-lte-rrc-template.c"
 
   lte_rrc_etws_cmas_dcs_hash = wmem_map_new_autoreset(wmem_epan_scope(), wmem_file_scope(), g_direct_hash, g_direct_equal);
   lte_rrc_system_info_value_changed_hash = wmem_map_new_autoreset(wmem_epan_scope(), wmem_file_scope(), g_direct_hash, g_direct_equal);

@@ -57,7 +57,7 @@ static build_valid_func next_proto_values[] = { next_proto_value };
 static decode_as_value_t next_proto_da_values =
                         { next_proto_prompt, 1, next_proto_values };
 
-dissector_table_t register_decode_as_next_proto(int proto, const gchar *title, const gchar *table_name, const gchar *ui_name, build_label_func label_func)
+dissector_table_t register_decode_as_next_proto(int proto, const gchar *table_name, const gchar *ui_name, build_label_func label_func)
 {
     decode_as_t *da;
 
@@ -65,7 +65,6 @@ dissector_table_t register_decode_as_next_proto(int proto, const gchar *title, c
 
     da = wmem_new0(wmem_epan_scope(), decode_as_t);
     da->name = wmem_strdup(wmem_epan_scope(), proto_get_protocol_filter_name(proto));
-    da->title = wmem_strdup(wmem_epan_scope(), title);
     da->table_name = wmem_strdup(wmem_epan_scope(), table_name);
     da->num_items = 1;
     if (label_func == NULL)
@@ -147,9 +146,9 @@ gboolean decode_as_default_reset(const gchar *name, gconstpointer pattern)
     return TRUE;
 }
 
-gboolean decode_as_default_change(const gchar *name, gconstpointer pattern, gpointer handle, gchar *list_name _U_)
+gboolean decode_as_default_change(const gchar *name, gconstpointer pattern, gconstpointer handle, const gchar *list_name _U_)
 {
-    dissector_handle_t* dissector = (dissector_handle_t*)handle;
+    const dissector_handle_t* dissector = (const dissector_handle_t*)handle;
     if (dissector != NULL) {
         switch (get_dissector_table_selector_type(name)) {
         case FT_UINT8:

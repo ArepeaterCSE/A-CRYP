@@ -76,6 +76,7 @@ static const enum_val_t li_size_enumvals[] = {
 static int hf_rlc_seq = -1;
 static int hf_rlc_ext = -1;
 static int hf_rlc_pad = -1;
+static int hf_rlc_reassembled_data = -1;
 static int hf_rlc_frags = -1;
 static int hf_rlc_frag = -1;
 static int hf_rlc_duplicate_of = -1;
@@ -585,7 +586,7 @@ fragment_table_cleanup(void)
 
 /* add the list of fragments for this sdu to 'tree' */
 static void
-tree_add_fragment_list(struct rlc_sdu *sdu, tvbuff_t *tvb, proto_tree *tree)
+tree_add_fragment_list(struct rlc_sdu *sdu, tvbuff_t *tvb,packet_info *pinfo, proto_tree *tree)
 {
     proto_item      *ti;
     proto_tree      *frag_tree;
@@ -593,8 +594,9 @@ tree_add_fragment_list(struct rlc_sdu *sdu, tvbuff_t *tvb, proto_tree *tree)
     struct rlc_frag *sdufrag;
 
     ti = proto_tree_add_item(tree, hf_rlc_frags, tvb, 0, -1, ENC_NA);
+    proto_item_set_generated(ti);
     frag_tree = proto_item_add_subtree(ti, ett_rlc_fragments);
-    proto_item_append_text(ti, " (%u bytes, %u fragments): ",
+    proto_item_append_text(ti, " (%u bytes, %u fragments) ",
         sdu->len, sdu->fragcnt);
     sdufrag = sdu->frags;
     offset = 0;
@@ -608,9 +610,14 @@ tree_add_fragment_list(struct rlc_sdu *sdu, tvbuff_t *tvb, proto_tree *tree)
                 sdufrag->len, sdufrag->frame_num, "Frame: %u, payload: none (0 bytes) (Seq: %u)",
                 sdufrag->frame_num, sdufrag->seq);
         }
+
+        mark_frame_as_depended_upon(pinfo, sdufrag->frame_num);
+
         offset += sdufrag->len;
         sdufrag = sdufrag->next;
     }
+    ti = proto_tree_add_item(ti, hf_rlc_reassembled_data, tvb, 0, -1, ENC_NA);
+    proto_item_set_generated(ti);
 }
 
 /* add the list of fragments for this sdu to 'tree' */
@@ -623,8 +630,9 @@ tree_add_fragment_list_incomplete(struct rlc_sdu *sdu, tvbuff_t *tvb, proto_tree
     struct rlc_frag *sdufrag;
 
     ti = proto_tree_add_item(tree, hf_rlc_frags, tvb, 0, 0, ENC_NA);
+    proto_item_set_generated(ti);
     frag_tree = proto_item_add_subtree(ti, ett_rlc_fragments);
-    proto_item_append_text(ti, " (%u bytes, %u fragments): ",
+    proto_item_append_text(ti, " (%u bytes, %u fragments) ",
         sdu->len, sdu->fragcnt);
     sdufrag = sdu->frags;
     offset = 0;
@@ -762,7 +770,7 @@ tree_add_li(enum rlc_mode mode, struct rlc_li *li, guint8 li_idx, guint32 hdr_of
         if (li->li > tvb_reported_length_remaining(tvb, hdr_offs)) return li_tree;
         if (li->len > li->li) return li_tree;
         ti = proto_tree_add_item(li_tree, hf_rlc_li_data, tvb, hdr_offs + li->li - li->len, li->len, ENC_NA);
-        PROTO_ITEM_SET_HIDDEN(ti);
+        proto_item_set_hidden(ti);
     }
 
     return li_tree;
@@ -1226,7 +1234,7 @@ get_reassembled_data(enum rlc_mode mode, tvbuff_t *tvb, packet_info *pinfo,
 
     /* reassembly happened here, so create the fragment list */
     if (tree && sdu->fragcnt > 1)
-        tree_add_fragment_list(sdu, sdu->tvb, tree);
+        tree_add_fragment_list(sdu, sdu->tvb, pinfo, tree);
 
     return sdu->tvb;
 }
@@ -1388,13 +1396,13 @@ add_channel_info(packet_info * pinfo, proto_tree * tree, fp_info * fpinf, rlc_in
     channel_tree = proto_item_add_subtree(item, ett_rlc_channel);
     proto_item_append_text(item, " (rbid: %u, dir: %s, uid: 0x%08x)", rlcinf->rbid[fpinf->cur_tb],
                            val_to_str_const(pinfo->link_dir, rlc_dir_vals, "Unknown"), rlcinf->ueid[fpinf->cur_tb]);
-    PROTO_ITEM_SET_GENERATED(item);
+    proto_item_set_generated(item);
     item = proto_tree_add_uint(channel_tree, hf_rlc_channel_rbid, NULL, 0, 0, rlcinf->rbid[fpinf->cur_tb]);
-    PROTO_ITEM_SET_GENERATED(item);
+    proto_item_set_generated(item);
     item = proto_tree_add_uint(channel_tree, hf_rlc_channel_dir, NULL, 0, 0, pinfo->link_dir);
-    PROTO_ITEM_SET_GENERATED(item);
+    proto_item_set_generated(item);
     item = proto_tree_add_uint(channel_tree, hf_rlc_channel_ueid, NULL, 0, 0, rlcinf->ueid[fpinf->cur_tb]);
-    PROTO_ITEM_SET_GENERATED(item);
+    proto_item_set_generated(item);
 
 }
 
@@ -1982,11 +1990,11 @@ dissect_rlc_um(enum rlc_channel_type channel, tvbuff_t *tvb, packet_info *pinfo,
         truncated_ti = proto_tree_add_boolean(tree, hf_rlc_header_only, tvb, 0, 0,
                                               is_truncated);
         if (is_truncated) {
-            PROTO_ITEM_SET_GENERATED(truncated_ti);
+            proto_item_set_generated(truncated_ti);
             expert_add_info(pinfo, truncated_ti, &ei_rlc_header_only);
             return;
         } else {
-            PROTO_ITEM_SET_HIDDEN(truncated_ti);
+            proto_item_set_hidden(truncated_ti);
         }
     }
 
@@ -2414,11 +2422,11 @@ dissect_rlc_am(enum rlc_channel_type channel, tvbuff_t *tvb, packet_info *pinfo,
         truncated_ti = proto_tree_add_boolean(tree, hf_rlc_header_only, tvb, 0, 0,
                                               is_truncated);
         if (is_truncated) {
-            PROTO_ITEM_SET_GENERATED(truncated_ti);
+            proto_item_set_generated(truncated_ti);
             expert_add_info(pinfo, truncated_ti, &ei_rlc_header_only);
             return;
         } else {
-            PROTO_ITEM_SET_HIDDEN(truncated_ti);
+            proto_item_set_hidden(truncated_ti);
         }
     }
 
@@ -2889,6 +2897,10 @@ proto_register_rlc(void)
         { &hf_rlc_pad,
           { "Padding", "rlc.padding",
             FT_BYTES, BASE_NONE, NULL, 0, NULL, HFILL }
+        },
+        { &hf_rlc_reassembled_data,
+          { "Reassembled RLC Data", "rlc.reassembled_data",
+            FT_BYTES, BASE_NONE, NULL, 0, "The reassembled payload", HFILL }
         },
         { &hf_rlc_frags,
           { "Reassembled Fragments", "rlc.fragments",

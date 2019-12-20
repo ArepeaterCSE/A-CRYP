@@ -273,6 +273,7 @@ static expert_field ei_sip_content_length_invalid = EI_INIT;
 static expert_field ei_sip_retry_after_invalid = EI_INIT;
 static expert_field ei_sip_Status_Code_invalid = EI_INIT;
 static expert_field ei_sip_authorization_invalid = EI_INIT;
+static expert_field ei_sip_session_id_sess_id = EI_INIT;
 
 /* patterns used for tvb_ws_mempbrk_pattern_guint8 */
 static ws_mempbrk_pattern pbrk_comma_semi;
@@ -1527,7 +1528,7 @@ dfilter_store_sip_from_addr(tvbuff_t *tvb,proto_tree *tree,guint parameter_offse
     proto_item *pi;
 
     pi = proto_tree_add_item(tree, hf_sip_from_addr, tvb, parameter_offset, parameter_len, ENC_UTF_8|ENC_NA);
-    PROTO_ITEM_SET_GENERATED(pi);
+    proto_item_set_generated(pi);
 }
 
 static proto_item *
@@ -2807,7 +2808,7 @@ static void dissect_sip_via_header(tvbuff_t *tvb, proto_tree *tree, gint start_o
                             ti = proto_tree_add_uint(tree, hf_sip_via_oc_val, tvb,
                                 parameter_name_end + 1, current_offset - parameter_name_end - 1,
                                 (guint32)strtoul(value, NULL, 10));
-                            PROTO_ITEM_SET_GENERATED(ti);
+                            proto_item_set_generated(ti);
                         }
                         else if (g_ascii_strcasecmp(param_name, "oc-seq") == 0) {
                             proto_item *ti;
@@ -2824,7 +2825,7 @@ static void dissect_sip_via_header(tvbuff_t *tvb, proto_tree *tree, gint start_o
                                 ts.nsecs = (guint32)strtoul(value, NULL, 10) * 1000;
                                 ti = proto_tree_add_time(tree, hf_sip_oc_seq_timestamp, tvb,
                                     parameter_name_end + 1, current_offset - parameter_name_end - 1, &ts);
-                                PROTO_ITEM_SET_GENERATED(ti);
+                                proto_item_set_generated(ti);
                             }
                         }
                     }
@@ -2868,7 +2869,7 @@ static void dissect_sip_via_header(tvbuff_t *tvb, proto_tree *tree, gint start_o
  *                         *( SEMI generic-param )
  * sess-id              =  32(DIGIT / %x61-66)  ; 32 chars of [0-9a-f]
  */
-static void dissect_sip_session_id_header(tvbuff_t *tvb, proto_tree *tree, gint start_offset, gint line_end_offset)
+static void dissect_sip_session_id_header(tvbuff_t *tvb, proto_tree *tree, gint start_offset, gint line_end_offset, packet_info *pinfo)
 {
     gint current_offset, semi_colon_offset, equals_offset, length;
     GByteArray *bytes;
@@ -2882,9 +2883,15 @@ static void dissect_sip_session_id_header(tvbuff_t *tvb, proto_tree *tree, gint 
 
     length = semi_colon_offset-current_offset;
     bytes = g_byte_array_sized_new(16);
-    pi = proto_tree_add_bytes_item(tree, hf_sip_session_id_sess_id, tvb,
-                              start_offset, length, ENC_UTF_8|ENC_STR_HEX|ENC_SEP_NONE,
-                              bytes, NULL, NULL);
+    if (length != 0) {
+        pi = proto_tree_add_bytes_item(tree, hf_sip_session_id_sess_id, tvb,
+                                  start_offset, length, ENC_UTF_8|ENC_STR_HEX|ENC_SEP_NONE,
+                                  bytes, NULL, NULL);
+    } else {
+        pi = proto_tree_add_item(tree, hf_sip_session_id_sess_id, tvb,
+            start_offset, length, ENC_UTF_8 | ENC_STR_HEX | ENC_SEP_NONE);
+        expert_add_info(pinfo, pi, &ei_sip_session_id_sess_id);
+    }
 
     current_offset = current_offset + length + 1;
 
@@ -2918,7 +2925,7 @@ static void dissect_sip_session_id_header(tvbuff_t *tvb, proto_tree *tree, gint 
                  */
                 e_guid_t guid;
 
-                PROTO_ITEM_SET_HIDDEN(pi);
+                proto_item_set_hidden(pi);
                 guid.data1 = (bytes->data[0] << 24) | (bytes->data[1] << 16) |
                              (bytes->data[2] <<  8) |  bytes->data[3];
                 guid.data2 = (bytes->data[4] <<  8) |  bytes->data[5];
@@ -3408,9 +3415,11 @@ dissect_sip_common(tvbuff_t *tvb, int offset, int remaining_length, packet_info 
          * Do header desegmentation if we've been told to,
          * and do body desegmentation if we've been told to and
          * we find a Content-Length header.
+         *
+         * RFC 6594, Section 20.14. requires Content-Length for TCP.
          */
         if (!req_resp_hdrs_do_reassembly(tvb, offset, pinfo,
-            sip_desegment_headers, sip_desegment_body)) {
+            sip_desegment_headers, sip_desegment_body, FALSE)) {
             /*
              * More data needed for desegmentation.
              */
@@ -3678,7 +3687,7 @@ dissect_sip_common(tvbuff_t *tvb, int offset, int remaining_length, packet_info 
                                                     parameter_len, ENC_UTF_8|ENC_NA);
                                 item = proto_tree_add_item(sip_element_tree, hf_sip_tag, tvb, parameter_offset,
                                                            parameter_len, ENC_UTF_8|ENC_NA);
-                                PROTO_ITEM_SET_HIDDEN(item);
+                                proto_item_set_hidden(item);
 
                                 /* Tag indicates in-dialog messages, in case we have a INVITE, SUBSCRIBE or REFER, mark it */
                                 switch (current_method_idx) {
@@ -3740,7 +3749,7 @@ dissect_sip_common(tvbuff_t *tvb, int offset, int remaining_length, packet_info 
                                                     parameter_len, ENC_UTF_8|ENC_NA);
                                 item = proto_tree_add_item(sip_element_tree, hf_sip_tag, tvb, parameter_offset,
                                                            parameter_len, ENC_UTF_8|ENC_NA);
-                                PROTO_ITEM_SET_HIDDEN(item);
+                                proto_item_set_hidden(item);
                             }
                         }/* hdr_tree */
                     break;
@@ -4115,9 +4124,9 @@ dissect_sip_common(tvbuff_t *tvb, int offset, int remaining_length, packet_info 
                                                     hf_sip_call_id_gen, tvb,
                                                     offset, next_offset - offset,
                                                     value);
-                        PROTO_ITEM_SET_GENERATED(gen_item);
+                        proto_item_set_generated(gen_item);
                         if (sip_hide_generatd_call_ids) {
-                            PROTO_ITEM_SET_HIDDEN(gen_item);
+                            proto_item_set_hidden(gen_item);
                         }
                         sip_proto_set_format_text(hdr_tree, sip_element_item, tvb, offset, linelen);
                     }
@@ -4295,46 +4304,49 @@ dissect_sip_common(tvbuff_t *tvb, int offset, int remaining_length, packet_info 
                             ti_c = proto_tree_add_item(hdr_tree, hf_sip_auth, tvb,
                                                      offset, next_offset-offset,
                                                      ENC_UTF_8|ENC_NA);
-                            PROTO_ITEM_SET_HIDDEN(ti_c);
+                            proto_item_set_hidden(ti_c);
 
-                            /* Authentication-Info does not begin with the scheme name */
-                            if (hf_index != POS_AUTHENTICATION_INFO)
-                            {
-                                /* The first time comma_offset is "start of parameters" */
-                                comma_offset = tvb_ws_mempbrk_pattern_guint8(tvb, value_offset, line_end_offset - value_offset, &pbrk_whitespace, NULL);
-                                proto_tree_add_item(sip_element_tree, hf_sip_auth_scheme,
-                                                    tvb, value_offset, comma_offset - value_offset,
-                                                    ENC_UTF_8|ENC_NA);
-                            }else{
-                                /* The first time comma_offset is "start of parameters" */
-                                comma_offset = value_offset;
-                            }
-
-                            /* Parse each individual parameter in the line */
-                            while ((comma_offset = dissect_sip_authorization_item(tvb, sip_element_tree, comma_offset, line_end_offset, &authorization_info)) != -1)
-                            {
-                                if(comma_offset == line_end_offset)
+                            /* Check if we have any parameters */
+                            if ((line_end_offset - value_offset) != 0) {
+                                /* Authentication-Info does not begin with the scheme name */
+                                if (hf_index != POS_AUTHENTICATION_INFO)
                                 {
-                                    /* Line End reached: Stop Parsing */
-                                    break;
+                                    /* The first time comma_offset is "start of parameters" */
+                                    comma_offset = tvb_ws_mempbrk_pattern_guint8(tvb, value_offset, line_end_offset - value_offset, &pbrk_whitespace, NULL);
+                                    proto_tree_add_item(sip_element_tree, hf_sip_auth_scheme,
+                                        tvb, value_offset, comma_offset - value_offset,
+                                        ENC_UTF_8 | ENC_NA);
+                                } else {
+                                    /* The first time comma_offset is "start of parameters" */
+                                    comma_offset = value_offset;
                                 }
 
-                                if(tvb_get_guint8(tvb, comma_offset) != ',')
+                                /* Parse each individual parameter in the line */
+                                while ((comma_offset = dissect_sip_authorization_item(tvb, sip_element_tree, comma_offset, line_end_offset, &authorization_info)) != -1)
                                 {
-                                    /* Undefined value reached: Stop Parsing */
-                                    break;
+                                    if (comma_offset == line_end_offset)
+                                    {
+                                        /* Line End reached: Stop Parsing */
+                                        break;
+                                    }
+
+                                    if (tvb_get_guint8(tvb, comma_offset) != ',')
+                                    {
+                                        /* Undefined value reached: Stop Parsing */
+                                        break;
+                                    }
+                                    comma_offset++; /* skip comma */
                                 }
-                                comma_offset++; /* skip comma */
-                            }
-                            if ((authorization_info.response != NULL) && (global_sip_validate_authorization)) { /* If there is a response, check for valid credentials */
-                                authorization_user = sip_get_authorization(&authorization_info);
-                                if (authorization_user) {
-                                    authorization_info.method = wmem_strdup(wmem_packet_scope(), stat_info->request_method);
-                                    if (!sip_validate_authorization(&authorization_info, authorization_user->password)) {
-                                        proto_tree_add_expert_format(tree, pinfo, &ei_sip_authorization_invalid, tvb, offset, line_end_offset - offset, "SIP digest does not match known password %s", authorization_user->password);
+                                if ((authorization_info.response != NULL) && (global_sip_validate_authorization)) { /* If there is a response, check for valid credentials */
+                                    authorization_user = sip_get_authorization(&authorization_info);
+                                    if (authorization_user) {
+                                        authorization_info.method = wmem_strdup(wmem_packet_scope(), stat_info->request_method);
+                                        if (!sip_validate_authorization(&authorization_info, authorization_user->password)) {
+                                            proto_tree_add_expert_format(tree, pinfo, &ei_sip_authorization_invalid, tvb, offset, line_end_offset - offset, "SIP digest does not match known password %s", authorization_user->password);
+                                        }
                                     }
                                 }
-                            }
+                            } /* Check if we have any parameters */
                         }/*hdr_tree*/
                     break;
 
@@ -4502,7 +4514,7 @@ dissect_sip_common(tvbuff_t *tvb, int offset, int remaining_length, packet_info 
                                                             value_offset, value_len);
                             sip_proto_set_format_text(hdr_tree, sip_element_item, tvb, offset, linelen);
                             session_id_tree = proto_item_add_subtree(sip_element_item, ett_sip_session_id);
-                            dissect_sip_session_id_header(tvb, session_id_tree, value_offset, line_end_offset);
+                            dissect_sip_session_id_header(tvb, session_id_tree, value_offset, line_end_offset, pinfo);
                         }
                         break;
                     case POS_P_ACCESS_NETWORK_INFO:
@@ -4811,26 +4823,26 @@ dissect_sip_common(tvbuff_t *tvb, int offset, int remaining_length, packet_info 
         proto_item *item;
         item = proto_tree_add_boolean(reqresp_tree, hf_sip_resend, tvb, orig_offset, 0,
                                       resend_for_packet > 0);
-        PROTO_ITEM_SET_GENERATED(item);
+        proto_item_set_generated(item);
         if (resend_for_packet > 0)
         {
             item = proto_tree_add_uint(reqresp_tree, hf_sip_original_frame,
                                        tvb, orig_offset, 0, resend_for_packet);
-            PROTO_ITEM_SET_GENERATED(item);
+            proto_item_set_generated(item);
         }
 
         if (request_for_response > 0)
         {
             item = proto_tree_add_uint(reqresp_tree, hf_sip_matching_request_frame,
                                        tvb, orig_offset, 0, request_for_response);
-            PROTO_ITEM_SET_GENERATED(item);
+            proto_item_set_generated(item);
             item = proto_tree_add_uint(reqresp_tree, hf_sip_response_time,
                                        tvb, orig_offset, 0, response_time);
-            PROTO_ITEM_SET_GENERATED(item);
+            proto_item_set_generated(item);
             if ((line_type == STATUS_LINE)&&(strcmp(cseq_method, "BYE") == 0)){
                 item = proto_tree_add_uint(reqresp_tree, hf_sip_release_time,
                                           tvb, orig_offset, 0, response_time);
-                PROTO_ITEM_SET_GENERATED(item);
+                proto_item_set_generated(item);
             }
         }
     }
@@ -7289,7 +7301,8 @@ void proto_register_sip(void)
         { &ei_sip_content_length_invalid, { "sip.content_length.invalid", PI_MALFORMED, PI_NOTE, "Invalid content_length", EXPFILL }},
         { &ei_sip_retry_after_invalid, { "sip.retry_after.invalid", PI_MALFORMED, PI_NOTE, "Invalid retry_after value", EXPFILL }},
         { &ei_sip_Status_Code_invalid, { "sip.Status-Code.invalid", PI_MALFORMED, PI_NOTE, "Invalid Status-Code", EXPFILL }},
-        { &ei_sip_authorization_invalid, { "sip.authorization.invalid", PI_PROTOCOL, PI_WARN, "Invalid authorization response for known credentials", EXPFILL }}
+        { &ei_sip_authorization_invalid, { "sip.authorization.invalid", PI_PROTOCOL, PI_WARN, "Invalid authorization response for known credentials", EXPFILL }},
+        { &ei_sip_session_id_sess_id,{ "sip.Session-ID.sess_id.invalid", PI_PROTOCOL, PI_WARN, "Session ID cannot be empty", EXPFILL }}
     };
 
     module_t *sip_module;
@@ -7522,7 +7535,7 @@ proto_reg_handoff_sip(void)
 }
 
 /*
- * Editor modelines  -  http://www.wireshark.org/tools/modelines.html
+ * Editor modelines  -  https://www.wireshark.org/tools/modelines.html
  *
  * Local variables:
  * c-basic-offset: 4

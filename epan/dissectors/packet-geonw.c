@@ -343,9 +343,9 @@ dissect_btpa(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *data _U_
 
     // Add hidden port field
     hidden_item = proto_tree_add_item(btpa_tree, hf_btpa_port, tvb, 0, 2, ENC_BIG_ENDIAN);
-    PROTO_ITEM_SET_HIDDEN(hidden_item);
+    proto_item_set_hidden(hidden_item);
     hidden_item = proto_tree_add_item(btpa_tree, hf_btpa_port, tvb, 2, 2, ENC_BIG_ENDIAN);
-    PROTO_ITEM_SET_HIDDEN(hidden_item);
+    proto_item_set_hidden(hidden_item);
 
     btpah->btp_psrc = src_port;
     btpah->btp_pdst = dst_port;
@@ -731,7 +731,7 @@ static geonw_transaction_t *transaction_start(packet_info * pinfo, proto_tree * 
         if (PINFO_FD_VISITED(pinfo)) {
             /* No response found - add field and expert info */
             it = proto_tree_add_item(tree, hf_geonw_no_resp, NULL, 0, 0, ENC_NA);
-            PROTO_ITEM_SET_GENERATED(it);
+            proto_item_set_generated(it);
 
             col_append_fstr(pinfo->cinfo, COL_INFO, " (no response found!)");
 
@@ -745,7 +745,7 @@ static geonw_transaction_t *transaction_start(packet_info * pinfo, proto_tree * 
     /* Print state tracking in the tree */
     if (geonw_trans->resp_frame) {
         it = proto_tree_add_uint(tree, hf_geonw_resp_in, NULL, 0, 0, geonw_trans->resp_frame);
-        PROTO_ITEM_SET_GENERATED(it);
+        proto_item_set_generated(it);
 
         col_append_frame_number(pinfo, COL_INFO, " (reply in %u)", geonw_trans->resp_frame);
     }
@@ -819,13 +819,13 @@ static geonw_transaction_t *transaction_end(packet_info * pinfo, proto_tree * tr
 
 
     it = proto_tree_add_uint(tree, hf_geonw_resp_to, NULL, 0, 0, geonw_trans->rqst_frame);
-    PROTO_ITEM_SET_GENERATED(it);
+    proto_item_set_generated(it);
 
     nstime_delta(&ns, &pinfo->abs_ts, &geonw_trans->rqst_time);
     geonw_trans->resp_time = ns;
     resp_time = nstime_to_msec(&ns);
     it = proto_tree_add_double_format_value(tree, hf_geonw_resptime, NULL, 0, 0, resp_time, "%.3f ms", resp_time);
-    PROTO_ITEM_SET_GENERATED(it);
+    proto_item_set_generated(it);
 
     col_append_frame_number(pinfo, COL_INFO, " (request in %d)", geonw_trans->rqst_frame);
 
@@ -2114,7 +2114,6 @@ dissect_secured_message(tvbuff_t *tvb, gint offset, packet_info *pinfo, proto_tr
 static int
 dissect_sgeonw(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree _U_, void *data _U_)
 {
-    DISSECTOR_ASSERT(!p_get_proto_data(wmem_file_scope(), pinfo, proto_geonw, 0));
     // Just store the tvbuff for later, as it is embedded inside a secured geonetworking packet
     p_add_proto_data(wmem_file_scope(), pinfo, proto_geonw, 0, tvb);
 
@@ -2136,7 +2135,7 @@ dissect_geonw(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *data _U
     proto_item *top_item;
     gint hdr_len = 0;
     guint32 payload_len = 0;
-    int reserved;
+    guint32 reserved;
     guint32 timestamp;
     guint32 sequence_number = SN_MAX + 1;
     struct geonwheader *geonwh;
@@ -2515,7 +2514,7 @@ dissect_geonw(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *data _U
                                                                     // SN(P) is not greater than SN(SO)
                                                                     // P is a duplicate
                             ti = proto_tree_add_item(geonw_tree, hf_geonw_analysis_flags, tvb, 0, 0, ENC_NA);
-                            PROTO_ITEM_SET_GENERATED(ti);
+                            proto_item_set_generated(ti);
                             expert_add_info(pinfo, ti, &ei_geonw_analysis_duplicate);
                             col_prepend_fence_fstr(pinfo->cinfo, COL_INFO, "[Duplicate packet] ");
                         }
@@ -2543,7 +2542,7 @@ dissect_geonw(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *data _U
                     } else {
                                                         // P is a duplicate
                         ti = proto_tree_add_item(geonw_tree, hf_geonw_analysis_flags, tvb, 0, 0, ENC_NA);
-                        PROTO_ITEM_SET_GENERATED(ti);
+                        proto_item_set_generated(ti);
                         expert_add_info(pinfo, ti, &ei_geonw_analysis_duplicate);
                         col_prepend_fence_fstr(pinfo->cinfo, COL_INFO, "[Duplicate packet] ");
                     }
@@ -2839,7 +2838,7 @@ proto_register_btpa(void)
     static build_valid_func btpa_da_dst_values[1] = {btpa_dst_value};
     static build_valid_func btpa_da_both_values[2] = {btpa_src_value, btpa_dst_value};
     static decode_as_value_t btpa_da_values[3] = {{btpa_src_prompt, 1, btpa_da_src_values}, {btpa_dst_prompt, 1, btpa_da_dst_values}, {btpa_both_prompt, 2, btpa_da_both_values}};
-    static decode_as_t btpa_da = {"btpa", "Transport", "btpa.port", 3, 2, btpa_da_values, "BTP-A", "port(s) as",
+    static decode_as_t btpa_da = {"btpa", "btpa.port", 3, 2, btpa_da_values, "BTP-A", "port(s) as",
                                  decode_as_default_populate_list, decode_as_default_reset, decode_as_default_change, NULL};
 
     register_decode_as(&btpa_da);
@@ -2893,7 +2892,7 @@ proto_register_btpb(void)
     // Decode as
     static build_valid_func btpb_da_build_value[1] = {btpb_dst_value};
     static decode_as_value_t btpb_da_values = {btpb_dst_prompt, 1, btpb_da_build_value};
-    static decode_as_t btpb_da = {"btpb", "BTP-B dest. port", "btpb.port", 1, 0, &btpb_da_values, NULL, NULL,
+    static decode_as_t btpb_da = {"btpb", "btpb.port", 1, 0, &btpb_da_values, NULL, NULL,
                                     decode_as_default_populate_list, decode_as_default_reset, decode_as_default_change, NULL};
 
     register_decode_as(&btpb_da);

@@ -170,7 +170,7 @@ typedef struct {
  *
  * See
  *
- *    https://msdn.microsoft.com/en-us/library/windows/desktop/aa365247%28v=vs.85%29.aspx?f=255&MSPPError=-2147217396#maxpath
+ *    https://docs.microsoft.com/en-us/windows/win32/fileio/naming-a-file#maximum-path-length-limitation
  *
  * The NetMon 3.4 "Capture File Format" documentation says "PathSize must be
  * greater than 0, and less than MAX_PATH (260 characters)", but, as per that
@@ -215,8 +215,8 @@ static const int netmon_encap[] = {
 #define NETMON_NET_DNS_CACHE		0xFFFE
 #define NETMON_NET_NETMON_FILTER	0xFFFF
 
-static gboolean netmon_read(wtap *wth, int *err, gchar **err_info,
-    gint64 *data_offset);
+static gboolean netmon_read(wtap *wth, wtap_rec *rec, Buffer *buf,
+    int *err, gchar **err_info, gint64 *data_offset);
 static gboolean netmon_seek_read(wtap *wth, gint64 seek_off,
     wtap_rec *rec, Buffer *buf, int *err, gchar **err_info);
 static gboolean netmon_read_atm_pseudoheader(FILE_T fh,
@@ -1300,7 +1300,7 @@ netmon_process_record(wtap *wth, FILE_T fh, wtap_rec *rec,
 				/*
 				 * Event Tracing event.
 				 *
-				 * http://msdn.microsoft.com/en-us/library/aa363759(VS.85).aspx
+				 * https://docs.microsoft.com/en-us/windows/win32/api/evntcons/ns-evntcons-event_header
 				 */
 				pkt_encap = WTAP_ENCAP_NETMON_NET_NETEVENT;
 				break;
@@ -1430,8 +1430,8 @@ netmon_process_record(wtap *wth, FILE_T fh, wtap_rec *rec,
 }
 
 /* Read the next packet */
-static gboolean netmon_read(wtap *wth, int *err, gchar **err_info,
-    gint64 *data_offset)
+static gboolean netmon_read(wtap *wth, wtap_rec *rec, Buffer *buf,
+    int *err, gchar **err_info, gint64 *data_offset)
 {
 	netmon_t *netmon = (netmon_t *)wth->priv;
 	gint64	rec_offset;
@@ -1462,8 +1462,8 @@ static gboolean netmon_read(wtap *wth, int *err, gchar **err_info,
 
 		*data_offset = file_tell(wth->fh);
 
-		switch (netmon_process_record(wth, wth->fh, &wth->rec,
-		    wth->rec_data, err, err_info)) {
+		switch (netmon_process_record(wth, wth->fh, rec, buf, err,
+		    err_info)) {
 
 		case RETRY:
 			continue;
@@ -1988,7 +1988,7 @@ static gboolean netmon_dump_finish(wtap_dumper *wdh, int *err)
 }
 
 /*
- * Editor modelines  -  http://www.wireshark.org/tools/modelines.html
+ * Editor modelines  -  https://www.wireshark.org/tools/modelines.html
  *
  * Local variables:
  * c-basic-offset: 8

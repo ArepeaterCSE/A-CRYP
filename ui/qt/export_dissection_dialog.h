@@ -32,14 +32,15 @@ class ExportDissectionDialog : public QFileDialog
     Q_OBJECT
 
 public:
-    explicit ExportDissectionDialog(QWidget *parent, capture_file *cap_file, export_type_e export_type);
+    explicit ExportDissectionDialog(QWidget *parent, capture_file *cap_file, export_type_e export_type, QString selRange = QString());
     ~ExportDissectionDialog();
 
 public slots:
-    int exec();
+    void show();
 
 private slots:
 #ifndef Q_OS_WIN
+    void dialogAccepted();
     void exportTypeChanged(QString name_filter);
     void checkValidity();
     void on_buttonBox_helpRequested();

@@ -190,13 +190,13 @@ win32strexception(DWORD exception)
 }
 
 // This appears to be the closest equivalent to SIGPIPE on Windows.
-// https://blogs.msdn.microsoft.com/oldnewthing/20131209-00/?p=2433
+// https://devblogs.microsoft.com/oldnewthing/?p=2433
 // https://stackoverflow.com/a/53214/82195
 
 static void win32_kill_child_on_exit(HANDLE child_handle) {
     static HANDLE cjo_handle = NULL;
     if (!cjo_handle) {
-        cjo_handle = CreateJobObject(NULL, _T("Local\\Wireshark child process cleanup"));
+        cjo_handle = CreateJobObject(NULL, NULL);
 
         if (!cjo_handle) {
             g_log(LOG_DOMAIN_CAPTURE, G_LOG_LEVEL_DEBUG, "Could not create child cleanup job object: %s",
@@ -261,7 +261,7 @@ BOOL win32_create_process(const char *application_name, const char *command_line
 }
 
 /*
- * Editor modelines  -  http://www.wireshark.org/tools/modelines.html
+ * Editor modelines  -  https://www.wireshark.org/tools/modelines.html
  *
  * Local Variables:
  * c-basic-offset: 4

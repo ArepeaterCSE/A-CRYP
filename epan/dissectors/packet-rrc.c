@@ -64,6 +64,19 @@ GTree * rrc_ciph_info_tree = NULL;
 wmem_tree_t* rrc_global_urnti_crnti_map = NULL;
 static int msg_type _U_;
 
+enum rrc_sib_segment_type {
+  RRC_SIB_SEG_NO_SEGMENT = 0,
+  RRC_SIB_SEG_FIRST = 1,
+  RRC_SIB_SEG_SUBSEQUENT = 2,
+  RRC_SIB_SEG_LAST_SHORT = 3,
+  RRC_SIB_SEG_LAST_AND_FIRST = 4,
+  RRC_SIB_SEG_LAST_AND_COMP = 5,
+  RRC_SIB_SEG_LAST_AND_COMP_AND_FIRST = 6,
+  RRC_SIB_SEG_COMP_LIST = 7,
+  RRC_SIB_SEG_COMP_AND_FIRST = 8,
+  RRC_SIB_SEG_COMP = 10,
+};
+
 /*****************************************************************************/
 /* Packet private data                                                       */
 /* For this dissector, all access to actx->private_data should be made       */
@@ -79,11 +92,14 @@ typedef struct umts_rrc_private_data_t
   guint32 scrambling_code;
   enum nas_sys_info_gsm_map cn_domain;
   wmem_strbuf_t* digits_strbuf; /* A collection of digits in a string. Used for reconstructing IMSIs or MCC-MNC pairs */
+  wmem_strbuf_t* last_mcc_strbuf; /* Last seen MCC digits string */
   gboolean digits_strbuf_parsing_failed_flag; /* Whether an error occured when creating the IMSI/MCC-MNC pair string */
   guint32 rbid;
   guint32 rlc_ciphering_sqn; /* Sequence number where ciphering starts in a given bearer */
   rrc_ciphering_info* ciphering_info;
   enum rrc_ue_state rrc_state_indicator;
+  enum rrc_sib_segment_type curr_sib_segment_type;
+  guint32 curr_sib_type;
 } umts_rrc_private_data_t;
 
 
@@ -192,6 +208,18 @@ static void private_data_set_digits_strbuf_parsing_failed_flag(asn1_ctx_t *actx,
   private_data->digits_strbuf_parsing_failed_flag = digits_strbuf_parsing_failed_flag;
 }
 
+static wmem_strbuf_t* private_data_get_last_mcc_strbuf(asn1_ctx_t *actx)
+{
+  umts_rrc_private_data_t *private_data = (umts_rrc_private_data_t*)umts_rrc_get_private_data(actx);
+  return private_data->last_mcc_strbuf;
+}
+
+static void private_data_set_last_mcc_strbuf(asn1_ctx_t *actx, wmem_strbuf_t* last_mcc_strbuf)
+{
+  umts_rrc_private_data_t *private_data = (umts_rrc_private_data_t*)umts_rrc_get_private_data(actx);
+  private_data->last_mcc_strbuf = last_mcc_strbuf;
+}
+
 static guint32 private_data_get_rbid(asn1_ctx_t *actx)
 {
   umts_rrc_private_data_t *private_data = (umts_rrc_private_data_t*)umts_rrc_get_private_data(actx);
@@ -240,6 +268,30 @@ static void private_data_set_rrc_state_indicator(asn1_ctx_t *actx, enum rrc_ue_s
   private_data->rrc_state_indicator = rrc_state_indicator;
 }
 
+static enum rrc_sib_segment_type private_data_get_curr_sib_segment_type(asn1_ctx_t *actx)
+{
+  umts_rrc_private_data_t *private_data = (umts_rrc_private_data_t*)umts_rrc_get_private_data(actx);
+  return private_data->curr_sib_segment_type;
+}
+
+static void private_data_set_curr_sib_segment_type(asn1_ctx_t *actx, enum rrc_sib_segment_type curr_sib_segment_type)
+{
+  umts_rrc_private_data_t *private_data = (umts_rrc_private_data_t*)umts_rrc_get_private_data(actx);
+  private_data->curr_sib_segment_type = curr_sib_segment_type;
+}
+
+static guint32 private_data_get_curr_sib_type(asn1_ctx_t *actx)
+{
+  umts_rrc_private_data_t *private_data = (umts_rrc_private_data_t*)umts_rrc_get_private_data(actx);
+  return private_data->curr_sib_type;
+}
+
+static void private_data_set_curr_sib_type(asn1_ctx_t *actx, guint32 curr_sib_type)
+{
+  umts_rrc_private_data_t *private_data = (umts_rrc_private_data_t*)umts_rrc_get_private_data(actx);
+  private_data->curr_sib_type = curr_sib_type;
+}
+
 /*****************************************************************************/
 
 static dissector_handle_t gsm_a_dtap_handle;
@@ -258,8 +310,6 @@ static dissector_handle_t gsm_rlcmac_dl_handle=NULL;
 void proto_register_rrc(void);
 void proto_reg_handoff_rrc(void);
 static int dissect_UE_RadioAccessCapabilityInfo_PDU(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *);
-static int dissect_SysInfoTypeSB1_PDU(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *);
-static int dissect_SysInfoTypeSB2_PDU(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *);
 static int dissect_SysInfoType11bis_PDU(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *);
 static int dissect_SysInfoType11ter_PDU(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *);
 static int dissect_SysInfoType22_PDU(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *);
@@ -464,7 +514,7 @@ static int dissect_SysInfoType22_PDU(tvbuff_t *tvb, packet_info *pinfo, proto_tr
 #define maxWLANs                       64
 
 /*--- End of included file: packet-rrc-val.h ---*/
-#line 261 "./asn1/rrc/packet-rrc-template.c"
+#line 311 "./asn1/rrc/packet-rrc-template.c"
 
 /* Initialize the protocol and registered fields */
 int proto_rrc = -1;
@@ -489,6 +539,7 @@ static int hf_rrc_MCCH_Message_PDU = -1;          /* MCCH_Message */
 static int hf_rrc_MSCH_Message_PDU = -1;          /* MSCH_Message */
 static int hf_rrc_rrc_HandoverToUTRANCommand_PDU = -1;  /* HandoverToUTRANCommand */
 static int hf_rrc_rrc_InterRATHandoverInfo_PDU = -1;  /* InterRATHandoverInfo */
+static int hf_rrc_rrc_MeasurementReport_PDU = -1;  /* MeasurementReport */
 static int hf_rrc_SystemInformation_BCH_PDU = -1;  /* SystemInformation_BCH */
 static int hf_rrc_SystemInformation2_BCH_PDU = -1;  /* SystemInformation2_BCH */
 static int hf_rrc_System_Information_Container_PDU = -1;  /* System_Information_Container */
@@ -540,8 +591,8 @@ static int hf_rrc_SysInfoType22_PDU = -1;         /* SysInfoType22 */
 static int hf_rrc_SysInfoType23_PDU = -1;         /* SysInfoType23 */
 static int hf_rrc_SysInfoType24_PDU = -1;         /* SysInfoType24 */
 static int hf_rrc_SysInfoType25_PDU = -1;         /* SysInfoType25 */
-static int hf_rrc_SysInfoTypeSB1_PDU = -1;        /* SysInfoTypeSB1 */
-static int hf_rrc_SysInfoTypeSB2_PDU = -1;        /* SysInfoTypeSB2 */
+static int hf_rrc_rrc_SysInfoTypeSB1_PDU = -1;    /* SysInfoTypeSB1 */
+static int hf_rrc_rrc_SysInfoTypeSB2_PDU = -1;    /* SysInfoTypeSB2 */
 static int hf_rrc_SysInfoTypeSB3_PDU = -1;        /* SysInfoTypeSB3 */
 static int hf_rrc_rrc_ToTargetRNC_Container_PDU = -1;  /* ToTargetRNC_Container */
 static int hf_rrc_rrc_TargetRNC_ToSourceRNC_Container_PDU = -1;  /* TargetRNC_ToSourceRNC_Container */
@@ -557,7 +608,6 @@ static int hf_rrc_URAUpdate_r3_add_ext_IEs_PDU = -1;  /* URAUpdate_r3_add_ext_IE
 static int hf_rrc_SRNC_RelocationInfo_v3h0ext_IEs_PDU = -1;  /* SRNC_RelocationInfo_v3h0ext_IEs */
 static int hf_rrc_SRNC_RelocationInfo_r6_add_ext_IEs_PDU = -1;  /* SRNC_RelocationInfo_r6_add_ext_IEs */
 static int hf_rrc_SRNC_RelocationInfo_r7_add_ext_IEs_PDU = -1;  /* SRNC_RelocationInfo_r7_add_ext_IEs */
-static int hf_rrc_MeasurementReport_PDU = -1;     /* MeasurementReport */
 static int hf_rrc_integrityCheckInfo = -1;        /* IntegrityCheckInfo */
 static int hf_rrc_message = -1;                   /* DL_DCCH_MessageType */
 static int hf_rrc_activeSetUpdate = -1;           /* ActiveSetUpdate */
@@ -11369,7 +11419,7 @@ static int hf_rrc_GsmSecurityCapability_a5_2 = -1;
 static int hf_rrc_GsmSecurityCapability_a5_1 = -1;
 
 /*--- End of included file: packet-rrc-hf.c ---*/
-#line 269 "./asn1/rrc/packet-rrc-template.c"
+#line 319 "./asn1/rrc/packet-rrc-template.c"
 
 /* Initialize the subtree pointers */
 static int ett_rrc = -1;
@@ -18316,14 +18366,13 @@ static gint ett_rrc_UE_RadioAccessCapability_r6 = -1;
 static gint ett_rrc_UL_RFC3095_Context = -1;
 
 /*--- End of included file: packet-rrc-ett.c ---*/
-#line 274 "./asn1/rrc/packet-rrc-template.c"
+#line 324 "./asn1/rrc/packet-rrc-template.c"
 
 static gint ett_rrc_eutraFeatureGroupIndicators = -1;
 static gint ett_rrc_cn_CommonGSM_MAP_NAS_SysInfo = -1;
 static gint ett_rrc_ims_info = -1;
 static gint ett_rrc_cellIdentity = -1;
-static gint ett_rrc_cipheringAlgorithmCap = -1;
-static gint ett_rrc_integrityProtectionAlgorithmCap = -1;
+static gint ett_rrc_sib_data_var = -1;
 
 static expert_field ei_rrc_no_hrnti = EI_INIT;
 
@@ -18463,14 +18512,13 @@ static int dissect_URAUpdate_r3_add_ext_IEs_PDU(tvbuff_t *tvb _U_, packet_info *
 static int dissect_SRNC_RelocationInfo_v3h0ext_IEs_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_);
 static int dissect_SRNC_RelocationInfo_r6_add_ext_IEs_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_);
 static int dissect_SRNC_RelocationInfo_r7_add_ext_IEs_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_);
-static int dissect_MeasurementReport_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_);
 
 
 
 static int
 dissect_rrc_MessageAuthenticationCode(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     32, 32, FALSE, NULL, NULL);
+                                     32, 32, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -18515,7 +18563,7 @@ dissect_rrc_RRC_TransactionIdentifier(tvbuff_t *tvb _U_, int offset _U_, asn1_ct
 static int
 dissect_rrc_IntegrityProtInitNumber(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     32, 32, FALSE, NULL, NULL);
+                                     32, 32, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -18689,7 +18737,7 @@ dissect_rrc_ActivationTime(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _
 
 static int
 dissect_rrc_RB_Identity(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1423 "./asn1/rrc/rrc.cnf"
+#line 1522 "./asn1/rrc/rrc.cnf"
 guint32 rbid;
   offset = dissect_per_constrained_integer(tvb, offset, actx, tree, hf_index,
                                                             1U, 32U, &rbid, FALSE);
@@ -18706,7 +18754,7 @@ private_data_set_rbid(actx, rbid);
 
 static int
 dissect_rrc_RLC_SequenceNumber(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1429 "./asn1/rrc/rrc.cnf"
+#line 1528 "./asn1/rrc/rrc.cnf"
 guint32 rlc_ciphering_sqn;
   offset = dissect_per_constrained_integer(tvb, offset, actx, tree, hf_index,
                                                             0U, 4095U, &rlc_ciphering_sqn, FALSE);
@@ -18727,7 +18775,7 @@ static const per_sequence_t RB_ActivationTimeInfo_sequence[] = {
 
 static int
 dissect_rrc_RB_ActivationTimeInfo(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1393 "./asn1/rrc/rrc.cnf"
+#line 1492 "./asn1/rrc/rrc.cnf"
   fp_info            *fpinf;
   rlc_info           *rlcinf;
   rrc_ciphering_info *ciphering_info;
@@ -18798,10 +18846,10 @@ dissect_rrc_CipheringModeInfo(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *act
 
 static int
 dissect_rrc_SRNC_Identity(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1107 "./asn1/rrc/rrc.cnf"
+#line 1206 "./asn1/rrc/rrc.cnf"
   tvbuff_t * s_rnc_id_tvb = NULL;
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     12, 12, FALSE, &s_rnc_id_tvb, NULL);
+                                     12, 12, FALSE, NULL, 0, &s_rnc_id_tvb, NULL);
 
   if (s_rnc_id_tvb) {
       private_data_set_s_rnc_id(actx, tvb_get_ntohs(s_rnc_id_tvb, 0) >> 4);
@@ -18816,10 +18864,10 @@ dissect_rrc_SRNC_Identity(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U
 
 static int
 dissect_rrc_S_RNTI(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1114 "./asn1/rrc/rrc.cnf"
+#line 1213 "./asn1/rrc/rrc.cnf"
   tvbuff_t * s_rnti_tvb  = NULL;
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     20, 20, FALSE, &s_rnti_tvb, NULL);
+                                     20, 20, FALSE, NULL, 0, &s_rnti_tvb, NULL);
 
   if (s_rnti_tvb) {
       private_data_set_s_rnti(actx, tvb_get_ntoh24(s_rnti_tvb, 0) >> 4);
@@ -18839,7 +18887,7 @@ static const per_sequence_t U_RNTI_sequence[] = {
 
 static int
 dissect_rrc_U_RNTI(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1121 "./asn1/rrc/rrc.cnf"
+#line 1220 "./asn1/rrc/rrc.cnf"
   private_data_set_s_rnc_id(actx, 0);
   private_data_set_s_rnti(actx, 0);
   guint32 s_rnc_id;
@@ -18877,9 +18925,9 @@ dissect_rrc_U_RNTI(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, prot
   sub_tree = proto_item_get_subtree(actx->created_item);
   item_len = proto_item_get_len(actx->created_item);
   ti = proto_tree_add_uint(sub_tree, generated_field_hf, tvb, original_offset/8, item_len, u_rnti_value);
-  PROTO_ITEM_SET_GENERATED(ti);
+  proto_item_set_generated(ti);
   ti = proto_tree_add_uint(sub_tree, hf_urnti, tvb, original_offset/8, item_len, u_rnti_value);
-  PROTO_ITEM_SET_HIDDEN(ti);
+  proto_item_set_hidden(ti);
 
   private_data_set_s_rnc_id(actx, 0);
   private_data_set_s_rnti(actx, 0);
@@ -18893,7 +18941,7 @@ dissect_rrc_U_RNTI(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, prot
 
 static int
 dissect_rrc_Digit(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 989 "./asn1/rrc/rrc.cnf"
+#line 954 "./asn1/rrc/rrc.cnf"
   guint32 digit;
   wmem_strbuf_t* digits_strbuf; /* The string of either an IMSI or a MCC-MNC pair */
   offset = dissect_per_constrained_integer(tvb, offset, actx, tree, hf_index,
@@ -18962,8 +19010,9 @@ static const per_sequence_t PLMN_Identity_sequence[] = {
 
 static int
 dissect_rrc_PLMN_Identity(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 896 "./asn1/rrc/rrc.cnf"
+#line 822 "./asn1/rrc/rrc.cnf"
   wmem_strbuf_t* mcc_mnc_strbuf;
+  wmem_strbuf_t* mcc_strbuf;
   guint32 string_len;
   gchar* mcc_mnc_string;
   tvbuff_t* mcc_mnc_tvb;
@@ -18987,6 +19036,17 @@ dissect_rrc_PLMN_Identity(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U
   string_len = (guint32)wmem_strbuf_get_len(mcc_mnc_strbuf);
   mcc_mnc_string = wmem_strbuf_finalize(mcc_mnc_strbuf);
 
+  if(string_len >= 3)
+  {
+    /* 3 MCC digits were found, keep for later in case MCC is missing in other PLMN ids*/
+    mcc_strbuf = wmem_strbuf_sized_new(actx->pinfo->pool,4,4);
+    wmem_strbuf_append_c(mcc_strbuf,mcc_mnc_string[0]);
+    wmem_strbuf_append_c(mcc_strbuf,mcc_mnc_string[1]);
+    wmem_strbuf_append_c(mcc_strbuf,mcc_mnc_string[2]);
+    wmem_strbuf_append_c(mcc_strbuf,'\0');
+    private_data_set_last_mcc_strbuf(actx,mcc_strbuf);
+  }
+
   /* Creating TVB from extracted string*/
   mcc_mnc_tvb = tvb_new_child_real_data(tvb, (guint8*)mcc_mnc_string, string_len, string_len);
   add_new_data_source(actx->pinfo, mcc_mnc_tvb, "MCC-MNC");
@@ -19003,7 +19063,7 @@ dissect_rrc_PLMN_Identity(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U
 
 static int
 dissect_rrc_NAS_SystemInformationGSM_MAP(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1075 "./asn1/rrc/rrc.cnf"
+#line 1174 "./asn1/rrc/rrc.cnf"
   tvbuff_t *nas_sys_info_gsm_map_tvb = NULL;
   guint32 length;
   enum nas_sys_info_gsm_map cn_domain;
@@ -19046,7 +19106,7 @@ dissect_rrc_NAS_SystemInformationGSM_MAP(tvbuff_t *tvb _U_, int offset _U_, asn1
 
 static int
 dissect_rrc_T_cn_CommonGSM_MAP_NAS_SysInfo(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1059 "./asn1/rrc/rrc.cnf"
+#line 1158 "./asn1/rrc/rrc.cnf"
   private_data_set_cn_domain(actx, RRC_NAS_SYS_INFO_CN_COMMON);
   offset = dissect_rrc_NAS_SystemInformationGSM_MAP(tvb, offset, actx, tree, hf_index);
 
@@ -19066,7 +19126,7 @@ static const value_string rrc_CN_DomainIdentity_vals[] = {
 
 static int
 dissect_rrc_CN_DomainIdentity(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1052 "./asn1/rrc/rrc.cnf"
+#line 1151 "./asn1/rrc/rrc.cnf"
   guint32 nas_sys_info;
   offset = dissect_per_enumerated(tvb, offset, actx, tree, hf_index,
                                      2, &nas_sys_info, FALSE, 0, NULL);
@@ -20038,11 +20098,30 @@ dissect_rrc_T_consecutive(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U
 }
 
 
+static const int * T_bitmap_bits[] = {
+  &hf_rrc_T_bitmap_chCode16_SF16,
+  &hf_rrc_T_bitmap_chCode15_SF16,
+  &hf_rrc_T_bitmap_chCode14_SF16,
+  &hf_rrc_T_bitmap_chCode13_SF16,
+  &hf_rrc_T_bitmap_chCode12_SF16,
+  &hf_rrc_T_bitmap_chCode11_SF16,
+  &hf_rrc_T_bitmap_chCode10_SF16,
+  &hf_rrc_T_bitmap_chCode9_SF16,
+  &hf_rrc_T_bitmap_chCode8_SF16,
+  &hf_rrc_T_bitmap_chCode7_SF16,
+  &hf_rrc_T_bitmap_chCode6_SF16,
+  &hf_rrc_T_bitmap_chCode5_SF16,
+  &hf_rrc_T_bitmap_chCode4_SF16,
+  &hf_rrc_T_bitmap_chCode3_SF16,
+  &hf_rrc_T_bitmap_chCode2_SF16,
+  &hf_rrc_T_bitmap_chCode1_SF16,
+  NULL
+};
 
 static int
 dissect_rrc_T_bitmap(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     16, 16, FALSE, NULL, NULL);
+                                     16, 16, FALSE, T_bitmap_bits, 16, NULL, NULL);
 
   return offset;
 }
@@ -22700,7 +22779,7 @@ dissect_rrc_ActiveSetUpdate_r3_IEs(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t
 static int
 dissect_rrc_BIT_STRING(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     NO_BOUND, NO_BOUND, FALSE, NULL, NULL);
+                                     NO_BOUND, NO_BOUND, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -22725,20 +22804,20 @@ dissect_rrc_SSDT_UL(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, pro
 
 static int
 dissect_rrc_CellIdentity(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1247 "./asn1/rrc/rrc.cnf"
+#line 1346 "./asn1/rrc/rrc.cnf"
   tvbuff_t * cell_id_tvb = NULL;
   proto_item *temp_ti;
   proto_tree *cell_identity_tree;
 
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     28, 28, FALSE, &cell_id_tvb, NULL);
+                                     28, 28, FALSE, NULL, 0, &cell_id_tvb, NULL);
 
   if(cell_id_tvb != NULL) {
       cell_identity_tree = proto_item_add_subtree(actx->created_item, ett_rrc_cellIdentity);
       temp_ti = proto_tree_add_bits_item(cell_identity_tree, hf_rrc_cellIdentity_rnc_id,cell_id_tvb, 0, 12, ENC_BIG_ENDIAN);
-      PROTO_ITEM_SET_GENERATED(temp_ti);
+      proto_item_set_generated(temp_ti);
       temp_ti = proto_tree_add_bits_item(cell_identity_tree, hf_rrc_cellIdentity_c_id, cell_id_tvb, 12, 16, ENC_BIG_ENDIAN);
-      PROTO_ITEM_SET_GENERATED(temp_ti);
+      proto_item_set_generated(temp_ti);
   }
 
 
@@ -22950,16 +23029,16 @@ dissect_rrc_T_r3(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_
 
 static int
 dissect_rrc_H_RNTI(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1335 "./asn1/rrc/rrc.cnf"
+#line 1434 "./asn1/rrc/rrc.cnf"
   tvbuff_t *hrnti_tvb;
   struct rrc_info *rrcinf;
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     16, 16, FALSE, &hrnti_tvb, NULL);
+                                     16, 16, FALSE, NULL, 0, &hrnti_tvb, NULL);
 
 
 
 
-#line 1340 "./asn1/rrc/rrc.cnf"
+#line 1439 "./asn1/rrc/rrc.cnf"
   rrcinf = (struct rrc_info *)p_get_proto_data(wmem_file_scope(), actx->pinfo, proto_rrc, 0);
   if (!rrcinf) {
     rrcinf = wmem_new0(wmem_file_scope(), struct rrc_info);
@@ -22976,7 +23055,7 @@ dissect_rrc_H_RNTI(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, prot
 static int
 dissect_rrc_E_RNTI(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     16, 16, FALSE, NULL, NULL);
+                                     16, 16, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -22985,7 +23064,7 @@ dissect_rrc_E_RNTI(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, prot
 
 static int
 dissect_rrc_T_cn_CommonGSM_MAP_NAS_SysInfo_01(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1063 "./asn1/rrc/rrc.cnf"
+#line 1162 "./asn1/rrc/rrc.cnf"
   private_data_set_cn_domain(actx, RRC_NAS_SYS_INFO_CN_COMMON);
   offset = dissect_rrc_NAS_SystemInformationGSM_MAP(tvb, offset, actx, tree, hf_index);
 
@@ -28459,7 +28538,7 @@ dissect_rrc_ScramblingCodeType(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *ac
 
 static int
 dissect_rrc_UL_ScramblingCode(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1234 "./asn1/rrc/rrc.cnf"
+#line 1333 "./asn1/rrc/rrc.cnf"
 guint32 scrambling_code;
   offset = dissect_per_constrained_integer(tvb, offset, actx, tree, hf_index,
                                                             0U, 16777215U, &scrambling_code, FALSE);
@@ -28476,7 +28555,7 @@ private_data_set_scrambling_code(actx,scrambling_code);
 static int
 dissect_rrc_BIT_STRING_SIZE_8(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     8, 8, FALSE, NULL, NULL);
+                                     8, 8, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -30150,7 +30229,7 @@ dissect_rrc_MIMO4x4_PilotConfiguration(tvbuff_t *tvb _U_, int offset _U_, asn1_c
 static int
 dissect_rrc_BIT_STRING_SIZE_64(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     64, 64, FALSE, NULL, NULL);
+                                     64, 64, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -33577,7 +33656,7 @@ static const per_choice_t ActiveSetUpdate_choice[] = {
 
 static int
 dissect_rrc_ActiveSetUpdate(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 196 "./asn1/rrc/rrc.cnf"
+#line 201 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "ActiveSetUpdate");
   offset = dissect_per_choice(tvb, offset, actx, tree, hf_index,
                                  ett_rrc_ActiveSetUpdate, ActiveSetUpdate_choice,
@@ -33760,7 +33839,7 @@ dissect_rrc_SatID(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto
 static int
 dissect_rrc_BIT_STRING_SIZE_14(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     14, 14, FALSE, NULL, NULL);
+                                     14, 14, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -33770,7 +33849,7 @@ dissect_rrc_BIT_STRING_SIZE_14(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *ac
 static int
 dissect_rrc_BIT_STRING_SIZE_2(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     2, 2, FALSE, NULL, NULL);
+                                     2, 2, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -34121,7 +34200,7 @@ dissect_rrc_SatelliteStatus(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx 
 static int
 dissect_rrc_BIT_STRING_SIZE_4(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     4, 4, FALSE, NULL, NULL);
+                                     4, 4, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -34131,7 +34210,7 @@ dissect_rrc_BIT_STRING_SIZE_4(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *act
 static int
 dissect_rrc_BIT_STRING_SIZE_6(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     6, 6, FALSE, NULL, NULL);
+                                     6, 6, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -34141,7 +34220,7 @@ dissect_rrc_BIT_STRING_SIZE_6(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *act
 static int
 dissect_rrc_BIT_STRING_SIZE_10(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     10, 10, FALSE, NULL, NULL);
+                                     10, 10, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -34151,7 +34230,7 @@ dissect_rrc_BIT_STRING_SIZE_10(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *ac
 static int
 dissect_rrc_BIT_STRING_SIZE_1(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     1, 1, FALSE, NULL, NULL);
+                                     1, 1, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -34161,7 +34240,7 @@ dissect_rrc_BIT_STRING_SIZE_1(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *act
 static int
 dissect_rrc_BIT_STRING_SIZE_23(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     23, 23, FALSE, NULL, NULL);
+                                     23, 23, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -34171,7 +34250,7 @@ dissect_rrc_BIT_STRING_SIZE_23(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *ac
 static int
 dissect_rrc_BIT_STRING_SIZE_24(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     24, 24, FALSE, NULL, NULL);
+                                     24, 24, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -34181,7 +34260,7 @@ dissect_rrc_BIT_STRING_SIZE_24(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *ac
 static int
 dissect_rrc_BIT_STRING_SIZE_16(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     16, 16, FALSE, NULL, NULL);
+                                     16, 16, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -34208,7 +34287,7 @@ dissect_rrc_SubFrame1Reserved(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *act
 static int
 dissect_rrc_BIT_STRING_SIZE_22(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     22, 22, FALSE, NULL, NULL);
+                                     22, 22, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -34218,7 +34297,7 @@ dissect_rrc_BIT_STRING_SIZE_22(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *ac
 static int
 dissect_rrc_BIT_STRING_SIZE_32(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     32, 32, FALSE, NULL, NULL);
+                                     32, 32, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -34228,7 +34307,7 @@ dissect_rrc_BIT_STRING_SIZE_32(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *ac
 static int
 dissect_rrc_BIT_STRING_SIZE_5(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     5, 5, FALSE, NULL, NULL);
+                                     5, 5, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -34366,7 +34445,7 @@ dissect_rrc_UE_Positioning_GPS_UTC_Model(tvbuff_t *tvb _U_, int offset _U_, asn1
 static int
 dissect_rrc_BIT_STRING_SIZE_11(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     11, 11, FALSE, NULL, NULL);
+                                     11, 11, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -34416,7 +34495,7 @@ dissect_rrc_AlmanacSatInfoList(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *ac
 static int
 dissect_rrc_BIT_STRING_SIZE_364(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     364, 364, FALSE, NULL, NULL);
+                                     364, 364, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -35946,7 +36025,7 @@ dissect_rrc_T_non_broadcastIndication_02(tvbuff_t *tvb _U_, int offset _U_, asn1
 static int
 dissect_rrc_BIT_STRING_SIZE_9(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     9, 9, FALSE, NULL, NULL);
+                                     9, 9, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -35956,7 +36035,7 @@ dissect_rrc_BIT_STRING_SIZE_9(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *act
 static int
 dissect_rrc_BIT_STRING_SIZE_21(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     21, 21, FALSE, NULL, NULL);
+                                     21, 21, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -35966,7 +36045,7 @@ dissect_rrc_BIT_STRING_SIZE_21(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *ac
 static int
 dissect_rrc_BIT_STRING_SIZE_31(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     31, 31, FALSE, NULL, NULL);
+                                     31, 31, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -36153,7 +36232,7 @@ dissect_rrc_INTEGER_0_59(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_
 static int
 dissect_rrc_BIT_STRING_SIZE_1_1024(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     1, 1024, FALSE, NULL, NULL);
+                                     1, 1024, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -36322,7 +36401,7 @@ dissect_rrc_UE_Positioning_GANSS_ReferenceMeasurementInfo(tvbuff_t *tvb _U_, int
 static int
 dissect_rrc_BIT_STRING_SIZE_13(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     13, 13, FALSE, NULL, NULL);
+                                     13, 13, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -36507,7 +36586,7 @@ dissect_rrc_UE_Positioning_GANSS_AddIonoModel(tvbuff_t *tvb _U_, int offset _U_,
 static int
 dissect_rrc_BIT_STRING_SIZE_15(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     15, 15, FALSE, NULL, NULL);
+                                     15, 15, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -36517,7 +36596,7 @@ dissect_rrc_BIT_STRING_SIZE_15(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *ac
 static int
 dissect_rrc_BIT_STRING_SIZE_19(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     19, 19, FALSE, NULL, NULL);
+                                     19, 19, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -36602,7 +36681,7 @@ dissect_rrc_NAVclockModel(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U
 static int
 dissect_rrc_BIT_STRING_SIZE_3(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     3, 3, FALSE, NULL, NULL);
+                                     3, 3, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -36612,7 +36691,7 @@ dissect_rrc_BIT_STRING_SIZE_3(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *act
 static int
 dissect_rrc_BIT_STRING_SIZE_20(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     20, 20, FALSE, NULL, NULL);
+                                     20, 20, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -36622,7 +36701,7 @@ dissect_rrc_BIT_STRING_SIZE_20(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *ac
 static int
 dissect_rrc_BIT_STRING_SIZE_26(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     26, 26, FALSE, NULL, NULL);
+                                     26, 26, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -36676,7 +36755,7 @@ dissect_rrc_GLONASSclockModel(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *act
 static int
 dissect_rrc_BIT_STRING_SIZE_12(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     12, 12, FALSE, NULL, NULL);
+                                     12, 12, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -36750,7 +36829,7 @@ dissect_rrc_NavModel_NAVKeplerianSet(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx
 static int
 dissect_rrc_BIT_STRING_SIZE_25(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     25, 25, FALSE, NULL, NULL);
+                                     25, 25, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -36760,7 +36839,7 @@ dissect_rrc_BIT_STRING_SIZE_25(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *ac
 static int
 dissect_rrc_BIT_STRING_SIZE_17(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     17, 17, FALSE, NULL, NULL);
+                                     17, 17, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -36770,7 +36849,7 @@ dissect_rrc_BIT_STRING_SIZE_17(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *ac
 static int
 dissect_rrc_BIT_STRING_SIZE_33(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     33, 33, FALSE, NULL, NULL);
+                                     33, 33, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -36812,7 +36891,7 @@ dissect_rrc_NavModel_CNAVKeplerianSet(tvbuff_t *tvb _U_, int offset _U_, asn1_ct
 static int
 dissect_rrc_BIT_STRING_SIZE_27(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     27, 27, FALSE, NULL, NULL);
+                                     27, 27, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -36848,7 +36927,7 @@ dissect_rrc_NavModel_GLONASSecef(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *
 static int
 dissect_rrc_BIT_STRING_SIZE_30(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     30, 30, FALSE, NULL, NULL);
+                                     30, 30, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -36858,7 +36937,7 @@ dissect_rrc_BIT_STRING_SIZE_30(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *ac
 static int
 dissect_rrc_BIT_STRING_SIZE_18(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     18, 18, FALSE, NULL, NULL);
+                                     18, 18, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -37019,7 +37098,7 @@ dissect_rrc_ALM_NAVKeplerianSet(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *a
 static int
 dissect_rrc_BIT_STRING_SIZE_7(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     7, 7, FALSE, NULL, NULL);
+                                     7, 7, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -38772,7 +38851,7 @@ static const per_choice_t AssistanceDataDelivery_choice[] = {
 
 static int
 dissect_rrc_AssistanceDataDelivery(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 208 "./asn1/rrc/rrc.cnf"
+#line 213 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "AssistanceDataDelivery");
   offset = dissect_per_choice(tvb, offset, actx, tree, hf_index,
                                  ett_rrc_AssistanceDataDelivery, AssistanceDataDelivery_choice,
@@ -38811,7 +38890,7 @@ dissect_rrc_RAB_Identity(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_
 static int
 dissect_rrc_NAS_Synchronisation_Indicator(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     4, 4, FALSE, NULL, NULL);
+                                     4, 4, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -38929,7 +39008,7 @@ dissect_rrc_BCCH_ARFCN(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, 
 static int
 dissect_rrc_NC_Mode(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     3, 3, FALSE, NULL, NULL);
+                                     3, 3, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -39013,7 +39092,7 @@ dissect_rrc_CellChangeOrderFromUTRAN_r3_IEs(tvbuff_t *tvb _U_, int offset _U_, a
 
 static int
 dissect_rrc_GERAN_SystemInfoBlock(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 805 "./asn1/rrc/rrc.cnf"
+#line 731 "./asn1/rrc/rrc.cnf"
   tvbuff_t *parameter_tvb=NULL;
 
   offset = dissect_per_octet_string(tvb, offset, actx, tree, hf_index,
@@ -39188,7 +39267,7 @@ static const per_choice_t CellChangeOrderFromUTRAN_choice[] = {
 
 static int
 dissect_rrc_CellChangeOrderFromUTRAN(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 212 "./asn1/rrc/rrc.cnf"
+#line 217 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "CellChangeOrderFromUTRAN");
   offset = dissect_per_choice(tvb, offset, actx, tree, hf_index,
                                  ett_rrc_CellChangeOrderFromUTRAN, CellChangeOrderFromUTRAN_choice,
@@ -39204,7 +39283,7 @@ dissect_rrc_CellChangeOrderFromUTRAN(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx
 
 static int
 dissect_rrc_C_RNTI(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1164 "./asn1/rrc/rrc.cnf"
+#line 1263 "./asn1/rrc/rrc.cnf"
   fp_info *fpinf = NULL;
   umts_mac_info *macinf = NULL;
   rlc_info *rlcinf = NULL;
@@ -39216,7 +39295,7 @@ dissect_rrc_C_RNTI(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, prot
   guint32 u_rnti = 0;
   fp_crnti_allocation_info_t *fp_crnti_allocation_info = NULL;
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     16, 16, FALSE, &c_rnti_tvb, NULL);
+                                     16, 16, FALSE, NULL, 0, &c_rnti_tvb, NULL);
 
   if (!c_rnti_tvb)
     return offset;
@@ -39293,7 +39372,7 @@ static const value_string rrc_RRC_StateIndicator_vals[] = {
 
 static int
 dissect_rrc_RRC_StateIndicator(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1239 "./asn1/rrc/rrc.cnf"
+#line 1338 "./asn1/rrc/rrc.cnf"
 gint32 state_dec = -1;
   offset = dissect_per_enumerated(tvb, offset, actx, tree, hf_index,
                                      4, &state_dec, FALSE, 0, NULL);
@@ -39323,7 +39402,7 @@ dissect_rrc_UTRAN_DRX_CycleLengthCoefficient(tvbuff_t *tvb _U_, int offset _U_, 
 static int
 dissect_rrc_URA_Identity(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     16, 16, FALSE, NULL, NULL);
+                                     16, 16, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -43863,7 +43942,7 @@ dissect_rrc_CellUpdateConfirm_r3_IEs(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx
 static int
 dissect_rrc_DSCH_RNTI(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     16, 16, FALSE, NULL, NULL);
+                                     16, 16, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -44874,11 +44953,22 @@ dissect_rrc_UL_SynchronisationParameters_r4(tvbuff_t *tvb _U_, int offset _U_, a
 }
 
 
+static const int * T_sync_UL_CodesBitmap_bits[] = {
+  &hf_rrc_T_sync_UL_CodesBitmap_code7,
+  &hf_rrc_T_sync_UL_CodesBitmap_code6,
+  &hf_rrc_T_sync_UL_CodesBitmap_code5,
+  &hf_rrc_T_sync_UL_CodesBitmap_code4,
+  &hf_rrc_T_sync_UL_CodesBitmap_code3,
+  &hf_rrc_T_sync_UL_CodesBitmap_code2,
+  &hf_rrc_T_sync_UL_CodesBitmap_code1,
+  &hf_rrc_T_sync_UL_CodesBitmap_code0,
+  NULL
+};
 
 static int
 dissect_rrc_T_sync_UL_CodesBitmap(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     8, 8, FALSE, NULL, NULL);
+                                     8, 8, FALSE, T_sync_UL_CodesBitmap_bits, 8, NULL, NULL);
 
   return offset;
 }
@@ -45506,7 +45596,7 @@ dissect_rrc_T_modeSpecificInfo_40(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t 
 static int
 dissect_rrc_MAC_d_HFN_initial_value(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     24, 24, FALSE, NULL, NULL);
+                                     24, 24, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -46322,7 +46412,7 @@ dissect_rrc_RLC_Info_r5(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_,
 
 static int
 dissect_rrc_MAC_d_FlowIdentity(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1332 "./asn1/rrc/rrc.cnf"
+#line 1431 "./asn1/rrc/rrc.cnf"
   offset = dissect_per_constrained_integer(tvb, offset, actx, tree, hf_index,
                                                             0U, 7U, &flowd, FALSE);
 
@@ -46370,7 +46460,7 @@ static const per_choice_t DL_TransportChannelType_r5_choice[] = {
 
 static int
 dissect_rrc_DL_TransportChannelType_r5(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1261 "./asn1/rrc/rrc.cnf"
+#line 1360 "./asn1/rrc/rrc.cnf"
 /*Here we try to figure out which HS-DSCH channels are multiplexed*/
     guint *flowd_p;
     guint *cur_val=NULL;
@@ -48000,7 +48090,7 @@ dissect_rrc_E_DCH_MAC_d_FlowMaxRetrans(tvbuff_t *tvb _U_, int offset _U_, asn1_c
 static int
 dissect_rrc_E_DCH_MAC_d_FlowMultiplexingList(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     maxE_DCHMACdFlow, maxE_DCHMACdFlow, FALSE, NULL, NULL);
+                                     maxE_DCHMACdFlow, maxE_DCHMACdFlow, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -49844,7 +49934,7 @@ static const per_choice_t DL_TransportChannelType_r7_choice[] = {
 
 static int
 dissect_rrc_DL_TransportChannelType_r7(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1296 "./asn1/rrc/rrc.cnf"
+#line 1395 "./asn1/rrc/rrc.cnf"
 /*Here we try to figure out which HS-DSCH channels are multiplexed*/
     guint *flowd_p;
     guint *cur_val=NULL;
@@ -52331,11 +52421,22 @@ dissect_rrc_INTEGER_2_5(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_,
 }
 
 
+static const int * T_availableSYNC_UlCodesIndics_bits[] = {
+  &hf_rrc_T_availableSYNC_UlCodesIndics_sulCodeIndex7,
+  &hf_rrc_T_availableSYNC_UlCodesIndics_sulCodeIndex6,
+  &hf_rrc_T_availableSYNC_UlCodesIndics_sulCodeIndex5,
+  &hf_rrc_T_availableSYNC_UlCodesIndics_sulCodeIndex4,
+  &hf_rrc_T_availableSYNC_UlCodesIndics_sulCodeIndex3,
+  &hf_rrc_T_availableSYNC_UlCodesIndics_sulCodeIndex2,
+  &hf_rrc_T_availableSYNC_UlCodesIndics_sulCodeIndex1,
+  &hf_rrc_T_availableSYNC_UlCodesIndics_sulCodeIndex0,
+  NULL
+};
 
 static int
 dissect_rrc_T_availableSYNC_UlCodesIndics(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     8, 8, FALSE, NULL, NULL);
+                                     8, 8, FALSE, T_availableSYNC_UlCodesIndics_bits, 8, NULL, NULL);
 
   return offset;
 }
@@ -52371,11 +52472,18 @@ dissect_rrc_T_size2_02(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, 
 }
 
 
+static const int * T_subchannels_08_bits[] = {
+  &hf_rrc_T_subchannels_08_subCh3,
+  &hf_rrc_T_subchannels_08_subCh2,
+  &hf_rrc_T_subchannels_08_subCh1,
+  &hf_rrc_T_subchannels_08_subCh0,
+  NULL
+};
 
 static int
 dissect_rrc_T_subchannels_08(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     4, 4, FALSE, NULL, NULL);
+                                     4, 4, FALSE, T_subchannels_08_bits, 4, NULL, NULL);
 
   return offset;
 }
@@ -52395,11 +52503,22 @@ dissect_rrc_T_size4_02(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, 
 }
 
 
+static const int * T_subchannels_09_bits[] = {
+  &hf_rrc_T_subchannels_09_subCh7,
+  &hf_rrc_T_subchannels_09_subCh6,
+  &hf_rrc_T_subchannels_09_subCh5,
+  &hf_rrc_T_subchannels_09_subCh4,
+  &hf_rrc_T_subchannels_09_subCh3,
+  &hf_rrc_T_subchannels_09_subCh2,
+  &hf_rrc_T_subchannels_09_subCh1,
+  &hf_rrc_T_subchannels_09_subCh0,
+  NULL
+};
 
 static int
 dissect_rrc_T_subchannels_09(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     8, 8, FALSE, NULL, NULL);
+                                     8, 8, FALSE, T_subchannels_09_bits, 8, NULL, NULL);
 
   return offset;
 }
@@ -52529,11 +52648,22 @@ dissect_rrc_T_max_SYNC_UL_Transmissions_02(tvbuff_t *tvb _U_, int offset _U_, as
 }
 
 
+static const int * Sync_UL_Codes_Bitmap_bits[] = {
+  &hf_rrc_Sync_UL_Codes_Bitmap_code7,
+  &hf_rrc_Sync_UL_Codes_Bitmap_code6,
+  &hf_rrc_Sync_UL_Codes_Bitmap_code5,
+  &hf_rrc_Sync_UL_Codes_Bitmap_code4,
+  &hf_rrc_Sync_UL_Codes_Bitmap_code3,
+  &hf_rrc_Sync_UL_Codes_Bitmap_code2,
+  &hf_rrc_Sync_UL_Codes_Bitmap_code1,
+  &hf_rrc_Sync_UL_Codes_Bitmap_code0,
+  NULL
+};
 
 static int
 dissect_rrc_Sync_UL_Codes_Bitmap(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     8, 8, FALSE, NULL, NULL);
+                                     8, 8, FALSE, Sync_UL_Codes_Bitmap_bits, 8, NULL, NULL);
 
   return offset;
 }
@@ -53975,11 +54105,46 @@ dissect_rrc_T_consecutive_01(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx
 }
 
 
+static const int * T_bitmap_01_bits[] = {
+  &hf_rrc_T_bitmap_01_chCode32_SF32,
+  &hf_rrc_T_bitmap_01_chCode31_SF32,
+  &hf_rrc_T_bitmap_01_chCode30_SF32,
+  &hf_rrc_T_bitmap_01_chCode29_SF32,
+  &hf_rrc_T_bitmap_01_chCode28_SF32,
+  &hf_rrc_T_bitmap_01_chCode27_SF32,
+  &hf_rrc_T_bitmap_01_chCode26_SF32,
+  &hf_rrc_T_bitmap_01_chCode25_SF32,
+  &hf_rrc_T_bitmap_01_chCode24_SF32,
+  &hf_rrc_T_bitmap_01_chCode23_SF32,
+  &hf_rrc_T_bitmap_01_chCode22_SF32,
+  &hf_rrc_T_bitmap_01_chCode21_SF32,
+  &hf_rrc_T_bitmap_01_chCode20_SF32,
+  &hf_rrc_T_bitmap_01_chCode19_SF32,
+  &hf_rrc_T_bitmap_01_chCode18_SF32,
+  &hf_rrc_T_bitmap_01_chCode17_SF32,
+  &hf_rrc_T_bitmap_01_chCode16_SF32,
+  &hf_rrc_T_bitmap_01_chCode15_SF32,
+  &hf_rrc_T_bitmap_01_chCode14_SF32,
+  &hf_rrc_T_bitmap_01_chCode13_SF32,
+  &hf_rrc_T_bitmap_01_chCode12_SF32,
+  &hf_rrc_T_bitmap_01_chCode11_SF32,
+  &hf_rrc_T_bitmap_01_chCode10_SF32,
+  &hf_rrc_T_bitmap_01_chCode9_SF32,
+  &hf_rrc_T_bitmap_01_chCode8_SF32,
+  &hf_rrc_T_bitmap_01_chCode7_SF32,
+  &hf_rrc_T_bitmap_01_chCode6_SF32,
+  &hf_rrc_T_bitmap_01_chCode5_SF32,
+  &hf_rrc_T_bitmap_01_chCode4_SF32,
+  &hf_rrc_T_bitmap_01_chCode3_SF32,
+  &hf_rrc_T_bitmap_01_chCode2_SF32,
+  &hf_rrc_T_bitmap_01_chCode1_SF32,
+  NULL
+};
 
 static int
 dissect_rrc_T_bitmap_01(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     32, 32, FALSE, NULL, NULL);
+                                     32, 32, FALSE, T_bitmap_01_bits, 32, NULL, NULL);
 
   return offset;
 }
@@ -58512,7 +58677,7 @@ dissect_rrc_T_r9_01(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, pro
 static int
 dissect_rrc_BIT_STRING_SIZE_128(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     128, 128, FALSE, NULL, NULL);
+                                     128, 128, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -60370,7 +60535,7 @@ dissect_rrc_DL_InformationPerRL_List_r11(tvbuff_t *tvb _U_, int offset _U_, asn1
 static int
 dissect_rrc_BIT_STRING_SIZE_maxCellMeas(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     maxCellMeas, maxCellMeas, FALSE, NULL, NULL);
+                                     maxCellMeas, maxCellMeas, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -61869,7 +62034,7 @@ dissect_rrc_Non_rectResAllocInd_TDD128(tvbuff_t *tvb _U_, int offset _U_, asn1_c
 static int
 dissect_rrc_Non_rectResSpecTSset_TDD128(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     7, 7, FALSE, NULL, NULL);
+                                     7, 7, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -63688,7 +63853,7 @@ static const per_choice_t CellUpdateConfirm_choice[] = {
 
 static int
 dissect_rrc_CellUpdateConfirm(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 252 "./asn1/rrc/rrc.cnf"
+#line 257 "./asn1/rrc/rrc.cnf"
   fp_info  *fpinf = NULL;
   rlc_info *rlcinf = NULL;
   guint32 u_rnti;
@@ -63861,7 +64026,7 @@ static const per_choice_t CounterCheck_choice[] = {
 
 static int
 dissect_rrc_CounterCheck(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 276 "./asn1/rrc/rrc.cnf"
+#line 281 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "CounterCheck");
   offset = dissect_per_choice(tvb, offset, actx, tree, hf_index,
                                  ett_rrc_CounterCheck, CounterCheck_choice,
@@ -63877,7 +64042,7 @@ dissect_rrc_CounterCheck(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_
 
 static int
 dissect_rrc_NAS_Message(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 178 "./asn1/rrc/rrc.cnf"
+#line 183 "./asn1/rrc/rrc.cnf"
   tvbuff_t *nas_message_tvb=NULL;
 
   offset = dissect_per_octet_string(tvb, offset, actx, tree, hf_index,
@@ -63994,7 +64159,7 @@ static const per_choice_t DownlinkDirectTransfer_choice[] = {
 
 static int
 dissect_rrc_DownlinkDirectTransfer(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 284 "./asn1/rrc/rrc.cnf"
+#line 289 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "DownlinkDirectTransfer");
   offset = dissect_per_choice(tvb, offset, actx, tree, hf_index,
                                  ett_rrc_DownlinkDirectTransfer, DownlinkDirectTransfer_choice,
@@ -64013,7 +64178,7 @@ static const per_sequence_t T_single_GSM_Message_r3_sequence[] = {
 
 static int
 dissect_rrc_T_single_GSM_Message_r3(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 774 "./asn1/rrc/rrc.cnf"
+#line 700 "./asn1/rrc/rrc.cnf"
   tvbuff_t *gsm_message_tvb=NULL;
   guint bits_remaining, whole_octets_remaining;
 
@@ -64039,11 +64204,11 @@ dissect_rrc_T_single_GSM_Message_r3(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_
 
 static int
 dissect_rrc_GSM_MessageList_item(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 766 "./asn1/rrc/rrc.cnf"
+#line 692 "./asn1/rrc/rrc.cnf"
   tvbuff_t *gsm_messagelist_tvb=NULL;
 
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     1, 512, FALSE, &gsm_messagelist_tvb, NULL);
+                                     1, 512, FALSE, NULL, 0, &gsm_messagelist_tvb, NULL);
 
 
   if (gsm_messagelist_tvb)
@@ -64299,7 +64464,7 @@ static const per_sequence_t T_single_GSM_Message_r6_sequence[] = {
 
 static int
 dissect_rrc_T_single_GSM_Message_r6(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 789 "./asn1/rrc/rrc.cnf"
+#line 715 "./asn1/rrc/rrc.cnf"
   tvbuff_t *gsm_message_tvb=NULL;
   guint bits_remaining, whole_octets_remaining;
 
@@ -64507,7 +64672,7 @@ static const per_choice_t HandoverFromUTRANCommand_GSM_choice[] = {
 
 static int
 dissect_rrc_HandoverFromUTRANCommand_GSM(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 308 "./asn1/rrc/rrc.cnf"
+#line 313 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "HandoverFromUTRANCommand-GSM");
   offset = dissect_per_choice(tvb, offset, actx, tree, hf_index,
                                  ett_rrc_HandoverFromUTRANCommand_GSM, HandoverFromUTRANCommand_GSM_choice,
@@ -64524,7 +64689,7 @@ dissect_rrc_HandoverFromUTRANCommand_GSM(tvbuff_t *tvb _U_, int offset _U_, asn1
 static int
 dissect_rrc_BIT_STRING_SIZE_1_512(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     1, 512, FALSE, NULL, NULL);
+                                     1, 512, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -64661,7 +64826,7 @@ static const per_choice_t HandoverFromUTRANCommand_CDMA2000_choice[] = {
 
 static int
 dissect_rrc_HandoverFromUTRANCommand_CDMA2000(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 312 "./asn1/rrc/rrc.cnf"
+#line 317 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "HandoverFromUTRANCommand-CDMA2000");
   offset = dissect_per_choice(tvb, offset, actx, tree, hf_index,
                                  ett_rrc_HandoverFromUTRANCommand_CDMA2000, HandoverFromUTRANCommand_CDMA2000_choice,
@@ -67155,7 +67320,7 @@ dissect_rrc_UE_Positioning_ResponseTime(tvbuff_t *tvb _U_, int offset _U_, asn1_
 static int
 dissect_rrc_UE_Positioning_Accuracy(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     7, 7, FALSE, NULL, NULL);
+                                     7, 7, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -78354,7 +78519,7 @@ static const per_choice_t MeasurementControl_choice[] = {
 
 static int
 dissect_rrc_MeasurementControl(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 360 "./asn1/rrc/rrc.cnf"
+#line 365 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "MeasurementControl");
   offset = dissect_per_choice(tvb, offset, actx, tree, hf_index,
                                  ett_rrc_MeasurementControl, MeasurementControl_choice,
@@ -78446,7 +78611,7 @@ static const per_sequence_t PagingType2_sequence[] = {
 
 static int
 dissect_rrc_PagingType2(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 376 "./asn1/rrc/rrc.cnf"
+#line 381 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "PagingType2");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_PagingType2, PagingType2_sequence);
@@ -80455,7 +80620,7 @@ static const per_choice_t PhysicalChannelReconfiguration_choice[] = {
 
 static int
 dissect_rrc_PhysicalChannelReconfiguration(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 380 "./asn1/rrc/rrc.cnf"
+#line 385 "./asn1/rrc/rrc.cnf"
   fp_info  *fpinf = NULL;
   rlc_info *rlcinf = NULL;
   guint32 u_rnti;
@@ -81780,7 +81945,7 @@ static const per_choice_t PhysicalSharedChannelAllocation_choice[] = {
 
 static int
 dissect_rrc_PhysicalSharedChannelAllocation(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 413 "./asn1/rrc/rrc.cnf"
+#line 418 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "PhysicalSharedChannelAllocation");
   offset = dissect_per_choice(tvb, offset, actx, tree, hf_index,
                                  ett_rrc_PhysicalSharedChannelAllocation, PhysicalSharedChannelAllocation_choice,
@@ -85970,7 +86135,7 @@ static const per_choice_t RadioBearerReconfiguration_choice[] = {
 
 static int
 dissect_rrc_RadioBearerReconfiguration(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 421 "./asn1/rrc/rrc.cnf"
+#line 426 "./asn1/rrc/rrc.cnf"
   fp_info  *fpinf = NULL;
   rlc_info *rlcinf = NULL;
   guint32 u_rnti;
@@ -88223,7 +88388,7 @@ static const per_choice_t RadioBearerRelease_choice[] = {
 
 static int
 dissect_rrc_RadioBearerRelease(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 454 "./asn1/rrc/rrc.cnf"
+#line 459 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "RadioBearerRelease");
   offset = dissect_per_choice(tvb, offset, actx, tree, hf_index,
                                  ett_rrc_RadioBearerRelease, RadioBearerRelease_choice,
@@ -91178,7 +91343,7 @@ static const per_choice_t RadioBearerSetup_choice[] = {
 
 static int
 dissect_rrc_RadioBearerSetup(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 466 "./asn1/rrc/rrc.cnf"
+#line 471 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "RadioBearerSetup");
   offset = dissect_per_choice(tvb, offset, actx, tree, hf_index,
                                  ett_rrc_RadioBearerSetup, RadioBearerSetup_choice,
@@ -91216,7 +91381,7 @@ static const value_string rrc_ReleaseCause_vals[] = {
 
 static int
 dissect_rrc_ReleaseCause(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1451 "./asn1/rrc/rrc.cnf"
+#line 1550 "./asn1/rrc/rrc.cnf"
   guint32 value;
   offset = dissect_per_enumerated(tvb, offset, actx, tree, hf_index,
                                      8, &value, FALSE, 0, NULL);
@@ -91946,7 +92111,7 @@ static const per_choice_t RRCConnectionRelease_choice[] = {
 
 static int
 dissect_rrc_RRCConnectionRelease(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 482 "./asn1/rrc/rrc.cnf"
+#line 487 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "RRCConnectionRelease");
   offset = dissect_per_choice(tvb, offset, actx, tree, hf_index,
                                  ett_rrc_RRCConnectionRelease, RRCConnectionRelease_choice,
@@ -91959,85 +92124,59 @@ dissect_rrc_RRCConnectionRelease(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *
 }
 
 
+static const int * T_cipheringAlgorithmCap_bits[] = {
+  &hf_rrc_T_cipheringAlgorithmCap_spare15,
+  &hf_rrc_T_cipheringAlgorithmCap_spare14,
+  &hf_rrc_T_cipheringAlgorithmCap_spare13,
+  &hf_rrc_T_cipheringAlgorithmCap_spare12,
+  &hf_rrc_T_cipheringAlgorithmCap_spare11,
+  &hf_rrc_T_cipheringAlgorithmCap_spare10,
+  &hf_rrc_T_cipheringAlgorithmCap_spare9,
+  &hf_rrc_T_cipheringAlgorithmCap_spare8,
+  &hf_rrc_T_cipheringAlgorithmCap_spare7,
+  &hf_rrc_T_cipheringAlgorithmCap_spare6,
+  &hf_rrc_T_cipheringAlgorithmCap_spare5,
+  &hf_rrc_T_cipheringAlgorithmCap_spare4,
+  &hf_rrc_T_cipheringAlgorithmCap_spare3,
+  &hf_rrc_T_cipheringAlgorithmCap_uea2,
+  &hf_rrc_T_cipheringAlgorithmCap_uea1,
+  &hf_rrc_T_cipheringAlgorithmCap_uea0,
+  NULL
+};
 
 static int
 dissect_rrc_T_cipheringAlgorithmCap(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 679 "./asn1/rrc/rrc.cnf"
-    tvbuff_t *cap_tvb=NULL;
-    proto_tree *subtree;
-
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     16, 16, FALSE, &cap_tvb, NULL);
-
-
-  if (cap_tvb) {
-    subtree = proto_item_add_subtree(actx->created_item, ett_rrc_cipheringAlgorithmCap);
-    /* NOTE: If one of the lines below fail to compile after updating the RRC .asn files
-     * it probably means one of the 'spare' bits has been utilized and the hf member has a new name
-     */
-    /* First octet */
-    proto_tree_add_item(subtree, hf_rrc_T_cipheringAlgorithmCap_spare15, cap_tvb, 0, 1, ENC_BIG_ENDIAN);
-    proto_tree_add_item(subtree, hf_rrc_T_cipheringAlgorithmCap_spare14, cap_tvb, 0, 1, ENC_BIG_ENDIAN);
-    proto_tree_add_item(subtree, hf_rrc_T_cipheringAlgorithmCap_spare13, cap_tvb, 0, 1, ENC_BIG_ENDIAN);
-    proto_tree_add_item(subtree, hf_rrc_T_cipheringAlgorithmCap_spare12, cap_tvb, 0, 1, ENC_BIG_ENDIAN);
-    proto_tree_add_item(subtree, hf_rrc_T_cipheringAlgorithmCap_spare11, cap_tvb, 0, 1, ENC_BIG_ENDIAN);
-    proto_tree_add_item(subtree, hf_rrc_T_cipheringAlgorithmCap_spare10, cap_tvb, 0, 1, ENC_BIG_ENDIAN);
-    proto_tree_add_item(subtree, hf_rrc_T_cipheringAlgorithmCap_spare9, cap_tvb, 0, 1, ENC_BIG_ENDIAN);
-    proto_tree_add_item(subtree, hf_rrc_T_cipheringAlgorithmCap_spare8, cap_tvb, 0, 1, ENC_BIG_ENDIAN);
-    /* Second octet */
-    proto_tree_add_item(subtree, hf_rrc_T_cipheringAlgorithmCap_spare7, cap_tvb, 1, 1, ENC_BIG_ENDIAN);
-    proto_tree_add_item(subtree, hf_rrc_T_cipheringAlgorithmCap_spare6, cap_tvb, 1, 1, ENC_BIG_ENDIAN);
-    proto_tree_add_item(subtree, hf_rrc_T_cipheringAlgorithmCap_spare5, cap_tvb, 1, 1, ENC_BIG_ENDIAN);
-    proto_tree_add_item(subtree, hf_rrc_T_cipheringAlgorithmCap_spare4, cap_tvb, 1, 1, ENC_BIG_ENDIAN);
-    proto_tree_add_item(subtree, hf_rrc_T_cipheringAlgorithmCap_spare3, cap_tvb, 1, 1, ENC_BIG_ENDIAN);
-    proto_tree_add_item(subtree, hf_rrc_T_cipheringAlgorithmCap_uea2, cap_tvb, 1, 1, ENC_BIG_ENDIAN);
-    proto_tree_add_item(subtree, hf_rrc_T_cipheringAlgorithmCap_uea1, cap_tvb, 1, 1, ENC_BIG_ENDIAN);
-    proto_tree_add_item(subtree, hf_rrc_T_cipheringAlgorithmCap_uea0, cap_tvb, 1, 1, ENC_BIG_ENDIAN);
-  }
-
-
+                                     16, 16, FALSE, T_cipheringAlgorithmCap_bits, 16, NULL, NULL);
 
   return offset;
 }
 
 
+static const int * T_integrityProtectionAlgorithmCap_bits[] = {
+  &hf_rrc_T_integrityProtectionAlgorithmCap_spare15,
+  &hf_rrc_T_integrityProtectionAlgorithmCap_spare14,
+  &hf_rrc_T_integrityProtectionAlgorithmCap_spare13,
+  &hf_rrc_T_integrityProtectionAlgorithmCap_spare12,
+  &hf_rrc_T_integrityProtectionAlgorithmCap_spare11,
+  &hf_rrc_T_integrityProtectionAlgorithmCap_spare10,
+  &hf_rrc_T_integrityProtectionAlgorithmCap_spare9,
+  &hf_rrc_T_integrityProtectionAlgorithmCap_spare8,
+  &hf_rrc_T_integrityProtectionAlgorithmCap_spare7,
+  &hf_rrc_T_integrityProtectionAlgorithmCap_spare6,
+  &hf_rrc_T_integrityProtectionAlgorithmCap_spare5,
+  &hf_rrc_T_integrityProtectionAlgorithmCap_spare4,
+  &hf_rrc_T_integrityProtectionAlgorithmCap_spare3,
+  &hf_rrc_T_integrityProtectionAlgorithmCap_uia2,
+  &hf_rrc_T_integrityProtectionAlgorithmCap_uia1,
+  &hf_rrc_T_integrityProtectionAlgorithmCap_spare0,
+  NULL
+};
 
 static int
 dissect_rrc_T_integrityProtectionAlgorithmCap(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 710 "./asn1/rrc/rrc.cnf"
-    tvbuff_t *cap_tvb=NULL;
-    proto_tree *subtree;
-
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     16, 16, FALSE, &cap_tvb, NULL);
-
-
-  if (cap_tvb) {
-    subtree = proto_item_add_subtree(actx->created_item, ett_rrc_integrityProtectionAlgorithmCap);
-    /* NOTE: If one of the lines below fail to compile after updating the RRC .asn files
-     * it probably means one of the 'spare' bits has been utilized and the hf member has a new name
-     */
-    /* First octet */
-    proto_tree_add_item(subtree, hf_rrc_T_integrityProtectionAlgorithmCap_spare15, cap_tvb, 0, 1, ENC_BIG_ENDIAN);
-    proto_tree_add_item(subtree, hf_rrc_T_integrityProtectionAlgorithmCap_spare14, cap_tvb, 0, 1, ENC_BIG_ENDIAN);
-    proto_tree_add_item(subtree, hf_rrc_T_integrityProtectionAlgorithmCap_spare13, cap_tvb, 0, 1, ENC_BIG_ENDIAN);
-    proto_tree_add_item(subtree, hf_rrc_T_integrityProtectionAlgorithmCap_spare12, cap_tvb, 0, 1, ENC_BIG_ENDIAN);
-    proto_tree_add_item(subtree, hf_rrc_T_integrityProtectionAlgorithmCap_spare11, cap_tvb, 0, 1, ENC_BIG_ENDIAN);
-    proto_tree_add_item(subtree, hf_rrc_T_integrityProtectionAlgorithmCap_spare10, cap_tvb, 0, 1, ENC_BIG_ENDIAN);
-    proto_tree_add_item(subtree, hf_rrc_T_integrityProtectionAlgorithmCap_spare9, cap_tvb, 0, 1, ENC_BIG_ENDIAN);
-    proto_tree_add_item(subtree, hf_rrc_T_integrityProtectionAlgorithmCap_spare8, cap_tvb, 0, 1, ENC_BIG_ENDIAN);
-    /* Second octet */
-    proto_tree_add_item(subtree, hf_rrc_T_integrityProtectionAlgorithmCap_spare7, cap_tvb, 1, 1, ENC_BIG_ENDIAN);
-    proto_tree_add_item(subtree, hf_rrc_T_integrityProtectionAlgorithmCap_spare6, cap_tvb, 1, 1, ENC_BIG_ENDIAN);
-    proto_tree_add_item(subtree, hf_rrc_T_integrityProtectionAlgorithmCap_spare5, cap_tvb, 1, 1, ENC_BIG_ENDIAN);
-    proto_tree_add_item(subtree, hf_rrc_T_integrityProtectionAlgorithmCap_spare4, cap_tvb, 1, 1, ENC_BIG_ENDIAN);
-    proto_tree_add_item(subtree, hf_rrc_T_integrityProtectionAlgorithmCap_spare3, cap_tvb, 1, 1, ENC_BIG_ENDIAN);
-    proto_tree_add_item(subtree, hf_rrc_T_integrityProtectionAlgorithmCap_uia2, cap_tvb, 1, 1, ENC_BIG_ENDIAN);
-    proto_tree_add_item(subtree, hf_rrc_T_integrityProtectionAlgorithmCap_uia1, cap_tvb, 1, 1, ENC_BIG_ENDIAN);
-    proto_tree_add_item(subtree, hf_rrc_T_integrityProtectionAlgorithmCap_spare0, cap_tvb, 1, 1, ENC_BIG_ENDIAN);
-  }
-
-
+                                     16, 16, FALSE, T_integrityProtectionAlgorithmCap_bits, 16, NULL, NULL);
 
   return offset;
 }
@@ -92058,29 +92197,21 @@ dissect_rrc_SecurityCapability(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *ac
 }
 
 
+static const int * GsmSecurityCapability_bits[] = {
+  &hf_rrc_GsmSecurityCapability_a5_7,
+  &hf_rrc_GsmSecurityCapability_a5_6,
+  &hf_rrc_GsmSecurityCapability_a5_5,
+  &hf_rrc_GsmSecurityCapability_a5_4,
+  &hf_rrc_GsmSecurityCapability_a5_3,
+  &hf_rrc_GsmSecurityCapability_a5_2,
+  &hf_rrc_GsmSecurityCapability_a5_1,
+  NULL
+};
 
 static int
 dissect_rrc_GsmSecurityCapability(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 741 "./asn1/rrc/rrc.cnf"
-    tvbuff_t *cap_tvb=NULL;
-    proto_tree *subtree;
-
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     7, 7, FALSE, &cap_tvb, NULL);
-
-
-  if (cap_tvb) {
-    subtree = proto_item_add_subtree(actx->created_item, ett_rrc_GsmSecurityCapability);
-    proto_tree_add_item(subtree, hf_rrc_GsmSecurityCapability_a5_7, cap_tvb, 0, 1, ENC_BIG_ENDIAN);
-    proto_tree_add_item(subtree, hf_rrc_GsmSecurityCapability_a5_6, cap_tvb, 0, 1, ENC_BIG_ENDIAN);
-    proto_tree_add_item(subtree, hf_rrc_GsmSecurityCapability_a5_5, cap_tvb, 0, 1, ENC_BIG_ENDIAN);
-    proto_tree_add_item(subtree, hf_rrc_GsmSecurityCapability_a5_4, cap_tvb, 0, 1, ENC_BIG_ENDIAN);
-    proto_tree_add_item(subtree, hf_rrc_GsmSecurityCapability_a5_3, cap_tvb, 0, 1, ENC_BIG_ENDIAN);
-    proto_tree_add_item(subtree, hf_rrc_GsmSecurityCapability_a5_2, cap_tvb, 0, 1, ENC_BIG_ENDIAN);
-    proto_tree_add_item(subtree, hf_rrc_GsmSecurityCapability_a5_1, cap_tvb, 0, 1, ENC_BIG_ENDIAN);
-  }
-
-
+                                     7, 7, FALSE, GsmSecurityCapability_bits, 7, NULL, NULL);
 
   return offset;
 }
@@ -92307,7 +92438,7 @@ static const per_choice_t SecurityModeCommand_choice[] = {
 
 static int
 dissect_rrc_SecurityModeCommand(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 518 "./asn1/rrc/rrc.cnf"
+#line 523 "./asn1/rrc/rrc.cnf"
   fp_info            *fpinf;
   rlc_info           *rlcinf;
   rrc_ciphering_info *ciphering_info = NULL;
@@ -92466,7 +92597,7 @@ static const per_choice_t SignallingConnectionRelease_choice[] = {
 
 static int
 dissect_rrc_SignallingConnectionRelease(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 566 "./asn1/rrc/rrc.cnf"
+#line 571 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "SignallingConnectionRelease");
   offset = dissect_per_choice(tvb, offset, actx, tree, hf_index,
                                  ett_rrc_SignallingConnectionRelease, SignallingConnectionRelease_choice,
@@ -94573,7 +94704,7 @@ static const per_choice_t TransportChannelReconfiguration_choice[] = {
 
 static int
 dissect_rrc_TransportChannelReconfiguration(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 586 "./asn1/rrc/rrc.cnf"
+#line 591 "./asn1/rrc/rrc.cnf"
   fp_info  *fpinf = NULL;
   rlc_info *rlcinf = NULL;
   guint32 u_rnti;
@@ -94739,7 +94870,7 @@ static const per_sequence_t TransportFormatCombinationControl_sequence[] = {
 
 static int
 dissect_rrc_TransportFormatCombinationControl(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 619 "./asn1/rrc/rrc.cnf"
+#line 624 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "TransportFormatCombinationControl");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_TransportFormatCombinationControl, TransportFormatCombinationControl_sequence);
@@ -95172,7 +95303,7 @@ static const per_choice_t UECapabilityEnquiry_choice[] = {
 
 static int
 dissect_rrc_UECapabilityEnquiry(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 627 "./asn1/rrc/rrc.cnf"
+#line 632 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "UECapabilityEnquiry");
   offset = dissect_per_choice(tvb, offset, actx, tree, hf_index,
                                  ett_rrc_UECapabilityEnquiry, UECapabilityEnquiry_choice,
@@ -95330,7 +95461,7 @@ static const per_choice_t UECapabilityInformationConfirm_choice[] = {
 
 static int
 dissect_rrc_UECapabilityInformationConfirm(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 635 "./asn1/rrc/rrc.cnf"
+#line 640 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "UECapabilityInformationConfirm");
   offset = dissect_per_choice(tvb, offset, actx, tree, hf_index,
                                  ett_rrc_UECapabilityInformationConfirm, UECapabilityInformationConfirm_choice,
@@ -96094,7 +96225,7 @@ static const per_choice_t UplinkPhysicalChannelControl_choice[] = {
 
 static int
 dissect_rrc_UplinkPhysicalChannelControl(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 651 "./asn1/rrc/rrc.cnf"
+#line 656 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "UplinkPhysicalChannelControl");
   offset = dissect_per_choice(tvb, offset, actx, tree, hf_index,
                                  ett_rrc_UplinkPhysicalChannelControl, UplinkPhysicalChannelControl_choice,
@@ -96437,7 +96568,7 @@ static const per_choice_t URAUpdateConfirm_choice[] = {
 
 static int
 dissect_rrc_URAUpdateConfirm(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 659 "./asn1/rrc/rrc.cnf"
+#line 664 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "URAUpdateConfirm");
   offset = dissect_per_choice(tvb, offset, actx, tree, hf_index,
                                  ett_rrc_URAUpdateConfirm, URAUpdateConfirm_choice,
@@ -96900,7 +97031,7 @@ dissect_rrc_UE_ConnTimersAndConstants(tvbuff_t *tvb _U_, int offset _U_, asn1_ct
 
 static int
 dissect_rrc_T_cn_CommonGSM_MAP_NAS_SysInfo_02(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1067 "./asn1/rrc/rrc.cnf"
+#line 1166 "./asn1/rrc/rrc.cnf"
   private_data_set_cn_domain(actx, RRC_NAS_SYS_INFO_CN_COMMON);
   offset = dissect_rrc_NAS_SystemInformationGSM_MAP(tvb, offset, actx, tree, hf_index);
 
@@ -98785,7 +98916,7 @@ static const per_choice_t UTRANMobilityInformation_choice[] = {
 
 static int
 dissect_rrc_UTRANMobilityInformation(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 667 "./asn1/rrc/rrc.cnf"
+#line 672 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "UTRANMobilityInformation");
   offset = dissect_per_choice(tvb, offset, actx, tree, hf_index,
                                  ett_rrc_UTRANMobilityInformation, UTRANMobilityInformation_choice,
@@ -98815,7 +98946,7 @@ dissect_rrc_T_single_GERANIu_Message(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx
 static int
 dissect_rrc_BIT_STRING_SIZE_1_32768(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     1, 32768, FALSE, NULL, NULL);
+                                     1, 32768, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -98972,7 +99103,7 @@ static const per_sequence_t HandoverFromUTRANCommand_GERANIu_sequence[] = {
 
 static int
 dissect_rrc_HandoverFromUTRANCommand_GERANIu(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 304 "./asn1/rrc/rrc.cnf"
+#line 309 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "HandoverFromUTRANCommand-GERANIu");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_HandoverFromUTRANCommand_GERANIu, HandoverFromUTRANCommand_GERANIu_sequence);
@@ -99410,7 +99541,7 @@ static const per_sequence_t MBMSModifiedServicesInformation_sequence[] = {
 
 static int
 dissect_rrc_MBMSModifiedServicesInformation(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 344 "./asn1/rrc/rrc.cnf"
+#line 349 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "MBMSModifiedServicesInformation");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_MBMSModifiedServicesInformation, MBMSModifiedServicesInformation_sequence);
@@ -99490,7 +99621,7 @@ static const per_sequence_t ETWSPrimaryNotificationWithSecurity_sequence[] = {
 
 static int
 dissect_rrc_ETWSPrimaryNotificationWithSecurity(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 288 "./asn1/rrc/rrc.cnf"
+#line 293 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "ETWSPrimaryNotificationWithSecurity");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_ETWSPrimaryNotificationWithSecurity, ETWSPrimaryNotificationWithSecurity_sequence);
@@ -99505,7 +99636,7 @@ dissect_rrc_ETWSPrimaryNotificationWithSecurity(tvbuff_t *tvb _U_, int offset _U
 
 static int
 dissect_rrc_T_eutra_Message(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 860 "./asn1/rrc/rrc.cnf"
+#line 786 "./asn1/rrc/rrc.cnf"
   tvbuff_t *eutra_message_tvb = NULL;
   offset = dissect_per_octet_string(tvb, offset, actx, tree, hf_index,
                                        NO_BOUND, NO_BOUND, FALSE, &eutra_message_tvb);
@@ -99567,7 +99698,7 @@ dissect_rrc_T_r8_04(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, pro
 
 static int
 dissect_rrc_T_ims_Information(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1014 "./asn1/rrc/rrc.cnf"
+#line 1113 "./asn1/rrc/rrc.cnf"
   tvbuff_t *imsInformation_tvb=NULL;
   offset = dissect_per_octet_string(tvb, offset, actx, tree, hf_index,
                                        1, 32, FALSE, &imsInformation_tvb);
@@ -99622,7 +99753,7 @@ dissect_rrc_RSR_VCC_Info(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_
 
 static int
 dissect_rrc_T_eutra_Message_01(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 866 "./asn1/rrc/rrc.cnf"
+#line 792 "./asn1/rrc/rrc.cnf"
   tvbuff_t *eutra_message_tvb = NULL;
   offset = dissect_per_octet_string(tvb, offset, actx, tree, hf_index,
                                        NO_BOUND, NO_BOUND, FALSE, &eutra_message_tvb);
@@ -99747,7 +99878,7 @@ static const per_sequence_t HandoverFromUTRANCommand_EUTRA_sequence[] = {
 
 static int
 dissect_rrc_HandoverFromUTRANCommand_EUTRA(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 300 "./asn1/rrc/rrc.cnf"
+#line 305 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "HandoverFromUTRANCommand-EUTRA");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_HandoverFromUTRANCommand_EUTRA, HandoverFromUTRANCommand_EUTRA_sequence);
@@ -99988,7 +100119,7 @@ static const per_sequence_t UEInformationRequest_sequence[] = {
 
 static int
 dissect_rrc_UEInformationRequest(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 639 "./asn1/rrc/rrc.cnf"
+#line 644 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "UEInformationRequest");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_UEInformationRequest, UEInformationRequest_sequence);
@@ -100004,7 +100135,7 @@ dissect_rrc_UEInformationRequest(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *
 static int
 dissect_rrc_BIT_STRING_SIZE_48(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     48, 48, FALSE, NULL, NULL);
+                                     48, 48, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -100154,7 +100285,7 @@ dissect_rrc_SEQUENCE_SIZE_1_8_OF_LAI(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx
 static int
 dissect_rrc_RoutingAreaCode(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     8, 8, FALSE, NULL, NULL);
+                                     8, 8, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -100669,7 +100800,7 @@ static const per_sequence_t LoggingMeasurementConfiguration_sequence[] = {
 
 static int
 dissect_rrc_LoggingMeasurementConfiguration(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 320 "./asn1/rrc/rrc.cnf"
+#line 325 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "LoggingMeasurementConfiguration");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_LoggingMeasurementConfiguration, LoggingMeasurementConfiguration_sequence);
@@ -100757,7 +100888,7 @@ static const per_choice_t DL_DCCH_MessageType_choice[] = {
 
 static int
 dissect_rrc_DL_DCCH_MessageType(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1434 "./asn1/rrc/rrc.cnf"
+#line 1533 "./asn1/rrc/rrc.cnf"
   offset = dissect_per_choice(tvb, offset, actx, tree, hf_index,
                                  ett_rrc_DL_DCCH_MessageType, DL_DCCH_MessageType_choice,
                                  &msg_type);
@@ -100777,7 +100908,7 @@ static const per_sequence_t DL_DCCH_Message_sequence[] = {
 
 static int
 dissect_rrc_DL_DCCH_Message(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1437 "./asn1/rrc/rrc.cnf"
+#line 1536 "./asn1/rrc/rrc.cnf"
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_DL_DCCH_Message, DL_DCCH_Message_sequence);
 
@@ -100791,7 +100922,7 @@ dissect_rrc_DL_DCCH_Message(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx 
 
 static int
 dissect_rrc_START_Value(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1348 "./asn1/rrc/rrc.cnf"
+#line 1447 "./asn1/rrc/rrc.cnf"
   tvbuff_t * start_val;
   fp_info       *fpinf;
   rlc_info      *rlcinf;
@@ -100800,7 +100931,7 @@ dissect_rrc_START_Value(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_,
   enum nas_sys_info_gsm_map cn_domain;
 
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     20, 20, FALSE, &start_val, NULL);
+                                     20, 20, FALSE, NULL, 0, &start_val, NULL);
 
 
   /*We base this map on User Identity from RLC*/
@@ -100927,7 +101058,7 @@ static const per_sequence_t ActiveSetUpdateComplete_sequence[] = {
 
 static int
 dissect_rrc_ActiveSetUpdateComplete(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 200 "./asn1/rrc/rrc.cnf"
+#line 205 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "ActiveSetUpdateComplete");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_ActiveSetUpdateComplete, ActiveSetUpdateComplete_sequence);
@@ -101098,7 +101229,7 @@ static const per_sequence_t ActiveSetUpdateFailure_sequence[] = {
 
 static int
 dissect_rrc_ActiveSetUpdateFailure(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 204 "./asn1/rrc/rrc.cnf"
+#line 209 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "ActiveSetUpdateFailure");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_ActiveSetUpdateFailure, ActiveSetUpdateFailure_sequence);
@@ -101245,7 +101376,7 @@ static const per_choice_t CellChangeOrderFromUTRANFailure_choice[] = {
 
 static int
 dissect_rrc_CellChangeOrderFromUTRANFailure(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 216 "./asn1/rrc/rrc.cnf"
+#line 221 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "CellChangeOrderFromUTRANFailure");
   offset = dissect_per_choice(tvb, offset, actx, tree, hf_index,
                                  ett_rrc_CellChangeOrderFromUTRANFailure, CellChangeOrderFromUTRANFailure_choice,
@@ -101335,7 +101466,7 @@ static const per_sequence_t CounterCheckResponse_sequence[] = {
 
 static int
 dissect_rrc_CounterCheckResponse(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 280 "./asn1/rrc/rrc.cnf"
+#line 285 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "CounterCheckResponse");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_CounterCheckResponse, CounterCheckResponse_sequence);
@@ -101472,7 +101603,7 @@ static const per_sequence_t HandoverToUTRANComplete_sequence[] = {
 
 static int
 dissect_rrc_HandoverToUTRANComplete(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 292 "./asn1/rrc/rrc.cnf"
+#line 297 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "HandoverToUTRANComplete");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_HandoverToUTRANComplete, HandoverToUTRANComplete_sequence);
@@ -101488,7 +101619,7 @@ dissect_rrc_HandoverToUTRANComplete(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_
 static int
 dissect_rrc_RoutingParameter(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     10, 10, FALSE, NULL, NULL);
+                                     10, 10, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -101659,7 +101790,7 @@ dissect_rrc_Gsm_map_IDNNS(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U
 static int
 dissect_rrc_Ansi_41_IDNNS(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     14, 14, FALSE, NULL, NULL);
+                                     14, 14, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -102205,7 +102336,7 @@ dissect_rrc_MeasuredResultsOnRACHinterFreq(tvbuff_t *tvb _U_, int offset _U_, as
 static int
 dissect_rrc_P_TMSI_GSM_MAP(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     32, 32, FALSE, NULL, NULL);
+                                     32, 32, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -102306,7 +102437,7 @@ dissect_rrc_InitialDirectTransfer_v860ext_IEs(tvbuff_t *tvb _U_, int offset _U_,
 static int
 dissect_rrc_BIT_STRING_SIZE_maxNumEUTRAFreqs_FACH(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     maxNumEUTRAFreqs_FACH, maxNumEUTRAFreqs_FACH, FALSE, NULL, NULL);
+                                     maxNumEUTRAFreqs_FACH, maxNumEUTRAFreqs_FACH, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -102571,7 +102702,7 @@ static const per_sequence_t InitialDirectTransfer_sequence[] = {
 
 static int
 dissect_rrc_InitialDirectTransfer(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 296 "./asn1/rrc/rrc.cnf"
+#line 301 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "InitialDirectTransfer");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_InitialDirectTransfer, InitialDirectTransfer_sequence);
@@ -102700,7 +102831,7 @@ dissect_rrc_HandoverFromUtranFailure_v590ext_IEs(tvbuff_t *tvb _U_, int offset _
 
 static int
 dissect_rrc_T_eutra_Message_02(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 872 "./asn1/rrc/rrc.cnf"
+#line 798 "./asn1/rrc/rrc.cnf"
   tvbuff_t *eutra_message_tvb = NULL;
   offset = dissect_per_octet_string(tvb, offset, actx, tree, hf_index,
                                        NO_BOUND, NO_BOUND, FALSE, &eutra_message_tvb);
@@ -102796,7 +102927,7 @@ static const per_sequence_t HandoverFromUTRANFailure_sequence[] = {
 
 static int
 dissect_rrc_HandoverFromUTRANFailure(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 316 "./asn1/rrc/rrc.cnf"
+#line 321 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "HandoverFromUTRANFailure");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_HandoverFromUTRANFailure, HandoverFromUTRANFailure_sequence);
@@ -102903,7 +103034,7 @@ static const per_sequence_t MeasurementControlFailure_sequence[] = {
 
 static int
 dissect_rrc_MeasurementControlFailure(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 364 "./asn1/rrc/rrc.cnf"
+#line 369 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "MeasurementControlFailure");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_MeasurementControlFailure, MeasurementControlFailure_sequence);
@@ -103141,7 +103272,7 @@ dissect_rrc_InterFreqMeasuredResultsList(tvbuff_t *tvb _U_, int offset _U_, asn1
 static int
 dissect_rrc_GSM_CarrierRSSI(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     6, 6, FALSE, NULL, NULL);
+                                     6, 6, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -105676,7 +105807,7 @@ dissect_rrc_UE_Positioning_ErrorCause_r7(tvbuff_t *tvb _U_, int offset _U_, asn1
 static int
 dissect_rrc_DGANSS_Sig_Id_Req(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     8, 8, FALSE, NULL, NULL);
+                                     8, 8, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -106811,7 +106942,7 @@ dissect_rrc_CSGProximityIndication(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t
 static int
 dissect_rrc_CSG_Identity(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     27, 27, FALSE, NULL, NULL);
+                                     27, 27, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -107124,7 +107255,7 @@ dissect_rrc_EventResultsOnSecUlFreq(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_
 static int
 dissect_rrc_BIT_STRING_SIZE_28(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     28, 28, FALSE, NULL, NULL);
+                                     28, 28, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -108704,7 +108835,9 @@ static const per_sequence_t MeasurementReport_sequence[] = {
 
 static int
 dissect_rrc_MeasurementReport(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 368 "./asn1/rrc/rrc.cnf"
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
+#line 373 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "MeasurementReport");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_MeasurementReport, MeasurementReport_sequence);
@@ -108802,7 +108935,7 @@ static const per_sequence_t PhysicalChannelReconfigurationComplete_sequence[] = 
 
 static int
 dissect_rrc_PhysicalChannelReconfigurationComplete(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 405 "./asn1/rrc/rrc.cnf"
+#line 410 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "PhysicalChannelReconfigurationComplete");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_PhysicalChannelReconfigurationComplete, PhysicalChannelReconfigurationComplete_sequence);
@@ -108851,7 +108984,7 @@ static const per_sequence_t PhysicalChannelReconfigurationFailure_sequence[] = {
 
 static int
 dissect_rrc_PhysicalChannelReconfigurationFailure(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 409 "./asn1/rrc/rrc.cnf"
+#line 414 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "PhysicalChannelReconfigurationFailure");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_PhysicalChannelReconfigurationFailure, PhysicalChannelReconfigurationFailure_sequence);
@@ -108949,7 +109082,7 @@ static const per_sequence_t RadioBearerReconfigurationComplete_sequence[] = {
 
 static int
 dissect_rrc_RadioBearerReconfigurationComplete(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 446 "./asn1/rrc/rrc.cnf"
+#line 451 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "RadioBearerReconfigurationComplete");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_RadioBearerReconfigurationComplete, RadioBearerReconfigurationComplete_sequence);
@@ -108999,7 +109132,7 @@ static const per_sequence_t RadioBearerReconfigurationFailure_sequence[] = {
 
 static int
 dissect_rrc_RadioBearerReconfigurationFailure(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 450 "./asn1/rrc/rrc.cnf"
+#line 455 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "RadioBearerReconfigurationFailure");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_RadioBearerReconfigurationFailure, RadioBearerReconfigurationFailure_sequence);
@@ -109097,7 +109230,7 @@ static const per_sequence_t RadioBearerReleaseComplete_sequence[] = {
 
 static int
 dissect_rrc_RadioBearerReleaseComplete(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 458 "./asn1/rrc/rrc.cnf"
+#line 463 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "RadioBearerReleaseComplete");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_RadioBearerReleaseComplete, RadioBearerReleaseComplete_sequence);
@@ -109147,7 +109280,7 @@ static const per_sequence_t RadioBearerReleaseFailure_sequence[] = {
 
 static int
 dissect_rrc_RadioBearerReleaseFailure(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 462 "./asn1/rrc/rrc.cnf"
+#line 467 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "RadioBearerReleaseFailure");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_RadioBearerReleaseFailure, RadioBearerReleaseFailure_sequence);
@@ -109246,7 +109379,7 @@ static const per_sequence_t RadioBearerSetupComplete_sequence[] = {
 
 static int
 dissect_rrc_RadioBearerSetupComplete(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 470 "./asn1/rrc/rrc.cnf"
+#line 475 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "RadioBearerSetupComplete");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_RadioBearerSetupComplete, RadioBearerSetupComplete_sequence);
@@ -109296,7 +109429,7 @@ static const per_sequence_t RadioBearerSetupFailure_sequence[] = {
 
 static int
 dissect_rrc_RadioBearerSetupFailure(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 474 "./asn1/rrc/rrc.cnf"
+#line 479 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "RadioBearerSetupFailure");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_RadioBearerSetupFailure, RadioBearerSetupFailure_sequence);
@@ -109345,7 +109478,7 @@ static const per_sequence_t RRCConnectionReleaseComplete_sequence[] = {
 
 static int
 dissect_rrc_RRCConnectionReleaseComplete(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 490 "./asn1/rrc/rrc.cnf"
+#line 495 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "RRCConnectionReleaseComplete");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_RRCConnectionReleaseComplete, RRCConnectionReleaseComplete_sequence);
@@ -110360,7 +110493,7 @@ dissect_rrc_UE_RadioAccessCapability(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx
 
 static int
 dissect_rrc_GSM_Classmark2(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 822 "./asn1/rrc/rrc.cnf"
+#line 748 "./asn1/rrc/rrc.cnf"
   tvbuff_t *parameter_tvb=NULL;
 
   offset = dissect_per_octet_string(tvb, offset, actx, tree, hf_index,
@@ -110379,7 +110512,7 @@ dissect_rrc_GSM_Classmark2(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _
 
 static int
 dissect_rrc_GSM_Classmark3(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 830 "./asn1/rrc/rrc.cnf"
+#line 756 "./asn1/rrc/rrc.cnf"
   tvbuff_t *parameter_tvb=NULL;
 
   offset = dissect_per_octet_string(tvb, offset, actx, tree, hf_index,
@@ -111470,7 +111603,7 @@ dissect_rrc_UE_RadioAccessCapability_v590ext(tvbuff_t *tvb _U_, int offset _U_, 
 static int
 dissect_rrc_GERANIu_RadioAccessCapability(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     1, 170, FALSE, NULL, NULL);
+                                     1, 170, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -111893,7 +112026,7 @@ static const per_sequence_t RRCConnectionSetupComplete_sequence[] = {
 
 static int
 dissect_rrc_RRCConnectionSetupComplete(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 510 "./asn1/rrc/rrc.cnf"
+#line 515 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "RRCConnectionSetupComplete");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_RRCConnectionSetupComplete, RRCConnectionSetupComplete_sequence);
@@ -112074,7 +112207,7 @@ static const per_sequence_t RRCStatus_sequence[] = {
 
 static int
 dissect_rrc_RRCStatus(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 514 "./asn1/rrc/rrc.cnf"
+#line 519 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "RRCStatus");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_RRCStatus, RRCStatus_sequence);
@@ -112124,7 +112257,7 @@ static const per_sequence_t SecurityModeComplete_sequence[] = {
 
 static int
 dissect_rrc_SecurityModeComplete(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 539 "./asn1/rrc/rrc.cnf"
+#line 544 "./asn1/rrc/rrc.cnf"
   fp_info            *fpinf;
   rlc_info           *rlcinf;
   rrc_ciphering_info *ciphering_info = NULL;
@@ -112192,7 +112325,7 @@ static const per_sequence_t SecurityModeFailure_sequence[] = {
 
 static int
 dissect_rrc_SecurityModeFailure(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 562 "./asn1/rrc/rrc.cnf"
+#line 567 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "SecurityModeFailure");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SecurityModeFailure, SecurityModeFailure_sequence);
@@ -112285,7 +112418,7 @@ static const per_sequence_t SignallingConnectionReleaseIndication_sequence[] = {
 
 static int
 dissect_rrc_SignallingConnectionReleaseIndication(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 570 "./asn1/rrc/rrc.cnf"
+#line 575 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "SignallingConnectionReleaseIndication");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SignallingConnectionReleaseIndication, SignallingConnectionReleaseIndication_sequence);
@@ -112383,7 +112516,7 @@ static const per_sequence_t TransportChannelReconfigurationComplete_sequence[] =
 
 static int
 dissect_rrc_TransportChannelReconfigurationComplete(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 611 "./asn1/rrc/rrc.cnf"
+#line 616 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "TransportChannelReconfigurationComplete");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_TransportChannelReconfigurationComplete, TransportChannelReconfigurationComplete_sequence);
@@ -112432,7 +112565,7 @@ static const per_sequence_t TransportChannelReconfigurationFailure_sequence[] = 
 
 static int
 dissect_rrc_TransportChannelReconfigurationFailure(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 615 "./asn1/rrc/rrc.cnf"
+#line 620 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "TransportChannelReconfigurationFailure");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_TransportChannelReconfigurationFailure, TransportChannelReconfigurationFailure_sequence);
@@ -112481,7 +112614,7 @@ static const per_sequence_t TransportFormatCombinationControlFailure_sequence[] 
 
 static int
 dissect_rrc_TransportFormatCombinationControlFailure(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 623 "./asn1/rrc/rrc.cnf"
+#line 628 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "TransportFormatCombinationControlFailure");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_TransportFormatCombinationControlFailure, TransportFormatCombinationControlFailure_sequence);
@@ -112757,7 +112890,7 @@ static const per_sequence_t UECapabilityInformation_sequence[] = {
 
 static int
 dissect_rrc_UECapabilityInformation(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 631 "./asn1/rrc/rrc.cnf"
+#line 636 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "UECapabilityInformation");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_UECapabilityInformation, UECapabilityInformation_sequence);
@@ -112952,7 +113085,7 @@ static const per_sequence_t UplinkDirectTransfer_sequence[] = {
 
 static int
 dissect_rrc_UplinkDirectTransfer(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 647 "./asn1/rrc/rrc.cnf"
+#line 652 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "UplinkDirectTransfer");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_UplinkDirectTransfer, UplinkDirectTransfer_sequence);
@@ -113092,7 +113225,7 @@ static const per_sequence_t UTRANMobilityInformationConfirm_sequence[] = {
 
 static int
 dissect_rrc_UTRANMobilityInformationConfirm(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 671 "./asn1/rrc/rrc.cnf"
+#line 676 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "UTRANMobilityInformationConfirm");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_UTRANMobilityInformationConfirm, UTRANMobilityInformationConfirm_sequence);
@@ -113141,7 +113274,7 @@ static const per_sequence_t UTRANMobilityInformationFailure_sequence[] = {
 
 static int
 dissect_rrc_UTRANMobilityInformationFailure(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 675 "./asn1/rrc/rrc.cnf"
+#line 680 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "UTRANMobilityInformationFailure");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_UTRANMobilityInformationFailure, UTRANMobilityInformationFailure_sequence);
@@ -113298,7 +113431,7 @@ static const per_sequence_t MBMSModificationRequest_sequence[] = {
 
 static int
 dissect_rrc_MBMSModificationRequest(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 340 "./asn1/rrc/rrc.cnf"
+#line 345 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "MBMSModificationRequest");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_MBMSModificationRequest, MBMSModificationRequest_sequence);
@@ -114958,7 +115091,7 @@ static const per_sequence_t UEInformationResponse_sequence[] = {
 
 static int
 dissect_rrc_UEInformationResponse(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 643 "./asn1/rrc/rrc.cnf"
+#line 648 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "UEInformationResponse");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_UEInformationResponse, UEInformationResponse_sequence);
@@ -116010,7 +116143,7 @@ static const per_choice_t CellUpdateConfirm_CCCH_choice[] = {
 
 static int
 dissect_rrc_CellUpdateConfirm_CCCH(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 228 "./asn1/rrc/rrc.cnf"
+#line 233 "./asn1/rrc/rrc.cnf"
   fp_info  *fpinf = NULL;
   rlc_info *rlcinf = NULL;
   guint32 u_rnti;
@@ -116049,7 +116182,7 @@ static const per_sequence_t IMSI_GSM_MAP_sequence_of[1] = {
 
 static int
 dissect_rrc_IMSI_GSM_MAP(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 960 "./asn1/rrc/rrc.cnf"
+#line 925 "./asn1/rrc/rrc.cnf"
   wmem_strbuf_t* imsi_strbuf;
   guint32 string_len;
   gchar* imsi_string;
@@ -116091,7 +116224,7 @@ dissect_rrc_IMSI_GSM_MAP(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_
 static int
 dissect_rrc_TMSI_GSM_MAP(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     32, 32, FALSE, NULL, NULL);
+                                     32, 32, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -116155,7 +116288,7 @@ dissect_rrc_IMEI(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_
 static int
 dissect_rrc_ESN_DS_41(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     32, 32, FALSE, NULL, NULL);
+                                     32, 32, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -116532,7 +116665,7 @@ static const per_choice_t RRCConnectionReject_choice[] = {
 
 static int
 dissect_rrc_RRCConnectionReject(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 478 "./asn1/rrc/rrc.cnf"
+#line 483 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "RRCConnectionReject");
   offset = dissect_per_choice(tvb, offset, actx, tree, hf_index,
                                  ett_rrc_RRCConnectionReject, RRCConnectionReject_choice,
@@ -116772,7 +116905,7 @@ dissect_rrc_T_r4_10(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, pro
 static int
 dissect_rrc_BIT_STRING_SIZE_29(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     29, 29, FALSE, NULL, NULL);
+                                     29, 29, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -117099,7 +117232,7 @@ static const per_choice_t RRCConnectionRelease_CCCH_choice[] = {
 
 static int
 dissect_rrc_RRCConnectionRelease_CCCH(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 486 "./asn1/rrc/rrc.cnf"
+#line 491 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "RRCConnectionRelease-CCCH");
   offset = dissect_per_choice(tvb, offset, actx, tree, hf_index,
                                  ett_rrc_RRCConnectionRelease_CCCH, RRCConnectionRelease_CCCH_choice,
@@ -119378,7 +119511,7 @@ static const per_choice_t RRCConnectionSetup_choice[] = {
 
 static int
 dissect_rrc_RRCConnectionSetup(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 498 "./asn1/rrc/rrc.cnf"
+#line 503 "./asn1/rrc/rrc.cnf"
   guint32 new_u_rnti;
   col_append_str(actx->pinfo->cinfo, COL_INFO, "RRCConnectionSetup");
   offset = dissect_per_choice(tvb, offset, actx, tree, hf_index,
@@ -119530,7 +119663,7 @@ static const per_choice_t URAUpdateConfirm_CCCH_choice[] = {
 
 static int
 dissect_rrc_URAUpdateConfirm_CCCH(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 663 "./asn1/rrc/rrc.cnf"
+#line 668 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "URAUpdateConfirm-CCCH");
   offset = dissect_per_choice(tvb, offset, actx, tree, hf_index,
                                  ett_rrc_URAUpdateConfirm_CCCH, URAUpdateConfirm_CCCH_choice,
@@ -120230,7 +120363,7 @@ static const per_sequence_t CellUpdate_sequence[] = {
 
 static int
 dissect_rrc_CellUpdate(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 220 "./asn1/rrc/rrc.cnf"
+#line 225 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "CellUpdate");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_CellUpdate, CellUpdate_sequence);
@@ -120262,7 +120395,7 @@ dissect_rrc_ProtocolErrorIndicator(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t
 static int
 dissect_rrc_UESpecificBehaviourInformation1idle(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     4, 4, FALSE, NULL, NULL);
+                                     4, 4, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -121122,7 +121255,7 @@ static const per_sequence_t RRCConnectionRequest_sequence[] = {
 
 static int
 dissect_rrc_RRCConnectionRequest(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 494 "./asn1/rrc/rrc.cnf"
+#line 499 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "RRCConnectionRequest");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_RRCConnectionRequest, RRCConnectionRequest_sequence);
@@ -121433,7 +121566,7 @@ static const per_sequence_t URAUpdate_sequence[] = {
 
 static int
 dissect_rrc_URAUpdate(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 655 "./asn1/rrc/rrc.cnf"
+#line 660 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "URAUpdate");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_URAUpdate, URAUpdate_sequence);
@@ -121818,7 +121951,7 @@ static const per_sequence_t CellUpdateFDD_r11_sequence[] = {
 
 static int
 dissect_rrc_CellUpdateFDD_r11(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 224 "./asn1/rrc/rrc.cnf"
+#line 229 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "CellUpdateFDD-r11");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_CellUpdateFDD_r11, CellUpdateFDD_r11_sequence);
@@ -122331,7 +122464,7 @@ static const per_sequence_t PagingType1_sequence[] = {
 
 static int
 dissect_rrc_PagingType1(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 372 "./asn1/rrc/rrc.cnf"
+#line 377 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "PagingType1");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_PagingType1, PagingType1_sequence);
@@ -122536,7 +122669,7 @@ static const per_sequence_t PUSCHCapacityRequest_sequence[] = {
 
 static int
 dissect_rrc_PUSCHCapacityRequest(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 417 "./asn1/rrc/rrc.cnf"
+#line 422 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "PUSCHCapacityRequest");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_PUSCHCapacityRequest, PUSCHCapacityRequest_sequence);
@@ -122625,8 +122758,14 @@ static value_string_ext rrc_SIB_Type_vals_ext = VALUE_STRING_EXT_INIT(rrc_SIB_Ty
 
 static int
 dissect_rrc_SIB_Type(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+#line 984 "./asn1/rrc/rrc.cnf"
+  guint32 sib_type;
   offset = dissect_per_enumerated(tvb, offset, actx, tree, hf_index,
-                                     32, NULL, FALSE, 0, NULL);
+                                     32, &sib_type, FALSE, 0, NULL);
+
+  private_data_set_curr_sib_type(actx,sib_type);
+
+
 
   return offset;
 }
@@ -122636,7 +122775,7 @@ dissect_rrc_SIB_Type(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, pr
 static int
 dissect_rrc_SIB_Data_fixed(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     222, 222, FALSE, NULL, NULL);
+                                     222, 222, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -122687,8 +122826,133 @@ dissect_rrc_SubsequentSegment(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *act
 
 static int
 dissect_rrc_SIB_Data_variable(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+#line 989 "./asn1/rrc/rrc.cnf"
+  tvbuff_t *sib_data_tvb;
+  guint32 sib_type;
+  proto_tree *subtree;
+  guint32 seg_type;
+
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     1, 214, FALSE, NULL, NULL);
+                                     1, 214, FALSE, NULL, 0, &sib_data_tvb, NULL);
+
+
+  seg_type = (guint32)private_data_get_curr_sib_segment_type(actx);
+  if(seg_type != RRC_SIB_SEG_COMP) {
+      /* TODO: The Dissector only handles 'complete SIBs' right now.
+       * Reassembly logic should be implemented, taking into acocunt that
+       * different fragments might arrive in different frames.
+       */
+      return offset;
+  }
+
+  /* This is a complete SIB - Call handler according to previous SIB-Type field*/
+  subtree = proto_item_add_subtree(actx->created_item, ett_rrc_sib_data_var);
+  sib_type = private_data_get_curr_sib_type(actx);
+  col_set_fence(actx->pinfo->cinfo, COL_INFO);
+  col_append_str(actx->pinfo->cinfo, COL_INFO," (");
+  switch(sib_type){
+    case 0:
+      /* mIB */
+      dissect_rrc_MasterInformationBlock_PDU(sib_data_tvb, actx->pinfo, subtree, NULL);
+      break;
+    case 1:
+      dissect_rrc_SysInfoType1_PDU(sib_data_tvb, actx->pinfo, subtree, NULL);
+      break;
+    case 2:
+      dissect_rrc_SysInfoType2_PDU(sib_data_tvb, actx->pinfo, subtree, NULL);
+      break;
+    case 3:
+      dissect_rrc_SysInfoType3_PDU(sib_data_tvb, actx->pinfo, subtree, NULL);
+      break;
+    case 4:
+      dissect_rrc_SysInfoType4_PDU(sib_data_tvb, actx->pinfo, subtree, NULL);
+      break;
+    case 5:
+      dissect_rrc_SysInfoType5_PDU(sib_data_tvb, actx->pinfo, subtree, NULL);
+      break;
+    case 6:
+      dissect_rrc_SysInfoType6_PDU(sib_data_tvb, actx->pinfo, subtree, NULL);
+      break;
+    case 7:
+      dissect_rrc_SysInfoType7_PDU(sib_data_tvb, actx->pinfo, subtree, NULL);
+      break;
+    case 11:
+      dissect_rrc_SysInfoType11_PDU(sib_data_tvb, actx->pinfo, subtree, NULL);
+      break;
+    case 12:
+      dissect_rrc_SysInfoType12_PDU(sib_data_tvb, actx->pinfo, subtree, NULL);
+      break;
+    case 13:
+      dissect_rrc_SysInfoType13_PDU(sib_data_tvb, actx->pinfo, subtree, NULL);
+      break;
+    case 14:
+      /* SIB-Type: systemInformationBlockType13-1 */
+      dissect_rrc_SysInfoType13_1_PDU(sib_data_tvb, actx->pinfo, subtree, NULL);
+      break;
+    case 15:
+      /* SIB-Type: systemInformationBlockType13-2 */
+      dissect_rrc_SysInfoType13_2_PDU(sib_data_tvb, actx->pinfo, subtree, NULL);
+      break;
+    case 16:
+      /* SIB-Type: systemInformationBlockType13-3 */
+      dissect_rrc_SysInfoType13_3_PDU(sib_data_tvb, actx->pinfo, subtree, NULL);
+      break;
+    case 17:
+      /* SIB-Type: systemInformationBlockType13-4 */
+      dissect_rrc_SysInfoType13_4_PDU(sib_data_tvb, actx->pinfo, subtree, NULL);
+      break;
+    case 18:
+      /* SIB-Type: systemInformationBlockType14 */
+      dissect_rrc_SysInfoType14_PDU(sib_data_tvb, actx->pinfo, subtree, NULL);
+      break;
+    case 19:
+      /* SIB-Type: systemInformationBlockType15 */
+      dissect_rrc_SysInfoType15_PDU(sib_data_tvb, actx->pinfo, subtree, NULL);
+      break;
+    case 20:
+      /* SIB-Type: systemInformationBlockType15-1 */
+      dissect_rrc_SysInfoType15_1_PDU(sib_data_tvb, actx->pinfo, subtree, NULL);
+      break;
+    case 21:
+      /* SIB-Type: systemInformationBlockType15-2 */
+      dissect_rrc_SysInfoType15_2_PDU(sib_data_tvb, actx->pinfo, subtree, NULL);
+      break;
+    case 22:
+      /* SIB-Type: systemInformationBlockType15-3 */
+      dissect_rrc_SysInfoType15_3_PDU(sib_data_tvb, actx->pinfo, subtree, NULL);
+      break;
+    case 23:
+      /* SIB-Type: systemInformationBlockType16 */
+      dissect_rrc_SysInfoType16_PDU(sib_data_tvb, actx->pinfo, subtree, NULL);
+      break;
+    case 24:
+      /* SIB-Type: systemInformationBlockType17 */
+      dissect_rrc_SysInfoType17_PDU(sib_data_tvb, actx->pinfo, subtree, NULL);
+      break;
+    case 25:
+      /* SIB-Type: systemInformationBlockType15-4 */
+      dissect_rrc_SysInfoType15_4_PDU(sib_data_tvb, actx->pinfo, subtree, NULL);
+      break;
+    case 26:
+      /* SIB-Type: systemInformationBlockType18 */
+      dissect_rrc_SysInfoType18_PDU(sib_data_tvb, actx->pinfo, subtree, NULL);
+      break;
+    case 27:
+      /* SIB-Type: schedulingBlock1 */
+      dissect_rrc_SysInfoTypeSB1_PDU(sib_data_tvb, actx->pinfo, subtree, NULL);
+      break;
+    case 28:
+      /* SIB-Type: schedulingBlock2 */
+      dissect_rrc_SysInfoTypeSB2_PDU(sib_data_tvb, actx->pinfo, subtree, NULL);
+      break;
+    default:
+      break;
+    }
+
+  col_append_str(actx->pinfo->cinfo, COL_INFO,")");
+  col_set_fence(actx->pinfo->cinfo, COL_INFO);
+
+
 
   return offset;
 }
@@ -122749,8 +123013,14 @@ static const per_sequence_t CompleteSIBshort_sequence[] = {
 
 static int
 dissect_rrc_CompleteSIBshort(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+#line 979 "./asn1/rrc/rrc.cnf"
+  private_data_set_curr_sib_segment_type(actx,RRC_SIB_SEG_COMP);
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_CompleteSIBshort, CompleteSIBshort_sequence);
+
+  private_data_set_curr_sib_segment_type(actx,RRC_SIB_SEG_NO_SEGMENT); /* Resetting value */
+
+
 
   return offset;
 }
@@ -122820,7 +123090,7 @@ dissect_rrc_T_completeAndFirst_01(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t 
 static int
 dissect_rrc_BIT_STRING_SIZE_226(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     226, 226, FALSE, NULL, NULL);
+                                     226, 226, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -122914,7 +123184,7 @@ static const per_sequence_t SystemInformation_FACH_sequence[] = {
 
 static int
 dissect_rrc_SystemInformation_FACH(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 578 "./asn1/rrc/rrc.cnf"
+#line 583 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "SystemInformation-FACH");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SystemInformation_FACH, SystemInformation_FACH_sequence);
@@ -123020,7 +123290,7 @@ static const per_sequence_t SystemInformationChangeIndication_sequence[] = {
 
 static int
 dissect_rrc_SystemInformationChangeIndication(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 582 "./asn1/rrc/rrc.cnf"
+#line 587 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "SystemInformationChangeIndication");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SystemInformationChangeIndication, SystemInformationChangeIndication_sequence);
@@ -123201,7 +123471,7 @@ static const per_sequence_t SystemInformation_BCH_sequence[] = {
 
 static int
 dissect_rrc_SystemInformation_BCH(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 574 "./asn1/rrc/rrc.cnf"
+#line 579 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "SystemInformation-BCH");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SystemInformation_BCH, SystemInformation_BCH_sequence);
@@ -123311,7 +123581,7 @@ dissect_rrc_SIB_Type2(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, p
 static int
 dissect_rrc_SIB_Data2_fixed(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     232, 232, FALSE, NULL, NULL);
+                                     232, 232, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -123353,7 +123623,7 @@ dissect_rrc_SubsequentSegment2(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *ac
 static int
 dissect_rrc_SIB_Data2_variable(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     1, 224, FALSE, NULL, NULL);
+                                     1, 224, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -123485,7 +123755,7 @@ dissect_rrc_T_combination9(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _
 static int
 dissect_rrc_BIT_STRING_SIZE_236(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     236, 236, FALSE, NULL, NULL);
+                                     236, 236, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -123716,7 +123986,7 @@ static const per_sequence_t MBMSAccessInformation_sequence[] = {
 
 static int
 dissect_rrc_MBMSAccessInformation(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 324 "./asn1/rrc/rrc.cnf"
+#line 329 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "MBMSAccessInformation");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_MBMSAccessInformation, MBMSAccessInformation_sequence);
@@ -124575,7 +124845,7 @@ static const per_sequence_t MBMSCommonPTMRBInformation_sequence[] = {
 
 static int
 dissect_rrc_MBMSCommonPTMRBInformation(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 328 "./asn1/rrc/rrc.cnf"
+#line 333 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "MBMSCommonPTMRBInformation");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_MBMSCommonPTMRBInformation, MBMSCommonPTMRBInformation_sequence);
@@ -124953,7 +125223,7 @@ static const per_sequence_t MBMSCurrentCellPTMRBInformation_sequence[] = {
 
 static int
 dissect_rrc_MBMSCurrentCellPTMRBInformation(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 332 "./asn1/rrc/rrc.cnf"
+#line 337 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "MBMSCurrentCellPTMRBInformation");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_MBMSCurrentCellPTMRBInformation, MBMSCurrentCellPTMRBInformation_sequence);
@@ -125282,7 +125552,7 @@ dissect_rrc_MBMS_MICHConfigurationInfo_r6(tvbuff_t *tvb _U_, int offset _U_, asn
 static int
 dissect_rrc_MBMS_CellGroupIdentity_r6(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     12, 12, FALSE, NULL, NULL);
+                                     12, 12, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -125538,7 +125808,7 @@ dissect_rrc_MBMSGeneralInformation_v860ext_IEs(tvbuff_t *tvb _U_, int offset _U_
 static int
 dissect_rrc_BIT_STRING_SIZE_40(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     40, 40, FALSE, NULL, NULL);
+                                     40, 40, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -125726,7 +125996,7 @@ static const per_sequence_t MBMSGeneralInformation_sequence[] = {
 
 static int
 dissect_rrc_MBMSGeneralInformation(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 336 "./asn1/rrc/rrc.cnf"
+#line 341 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "MBMSGeneralInformation");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_MBMSGeneralInformation, MBMSGeneralInformation_sequence);
@@ -126400,7 +126670,7 @@ static const per_sequence_t MBMSNeighbouringCellPTMRBInformation_sequence[] = {
 
 static int
 dissect_rrc_MBMSNeighbouringCellPTMRBInformation(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 348 "./asn1/rrc/rrc.cnf"
+#line 353 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "MBMSNeighbouringCellPTMRBInformation");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_MBMSNeighbouringCellPTMRBInformation, MBMSNeighbouringCellPTMRBInformation_sequence);
@@ -126537,7 +126807,7 @@ static const per_sequence_t MBMSUnmodifiedServicesInformation_sequence[] = {
 
 static int
 dissect_rrc_MBMSUnmodifiedServicesInformation(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 356 "./asn1/rrc/rrc.cnf"
+#line 361 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "MBMSUnmodifiedServicesInformation");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_MBMSUnmodifiedServicesInformation, MBMSUnmodifiedServicesInformation_sequence);
@@ -126693,7 +126963,7 @@ static const per_sequence_t MBMSSchedulingInformation_sequence[] = {
 
 static int
 dissect_rrc_MBMSSchedulingInformation(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 352 "./asn1/rrc/rrc.cnf"
+#line 357 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "MBMSSchedulingInformation");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_MBMSSchedulingInformation, MBMSSchedulingInformation_sequence);
@@ -126893,7 +127163,7 @@ dissect_rrc_CellUpdateConfirm_r7_add_ext_IEs(tvbuff_t *tvb _U_, int offset _U_, 
 static int
 dissect_rrc_S_RNTI_2(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     10, 10, FALSE, NULL, NULL);
+                                     10, 10, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -130638,7 +130908,9 @@ static const per_choice_t HandoverToUTRANCommand_choice[] = {
 
 static int
 dissect_rrc_HandoverToUTRANCommand(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1440 "./asn1/rrc/rrc.cnf"
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
+#line 1539 "./asn1/rrc/rrc.cnf"
   offset = dissect_per_choice(tvb, offset, actx, tree, hf_index,
                                  ett_rrc_HandoverToUTRANCommand, HandoverToUTRANCommand_choice,
                                  NULL);
@@ -130779,7 +131051,7 @@ static const per_sequence_t UE_SecurityInformation_sequence[] = {
 
 static int
 dissect_rrc_UE_SecurityInformation(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1443 "./asn1/rrc/rrc.cnf"
+#line 1542 "./asn1/rrc/rrc.cnf"
   private_data_set_cn_domain(actx, RRC_NAS_SYS_INFO_CS);
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_UE_SecurityInformation, UE_SecurityInformation_sequence);
@@ -130816,7 +131088,7 @@ dissect_rrc_T_uE_SecurityInformation(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx
 
 static int
 dissect_rrc_T_present(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 186 "./asn1/rrc/rrc.cnf"
+#line 191 "./asn1/rrc/rrc.cnf"
   tvbuff_t *ue_radio_access_cap_info_tvb=NULL;
 
   offset = dissect_per_octet_string(tvb, offset, actx, tree, hf_index,
@@ -130887,7 +131159,7 @@ dissect_rrc_InterRATHandoverInfo_v3a0ext_IEs(tvbuff_t *tvb _U_, int offset _U_, 
 static int
 dissect_rrc_UESpecificBehaviourInformation1interRAT(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     8, 8, FALSE, NULL, NULL);
+                                     8, 8, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -131182,7 +131454,7 @@ static const per_sequence_t UE_SecurityInformation2_sequence[] = {
 
 static int
 dissect_rrc_UE_SecurityInformation2(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1447 "./asn1/rrc/rrc.cnf"
+#line 1546 "./asn1/rrc/rrc.cnf"
   private_data_set_cn_domain(actx, RRC_NAS_SYS_INFO_PS);
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_UE_SecurityInformation2, UE_SecurityInformation2_sequence);
@@ -134128,6 +134400,8 @@ static const per_sequence_t InterRATHandoverInfo_sequence[] = {
 
 int
 dissect_rrc_InterRATHandoverInfo(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_InterRATHandoverInfo, InterRATHandoverInfo_sequence);
 
@@ -135325,7 +135599,7 @@ dissect_rrc_T_mib(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto
 static int
 dissect_rrc_T_sysInfoTypeSB1(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_octet_string_containing_pdu_new(tvb, offset, actx, tree, hf_index,
-                                                                NO_BOUND, NO_BOUND, FALSE, dissect_SysInfoTypeSB1_PDU);
+                                                                NO_BOUND, NO_BOUND, FALSE, dissect_rrc_SysInfoTypeSB1_PDU);
 
   return offset;
 }
@@ -135335,7 +135609,7 @@ dissect_rrc_T_sysInfoTypeSB1(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx
 static int
 dissect_rrc_T_sysInfoTypeSB2(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_octet_string_containing_pdu_new(tvb, offset, actx, tree, hf_index,
-                                                                NO_BOUND, NO_BOUND, FALSE, dissect_SysInfoTypeSB2_PDU);
+                                                                NO_BOUND, NO_BOUND, FALSE, dissect_rrc_SysInfoTypeSB2_PDU);
 
   return offset;
 }
@@ -135530,7 +135804,7 @@ dissect_rrc_System_Information_Container(tvbuff_t *tvb _U_, int offset _U_, asn1
 static int
 dissect_rrc_ANSI_41_NAS_Parameter(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     1, 2048, FALSE, NULL, NULL);
+                                     1, 2048, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -135717,8 +135991,10 @@ static const per_sequence_t PLMN_IdentityWithOptionalMCC_r6_sequence[] = {
 
 static int
 dissect_rrc_PLMN_IdentityWithOptionalMCC_r6(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 926 "./asn1/rrc/rrc.cnf"
+#line 864 "./asn1/rrc/rrc.cnf"
   wmem_strbuf_t* mcc_mnc_strbuf;
+  wmem_strbuf_t* temp_strbuf;
+  wmem_strbuf_t* last_mcc_strbuf;
   guint32 string_len;
   gchar* mcc_mnc_string;
   tvbuff_t* mcc_mnc_tvb;
@@ -135740,10 +136016,35 @@ dissect_rrc_PLMN_IdentityWithOptionalMCC_r6(tvbuff_t *tvb _U_, int offset _U_, a
 
   /* Extracting the string collected in the strbuf */
   string_len = (guint32)wmem_strbuf_get_len(mcc_mnc_strbuf);
+  mcc_mnc_string = wmem_strbuf_finalize(mcc_mnc_strbuf);
+  if (string_len > 3) {
+      /* 3 MCC digits and at least 1 MNC digit were found, keep MCC for later
+         in case it's missing in other PLMN ids*/
+    temp_strbuf = wmem_strbuf_sized_new(actx->pinfo->pool,4,4);
+    wmem_strbuf_append_c(temp_strbuf,mcc_mnc_string[0]);
+    wmem_strbuf_append_c(temp_strbuf,mcc_mnc_string[1]);
+    wmem_strbuf_append_c(temp_strbuf,mcc_mnc_string[2]);
+    wmem_strbuf_append_c(temp_strbuf,'\0');
+    private_data_set_last_mcc_strbuf(actx,temp_strbuf);
+  }
+  else {
+      /* mcc_mnc_strbuf Probably only has 3/2 digits of MNC */
+      /* Try to fill MCC form "last MCC" if we have it stored */
+      last_mcc_strbuf = private_data_get_last_mcc_strbuf(actx);
+      if(last_mcc_strbuf)
+      {
+        /* Concat MCC and MNC in temp buffer */
+        temp_strbuf = wmem_strbuf_sized_new(actx->pinfo->pool,7,7);
+        wmem_strbuf_append_printf(temp_strbuf,"%s",wmem_strbuf_get_str(last_mcc_strbuf));
+        wmem_strbuf_append_printf(temp_strbuf,"%s",mcc_mnc_string);
+        /* Update length of recovered MCC-MNC pair */
+        string_len = (guint32)wmem_strbuf_get_len(temp_strbuf);
+        mcc_mnc_string = wmem_strbuf_finalize(temp_strbuf);
+      }
+  }
+
   if (string_len >= 5) {
-    /* optional MCC was present, we can call E.212 dissector */
-    /* if not present, we could apply the algorithm in 25.331 chapter 8.1.1.5 */
-    mcc_mnc_string = wmem_strbuf_finalize(mcc_mnc_strbuf);
+    /* optional MCC was present (or restored above), we can call E.212 dissector */
 
     /* Creating TVB from extracted string*/
     mcc_mnc_tvb = tvb_new_child_real_data(tvb, (guint8*)mcc_mnc_string, string_len, string_len);
@@ -135846,7 +136147,7 @@ dissect_rrc_T_gsm_MAP(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, p
 static int
 dissect_rrc_P_REV(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     8, 8, FALSE, NULL, NULL);
+                                     8, 8, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -135856,7 +136157,7 @@ dissect_rrc_P_REV(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto
 static int
 dissect_rrc_Min_P_REV(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     8, 8, FALSE, NULL, NULL);
+                                     8, 8, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -135866,7 +136167,7 @@ dissect_rrc_Min_P_REV(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, p
 static int
 dissect_rrc_SID(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     15, 15, FALSE, NULL, NULL);
+                                     15, 15, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -135876,7 +136177,7 @@ dissect_rrc_SID(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_t
 static int
 dissect_rrc_NID(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     16, 16, FALSE, NULL, NULL);
+                                     16, 16, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -138345,10 +138646,10 @@ dissect_rrc_T_supportOfInterRATHOToEUTRATDD(tvbuff_t *tvb _U_, int offset _U_, a
 
 static int
 dissect_rrc_T_eutraFeatureGroupIndicators(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 878 "./asn1/rrc/rrc.cnf"
+#line 804 "./asn1/rrc/rrc.cnf"
   tvbuff_t *eutraFeatureGroupIndicators_tvb=NULL;
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     4, 4, FALSE, &eutraFeatureGroupIndicators_tvb, NULL);
+                                     4, 4, FALSE, NULL, 0, &eutraFeatureGroupIndicators_tvb, NULL);
 
   if(eutraFeatureGroupIndicators_tvb){
     /* Dissect eutraFeatureGroupIndicators */
@@ -139971,7 +140272,7 @@ dissect_rrc_T_supportOfInter_RAT_PS_Handover(tvbuff_t *tvb _U_, int offset _U_, 
 
 static int
 dissect_rrc_GSM_MS_RadioAccessCapability(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 838 "./asn1/rrc/rrc.cnf"
+#line 764 "./asn1/rrc/rrc.cnf"
   tvbuff_t *parameter_tvb=NULL;
 
   offset = dissect_per_octet_string(tvb, offset, actx, tree, hf_index,
@@ -140284,7 +140585,7 @@ dissect_rrc_UE_RadioAccessCapability_v860ext_IEs(tvbuff_t *tvb _U_, int offset _
 
 static int
 dissect_rrc_T_ue_EUTRA_Capability(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 854 "./asn1/rrc/rrc.cnf"
+#line 780 "./asn1/rrc/rrc.cnf"
   tvbuff_t *ue_eutra_cap_tvb = NULL;
   offset = dissect_per_octet_string(tvb, offset, actx, tree, hf_index,
                                        NO_BOUND, NO_BOUND, FALSE, &ue_eutra_cap_tvb);
@@ -142349,11 +142650,18 @@ dissect_rrc_AC_To_ASC_MappingTable(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t
 }
 
 
+static const int * T_assignedSubChannelNumber_bits[] = {
+  &hf_rrc_T_assignedSubChannelNumber_b3,
+  &hf_rrc_T_assignedSubChannelNumber_b2,
+  &hf_rrc_T_assignedSubChannelNumber_b1,
+  &hf_rrc_T_assignedSubChannelNumber_b0,
+  NULL
+};
 
 static int
 dissect_rrc_T_assignedSubChannelNumber(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     4, 4, FALSE, NULL, NULL);
+                                     4, 4, FALSE, T_assignedSubChannelNumber_bits, 4, NULL, NULL);
 
   return offset;
 }
@@ -142375,11 +142683,22 @@ dissect_rrc_AccessServiceClass_FDD(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t
 }
 
 
+static const int * T_channelisationCodeIndices_bits[] = {
+  &hf_rrc_T_channelisationCodeIndices_chCodeIndex7,
+  &hf_rrc_T_channelisationCodeIndices_chCodeIndex6,
+  &hf_rrc_T_channelisationCodeIndices_chCodeIndex5,
+  &hf_rrc_T_channelisationCodeIndices_chCodeIndex4,
+  &hf_rrc_T_channelisationCodeIndices_chCodeIndex3,
+  &hf_rrc_T_channelisationCodeIndices_chCodeIndex2,
+  &hf_rrc_T_channelisationCodeIndices_chCodeIndex1,
+  &hf_rrc_T_channelisationCodeIndices_chCodeIndex0,
+  NULL
+};
 
 static int
 dissect_rrc_T_channelisationCodeIndices(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     8, 8, FALSE, NULL, NULL);
+                                     8, 8, FALSE, T_channelisationCodeIndices_bits, 8, NULL, NULL);
 
   return offset;
 }
@@ -142415,11 +142734,18 @@ dissect_rrc_T_size2(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, pro
 }
 
 
+static const int * T_subchannels_01_bits[] = {
+  &hf_rrc_T_subchannels_01_subCh3,
+  &hf_rrc_T_subchannels_01_subCh2,
+  &hf_rrc_T_subchannels_01_subCh1,
+  &hf_rrc_T_subchannels_01_subCh0,
+  NULL
+};
 
 static int
 dissect_rrc_T_subchannels_01(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     4, 4, FALSE, NULL, NULL);
+                                     4, 4, FALSE, T_subchannels_01_bits, 4, NULL, NULL);
 
   return offset;
 }
@@ -142439,11 +142765,22 @@ dissect_rrc_T_size4(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, pro
 }
 
 
+static const int * T_subchannels_02_bits[] = {
+  &hf_rrc_T_subchannels_02_subCh7,
+  &hf_rrc_T_subchannels_02_subCh6,
+  &hf_rrc_T_subchannels_02_subCh5,
+  &hf_rrc_T_subchannels_02_subCh4,
+  &hf_rrc_T_subchannels_02_subCh3,
+  &hf_rrc_T_subchannels_02_subCh2,
+  &hf_rrc_T_subchannels_02_subCh1,
+  &hf_rrc_T_subchannels_02_subCh0,
+  NULL
+};
 
 static int
 dissect_rrc_T_subchannels_02(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     8, 8, FALSE, NULL, NULL);
+                                     8, 8, FALSE, T_subchannels_02_bits, 8, NULL, NULL);
 
   return offset;
 }
@@ -142504,11 +142841,30 @@ dissect_rrc_AccessServiceClass_TDD(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t
 }
 
 
+static const int * T_channelisationCodeIndices_01_bits[] = {
+  &hf_rrc_T_channelisationCodeIndices_01_chCodeIndex15,
+  &hf_rrc_T_channelisationCodeIndices_01_chCodeIndex14,
+  &hf_rrc_T_channelisationCodeIndices_01_chCodeIndex13,
+  &hf_rrc_T_channelisationCodeIndices_01_chCodeIndex12,
+  &hf_rrc_T_channelisationCodeIndices_01_chCodeIndex11,
+  &hf_rrc_T_channelisationCodeIndices_01_chCodeIndex10,
+  &hf_rrc_T_channelisationCodeIndices_01_chCodeIndex9,
+  &hf_rrc_T_channelisationCodeIndices_01_chCodeIndex8,
+  &hf_rrc_T_channelisationCodeIndices_01_chCodeIndex7,
+  &hf_rrc_T_channelisationCodeIndices_01_chCodeIndex6,
+  &hf_rrc_T_channelisationCodeIndices_01_chCodeIndex5,
+  &hf_rrc_T_channelisationCodeIndices_01_chCodeIndex4,
+  &hf_rrc_T_channelisationCodeIndices_01_chCodeIndex3,
+  &hf_rrc_T_channelisationCodeIndices_01_chCodeIndex2,
+  &hf_rrc_T_channelisationCodeIndices_01_chCodeIndex1,
+  &hf_rrc_T_channelisationCodeIndices_01_chCodeIndex0,
+  NULL
+};
 
 static int
 dissect_rrc_T_channelisationCodeIndices_01(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     16, 16, FALSE, NULL, NULL);
+                                     16, 16, FALSE, T_channelisationCodeIndices_01_bits, 16, NULL, NULL);
 
   return offset;
 }
@@ -142544,11 +142900,18 @@ dissect_rrc_T_size2_01(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, 
 }
 
 
+static const int * T_subchannels_04_bits[] = {
+  &hf_rrc_T_subchannels_04_subCh3,
+  &hf_rrc_T_subchannels_04_subCh2,
+  &hf_rrc_T_subchannels_04_subCh1,
+  &hf_rrc_T_subchannels_04_subCh0,
+  NULL
+};
 
 static int
 dissect_rrc_T_subchannels_04(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     4, 4, FALSE, NULL, NULL);
+                                     4, 4, FALSE, T_subchannels_04_bits, 4, NULL, NULL);
 
   return offset;
 }
@@ -142568,11 +142931,22 @@ dissect_rrc_T_size4_01(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, 
 }
 
 
+static const int * T_subchannels_05_bits[] = {
+  &hf_rrc_T_subchannels_05_subCh7,
+  &hf_rrc_T_subchannels_05_subCh6,
+  &hf_rrc_T_subchannels_05_subCh5,
+  &hf_rrc_T_subchannels_05_subCh4,
+  &hf_rrc_T_subchannels_05_subCh3,
+  &hf_rrc_T_subchannels_05_subCh2,
+  &hf_rrc_T_subchannels_05_subCh1,
+  &hf_rrc_T_subchannels_05_subCh0,
+  NULL
+};
 
 static int
 dissect_rrc_T_subchannels_05(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     8, 8, FALSE, NULL, NULL);
+                                     8, 8, FALSE, T_subchannels_05_bits, 8, NULL, NULL);
 
   return offset;
 }
@@ -142592,11 +142966,30 @@ dissect_rrc_T_size8_01(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, 
 }
 
 
+static const int * T_subchannels_06_bits[] = {
+  &hf_rrc_T_subchannels_06_subCh15,
+  &hf_rrc_T_subchannels_06_subCh14,
+  &hf_rrc_T_subchannels_06_subCh13,
+  &hf_rrc_T_subchannels_06_subCh12,
+  &hf_rrc_T_subchannels_06_subCh11,
+  &hf_rrc_T_subchannels_06_subCh10,
+  &hf_rrc_T_subchannels_06_subCh9,
+  &hf_rrc_T_subchannels_06_subCh8,
+  &hf_rrc_T_subchannels_06_subCh7,
+  &hf_rrc_T_subchannels_06_subCh6,
+  &hf_rrc_T_subchannels_06_subCh5,
+  &hf_rrc_T_subchannels_06_subCh4,
+  &hf_rrc_T_subchannels_06_subCh3,
+  &hf_rrc_T_subchannels_06_subCh2,
+  &hf_rrc_T_subchannels_06_subCh1,
+  &hf_rrc_T_subchannels_06_subCh0,
+  NULL
+};
 
 static int
 dissect_rrc_T_subchannels_06(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     16, 16, FALSE, NULL, NULL);
+                                     16, 16, FALSE, T_subchannels_06_bits, 16, NULL, NULL);
 
   return offset;
 }
@@ -142814,21 +143207,55 @@ dissect_rrc_ASCSetting_TDD_r7(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *act
 }
 
 
+static const int * AvailableSignatures_bits[] = {
+  &hf_rrc_AvailableSignatures_signature15,
+  &hf_rrc_AvailableSignatures_signature14,
+  &hf_rrc_AvailableSignatures_signature13,
+  &hf_rrc_AvailableSignatures_signature12,
+  &hf_rrc_AvailableSignatures_signature11,
+  &hf_rrc_AvailableSignatures_signature10,
+  &hf_rrc_AvailableSignatures_signature9,
+  &hf_rrc_AvailableSignatures_signature8,
+  &hf_rrc_AvailableSignatures_signature7,
+  &hf_rrc_AvailableSignatures_signature6,
+  &hf_rrc_AvailableSignatures_signature5,
+  &hf_rrc_AvailableSignatures_signature4,
+  &hf_rrc_AvailableSignatures_signature3,
+  &hf_rrc_AvailableSignatures_signature2,
+  &hf_rrc_AvailableSignatures_signature1,
+  &hf_rrc_AvailableSignatures_signature0,
+  NULL
+};
 
 static int
 dissect_rrc_AvailableSignatures(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     16, 16, FALSE, NULL, NULL);
+                                     16, 16, FALSE, AvailableSignatures_bits, 16, NULL, NULL);
 
   return offset;
 }
 
 
+static const int * AvailableSubChannelNumbers_bits[] = {
+  &hf_rrc_AvailableSubChannelNumbers_subCh11,
+  &hf_rrc_AvailableSubChannelNumbers_subCh10,
+  &hf_rrc_AvailableSubChannelNumbers_subCh9,
+  &hf_rrc_AvailableSubChannelNumbers_subCh8,
+  &hf_rrc_AvailableSubChannelNumbers_subCh7,
+  &hf_rrc_AvailableSubChannelNumbers_subCh6,
+  &hf_rrc_AvailableSubChannelNumbers_subCh5,
+  &hf_rrc_AvailableSubChannelNumbers_subCh4,
+  &hf_rrc_AvailableSubChannelNumbers_subCh3,
+  &hf_rrc_AvailableSubChannelNumbers_subCh2,
+  &hf_rrc_AvailableSubChannelNumbers_subCh1,
+  &hf_rrc_AvailableSubChannelNumbers_subCh0,
+  NULL
+};
 
 static int
 dissect_rrc_AvailableSubChannelNumbers(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     12, 12, FALSE, NULL, NULL);
+                                     12, 12, FALSE, AvailableSubChannelNumbers_bits, 12, NULL, NULL);
 
   return offset;
 }
@@ -147742,7 +148169,7 @@ dissect_rrc_EUTRA_FrequencyAndPriorityInfoList_vd20ext(tvbuff_t *tvb _U_, int of
 static int
 dissect_rrc_BIT_STRING_SIZE_maxNumEUTRAFreqs(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     maxNumEUTRAFreqs, maxNumEUTRAFreqs, FALSE, NULL, NULL);
+                                     maxNumEUTRAFreqs, maxNumEUTRAFreqs, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -152067,7 +152494,7 @@ dissect_rrc_ExtSIBTypeInfoSchedulingInfo_List3(tvbuff_t *tvb _U_, int offset _U_
 
 static int
 dissect_rrc_HNBName(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1046 "./asn1/rrc/rrc.cnf"
+#line 1145 "./asn1/rrc/rrc.cnf"
   tvbuff_t *hnbname_tvb = NULL;
 
   offset = dissect_per_octet_string(tvb, offset, actx, tree, -1,
@@ -152459,8 +152886,15 @@ static const per_sequence_t MasterInformationBlock_sequence[] = {
 
 static int
 dissect_rrc_MasterInformationBlock(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
+#line 1556 "./asn1/rrc/rrc.cnf"
+  col_append_str(actx->pinfo->cinfo, COL_INFO, "MasterInformationBlock");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_MasterInformationBlock, MasterInformationBlock_sequence);
+
+
+
 
   return offset;
 }
@@ -152660,7 +153094,7 @@ dissect_rrc_SIB_ReferenceList2(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *ac
 
 static int
 dissect_rrc_T_cn_CommonGSM_MAP_NAS_SysInfo_03(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1071 "./asn1/rrc/rrc.cnf"
+#line 1170 "./asn1/rrc/rrc.cnf"
   private_data_set_cn_domain(actx, RRC_NAS_SYS_INFO_CN_COMMON);
   offset = dissect_rrc_NAS_SystemInformationGSM_MAP(tvb, offset, actx, tree, hf_index);
 
@@ -152754,8 +153188,15 @@ static const per_sequence_t SysInfoType1_sequence[] = {
 
 static int
 dissect_rrc_SysInfoType1(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
+#line 1560 "./asn1/rrc/rrc.cnf"
+  col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 1");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType1, SysInfoType1_sequence);
+
+
+
 
   return offset;
 }
@@ -152782,8 +153223,15 @@ static const per_sequence_t SysInfoType2_sequence[] = {
 
 static int
 dissect_rrc_SysInfoType2(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
+#line 1564 "./asn1/rrc/rrc.cnf"
+  col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 2");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType2, SysInfoType2_sequence);
+
+
+
 
   return offset;
 }
@@ -153231,8 +153679,15 @@ static const per_sequence_t SysInfoType3_sequence[] = {
 
 static int
 dissect_rrc_SysInfoType3(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
+#line 1568 "./asn1/rrc/rrc.cnf"
+  col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 3");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType3, SysInfoType3_sequence);
+
+
+
 
   return offset;
 }
@@ -153377,8 +153832,15 @@ static const per_sequence_t SysInfoType4_sequence[] = {
 
 static int
 dissect_rrc_SysInfoType4(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
+#line 1572 "./asn1/rrc/rrc.cnf"
+  col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 4");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType4, SysInfoType4_sequence);
+
+
+
 
   return offset;
 }
@@ -154182,8 +154644,15 @@ static const per_sequence_t SysInfoType5_sequence[] = {
 
 static int
 dissect_rrc_SysInfoType5(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
+#line 1576 "./asn1/rrc/rrc.cnf"
+  col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 5");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType5, SysInfoType5_sequence);
+
+
+
 
   return offset;
 }
@@ -154192,7 +154661,14 @@ dissect_rrc_SysInfoType5(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_
 
 static int
 dissect_rrc_SysInfoType5bis(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
+#line 1580 "./asn1/rrc/rrc.cnf"
+  col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 5bis");
   offset = dissect_rrc_SysInfoType5(tvb, offset, actx, tree, hf_index);
+
+
+
 
   return offset;
 }
@@ -154577,8 +155053,15 @@ static const per_sequence_t SysInfoType6_sequence[] = {
 
 static int
 dissect_rrc_SysInfoType6(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
+#line 1584 "./asn1/rrc/rrc.cnf"
+  col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 6");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType6, SysInfoType6_sequence);
+
+
+
 
   return offset;
 }
@@ -154644,8 +155127,15 @@ static const per_sequence_t SysInfoType7_sequence[] = {
 
 static int
 dissect_rrc_SysInfoType7(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
+#line 1588 "./asn1/rrc/rrc.cnf"
+  col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 7");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType7, SysInfoType7_sequence);
+
+
+
 
   return offset;
 }
@@ -154674,6 +155164,8 @@ static const per_sequence_t SysInfoType8_sequence[] = {
 
 static int
 dissect_rrc_SysInfoType8(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType8, SysInfoType8_sequence);
 
@@ -154702,6 +155194,8 @@ static const per_sequence_t SysInfoType9_sequence[] = {
 
 static int
 dissect_rrc_SysInfoType9(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType9, SysInfoType9_sequence);
 
@@ -154730,6 +155224,8 @@ static const per_sequence_t SysInfoType10_sequence[] = {
 
 static int
 dissect_rrc_SysInfoType10(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType10, SysInfoType10_sequence);
 
@@ -155100,8 +155596,15 @@ static const per_sequence_t SysInfoType11_sequence[] = {
 
 static int
 dissect_rrc_SysInfoType11(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
+#line 1592 "./asn1/rrc/rrc.cnf"
+  col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 11");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType11, SysInfoType11_sequence);
+
+
+
 
   return offset;
 }
@@ -155247,8 +155750,15 @@ static const per_sequence_t SysInfoType11bis_sequence[] = {
 
 static int
 dissect_rrc_SysInfoType11bis(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
+#line 1596 "./asn1/rrc/rrc.cnf"
+  col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 11bis");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType11bis, SysInfoType11bis_sequence);
+
+
+
 
   return offset;
 }
@@ -155276,8 +155786,15 @@ static const per_sequence_t SysInfoType11ter_sequence[] = {
 
 static int
 dissect_rrc_SysInfoType11ter(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
+#line 1600 "./asn1/rrc/rrc.cnf"
+  col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 11ter");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType11ter, SysInfoType11ter_sequence);
+
+
+
 
   return offset;
 }
@@ -155514,8 +156031,15 @@ static const per_sequence_t SysInfoType12_sequence[] = {
 
 static int
 dissect_rrc_SysInfoType12(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
+#line 1604 "./asn1/rrc/rrc.cnf"
+  col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 12");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType12, SysInfoType12_sequence);
+
+
+
 
   return offset;
 }
@@ -155631,8 +156155,15 @@ static const per_sequence_t SysInfoType13_sequence[] = {
 
 static int
 dissect_rrc_SysInfoType13(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
+#line 1608 "./asn1/rrc/rrc.cnf"
+  col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 13");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType13, SysInfoType13_sequence);
+
+
+
 
   return offset;
 }
@@ -155668,8 +156199,13 @@ static const per_sequence_t SysInfoType13_1_sequence[] = {
 
 static int
 dissect_rrc_SysInfoType13_1(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+#line 1612 "./asn1/rrc/rrc.cnf"
+  col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 13.1");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType13_1, SysInfoType13_1_sequence);
+
+
+
 
   return offset;
 }
@@ -155705,8 +156241,13 @@ static const per_sequence_t SysInfoType13_2_sequence[] = {
 
 static int
 dissect_rrc_SysInfoType13_2(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+#line 1616 "./asn1/rrc/rrc.cnf"
+  col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 13.2");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType13_2, SysInfoType13_2_sequence);
+
+
+
 
   return offset;
 }
@@ -155742,8 +156283,13 @@ static const per_sequence_t SysInfoType13_3_sequence[] = {
 
 static int
 dissect_rrc_SysInfoType13_3(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+#line 1620 "./asn1/rrc/rrc.cnf"
+  col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 13.3");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType13_3, SysInfoType13_3_sequence);
+
+
+
 
   return offset;
 }
@@ -155779,8 +156325,13 @@ static const per_sequence_t SysInfoType13_4_sequence[] = {
 
 static int
 dissect_rrc_SysInfoType13_4(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+#line 1624 "./asn1/rrc/rrc.cnf"
+  col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 13.4");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType13_4, SysInfoType13_4_sequence);
+
+
+
 
   return offset;
 }
@@ -155808,8 +156359,15 @@ static const per_sequence_t SysInfoType14_sequence[] = {
 
 static int
 dissect_rrc_SysInfoType14(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
+#line 1628 "./asn1/rrc/rrc.cnf"
+  col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 14");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType14, SysInfoType14_sequence);
+
+
+
 
   return offset;
 }
@@ -155926,8 +156484,15 @@ static const per_sequence_t SysInfoType15_sequence[] = {
 
 static int
 dissect_rrc_SysInfoType15(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
+#line 1632 "./asn1/rrc/rrc.cnf"
+  col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 15");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType15, SysInfoType15_sequence);
+
+
+
 
   return offset;
 }
@@ -156015,8 +156580,15 @@ static const per_sequence_t SysInfoType15bis_sequence[] = {
 
 static int
 dissect_rrc_SysInfoType15bis(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
+#line 1636 "./asn1/rrc/rrc.cnf"
+  col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 15bis");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType15bis, SysInfoType15bis_sequence);
+
+
+
 
   return offset;
 }
@@ -156072,8 +156644,13 @@ static const per_sequence_t SysInfoType15_1_sequence[] = {
 
 static int
 dissect_rrc_SysInfoType15_1(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+#line 1640 "./asn1/rrc/rrc.cnf"
+  col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 15.1");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType15_1, SysInfoType15_1_sequence);
+
+
+
 
   return offset;
 }
@@ -156129,8 +156706,13 @@ static const per_sequence_t SysInfoType15_1bis_sequence[] = {
 
 static int
 dissect_rrc_SysInfoType15_1bis(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+#line 1644 "./asn1/rrc/rrc.cnf"
+  col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 15.1bis");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType15_1bis, SysInfoType15_1bis_sequence);
+
+
+
 
   return offset;
 }
@@ -156158,8 +156740,13 @@ static const per_sequence_t SysInfoType15_1ter_sequence[] = {
 
 static int
 dissect_rrc_SysInfoType15_1ter(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+#line 1648 "./asn1/rrc/rrc.cnf"
+  col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 15.1ter");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType15_1ter, SysInfoType15_1ter_sequence);
+
+
+
 
   return offset;
 }
@@ -156188,8 +156775,13 @@ static const per_sequence_t SysInfoType15_2_sequence[] = {
 
 static int
 dissect_rrc_SysInfoType15_2(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+#line 1652 "./asn1/rrc/rrc.cnf"
+  col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 15.2");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType15_2, SysInfoType15_2_sequence);
+
+
+
 
   return offset;
 }
@@ -156216,8 +156808,13 @@ static const per_sequence_t SysInfoType15_2bis_sequence[] = {
 
 static int
 dissect_rrc_SysInfoType15_2bis(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+#line 1656 "./asn1/rrc/rrc.cnf"
+  col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 15.2bis");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType15_2bis, SysInfoType15_2bis_sequence);
+
+
+
 
   return offset;
 }
@@ -156273,8 +156870,13 @@ static const per_sequence_t SysInfoType15_2ter_sequence[] = {
 
 static int
 dissect_rrc_SysInfoType15_2ter(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+#line 1660 "./asn1/rrc/rrc.cnf"
+  col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 15.2ter");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType15_2ter, SysInfoType15_2ter_sequence);
+
+
+
 
   return offset;
 }
@@ -156284,7 +156886,7 @@ dissect_rrc_SysInfoType15_2ter(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *ac
 static int
 dissect_rrc_BIT_STRING_SIZE_1_32(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     1, 32, FALSE, NULL, NULL);
+                                     1, 32, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -156345,8 +156947,13 @@ static const per_sequence_t SysInfoType15_3_sequence[] = {
 
 static int
 dissect_rrc_SysInfoType15_3(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+#line 1664 "./asn1/rrc/rrc.cnf"
+  col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 15.3");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType15_3, SysInfoType15_3_sequence);
+
+
+
 
   return offset;
 }
@@ -156466,8 +157073,13 @@ static const per_sequence_t SysInfoType15_3bis_sequence[] = {
 
 static int
 dissect_rrc_SysInfoType15_3bis(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+#line 1668 "./asn1/rrc/rrc.cnf"
+  col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 15.3bis");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType15_3bis, SysInfoType15_3bis_sequence);
+
+
+
 
   return offset;
 }
@@ -156553,8 +157165,13 @@ static const per_sequence_t SysInfoType15_4_sequence[] = {
 
 static int
 dissect_rrc_SysInfoType15_4(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+#line 1672 "./asn1/rrc/rrc.cnf"
+  col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 15.4");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType15_4, SysInfoType15_4_sequence);
+
+
+
 
   return offset;
 }
@@ -156639,8 +157256,13 @@ static const per_sequence_t SysInfoType15_5_sequence[] = {
 
 static int
 dissect_rrc_SysInfoType15_5(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+#line 1676 "./asn1/rrc/rrc.cnf"
+  col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 15.5");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType15_5, SysInfoType15_5_sequence);
+
+
+
 
   return offset;
 }
@@ -156726,8 +157348,13 @@ static const per_sequence_t SysInfoType15_6_sequence[] = {
 
 static int
 dissect_rrc_SysInfoType15_6(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+#line 1680 "./asn1/rrc/rrc.cnf"
+  col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 15.6");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType15_6, SysInfoType15_6_sequence);
+
+
+
 
   return offset;
 }
@@ -156754,8 +157381,13 @@ static const per_sequence_t SysInfoType15_7_sequence[] = {
 
 static int
 dissect_rrc_SysInfoType15_7(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+#line 1684 "./asn1/rrc/rrc.cnf"
+  col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 15.7");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType15_7, SysInfoType15_7_sequence);
+
+
+
 
   return offset;
 }
@@ -156783,8 +157415,13 @@ static const per_sequence_t SysInfoType15_8_sequence[] = {
 
 static int
 dissect_rrc_SysInfoType15_8(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+#line 1688 "./asn1/rrc/rrc.cnf"
+  col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 15.8");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType15_8, SysInfoType15_8_sequence);
+
+
+
 
   return offset;
 }
@@ -156869,8 +157506,15 @@ static const per_sequence_t SysInfoType16_sequence[] = {
 
 static int
 dissect_rrc_SysInfoType16(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
+#line 1692 "./asn1/rrc/rrc.cnf"
+  col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 16");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType16, SysInfoType16_sequence);
+
+
+
 
   return offset;
 }
@@ -157030,8 +157674,15 @@ static const per_sequence_t SysInfoType17_sequence[] = {
 
 static int
 dissect_rrc_SysInfoType17(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
+#line 1696 "./asn1/rrc/rrc.cnf"
+  col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 17");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType17, SysInfoType17_sequence);
+
+
+
 
   return offset;
 }
@@ -157149,8 +157800,15 @@ static const per_sequence_t SysInfoType18_sequence[] = {
 
 static int
 dissect_rrc_SysInfoType18(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
+#line 1700 "./asn1/rrc/rrc.cnf"
+  col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 18");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType18, SysInfoType18_sequence);
+
+
+
 
   return offset;
 }
@@ -157408,8 +158066,15 @@ static const per_sequence_t SysInfoType19_sequence[] = {
 
 static int
 dissect_rrc_SysInfoType19(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
+#line 1704 "./asn1/rrc/rrc.cnf"
+  col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 19");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType19, SysInfoType19_sequence);
+
+
+
 
   return offset;
 }
@@ -157436,8 +158101,15 @@ static const per_sequence_t SysInfoType20_sequence[] = {
 
 static int
 dissect_rrc_SysInfoType20(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
+#line 1708 "./asn1/rrc/rrc.cnf"
+  col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 20");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType20, SysInfoType20_sequence);
+
+
+
 
   return offset;
 }
@@ -157464,8 +158136,15 @@ static const per_sequence_t SysInfoType21_sequence[] = {
 
 static int
 dissect_rrc_SysInfoType21(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
+#line 1712 "./asn1/rrc/rrc.cnf"
+  col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 21");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType21, SysInfoType21_sequence);
+
+
+
 
   return offset;
 }
@@ -157543,8 +158222,15 @@ static const per_sequence_t SysInfoType22_sequence[] = {
 
 static int
 dissect_rrc_SysInfoType22(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
+#line 1716 "./asn1/rrc/rrc.cnf"
+  col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 22");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType22, SysInfoType22_sequence);
+
+
+
 
   return offset;
 }
@@ -157607,8 +158293,15 @@ static const per_sequence_t SysInfoType23_sequence[] = {
 
 static int
 dissect_rrc_SysInfoType23(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
+#line 1720 "./asn1/rrc/rrc.cnf"
+  col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 23");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType23, SysInfoType23_sequence);
+
+
+
 
   return offset;
 }
@@ -157618,7 +158311,7 @@ dissect_rrc_SysInfoType23(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U
 static int
 dissect_rrc_BIT_STRING_SIZE_maxNumAccessGroups(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     maxNumAccessGroups, maxNumAccessGroups, FALSE, NULL, NULL);
+                                     maxNumAccessGroups, maxNumAccessGroups, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -157646,8 +158339,15 @@ static const per_sequence_t SysInfoType24_sequence[] = {
 
 static int
 dissect_rrc_SysInfoType24(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
+#line 1724 "./asn1/rrc/rrc.cnf"
+  col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 24");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType24, SysInfoType24_sequence);
+
+
+
 
   return offset;
 }
@@ -157674,8 +158374,15 @@ static const per_sequence_t SysInfoType25_sequence[] = {
 
 static int
 dissect_rrc_SysInfoType25(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
+#line 1728 "./asn1/rrc/rrc.cnf"
+  col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 25");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType25, SysInfoType25_sequence);
+
+
+
 
   return offset;
 }
@@ -157791,8 +158498,15 @@ static const per_sequence_t SysInfoTypeSB1_sequence[] = {
 
 static int
 dissect_rrc_SysInfoTypeSB1(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
+#line 1732 "./asn1/rrc/rrc.cnf"
+  col_append_str(actx->pinfo->cinfo, COL_INFO, "Scheduling Block 1");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoTypeSB1, SysInfoTypeSB1_sequence);
+
+
+
 
   return offset;
 }
@@ -157908,8 +158622,15 @@ static const per_sequence_t SysInfoTypeSB2_sequence[] = {
 
 static int
 dissect_rrc_SysInfoTypeSB2(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
+#line 1736 "./asn1/rrc/rrc.cnf"
+  col_append_str(actx->pinfo->cinfo, COL_INFO, "Scheduling Block 2");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoTypeSB2, SysInfoTypeSB2_sequence);
+
+
+
 
   return offset;
 }
@@ -157937,8 +158658,15 @@ static const per_sequence_t SysInfoTypeSB3_sequence[] = {
 
 static int
 dissect_rrc_SysInfoTypeSB3(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
+#line 1740 "./asn1/rrc/rrc.cnf"
+  col_append_str(actx->pinfo->cinfo, COL_INFO, "Scheduling Block 3");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoTypeSB3, SysInfoTypeSB3_sequence);
+
+
+
 
   return offset;
 }
@@ -157964,7 +158692,7 @@ dissect_rrc_UE_HistoryInformation(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t 
 
 static int
 dissect_rrc_T_interRATHandoverInfo(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 846 "./asn1/rrc/rrc.cnf"
+#line 772 "./asn1/rrc/rrc.cnf"
   tvbuff_t *parameter_tvb=NULL;
 
   offset = dissect_per_octet_string(tvb, offset, actx, tree, hf_index,
@@ -158253,7 +158981,7 @@ dissect_rrc_CalculationTimeForCiphering(tvbuff_t *tvb _U_, int offset _U_, asn1_
 static int
 dissect_rrc_BIT_STRING_SIZE_20_25(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     20, 25, FALSE, NULL, NULL);
+                                     20, 25, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -158368,7 +159096,7 @@ dissect_rrc_SRB_SpecificIntegrityProtInfoList(tvbuff_t *tvb _U_, int offset _U_,
 static int
 dissect_rrc_ImplementationSpecificParams(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
-                                     1, 512, FALSE, NULL, NULL);
+                                     1, 512, FALSE, NULL, 0, NULL, NULL);
 
   return offset;
 }
@@ -160950,7 +161678,7 @@ dissect_rrc_OngoingMeasRepList_r6(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t 
 static int
 dissect_rrc_T_measurementReport(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string_containing_pdu_new(tvb, offset, actx, tree, hf_index,
-                                                              NO_BOUND, NO_BOUND, FALSE, dissect_MeasurementReport_PDU);
+                                                              NO_BOUND, NO_BOUND, FALSE, dissect_rrc_MeasurementReport_PDU);
 
   return offset;
 }
@@ -161253,7 +161981,7 @@ dissect_rrc_OngoingMeasRepList_r7(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t 
 static int
 dissect_rrc_T_measurementReport_01(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string_containing_pdu_new(tvb, offset, actx, tree, hf_index,
-                                                              NO_BOUND, NO_BOUND, FALSE, dissect_MeasurementReport_PDU);
+                                                              NO_BOUND, NO_BOUND, FALSE, dissect_rrc_MeasurementReport_PDU);
 
   return offset;
 }
@@ -161552,7 +162280,7 @@ dissect_rrc_StoredCompressedModeInfo_r8(tvbuff_t *tvb _U_, int offset _U_, asn1_
 static int
 dissect_rrc_T_measurementReport_02(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string_containing_pdu_new(tvb, offset, actx, tree, hf_index,
-                                                              NO_BOUND, NO_BOUND, FALSE, dissect_MeasurementReport_PDU);
+                                                              NO_BOUND, NO_BOUND, FALSE, dissect_rrc_MeasurementReport_PDU);
 
   return offset;
 }
@@ -161849,7 +162577,7 @@ dissect_rrc_E_RGCH_CombinationInfoList_r9(tvbuff_t *tvb _U_, int offset _U_, asn
 static int
 dissect_rrc_T_measurementReport_03(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string_containing_pdu_new(tvb, offset, actx, tree, hf_index,
-                                                              NO_BOUND, NO_BOUND, FALSE, dissect_MeasurementReport_PDU);
+                                                              NO_BOUND, NO_BOUND, FALSE, dissect_rrc_MeasurementReport_PDU);
 
   return offset;
 }
@@ -162133,7 +162861,7 @@ dissect_rrc_OngoingMeasRepList_r10(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t
 static int
 dissect_rrc_T_measurementReport_04(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string_containing_pdu_new(tvb, offset, actx, tree, hf_index,
-                                                              NO_BOUND, NO_BOUND, FALSE, dissect_MeasurementReport_PDU);
+                                                              NO_BOUND, NO_BOUND, FALSE, dissect_rrc_MeasurementReport_PDU);
 
   return offset;
 }
@@ -162355,7 +163083,7 @@ dissect_rrc_OngoingMeasRepList_r11(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t
 static int
 dissect_rrc_T_measurementReport_05(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string_containing_pdu_new(tvb, offset, actx, tree, hf_index,
-                                                              NO_BOUND, NO_BOUND, FALSE, dissect_MeasurementReport_PDU);
+                                                              NO_BOUND, NO_BOUND, FALSE, dissect_rrc_MeasurementReport_PDU);
 
   return offset;
 }
@@ -162538,7 +163266,7 @@ dissect_rrc_OngoingMeasRepList_r12(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t
 static int
 dissect_rrc_T_measurementReport_06(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string_containing_pdu_new(tvb, offset, actx, tree, hf_index,
-                                                              NO_BOUND, NO_BOUND, FALSE, dissect_MeasurementReport_PDU);
+                                                              NO_BOUND, NO_BOUND, FALSE, dissect_rrc_MeasurementReport_PDU);
 
   return offset;
 }
@@ -162727,7 +163455,7 @@ dissect_rrc_OngoingMeasRepList_r13(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t
 static int
 dissect_rrc_T_measurementReport_07(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string_containing_pdu_new(tvb, offset, actx, tree, hf_index,
-                                                              NO_BOUND, NO_BOUND, FALSE, dissect_MeasurementReport_PDU);
+                                                              NO_BOUND, NO_BOUND, FALSE, dissect_rrc_MeasurementReport_PDU);
 
   return offset;
 }
@@ -162916,7 +163644,7 @@ dissect_rrc_OngoingMeasRepList_r14(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t
 static int
 dissect_rrc_T_measurementReport_08(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string_containing_pdu_new(tvb, offset, actx, tree, hf_index,
-                                                              NO_BOUND, NO_BOUND, FALSE, dissect_MeasurementReport_PDU);
+                                                              NO_BOUND, NO_BOUND, FALSE, dissect_rrc_MeasurementReport_PDU);
 
   return offset;
 }
@@ -163105,7 +163833,7 @@ dissect_rrc_OngoingMeasRepList_r15(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t
 static int
 dissect_rrc_T_measurementReport_09(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_bit_string_containing_pdu_new(tvb, offset, actx, tree, hf_index,
-                                                              NO_BOUND, NO_BOUND, FALSE, dissect_MeasurementReport_PDU);
+                                                              NO_BOUND, NO_BOUND, FALSE, dissect_rrc_MeasurementReport_PDU);
 
   return offset;
 }
@@ -163768,7 +164496,7 @@ dissect_rrc_ToTargetRNC_Container(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t 
 
 static int
 dissect_rrc_T_dL_DCCHmessage(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 758 "./asn1/rrc/rrc.cnf"
+#line 684 "./asn1/rrc/rrc.cnf"
   tvbuff_t *dl_dcch_message_tvb=NULL;
 
   offset = dissect_per_octet_string(tvb, offset, actx, tree, hf_index,
@@ -163934,6 +164662,8 @@ dissect_rrc_SRNC_RelocationInfo_r7_add_ext_IEs(tvbuff_t *tvb _U_, int offset _U_
 /*--- PDUs ---*/
 
 static int dissect_DL_DCCH_Message_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -163942,6 +164672,8 @@ static int dissect_DL_DCCH_Message_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_
   return offset;
 }
 static int dissect_UL_DCCH_Message_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -163950,6 +164682,8 @@ static int dissect_UL_DCCH_Message_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_
   return offset;
 }
 static int dissect_DL_CCCH_Message_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -163958,6 +164692,8 @@ static int dissect_DL_CCCH_Message_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_
   return offset;
 }
 static int dissect_UL_CCCH_Message_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -163966,6 +164702,8 @@ static int dissect_UL_CCCH_Message_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_
   return offset;
 }
 static int dissect_PCCH_Message_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -163974,6 +164712,8 @@ static int dissect_PCCH_Message_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, p
   return offset;
 }
 static int dissect_DL_SHCCH_Message_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -163982,6 +164722,8 @@ static int dissect_DL_SHCCH_Message_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U
   return offset;
 }
 static int dissect_UL_SHCCH_Message_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -163990,6 +164732,8 @@ static int dissect_UL_SHCCH_Message_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U
   return offset;
 }
 static int dissect_BCCH_FACH_Message_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -163998,6 +164742,8 @@ static int dissect_BCCH_FACH_Message_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _
   return offset;
 }
 static int dissect_BCCH_BCH_Message_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164006,6 +164752,8 @@ static int dissect_BCCH_BCH_Message_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U
   return offset;
 }
 static int dissect_BCCH_BCH2_Message_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164014,6 +164762,8 @@ static int dissect_BCCH_BCH2_Message_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _
   return offset;
 }
 static int dissect_MCCH_Message_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164022,6 +164772,8 @@ static int dissect_MCCH_Message_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, p
   return offset;
 }
 static int dissect_MSCH_Message_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164030,6 +164782,8 @@ static int dissect_MSCH_Message_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, p
   return offset;
 }
 int dissect_rrc_HandoverToUTRANCommand_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164038,6 +164792,8 @@ int dissect_rrc_HandoverToUTRANCommand_PDU(tvbuff_t *tvb _U_, packet_info *pinfo
   return offset;
 }
 int dissect_rrc_InterRATHandoverInfo_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164045,7 +164801,19 @@ int dissect_rrc_InterRATHandoverInfo_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _
   offset += 7; offset >>= 3;
   return offset;
 }
+int dissect_rrc_MeasurementReport_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
+  int offset = 0;
+  asn1_ctx_t asn1_ctx;
+  asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
+  offset = dissect_rrc_MeasurementReport(tvb, offset, &asn1_ctx, tree, hf_rrc_rrc_MeasurementReport_PDU);
+  offset += 7; offset >>= 3;
+  return offset;
+}
 static int dissect_SystemInformation_BCH_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164054,6 +164822,8 @@ static int dissect_SystemInformation_BCH_PDU(tvbuff_t *tvb _U_, packet_info *pin
   return offset;
 }
 static int dissect_SystemInformation2_BCH_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164062,6 +164832,8 @@ static int dissect_SystemInformation2_BCH_PDU(tvbuff_t *tvb _U_, packet_info *pi
   return offset;
 }
 static int dissect_System_Information_Container_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164070,6 +164842,8 @@ static int dissect_System_Information_Container_PDU(tvbuff_t *tvb _U_, packet_in
   return offset;
 }
 static int dissect_UE_RadioAccessCapabilityInfo_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164078,6 +164852,8 @@ static int dissect_UE_RadioAccessCapabilityInfo_PDU(tvbuff_t *tvb _U_, packet_in
   return offset;
 }
 int dissect_rrc_MasterInformationBlock_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164086,6 +164862,8 @@ int dissect_rrc_MasterInformationBlock_PDU(tvbuff_t *tvb _U_, packet_info *pinfo
   return offset;
 }
 int dissect_rrc_SysInfoType1_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164094,6 +164872,8 @@ int dissect_rrc_SysInfoType1_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, prot
   return offset;
 }
 int dissect_rrc_SysInfoType2_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164102,6 +164882,8 @@ int dissect_rrc_SysInfoType2_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, prot
   return offset;
 }
 int dissect_rrc_SysInfoType3_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164110,6 +164892,8 @@ int dissect_rrc_SysInfoType3_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, prot
   return offset;
 }
 int dissect_rrc_SysInfoType4_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164118,6 +164902,8 @@ int dissect_rrc_SysInfoType4_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, prot
   return offset;
 }
 int dissect_rrc_SysInfoType5_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164126,6 +164912,8 @@ int dissect_rrc_SysInfoType5_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, prot
   return offset;
 }
 static int dissect_SysInfoType5bis_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164134,6 +164922,8 @@ static int dissect_SysInfoType5bis_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_
   return offset;
 }
 int dissect_rrc_SysInfoType6_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164142,6 +164932,8 @@ int dissect_rrc_SysInfoType6_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, prot
   return offset;
 }
 int dissect_rrc_SysInfoType7_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164150,6 +164942,8 @@ int dissect_rrc_SysInfoType7_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, prot
   return offset;
 }
 static int dissect_SysInfoType8_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164158,6 +164952,8 @@ static int dissect_SysInfoType8_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, p
   return offset;
 }
 static int dissect_SysInfoType9_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164166,6 +164962,8 @@ static int dissect_SysInfoType9_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, p
   return offset;
 }
 static int dissect_SysInfoType10_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164174,6 +164972,8 @@ static int dissect_SysInfoType10_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, 
   return offset;
 }
 int dissect_rrc_SysInfoType11_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164182,6 +164982,8 @@ int dissect_rrc_SysInfoType11_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, pro
   return offset;
 }
 static int dissect_SysInfoType11bis_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164190,6 +164992,8 @@ static int dissect_SysInfoType11bis_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U
   return offset;
 }
 static int dissect_SysInfoType11ter_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164198,6 +165002,8 @@ static int dissect_SysInfoType11ter_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U
   return offset;
 }
 int dissect_rrc_SysInfoType12_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164206,6 +165012,8 @@ int dissect_rrc_SysInfoType12_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, pro
   return offset;
 }
 int dissect_rrc_SysInfoType13_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164214,6 +165022,8 @@ int dissect_rrc_SysInfoType13_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, pro
   return offset;
 }
 int dissect_rrc_SysInfoType13_1_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164222,6 +165032,8 @@ int dissect_rrc_SysInfoType13_1_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, p
   return offset;
 }
 int dissect_rrc_SysInfoType13_2_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164230,6 +165042,8 @@ int dissect_rrc_SysInfoType13_2_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, p
   return offset;
 }
 int dissect_rrc_SysInfoType13_3_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164238,6 +165052,8 @@ int dissect_rrc_SysInfoType13_3_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, p
   return offset;
 }
 int dissect_rrc_SysInfoType13_4_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164246,6 +165062,8 @@ int dissect_rrc_SysInfoType13_4_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, p
   return offset;
 }
 int dissect_rrc_SysInfoType14_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164254,6 +165072,8 @@ int dissect_rrc_SysInfoType14_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, pro
   return offset;
 }
 int dissect_rrc_SysInfoType15_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164262,6 +165082,8 @@ int dissect_rrc_SysInfoType15_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, pro
   return offset;
 }
 static int dissect_SysInfoType15bis_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164270,6 +165092,8 @@ static int dissect_SysInfoType15bis_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U
   return offset;
 }
 int dissect_rrc_SysInfoType15_1_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164278,6 +165102,8 @@ int dissect_rrc_SysInfoType15_1_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, p
   return offset;
 }
 static int dissect_SysInfoType15_1bis_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164286,6 +165112,8 @@ static int dissect_SysInfoType15_1bis_PDU(tvbuff_t *tvb _U_, packet_info *pinfo 
   return offset;
 }
 static int dissect_SysInfoType15_1ter_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164294,6 +165122,8 @@ static int dissect_SysInfoType15_1ter_PDU(tvbuff_t *tvb _U_, packet_info *pinfo 
   return offset;
 }
 int dissect_rrc_SysInfoType15_2_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164302,6 +165132,8 @@ int dissect_rrc_SysInfoType15_2_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, p
   return offset;
 }
 static int dissect_SysInfoType15_2bis_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164310,6 +165142,8 @@ static int dissect_SysInfoType15_2bis_PDU(tvbuff_t *tvb _U_, packet_info *pinfo 
   return offset;
 }
 static int dissect_SysInfoType15_2ter_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164318,6 +165152,8 @@ static int dissect_SysInfoType15_2ter_PDU(tvbuff_t *tvb _U_, packet_info *pinfo 
   return offset;
 }
 int dissect_rrc_SysInfoType15_3_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164326,6 +165162,8 @@ int dissect_rrc_SysInfoType15_3_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, p
   return offset;
 }
 static int dissect_SysInfoType15_3bis_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164334,6 +165172,8 @@ static int dissect_SysInfoType15_3bis_PDU(tvbuff_t *tvb _U_, packet_info *pinfo 
   return offset;
 }
 int dissect_rrc_SysInfoType15_4_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164342,6 +165182,8 @@ int dissect_rrc_SysInfoType15_4_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, p
   return offset;
 }
 static int dissect_SysInfoType15_5_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164350,6 +165192,8 @@ static int dissect_SysInfoType15_5_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_
   return offset;
 }
 static int dissect_SysInfoType15_6_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164358,6 +165202,8 @@ static int dissect_SysInfoType15_6_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_
   return offset;
 }
 static int dissect_SysInfoType15_7_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164366,6 +165212,8 @@ static int dissect_SysInfoType15_7_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_
   return offset;
 }
 static int dissect_SysInfoType15_8_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164374,6 +165222,8 @@ static int dissect_SysInfoType15_8_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_
   return offset;
 }
 int dissect_rrc_SysInfoType16_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164382,6 +165232,8 @@ int dissect_rrc_SysInfoType16_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, pro
   return offset;
 }
 int dissect_rrc_SysInfoType17_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164390,6 +165242,8 @@ int dissect_rrc_SysInfoType17_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, pro
   return offset;
 }
 int dissect_rrc_SysInfoType18_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164398,6 +165252,8 @@ int dissect_rrc_SysInfoType18_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, pro
   return offset;
 }
 int dissect_rrc_SysInfoType19_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164406,6 +165262,8 @@ int dissect_rrc_SysInfoType19_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, pro
   return offset;
 }
 static int dissect_SysInfoType20_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164414,6 +165272,8 @@ static int dissect_SysInfoType20_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, 
   return offset;
 }
 static int dissect_SysInfoType21_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164422,6 +165282,8 @@ static int dissect_SysInfoType21_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, 
   return offset;
 }
 static int dissect_SysInfoType22_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164430,6 +165292,8 @@ static int dissect_SysInfoType22_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, 
   return offset;
 }
 static int dissect_SysInfoType23_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164438,6 +165302,8 @@ static int dissect_SysInfoType23_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, 
   return offset;
 }
 static int dissect_SysInfoType24_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164446,6 +165312,8 @@ static int dissect_SysInfoType24_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, 
   return offset;
 }
 static int dissect_SysInfoType25_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164453,23 +165321,29 @@ static int dissect_SysInfoType25_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, 
   offset += 7; offset >>= 3;
   return offset;
 }
-static int dissect_SysInfoTypeSB1_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+int dissect_rrc_SysInfoTypeSB1_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
-  offset = dissect_rrc_SysInfoTypeSB1(tvb, offset, &asn1_ctx, tree, hf_rrc_SysInfoTypeSB1_PDU);
+  offset = dissect_rrc_SysInfoTypeSB1(tvb, offset, &asn1_ctx, tree, hf_rrc_rrc_SysInfoTypeSB1_PDU);
   offset += 7; offset >>= 3;
   return offset;
 }
-static int dissect_SysInfoTypeSB2_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+int dissect_rrc_SysInfoTypeSB2_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
-  offset = dissect_rrc_SysInfoTypeSB2(tvb, offset, &asn1_ctx, tree, hf_rrc_SysInfoTypeSB2_PDU);
+  offset = dissect_rrc_SysInfoTypeSB2(tvb, offset, &asn1_ctx, tree, hf_rrc_rrc_SysInfoTypeSB2_PDU);
   offset += 7; offset >>= 3;
   return offset;
 }
 static int dissect_SysInfoTypeSB3_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164478,6 +165352,8 @@ static int dissect_SysInfoTypeSB3_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_,
   return offset;
 }
 int dissect_rrc_ToTargetRNC_Container_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164486,6 +165362,8 @@ int dissect_rrc_ToTargetRNC_Container_PDU(tvbuff_t *tvb _U_, packet_info *pinfo 
   return offset;
 }
 int dissect_rrc_TargetRNC_ToSourceRNC_Container_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164494,6 +165372,8 @@ int dissect_rrc_TargetRNC_ToSourceRNC_Container_PDU(tvbuff_t *tvb _U_, packet_in
   return offset;
 }
 static int dissect_CellUpdate_r3_add_ext_IEs_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164502,6 +165382,8 @@ static int dissect_CellUpdate_r3_add_ext_IEs_PDU(tvbuff_t *tvb _U_, packet_info 
   return offset;
 }
 static int dissect_CellUpdateConfirm_r7_add_ext_IEs_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164510,6 +165392,8 @@ static int dissect_CellUpdateConfirm_r7_add_ext_IEs_PDU(tvbuff_t *tvb _U_, packe
   return offset;
 }
 static int dissect_InitialDirectTransfer_r3_add_ext_IEs_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164518,6 +165402,8 @@ static int dissect_InitialDirectTransfer_r3_add_ext_IEs_PDU(tvbuff_t *tvb _U_, p
   return offset;
 }
 static int dissect_InterRATHandoverInfo_r3_add_ext_IEs_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164526,6 +165412,8 @@ static int dissect_InterRATHandoverInfo_r3_add_ext_IEs_PDU(tvbuff_t *tvb _U_, pa
   return offset;
 }
 static int dissect_RadioBearerSetup_r7_add_ext_IEs_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164534,6 +165422,8 @@ static int dissect_RadioBearerSetup_r7_add_ext_IEs_PDU(tvbuff_t *tvb _U_, packet
   return offset;
 }
 static int dissect_RRCConnectionSetupComplete_r3_add_ext_IEs_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164542,6 +165432,8 @@ static int dissect_RRCConnectionSetupComplete_r3_add_ext_IEs_PDU(tvbuff_t *tvb _
   return offset;
 }
 static int dissect_UE_CapabilityContainer_IEs_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164550,6 +165442,8 @@ static int dissect_UE_CapabilityContainer_IEs_PDU(tvbuff_t *tvb _U_, packet_info
   return offset;
 }
 static int dissect_UECapabilityInformation_r3_add_ext_IEs_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164558,6 +165452,8 @@ static int dissect_UECapabilityInformation_r3_add_ext_IEs_PDU(tvbuff_t *tvb _U_,
   return offset;
 }
 static int dissect_URAUpdate_r3_add_ext_IEs_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164566,6 +165462,8 @@ static int dissect_URAUpdate_r3_add_ext_IEs_PDU(tvbuff_t *tvb _U_, packet_info *
   return offset;
 }
 static int dissect_SRNC_RelocationInfo_v3h0ext_IEs_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164574,6 +165472,8 @@ static int dissect_SRNC_RelocationInfo_v3h0ext_IEs_PDU(tvbuff_t *tvb _U_, packet
   return offset;
 }
 static int dissect_SRNC_RelocationInfo_r6_add_ext_IEs_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164582,6 +165482,8 @@ static int dissect_SRNC_RelocationInfo_r6_add_ext_IEs_PDU(tvbuff_t *tvb _U_, pac
   return offset;
 }
 static int dissect_SRNC_RelocationInfo_r7_add_ext_IEs_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
+  proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
+  proto_item_set_hidden(prot_ti);
   int offset = 0;
   asn1_ctx_t asn1_ctx;
   asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
@@ -164589,18 +165491,10 @@ static int dissect_SRNC_RelocationInfo_r7_add_ext_IEs_PDU(tvbuff_t *tvb _U_, pac
   offset += 7; offset >>= 3;
   return offset;
 }
-static int dissect_MeasurementReport_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_) {
-  int offset = 0;
-  asn1_ctx_t asn1_ctx;
-  asn1_ctx_init(&asn1_ctx, ASN1_ENC_PER, FALSE, pinfo);
-  offset = dissect_rrc_MeasurementReport(tvb, offset, &asn1_ctx, tree, hf_rrc_MeasurementReport_PDU);
-  offset += 7; offset >>= 3;
-  return offset;
-}
 
 
 /*--- End of included file: packet-rrc-fn.c ---*/
-#line 405 "./asn1/rrc/packet-rrc-template.c"
+#line 454 "./asn1/rrc/packet-rrc-template.c"
 
 
 static int
@@ -164740,6 +165634,10 @@ void proto_register_rrc(void) {
         NULL, HFILL }},
     { &hf_rrc_rrc_InterRATHandoverInfo_PDU,
       { "InterRATHandoverInfo", "rrc.InterRATHandoverInfo_element",
+        FT_NONE, BASE_NONE, NULL, 0,
+        NULL, HFILL }},
+    { &hf_rrc_rrc_MeasurementReport_PDU,
+      { "MeasurementReport", "rrc.MeasurementReport_element",
         FT_NONE, BASE_NONE, NULL, 0,
         NULL, HFILL }},
     { &hf_rrc_SystemInformation_BCH_PDU,
@@ -164946,11 +165844,11 @@ void proto_register_rrc(void) {
       { "SysInfoType25", "rrc.SysInfoType25_element",
         FT_NONE, BASE_NONE, NULL, 0,
         NULL, HFILL }},
-    { &hf_rrc_SysInfoTypeSB1_PDU,
+    { &hf_rrc_rrc_SysInfoTypeSB1_PDU,
       { "SysInfoTypeSB1", "rrc.SysInfoTypeSB1_element",
         FT_NONE, BASE_NONE, NULL, 0,
         NULL, HFILL }},
-    { &hf_rrc_SysInfoTypeSB2_PDU,
+    { &hf_rrc_rrc_SysInfoTypeSB2_PDU,
       { "SysInfoTypeSB2", "rrc.SysInfoTypeSB2_element",
         FT_NONE, BASE_NONE, NULL, 0,
         NULL, HFILL }},
@@ -165012,10 +165910,6 @@ void proto_register_rrc(void) {
         NULL, HFILL }},
     { &hf_rrc_SRNC_RelocationInfo_r7_add_ext_IEs_PDU,
       { "SRNC-RelocationInfo-r7-add-ext-IEs", "rrc.SRNC_RelocationInfo_r7_add_ext_IEs_element",
-        FT_NONE, BASE_NONE, NULL, 0,
-        NULL, HFILL }},
-    { &hf_rrc_MeasurementReport_PDU,
-      { "MeasurementReport", "rrc.MeasurementReport_element",
         FT_NONE, BASE_NONE, NULL, 0,
         NULL, HFILL }},
     { &hf_rrc_integrityCheckInfo,
@@ -207375,884 +208269,884 @@ void proto_register_rrc(void) {
         FT_UINT32, BASE_DEC, NULL, 0,
         "INTEGER_0_65535", HFILL }},
     { &hf_rrc_T_cipheringAlgorithmCap_spare15,
-      { "spare15", "rrc.spare15",
+      { "spare15", "rrc.T.cipheringAlgorithmCap.spare15",
         FT_BOOLEAN, 8, NULL, 0x80,
         NULL, HFILL }},
     { &hf_rrc_T_cipheringAlgorithmCap_spare14,
-      { "spare14", "rrc.spare14",
+      { "spare14", "rrc.T.cipheringAlgorithmCap.spare14",
         FT_BOOLEAN, 8, NULL, 0x40,
         NULL, HFILL }},
     { &hf_rrc_T_cipheringAlgorithmCap_spare13,
-      { "spare13", "rrc.spare13",
+      { "spare13", "rrc.T.cipheringAlgorithmCap.spare13",
         FT_BOOLEAN, 8, NULL, 0x20,
         NULL, HFILL }},
     { &hf_rrc_T_cipheringAlgorithmCap_spare12,
-      { "spare12", "rrc.spare12",
+      { "spare12", "rrc.T.cipheringAlgorithmCap.spare12",
         FT_BOOLEAN, 8, NULL, 0x10,
         NULL, HFILL }},
     { &hf_rrc_T_cipheringAlgorithmCap_spare11,
-      { "spare11", "rrc.spare11",
+      { "spare11", "rrc.T.cipheringAlgorithmCap.spare11",
         FT_BOOLEAN, 8, NULL, 0x08,
         NULL, HFILL }},
     { &hf_rrc_T_cipheringAlgorithmCap_spare10,
-      { "spare10", "rrc.spare10",
+      { "spare10", "rrc.T.cipheringAlgorithmCap.spare10",
         FT_BOOLEAN, 8, NULL, 0x04,
         NULL, HFILL }},
     { &hf_rrc_T_cipheringAlgorithmCap_spare9,
-      { "spare9", "rrc.spare9",
+      { "spare9", "rrc.T.cipheringAlgorithmCap.spare9",
         FT_BOOLEAN, 8, NULL, 0x02,
         NULL, HFILL }},
     { &hf_rrc_T_cipheringAlgorithmCap_spare8,
-      { "spare8", "rrc.spare8",
+      { "spare8", "rrc.T.cipheringAlgorithmCap.spare8",
         FT_BOOLEAN, 8, NULL, 0x01,
         NULL, HFILL }},
     { &hf_rrc_T_cipheringAlgorithmCap_spare7,
-      { "spare7", "rrc.spare7",
+      { "spare7", "rrc.T.cipheringAlgorithmCap.spare7",
         FT_BOOLEAN, 8, NULL, 0x80,
         NULL, HFILL }},
     { &hf_rrc_T_cipheringAlgorithmCap_spare6,
-      { "spare6", "rrc.spare6",
+      { "spare6", "rrc.T.cipheringAlgorithmCap.spare6",
         FT_BOOLEAN, 8, NULL, 0x40,
         NULL, HFILL }},
     { &hf_rrc_T_cipheringAlgorithmCap_spare5,
-      { "spare5", "rrc.spare5",
+      { "spare5", "rrc.T.cipheringAlgorithmCap.spare5",
         FT_BOOLEAN, 8, NULL, 0x20,
         NULL, HFILL }},
     { &hf_rrc_T_cipheringAlgorithmCap_spare4,
-      { "spare4", "rrc.spare4",
+      { "spare4", "rrc.T.cipheringAlgorithmCap.spare4",
         FT_BOOLEAN, 8, NULL, 0x10,
         NULL, HFILL }},
     { &hf_rrc_T_cipheringAlgorithmCap_spare3,
-      { "spare3", "rrc.spare3",
+      { "spare3", "rrc.T.cipheringAlgorithmCap.spare3",
         FT_BOOLEAN, 8, NULL, 0x08,
         NULL, HFILL }},
     { &hf_rrc_T_cipheringAlgorithmCap_uea2,
-      { "uea2", "rrc.uea2",
+      { "uea2", "rrc.T.cipheringAlgorithmCap.uea2",
         FT_BOOLEAN, 8, NULL, 0x04,
         NULL, HFILL }},
     { &hf_rrc_T_cipheringAlgorithmCap_uea1,
-      { "uea1", "rrc.uea1",
+      { "uea1", "rrc.T.cipheringAlgorithmCap.uea1",
         FT_BOOLEAN, 8, NULL, 0x02,
         NULL, HFILL }},
     { &hf_rrc_T_cipheringAlgorithmCap_uea0,
-      { "uea0", "rrc.uea0",
+      { "uea0", "rrc.T.cipheringAlgorithmCap.uea0",
         FT_BOOLEAN, 8, NULL, 0x01,
         NULL, HFILL }},
     { &hf_rrc_T_integrityProtectionAlgorithmCap_spare15,
-      { "spare15", "rrc.spare15",
+      { "spare15", "rrc.T.integrityProtectionAlgorithmCap.spare15",
         FT_BOOLEAN, 8, NULL, 0x80,
         NULL, HFILL }},
     { &hf_rrc_T_integrityProtectionAlgorithmCap_spare14,
-      { "spare14", "rrc.spare14",
+      { "spare14", "rrc.T.integrityProtectionAlgorithmCap.spare14",
         FT_BOOLEAN, 8, NULL, 0x40,
         NULL, HFILL }},
     { &hf_rrc_T_integrityProtectionAlgorithmCap_spare13,
-      { "spare13", "rrc.spare13",
+      { "spare13", "rrc.T.integrityProtectionAlgorithmCap.spare13",
         FT_BOOLEAN, 8, NULL, 0x20,
         NULL, HFILL }},
     { &hf_rrc_T_integrityProtectionAlgorithmCap_spare12,
-      { "spare12", "rrc.spare12",
+      { "spare12", "rrc.T.integrityProtectionAlgorithmCap.spare12",
         FT_BOOLEAN, 8, NULL, 0x10,
         NULL, HFILL }},
     { &hf_rrc_T_integrityProtectionAlgorithmCap_spare11,
-      { "spare11", "rrc.spare11",
+      { "spare11", "rrc.T.integrityProtectionAlgorithmCap.spare11",
         FT_BOOLEAN, 8, NULL, 0x08,
         NULL, HFILL }},
     { &hf_rrc_T_integrityProtectionAlgorithmCap_spare10,
-      { "spare10", "rrc.spare10",
+      { "spare10", "rrc.T.integrityProtectionAlgorithmCap.spare10",
         FT_BOOLEAN, 8, NULL, 0x04,
         NULL, HFILL }},
     { &hf_rrc_T_integrityProtectionAlgorithmCap_spare9,
-      { "spare9", "rrc.spare9",
+      { "spare9", "rrc.T.integrityProtectionAlgorithmCap.spare9",
         FT_BOOLEAN, 8, NULL, 0x02,
         NULL, HFILL }},
     { &hf_rrc_T_integrityProtectionAlgorithmCap_spare8,
-      { "spare8", "rrc.spare8",
+      { "spare8", "rrc.T.integrityProtectionAlgorithmCap.spare8",
         FT_BOOLEAN, 8, NULL, 0x01,
         NULL, HFILL }},
     { &hf_rrc_T_integrityProtectionAlgorithmCap_spare7,
-      { "spare7", "rrc.spare7",
+      { "spare7", "rrc.T.integrityProtectionAlgorithmCap.spare7",
         FT_BOOLEAN, 8, NULL, 0x80,
         NULL, HFILL }},
     { &hf_rrc_T_integrityProtectionAlgorithmCap_spare6,
-      { "spare6", "rrc.spare6",
+      { "spare6", "rrc.T.integrityProtectionAlgorithmCap.spare6",
         FT_BOOLEAN, 8, NULL, 0x40,
         NULL, HFILL }},
     { &hf_rrc_T_integrityProtectionAlgorithmCap_spare5,
-      { "spare5", "rrc.spare5",
+      { "spare5", "rrc.T.integrityProtectionAlgorithmCap.spare5",
         FT_BOOLEAN, 8, NULL, 0x20,
         NULL, HFILL }},
     { &hf_rrc_T_integrityProtectionAlgorithmCap_spare4,
-      { "spare4", "rrc.spare4",
+      { "spare4", "rrc.T.integrityProtectionAlgorithmCap.spare4",
         FT_BOOLEAN, 8, NULL, 0x10,
         NULL, HFILL }},
     { &hf_rrc_T_integrityProtectionAlgorithmCap_spare3,
-      { "spare3", "rrc.spare3",
+      { "spare3", "rrc.T.integrityProtectionAlgorithmCap.spare3",
         FT_BOOLEAN, 8, NULL, 0x08,
         NULL, HFILL }},
     { &hf_rrc_T_integrityProtectionAlgorithmCap_uia2,
-      { "uia2", "rrc.uia2",
+      { "uia2", "rrc.T.integrityProtectionAlgorithmCap.uia2",
         FT_BOOLEAN, 8, NULL, 0x04,
         NULL, HFILL }},
     { &hf_rrc_T_integrityProtectionAlgorithmCap_uia1,
-      { "uia1", "rrc.uia1",
+      { "uia1", "rrc.T.integrityProtectionAlgorithmCap.uia1",
         FT_BOOLEAN, 8, NULL, 0x02,
         NULL, HFILL }},
     { &hf_rrc_T_integrityProtectionAlgorithmCap_spare0,
-      { "spare0", "rrc.spare0",
+      { "spare0", "rrc.T.integrityProtectionAlgorithmCap.spare0",
         FT_BOOLEAN, 8, NULL, 0x01,
         NULL, HFILL }},
     { &hf_rrc_T_assignedSubChannelNumber_b3,
-      { "b3", "rrc.b3",
+      { "b3", "rrc.T.assignedSubChannelNumber.b3",
         FT_BOOLEAN, 8, NULL, 0x80,
         NULL, HFILL }},
     { &hf_rrc_T_assignedSubChannelNumber_b2,
-      { "b2", "rrc.b2",
+      { "b2", "rrc.T.assignedSubChannelNumber.b2",
         FT_BOOLEAN, 8, NULL, 0x40,
         NULL, HFILL }},
     { &hf_rrc_T_assignedSubChannelNumber_b1,
-      { "b1", "rrc.b1",
+      { "b1", "rrc.T.assignedSubChannelNumber.b1",
         FT_BOOLEAN, 8, NULL, 0x20,
         NULL, HFILL }},
     { &hf_rrc_T_assignedSubChannelNumber_b0,
-      { "b0", "rrc.b0",
+      { "b0", "rrc.T.assignedSubChannelNumber.b0",
         FT_BOOLEAN, 8, NULL, 0x10,
         NULL, HFILL }},
     { &hf_rrc_T_channelisationCodeIndices_chCodeIndex7,
-      { "chCodeIndex7", "rrc.chCodeIndex7",
+      { "chCodeIndex7", "rrc.T.channelisationCodeIndices.chCodeIndex7",
         FT_BOOLEAN, 8, NULL, 0x80,
         NULL, HFILL }},
     { &hf_rrc_T_channelisationCodeIndices_chCodeIndex6,
-      { "chCodeIndex6", "rrc.chCodeIndex6",
+      { "chCodeIndex6", "rrc.T.channelisationCodeIndices.chCodeIndex6",
         FT_BOOLEAN, 8, NULL, 0x40,
         NULL, HFILL }},
     { &hf_rrc_T_channelisationCodeIndices_chCodeIndex5,
-      { "chCodeIndex5", "rrc.chCodeIndex5",
+      { "chCodeIndex5", "rrc.T.channelisationCodeIndices.chCodeIndex5",
         FT_BOOLEAN, 8, NULL, 0x20,
         NULL, HFILL }},
     { &hf_rrc_T_channelisationCodeIndices_chCodeIndex4,
-      { "chCodeIndex4", "rrc.chCodeIndex4",
+      { "chCodeIndex4", "rrc.T.channelisationCodeIndices.chCodeIndex4",
         FT_BOOLEAN, 8, NULL, 0x10,
         NULL, HFILL }},
     { &hf_rrc_T_channelisationCodeIndices_chCodeIndex3,
-      { "chCodeIndex3", "rrc.chCodeIndex3",
+      { "chCodeIndex3", "rrc.T.channelisationCodeIndices.chCodeIndex3",
         FT_BOOLEAN, 8, NULL, 0x08,
         NULL, HFILL }},
     { &hf_rrc_T_channelisationCodeIndices_chCodeIndex2,
-      { "chCodeIndex2", "rrc.chCodeIndex2",
+      { "chCodeIndex2", "rrc.T.channelisationCodeIndices.chCodeIndex2",
         FT_BOOLEAN, 8, NULL, 0x04,
         NULL, HFILL }},
     { &hf_rrc_T_channelisationCodeIndices_chCodeIndex1,
-      { "chCodeIndex1", "rrc.chCodeIndex1",
+      { "chCodeIndex1", "rrc.T.channelisationCodeIndices.chCodeIndex1",
         FT_BOOLEAN, 8, NULL, 0x02,
         NULL, HFILL }},
     { &hf_rrc_T_channelisationCodeIndices_chCodeIndex0,
-      { "chCodeIndex0", "rrc.chCodeIndex0",
+      { "chCodeIndex0", "rrc.T.channelisationCodeIndices.chCodeIndex0",
         FT_BOOLEAN, 8, NULL, 0x01,
         NULL, HFILL }},
     { &hf_rrc_T_subchannels_01_subCh3,
-      { "subCh3", "rrc.subCh3",
+      { "subCh3", "rrc.T.subchannels.01.subCh3",
         FT_BOOLEAN, 8, NULL, 0x80,
         NULL, HFILL }},
     { &hf_rrc_T_subchannels_01_subCh2,
-      { "subCh2", "rrc.subCh2",
+      { "subCh2", "rrc.T.subchannels.01.subCh2",
         FT_BOOLEAN, 8, NULL, 0x40,
         NULL, HFILL }},
     { &hf_rrc_T_subchannels_01_subCh1,
-      { "subCh1", "rrc.subCh1",
+      { "subCh1", "rrc.T.subchannels.01.subCh1",
         FT_BOOLEAN, 8, NULL, 0x20,
         NULL, HFILL }},
     { &hf_rrc_T_subchannels_01_subCh0,
-      { "subCh0", "rrc.subCh0",
+      { "subCh0", "rrc.T.subchannels.01.subCh0",
         FT_BOOLEAN, 8, NULL, 0x10,
         NULL, HFILL }},
     { &hf_rrc_T_subchannels_02_subCh7,
-      { "subCh7", "rrc.subCh7",
+      { "subCh7", "rrc.T.subchannels.02.subCh7",
         FT_BOOLEAN, 8, NULL, 0x80,
         NULL, HFILL }},
     { &hf_rrc_T_subchannels_02_subCh6,
-      { "subCh6", "rrc.subCh6",
+      { "subCh6", "rrc.T.subchannels.02.subCh6",
         FT_BOOLEAN, 8, NULL, 0x40,
         NULL, HFILL }},
     { &hf_rrc_T_subchannels_02_subCh5,
-      { "subCh5", "rrc.subCh5",
+      { "subCh5", "rrc.T.subchannels.02.subCh5",
         FT_BOOLEAN, 8, NULL, 0x20,
         NULL, HFILL }},
     { &hf_rrc_T_subchannels_02_subCh4,
-      { "subCh4", "rrc.subCh4",
+      { "subCh4", "rrc.T.subchannels.02.subCh4",
         FT_BOOLEAN, 8, NULL, 0x10,
         NULL, HFILL }},
     { &hf_rrc_T_subchannels_02_subCh3,
-      { "subCh3", "rrc.subCh3",
+      { "subCh3", "rrc.T.subchannels.02.subCh3",
         FT_BOOLEAN, 8, NULL, 0x08,
         NULL, HFILL }},
     { &hf_rrc_T_subchannels_02_subCh2,
-      { "subCh2", "rrc.subCh2",
+      { "subCh2", "rrc.T.subchannels.02.subCh2",
         FT_BOOLEAN, 8, NULL, 0x04,
         NULL, HFILL }},
     { &hf_rrc_T_subchannels_02_subCh1,
-      { "subCh1", "rrc.subCh1",
+      { "subCh1", "rrc.T.subchannels.02.subCh1",
         FT_BOOLEAN, 8, NULL, 0x02,
         NULL, HFILL }},
     { &hf_rrc_T_subchannels_02_subCh0,
-      { "subCh0", "rrc.subCh0",
+      { "subCh0", "rrc.T.subchannels.02.subCh0",
         FT_BOOLEAN, 8, NULL, 0x01,
         NULL, HFILL }},
     { &hf_rrc_T_channelisationCodeIndices_01_chCodeIndex15,
-      { "chCodeIndex15", "rrc.chCodeIndex15",
+      { "chCodeIndex15", "rrc.T.channelisationCodeIndices.01.chCodeIndex15",
         FT_BOOLEAN, 8, NULL, 0x80,
         NULL, HFILL }},
     { &hf_rrc_T_channelisationCodeIndices_01_chCodeIndex14,
-      { "chCodeIndex14", "rrc.chCodeIndex14",
+      { "chCodeIndex14", "rrc.T.channelisationCodeIndices.01.chCodeIndex14",
         FT_BOOLEAN, 8, NULL, 0x40,
         NULL, HFILL }},
     { &hf_rrc_T_channelisationCodeIndices_01_chCodeIndex13,
-      { "chCodeIndex13", "rrc.chCodeIndex13",
+      { "chCodeIndex13", "rrc.T.channelisationCodeIndices.01.chCodeIndex13",
         FT_BOOLEAN, 8, NULL, 0x20,
         NULL, HFILL }},
     { &hf_rrc_T_channelisationCodeIndices_01_chCodeIndex12,
-      { "chCodeIndex12", "rrc.chCodeIndex12",
+      { "chCodeIndex12", "rrc.T.channelisationCodeIndices.01.chCodeIndex12",
         FT_BOOLEAN, 8, NULL, 0x10,
         NULL, HFILL }},
     { &hf_rrc_T_channelisationCodeIndices_01_chCodeIndex11,
-      { "chCodeIndex11", "rrc.chCodeIndex11",
+      { "chCodeIndex11", "rrc.T.channelisationCodeIndices.01.chCodeIndex11",
         FT_BOOLEAN, 8, NULL, 0x08,
         NULL, HFILL }},
     { &hf_rrc_T_channelisationCodeIndices_01_chCodeIndex10,
-      { "chCodeIndex10", "rrc.chCodeIndex10",
+      { "chCodeIndex10", "rrc.T.channelisationCodeIndices.01.chCodeIndex10",
         FT_BOOLEAN, 8, NULL, 0x04,
         NULL, HFILL }},
     { &hf_rrc_T_channelisationCodeIndices_01_chCodeIndex9,
-      { "chCodeIndex9", "rrc.chCodeIndex9",
+      { "chCodeIndex9", "rrc.T.channelisationCodeIndices.01.chCodeIndex9",
         FT_BOOLEAN, 8, NULL, 0x02,
         NULL, HFILL }},
     { &hf_rrc_T_channelisationCodeIndices_01_chCodeIndex8,
-      { "chCodeIndex8", "rrc.chCodeIndex8",
+      { "chCodeIndex8", "rrc.T.channelisationCodeIndices.01.chCodeIndex8",
         FT_BOOLEAN, 8, NULL, 0x01,
         NULL, HFILL }},
     { &hf_rrc_T_channelisationCodeIndices_01_chCodeIndex7,
-      { "chCodeIndex7", "rrc.chCodeIndex7",
+      { "chCodeIndex7", "rrc.T.channelisationCodeIndices.01.chCodeIndex7",
         FT_BOOLEAN, 8, NULL, 0x80,
         NULL, HFILL }},
     { &hf_rrc_T_channelisationCodeIndices_01_chCodeIndex6,
-      { "chCodeIndex6", "rrc.chCodeIndex6",
+      { "chCodeIndex6", "rrc.T.channelisationCodeIndices.01.chCodeIndex6",
         FT_BOOLEAN, 8, NULL, 0x40,
         NULL, HFILL }},
     { &hf_rrc_T_channelisationCodeIndices_01_chCodeIndex5,
-      { "chCodeIndex5", "rrc.chCodeIndex5",
+      { "chCodeIndex5", "rrc.T.channelisationCodeIndices.01.chCodeIndex5",
         FT_BOOLEAN, 8, NULL, 0x20,
         NULL, HFILL }},
     { &hf_rrc_T_channelisationCodeIndices_01_chCodeIndex4,
-      { "chCodeIndex4", "rrc.chCodeIndex4",
+      { "chCodeIndex4", "rrc.T.channelisationCodeIndices.01.chCodeIndex4",
         FT_BOOLEAN, 8, NULL, 0x10,
         NULL, HFILL }},
     { &hf_rrc_T_channelisationCodeIndices_01_chCodeIndex3,
-      { "chCodeIndex3", "rrc.chCodeIndex3",
+      { "chCodeIndex3", "rrc.T.channelisationCodeIndices.01.chCodeIndex3",
         FT_BOOLEAN, 8, NULL, 0x08,
         NULL, HFILL }},
     { &hf_rrc_T_channelisationCodeIndices_01_chCodeIndex2,
-      { "chCodeIndex2", "rrc.chCodeIndex2",
+      { "chCodeIndex2", "rrc.T.channelisationCodeIndices.01.chCodeIndex2",
         FT_BOOLEAN, 8, NULL, 0x04,
         NULL, HFILL }},
     { &hf_rrc_T_channelisationCodeIndices_01_chCodeIndex1,
-      { "chCodeIndex1", "rrc.chCodeIndex1",
+      { "chCodeIndex1", "rrc.T.channelisationCodeIndices.01.chCodeIndex1",
         FT_BOOLEAN, 8, NULL, 0x02,
         NULL, HFILL }},
     { &hf_rrc_T_channelisationCodeIndices_01_chCodeIndex0,
-      { "chCodeIndex0", "rrc.chCodeIndex0",
+      { "chCodeIndex0", "rrc.T.channelisationCodeIndices.01.chCodeIndex0",
         FT_BOOLEAN, 8, NULL, 0x01,
         NULL, HFILL }},
     { &hf_rrc_T_subchannels_04_subCh3,
-      { "subCh3", "rrc.subCh3",
+      { "subCh3", "rrc.T.subchannels.04.subCh3",
         FT_BOOLEAN, 8, NULL, 0x80,
         NULL, HFILL }},
     { &hf_rrc_T_subchannels_04_subCh2,
-      { "subCh2", "rrc.subCh2",
+      { "subCh2", "rrc.T.subchannels.04.subCh2",
         FT_BOOLEAN, 8, NULL, 0x40,
         NULL, HFILL }},
     { &hf_rrc_T_subchannels_04_subCh1,
-      { "subCh1", "rrc.subCh1",
+      { "subCh1", "rrc.T.subchannels.04.subCh1",
         FT_BOOLEAN, 8, NULL, 0x20,
         NULL, HFILL }},
     { &hf_rrc_T_subchannels_04_subCh0,
-      { "subCh0", "rrc.subCh0",
+      { "subCh0", "rrc.T.subchannels.04.subCh0",
         FT_BOOLEAN, 8, NULL, 0x10,
         NULL, HFILL }},
     { &hf_rrc_T_subchannels_05_subCh7,
-      { "subCh7", "rrc.subCh7",
+      { "subCh7", "rrc.T.subchannels.05.subCh7",
         FT_BOOLEAN, 8, NULL, 0x80,
         NULL, HFILL }},
     { &hf_rrc_T_subchannels_05_subCh6,
-      { "subCh6", "rrc.subCh6",
+      { "subCh6", "rrc.T.subchannels.05.subCh6",
         FT_BOOLEAN, 8, NULL, 0x40,
         NULL, HFILL }},
     { &hf_rrc_T_subchannels_05_subCh5,
-      { "subCh5", "rrc.subCh5",
+      { "subCh5", "rrc.T.subchannels.05.subCh5",
         FT_BOOLEAN, 8, NULL, 0x20,
         NULL, HFILL }},
     { &hf_rrc_T_subchannels_05_subCh4,
-      { "subCh4", "rrc.subCh4",
+      { "subCh4", "rrc.T.subchannels.05.subCh4",
         FT_BOOLEAN, 8, NULL, 0x10,
         NULL, HFILL }},
     { &hf_rrc_T_subchannels_05_subCh3,
-      { "subCh3", "rrc.subCh3",
+      { "subCh3", "rrc.T.subchannels.05.subCh3",
         FT_BOOLEAN, 8, NULL, 0x08,
         NULL, HFILL }},
     { &hf_rrc_T_subchannels_05_subCh2,
-      { "subCh2", "rrc.subCh2",
+      { "subCh2", "rrc.T.subchannels.05.subCh2",
         FT_BOOLEAN, 8, NULL, 0x04,
         NULL, HFILL }},
     { &hf_rrc_T_subchannels_05_subCh1,
-      { "subCh1", "rrc.subCh1",
+      { "subCh1", "rrc.T.subchannels.05.subCh1",
         FT_BOOLEAN, 8, NULL, 0x02,
         NULL, HFILL }},
     { &hf_rrc_T_subchannels_05_subCh0,
-      { "subCh0", "rrc.subCh0",
+      { "subCh0", "rrc.T.subchannels.05.subCh0",
         FT_BOOLEAN, 8, NULL, 0x01,
         NULL, HFILL }},
     { &hf_rrc_T_subchannels_06_subCh15,
-      { "subCh15", "rrc.subCh15",
+      { "subCh15", "rrc.T.subchannels.06.subCh15",
         FT_BOOLEAN, 8, NULL, 0x80,
         NULL, HFILL }},
     { &hf_rrc_T_subchannels_06_subCh14,
-      { "subCh14", "rrc.subCh14",
+      { "subCh14", "rrc.T.subchannels.06.subCh14",
         FT_BOOLEAN, 8, NULL, 0x40,
         NULL, HFILL }},
     { &hf_rrc_T_subchannels_06_subCh13,
-      { "subCh13", "rrc.subCh13",
+      { "subCh13", "rrc.T.subchannels.06.subCh13",
         FT_BOOLEAN, 8, NULL, 0x20,
         NULL, HFILL }},
     { &hf_rrc_T_subchannels_06_subCh12,
-      { "subCh12", "rrc.subCh12",
+      { "subCh12", "rrc.T.subchannels.06.subCh12",
         FT_BOOLEAN, 8, NULL, 0x10,
         NULL, HFILL }},
     { &hf_rrc_T_subchannels_06_subCh11,
-      { "subCh11", "rrc.subCh11",
+      { "subCh11", "rrc.T.subchannels.06.subCh11",
         FT_BOOLEAN, 8, NULL, 0x08,
         NULL, HFILL }},
     { &hf_rrc_T_subchannels_06_subCh10,
-      { "subCh10", "rrc.subCh10",
+      { "subCh10", "rrc.T.subchannels.06.subCh10",
         FT_BOOLEAN, 8, NULL, 0x04,
         NULL, HFILL }},
     { &hf_rrc_T_subchannels_06_subCh9,
-      { "subCh9", "rrc.subCh9",
+      { "subCh9", "rrc.T.subchannels.06.subCh9",
         FT_BOOLEAN, 8, NULL, 0x02,
         NULL, HFILL }},
     { &hf_rrc_T_subchannels_06_subCh8,
-      { "subCh8", "rrc.subCh8",
+      { "subCh8", "rrc.T.subchannels.06.subCh8",
         FT_BOOLEAN, 8, NULL, 0x01,
         NULL, HFILL }},
     { &hf_rrc_T_subchannels_06_subCh7,
-      { "subCh7", "rrc.subCh7",
+      { "subCh7", "rrc.T.subchannels.06.subCh7",
         FT_BOOLEAN, 8, NULL, 0x80,
         NULL, HFILL }},
     { &hf_rrc_T_subchannels_06_subCh6,
-      { "subCh6", "rrc.subCh6",
+      { "subCh6", "rrc.T.subchannels.06.subCh6",
         FT_BOOLEAN, 8, NULL, 0x40,
         NULL, HFILL }},
     { &hf_rrc_T_subchannels_06_subCh5,
-      { "subCh5", "rrc.subCh5",
+      { "subCh5", "rrc.T.subchannels.06.subCh5",
         FT_BOOLEAN, 8, NULL, 0x20,
         NULL, HFILL }},
     { &hf_rrc_T_subchannels_06_subCh4,
-      { "subCh4", "rrc.subCh4",
+      { "subCh4", "rrc.T.subchannels.06.subCh4",
         FT_BOOLEAN, 8, NULL, 0x10,
         NULL, HFILL }},
     { &hf_rrc_T_subchannels_06_subCh3,
-      { "subCh3", "rrc.subCh3",
+      { "subCh3", "rrc.T.subchannels.06.subCh3",
         FT_BOOLEAN, 8, NULL, 0x08,
         NULL, HFILL }},
     { &hf_rrc_T_subchannels_06_subCh2,
-      { "subCh2", "rrc.subCh2",
+      { "subCh2", "rrc.T.subchannels.06.subCh2",
         FT_BOOLEAN, 8, NULL, 0x04,
         NULL, HFILL }},
     { &hf_rrc_T_subchannels_06_subCh1,
-      { "subCh1", "rrc.subCh1",
+      { "subCh1", "rrc.T.subchannels.06.subCh1",
         FT_BOOLEAN, 8, NULL, 0x02,
         NULL, HFILL }},
     { &hf_rrc_T_subchannels_06_subCh0,
-      { "subCh0", "rrc.subCh0",
+      { "subCh0", "rrc.T.subchannels.06.subCh0",
         FT_BOOLEAN, 8, NULL, 0x01,
         NULL, HFILL }},
     { &hf_rrc_T_availableSYNC_UlCodesIndics_sulCodeIndex7,
-      { "sulCodeIndex7", "rrc.sulCodeIndex7",
+      { "sulCodeIndex7", "rrc.T.availableSYNC.UlCodesIndics.sulCodeIndex7",
         FT_BOOLEAN, 8, NULL, 0x80,
         NULL, HFILL }},
     { &hf_rrc_T_availableSYNC_UlCodesIndics_sulCodeIndex6,
-      { "sulCodeIndex6", "rrc.sulCodeIndex6",
+      { "sulCodeIndex6", "rrc.T.availableSYNC.UlCodesIndics.sulCodeIndex6",
         FT_BOOLEAN, 8, NULL, 0x40,
         NULL, HFILL }},
     { &hf_rrc_T_availableSYNC_UlCodesIndics_sulCodeIndex5,
-      { "sulCodeIndex5", "rrc.sulCodeIndex5",
+      { "sulCodeIndex5", "rrc.T.availableSYNC.UlCodesIndics.sulCodeIndex5",
         FT_BOOLEAN, 8, NULL, 0x20,
         NULL, HFILL }},
     { &hf_rrc_T_availableSYNC_UlCodesIndics_sulCodeIndex4,
-      { "sulCodeIndex4", "rrc.sulCodeIndex4",
+      { "sulCodeIndex4", "rrc.T.availableSYNC.UlCodesIndics.sulCodeIndex4",
         FT_BOOLEAN, 8, NULL, 0x10,
         NULL, HFILL }},
     { &hf_rrc_T_availableSYNC_UlCodesIndics_sulCodeIndex3,
-      { "sulCodeIndex3", "rrc.sulCodeIndex3",
+      { "sulCodeIndex3", "rrc.T.availableSYNC.UlCodesIndics.sulCodeIndex3",
         FT_BOOLEAN, 8, NULL, 0x08,
         NULL, HFILL }},
     { &hf_rrc_T_availableSYNC_UlCodesIndics_sulCodeIndex2,
-      { "sulCodeIndex2", "rrc.sulCodeIndex2",
+      { "sulCodeIndex2", "rrc.T.availableSYNC.UlCodesIndics.sulCodeIndex2",
         FT_BOOLEAN, 8, NULL, 0x04,
         NULL, HFILL }},
     { &hf_rrc_T_availableSYNC_UlCodesIndics_sulCodeIndex1,
-      { "sulCodeIndex1", "rrc.sulCodeIndex1",
+      { "sulCodeIndex1", "rrc.T.availableSYNC.UlCodesIndics.sulCodeIndex1",
         FT_BOOLEAN, 8, NULL, 0x02,
         NULL, HFILL }},
     { &hf_rrc_T_availableSYNC_UlCodesIndics_sulCodeIndex0,
-      { "sulCodeIndex0", "rrc.sulCodeIndex0",
+      { "sulCodeIndex0", "rrc.T.availableSYNC.UlCodesIndics.sulCodeIndex0",
         FT_BOOLEAN, 8, NULL, 0x01,
         NULL, HFILL }},
     { &hf_rrc_T_subchannels_08_subCh3,
-      { "subCh3", "rrc.subCh3",
+      { "subCh3", "rrc.T.subchannels.08.subCh3",
         FT_BOOLEAN, 8, NULL, 0x80,
         NULL, HFILL }},
     { &hf_rrc_T_subchannels_08_subCh2,
-      { "subCh2", "rrc.subCh2",
+      { "subCh2", "rrc.T.subchannels.08.subCh2",
         FT_BOOLEAN, 8, NULL, 0x40,
         NULL, HFILL }},
     { &hf_rrc_T_subchannels_08_subCh1,
-      { "subCh1", "rrc.subCh1",
+      { "subCh1", "rrc.T.subchannels.08.subCh1",
         FT_BOOLEAN, 8, NULL, 0x20,
         NULL, HFILL }},
     { &hf_rrc_T_subchannels_08_subCh0,
-      { "subCh0", "rrc.subCh0",
+      { "subCh0", "rrc.T.subchannels.08.subCh0",
         FT_BOOLEAN, 8, NULL, 0x10,
         NULL, HFILL }},
     { &hf_rrc_T_subchannels_09_subCh7,
-      { "subCh7", "rrc.subCh7",
+      { "subCh7", "rrc.T.subchannels.09.subCh7",
         FT_BOOLEAN, 8, NULL, 0x80,
         NULL, HFILL }},
     { &hf_rrc_T_subchannels_09_subCh6,
-      { "subCh6", "rrc.subCh6",
+      { "subCh6", "rrc.T.subchannels.09.subCh6",
         FT_BOOLEAN, 8, NULL, 0x40,
         NULL, HFILL }},
     { &hf_rrc_T_subchannels_09_subCh5,
-      { "subCh5", "rrc.subCh5",
+      { "subCh5", "rrc.T.subchannels.09.subCh5",
         FT_BOOLEAN, 8, NULL, 0x20,
         NULL, HFILL }},
     { &hf_rrc_T_subchannels_09_subCh4,
-      { "subCh4", "rrc.subCh4",
+      { "subCh4", "rrc.T.subchannels.09.subCh4",
         FT_BOOLEAN, 8, NULL, 0x10,
         NULL, HFILL }},
     { &hf_rrc_T_subchannels_09_subCh3,
-      { "subCh3", "rrc.subCh3",
+      { "subCh3", "rrc.T.subchannels.09.subCh3",
         FT_BOOLEAN, 8, NULL, 0x08,
         NULL, HFILL }},
     { &hf_rrc_T_subchannels_09_subCh2,
-      { "subCh2", "rrc.subCh2",
+      { "subCh2", "rrc.T.subchannels.09.subCh2",
         FT_BOOLEAN, 8, NULL, 0x04,
         NULL, HFILL }},
     { &hf_rrc_T_subchannels_09_subCh1,
-      { "subCh1", "rrc.subCh1",
+      { "subCh1", "rrc.T.subchannels.09.subCh1",
         FT_BOOLEAN, 8, NULL, 0x02,
         NULL, HFILL }},
     { &hf_rrc_T_subchannels_09_subCh0,
-      { "subCh0", "rrc.subCh0",
+      { "subCh0", "rrc.T.subchannels.09.subCh0",
         FT_BOOLEAN, 8, NULL, 0x01,
         NULL, HFILL }},
     { &hf_rrc_AvailableSignatures_signature15,
-      { "signature15", "rrc.signature15",
+      { "signature15", "rrc.AvailableSignatures.signature15",
         FT_BOOLEAN, 8, NULL, 0x80,
         NULL, HFILL }},
     { &hf_rrc_AvailableSignatures_signature14,
-      { "signature14", "rrc.signature14",
+      { "signature14", "rrc.AvailableSignatures.signature14",
         FT_BOOLEAN, 8, NULL, 0x40,
         NULL, HFILL }},
     { &hf_rrc_AvailableSignatures_signature13,
-      { "signature13", "rrc.signature13",
+      { "signature13", "rrc.AvailableSignatures.signature13",
         FT_BOOLEAN, 8, NULL, 0x20,
         NULL, HFILL }},
     { &hf_rrc_AvailableSignatures_signature12,
-      { "signature12", "rrc.signature12",
+      { "signature12", "rrc.AvailableSignatures.signature12",
         FT_BOOLEAN, 8, NULL, 0x10,
         NULL, HFILL }},
     { &hf_rrc_AvailableSignatures_signature11,
-      { "signature11", "rrc.signature11",
+      { "signature11", "rrc.AvailableSignatures.signature11",
         FT_BOOLEAN, 8, NULL, 0x08,
         NULL, HFILL }},
     { &hf_rrc_AvailableSignatures_signature10,
-      { "signature10", "rrc.signature10",
+      { "signature10", "rrc.AvailableSignatures.signature10",
         FT_BOOLEAN, 8, NULL, 0x04,
         NULL, HFILL }},
     { &hf_rrc_AvailableSignatures_signature9,
-      { "signature9", "rrc.signature9",
+      { "signature9", "rrc.AvailableSignatures.signature9",
         FT_BOOLEAN, 8, NULL, 0x02,
         NULL, HFILL }},
     { &hf_rrc_AvailableSignatures_signature8,
-      { "signature8", "rrc.signature8",
+      { "signature8", "rrc.AvailableSignatures.signature8",
         FT_BOOLEAN, 8, NULL, 0x01,
         NULL, HFILL }},
     { &hf_rrc_AvailableSignatures_signature7,
-      { "signature7", "rrc.signature7",
+      { "signature7", "rrc.AvailableSignatures.signature7",
         FT_BOOLEAN, 8, NULL, 0x80,
         NULL, HFILL }},
     { &hf_rrc_AvailableSignatures_signature6,
-      { "signature6", "rrc.signature6",
+      { "signature6", "rrc.AvailableSignatures.signature6",
         FT_BOOLEAN, 8, NULL, 0x40,
         NULL, HFILL }},
     { &hf_rrc_AvailableSignatures_signature5,
-      { "signature5", "rrc.signature5",
+      { "signature5", "rrc.AvailableSignatures.signature5",
         FT_BOOLEAN, 8, NULL, 0x20,
         NULL, HFILL }},
     { &hf_rrc_AvailableSignatures_signature4,
-      { "signature4", "rrc.signature4",
+      { "signature4", "rrc.AvailableSignatures.signature4",
         FT_BOOLEAN, 8, NULL, 0x10,
         NULL, HFILL }},
     { &hf_rrc_AvailableSignatures_signature3,
-      { "signature3", "rrc.signature3",
+      { "signature3", "rrc.AvailableSignatures.signature3",
         FT_BOOLEAN, 8, NULL, 0x08,
         NULL, HFILL }},
     { &hf_rrc_AvailableSignatures_signature2,
-      { "signature2", "rrc.signature2",
+      { "signature2", "rrc.AvailableSignatures.signature2",
         FT_BOOLEAN, 8, NULL, 0x04,
         NULL, HFILL }},
     { &hf_rrc_AvailableSignatures_signature1,
-      { "signature1", "rrc.signature1",
+      { "signature1", "rrc.AvailableSignatures.signature1",
         FT_BOOLEAN, 8, NULL, 0x02,
         NULL, HFILL }},
     { &hf_rrc_AvailableSignatures_signature0,
-      { "signature0", "rrc.signature0",
+      { "signature0", "rrc.AvailableSignatures.signature0",
         FT_BOOLEAN, 8, NULL, 0x01,
         NULL, HFILL }},
     { &hf_rrc_AvailableSubChannelNumbers_subCh11,
-      { "subCh11", "rrc.subCh11",
+      { "subCh11", "rrc.AvailableSubChannelNumbers.subCh11",
         FT_BOOLEAN, 8, NULL, 0x80,
         NULL, HFILL }},
     { &hf_rrc_AvailableSubChannelNumbers_subCh10,
-      { "subCh10", "rrc.subCh10",
+      { "subCh10", "rrc.AvailableSubChannelNumbers.subCh10",
         FT_BOOLEAN, 8, NULL, 0x40,
         NULL, HFILL }},
     { &hf_rrc_AvailableSubChannelNumbers_subCh9,
-      { "subCh9", "rrc.subCh9",
+      { "subCh9", "rrc.AvailableSubChannelNumbers.subCh9",
         FT_BOOLEAN, 8, NULL, 0x20,
         NULL, HFILL }},
     { &hf_rrc_AvailableSubChannelNumbers_subCh8,
-      { "subCh8", "rrc.subCh8",
+      { "subCh8", "rrc.AvailableSubChannelNumbers.subCh8",
         FT_BOOLEAN, 8, NULL, 0x10,
         NULL, HFILL }},
     { &hf_rrc_AvailableSubChannelNumbers_subCh7,
-      { "subCh7", "rrc.subCh7",
+      { "subCh7", "rrc.AvailableSubChannelNumbers.subCh7",
         FT_BOOLEAN, 8, NULL, 0x08,
         NULL, HFILL }},
     { &hf_rrc_AvailableSubChannelNumbers_subCh6,
-      { "subCh6", "rrc.subCh6",
+      { "subCh6", "rrc.AvailableSubChannelNumbers.subCh6",
         FT_BOOLEAN, 8, NULL, 0x04,
         NULL, HFILL }},
     { &hf_rrc_AvailableSubChannelNumbers_subCh5,
-      { "subCh5", "rrc.subCh5",
+      { "subCh5", "rrc.AvailableSubChannelNumbers.subCh5",
         FT_BOOLEAN, 8, NULL, 0x02,
         NULL, HFILL }},
     { &hf_rrc_AvailableSubChannelNumbers_subCh4,
-      { "subCh4", "rrc.subCh4",
+      { "subCh4", "rrc.AvailableSubChannelNumbers.subCh4",
         FT_BOOLEAN, 8, NULL, 0x01,
         NULL, HFILL }},
     { &hf_rrc_AvailableSubChannelNumbers_subCh3,
-      { "subCh3", "rrc.subCh3",
+      { "subCh3", "rrc.AvailableSubChannelNumbers.subCh3",
         FT_BOOLEAN, 8, NULL, 0x80,
         NULL, HFILL }},
     { &hf_rrc_AvailableSubChannelNumbers_subCh2,
-      { "subCh2", "rrc.subCh2",
+      { "subCh2", "rrc.AvailableSubChannelNumbers.subCh2",
         FT_BOOLEAN, 8, NULL, 0x40,
         NULL, HFILL }},
     { &hf_rrc_AvailableSubChannelNumbers_subCh1,
-      { "subCh1", "rrc.subCh1",
+      { "subCh1", "rrc.AvailableSubChannelNumbers.subCh1",
         FT_BOOLEAN, 8, NULL, 0x20,
         NULL, HFILL }},
     { &hf_rrc_AvailableSubChannelNumbers_subCh0,
-      { "subCh0", "rrc.subCh0",
+      { "subCh0", "rrc.AvailableSubChannelNumbers.subCh0",
         FT_BOOLEAN, 8, NULL, 0x10,
         NULL, HFILL }},
     { &hf_rrc_T_bitmap_chCode16_SF16,
-      { "chCode16-SF16", "rrc.chCode16-SF16",
+      { "chCode16-SF16", "rrc.T.bitmap.chCode16.SF16",
         FT_BOOLEAN, 8, NULL, 0x80,
         NULL, HFILL }},
     { &hf_rrc_T_bitmap_chCode15_SF16,
-      { "chCode15-SF16", "rrc.chCode15-SF16",
+      { "chCode15-SF16", "rrc.T.bitmap.chCode15.SF16",
         FT_BOOLEAN, 8, NULL, 0x40,
         NULL, HFILL }},
     { &hf_rrc_T_bitmap_chCode14_SF16,
-      { "chCode14-SF16", "rrc.chCode14-SF16",
+      { "chCode14-SF16", "rrc.T.bitmap.chCode14.SF16",
         FT_BOOLEAN, 8, NULL, 0x20,
         NULL, HFILL }},
     { &hf_rrc_T_bitmap_chCode13_SF16,
-      { "chCode13-SF16", "rrc.chCode13-SF16",
+      { "chCode13-SF16", "rrc.T.bitmap.chCode13.SF16",
         FT_BOOLEAN, 8, NULL, 0x10,
         NULL, HFILL }},
     { &hf_rrc_T_bitmap_chCode12_SF16,
-      { "chCode12-SF16", "rrc.chCode12-SF16",
+      { "chCode12-SF16", "rrc.T.bitmap.chCode12.SF16",
         FT_BOOLEAN, 8, NULL, 0x08,
         NULL, HFILL }},
     { &hf_rrc_T_bitmap_chCode11_SF16,
-      { "chCode11-SF16", "rrc.chCode11-SF16",
+      { "chCode11-SF16", "rrc.T.bitmap.chCode11.SF16",
         FT_BOOLEAN, 8, NULL, 0x04,
         NULL, HFILL }},
     { &hf_rrc_T_bitmap_chCode10_SF16,
-      { "chCode10-SF16", "rrc.chCode10-SF16",
+      { "chCode10-SF16", "rrc.T.bitmap.chCode10.SF16",
         FT_BOOLEAN, 8, NULL, 0x02,
         NULL, HFILL }},
     { &hf_rrc_T_bitmap_chCode9_SF16,
-      { "chCode9-SF16", "rrc.chCode9-SF16",
+      { "chCode9-SF16", "rrc.T.bitmap.chCode9.SF16",
         FT_BOOLEAN, 8, NULL, 0x01,
         NULL, HFILL }},
     { &hf_rrc_T_bitmap_chCode8_SF16,
-      { "chCode8-SF16", "rrc.chCode8-SF16",
+      { "chCode8-SF16", "rrc.T.bitmap.chCode8.SF16",
         FT_BOOLEAN, 8, NULL, 0x80,
         NULL, HFILL }},
     { &hf_rrc_T_bitmap_chCode7_SF16,
-      { "chCode7-SF16", "rrc.chCode7-SF16",
+      { "chCode7-SF16", "rrc.T.bitmap.chCode7.SF16",
         FT_BOOLEAN, 8, NULL, 0x40,
         NULL, HFILL }},
     { &hf_rrc_T_bitmap_chCode6_SF16,
-      { "chCode6-SF16", "rrc.chCode6-SF16",
+      { "chCode6-SF16", "rrc.T.bitmap.chCode6.SF16",
         FT_BOOLEAN, 8, NULL, 0x20,
         NULL, HFILL }},
     { &hf_rrc_T_bitmap_chCode5_SF16,
-      { "chCode5-SF16", "rrc.chCode5-SF16",
+      { "chCode5-SF16", "rrc.T.bitmap.chCode5.SF16",
         FT_BOOLEAN, 8, NULL, 0x10,
         NULL, HFILL }},
     { &hf_rrc_T_bitmap_chCode4_SF16,
-      { "chCode4-SF16", "rrc.chCode4-SF16",
+      { "chCode4-SF16", "rrc.T.bitmap.chCode4.SF16",
         FT_BOOLEAN, 8, NULL, 0x08,
         NULL, HFILL }},
     { &hf_rrc_T_bitmap_chCode3_SF16,
-      { "chCode3-SF16", "rrc.chCode3-SF16",
+      { "chCode3-SF16", "rrc.T.bitmap.chCode3.SF16",
         FT_BOOLEAN, 8, NULL, 0x04,
         NULL, HFILL }},
     { &hf_rrc_T_bitmap_chCode2_SF16,
-      { "chCode2-SF16", "rrc.chCode2-SF16",
+      { "chCode2-SF16", "rrc.T.bitmap.chCode2.SF16",
         FT_BOOLEAN, 8, NULL, 0x02,
         NULL, HFILL }},
     { &hf_rrc_T_bitmap_chCode1_SF16,
-      { "chCode1-SF16", "rrc.chCode1-SF16",
+      { "chCode1-SF16", "rrc.T.bitmap.chCode1.SF16",
         FT_BOOLEAN, 8, NULL, 0x01,
         NULL, HFILL }},
     { &hf_rrc_T_bitmap_01_chCode32_SF32,
-      { "chCode32-SF32", "rrc.chCode32-SF32",
+      { "chCode32-SF32", "rrc.T.bitmap.01.chCode32.SF32",
         FT_BOOLEAN, 8, NULL, 0x80,
         NULL, HFILL }},
     { &hf_rrc_T_bitmap_01_chCode31_SF32,
-      { "chCode31-SF32", "rrc.chCode31-SF32",
+      { "chCode31-SF32", "rrc.T.bitmap.01.chCode31.SF32",
         FT_BOOLEAN, 8, NULL, 0x40,
         NULL, HFILL }},
     { &hf_rrc_T_bitmap_01_chCode30_SF32,
-      { "chCode30-SF32", "rrc.chCode30-SF32",
+      { "chCode30-SF32", "rrc.T.bitmap.01.chCode30.SF32",
         FT_BOOLEAN, 8, NULL, 0x20,
         NULL, HFILL }},
     { &hf_rrc_T_bitmap_01_chCode29_SF32,
-      { "chCode29-SF32", "rrc.chCode29-SF32",
+      { "chCode29-SF32", "rrc.T.bitmap.01.chCode29.SF32",
         FT_BOOLEAN, 8, NULL, 0x10,
         NULL, HFILL }},
     { &hf_rrc_T_bitmap_01_chCode28_SF32,
-      { "chCode28-SF32", "rrc.chCode28-SF32",
+      { "chCode28-SF32", "rrc.T.bitmap.01.chCode28.SF32",
         FT_BOOLEAN, 8, NULL, 0x08,
         NULL, HFILL }},
     { &hf_rrc_T_bitmap_01_chCode27_SF32,
-      { "chCode27-SF32", "rrc.chCode27-SF32",
+      { "chCode27-SF32", "rrc.T.bitmap.01.chCode27.SF32",
         FT_BOOLEAN, 8, NULL, 0x04,
         NULL, HFILL }},
     { &hf_rrc_T_bitmap_01_chCode26_SF32,
-      { "chCode26-SF32", "rrc.chCode26-SF32",
+      { "chCode26-SF32", "rrc.T.bitmap.01.chCode26.SF32",
         FT_BOOLEAN, 8, NULL, 0x02,
         NULL, HFILL }},
     { &hf_rrc_T_bitmap_01_chCode25_SF32,
-      { "chCode25-SF32", "rrc.chCode25-SF32",
+      { "chCode25-SF32", "rrc.T.bitmap.01.chCode25.SF32",
         FT_BOOLEAN, 8, NULL, 0x01,
         NULL, HFILL }},
     { &hf_rrc_T_bitmap_01_chCode24_SF32,
-      { "chCode24-SF32", "rrc.chCode24-SF32",
+      { "chCode24-SF32", "rrc.T.bitmap.01.chCode24.SF32",
         FT_BOOLEAN, 8, NULL, 0x80,
         NULL, HFILL }},
     { &hf_rrc_T_bitmap_01_chCode23_SF32,
-      { "chCode23-SF32", "rrc.chCode23-SF32",
+      { "chCode23-SF32", "rrc.T.bitmap.01.chCode23.SF32",
         FT_BOOLEAN, 8, NULL, 0x40,
         NULL, HFILL }},
     { &hf_rrc_T_bitmap_01_chCode22_SF32,
-      { "chCode22-SF32", "rrc.chCode22-SF32",
+      { "chCode22-SF32", "rrc.T.bitmap.01.chCode22.SF32",
         FT_BOOLEAN, 8, NULL, 0x20,
         NULL, HFILL }},
     { &hf_rrc_T_bitmap_01_chCode21_SF32,
-      { "chCode21-SF32", "rrc.chCode21-SF32",
+      { "chCode21-SF32", "rrc.T.bitmap.01.chCode21.SF32",
         FT_BOOLEAN, 8, NULL, 0x10,
         NULL, HFILL }},
     { &hf_rrc_T_bitmap_01_chCode20_SF32,
-      { "chCode20-SF32", "rrc.chCode20-SF32",
+      { "chCode20-SF32", "rrc.T.bitmap.01.chCode20.SF32",
         FT_BOOLEAN, 8, NULL, 0x08,
         NULL, HFILL }},
     { &hf_rrc_T_bitmap_01_chCode19_SF32,
-      { "chCode19-SF32", "rrc.chCode19-SF32",
+      { "chCode19-SF32", "rrc.T.bitmap.01.chCode19.SF32",
         FT_BOOLEAN, 8, NULL, 0x04,
         NULL, HFILL }},
     { &hf_rrc_T_bitmap_01_chCode18_SF32,
-      { "chCode18-SF32", "rrc.chCode18-SF32",
+      { "chCode18-SF32", "rrc.T.bitmap.01.chCode18.SF32",
         FT_BOOLEAN, 8, NULL, 0x02,
         NULL, HFILL }},
     { &hf_rrc_T_bitmap_01_chCode17_SF32,
-      { "chCode17-SF32", "rrc.chCode17-SF32",
+      { "chCode17-SF32", "rrc.T.bitmap.01.chCode17.SF32",
         FT_BOOLEAN, 8, NULL, 0x01,
         NULL, HFILL }},
     { &hf_rrc_T_bitmap_01_chCode16_SF32,
-      { "chCode16-SF32", "rrc.chCode16-SF32",
+      { "chCode16-SF32", "rrc.T.bitmap.01.chCode16.SF32",
         FT_BOOLEAN, 8, NULL, 0x80,
         NULL, HFILL }},
     { &hf_rrc_T_bitmap_01_chCode15_SF32,
-      { "chCode15-SF32", "rrc.chCode15-SF32",
+      { "chCode15-SF32", "rrc.T.bitmap.01.chCode15.SF32",
         FT_BOOLEAN, 8, NULL, 0x40,
         NULL, HFILL }},
     { &hf_rrc_T_bitmap_01_chCode14_SF32,
-      { "chCode14-SF32", "rrc.chCode14-SF32",
+      { "chCode14-SF32", "rrc.T.bitmap.01.chCode14.SF32",
         FT_BOOLEAN, 8, NULL, 0x20,
         NULL, HFILL }},
     { &hf_rrc_T_bitmap_01_chCode13_SF32,
-      { "chCode13-SF32", "rrc.chCode13-SF32",
+      { "chCode13-SF32", "rrc.T.bitmap.01.chCode13.SF32",
         FT_BOOLEAN, 8, NULL, 0x10,
         NULL, HFILL }},
     { &hf_rrc_T_bitmap_01_chCode12_SF32,
-      { "chCode12-SF32", "rrc.chCode12-SF32",
+      { "chCode12-SF32", "rrc.T.bitmap.01.chCode12.SF32",
         FT_BOOLEAN, 8, NULL, 0x08,
         NULL, HFILL }},
     { &hf_rrc_T_bitmap_01_chCode11_SF32,
-      { "chCode11-SF32", "rrc.chCode11-SF32",
+      { "chCode11-SF32", "rrc.T.bitmap.01.chCode11.SF32",
         FT_BOOLEAN, 8, NULL, 0x04,
         NULL, HFILL }},
     { &hf_rrc_T_bitmap_01_chCode10_SF32,
-      { "chCode10-SF32", "rrc.chCode10-SF32",
+      { "chCode10-SF32", "rrc.T.bitmap.01.chCode10.SF32",
         FT_BOOLEAN, 8, NULL, 0x02,
         NULL, HFILL }},
     { &hf_rrc_T_bitmap_01_chCode9_SF32,
-      { "chCode9-SF32", "rrc.chCode9-SF32",
+      { "chCode9-SF32", "rrc.T.bitmap.01.chCode9.SF32",
         FT_BOOLEAN, 8, NULL, 0x01,
         NULL, HFILL }},
     { &hf_rrc_T_bitmap_01_chCode8_SF32,
-      { "chCode8-SF32", "rrc.chCode8-SF32",
+      { "chCode8-SF32", "rrc.T.bitmap.01.chCode8.SF32",
         FT_BOOLEAN, 8, NULL, 0x80,
         NULL, HFILL }},
     { &hf_rrc_T_bitmap_01_chCode7_SF32,
-      { "chCode7-SF32", "rrc.chCode7-SF32",
+      { "chCode7-SF32", "rrc.T.bitmap.01.chCode7.SF32",
         FT_BOOLEAN, 8, NULL, 0x40,
         NULL, HFILL }},
     { &hf_rrc_T_bitmap_01_chCode6_SF32,
-      { "chCode6-SF32", "rrc.chCode6-SF32",
+      { "chCode6-SF32", "rrc.T.bitmap.01.chCode6.SF32",
         FT_BOOLEAN, 8, NULL, 0x20,
         NULL, HFILL }},
     { &hf_rrc_T_bitmap_01_chCode5_SF32,
-      { "chCode5-SF32", "rrc.chCode5-SF32",
+      { "chCode5-SF32", "rrc.T.bitmap.01.chCode5.SF32",
         FT_BOOLEAN, 8, NULL, 0x10,
         NULL, HFILL }},
     { &hf_rrc_T_bitmap_01_chCode4_SF32,
-      { "chCode4-SF32", "rrc.chCode4-SF32",
+      { "chCode4-SF32", "rrc.T.bitmap.01.chCode4.SF32",
         FT_BOOLEAN, 8, NULL, 0x08,
         NULL, HFILL }},
     { &hf_rrc_T_bitmap_01_chCode3_SF32,
-      { "chCode3-SF32", "rrc.chCode3-SF32",
+      { "chCode3-SF32", "rrc.T.bitmap.01.chCode3.SF32",
         FT_BOOLEAN, 8, NULL, 0x04,
         NULL, HFILL }},
     { &hf_rrc_T_bitmap_01_chCode2_SF32,
-      { "chCode2-SF32", "rrc.chCode2-SF32",
+      { "chCode2-SF32", "rrc.T.bitmap.01.chCode2.SF32",
         FT_BOOLEAN, 8, NULL, 0x02,
         NULL, HFILL }},
     { &hf_rrc_T_bitmap_01_chCode1_SF32,
-      { "chCode1-SF32", "rrc.chCode1-SF32",
+      { "chCode1-SF32", "rrc.T.bitmap.01.chCode1.SF32",
         FT_BOOLEAN, 8, NULL, 0x01,
         NULL, HFILL }},
     { &hf_rrc_T_sync_UL_CodesBitmap_code7,
-      { "code7", "rrc.code7",
+      { "code7", "rrc.T.sync.UL.CodesBitmap.code7",
         FT_BOOLEAN, 8, NULL, 0x80,
         NULL, HFILL }},
     { &hf_rrc_T_sync_UL_CodesBitmap_code6,
-      { "code6", "rrc.code6",
+      { "code6", "rrc.T.sync.UL.CodesBitmap.code6",
         FT_BOOLEAN, 8, NULL, 0x40,
         NULL, HFILL }},
     { &hf_rrc_T_sync_UL_CodesBitmap_code5,
-      { "code5", "rrc.code5",
+      { "code5", "rrc.T.sync.UL.CodesBitmap.code5",
         FT_BOOLEAN, 8, NULL, 0x20,
         NULL, HFILL }},
     { &hf_rrc_T_sync_UL_CodesBitmap_code4,
-      { "code4", "rrc.code4",
+      { "code4", "rrc.T.sync.UL.CodesBitmap.code4",
         FT_BOOLEAN, 8, NULL, 0x10,
         NULL, HFILL }},
     { &hf_rrc_T_sync_UL_CodesBitmap_code3,
-      { "code3", "rrc.code3",
+      { "code3", "rrc.T.sync.UL.CodesBitmap.code3",
         FT_BOOLEAN, 8, NULL, 0x08,
         NULL, HFILL }},
     { &hf_rrc_T_sync_UL_CodesBitmap_code2,
-      { "code2", "rrc.code2",
+      { "code2", "rrc.T.sync.UL.CodesBitmap.code2",
         FT_BOOLEAN, 8, NULL, 0x04,
         NULL, HFILL }},
     { &hf_rrc_T_sync_UL_CodesBitmap_code1,
-      { "code1", "rrc.code1",
+      { "code1", "rrc.T.sync.UL.CodesBitmap.code1",
         FT_BOOLEAN, 8, NULL, 0x02,
         NULL, HFILL }},
     { &hf_rrc_T_sync_UL_CodesBitmap_code0,
-      { "code0", "rrc.code0",
+      { "code0", "rrc.T.sync.UL.CodesBitmap.code0",
         FT_BOOLEAN, 8, NULL, 0x01,
         NULL, HFILL }},
     { &hf_rrc_Sync_UL_Codes_Bitmap_code7,
-      { "code7", "rrc.code7",
+      { "code7", "rrc.Sync.UL.Codes.Bitmap.code7",
         FT_BOOLEAN, 8, NULL, 0x80,
         NULL, HFILL }},
     { &hf_rrc_Sync_UL_Codes_Bitmap_code6,
-      { "code6", "rrc.code6",
+      { "code6", "rrc.Sync.UL.Codes.Bitmap.code6",
         FT_BOOLEAN, 8, NULL, 0x40,
         NULL, HFILL }},
     { &hf_rrc_Sync_UL_Codes_Bitmap_code5,
-      { "code5", "rrc.code5",
+      { "code5", "rrc.Sync.UL.Codes.Bitmap.code5",
         FT_BOOLEAN, 8, NULL, 0x20,
         NULL, HFILL }},
     { &hf_rrc_Sync_UL_Codes_Bitmap_code4,
-      { "code4", "rrc.code4",
+      { "code4", "rrc.Sync.UL.Codes.Bitmap.code4",
         FT_BOOLEAN, 8, NULL, 0x10,
         NULL, HFILL }},
     { &hf_rrc_Sync_UL_Codes_Bitmap_code3,
-      { "code3", "rrc.code3",
+      { "code3", "rrc.Sync.UL.Codes.Bitmap.code3",
         FT_BOOLEAN, 8, NULL, 0x08,
         NULL, HFILL }},
     { &hf_rrc_Sync_UL_Codes_Bitmap_code2,
-      { "code2", "rrc.code2",
+      { "code2", "rrc.Sync.UL.Codes.Bitmap.code2",
         FT_BOOLEAN, 8, NULL, 0x04,
         NULL, HFILL }},
     { &hf_rrc_Sync_UL_Codes_Bitmap_code1,
-      { "code1", "rrc.code1",
+      { "code1", "rrc.Sync.UL.Codes.Bitmap.code1",
         FT_BOOLEAN, 8, NULL, 0x02,
         NULL, HFILL }},
     { &hf_rrc_Sync_UL_Codes_Bitmap_code0,
-      { "code0", "rrc.code0",
+      { "code0", "rrc.Sync.UL.Codes.Bitmap.code0",
         FT_BOOLEAN, 8, NULL, 0x01,
         NULL, HFILL }},
     { &hf_rrc_GsmSecurityCapability_a5_7,
-      { "a5-7", "rrc.a5-7",
+      { "a5-7", "rrc.GsmSecurityCapability.a5.7",
         FT_BOOLEAN, 8, NULL, 0x80,
         NULL, HFILL }},
     { &hf_rrc_GsmSecurityCapability_a5_6,
-      { "a5-6", "rrc.a5-6",
+      { "a5-6", "rrc.GsmSecurityCapability.a5.6",
         FT_BOOLEAN, 8, NULL, 0x40,
         NULL, HFILL }},
     { &hf_rrc_GsmSecurityCapability_a5_5,
-      { "a5-5", "rrc.a5-5",
+      { "a5-5", "rrc.GsmSecurityCapability.a5.5",
         FT_BOOLEAN, 8, NULL, 0x20,
         NULL, HFILL }},
     { &hf_rrc_GsmSecurityCapability_a5_4,
-      { "a5-4", "rrc.a5-4",
+      { "a5-4", "rrc.GsmSecurityCapability.a5.4",
         FT_BOOLEAN, 8, NULL, 0x10,
         NULL, HFILL }},
     { &hf_rrc_GsmSecurityCapability_a5_3,
-      { "a5-3", "rrc.a5-3",
+      { "a5-3", "rrc.GsmSecurityCapability.a5.3",
         FT_BOOLEAN, 8, NULL, 0x08,
         NULL, HFILL }},
     { &hf_rrc_GsmSecurityCapability_a5_2,
-      { "a5-2", "rrc.a5-2",
+      { "a5-2", "rrc.GsmSecurityCapability.a5.2",
         FT_BOOLEAN, 8, NULL, 0x04,
         NULL, HFILL }},
     { &hf_rrc_GsmSecurityCapability_a5_1,
-      { "a5-1", "rrc.a5-1",
+      { "a5-1", "rrc.GsmSecurityCapability.a5.1",
         FT_BOOLEAN, 8, NULL, 0x02,
         NULL, HFILL }},
 
 /*--- End of included file: packet-rrc-hfarr.c ---*/
-#line 488 "./asn1/rrc/packet-rrc-template.c"
+#line 537 "./asn1/rrc/packet-rrc-template.c"
     { &hf_test,
       { "RAB Test", "rrc.RAB.test",
         FT_UINT8, BASE_DEC, NULL, 0,
@@ -215256,13 +216150,12 @@ void proto_register_rrc(void) {
     &ett_rrc_UL_RFC3095_Context,
 
 /*--- End of included file: packet-rrc-ettarr.c ---*/
-#line 550 "./asn1/rrc/packet-rrc-template.c"
+#line 599 "./asn1/rrc/packet-rrc-template.c"
     &ett_rrc_eutraFeatureGroupIndicators,
     &ett_rrc_cn_CommonGSM_MAP_NAS_SysInfo,
     &ett_rrc_ims_info,
     &ett_rrc_cellIdentity,
-    &ett_rrc_cipheringAlgorithmCap,
-    &ett_rrc_integrityProtectionAlgorithmCap,
+    &ett_rrc_sib_data_var,
   };
 
   static ei_register_info ei[] = {
@@ -215349,15 +216242,15 @@ void proto_register_rrc(void) {
   register_dissector("rrc.si.sib23", dissect_SysInfoType23_PDU, proto_rrc);
   register_dissector("rrc.si.sib24", dissect_SysInfoType24_PDU, proto_rrc);
   register_dissector("rrc.si.sib25", dissect_SysInfoType25_PDU, proto_rrc);
-  register_dissector("rrc.si.sb1", dissect_SysInfoTypeSB1_PDU, proto_rrc);
-  register_dissector("rrc.si.sb2", dissect_SysInfoTypeSB2_PDU, proto_rrc);
+  register_dissector("rrc.si.sb1", dissect_rrc_SysInfoTypeSB1_PDU, proto_rrc);
+  register_dissector("rrc.si.sb2", dissect_rrc_SysInfoTypeSB2_PDU, proto_rrc);
   register_dissector("rrc.si.sb3", dissect_SysInfoTypeSB3_PDU, proto_rrc);
   register_dissector("rrc.s_to_trnc_cont", dissect_rrc_ToTargetRNC_Container_PDU, proto_rrc);
   register_dissector("rrc.t_to_srnc_cont", dissect_rrc_TargetRNC_ToSourceRNC_Container_PDU, proto_rrc);
 
 
 /*--- End of included file: packet-rrc-dis-reg.c ---*/
-#line 575 "./asn1/rrc/packet-rrc-template.c"
+#line 623 "./asn1/rrc/packet-rrc-template.c"
 
 
 

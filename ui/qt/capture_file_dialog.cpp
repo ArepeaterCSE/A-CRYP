@@ -261,12 +261,13 @@ wtap_compression_type CaptureFileDialog::compressionType() {
 }
 
 int CaptureFileDialog::open(QString &file_name, unsigned int &type) {
+    QString title_str = wsApp->windowTitleString(tr("Open Capture File"));
     GString *fname = g_string_new(file_name.toUtf8().constData());
     GString *dfilter = g_string_new(display_filter_.toUtf8().constData());
     gboolean wof_status;
 
     // XXX Add a widget->HWND routine to qt_ui_utils and use it instead.
-    wof_status = win32_open_file((HWND)parentWidget()->effectiveWinId(), fname, &type, dfilter);
+    wof_status = win32_open_file((HWND)parentWidget()->effectiveWinId(), title_str.toStdWString().c_str(), fname, &type, dfilter);
     file_name = fname->str;
     display_filter_ = dfilter->str;
 
@@ -277,10 +278,11 @@ int CaptureFileDialog::open(QString &file_name, unsigned int &type) {
 }
 
 check_savability_t CaptureFileDialog::saveAs(QString &file_name, bool must_support_all_comments) {
+    QString title_str = wsApp->windowTitleString(tr("Save Capture File As"));
     GString *fname = g_string_new(file_name.toUtf8().constData());
     gboolean wsf_status;
 
-    wsf_status = win32_save_as_file((HWND)parentWidget()->effectiveWinId(), cap_file_, fname, &file_type_, &compression_type_, must_support_all_comments);
+    wsf_status = win32_save_as_file((HWND)parentWidget()->effectiveWinId(), title_str.toStdWString().c_str(), cap_file_, fname, &file_type_, &compression_type_, must_support_all_comments);
     file_name = fname->str;
 
     g_string_free(fname, TRUE);
@@ -292,11 +294,17 @@ check_savability_t CaptureFileDialog::saveAs(QString &file_name, bool must_suppo
     return CANCELLED;
 }
 
-check_savability_t CaptureFileDialog::exportSelectedPackets(QString &file_name, packet_range_t *range) {
+check_savability_t CaptureFileDialog::exportSelectedPackets(QString &file_name, packet_range_t *range, QString selRange) {
+    QString title_str = wsApp->windowTitleString(tr("Export Specified Packets"));
     GString *fname = g_string_new(file_name.toUtf8().constData());
     gboolean wespf_status;
 
-    wespf_status = win32_export_specified_packets_file((HWND)parentWidget()->effectiveWinId(), cap_file_, fname, &file_type_, &compression_type_, range);
+    if (selRange.length() > 0)
+    {
+        packet_range_convert_selection_str(range, selRange.toUtf8().constData());
+    }
+
+    wespf_status = win32_export_specified_packets_file((HWND)parentWidget()->effectiveWinId(), title_str.toStdWString().c_str(), cap_file_, fname, &file_type_, &compression_type_, range);
     file_name = fname->str;
 
     g_string_free(fname, TRUE);
@@ -309,11 +317,13 @@ check_savability_t CaptureFileDialog::exportSelectedPackets(QString &file_name, 
 }
 
 int CaptureFileDialog::merge(QString &file_name) {
+    QString title_str = wsApp->windowTitleString(tr("Merge Capture File"));
     GString *fname = g_string_new(file_name.toUtf8().constData());
     GString *dfilter = g_string_new(display_filter_.toUtf8().constData());
     gboolean wmf_status;
 
-    wmf_status = win32_merge_file((HWND)parentWidget()->effectiveWinId(), fname, dfilter, &merge_type_);
+
+    wmf_status = win32_merge_file((HWND)parentWidget()->effectiveWinId(), title_str.toStdWString().c_str(), fname, dfilter, &merge_type_);
     file_name = fname->str;
     display_filter_ = dfilter->str;
 
@@ -643,8 +653,8 @@ void CaptureFileDialog::addGzipControls(QVBoxLayout &v_box) {
 
 }
 
-void CaptureFileDialog::addRangeControls(QVBoxLayout &v_box, packet_range_t *range) {
-    packet_range_group_box_.initRange(range);
+void CaptureFileDialog::addRangeControls(QVBoxLayout &v_box, packet_range_t *range, QString selRange) {
+    packet_range_group_box_.initRange(range, selRange);
     v_box.addWidget(&packet_range_group_box_, 0, Qt::AlignTop);
 }
 
@@ -720,7 +730,7 @@ check_savability_t CaptureFileDialog::saveAs(QString &file_name, bool must_suppo
     return CANCELLED;
 }
 
-check_savability_t CaptureFileDialog::exportSelectedPackets(QString &file_name, packet_range_t *range) {
+check_savability_t CaptureFileDialog::exportSelectedPackets(QString &file_name, packet_range_t *range, QString selRange) {
     QDialogButtonBox *button_box;
 
     setWindowTitle(wsApp->windowTitleString(tr("Export Specified Packets")));
@@ -729,7 +739,7 @@ check_savability_t CaptureFileDialog::exportSelectedPackets(QString &file_name, 
     setAcceptMode(QFileDialog::AcceptSave);
     setLabelText(FileType, tr("Export as:"));
 
-    addRangeControls(left_v_box_, range);
+    addRangeControls(left_v_box_, range, selRange);
     addGzipControls(right_v_box_);
     button_box = addHelpButton(HELP_EXPORT_FILE_DIALOG);
 
@@ -865,7 +875,7 @@ void CaptureFileDialog::preview(const QString & path)
 
     wth = wtap_open_offline(path.toUtf8().data(), WTAP_TYPE_AUTO, &err, &err_info, TRUE);
     if (wth == NULL) {
-        if(err == WTAP_ERR_FILE_UNKNOWN_FORMAT) {
+        if (err == WTAP_ERR_FILE_UNKNOWN_FORMAT) {
             preview_format_.setText(tr("unknown file format"));
         } else {
             preview_format_.setText(tr("error opening file"));
@@ -888,7 +898,7 @@ void CaptureFileDialog::preview(const QString & path)
 
     status = get_stats_for_preview(wth, &stats, &err, &err_info);
 
-    if(status == PREVIEW_READ_ERROR) {
+    if (status == PREVIEW_READ_ERROR) {
         // XXX - give error details?
         g_free(err_info);
         preview_size_.setText(tr("%1, error after %Ln data record(s)", "", stats.records)
@@ -897,7 +907,7 @@ void CaptureFileDialog::preview(const QString & path)
     }
 
     // Packet count
-    if(status == PREVIEW_TIMED_OUT) {
+    if (status == PREVIEW_TIMED_OUT) {
         preview_size_.setText(tr("%1, timed out at %Ln data record(s)", "", stats.data_records)
                               .arg(size_str));
     } else {
@@ -907,7 +917,7 @@ void CaptureFileDialog::preview(const QString & path)
 
     // First packet + elapsed time
     QString first_elapsed;
-    if(stats.have_times) {
+    if (stats.have_times) {
         //
         // We saw at least one record with a time stamp, so we can give
         // a start time (if we have a mix of records with and without
@@ -917,7 +927,7 @@ void CaptureFileDialog::preview(const QString & path)
         ti_time = (long)stats.start_time;
         ti_tm = localtime(&ti_time);
         first_elapsed = "?";
-        if(ti_tm) {
+        if (ti_tm) {
             first_elapsed = QString().sprintf(
                      "%04d-%02d-%02d %02d:%02d:%02d",
                      ti_tm->tm_year + 1900,
@@ -934,7 +944,7 @@ void CaptureFileDialog::preview(const QString & path)
 
     // Elapsed time
     first_elapsed += " / ";
-    if(status == PREVIEW_SUCCEEDED && stats.have_times) {
+    if (status == PREVIEW_SUCCEEDED && stats.have_times) {
         //
         // We didn't time out, so we looked at all packets, and we got
         // at least one packet with a time stamp, so we can calculate
@@ -944,7 +954,7 @@ void CaptureFileDialog::preview(const QString & path)
         // the last one with a time stamp, this may be inaccurate).
         //
         elapsed_time = (unsigned int)(stats.stop_time-stats.start_time);
-        if(elapsed_time/86400) {
+        if (elapsed_time/86400) {
             first_elapsed += QString().sprintf("%02u days %02u:%02u:%02u",
                     elapsed_time/86400, elapsed_time%86400/3600, elapsed_time%3600/60, elapsed_time%60);
         } else {

@@ -18,6 +18,8 @@
 #include <wsutil/strtoi.h>
 #include <wsutil/filesystem.h>
 #include <wsutil/privileges.h>
+#include <wsutil/socket.h>
+#include <wsutil/please_report_bug.h>
 
 #include <cli_main.h>
 #include <ui/cmdarg_err.h>
@@ -93,7 +95,7 @@ static int list_config(char *interface)
 		"{type=unsigned}{range=1,5000}{default=5000}{tooltip=The max number of bytes in a packet}\n",
 		inc++);
 	printf("arg {number=%u}{call=--count}{display=Number of packets}"
-		"{type=long}{default=1000}{tooltip=Number of packets to generate (-1 for infinite)}\n",
+		"{type=long}{default=1000}{tooltip=Number of packets to generate}\n",
 		inc++);
 	printf("arg {number=%u}{call=--delay}{display=Packet delay (ms)}"
 		"{type=long}{default=0}{tooltip=Milliseconds to wait after writing each packet}\n",
@@ -130,7 +132,7 @@ static void failure_warning_message(const char *msg_format, va_list ap)
 
 int main(int argc, char *argv[])
 {
-	char* init_progfile_dir_error;
+	char* err_msg;
 	int option_idx = 0;
 	int result;
 	guint16 maxbytes = 5000;
@@ -143,10 +145,6 @@ int main(int argc, char *argv[])
 	randpkt_example	*example;
 	wtap_dumper* savedump;
 	int ret = EXIT_FAILURE;
-
-#ifdef _WIN32
-	WSADATA wsaData;
-#endif  /* _WIN32 */
 
 	extcap_parameters * extcap_conf = g_new0(extcap_parameters, 1);
 	char* help_url;
@@ -163,11 +161,11 @@ int main(int argc, char *argv[])
 	 * Attempt to get the pathname of the directory containing the
 	 * executable file.
 	 */
-	init_progfile_dir_error = init_progfile_dir(argv[0]);
-	if (init_progfile_dir_error != NULL) {
+	err_msg = init_progfile_dir(argv[0]);
+	if (err_msg != NULL) {
 		g_warning("Can't get pathname of directory containing the captype program: %s.",
-			init_progfile_dir_error);
-		g_free(init_progfile_dir_error);
+			err_msg);
+		g_free(err_msg);
 	}
 
 	help_url = data_file_url("randpktdump.html");
@@ -286,13 +284,13 @@ int main(int argc, char *argv[])
 		type = NULL;
 	}
 
-#ifdef _WIN32
-	result = WSAStartup(MAKEWORD(1,1), &wsaData);
-	if (result != 0) {
-		g_warning("ERROR: WSAStartup failed with error: %d", result);
+	err_msg = ws_init_sockets();
+	if (err_msg != NULL) {
+		g_warning("ERROR: %s", err_msg);
+		g_free(err_msg);
+		g_warning("%s", please_report_bug());
 		goto end;
 	}
-#endif  /* _WIN32 */
 
 	if (extcap_conf->capture) {
 

@@ -918,7 +918,7 @@ dissect_tacplus_message(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, voi
 			hidden_item = proto_tree_add_boolean(tacplus_tree,
 			    hf_tacplus_response, tvb, 0, 0, TRUE);
 		}
-		PROTO_ITEM_SET_HIDDEN(hidden_item);
+		proto_item_set_hidden(hidden_item);
 
 		version = tvb_get_guint8(tvb,0);
 		proto_tree_add_uint_format_value(tacplus_tree, hf_tacplus_majvers, tvb, 0, 1,
@@ -1317,7 +1317,7 @@ md5_xor( guint8 *data, const char *key, int data_len, guint8 *session_id, guint8
 }
 
 /*
- * Editor modelines  -  http://www.wireshark.org/tools/modelines.html
+ * Editor modelines  -  https://www.wireshark.org/tools/modelines.html
  *
  * Local variables:
  * c-basic-offset: 8

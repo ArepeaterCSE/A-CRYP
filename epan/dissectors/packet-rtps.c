@@ -48,6 +48,7 @@
 #include "packet-rtps.h"
 #include <epan/addr_resolv.h>
 #include <epan/reassemble.h>
+#include "zlib.h"
 
 void proto_register_rtps(void);
 void proto_reg_handoff_rtps(void);
@@ -123,6 +124,8 @@ static int hf_rtps_parameter_id_toc             = -1;
 static int hf_rtps_parameter_id_rti             = -1;
 static int hf_rtps_parameter_id_pt              = -1;
 static int hf_rtps_parameter_length             = -1;
+static int hf_rtps_coherent_set_start           = -1;
+static int hf_rtps_coherent_set_end             = -1;
 static int hf_rtps_param_topic_name             = -1;
 static int hf_rtps_param_strength               = -1;
 static int hf_rtps_param_type_name              = -1;
@@ -284,6 +287,7 @@ static int hf_rtps_virtual_heartbeat_num_writers                = -1;
 static int hf_rtps_param_extended_parameter                     = -1;
 static int hf_rtps_param_extended_pid_length                    = -1;
 static int hf_rtps_param_type_consistency_kind                  = -1;
+static int hf_rtps_param_data_representation                    = -1;
 static int hf_rtps_param_ignore_sequence_bounds                 = -1;
 static int hf_rtps_param_ignore_string_bounds                   = -1;
 static int hf_rtps_param_ignore_member_names                    = -1;
@@ -569,6 +573,8 @@ static gint ett_rtps_data_tag_seq                               = -1;
 static gint ett_rtps_data_tag_item                              = -1;
 static gint ett_rtps_fragment                                   = -1;
 static gint ett_rtps_fragments                                  = -1;
+static gint ett_rtps_data_representation                        = -1;
+static gint ett_rtps_decompressed_type_object                   = -1;
 
 static expert_field ei_rtps_sm_octets_to_next_header_error = EI_INIT;
 static expert_field ei_rtps_port_invalid = EI_INIT;
@@ -814,7 +820,6 @@ static const value_string parameter_id_vals[] = {
   { PID_DEFAULT_UNICAST_IPADDRESS,      "PID_DEFAULT_UNICAST_IPADDRESS" },
   { PID_METATRAFFIC_UNICAST_PORT,       "PID_METATRAFFIC_UNICAST_PORT" },
   { PID_DEFAULT_UNICAST_PORT,           "PID_DEFAULT_UNICAST_PORT" },
-  { PID_IS_RELIABLE,                    "PID_IS_RELIABLE [deprecated]" },
   { PID_EXPECTS_ACK,                    "PID_EXPECTS_ACK" },
   { PID_MULTICAST_IPADDRESS,            "PID_MULTICAST_IPADDRESS" },
   { PID_MANAGER_KEY,                    "PID_MANAGER_KEY [deprecated]" },
@@ -936,6 +941,7 @@ static const value_string parameter_id_v2_vals[] = {
   { PID_ENTITY_NAME,                    "PID_ENTITY_NAME" },
   { PID_KEY_HASH,                       "PID_KEY_HASH" },
   { PID_STATUS_INFO,                    "PID_STATUS_INFO" },
+  { PID_DATA_REPRESENTATION,            "PID_DATA_REPRESENTATION" },
   { PID_TYPE_CONSISTENCY,               "PID_TYPE_CONSISTENCY" },
   { PID_ENABLE_ENCRYPTION,              "PID_ENABLE_ENCRYPTION" },
   { PID_ENABLE_AUTHENTICATION,          "PID_ENABLE_AUTHENTICATION" },
@@ -1082,6 +1088,19 @@ static const value_string encapsulation_id_vals[] = {
   { ENCAPSULATION_CDR_LE,               "CDR_LE" },
   { ENCAPSULATION_PL_CDR_BE,            "PL_CDR_BE" },
   { ENCAPSULATION_PL_CDR_LE,            "PL_CDR_LE" },
+  { ENCAPSULATION_CDR2_BE,              "CDR2_BE" },
+  { ENCAPSULATION_CDR2_LE,              "CDR2_LE" },
+  { ENCAPSULATION_D_CDR2_BE,            "D_CDR2_BE" },
+  { ENCAPSULATION_D_CDR2_LE,            "D_CDR2_LE" },
+  { ENCAPSULATION_PL_CDR2_BE,           "PL_CDR2_BE" },
+  { ENCAPSULATION_PL_CDR2_LE,           "PL_CDR2_LE" },
+  { 0, NULL }
+};
+
+static const value_string data_representation_kind_vals[] = {
+  { 0, "XCDR_DATA_REPRESENTATION" },
+  { 1, "XML_DATA_REPRESENTATION" },
+  { 2, "XCDR2_DATA_REPRESENTATION " },
   { 0, NULL }
 };
 
@@ -1196,10 +1215,10 @@ static const value_string ndds_transport_class_id_vals[] = {
 };
 
 const value_string class_id_enum_names[] = {
-  { 0, "RTI_OSAPI_COMPRESSION_CLASS_ID_NONE" },
-  { 1, "RTI_OSAPI_COMPRESSION_CLASS_ID_ZLIB" },
-  { 2, "RTI_OSAPI_COMPRESSION_CLASS_ID_BZIP2" },
-  { G_MAXUINT32, "RTI_OSAPI_COMPRESSION_CLASS_ID_AUTO" },
+  { RTI_OSAPI_COMPRESSION_CLASS_ID_NONE,  "NONE" },
+  { RTI_OSAPI_COMPRESSION_CLASS_ID_ZLIB,  "ZLIB" },
+  { RTI_OSAPI_COMPRESSION_CLASS_ID_BZIP2, "BZIP2" },
+  { RTI_OSAPI_COMPRESSION_CLASS_ID_AUTO,  "AUTO"},
   { 0, NULL}
 };
 
@@ -1682,6 +1701,38 @@ typedef struct _type_mapping {
   guint32 dcps_publication_frame_number;
 } type_mapping;
 
+/* Links a coherent set with an specific writer. Useful to detect if an empty packet is the end of a coherent set */
+typedef struct _coherent_set_entity_info {
+  endpoint_guid guid;
+  guint64 writer_seq_number;
+  guint64 coherent_set_seq_number;
+  guint64 expected_coherent_set_end_writers_seq_number;
+} coherent_set_entity_info;
+
+typedef struct _coherent_set_key {
+  endpoint_guid guid;
+  guint64 coherent_set_seq_number;
+} coherent_set_key;
+
+/* Holds information about the coherent set */
+typedef struct _coherent_set_info {
+  coherent_set_key *key;
+  guint64 writer_seq_number;
+  gboolean is_set;
+} coherent_set_info;
+
+/* Links a writer_seq_number with a coherent set. Useful when cohrent set ends with paramter empty packet*/
+typedef struct _coherent_set_end {
+  guint64 writer_seq_number;
+  coherent_set_key coherent_set_id;
+} coherent_set_end;
+
+typedef struct _coherent_set_track {
+  wmem_map_t *entities_using_map;
+  wmem_map_t *coherent_set_registry_map;
+} coherent_set_track;
+
+static coherent_set_track coherent_set_tracking;
 static wmem_map_t * registry = NULL;
 static reassembly_table rtps_reassembly_table;
 
@@ -1814,6 +1865,131 @@ static void append_status_info(packet_info *pinfo,
 }
 
 /* *********************************************************************** */
+
+/*
+ * Coherent set starts if seqNumber == writerSeqNumber
+ *
+ * Coherent sets end in three different ways:
+ *-A new coherence set starts with the consecutive writerSeqNumber of the last coherent set packet.
+ *   -seqNumber == RTPS_SEQUENCENUMBER_UNKNOWN
+ * -A DATA packet sent with the consecutive writerSeqNumber of the last coherent set packet.
+ * Empty Data condition is not handled here. rtps_util_detect_coherent_set_end_empty_data_case called at the end of dissect_RTPS_DATA and dissect_RTPS_DATA_FRAG
+ */
+void rtps_util_add_coherent_set_general_cases_case(
+  proto_tree *tree,
+  tvbuff_t *tvb,
+  guint64 coherent_seq_number,
+  coherent_set_entity_info *coherent_set_entity_info_object) {
+
+  coherent_set_entity_info *register_entry;
+  proto_tree *marked_item_tree;
+  coherent_set_info *coherent_set_info_entry;
+  coherent_set_key coherent_set_info_key;
+
+  coherent_set_entity_info_object->coherent_set_seq_number = coherent_seq_number;
+  register_entry = (coherent_set_entity_info*)wmem_map_lookup(coherent_set_tracking.entities_using_map,
+    &coherent_set_entity_info_object->guid);
+  if (!register_entry) {
+    register_entry = (coherent_set_entity_info*)wmem_memdup(wmem_file_scope(), coherent_set_entity_info_object, sizeof(coherent_set_entity_info));
+    wmem_map_insert(
+      coherent_set_tracking.entities_using_map,
+      &register_entry->guid,
+      register_entry);
+  }
+
+  coherent_set_info_key.guid = coherent_set_entity_info_object->guid;
+  coherent_set_info_key.coherent_set_seq_number = coherent_seq_number;
+  coherent_set_info_entry = (coherent_set_info*)wmem_map_lookup(coherent_set_tracking.coherent_set_registry_map,
+    &coherent_set_info_key);
+  if (!coherent_set_info_entry) {
+    coherent_set_info_entry = (coherent_set_info*)wmem_alloc0(wmem_file_scope(), sizeof(coherent_set_info));
+    coherent_set_info_entry->key = (coherent_set_key*)wmem_memdup(wmem_file_scope(), &coherent_set_info_key, sizeof(coherent_set_key));
+    coherent_set_info_entry->is_set = FALSE;
+    wmem_map_insert(
+      coherent_set_tracking.coherent_set_registry_map,
+      coherent_set_info_entry->key,
+      coherent_set_info_entry);
+  }
+
+  if (coherent_set_info_entry->writer_seq_number < coherent_set_entity_info_object->writer_seq_number) {
+    coherent_set_info_entry->writer_seq_number = coherent_set_entity_info_object->writer_seq_number;
+  }
+  /* Start */
+  if (coherent_set_entity_info_object->coherent_set_seq_number == coherent_set_entity_info_object->writer_seq_number) {
+    marked_item_tree = proto_tree_add_uint64(tree, hf_rtps_coherent_set_start,
+      tvb, 0, 0, coherent_seq_number);
+    proto_item_set_generated(marked_item_tree);
+
+    /* End case: Start of a new coherent set */
+    if (coherent_set_entity_info_object->coherent_set_seq_number > register_entry->coherent_set_seq_number &&
+      coherent_set_entity_info_object->writer_seq_number - 1 == register_entry->writer_seq_number) {
+      coherent_set_info *previous_entry;
+
+      marked_item_tree = proto_tree_add_uint64(tree, hf_rtps_coherent_set_end,
+        tvb, 0, 0, register_entry->coherent_set_seq_number);
+      proto_item_set_generated(marked_item_tree);
+      coherent_set_info_key.coherent_set_seq_number = register_entry->writer_seq_number;
+      coherent_set_info_key.guid = register_entry->guid;
+      previous_entry = (coherent_set_info*)wmem_map_lookup(coherent_set_tracking.coherent_set_registry_map, &coherent_set_info_key);
+      if (previous_entry) {
+        previous_entry->is_set = TRUE;
+      }
+    }
+  }
+
+  if (!coherent_set_info_entry->is_set) {
+
+    coherent_set_info_key.coherent_set_seq_number = coherent_seq_number - 1;
+
+    /* End case: Sequence unknown received */
+    if (coherent_set_entity_info_object->coherent_set_seq_number == RTPS_SEQUENCENUMBER_UNKNOWN) {
+      register_entry->coherent_set_seq_number = coherent_set_entity_info_object->coherent_set_seq_number;
+      marked_item_tree = proto_tree_add_uint64(tree, hf_rtps_coherent_set_end,
+        tvb, 0, 0, coherent_set_info_entry->key->coherent_set_seq_number);
+      proto_item_set_generated(marked_item_tree);
+      coherent_set_info_entry->is_set = TRUE;
+    }
+  } else if (coherent_set_info_entry->writer_seq_number == coherent_set_entity_info_object->writer_seq_number) {
+    proto_tree *ti;
+
+    ti = proto_tree_add_uint64(tree, hf_rtps_coherent_set_end,
+      tvb, 0, 0, coherent_set_info_entry->key->coherent_set_seq_number);
+    proto_item_set_generated(ti);
+  }
+  /* Update the entity */
+  coherent_set_entity_info_object->expected_coherent_set_end_writers_seq_number = coherent_set_entity_info_object->writer_seq_number + 1;
+  *register_entry = *coherent_set_entity_info_object;
+}
+
+/*
+ * Handles the coherent set termination case where the coherent set finishes by sending a DATA or DATA_FRAG with no parameters.
+ * For the other cases, check rtps_util_add_coherent_set_general_cases_case.
+ * this function must be called at the end of dissect_RTPS_DATA and dissect_RTPS_DATA_FRAG
+ */
+void rtps_util_detect_coherent_set_end_empty_data_case(
+
+  coherent_set_entity_info *coherent_set_entity_info_object) {
+  coherent_set_entity_info *coherent_set_entry = NULL;
+
+  coherent_set_entry = (coherent_set_entity_info*) wmem_map_lookup(coherent_set_tracking.entities_using_map, &coherent_set_entity_info_object->guid);
+  if (coherent_set_entry) {
+    coherent_set_info *coherent_set_info_entry;
+    coherent_set_key key;
+
+    key.guid = coherent_set_entity_info_object->guid;
+    key.coherent_set_seq_number = coherent_set_entry->coherent_set_seq_number;
+
+    coherent_set_info_entry = (coherent_set_info*)wmem_map_lookup(coherent_set_tracking.coherent_set_registry_map, &key);
+    if (coherent_set_info_entry) {
+      if (coherent_set_entry->expected_coherent_set_end_writers_seq_number == coherent_set_entity_info_object->writer_seq_number) {
+
+        coherent_set_info_entry->is_set = TRUE;
+        coherent_set_info_entry->writer_seq_number = coherent_set_entry->expected_coherent_set_end_writers_seq_number - 1;
+      }
+    }
+  }
+}
+
 guint16 rtps_util_add_protocol_version(proto_tree *tree, /* Can NOT be NULL */
                         tvbuff_t *tvb,
                         gint      offset) {
@@ -2061,11 +2237,10 @@ int rtps_util_add_multichannel_locator_list(proto_tree *tree, packet_info *pinfo
 void rtps_util_add_ipv4_address_t(proto_tree *tree, packet_info *pinfo, tvbuff_t *tvb, gint offset,
                                   const guint encoding, int hf_item) {
 
-  guint32 addr;
   proto_item *ti;
 
-  ti = proto_tree_add_item_ret_uint(tree, hf_item, tvb, offset, 4, encoding, &addr);
-  if (addr == IPADDRESS_INVALID)
+  ti = proto_tree_add_item(tree, hf_item, tvb, offset, 4, encoding);
+  if (tvb_get_ntohl(tvb, offset) == IPADDRESS_INVALID)
     expert_add_info(pinfo, ti, &ei_rtps_ip_invalid);
 }
 
@@ -2170,7 +2345,7 @@ static void rtps_util_add_guid_prefix_v2(proto_tree *tree, tvbuff_t *tvb, gint o
     /* Optional filter that can be guidPrefix.src or guidPrefix.dst */
     if (hf_prefix_extra != 0) {
       ti = proto_tree_add_item(tree, hf_prefix_extra, tvb, offset, 12, ENC_NA);
-      PROTO_ITEM_SET_HIDDEN(ti);
+      proto_item_set_hidden(ti);
     }
 
     /* Host Id */
@@ -2588,7 +2763,11 @@ static void rtps_util_add_product_version(proto_tree *tree, tvbuff_t *tvb, gint 
 
   proto_tree *subtree;
   guint8 major, minor, release, revision;
+  gint release_offset;
+  gint revision_offset;
 
+  release_offset = 2;
+  revision_offset = 3;
   major = tvb_get_guint8(tvb, offset);
   minor = tvb_get_guint8(tvb, offset+1);
   release = tvb_get_guint8(tvb, offset+2);
@@ -2606,24 +2785,41 @@ static void rtps_util_add_product_version(proto_tree *tree, tvbuff_t *tvb, gint 
               "Product version: %d.%d.%d.%d", major, minor, release, revision);
     }
   } else if (vendor_id == RTPS_VENDOR_RTI_DDS_MICRO) {
-    subtree = proto_tree_add_subtree_format(tree, tvb, offset, 4, ett_rtps_product_version, NULL,
-        "Product version: %d.%d.%d", major, minor, revision);
+    /* In Micro < 3.0.0 release and revision numbers are switched */
+    if (major < 3) {
+      revision = revision ^ release;
+      release = revision ^ release;
+      revision = revision ^ release;
+
+      revision_offset = revision_offset ^ release_offset;
+      release_offset = revision_offset ^ release_offset;
+      revision_offset = revision_offset ^ release_offset;
+    }
+    if (revision != 0) {
+      subtree = proto_tree_add_subtree_format(tree, tvb, offset, 4, ett_rtps_product_version, NULL,
+        "Product version: %d.%d.%d.%d", major, minor, release, revision);
+    } else {
+      subtree = proto_tree_add_subtree_format(tree, tvb, offset, 4, ett_rtps_product_version, NULL,
+        "Product version: %d.%d.%d", major, minor, release);
+    }
   } else {
       return;
   }
+
   proto_tree_add_item(subtree, hf_rtps_param_product_version_major,
       tvb, offset, 1, ENC_NA);
   proto_tree_add_item(subtree, hf_rtps_param_product_version_minor,
       tvb, offset+1, 1, ENC_NA);
-  if (vendor_id == RTPS_VENDOR_RTI_DDS && major < 5) { /* If major revision is smaller than 5, release interpreted as char */
+  /* If major revision is smaller than 5, release interpreted as char */
+  if (vendor_id == RTPS_VENDOR_RTI_DDS && major < 5) {
     proto_tree_add_item(subtree, hf_rtps_param_product_version_release_as_char,
-        tvb, offset+2, 1, ENC_ASCII|ENC_NA);
+        tvb, offset + release_offset, 1, ENC_ASCII|ENC_NA);
   } else {
     proto_tree_add_item(subtree, hf_rtps_param_product_version_release,
-        tvb, offset+2, 1, ENC_NA);
+        tvb, offset + release_offset, 1, ENC_NA);
   }
   proto_tree_add_item(subtree, hf_rtps_param_product_version_revision,
-      tvb, offset+3, 1, ENC_NA);
+      tvb, offset + revision_offset, 1, ENC_NA);
 }
 
 /* ------------------------------------------------------------------------- */
@@ -3344,7 +3540,7 @@ static gint rtps_util_add_type_id(proto_tree *tree,
   int hf_type;
   short_number = tvb_get_guint16(tvb, offset, encoding);
   ti = proto_tree_add_item(tree, hf_rtps_type_object_type_id_disc, tvb, offset, 2, encoding);
-  PROTO_ITEM_SET_HIDDEN(ti);
+  proto_item_set_hidden(ti);
 
   /* Here we choose the proper hf item to use */
   if (hf_base != -1) {
@@ -3739,6 +3935,30 @@ static void rtps_util_add_typeobject(proto_tree *tree, packet_info * pinfo,
 
 }
 
+
+static void rtps_add_zlib_compressed_typeobject(proto_tree *tree _U_, packet_info * pinfo _U_,
+  tvbuff_t * tvb _U_, gint offset _U_, const guint encoding _U_, guint compressed_size _U_, guint decompressed_size _U_) {
+
+#ifdef HAVE_ZLIB
+  tvbuff_t *decompressed_data_child_tvb;
+  tvbuff_t *compressed_type_object_subset;
+  proto_tree *decompressed_type_object_subtree;
+
+  compressed_type_object_subset = tvb_new_subset_length(tvb, offset, decompressed_size);
+  decompressed_data_child_tvb = tvb_child_uncompress(tvb, compressed_type_object_subset, 0, compressed_size);
+  if (decompressed_data_child_tvb) {
+    decompressed_type_object_subtree = proto_tree_add_subtree(tree, decompressed_data_child_tvb,
+      0, 0, ett_rtps_decompressed_type_object, NULL, "[Uncompressed type object]");
+    rtps_util_add_typeobject(decompressed_type_object_subtree, pinfo,
+      decompressed_data_child_tvb, 0, encoding, decompressed_size);
+  }
+  else {
+    proto_tree_add_subtree(tree, compressed_type_object_subset,
+      0, 0, ett_rtps_decompressed_type_object, NULL, "[Failed to decompress type object]");
+  }
+#endif
+}
+
 /* ------------------------------------------------------------------------- */
 /* Insert in the protocol tree the next bytes interpreted as Sequence of
  * Octects.
@@ -3881,19 +4101,19 @@ static int rtps_util_add_bitmap(proto_tree *tree,
   if (first_seq_number == 0 && show_analysis) {
     ti = proto_tree_add_uint_format(bitmap_tree, hf_rtps_acknack_analysis, tvb, 0, 0,
         1, "Acknack Analysis: Preemptive ACKNACK");
-    PROTO_ITEM_SET_GENERATED(ti);
+    proto_item_set_generated(ti);
   }
 
   if (first_seq_number > 0 && num_bits == 0 && show_analysis) {
     ti = proto_tree_add_uint_format(bitmap_tree, hf_rtps_acknack_analysis, tvb, 0, 0,
             2, "Acknack Analysis: Expecting sample %" G_GINT64_MODIFIER "u", first_seq_number);
-    PROTO_ITEM_SET_GENERATED(ti);
+    proto_item_set_generated(ti);
   }
 
   if (num_bits > 0 && show_analysis) {
     ti = proto_tree_add_uint_format(bitmap_tree, hf_rtps_acknack_analysis, tvb, 0, 0,
             3, "Acknack Analysis: Lost samples");
-    PROTO_ITEM_SET_GENERATED(ti);
+    proto_item_set_generated(ti);
   }
 
   /* Reads the bits (and format the print buffer) */
@@ -4036,7 +4256,7 @@ static int rtps_util_add_fragment_number_set(proto_tree *tree, packet_info *pinf
 
 static void rtps_util_store_type_mapping(packet_info *pinfo, tvbuff_t *tvb, gint offset,
         type_mapping * type_mapping_object, const gchar * value,
-        gint topic_info_add_id, const guint encoding) {
+        gint topic_info_add_id) {
 
   if (enable_topic_info && type_mapping_object) {
     switch (topic_info_add_id) {
@@ -4061,27 +4281,7 @@ static void rtps_util_store_type_mapping(packet_info *pinfo, tvbuff_t *tvb, gint
                 type_mapping_object->fields_visited | TOPIC_INFO_ADD_TYPE_NAME;
         break;
       }
-      case TOPIC_INFO_ADD_RELIABILITY: {
-          type_mapping_object->dw_qos.reliability_kind =
-              tvb_get_guint32(tvb, offset, encoding);
-          type_mapping_object->fields_visited =
-              type_mapping_object->fields_visited | TOPIC_INFO_ADD_RELIABILITY;
-          break;
-      }
-      case TOPIC_INFO_ADD_DURABILITY: {
-          type_mapping_object->dw_qos.durability_kind =
-              tvb_get_guint32(tvb, offset, encoding);
-          type_mapping_object->fields_visited =
-              type_mapping_object->fields_visited | TOPIC_INFO_ADD_DURABILITY;
-          break;
-      }
-      case TOPIC_INFO_ADD_OWNERSHIP: {
-          type_mapping_object->dw_qos.ownership_kind =
-              tvb_get_guint32(tvb, offset, encoding);
-          type_mapping_object->fields_visited =
-              type_mapping_object->fields_visited | TOPIC_INFO_ADD_OWNERSHIP;
-          break;
-      }
+
       default:
         break;
     }
@@ -4106,6 +4306,18 @@ static gboolean compare_by_guid(gconstpointer a, gconstpointer b) {
   return memcmp(guid_a, guid_b, sizeof(endpoint_guid)) == 0;
 }
 
+static guint coherent_set_key_hash_by_key(gconstpointer key) {
+  GBytes * coherent_set_object_key_bytes = NULL;
+  coherent_set_object_key_bytes = g_bytes_new(key, sizeof(coherent_set_key));
+  return g_bytes_hash(coherent_set_object_key_bytes);
+}
+
+static gboolean compare_by_coherent_set_key(gconstpointer a, gconstpointer b) {
+  const coherent_set_key * guid_a = (const coherent_set_key *)a;
+  const coherent_set_key * guid_b = (const coherent_set_key *)b;
+  return memcmp(guid_a, guid_b, sizeof(coherent_set_key)) == 0;
+}
+
 static type_mapping * rtps_util_get_topic_info(endpoint_guid * guid) {
   /* At this point, we know the boolean enable_topic_info is true */
   type_mapping * result = NULL;
@@ -4128,7 +4340,7 @@ static void rtps_util_format_typename(gchar * type_name, gchar ** output) {
 static void rtps_util_topic_info_add_tree(proto_tree *tree, tvbuff_t *tvb,
   gint offset, endpoint_guid * guid) {
   if (enable_topic_info) {
-    proto_tree * topic_info_tree, * dw_qos_tree;
+    proto_tree * topic_info_tree;
     proto_item * ti;
     type_mapping * type_mapping_object = rtps_util_get_topic_info(guid);
     if (type_mapping_object != NULL) {
@@ -4136,19 +4348,13 @@ static void rtps_util_topic_info_add_tree(proto_tree *tree, tvbuff_t *tvb,
                 ett_rtps_topic_info, NULL, "[Topic Information (from Discovery)]");
       ti = proto_tree_add_string(topic_info_tree, hf_rtps_param_topic_name, tvb, offset, 0,
                 type_mapping_object->topic_name);
-      PROTO_ITEM_SET_GENERATED(ti);
+      proto_item_set_generated(ti);
       ti = proto_tree_add_string(topic_info_tree, hf_rtps_param_type_name, tvb, offset, 0,
                 type_mapping_object->type_name);
-      PROTO_ITEM_SET_GENERATED(ti);
-      dw_qos_tree = proto_tree_add_subtree_format(topic_info_tree, tvb, 0, 0,
-          ett_rtps_topic_info_dw_qos, NULL, "DataWriter QoS: %s, %s, %s",
-          val_to_str(type_mapping_object->dw_qos.reliability_kind, reliability_qos_vals, "%02x"),
-          val_to_str(type_mapping_object->dw_qos.durability_kind, durability_qos_vals, "%02x"),
-          val_to_str(type_mapping_object->dw_qos.ownership_kind, ownership_qos_vals, "%02x"));
-      PROTO_ITEM_SET_GENERATED(dw_qos_tree);
+      proto_item_set_generated(ti);
       ti = proto_tree_add_uint(topic_info_tree, hf_rtps_dcps_publication_data_frame_number,
           tvb, 0, 0, type_mapping_object->dcps_publication_frame_number);
-      PROTO_ITEM_SET_GENERATED(ti);
+      proto_item_set_generated(ti);
     }
   }
 }
@@ -4454,12 +4660,40 @@ static gboolean dissect_parameter_sequence_rti_dds(proto_tree *rtps_parameter_tr
    *  value(-1) RTI_OSAPI_COMPRESSION_CLASS_ID_AUTO
    */
     case PID_TYPE_OBJECT_LB: {
+      guint compressed_size;
+      guint decompressed_size;
+      guint compression_plugin_class;
+      tvbuff_t *compressed_type_object_subset;
+
       ENSURE_LENGTH(8);
       proto_tree_add_item(rtps_parameter_tree, hf_rtps_compression_plugin_class_id, tvb, offset, 4, encoding);
-      offset += 4;
-      proto_tree_add_item(rtps_parameter_tree, hf_rtps_uncompressed_serialized_length, tvb, offset, 4, encoding);
-      offset += 8;
-      proto_tree_add_item(rtps_parameter_tree, hf_rtps_compressed_serialized_type_object, tvb, offset, param_length - 8, encoding);
+      proto_tree_add_item(rtps_parameter_tree, hf_rtps_uncompressed_serialized_length, tvb, offset + 4, 4, encoding);
+
+      compression_plugin_class = tvb_get_guint32(tvb, offset, encoding);
+      decompressed_size = tvb_get_guint32(tvb, offset + 4, encoding);
+      /* Get the numer of bytes (elements) in the sequence */
+      compressed_size = tvb_get_guint32(tvb, offset + 8, encoding);
+
+      switch(compression_plugin_class)  {
+        case RTI_OSAPI_COMPRESSION_CLASS_ID_ZLIB: {
+          /* + 12 Because First 4 bytes of the sequence are the number of elements in the sequence */
+          proto_tree_add_item(rtps_parameter_tree, hf_rtps_compressed_serialized_type_object, tvb, offset + 12, param_length - 8, encoding);
+          compressed_type_object_subset = tvb_new_subset_length(tvb, offset + 12, decompressed_size);
+          rtps_add_zlib_compressed_typeobject(rtps_parameter_tree, pinfo, compressed_type_object_subset,
+            0, encoding, compressed_size, decompressed_size);
+          break;
+        }
+        case RTI_OSAPI_COMPRESSION_CLASS_ID_NONE: {
+          compressed_type_object_subset = tvb_new_subset_length(tvb, offset + 12, decompressed_size);
+          rtps_util_add_typeobject(rtps_parameter_tree, pinfo,
+            compressed_type_object_subset, 0, encoding, decompressed_size);
+          break;
+        }
+        default: {
+          /* + 12 Because First 4 bytes of the sequence are the number of elements in the sequence */
+          proto_tree_add_item(rtps_parameter_tree, hf_rtps_compressed_serialized_type_object, tvb, offset + 12, param_length - 8, encoding);
+        }
+      }
       break;
     }
 
@@ -4662,6 +4896,39 @@ static gboolean dissect_parameter_sequence_rti_dds(proto_tree *rtps_parameter_tr
       break;
     }
 
+   /* 0...2...........7...............15.............23...............31
+    * +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+    * | PID_DATA_REPRESENTATION       |             length            |
+    * +---------------+---------------+---------------+---------------+
+    * | uint32 SequenceSize                                           |
+    * +---------------+---------------+---------------+---------------+
+    * | uint16 DataRepresentationId[0]| uint16 DataRepresentationId[1]|
+    * +---------------+-------------------------------+---------------+
+    * | ...                           | uint16 DataRepresentationId[N]|
+    * +---------------+---------------+---------------+---------------+
+    */
+    case PID_DATA_REPRESENTATION: {
+      proto_tree *data_representation_seq_subtree;
+      proto_item *item;
+      guint value;
+      guint item_offset;
+      guint seq_size;
+      guint counter = 0;
+
+      seq_size = tvb_get_guint32(tvb, offset, encoding);
+      data_representation_seq_subtree = proto_tree_add_subtree_format(rtps_parameter_tree, tvb, offset,
+        param_length, ett_rtps_data_representation, &item, "Data Representation Sequence[%d]", seq_size);
+      item_offset = offset + 4;
+      for (; counter < seq_size; ++counter) {
+        value = tvb_get_guint16(tvb, item_offset, encoding);
+        proto_tree_add_uint_format(data_representation_seq_subtree, hf_rtps_param_data_representation,
+          tvb, item_offset, 2, value, "[%d]: %s (0x%X)", counter,
+          val_to_str(value, data_representation_kind_vals, "Unknown data representation value: %u"),
+          value);
+        item_offset += 2;
+      }
+      break;
+    }
 
     /* ==================================================================
     * Here are all the deprecated items.
@@ -5056,9 +5323,11 @@ static gboolean dissect_parameter_sequence_pt(proto_tree *rtps_parameter_tree _U
 
 
 static gboolean dissect_parameter_sequence_v1(proto_tree *rtps_parameter_tree, packet_info *pinfo, tvbuff_t *tvb,
-                        proto_item *parameter_item, proto_item * param_len_item, gint offset,
-                        const guint encoding, int size, int param_length,
-                        guint16 parameter, guint16 version, type_mapping * type_mapping_object) {
+    proto_item *parameter_item, proto_item * param_len_item, gint offset,
+    const guint encoding, int size, int param_length,
+    guint16 parameter, guint16 version, type_mapping * type_mapping_object,
+    coherent_set_entity_info *coherent_set_entity_info_object) {
+
   proto_tree *subtree;
 
   switch(parameter) {
@@ -5112,7 +5381,7 @@ static gboolean dissect_parameter_sequence_v1(proto_tree *rtps_parameter_tree, p
       retVal = (gchar*)tvb_get_string_enc(wmem_packet_scope(), tvb, offset+4, str_size, ENC_ASCII);
 
       rtps_util_store_type_mapping(pinfo, tvb, offset, type_mapping_object,
-          retVal, TOPIC_INFO_ADD_TOPIC_NAME, encoding);
+          retVal, TOPIC_INFO_ADD_TOPIC_NAME);
 
       rtps_util_add_string(rtps_parameter_tree, tvb, offset, hf_rtps_param_topic_name, encoding);
       break;
@@ -5148,7 +5417,7 @@ static gboolean dissect_parameter_sequence_v1(proto_tree *rtps_parameter_tree, p
       retVal = (gchar*) tvb_get_string_enc(wmem_packet_scope(), tvb, offset+4, str_size, ENC_ASCII);
 
       rtps_util_store_type_mapping(pinfo, tvb, offset, type_mapping_object,
-          retVal, TOPIC_INFO_ADD_TYPE_NAME, encoding);
+          retVal, TOPIC_INFO_ADD_TYPE_NAME);
 
       rtps_util_add_string(rtps_parameter_tree, tvb, offset, hf_rtps_param_type_name, encoding);
       break;
@@ -5230,8 +5499,6 @@ static gboolean dissect_parameter_sequence_v1(proto_tree *rtps_parameter_tree, p
     case PID_RELIABILITY:
       ENSURE_LENGTH(4);
       proto_tree_add_item(rtps_parameter_tree, hf_rtps_reliability_kind, tvb, offset, 4, encoding);
-      rtps_util_store_type_mapping(pinfo, tvb, offset, type_mapping_object, NULL,
-          TOPIC_INFO_ADD_RELIABILITY, encoding);
       /* Older version of the protocol (and for PID_RELIABILITY_OFFERED)
        * this parameter was carrying also a NtpTime called
        * 'maxBlockingTime'.
@@ -5271,8 +5538,6 @@ static gboolean dissect_parameter_sequence_v1(proto_tree *rtps_parameter_tree, p
     case PID_DURABILITY:
       ENSURE_LENGTH(4);
       proto_tree_add_item(rtps_parameter_tree, hf_rtps_durability, tvb, offset, 4, encoding);
-      rtps_util_store_type_mapping(pinfo, tvb, offset, type_mapping_object, NULL,
-          TOPIC_INFO_ADD_DURABILITY, encoding);
       break;
 
     /* 0...2...........7...............15.............23...............31
@@ -5310,8 +5575,6 @@ static gboolean dissect_parameter_sequence_v1(proto_tree *rtps_parameter_tree, p
     case PID_OWNERSHIP:
       ENSURE_LENGTH(4);
       proto_tree_add_item(rtps_parameter_tree, hf_rtps_ownership, tvb, offset, 4, encoding);
-      rtps_util_store_type_mapping(pinfo, tvb, offset, type_mapping_object, NULL,
-          TOPIC_INFO_ADD_OWNERSHIP, encoding);
       break;
 
     /* 0...2...........7...............15.............23...............31
@@ -5816,12 +6079,18 @@ static gboolean dissect_parameter_sequence_v1(proto_tree *rtps_parameter_tree, p
      * |                                                               |
      * +---------------+---------------+---------------+---------------+
      */
-    case PID_COHERENT_SET:
-      ENSURE_LENGTH(8);
-      rtps_util_add_seq_number(rtps_parameter_tree, tvb, offset,
-                    encoding, "sequenceNumber");
-      break;
+    case PID_COHERENT_SET: {
+      guint64 coherent_seq_number;
 
+      ENSURE_LENGTH(8);
+      coherent_seq_number = rtps_util_add_seq_number(rtps_parameter_tree, tvb, offset,
+        encoding, "sequenceNumber");
+      if (coherent_set_entity_info_object && rtps_parameter_tree) {
+        rtps_util_add_coherent_set_general_cases_case(rtps_parameter_tree,
+          tvb, coherent_seq_number, coherent_set_entity_info_object);
+      }
+      break;
+    }
     /* 0...2...........7...............15.............23...............31
      * +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
      * | PID_TYPECODE                  |            length             |
@@ -6241,7 +6510,7 @@ static gboolean dissect_parameter_sequence_v2(proto_tree *rtps_parameter_tree, p
     case PID_ENDPOINT_GUID:
       ENSURE_LENGTH(16);
       rtps_util_store_type_mapping(pinfo, tvb, offset, type_mapping_object,
-          NULL, TOPIC_INFO_ADD_GUID, encoding);
+          NULL, TOPIC_INFO_ADD_GUID);
       rtps_util_add_generic_guid_v2(rtps_parameter_tree, tvb, offset,
                     hf_rtps_endpoint_guid, hf_rtps_param_host_id, hf_rtps_param_app_id,
                     hf_rtps_param_instance_id, hf_rtps_param_entity, hf_rtps_param_entity_key,
@@ -6257,9 +6526,9 @@ static gboolean dissect_parameter_sequence_v2(proto_tree *rtps_parameter_tree, p
 #undef ENSURE_LENGTH
 
 static gint dissect_parameter_sequence(proto_tree *tree, packet_info *pinfo, tvbuff_t *tvb,
-                        gint offset, const guint encoding, guint size, const char *label,
-                        guint16 version, guint32 *pStatusInfo, guint16 vendor_id,
-                        gboolean is_inline_qos) {
+    gint offset, const guint encoding, guint size, const char *label,
+    guint16 version, guint32 *pStatusInfo, guint16 vendor_id,
+    gboolean is_inline_qos, coherent_set_entity_info *coherent_set_entity_info_object) {
 
   proto_item *ti, *param_item, *param_len_item = NULL;
   proto_tree *rtps_parameter_sequence_tree, *rtps_parameter_tree;
@@ -6411,7 +6680,7 @@ static gint dissect_parameter_sequence(proto_tree *tree, packet_info *pinfo, tvb
 
     if (!dissect_return_value) {
       if (!dissect_parameter_sequence_v1(rtps_parameter_tree, pinfo, tvb, param_item, param_len_item,
-        offset, encoding, size, param_length, parameter, version, type_mapping_object)) {
+        offset, encoding, size, param_length, parameter, version, type_mapping_object, coherent_set_entity_info_object)) {
           if ((version < 0x0200) ||
             !dissect_parameter_sequence_v2(rtps_parameter_tree, pinfo, tvb, param_item, param_len_item,
             offset, encoding, param_length, parameter,
@@ -6660,7 +6929,10 @@ static void dissect_serialized_data(proto_tree *tree, packet_info *pinfo, tvbuff
 
     /* Sets the correct values for encapsulation_le */
     if (encapsulation_id == ENCAPSULATION_CDR_LE ||
-        encapsulation_id == ENCAPSULATION_PL_CDR_LE) {
+        encapsulation_id == ENCAPSULATION_PL_CDR_LE ||
+        encapsulation_id == ENCAPSULATION_CDR2_LE ||
+        encapsulation_id == ENCAPSULATION_D_CDR2_LE ||
+        encapsulation_id == ENCAPSULATION_PL_CDR2_LE) {
       encapsulation_encoding = ENC_LITTLE_ENDIAN;
     }
 
@@ -6689,7 +6961,7 @@ static void dissect_serialized_data(proto_tree *tree, packet_info *pinfo, tvbuff
       case ENCAPSULATION_PL_CDR_BE:
           if (is_discovery_data) {
               dissect_parameter_sequence(rtps_parameter_sequence_tree, pinfo, tvb, offset,
-                  encapsulation_encoding, size, "serializedData", 0x0200, NULL, vendor_id, FALSE);
+                  encapsulation_encoding, size, "serializedData", 0x0200, NULL, vendor_id, FALSE, NULL);
           } else if (frag_number != NOT_A_FRAGMENT) {
               /* fragments should be dissected as raw bytes (not parametrized) */
               proto_tree_add_item(rtps_parameter_sequence_tree, hf_rtps_issue_data, tvb,
@@ -7104,7 +7376,7 @@ static void dissect_DATA_v1(tvbuff_t *tvb, packet_info *pinfo, gint offset, guin
     gboolean is_inline_qos = TRUE;
     offset = dissect_parameter_sequence(tree, pinfo, tvb, offset,
                         encoding, octets_to_next_header, "inlineQos",
-                        0x0102, NULL, 0, is_inline_qos);
+                        0x0102, NULL, 0, is_inline_qos, NULL);
   }
 
   /* SerializedData */
@@ -7112,7 +7384,7 @@ static void dissect_DATA_v1(tvbuff_t *tvb, packet_info *pinfo, gint offset, guin
     if (is_builtin_entity) {
       dissect_parameter_sequence(tree, pinfo, tvb, offset,
                         encoding, octets_to_next_header, "serializedData",
-                        0x0102, NULL, 0, FALSE);
+                        0x0102, NULL, 0, FALSE, NULL);
     } else {
       proto_tree_add_item(tree, hf_rtps_issue_data, tvb, offset,
                         octets_to_next_header - (offset - old_offset) + 4,
@@ -7224,7 +7496,7 @@ static void dissect_DATA_v2(tvbuff_t *tvb, packet_info *pinfo, gint offset, guin
     gboolean is_inline_qos = TRUE;
     offset = dissect_parameter_sequence(tree, pinfo, tvb, offset, encoding,
                         octets_to_next_header - (offset - old_offset) + 4,
-                        "inlineQos", 0x0200, NULL, vendor_id, is_inline_qos);
+                        "inlineQos", 0x0200, NULL, vendor_id, is_inline_qos, NULL);
   }
 
   /* SerializedData */
@@ -7284,6 +7556,7 @@ static void dissect_DATA_FRAG(tvbuff_t *tvb, packet_info *pinfo, gint offset, gu
   proto_item *octet_item;
   guint32 wid;
   gboolean from_builtin_writer;
+
   proto_tree_add_bitmask_value(tree, tvb, offset + 1, hf_rtps_sm_flags, ett_rtps_flags, DATA_FRAG_FLAGS, flags);
 
   octet_item = proto_tree_add_item(tree, hf_rtps_sm_octets_to_next_header, tvb,
@@ -7353,7 +7626,7 @@ static void dissect_DATA_FRAG(tvbuff_t *tvb, packet_info *pinfo, gint offset, gu
     gboolean is_inline_qos = TRUE;
     offset = dissect_parameter_sequence(tree, pinfo, tvb, offset, encoding,
                         octets_to_next_header - (offset - old_offset) + 4,
-                        "inlineQos", 0x0200, NULL, vendor_id, is_inline_qos);
+                        "inlineQos", 0x0200, NULL, vendor_id, is_inline_qos, NULL);
   }
 
   /* SerializedData */
@@ -7484,7 +7757,7 @@ static void dissect_NOKEY_DATA(tvbuff_t *tvb, packet_info *pinfo, gint offset, g
     gboolean is_inline_qos = TRUE;
     offset = dissect_parameter_sequence(tree, pinfo, tvb, offset,
                         encoding, octets_to_next_header, "inlineQos",
-                        version, NULL, vendor_id, is_inline_qos);
+                        version, NULL, vendor_id, is_inline_qos, NULL);
 
   }
 
@@ -7596,7 +7869,7 @@ static void dissect_NOKEY_DATA_FRAG(tvbuff_t *tvb, packet_info *pinfo, gint offs
     gboolean is_inline_qos = TRUE;
     offset = dissect_parameter_sequence(tree, pinfo, tvb, offset, encoding,
                         octets_to_next_header - (offset - old_offset) + 4,
-                        "inlineQos", 0x0200, NULL, vendor_id, is_inline_qos);
+                        "inlineQos", 0x0200, NULL, vendor_id, is_inline_qos, NULL);
   }
 
   /* SerializedData */
@@ -8346,6 +8619,7 @@ static void dissect_RTPS_DATA(tvbuff_t *tvb, packet_info *pinfo, gint offset, gu
   guint32 status_info = 0xffffffff;
   gboolean from_builtin_writer;
   proto_item *octet_item;
+  coherent_set_entity_info coherent_set_entity_info_object;
 
   proto_tree_add_bitmask_value(tree, tvb, offset + 1, hf_rtps_sm_flags, ett_rtps_flags, RTPS_DATA_FLAGS, flags);
 
@@ -8396,7 +8670,9 @@ static void dissect_RTPS_DATA(tvbuff_t *tvb, packet_info *pinfo, gint offset, gu
     rtps_util_add_seq_number(tree, tvb, offset, encoding, "writerVirtualSeqNumber");
     offset += 8;
   } else {
-    rtps_util_add_seq_number(tree, tvb, offset, encoding, "writerSeqNumber");
+    coherent_set_entity_info_object.writer_seq_number = rtps_util_add_seq_number(tree, tvb, offset,
+      encoding, "writerSeqNumber");
+    coherent_set_entity_info_object.guid = *guid;
     offset += 8;
   }
 
@@ -8405,7 +8681,7 @@ static void dissect_RTPS_DATA(tvbuff_t *tvb, packet_info *pinfo, gint offset, gu
     gboolean is_inline_qos = TRUE;
     offset = dissect_parameter_sequence(tree, pinfo, tvb, offset, encoding,
                         octets_to_next_header - (offset - old_offset) + 4,
-                        "inlineQos", 0x0200, &status_info, vendor_id, is_inline_qos);
+                        "inlineQos", 0x0200, &status_info, vendor_id, is_inline_qos, &coherent_set_entity_info_object);
   }
 
   /* SerializedData */
@@ -8431,7 +8707,11 @@ static void dissect_RTPS_DATA(tvbuff_t *tvb, packet_info *pinfo, gint offset, gu
       proto_tree_add_item_ret_uint(rtps_pm_tree, hf_rtps_param_serialize_encap_kind, tvb, offset, 2, ENC_BIG_ENDIAN, &encapsulation_id);
       offset += 2;
 
-      encoding = (encapsulation_id == ENCAPSULATION_CDR_LE)
+      encoding = (encapsulation_id == ENCAPSULATION_CDR_LE ||
+          encapsulation_id == ENCAPSULATION_PL_CDR_LE ||
+          encapsulation_id == ENCAPSULATION_CDR2_LE ||
+          encapsulation_id == ENCAPSULATION_D_CDR2_LE ||
+          encapsulation_id == ENCAPSULATION_PL_CDR2_LE)
         ? ENC_LITTLE_ENDIAN : ENC_BIG_ENDIAN;
 
       /* Encapsulation length (or option) */
@@ -8466,7 +8746,10 @@ static void dissect_RTPS_DATA(tvbuff_t *tvb, packet_info *pinfo, gint offset, gu
       proto_tree_add_item_ret_uint(rtps_pgm_tree, hf_rtps_param_serialize_encap_kind,
               tvb, offset, 2, ENC_BIG_ENDIAN, &encapsulation_id);
       encoding = (encapsulation_id == ENCAPSULATION_CDR_LE ||
-              encapsulation_id == ENCAPSULATION_PL_CDR_LE) ? ENC_LITTLE_ENDIAN : ENC_BIG_ENDIAN;
+          encapsulation_id == ENCAPSULATION_PL_CDR_LE ||
+          encapsulation_id == ENCAPSULATION_CDR2_LE ||
+          encapsulation_id == ENCAPSULATION_D_CDR2_LE ||
+          encapsulation_id == ENCAPSULATION_PL_CDR2_LE) ? ENC_LITTLE_ENDIAN : ENC_BIG_ENDIAN;
 
       offset += 2;
       proto_tree_add_item_ret_uint(rtps_pgm_tree, hf_rtps_param_serialize_encap_len,
@@ -8626,7 +8909,7 @@ static void dissect_RTPS_DATA(tvbuff_t *tvb, packet_info *pinfo, gint offset, gu
                         label, vendor_id, from_builtin_writer, guid, NOT_A_FRAGMENT);
     }
   }
-
+  rtps_util_detect_coherent_set_end_empty_data_case(&coherent_set_entity_info_object);
   append_status_info(pinfo, wid, status_info);
 }
 
@@ -8675,6 +8958,7 @@ static void dissect_RTPS_DATA_FRAG(tvbuff_t *tvb, packet_info *pinfo, gint offse
   gboolean from_builtin_writer;
   guint32 status_info = 0xffffffff;
   proto_item *octet_item;
+  coherent_set_entity_info coherent_set_entity_info_object;
 
   proto_tree_add_bitmask_value(tree, tvb, offset + 1, hf_rtps_sm_flags, ett_rtps_flags, RTPS_DATA_FRAG_FLAGS, flags);
 
@@ -8714,7 +8998,9 @@ static void dissect_RTPS_DATA_FRAG(tvbuff_t *tvb, packet_info *pinfo, gint offse
 
 
   /* Sequence number */
-  sample_seq_number = rtps_util_add_seq_number(tree, tvb, offset, encoding, "writerSeqNumber");
+  coherent_set_entity_info_object.writer_seq_number = rtps_util_add_seq_number(tree, tvb, offset,
+    encoding, "writerSeqNumber");
+  coherent_set_entity_info_object.guid = *guid;
   offset += 8;
 
   /* Fragment number */
@@ -8738,7 +9024,7 @@ static void dissect_RTPS_DATA_FRAG(tvbuff_t *tvb, packet_info *pinfo, gint offse
     gboolean is_inline_qos = TRUE;
     offset = dissect_parameter_sequence(tree, pinfo, tvb, offset, encoding,
                         octets_to_next_header - (offset - old_offset) + 4,
-                        "inlineQos", 0x0200, &status_info, vendor_id, is_inline_qos);
+                        "inlineQos", 0x0200, &status_info, vendor_id, is_inline_qos, &coherent_set_entity_info_object);
   }
 
   /* SerializedData */
@@ -8809,6 +9095,7 @@ static void dissect_RTPS_DATA_FRAG(tvbuff_t *tvb, packet_info *pinfo, gint offse
       append_status_info(pinfo, wid, status_info);
     }
   }
+  rtps_util_detect_coherent_set_end_empty_data_case(&coherent_set_entity_info_object);
 }
 
 /* *********************************************************************** */
@@ -8963,7 +9250,7 @@ static void dissect_RTPS_DATA_BATCH(tvbuff_t *tvb, packet_info *pinfo, gint offs
   if ((flags & FLAG_RTPS_DATA_BATCH_Q) != 0) {
     offset = dissect_parameter_sequence(tree, pinfo, tvb, offset, encoding,
                         octets_to_next_header - (offset - old_offset) + 4,
-                        "batchInlineQos", 0x0200, &status_info, vendor_id, FALSE);
+                        "batchInlineQos", 0x0200, &status_info, vendor_id, FALSE, NULL);
   }
 
   /* octetsToSLEncapsulationId */
@@ -9048,7 +9335,7 @@ static void dissect_RTPS_DATA_BATCH(tvbuff_t *tvb, packet_info *pinfo, gint offs
       if ((flags2 & FLAG_SAMPLE_INFO_Q) != 0) {
         offset = dissect_parameter_sequence(si_tree, pinfo, tvb, offset, encoding,
                         octets_to_next_header - (offset - old_offset) + 4,
-                        "sampleInlineQos", 0x0200, &status_info, vendor_id, FALSE);
+                        "sampleInlineQos", 0x0200, &status_info, vendor_id, FALSE, NULL);
       }
       proto_item_set_len(ti, offset - offset_begin_sampleinfo);
       sample_info_count++;
@@ -9990,14 +10277,14 @@ static gboolean dissect_rtps(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree
     }
 
     ti = proto_tree_add_uint(mapping_tree, hf_rtps_domain_id, tvb, 0, 0, domain_id);
-    PROTO_ITEM_SET_GENERATED(ti);
+    proto_item_set_generated(ti);
     if ((nature == PORT_METATRAFFIC_UNICAST) || (nature == PORT_USERTRAFFIC_UNICAST) ||
         (version < 0x0200)) {
       ti = proto_tree_add_uint(mapping_tree, hf_rtps_participant_idx, tvb, 0, 0, participant_idx);
-      PROTO_ITEM_SET_GENERATED(ti);
+      proto_item_set_generated(ti);
     }
     ti = proto_tree_add_uint(mapping_tree, hf_rtps_nature_type, tvb, 0, 0, nature);
-    PROTO_ITEM_SET_GENERATED(ti);
+    proto_item_set_generated(ti);
   }
 
   /* offset behind RTPS's Header (need to be set in case tree=NULL)*/
@@ -10703,6 +10990,27 @@ void proto_register_rtps(void) {
         NULL,
         0,
         "Maximum message size of transport",
+        HFILL }
+    },
+    { &hf_rtps_coherent_set_start, {
+        "Coherent set start",
+        "rtps.coherent_set.start",
+        FT_UINT64,
+        BASE_DEC,
+        NULL,
+        0,
+        "Start of a coherent set",
+        HFILL }
+    },
+
+    { &hf_rtps_coherent_set_end, {
+        "End of coherent set sequence:",
+        "rtps.coherent_set.end",
+        FT_UINT64,
+        BASE_DEC,
+        NULL,
+        0,
+        "End of a coherent set",
         HFILL }
     },
 
@@ -11504,6 +11812,11 @@ void proto_register_rtps(void) {
     { &hf_rtps_param_service_kind, {
         "serviceKind", "rtps.param.service_kind",
         FT_UINT32, BASE_HEX, VALS(service_kind_vals), 0, NULL, HFILL }
+    },
+
+    { &hf_rtps_param_data_representation,{
+        "Data Representation Kind", "rtps.param.data_representation",
+        FT_UINT16, BASE_DEC, VALS(data_representation_kind_vals), 0, NULL, HFILL }
     },
 
     { &hf_rtps_param_type_consistency_kind, {
@@ -12558,7 +12871,9 @@ void proto_register_rtps(void) {
     &ett_rtps_data_tag_seq,
     &ett_rtps_data_tag_item,
     &ett_rtps_fragment,
-    &ett_rtps_fragments
+    &ett_rtps_fragments,
+    &ett_rtps_data_representation,
+    &ett_rtps_decompressed_type_object
   };
 
   static ei_register_info ei[] = {
@@ -12610,6 +12925,8 @@ void proto_register_rtps(void) {
           proto_rtps, FT_STRING, BASE_NONE);
 
   registry = wmem_map_new_autoreset(wmem_epan_scope(), wmem_file_scope(), hash_by_guid, compare_by_guid);
+  coherent_set_tracking.entities_using_map = wmem_map_new_autoreset(wmem_epan_scope(), wmem_file_scope(), hash_by_guid, compare_by_guid);
+  coherent_set_tracking.coherent_set_registry_map = wmem_map_new_autoreset(wmem_epan_scope(), wmem_file_scope(), coherent_set_key_hash_by_key, compare_by_coherent_set_key);
 
   /* In order to get this dissector in LUA (aka "chained-dissector") */
   register_dissector("rtps", dissect_simple_rtps, proto_rtps);

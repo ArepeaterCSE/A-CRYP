@@ -162,8 +162,10 @@ typedef enum {
 #define SSL_HND_QUIC_TP_INITIAL_MAX_STREAMS_UNI             9
 #define SSL_HND_QUIC_TP_ACK_DELAY_EXPONENT                  10
 #define SSL_HND_QUIC_TP_MAX_ACK_DELAY                       11
-#define SSL_HND_QUIC_TP_DISABLE_MIGRATION                   12
+#define SSL_HND_QUIC_TP_DISABLE_ACTIVE_MIGRATION            12
 #define SSL_HND_QUIC_TP_PREFERRED_ADDRESS                   13
+#define SSL_HND_QUIC_TP_ACTIVE_CONNECTION_ID_LIMIT          14
+#define SSL_HND_QUIC_TP_MAX_DATAGRAM_FRAME_SIZE             32
 
 /*
  * Lookup tables
@@ -197,12 +199,12 @@ extern const value_string ssl_extension_curves[];
 extern const value_string ssl_extension_ec_point_formats[];
 extern const value_string ssl_curve_types[];
 extern const value_string tls_hello_ext_server_name_type_vs[];
+extern const value_string tls_hello_ext_max_fragment_length[];
 extern const value_string tls_hello_ext_psk_ke_mode[];
 extern const value_string tls13_key_update_request[];
 extern const value_string compress_certificate_algorithm_vals[];
 extern const value_string quic_transport_parameter_id[];
 extern const value_string quic_version_vals[];
-extern const value_string quic_tp_preferred_address_vals[];
 
 /* XXX Should we use GByteArray instead? */
 typedef struct _StringInfo {
@@ -377,8 +379,23 @@ typedef struct _SslRecordInfo {
     struct _SslRecordInfo* next;
 } SslRecordInfo;
 
+/**
+ * Stored information about a part of a reassembled handshake message. A single
+ * handshake record is uniquely identified by (record_id, reassembly_id).
+ */
+typedef struct _TlsHsFragment {
+    guint   record_id;      /**< Identifies the exact record within a frame
+                                 (there can be multiple records in a frame). */
+    guint   reassembly_id;  /**< Identifies the reassembly that this fragment is part of. */
+    guint32 offset;         /**< Offset within a reassembly. */
+    guint8  type;           /**< Handshake type (first byte of the buffer). */
+    int     is_last : 1;    /**< Whether this fragment completes the message. */
+    struct _TlsHsFragment *next;
+} TlsHsFragment;
+
 typedef struct {
     SslRecordInfo *records; /**< Decrypted records within this frame. */
+    TlsHsFragment *hs_fragments;    /**< Handshake records that are part of a reassembly. */
     guint32 srcport;        /**< Used for Decode As */
     guint32 destport;
 } SslPacketInfo;
@@ -401,8 +418,13 @@ typedef struct _SslSession {
 
     /* The Application layer protocol if known (for STARTTLS support) */
     dissector_handle_t   app_handle;
+    const char          *alpn_name;
     guint32              last_nontls_frame;
     gboolean             is_session_resumed;
+
+    /* First pass only: track an in-progress handshake reassembly (>0) */
+    guint32     client_hs_reassembly_id;
+    guint32     server_hs_reassembly_id;
 } SslSession;
 
 /* RFC 5246, section 8.1 says that the master secret is always 48 bytes */
@@ -476,16 +498,11 @@ typedef struct {
     GHashTable *tls13_server_appdata;
     GHashTable *tls13_early_exporter;
     GHashTable *tls13_exporter;
-
-    /* For QUIC: maps Client Random to derived secret. */
-    GHashTable *quic_client_early;
-    GHashTable *quic_client_handshake;
-    GHashTable *quic_server_handshake;
-    GHashTable *quic_client_appdata;
-    GHashTable *quic_server_appdata;
 } ssl_master_key_map_t;
 
 gint ssl_get_keyex_alg(gint cipher);
+
+void quic_transport_parameter_id_base_custom(gchar *result, guint32 parameter_id);
 
 gboolean ssldecrypt_uat_fld_ip_chk_cb(void*, const char*, unsigned, const void*, const void*, char** err);
 gboolean ssldecrypt_uat_fld_port_chk_cb(void*, const char*, unsigned, const void*, const void*, char** err);
@@ -495,38 +512,49 @@ gchar* ssl_association_info(const char* dissector_table_name, const char* table_
 
 /** Retrieve a SslSession, creating it if it did not already exist.
  * @param conversation The SSL conversation.
- * @param ssl_handle The dissector handle for SSL or DTLS.
+ * @param tls_handle The dissector handle for SSL or DTLS.
  */
 extern SslDecryptSession *
-ssl_get_session(conversation_t *conversation, dissector_handle_t ssl_handle);
+ssl_get_session(conversation_t *conversation, dissector_handle_t tls_handle);
 
 /** Set server address and port */
 extern void
 ssl_set_server(SslSession *session, address *addr, port_type ptype, guint32 port);
 
-/** Marks this packet as the last one before switching to SSL that is supposed
- * to encapsulate this protocol.
- * @param ssl_handle The dissector handle for SSL or DTLS.
+/** Sets the application data protocol dissector. Intended to be called by
+ * protocols that encapsulate TLS instead of switching to it using STARTTLS.
+ * @param tls_handle The dissector handle for TLS or DTLS.
  * @param pinfo Packet Info.
  * @param app_handle Dissector handle for the protocol inside the decrypted
  * Application Data record.
- * @return 0 for the first STARTTLS acknowledgement (success) or if ssl_handle
+ */
+WS_DLL_PUBLIC void
+tls_set_appdata_dissector(dissector_handle_t tls_handle, packet_info *pinfo,
+                 dissector_handle_t app_handle);
+
+/** Marks this packet as the last one before switching to SSL that is supposed
+ * to encapsulate this protocol.
+ * @param tls_handle The dissector handle for SSL or DTLS.
+ * @param pinfo Packet Info.
+ * @param app_handle Dissector handle for the protocol inside the decrypted
+ * Application Data record.
+ * @return 0 for the first STARTTLS acknowledgement (success) or if tls_handle
  * is NULL. >0 if STARTTLS was started before.
  */
 WS_DLL_PUBLIC guint32
-ssl_starttls_ack(dissector_handle_t ssl_handle, packet_info *pinfo,
+ssl_starttls_ack(dissector_handle_t tls_handle, packet_info *pinfo,
                  dissector_handle_t app_handle);
 
 /** Marks this packet as belonging to an SSL conversation started with STARTTLS.
- * @param ssl_handle The dissector handle for SSL or DTLS.
+ * @param tls_handle The dissector handle for SSL or DTLS.
  * @param pinfo Packet Info.
  * @param app_handle Dissector handle for the protocol inside the decrypted
  * Application Data record.
- * @return 0 for the first STARTTLS acknowledgement (success) or if ssl_handle
+ * @return 0 for the first STARTTLS acknowledgement (success) or if tls_handle
  * is NULL. >0 if STARTTLS was started before.
  */
 WS_DLL_PUBLIC guint32
-ssl_starttls_post_ack(dissector_handle_t ssl_handle, packet_info *pinfo,
+ssl_starttls_post_ack(dissector_handle_t tls_handle, packet_info *pinfo,
                  dissector_handle_t app_handle);
 
 extern dissector_handle_t
@@ -623,6 +651,10 @@ ssl_association_remove(const char* dissector_table_name, dissector_handle_t main
 
 extern gint
 ssl_packet_from_server(SslSession *session, dissector_table_t table, packet_info *pinfo);
+
+/* Obtain information about the current TLS layer. */
+SslPacketInfo *
+tls_add_packet_info(gint proto, packet_info *pinfo, guint8 curr_layer_num_ssl);
 
 /* add to packet data a copy of the specified real data */
 extern void
@@ -761,6 +793,7 @@ typedef struct ssl_common_dissect {
         gint hs_ext_server_name_len;
         gint hs_ext_server_name_list_len;
         gint hs_ext_server_name_type;
+        gint hs_ext_max_fragment_length;
         gint hs_ext_padding_data;
         gint hs_ext_type;
         gint hs_sig_hash_alg;
@@ -859,10 +892,6 @@ typedef struct ssl_common_dissect {
         gint hs_ext_record_size_limit;
 
         /* QUIC Transport Parameters */
-        gint hs_ext_quictp_negotiated_version;
-        gint hs_ext_quictp_initial_version;
-        gint hs_ext_quictp_supported_versions_len;
-        gint hs_ext_quictp_supported_versions;
         gint hs_ext_quictp_len;
         gint hs_ext_quictp_parameter;
         gint hs_ext_quictp_parameter_type;
@@ -880,8 +909,6 @@ typedef struct ssl_common_dissect {
         gint hs_ext_quictp_parameter_ack_delay_exponent;
         gint hs_ext_quictp_parameter_max_ack_delay;
         gint hs_ext_quictp_parameter_max_packet_size;
-        gint hs_ext_quictp_parameter_pa_ipversion;          // Remove in draft -18
-        gint hs_ext_quictp_parameter_pa_ipaddress_length;   // Remove in draft -18
         gint hs_ext_quictp_parameter_pa_ipv4address;
         gint hs_ext_quictp_parameter_pa_ipv6address;
         gint hs_ext_quictp_parameter_pa_ipv4port;
@@ -889,6 +916,8 @@ typedef struct ssl_common_dissect {
         gint hs_ext_quictp_parameter_pa_connectionid_length;
         gint hs_ext_quictp_parameter_pa_connectionid;
         gint hs_ext_quictp_parameter_pa_statelessresettoken;
+        gint hs_ext_quictp_parameter_active_connection_id_limit;
+        gint hs_ext_quictp_parameter_max_datagram_frame_size;
 
         gint esni_suite;
         gint esni_record_digest_length;
@@ -1117,7 +1146,7 @@ ssl_common_dissect_t name = {   \
         -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, \
         -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, \
         -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, \
-        -1, -1, -1, -1, -1, -1, -1,                                     \
+        -1, -1, -1, -1,                                                 \
     },                                                                  \
     /* ett */ {                                                         \
         -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, \
@@ -1325,6 +1354,11 @@ ssl_common_dissect_t name = {   \
       { "Server Name", prefix ".handshake.extensions_server_name",      \
         FT_STRING, BASE_NONE, NULL, 0x0,                                \
         NULL, HFILL }                                                   \
+    },                                                                  \
+    { & name .hf.hs_ext_max_fragment_length,                            \
+      { "Maximum Fragment Length", prefix ".handshake.max_fragment_length", \
+        FT_UINT8, BASE_DEC, VALS(tls_hello_ext_max_fragment_length), 0x00, \
+        "Maximum fragment length that an endpoint is willing to receive", HFILL } \
     },                                                                  \
     { & name .hf.hs_ext_padding_data,                                   \
       { "Padding Data", prefix ".handshake.extensions_padding_data",    \
@@ -1868,26 +1902,6 @@ ssl_common_dissect_t name = {   \
         FT_UINT16, BASE_DEC, NULL, 0x00,                                \
         "Maximum record size that an endpoint is willing to receive", HFILL } \
     },                                                                  \
-    { & name .hf.hs_ext_quictp_negotiated_version,                      \
-      { "Negotiated Version", prefix ".quic.negotiated_version",        \
-        FT_UINT32, BASE_HEX, VALS(quic_version_vals), 0x00,             \
-        NULL, HFILL }                                                   \
-    },                                                                  \
-    { & name .hf.hs_ext_quictp_initial_version,                         \
-      { "Initial Version", prefix ".quic.initial_version",              \
-        FT_UINT32, BASE_HEX, VALS(quic_version_vals), 0x00,             \
-        NULL, HFILL }                                                   \
-    },                                                                  \
-    { & name .hf.hs_ext_quictp_supported_versions_len,                  \
-      { "Supported Versions Length", prefix ".quic.supported_versions.len", \
-        FT_UINT16, BASE_DEC, NULL, 0x00,                                \
-        NULL, HFILL }                                                   \
-    },                                                                  \
-    { & name .hf.hs_ext_quictp_supported_versions,                      \
-      { "Supported Versions", prefix ".quic.supported_versions",        \
-        FT_UINT32, BASE_HEX, VALS(quic_version_vals), 0x00,             \
-        NULL, HFILL }                                                   \
-    },                                                                  \
     { & name .hf.hs_ext_quictp_len,                                     \
       { "Parameters Length", prefix ".quic.len",                        \
         FT_UINT16, BASE_DEC, NULL, 0x00,                                \
@@ -1900,7 +1914,7 @@ ssl_common_dissect_t name = {   \
     },                                                                  \
     { & name .hf.hs_ext_quictp_parameter_type,                          \
       { "Type", prefix ".quic.parameter.type",                          \
-        FT_UINT16, BASE_HEX, VALS(quic_transport_parameter_id), 0x00,   \
+        FT_UINT16, BASE_CUSTOM, CF_FUNC(quic_transport_parameter_id_base_custom), 0x00,    \
         NULL, HFILL }                                                   \
     },                                                                  \
     { & name .hf.hs_ext_quictp_parameter_len,                           \
@@ -1973,16 +1987,6 @@ ssl_common_dissect_t name = {   \
         FT_UINT64, BASE_DEC, NULL, 0x00,                                \
         "Indicating the maximum amount of time in milliseconds by which it will delay sending of acknowledgments", HFILL } \
     },                                                                  \
-    { & name .hf.hs_ext_quictp_parameter_pa_ipversion,                  \
-      { "ipVersion", prefix ".quic.parameter.preferred_address.ipversion",  \
-        FT_UINT8, BASE_DEC, VALS(quic_tp_preferred_address_vals), 0x00, \
-        "IP Version (until draft -17)", HFILL }                         \
-    },                                                                  \
-    { & name .hf.hs_ext_quictp_parameter_pa_ipaddress_length,           \
-      { "Length", prefix ".quic.parameter.preferred_address.ipaddress.length",  \
-        FT_UINT8, BASE_DEC, NULL, 0x00,                                 \
-        "Length of ipAddress field (until draft -17)", HFILL }          \
-    },                                                                  \
     { & name .hf.hs_ext_quictp_parameter_pa_ipv4address,                \
       { "ipv4Address", prefix ".quic.parameter.preferred_address.ipv4address",  \
         FT_IPv4, BASE_NONE, NULL, 0x00,                                 \
@@ -2016,6 +2020,16 @@ ssl_common_dissect_t name = {   \
     { & name .hf.hs_ext_quictp_parameter_pa_statelessresettoken,        \
       { "statelessResetToken", prefix ".quic.parameter.preferred_address.statelessresettoken",  \
         FT_BYTES, BASE_NONE, NULL, 0x00,                                \
+        NULL, HFILL }                                                   \
+    },                                                                  \
+    { & name .hf.hs_ext_quictp_parameter_active_connection_id_limit,    \
+      { "Active Connection ID Limit", prefix ".quic.parameter.active_connection_id_limit", \
+        FT_UINT64, BASE_DEC, NULL, 0x00,                                \
+        NULL, HFILL }                                                   \
+    },                                                                  \
+    { & name .hf.hs_ext_quictp_parameter_max_datagram_frame_size,       \
+      { "max_datagram_frame_size", prefix ".quic.parameter.max_datagram_frame_size", \
+        FT_UINT64, BASE_DEC, NULL, 0x00,                                \
         NULL, HFILL }                                                   \
     },                                                                  \
     { & name .hf.esni_suite,                                            \
@@ -2149,7 +2163,7 @@ ssl_debug_printf(const gchar* fmt _U_,...)
 #endif /* __PACKET_TLS_UTILS_H__ */
 
 /*
- * Editor modelines  -  http://www.wireshark.org/tools/modelines.html
+ * Editor modelines  -  https://www.wireshark.org/tools/modelines.html
  *
  * Local variables:
  * c-basic-offset: 4

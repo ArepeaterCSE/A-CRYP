@@ -52,6 +52,16 @@ static gint column_info_selection = DEFAULT_COLUMN_INFO;
 void proto_register_lldp(void);
 void proto_reg_handoff_lldp(void);
 
+static int hf_ex_avaya_tlv_subtype = -1;
+static int hf_ex_avaya_hmac_shi = -1;
+static int hf_ex_avaya_element_type = -1;
+static int hf_ex_avaya_state = -1;
+static int hf_ex_avaya_vlan = -1;
+static int hf_ex_avaya_mgnt_vlan = -1;
+static int hf_ex_avaya_rsvd = -1;
+static int hf_ex_avaya_system_id = -1;
+static int hf_ex_avaya_status = -1;
+static int hf_ex_avaya_i_sid = -1;
 /* Sub Dissector Tables */
 static dissector_table_t oui_unique_code_table;
 
@@ -159,6 +169,7 @@ static int hf_ieee_802_1_proto_id = -1;
 static int hf_ieee_802_1_aggregation_status = -1;
 static int hf_ieee_802_1_aggregation_status_cap = -1;
 static int hf_ieee_802_1_aggregation_status_enabled = -1;
+static int hf_ieee_802_1_aggregation_status_porttype = -1;
 static int hf_ieee_802_1_aggregated_port_id = -1;
 static int hf_ieee_8021qau_cnpv_prio0 = -1;
 static int hf_ieee_8021qau_cnpv_prio1 = -1;
@@ -378,7 +389,7 @@ static int hf_cisco_aci_pod = -1;
 static int hf_cisco_aci_fabricname = -1;
 static int hf_cisco_aci_apiclist = -1;
 static int hf_cisco_aci_apicid = -1;
-static int hf_cisco_aci_apicip = -1;
+static int hf_cisco_aci_apicipv4 = -1;
 static int hf_cisco_aci_apicuuid = -1;
 static int hf_cisco_aci_nodeip = -1;
 static int hf_cisco_aci_unknownd1 = -1;
@@ -387,7 +398,7 @@ static int hf_cisco_aci_fabricvlan = -1;
 static int hf_cisco_aci_serialno = -1;
 static int hf_cisco_aci_model = -1;
 static int hf_cisco_aci_nodename = -1;
-static int hf_cisco_aci_unknownd8 = -1;
+static int hf_cisco_aci_portmode = -1;
 static int hf_cisco_aci_unknownd9 = -1;
 static int hf_cisco_aci_apicmode = -1;
 static int hf_hytec_tlv_subtype = -1;
@@ -486,6 +497,8 @@ static gint ett_org_spc_media_9 = -1;
 static gint ett_org_spc_media_10 = -1;
 static gint ett_org_spc_media_11 = -1;
 
+static gint ett_ex_avayaSubTypes_11 = -1;
+static gint ett_ex_avayaSubTypes_12 = -1;
 static gint ett_org_spc_ProfinetSubTypes_1 = -1;
 static gint ett_org_spc_ProfinetSubTypes_2 = -1;
 static gint ett_org_spc_ProfinetSubTypes_3 = -1;
@@ -560,6 +573,14 @@ static const value_string chassis_id_subtypes[] = {
 	{ 5,	"Network address"},
 	{ 6,	"Interface name"},
 	{ 7,	"Locally assigned"},
+	{ 0, NULL}
+};
+
+static const value_string porttype_values[] = {
+	{ 0,	"Not specified"},
+	{ 1,	"From aggregation port"},
+	{ 2,	"From aggregator"},
+	{ 3,	"From single-port aggregator"},
 	{ 0, NULL}
 };
 
@@ -719,6 +740,14 @@ static const value_string profinet_subtypes[] = {
 	{ 6, "PTCP Status" },
 	{ 0, NULL }
 };
+/* extreme avaya ap subtypes */
+#define EX_AVAYA_SUBTYPE_ELEMENT_TLV 11
+#define EX_AVAYA_SUBTYPE_ASSIGNMENT_TLV 12
+static const value_string ex_avaya_subtypes[] = {
+	{ EX_AVAYA_SUBTYPE_ELEMENT_TLV, "Extreme Fabric Attach Element TLV" },
+	{ EX_AVAYA_SUBTYPE_ASSIGNMENT_TLV, "Extreme Fabric Attach Assignment TLV" },
+	{ 0, NULL }
+};
 
 /* Cisco Subtypes */
 static const value_string cisco_subtypes[] = {
@@ -729,17 +758,17 @@ static const value_string cisco_subtypes[] = {
 	{ 0xca, "ACI Node Role" },
 	{ 0xcb, "ACI Node ID" },
 	{ 0xcc, "ACI Unknown-CC" },
-	{ 0xcd, "ACI Pod" },
-	{ 0xce, "ACI Fabricname" },
-	{ 0xcf, "ACI APIC List" },
+	{ 0xcd, "ACI Pod ID" },
+	{ 0xce, "ACI Fabric Name" },
+	{ 0xcf, "ACI Appliance Vector" },
 	{ 0xd0, "ACI Node IP" },
 	{ 0xd1, "ACI Unknown-D1" },
-	{ 0xd2, "ACI Version" },
-	{ 0xd3, "ACI Fabric VLAN" },
-	{ 0xd4, "ACI SerialNo" },
+	{ 0xd2, "ACI Firmware Version" },
+	{ 0xd3, "ACI Infra VLAN" },
+	{ 0xd4, "ACI Serial Number" },
 	{ 0xd6, "ACI Model" },
 	{ 0xd7, "ACI Node Name" },
-	{ 0xd8, "ACI Unknown-D8" },
+	{ 0xd8, "ACI Port Mode" },
 	{ 0xd9, "ACI Unknown D9" },
 	{ 0xda, "ACI APIC-Mode" },
 	{ 0xdb, "ACI Unknown-DB" },
@@ -1313,6 +1342,7 @@ dissect_lldp_chassis_id(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, gui
 	guint16 tempShort;
 	guint32 dataLen = 0;
 	const char *strPtr=NULL;
+        const char *idType=NULL;
 	guint8 addr_family = 0;
 
 	proto_tree	*chassis_tree = NULL;
@@ -1367,6 +1397,7 @@ dissect_lldp_chassis_id(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, gui
 			return -1;
 		}
 
+		idType="MA";
 		strPtr = tvb_ether_to_str(tvb, offset);
 		proto_tree_add_item(chassis_tree, hf_chassis_id_mac, tvb, offset, 6, ENC_NA);
 		pn_lldp_column_info->chassis_id_mac = wmem_strdup(wmem_packet_scope(), strPtr);
@@ -1380,6 +1411,8 @@ dissect_lldp_chassis_id(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, gui
 		addr_family = tvb_get_guint8(tvb,offset);
 
 		offset++;
+
+		idType="NA";
 
 		/* Check for IPv4 or IPv6 */
 		switch(addr_family){
@@ -1434,23 +1467,29 @@ dissect_lldp_chassis_id(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, gui
 		switch(tlvsubType)
 		{
 		case 2: /* Interface alias */
+			idType="IA";
 			strPtr = tvb_format_stringzpad(tvb, offset, (dataLen - 1));
 			break;
 		case 6: /* Interfae name */
+			idType="IN";
 			strPtr = tvb_format_stringzpad(tvb, offset, (dataLen - 1));
 			break;
 		case 7: /* Locally assigned */
+			idType="LA";
 			strPtr = tvb_format_stringzpad(tvb, offset, (dataLen-1));
 			pn_lldp_column_info->chassis_id_locally_assigned = wmem_strdup(wmem_packet_scope(), strPtr);
 			break;
 		case 1: /* Chassis component */
+			idType="CC";
 			strPtr = tvb_format_stringzpad(tvb, offset, (dataLen - 1));
 			break;
 		case 3: /* Port component */
+			idType="PC";
 			strPtr = tvb_bytes_to_str(wmem_packet_scope(), tvb, offset, (dataLen-1));
 
 			break;
 		default:
+			idType="Rs";
 			strPtr = "Reserved";
 
 			break;
@@ -1463,6 +1502,10 @@ dissect_lldp_chassis_id(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, gui
 	}
 	}
 
+	if (column_info_selection == DEFAULT_COLUMN_INFO)
+	{
+		col_append_fstr(pinfo->cinfo, COL_INFO, "%s/%s ", idType, strPtr);
+	}
 	proto_item_append_text(tf, ", Id: %s", strPtr);
 
 	return offset;
@@ -1477,6 +1520,7 @@ dissect_lldp_port_id(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, guint3
 	guint16 tempShort;
 	guint32 dataLen = 0;
 	const char *strPtr=NULL;
+	const char *idType=NULL;
 	guint8 addr_family = 0;
 
 	proto_tree	*port_tree = NULL;
@@ -1528,6 +1572,7 @@ dissect_lldp_port_id(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, guint3
 			return -1;
 		}
 
+		idType = "MA";
 		strPtr = tvb_ether_to_str(tvb, offset);
 		proto_tree_add_item(port_tree, hf_port_id_mac, tvb, offset, 6, ENC_NA);
 
@@ -1539,6 +1584,8 @@ dissect_lldp_port_id(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, guint3
 		proto_tree_add_item(port_tree, hf_lldp_network_address_family, tvb, offset, 1, ENC_BIG_ENDIAN);
 
 		offset++;
+
+		idType = "NA";
 
 		/* Check for IPv4 or IPv6 */
 		switch(addr_family){
@@ -1590,23 +1637,29 @@ dissect_lldp_port_id(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, guint3
 
 		switch (tlvsubType)
 		{
-		case 2: /* Port component */
-			strPtr = tvb_bytes_to_str(wmem_packet_scope(), tvb, offset, (dataLen-1));
-			break;
 		case 1: /* Interface alias */
+			idType = "IA";
 			strPtr = tvb_format_stringzpad(tvb, offset, (dataLen - 1));
 			break;
+		case 2: /* Port component */
+			idType = "PC";
+			strPtr = tvb_bytes_to_str(wmem_packet_scope(), tvb, offset, (dataLen-1));
+			break;
 		case 5: /* Interface name */
+			idType = "IN";
 			strPtr = tvb_format_stringzpad(tvb, offset, (dataLen - 1));
 			break;
 		case 6: /* Agent circuit ID */
+			idType = "AC";
 			strPtr = tvb_format_stringzpad(tvb, offset, (dataLen - 1));
 			break;
 		case 7: /* Locally assigned */
+			idType = "LA";
 			strPtr = tvb_format_stringzpad(tvb, offset, (dataLen-1));
 			pn_lldp_column_info->port_id_locally_assigned = wmem_strdup(wmem_packet_scope(), strPtr);
 			break;
 		default:
+			idType = "Rs";
 			strPtr = "Reserved";
 			break;
 		}
@@ -1616,7 +1669,10 @@ dissect_lldp_port_id(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, guint3
 		offset += (dataLen - 1);
 		break;
 	}
-
+	if (column_info_selection == DEFAULT_COLUMN_INFO)
+	{
+		col_append_fstr(pinfo->cinfo, COL_INFO, "%s/%s ", idType, strPtr);
+	}
 	proto_item_append_text(tf, ", Id: %s", strPtr);
 
 	return offset;
@@ -1643,7 +1699,7 @@ dissect_lldp_time_to_live(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, g
 	tempShort = tvb_get_ntohs(tvb, (offset+2));
 	if (column_info_selection == DEFAULT_COLUMN_INFO)
 	{
-		col_append_fstr(pinfo->cinfo, COL_INFO, "TTL = %u ", tempShort);
+		col_append_fstr(pinfo->cinfo, COL_INFO, "%u ", tempShort);
 	}
 
 	/* Set port tree */
@@ -1747,14 +1803,14 @@ dissect_lldp_system_name(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree
 										ett_system_name, NULL, "System Name = %s", strPtr);
 		if (column_info_selection == DEFAULT_COLUMN_INFO)
 		{
-			col_append_fstr(pinfo->cinfo, COL_INFO, "SysName = %s ", strPtr);
+			col_append_fstr(pinfo->cinfo, COL_INFO, "SysN=%s ", strPtr);
 		}
 	} else {
 		system_subtree = proto_tree_add_subtree_format(tree, tvb, offset, (dataLen + 2),
 										ett_system_desc, NULL, "System Description = %s", strPtr);
 		if (column_info_selection == DEFAULT_COLUMN_INFO)
 		{
-			col_append_fstr(pinfo->cinfo, COL_INFO, "SysDesc = %s ", strPtr);
+			col_append_fstr(pinfo->cinfo, COL_INFO, "SysD=%s ", strPtr);
 		}
 	}
 
@@ -2216,6 +2272,7 @@ dissect_ieee_802_1_tlv(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree)
 		mac_phy_flags = proto_item_add_subtree(tf, ett_802_1_aggregation);
 		proto_tree_add_item(mac_phy_flags, hf_ieee_802_1_aggregation_status_cap, tvb, offset, 1, ENC_BIG_ENDIAN);
 		proto_tree_add_item(mac_phy_flags, hf_ieee_802_1_aggregation_status_enabled, tvb, offset, 1, ENC_BIG_ENDIAN);
+		proto_tree_add_item(mac_phy_flags, hf_ieee_802_1_aggregation_status_porttype, tvb, offset, 1, ENC_BIG_ENDIAN);
 
 		offset++;
 
@@ -2553,6 +2610,67 @@ dissect_ieee_802_1qbg_tlv(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tre
 }
 
 
+/* Dissect extreme avaya ap tlv*/
+static int
+dissect_extreme_avaya_tlv(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, guint32 offset, guint16 dataLen)
+{
+	guint8 subType;
+	guint32 i, loopCount;
+
+	/*
+	Element TLV:
+	___________________________________________________________________________________________________________________________
+	| TLV Type | TLV Length | Avaya OUI | Subtype | HMAC-SHA Digest | Element Type | State  | Mgmt. VLAN | Rsvd    | System ID |
+	----------------------------------------------------------------------------------------------------------------------------
+	| 7 bits   | 9 bits     | 3 octets  | 1 octet | 32 octets       | 6 bits       | 6 bits | 12 bits    | 1 octet | 10 octets |
+	----------------------------------------------------------------------------------------------------------------------------
+
+	Assignment TLV:
+	__________________________________________________________________________________________________________
+	| TLV Type | TLV Length | Avaya OUI | Subtype | HMAC-SHA Digest | Assignment Status |  VLAN   | I-SID    |
+	----------------------------------------------------------------------------------------------------------
+	| 7 bits   | 9 bits     | 3 octets  | 1 octet | 32 octets       | 4 bits            | 12 bits | 3 octets |
+	----------------------------------------------------------------------------------------------------------
+	*/
+
+	/* Get subtype */
+	subType = tvb_get_guint8(tvb, offset);
+	proto_tree_add_item(tree, hf_ex_avaya_tlv_subtype, tvb, offset, 1, ENC_BIG_ENDIAN);
+	offset++;
+	switch (subType)
+	{
+	case EX_AVAYA_SUBTYPE_ELEMENT_TLV:  /* Element TLV */
+	{
+		proto_tree_add_item(tree, hf_ex_avaya_hmac_shi, tvb, offset, 32, ENC_NA);
+		offset+=32;
+		proto_tree_add_item(tree, hf_ex_avaya_element_type, tvb, offset, 3, ENC_BIG_ENDIAN);
+		proto_tree_add_item(tree, hf_ex_avaya_state, tvb, offset, 3, ENC_BIG_ENDIAN);
+		proto_tree_add_item(tree, hf_ex_avaya_mgnt_vlan, tvb, offset, 3, ENC_BIG_ENDIAN);
+		offset+=3;
+		proto_tree_add_item(tree, hf_ex_avaya_rsvd, tvb, offset, 1, ENC_BIG_ENDIAN);
+		offset+=1;
+		proto_tree_add_item(tree, hf_ex_avaya_system_id, tvb, offset, 10, ENC_NA);
+		offset+=10;
+		break;
+	}
+	case EX_AVAYA_SUBTYPE_ASSIGNMENT_TLV: /* Assignment TLV */
+	{
+		loopCount = (dataLen - 36) / 5;
+		proto_tree_add_item(tree, hf_ex_avaya_hmac_shi, tvb, offset, 32, ENC_NA);
+		offset+=32;
+		for ( i=0; i < loopCount; i++)
+		{
+			proto_tree_add_item(tree, hf_ex_avaya_status, tvb, offset, 2, ENC_BIG_ENDIAN);
+			proto_tree_add_item(tree, hf_ex_avaya_vlan, tvb, offset, 2, ENC_BIG_ENDIAN);
+			offset+=2;
+			proto_tree_add_item(tree, hf_ex_avaya_i_sid, tvb, offset, 3, ENC_BIG_ENDIAN);
+			offset+=3;
+		}
+		break;
+	}
+	}
+	return offset;
+}
 /* Dissect IEEE 802.3 TLVs */
 static int
 dissect_ieee_802_3_tlv(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree)
@@ -3534,7 +3652,7 @@ dissect_cisco_tlv(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree)
 			proto_item_append_text(parent_item, ": ID %s", value_str);
 			offset++;
 			length--;
-			proto_tree_add_item(tree, hf_cisco_aci_apicip, tvb, offset, 4, ENC_NA);
+			proto_tree_add_item(tree, hf_cisco_aci_apicipv4, tvb, offset, 4, ENC_NA);
 			offset += 4;
 			length -= 4;
 			proto_tree_add_item(tree, hf_cisco_aci_apicuuid, tvb, offset, 36, ENC_ASCII|ENC_NA);
@@ -3599,7 +3717,7 @@ dissect_cisco_tlv(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree)
 		length -= length;
 		break;
 	case 0xd8:
-		tf = proto_tree_add_item(tree, hf_cisco_aci_unknownd8, tvb, offset, length, ENC_NA);
+		tf = proto_tree_add_item(tree, hf_cisco_aci_portmode, tvb, offset, length, ENC_NA);
 		fi = PITEM_FINFO(tf);
 		value_str = fvalue_to_string_repr(NULL, &fi->value, FTREPR_DISPLAY, fi->hfinfo->display);
 		proto_item_append_text(parent_item, ": %s", value_str);
@@ -4160,6 +4278,16 @@ dissect_organizational_specific_tlv(tvbuff_t *tvb, packet_info *pinfo, proto_tre
 	case OUI_IEEE_802_1QBG:
 		subTypeStr = val_to_str(subType, ieee_802_1qbg_subtypes, "Unknown subtype 0x%x");
 		break;
+	case OUI_AVAYA_EXTREME:
+		subTypeStr = val_to_str(subType, ex_avaya_subtypes, "Unknown subtype 0x%x");
+		switch(subType)
+		{
+		case EX_AVAYA_SUBTYPE_ELEMENT_TLV: tempTree = ett_ex_avayaSubTypes_11;
+			break;
+		case EX_AVAYA_SUBTYPE_ASSIGNMENT_TLV: tempTree = ett_ex_avayaSubTypes_12;
+			break;
+		}
+		break;
 	case OUI_HYTEC_GER:
 		subTypeStr = val_to_str(subType, hytec_subtypes, "Unknown subtype (0x%x)");
 		switch(subType)
@@ -4230,7 +4358,9 @@ dissect_organizational_specific_tlv(tvbuff_t *tvb, packet_info *pinfo, proto_tre
 	case OUI_IANA:
 		dissect_iana_tlv(vendor_tvb, pinfo, org_tlv_tree);
 		break;
-
+	case OUI_AVAYA_EXTREME:
+		dissect_extreme_avaya_tlv(tvb, pinfo, org_tlv_tree, (offset + 5),dataLen );
+		break;
 	default:
 		dissect_oui_default_tlv(vendor_tvb, pinfo, org_tlv_tree);
 	}
@@ -4812,6 +4942,10 @@ proto_register_lldp(void)
 		{ &hf_ieee_802_1_aggregation_status_enabled,
 			{ "Aggregation Status", "lldp.ieee.802_1.aggregation_status.enabled", FT_BOOLEAN, 8,
 			TFS(&tfs_enabled_disabled), 0x02, NULL, HFILL }
+		},
+		{ &hf_ieee_802_1_aggregation_status_porttype,
+			{ "Aggregation Status", "lldp.ieee.802_1.aggregation_status.porttype", FT_UINT8, BASE_DEC,
+			VALS(porttype_values), 0x0c, NULL, HFILL }
 		},
 		{ &hf_ieee_802_1_aggregated_port_id,
 			{ "Aggregated Port Id", "lldp.ieee.802_1.aggregated_port_id", FT_UINT32, BASE_DEC,
@@ -5679,19 +5813,18 @@ proto_register_lldp(void)
 			NULL, 0x0, NULL, HFILL }
 		},
 		{ &hf_cisco_aci_apiclist,
-			{ "APIC List", "lldp.cisco.apiclist", FT_BYTES, BASE_NONE,
+			{ "Appliance Vector", "lldp.cisco.apiclist", FT_BYTES, BASE_NONE,
 			NULL, 0x0, NULL, HFILL }
 		},
 		{ &hf_cisco_aci_apicid,
 			{ "APIC ID", "lldp.cisco.apicid", FT_UINT8, BASE_DEC,
 			NULL, 0x0, NULL, HFILL }
 		},
-		{ &hf_cisco_aci_apicip,
-			{ "APIC IP", "lldp.cisco.apicip", FT_IPv4, BASE_NONE,
+		{ &hf_cisco_aci_apicipv4,
+			{ "APIC IPv4", "lldp.cisco.apicipv4", FT_IPv4, BASE_NONE,
 			NULL, 0x0, NULL, HFILL }
 		},
 		{ &hf_cisco_aci_apicuuid,
-			/* FIXME: Why can't I use FT_GUID here (malformed because len != 16)??? */
 			{ "APIC UUID", "lldp.cisco.apicuuid", FT_STRING, BASE_NONE,
 			NULL, 0x0, NULL, HFILL }
 		},
@@ -5723,8 +5856,8 @@ proto_register_lldp(void)
 			{ "Node Name", "lldp.cisco.nodename", FT_STRING, BASE_NONE,
 			NULL, 0x0, NULL, HFILL }
 		},
-		{ &hf_cisco_aci_unknownd8,
-			{ "Unknown 0xD8", "lldp.cisco.unknownd8", FT_BYTES, BASE_NONE,
+		{ &hf_cisco_aci_portmode,
+			{ "Port Mode", "lldp.cisco.portmode", FT_BYTES, BASE_NONE,
 			NULL, 0x0, NULL, HFILL }
 		},
 		{ &hf_cisco_aci_unknownd9,
@@ -5903,6 +6036,46 @@ proto_register_lldp(void)
 			{ "Subtype Unknown Trailing Bytes","lldp.subtype.content_remaining", FT_BYTES, BASE_NONE,
 			NULL, 0x0, NULL, HFILL }
 		},
+		{ &hf_ex_avaya_tlv_subtype,
+			{ "Subtype", "lldp.extreme_avaya_ap.subtype", FT_UINT8, BASE_DEC,
+			VALS(ex_avaya_subtypes), 0x0, NULL, HFILL }
+		},
+		{ &hf_ex_avaya_hmac_shi,
+			{ "HMAC-SHA Digest", "lldp.extreme_avaya_ap.hmac_sha_digest", FT_BYTES, BASE_NONE,
+			NULL, 0x0, NULL, HFILL }
+		},
+		{ &hf_ex_avaya_element_type,
+			{ "Element Type", "lldp.extreme_avaya_ap.element_type", FT_UINT24, BASE_DEC,
+			NULL, 0xfc0000, NULL, HFILL }
+		},
+		{ &hf_ex_avaya_state,
+			{ "State", "lldp.extreme_avaya_ap.state", FT_UINT24, BASE_DEC,
+			NULL, 0x03f000, NULL, HFILL }
+		},
+		{ &hf_ex_avaya_mgnt_vlan,
+			{ "Mgmt VLAN", "lldp.extreme_avaya_ap.mgnt_vlan", FT_UINT24, BASE_DEC,
+			NULL, 0xfff, NULL, HFILL }
+		},
+		{ &hf_ex_avaya_vlan,
+			{ "VLAN", "lldp.extreme_avaya_ap.mgnt_vlan", FT_UINT16, BASE_DEC,
+			NULL, 0xfff, NULL, HFILL }
+		},
+		{ &hf_ex_avaya_rsvd,
+			{ "Reserved", "lldp.extreme_avaya_ap.rsvd", FT_UINT8, BASE_DEC,
+			NULL, 0x0, NULL, HFILL }
+		},
+		{ &hf_ex_avaya_system_id,
+			{ "System ID", "lldp.extreme_avaya_ap.system_id", FT_BYTES, SEP_COLON,
+			NULL, 0x0, NULL, HFILL }
+		},
+		{ &hf_ex_avaya_status,
+			{ "Assignment Status", "lldp.extreme_avaya_ap.status", FT_UINT16, BASE_DEC,
+			NULL, 0xf000, NULL, HFILL }
+		},
+		{ &hf_ex_avaya_i_sid,
+			{ "I-SID", "lldp.extreme_avaya_ap.i_sid", FT_UINT24, BASE_DEC,
+			NULL, 0x0, NULL, HFILL }
+		},
 	};
 
 	/* Setup protocol subtree array */
@@ -5982,7 +6155,9 @@ proto_register_lldp(void)
 		&ett_org_spc_hytec_subtype_transceiver,
 		&ett_org_spc_hytec_subtype_trace,
 		&ett_org_spc_hytec_trace_request,
-		&ett_org_spc_hytec_trace_reply
+		&ett_org_spc_hytec_trace_reply,
+		&ett_ex_avayaSubTypes_11,
+		&ett_ex_avayaSubTypes_12
 	};
 
 	static ei_register_info ei[] = {
@@ -6031,7 +6206,7 @@ proto_reg_handoff_lldp(void)
 }
 
 /*
- * Editor modelines  -  http://www.wireshark.org/tools/modelines.html
+ * Editor modelines  -  https://www.wireshark.org/tools/modelines.html
  *
  * Local variables:
  * c-basic-offset: 8

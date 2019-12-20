@@ -50,7 +50,7 @@
 #include "follow.h"
 #include "disabled_protos.h"
 #include "decode_as.h"
-#include "dissector_filters.h"
+#include "conversation_filter.h"
 #include "conversation_table.h"
 #include "reassemble.h"
 #include "srt_table.h"
@@ -80,6 +80,10 @@
 #include <nghttp2/nghttp2ver.h>
 #endif
 
+#ifdef HAVE_BROTLI
+#include <brotli/decode.h>
+#endif
+
 #ifdef HAVE_LIBXML2
 #include <libxml/xmlversion.h>
 #include <libxml/parser.h>
@@ -93,6 +97,12 @@ static GSList *epan_plugin_register_all_procotols = NULL;
 static GSList *epan_plugin_register_all_handoffs = NULL;
 
 static wmem_allocator_t *pinfo_pool_cache = NULL;
+
+/* Global variables holding the content of the corresponding environment variable
+ * to save fetching it repeatedly.
+ */
+gboolean wireshark_abort_on_dissector_bug = FALSE;
+gboolean wireshark_abort_on_too_many_items = FALSE;
 
 #ifdef HAVE_PLUGINS
 plugins_t *libwireshark_plugins = NULL;
@@ -174,12 +184,35 @@ void epan_register_plugin(const epan_plugin *plug)
 	if (plug->register_all_handoffs)
 		epan_plugin_register_all_handoffs = g_slist_prepend(epan_plugin_register_all_handoffs, plug->register_all_handoffs);
 }
+
+void epan_plugin_register_all_tap_listeners(gpointer data, gpointer user_data _U_)
+{
+	epan_plugin *plug = (epan_plugin *)data;
+	if (plug->register_all_tap_listeners)
+		plug->register_all_tap_listeners();
+}
 #endif
 
 gboolean
 epan_init(register_cb cb, gpointer client_data, gboolean load_plugins)
 {
 	volatile gboolean status = TRUE;
+
+	/* Get the value of some environment variables and set corresponding globals for performance reasons*/
+	/* If the WIRESHARK_ABORT_ON_DISSECTOR_BUG environment variable is set,
+	 * it will call abort(), instead, to make it easier to get a stack trace.
+	*/
+	if (getenv("WIRESHARK_ABORT_ON_DISSECTOR_BUG") != NULL) {
+		wireshark_abort_on_dissector_bug = TRUE;
+	} else {
+		wireshark_abort_on_dissector_bug = FALSE;
+	}
+
+	if (getenv("WIRESHARK_ABORT_ON_TOO_MANY_ITEMS") != NULL) {
+		wireshark_abort_on_too_many_items = TRUE;
+	} else {
+		wireshark_abort_on_too_many_items = FALSE;
+	}
 
 	/*
 	 * proto_init -> register_all_protocols -> g_async_queue_new which
@@ -238,6 +271,9 @@ epan_init(register_cb cb, gpointer client_data, gboolean load_plugins)
 		g_slist_foreach(epan_plugins, epan_plugin_init, NULL);
 #endif
 		proto_init(epan_plugin_register_all_procotols, epan_plugin_register_all_handoffs, cb, client_data);
+#ifdef HAVE_PLUGINS
+		g_slist_foreach(epan_plugins, epan_plugin_register_all_tap_listeners, NULL);
+#endif
 		packet_cache_proto_handles();
 		dfilter_init();
 		final_registration_all_protocols();
@@ -769,6 +805,14 @@ epan_get_compiled_version_info(GString *str)
 	g_string_append(str, "without nghttp2");
 #endif /* HAVE_NGHTTP2 */
 
+	/* brotli */
+	g_string_append(str, ", ");
+#ifdef HAVE_BROTLI
+	g_string_append(str, "with brotli");
+#else
+	g_string_append(str, "without brotli");
+#endif /* HAVE_BROTLI */
+
 	/* LZ4 */
 	g_string_append(str, ", ");
 #ifdef HAVE_LZ4
@@ -776,6 +820,14 @@ epan_get_compiled_version_info(GString *str)
 #else
 	g_string_append(str, "without LZ4");
 #endif /* HAVE_LZ4 */
+
+	/* Zstandard */
+	g_string_append(str, ", ");
+#ifdef HAVE_ZSTD
+	g_string_append(str, "with Zstandard");
+#else
+	g_string_append(str, "without Zstandard");
+#endif /* HAVE_ZSTD */
 
 	/* Snappy */
 	g_string_append(str, ", ");
@@ -808,10 +860,16 @@ epan_get_runtime_version_info(GString *str)
 
 	/* Gcrypt */
 	g_string_append_printf(str, ", with Gcrypt %s", gcry_check_version(NULL));
+
+	/* brotli */
+#ifdef HAVE_BROTLI
+	g_string_append_printf(str, ", with brotli %d.%d.%d", BrotliDecoderVersion() >> 24,
+		(BrotliDecoderVersion() >> 12) & 0xFFF, BrotliDecoderVersion() & 0xFFF);
+#endif
 }
 
 /*
- * Editor modelines  -  http://www.wireshark.org/tools/modelines.html
+ * Editor modelines  -  https://www.wireshark.org/tools/modelines.html
  *
  * Local variables:
  * c-basic-offset: 8

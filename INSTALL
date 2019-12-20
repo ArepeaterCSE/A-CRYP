@@ -38,7 +38,7 @@ README.windows for those instructions.
 3. If you want to capture packets, make sure you have libpcap
    installed.  The latest "official" version can be found at
 
-        http://www.tcpdump.org .
+        https://www.tcpdump.org .
 
    If you installed libpcap from a binary package, you may have to
    install a "development" package; for example, there's
@@ -152,6 +152,13 @@ README.windows for those instructions.
         it into the wiretap library, used by Wireshark, TShark, and
         the capture-file utilities that come in this package, use
         this switch.
+
+    -DENABLE_BROTLI=OFF
+        By default, if 'configure' finds brotli, the wiretap library
+        will be built so that it can read brotli compressed capture
+        files. If you have brotli but do not wish to build it into
+        the wiretap library, used by Wireshark, TShark, and the
+        capture-file utilities that come in this package, use this switch.
 
     -DENABLE_PLUGINS=OFF
         By default, if your system can support run-time loadable modules,

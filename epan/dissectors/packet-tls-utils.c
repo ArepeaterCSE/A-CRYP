@@ -96,6 +96,8 @@ const value_string ssl_versions[] = {
     { 0x7F1A,               "TLS 1.3 (draft 26)" },
     { 0x7F1B,               "TLS 1.3 (draft 27)" },
     { 0x7F1C,               "TLS 1.3 (draft 28)" },
+    { 0xFB17,               "TLS 1.3 (Facebook draft 23)" },
+    { 0xFB1A,               "TLS 1.3 (Facebook draft 26)" },
     { DTLSV1DOT0_OPENSSL_VERSION, "DTLS 1.0 (OpenSSL pre 0.9.8f)" },
     { DTLSV1DOT0_VERSION,   "DTLS 1.0" },
     { DTLSV1DOT2_VERSION,   "DTLS 1.2" },
@@ -1040,11 +1042,15 @@ static const value_string ssl_31_ciphersuite[] = {
     { 0xC0AF, "TLS_ECDHE_ECDSA_WITH_AES_256_CCM_8" },
     /* https://www.ietf.org/archive/id/draft-cragie-tls-ecjpake-01.txt */
     { 0xC0FF, "TLS_ECJPAKE_WITH_AES_128_CCM_8" },
+    /* draft-smyshlyaev-tls12-gost-suites */
+    { 0xC100, "TLS_GOSTR341112_256_WITH_KUZNYECHIK_CTR_OMAC" },
+    { 0xC101, "TLS_GOSTR341112_256_WITH_MAGMA_CTR_OMAC" },
+    { 0xC102, "TLS_GOSTR341112_256_WITH_28147_CNT_IMIT" },
     /* https://tools.ietf.org/html/draft-ietf-tls-grease */
     { 0xCACA, "Reserved (GREASE)" },
 /*
 0xC0,0xAB-FF Unassigned
-0xC1-FD,* Unassigned
+0xC1,0x03-FD,* Unassigned
 0xFE,0x00-FD Unassigned
 0xFE,0xFE-FF Reserved to avoid conflicts with widely deployed implementations [Pasi_Eronen]
 0xFF,0x00-FF Reserved for Private Use [RFC5246]
@@ -1173,6 +1179,15 @@ const value_string tls_hello_extension_types[] = {
 
 const value_string tls_hello_ext_server_name_type_vs[] = {
     { 0, "host_name" },
+    { 0, NULL }
+};
+
+/* RFC 6066 Section 4 */
+const value_string tls_hello_ext_max_fragment_length[] = {
+    { 1, "512" },  // 2^9
+    { 2, "1024" }, // 2^10
+    { 3, "2048" }, // 2^11
+    { 4, "4096" }, // 2^12
     { 0, NULL }
 };
 
@@ -1354,6 +1369,7 @@ static const ssl_alpn_prefix_match_protocol_t ssl_alpn_prefix_match_protocols[] 
 const value_string compress_certificate_algorithm_vals[] = {
     { 1, "zlib" },
     { 2, "brotli" },
+    { 3, "zstd" },
     { 0, NULL }
 };
 
@@ -1371,19 +1387,26 @@ const value_string quic_transport_parameter_id[] = {
     { SSL_HND_QUIC_TP_INITIAL_MAX_STREAMS_BIDI, "initial_max_streams_bidi" },
     { SSL_HND_QUIC_TP_ACK_DELAY_EXPONENT, "ack_delay_exponent" },
     { SSL_HND_QUIC_TP_MAX_ACK_DELAY, "max_ack_delay" },
-    { SSL_HND_QUIC_TP_DISABLE_MIGRATION, "disable_migration" },
+    { SSL_HND_QUIC_TP_DISABLE_ACTIVE_MIGRATION, "disable_active_migration" },
     { SSL_HND_QUIC_TP_PREFERRED_ADDRESS, "preferred_address" },
-    { 0, NULL }
-};
-
-// Removed in QUIC draft -18
-const value_string quic_tp_preferred_address_vals[] = {
-    { 4, "IPv4" },
-    { 6, "IPv6" },
+    { SSL_HND_QUIC_TP_ACTIVE_CONNECTION_ID_LIMIT, "active_connection_id_limit" },
+    { SSL_HND_QUIC_TP_MAX_DATAGRAM_FRAME_SIZE, "max_datagram_frame_size" },
     { 0, NULL }
 };
 
 /* Lookup tables }}} */
+
+void
+quic_transport_parameter_id_base_custom(gchar *result, guint32 parameter_id)
+{
+
+    /* GREASE ? https://tools.ietf.org/html/draft-ietf-quic-transport-23#section-18.1 */
+    if ( ( (parameter_id - 27) % 31) == 0 ) {
+        g_snprintf(result, ITEM_LABEL_LENGTH, "GREASE (0x%04x)", parameter_id);
+    } else {
+        g_snprintf(result, ITEM_LABEL_LENGTH, "%s (0x%04x)", val_to_str_const(parameter_id, quic_transport_parameter_id, "Unknown"), parameter_id);
+    }
+}
 
 /* we keep this internal to packet-tls-utils, as there should be
    no need to access it any other way.
@@ -4426,6 +4449,22 @@ static void ssl_reset_session(SslSession *session, SslDecryptSession *ssl, gbool
     }
 }
 
+void
+tls_set_appdata_dissector(dissector_handle_t tls_handle, packet_info *pinfo,
+                          dissector_handle_t app_handle)
+{
+    conversation_t  *conversation;
+    SslSession      *session;
+
+    /* Ignore if the TLS or other dissector is disabled. */
+    if (!tls_handle || !app_handle)
+        return;
+
+    conversation = find_or_create_conversation(pinfo);
+    session = &ssl_get_session(conversation, tls_handle)->session;
+    session->app_handle = app_handle;
+}
+
 static guint32
 ssl_starttls(dissector_handle_t tls_handle, packet_info *pinfo,
                  dissector_handle_t app_handle, guint32 last_nontls_frame)
@@ -4462,9 +4501,9 @@ ssl_starttls(dissector_handle_t tls_handle, packet_info *pinfo,
     /* TLS starts after this frame. */
     session->last_nontls_frame = last_nontls_frame;
     return 0;
-} /* }}} */
+}
 
-/* ssl_starttls_ack: mark future frames as encrypted. {{{ */
+/* ssl_starttls_ack: mark future frames as encrypted. */
 guint32
 ssl_starttls_ack(dissector_handle_t tls_handle, packet_info *pinfo,
                  dissector_handle_t app_handle)
@@ -4593,6 +4632,20 @@ ssl_packet_from_server(SslSession *session, dissector_table_t table, packet_info
 
 
 /* Links SSL records with the real packet data. {{{ */
+SslPacketInfo *
+tls_add_packet_info(gint proto, packet_info *pinfo, guint8 curr_layer_num_ssl)
+{
+    SslPacketInfo *pi = (SslPacketInfo *)p_get_proto_data(wmem_file_scope(), pinfo, proto, curr_layer_num_ssl);
+    if (!pi) {
+        pi = wmem_new0(wmem_file_scope(), SslPacketInfo);
+        pi->srcport = pinfo->srcport;
+        pi->destport = pinfo->destport;
+        p_add_proto_data(wmem_file_scope(), pinfo, proto, curr_layer_num_ssl, pi);
+    }
+
+    return pi;
+}
+
 /**
  * Remembers the decrypted TLS record fragment (TLSInnerPlaintext in TLS 1.3) to
  * avoid the need for a decoder in the second pass. Additionally, it remembers
@@ -4611,16 +4664,7 @@ void
 ssl_add_record_info(gint proto, packet_info *pinfo, const guchar *data, gint data_len, gint record_id, SslFlow *flow, ContentType type, guint8 curr_layer_num_ssl)
 {
     SslRecordInfo* rec, **prec;
-    SslPacketInfo* pi;
-
-    pi = (SslPacketInfo *)p_get_proto_data(wmem_file_scope(), pinfo, proto, curr_layer_num_ssl);
-    if (!pi)
-    {
-        pi = wmem_new0(wmem_file_scope(), SslPacketInfo);
-        pi->srcport = pinfo->srcport;
-        pi->destport = pinfo->destport;
-        p_add_proto_data(wmem_file_scope(), pinfo, proto, curr_layer_num_ssl, pi);
-    }
+    SslPacketInfo *pi = tls_add_packet_info(proto, pinfo, curr_layer_num_ssl);
 
     rec = wmem_new(wmem_file_scope(), SslRecordInfo);
     rec->plain_data = (guchar *)wmem_memdup(wmem_file_scope(), data, data_len);
@@ -4629,9 +4673,6 @@ ssl_add_record_info(gint proto, packet_info *pinfo, const guchar *data, gint dat
     rec->type = type;
     rec->next = NULL;
 
-    /* TODO allow Handshake records also to be reassembled. There needs to be
-     * one "flow" for each record type (appdata, handshake). "seq" for the
-     * record should then be relative within this flow. */
     if (flow && type == SSL_ID_APP_DATA) {
         rec->seq = flow->byte_seq;
         rec->flow = flow;
@@ -4687,13 +4728,6 @@ ssl_common_init(ssl_master_key_map_t *mk_map,
     mk_map->tls13_exporter = g_hash_table_new(ssl_hash, ssl_equal);
     ssl_data_alloc(decrypted_data, 32);
     ssl_data_alloc(compressed_data, 32);
-
-    /* QUIC keys. */
-    mk_map->quic_client_early = g_hash_table_new(ssl_hash, ssl_equal);
-    mk_map->quic_client_handshake = g_hash_table_new(ssl_hash, ssl_equal);
-    mk_map->quic_server_handshake = g_hash_table_new(ssl_hash, ssl_equal);
-    mk_map->quic_client_appdata = g_hash_table_new(ssl_hash, ssl_equal);
-    mk_map->quic_server_appdata = g_hash_table_new(ssl_hash, ssl_equal);
 }
 
 void
@@ -4715,13 +4749,6 @@ ssl_common_cleanup(ssl_master_key_map_t *mk_map, FILE **ssl_keylog_file,
 
     g_free(decrypted_data->data);
     g_free(compressed_data->data);
-
-    /* QUIC keys */
-    g_hash_table_destroy(mk_map->quic_client_early);
-    g_hash_table_destroy(mk_map->quic_client_handshake);
-    g_hash_table_destroy(mk_map->quic_server_handshake);
-    g_hash_table_destroy(mk_map->quic_client_appdata);
-    g_hash_table_destroy(mk_map->quic_server_appdata);
 
     /* close the previous keylog file now that the cache are cleared, this
      * allows the cache to be filled with the full keylog file contents. */
@@ -5141,20 +5168,15 @@ ssl_compile_keyfile_regex(void)
         ")(?<master_secret>" OCTET "{" G_STRINGIFY(SSL_MASTER_SECRET_LENGTH) "})"
         "|(?"
         /* TLS 1.3 Client Random to Derived Secrets mapping. */
-        ":CLIENT_EARLY_TRAFFIC_SECRET (?<client_early>" OCTET "{32})"
-        "|CLIENT_HANDSHAKE_TRAFFIC_SECRET (?<client_handshake>" OCTET "{32})"
-        "|SERVER_HANDSHAKE_TRAFFIC_SECRET (?<server_handshake>" OCTET "{32})"
-        "|CLIENT_TRAFFIC_SECRET_0 (?<client_appdata>" OCTET "{32})"
-        "|SERVER_TRAFFIC_SECRET_0 (?<server_appdata>" OCTET "{32})"
+        /* Since draft-ietf-quic-tls-17 keys are the same as TLS 1.3.
+         * TODO remove this old format. */
+        ":(?:QUIC_)?CLIENT_EARLY_TRAFFIC_SECRET (?<client_early>" OCTET "{32})"
+        "|(?:QUIC_)?CLIENT_HANDSHAKE_TRAFFIC_SECRET (?<client_handshake>" OCTET "{32})"
+        "|(?:QUIC_)?SERVER_HANDSHAKE_TRAFFIC_SECRET (?<server_handshake>" OCTET "{32})"
+        "|(?:QUIC_)?CLIENT_TRAFFIC_SECRET_0 (?<client_appdata>" OCTET "{32})"
+        "|(?:QUIC_)?SERVER_TRAFFIC_SECRET_0 (?<server_appdata>" OCTET "{32})"
         "|EARLY_EXPORTER_SECRET (?<early_exporter>" OCTET "{32})"
         "|EXPORTER_SECRET (?<exporter>" OCTET "{32})"
-        /* QUIC (draft >= -13) Client Random to Derived Secrets mapping.
-         * EXPERIMENTAL, subject to change based on QUIC changes! */
-        "|QUIC_CLIENT_EARLY_TRAFFIC_SECRET (?<quic_client_early>" OCTET "{32})"
-        "|QUIC_CLIENT_HANDSHAKE_TRAFFIC_SECRET (?<quic_client_handshake>" OCTET "{32})"
-        "|QUIC_SERVER_HANDSHAKE_TRAFFIC_SECRET (?<quic_server_handshake>" OCTET "{32})"
-        "|QUIC_CLIENT_TRAFFIC_SECRET_0 (?<quic_client_appdata>" OCTET "{32})"
-        "|QUIC_SERVER_TRAFFIC_SECRET_0 (?<quic_server_appdata>" OCTET "{32})"
         ") (?<derived_secret>" OCTET "+)";
 #undef OCTET
     static GRegex *regex = NULL;
@@ -5162,7 +5184,7 @@ ssl_compile_keyfile_regex(void)
 
     if (!regex) {
         regex = g_regex_new(pattern,
-                (GRegexCompileFlags)(G_REGEX_OPTIMIZE | G_REGEX_ANCHORED),
+                (GRegexCompileFlags)(G_REGEX_OPTIMIZE | G_REGEX_ANCHORED | G_REGEX_RAW),
                 G_REGEX_MATCH_ANCHORED, &gerr);
         if (gerr) {
             ssl_debug_printf("%s failed to compile regex: %s\n", G_STRFUNC,
@@ -5196,12 +5218,6 @@ tls_keylog_process_lines(const ssl_master_key_map_t *mk_map, const guint8 *data,
         { "server_appdata",     mk_map->tls13_server_appdata },
         { "early_exporter",     mk_map->tls13_early_exporter },
         { "exporter",           mk_map->tls13_exporter },
-        /* QUIC map from Client Random to derived secret. */
-        { "quic_client_early",      mk_map->quic_client_early },
-        { "quic_client_handshake",  mk_map->quic_client_handshake },
-        { "quic_server_handshake",  mk_map->quic_server_handshake },
-        { "quic_client_appdata",    mk_map->quic_client_appdata },
-        { "quic_server_appdata",    mk_map->quic_server_appdata },
     };
 
     /* The format of the file is a series of records with one of the following formats:
@@ -5350,7 +5366,7 @@ ssl_load_keyfile(const gchar *tls_keylog_filename, FILE **keylog_file,
     }
 
     for (;;) {
-        char buf[512], *line;
+        char buf[1110], *line;
         line = fgets(buf, sizeof(buf), *keylog_file);
         if (!line) {
             if (feof(*keylog_file)) {
@@ -5918,6 +5934,8 @@ ssl_dissect_hnd_hello_ext_alpn(ssl_common_dissect_t *hf, tvbuff_t *tvb,
      * exactly one "ProtocolName". */
     if (proto_name) {
         dissector_handle_t handle;
+
+        session->alpn_name = wmem_strdup(wmem_file_scope(), proto_name);
 
         if (is_dtls) {
             handle = dissector_get_string_handle(dtls_alpn_dissector_table,
@@ -6578,11 +6596,11 @@ ssl_dissect_hnd_hello_ext_compress_certificate(ssl_common_dissect_t *hf, tvbuff_
 static guint32
 ssl_dissect_hnd_hello_ext_quic_transport_parameters(ssl_common_dissect_t *hf, tvbuff_t *tvb, packet_info *pinfo,
                                                     proto_tree *tree, guint32 offset, guint32 offset_end,
-                                                    guint8 hnd_type, SslDecryptSession *ssl _U_)
+                                                    guint8 hnd_type _U_, SslDecryptSession *ssl _U_)
 {
-    guint32 quic_length, parameter_length, supported_versions_length, next_offset;
+    guint32 quic_length, parameter_length, next_offset;
 
-    /* https://tools.ietf.org/html/draft-ietf-quic-transport-17#section-18
+    /* https://tools.ietf.org/html/draft-ietf-quic-transport-22#section-18
     *  uint32 QuicVersion;
      *  enum {
      *     original_connection_id(0),
@@ -6599,6 +6617,7 @@ ssl_dissect_hnd_hello_ext_quic_transport_parameters(ssl_common_dissect_t *hf, tv
      *     max_ack_delay(11),
      *     disable_migration(12),
      *     preferred_address(13),
+     *     active_connection_id_limit(14),
      *     (65535)
      *  } TransportParameterId;
      *
@@ -6607,32 +6626,8 @@ ssl_dissect_hnd_hello_ext_quic_transport_parameters(ssl_common_dissect_t *hf, tv
      *     opaque value<0..2^16-1>;
      *  } TransportParameter;
      *
-     *  // draft -18 and before
-     *  struct {
-     *      select (Handshake.msg_type) {
-     *          case client_hello:
-     *              QuicVersion initial_version;
-     *
-     *         case encrypted_extensions:
-     *              QuicVersion negotiated_version;
-     *              QuicVersion supported_versions<4..2^8-4>;
-     *      };
-     *      TransportParameter parameters<0..2^16-1>;
-     *  } TransportParameters;
-     *
-     *  // since draft 19
      *  TransportParameter TransportParameters<0..2^16-1>;
      *
-     *  // draft -17 and before
-     *  struct {
-     *    enum { IPv4(4), IPv6(6), (15) } ipVersion;
-     *    opaque ipAddress<4..2^8-1>;
-     *    uint16 port;
-     *    opaque connectionId<0..18>;
-     *    opaque statelessResetToken[16];
-     *  } PreferredAddress;
-     *
-     *  // Since draft -18
      *  struct {
      *    opaque ipv4Address[4];
      *    uint16 ipv4Port;
@@ -6642,42 +6637,6 @@ ssl_dissect_hnd_hello_ext_quic_transport_parameters(ssl_common_dissect_t *hf, tv
      *    opaque statelessResetToken[16];
      *  } PreferredAddress;
      */
-    // Heuristically detect draft -18 vs draft -19.
-    if (offset_end - offset >= 4 && tvb_get_ntohs(tvb, offset) != offset_end - offset - 2) {
-        // Draft -18 and before start with a (draft) version field. For CH, this
-        // can be an arbitrary number that triggers a Version Negotiation
-        // packet. Draft -19 always begins with a vector, so assume that
-        // anything that does not have a vector length is an older draft.
-        switch (hnd_type) {
-        case SSL_HND_CLIENT_HELLO:
-            proto_tree_add_item(tree, hf->hf.hs_ext_quictp_initial_version,
-                                tvb, offset, 4, ENC_BIG_ENDIAN);
-            offset += 4;
-            break;
-        case SSL_HND_ENCRYPTED_EXTENSIONS:
-            proto_tree_add_item(tree, hf->hf.hs_ext_quictp_negotiated_version,
-                                tvb, offset, 4, ENC_BIG_ENDIAN);
-            offset += 4;
-            /* QuicVersion supported_versions<4..2^8-4>;*/
-            if (!ssl_add_vector(hf, tvb, pinfo, tree, offset, offset_end, &supported_versions_length,
-                                hf->hf.hs_ext_quictp_supported_versions_len, 4, G_MAXUINT8-3)) {
-                return offset_end;
-            }
-            offset += 1;
-            next_offset = offset + supported_versions_length;
-
-            while (offset < next_offset) {
-                proto_tree_add_item(tree, hf->hf.hs_ext_quictp_supported_versions,
-                                    tvb, offset, 4, ENC_BIG_ENDIAN);
-                offset += 4;
-            }
-            break;
-        case SSL_HND_NEWSESSION_TICKET:
-            break;
-        default:
-            return offset;
-        }
-    }
 
     /* TransportParameter TransportParameters<0..2^16-1>; */
     if (!ssl_add_vector(hf, tvb, pinfo, tree, offset, offset_end, &quic_length,
@@ -6700,7 +6659,13 @@ ssl_dissect_hnd_hello_ext_quic_transport_parameters(ssl_common_dissect_t *hf, tv
         proto_tree_add_item_ret_uint(parameter_tree, hf->hf.hs_ext_quictp_parameter_type,
                                      tvb, offset, 2, ENC_BIG_ENDIAN, &parameter_type);
         offset += 2;
-        proto_item_append_text(parameter_tree, ": %s", val_to_str(parameter_type, quic_transport_parameter_id, "Unknown"));
+
+        /* GREASE ? https://tools.ietf.org/html/draft-ietf-quic-transport-23#section-18.1 */
+        if ( ( (parameter_type - 27) % 31) == 0 ) {
+            proto_item_append_text(parameter_tree, ": GREASE");
+        } else {
+            proto_item_append_text(parameter_tree, ": %s", val_to_str(parameter_type, quic_transport_parameter_id, "Unknown"));
+        }
 
         /* opaque value<0..2^16-1> */
         if (!ssl_add_vector(hf, tvb, pinfo, parameter_tree, offset, next_offset, &parameter_length,
@@ -6787,59 +6752,27 @@ ssl_dissect_hnd_hello_ext_quic_transport_parameters(ssl_common_dissect_t *hf, tv
                 proto_item_append_text(parameter_tree, " %" G_GINT64_MODIFIER "u", value);
                 offset += len;
             break;
-            case SSL_HND_QUIC_TP_DISABLE_MIGRATION:
+            case SSL_HND_QUIC_TP_DISABLE_ACTIVE_MIGRATION:
                 /* No Payload */
             break;
             case SSL_HND_QUIC_TP_PREFERRED_ADDRESS: {
-                guint32 ipversion, ipaddress_length, connectionid_length;
-                // Heuristically detect draft -17 vs draft -18.
-                ipversion = tvb_get_guint8(tvb, offset);
-                if (ipversion == 4 || ipversion == 6) {
-                    // Draft -17 and earlier.
-                    proto_tree_add_item(parameter_tree, hf->hf.hs_ext_quictp_parameter_pa_ipversion,
-                                        tvb, offset, 1, ENC_BIG_ENDIAN);
-                    offset += 1;
-                    if (!ssl_add_vector(hf, tvb, pinfo, tree, offset, offset_end, &ipaddress_length,
-                                        hf->hf.hs_ext_quictp_parameter_pa_ipaddress_length, 4, G_MAXUINT8-1)) {
-                        break;
-                    }
-                    offset += 1;
-                    switch (ipversion) {
-                    case 4:
-                        proto_tree_add_item(parameter_tree, hf->hf.hs_ext_quictp_parameter_pa_ipv4address,
-                                            tvb, offset, 4, ENC_BIG_ENDIAN);
-                        offset += 4;
-                        proto_tree_add_item(parameter_tree, hf->hf.hs_ext_quictp_parameter_pa_ipv4port,
-                                            tvb, offset, 2, ENC_BIG_ENDIAN);
-                        offset += 2;
-                        break;
-                    case 6:
-                        proto_tree_add_item(parameter_tree, hf->hf.hs_ext_quictp_parameter_pa_ipv6address,
-                                            tvb, offset, 16, ENC_NA);
-                        offset += 16;
-                        proto_tree_add_item(parameter_tree, hf->hf.hs_ext_quictp_parameter_pa_ipv6port,
-                                            tvb, offset, 2, ENC_BIG_ENDIAN);
-                        offset += 2;
-                        break;
-                    }
-                } else {
-                    // Since draft -18
-                    proto_tree_add_item(parameter_tree, hf->hf.hs_ext_quictp_parameter_pa_ipv4address,
-                                        tvb, offset, 4, ENC_BIG_ENDIAN);
-                    offset += 4;
-                    proto_tree_add_item(parameter_tree, hf->hf.hs_ext_quictp_parameter_pa_ipv4port,
-                                        tvb, offset, 2, ENC_BIG_ENDIAN);
-                    offset += 2;
-                    proto_tree_add_item(parameter_tree, hf->hf.hs_ext_quictp_parameter_pa_ipv6address,
-                                        tvb, offset, 16, ENC_NA);
-                    offset += 16;
-                    proto_tree_add_item(parameter_tree, hf->hf.hs_ext_quictp_parameter_pa_ipv6port,
-                                        tvb, offset, 2, ENC_BIG_ENDIAN);
-                    offset += 2;
-                }
+                guint32 connectionid_length;
+
+                proto_tree_add_item(parameter_tree, hf->hf.hs_ext_quictp_parameter_pa_ipv4address,
+                                    tvb, offset, 4, ENC_BIG_ENDIAN);
+                offset += 4;
+                proto_tree_add_item(parameter_tree, hf->hf.hs_ext_quictp_parameter_pa_ipv4port,
+                                    tvb, offset, 2, ENC_BIG_ENDIAN);
+                offset += 2;
+                proto_tree_add_item(parameter_tree, hf->hf.hs_ext_quictp_parameter_pa_ipv6address,
+                                    tvb, offset, 16, ENC_NA);
+                offset += 16;
+                proto_tree_add_item(parameter_tree, hf->hf.hs_ext_quictp_parameter_pa_ipv6port,
+                                    tvb, offset, 2, ENC_BIG_ENDIAN);
+                offset += 2;
 
                 if (!ssl_add_vector(hf, tvb, pinfo, tree, offset, offset_end, &connectionid_length,
-                                    hf->hf.hs_ext_quictp_parameter_pa_connectionid_length, 0, 18)) {
+                                    hf->hf.hs_ext_quictp_parameter_pa_connectionid_length, 0, 20)) {
                     break;
                 }
                 offset += 1;
@@ -6852,6 +6785,18 @@ ssl_dissect_hnd_hello_ext_quic_transport_parameters(ssl_common_dissect_t *hf, tv
                                     tvb, offset, 16, ENC_NA);
                 offset += 16;
             }
+            break;
+            case SSL_HND_QUIC_TP_ACTIVE_CONNECTION_ID_LIMIT:
+                proto_tree_add_item_ret_varint(parameter_tree, hf->hf.hs_ext_quictp_parameter_active_connection_id_limit,
+                                               tvb, offset, -1, ENC_VARINT_QUIC, &value, &len);
+                proto_item_append_text(parameter_tree, " %" G_GINT64_MODIFIER "u", value);
+                offset += len;
+            break;
+            case SSL_HND_QUIC_TP_MAX_DATAGRAM_FRAME_SIZE:
+                proto_tree_add_item_ret_varint(parameter_tree, hf->hf.hs_ext_quictp_parameter_max_datagram_frame_size,
+                                               tvb, offset, -1, ENC_VARINT_QUIC, &value, &len);
+                proto_item_append_text(parameter_tree, " %" G_GINT64_MODIFIER "u", value);
+                offset += len;
             break;
             default:
                 offset += parameter_length;
@@ -7485,6 +7430,11 @@ ssl_try_set_version(SslSession *session, SslDecryptSession *ssl,
         tls13_draft = extract_tls13_draft_version(version);
         if (tls13_draft != 0) {
             /* This is TLS 1.3 (a draft version). */
+            version = TLSV1DOT3_VERSION;
+        }
+        if (version == 0xfb17 || version == 0xfb1a) {
+            /* Unofficial TLS 1.3 draft version for Facebook fizz. */
+            tls13_draft = (guint8)version;
             version = TLSV1DOT3_VERSION;
         }
     }
@@ -8406,6 +8356,10 @@ ssl_dissect_hnd_extension(ssl_common_dissect_t *hf, tvbuff_t *tvb, proto_tree *t
         case SSL_HND_HELLO_EXT_SERVER_NAME:
             offset = ssl_dissect_hnd_hello_ext_server_name(hf, tvb, pinfo, ext_tree, offset, next_offset);
             break;
+        case SSL_HND_HELLO_EXT_MAX_FRAGMENT_LENGTH:
+            proto_tree_add_item(ext_tree, hf->hf.hs_ext_max_fragment_length, tvb, offset, 1, ENC_NA);
+            offset += 1;
+            break;
         case SSL_HND_HELLO_EXT_STATUS_REQUEST:
             if (hnd_type == SSL_HND_CLIENT_HELLO) {
                 offset = ssl_dissect_hnd_hello_ext_status_request(hf, tvb, pinfo, ext_tree, offset, next_offset, FALSE);
@@ -9110,7 +9064,7 @@ ssl_calculate_handshake_hash(SslDecryptSession *ssl_session, tvbuff_t *tvb, guin
 
 
 /*
- * Editor modelines  -  http://www.wireshark.org/tools/modelines.html
+ * Editor modelines  -  https://www.wireshark.org/tools/modelines.html
  *
  * Local variables:
  * c-basic-offset: 4

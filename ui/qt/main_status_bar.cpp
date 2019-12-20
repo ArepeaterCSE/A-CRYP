@@ -20,8 +20,8 @@
 #include <wsutil/utf8_entities.h>
 
 #include "ui/main_statusbar.h"
-#include "ui/profile.h"
 #include <ui/qt/utils/qt_ui_utils.h>
+#include <ui/qt/main_window.h>
 
 #include "capture_file.h"
 #include "main_status_bar.h"
@@ -32,6 +32,7 @@
 #include <ui/qt/widgets/clickable_label.h>
 
 #include <QAction>
+#include <QActionGroup>
 #include <QHBoxLayout>
 #include <QSplitter>
 #include <QToolButton>
@@ -40,16 +41,6 @@
 // - Use the CaptureFile class.
 
 // XXX - The GTK+ code assigns priorities to these and pushes/pops accordingly.
-
-enum StatusContext {
-    STATUS_CTX_MAIN,
-    STATUS_CTX_FILE,
-    STATUS_CTX_FIELD,
-    STATUS_CTX_BYTE,
-    STATUS_CTX_FILTER,
-    STATUS_CTX_PROGRESS,
-    STATUS_CTX_TEMPORARY
-};
 
 Q_DECLARE_METATYPE(ProfileDialog::ProfileAction)
 
@@ -72,7 +63,7 @@ statusbar_push_temporary_msg(const gchar *msg_format, ...)
     push_msg.vsprintf(msg_format, ap);
     va_end(ap);
 
-    cur_main_status_bar_->pushTemporaryStatus(push_msg);
+    wsApp->pushStatus(WiresharkApplication::TemporaryStatus, push_msg);
 }
 
 /*
@@ -195,7 +186,7 @@ void MainStatusBar::showExpert() {
 void MainStatusBar::captureFileClosing() {
     expert_button_->hide();
     progress_frame_.captureFileClosing();
-    popFieldStatus();
+    popGenericStatus(STATUS_CTX_FIELD);
 }
 
 void MainStatusBar::expertUpdate() {
@@ -241,11 +232,11 @@ void MainStatusBar::expertUpdate() {
 void MainStatusBar::setFileName(CaptureFile &cf)
 {
     if (cf.isValid()) {
-        popFileStatus();
+        popGenericStatus(STATUS_CTX_FILE);
         QString msgtip = QString("%1 (%2)")
                 .arg(cf.capFile()->filename)
                 .arg(file_size_to_qstring(cf.capFile()->f_datalen));
-        pushFileStatus(cf.fileName(), msgtip);
+        pushGenericStatus(STATUS_CTX_FILE, cf.fileName(), msgtip);
     }
 }
 
@@ -270,16 +261,16 @@ void MainStatusBar::selectedFieldChanged(FieldInformation * finfo)
 {
     QString item_info;
 
-    if ( ! finfo ) {
-        pushFieldStatus(item_info);
+    if (! finfo) {
+        pushGenericStatus(STATUS_CTX_FIELD, item_info);
         return;
     }
 
     FieldInformation::HeaderInfo hInfo = finfo->headerInfo();
 
-    if ( hInfo.isValid )
+    if (hInfo.isValid)
     {
-        if ( hInfo.description.length() > 0 ) {
+        if (hInfo.description.length() > 0) {
             item_info.append(hInfo.description);
         } else {
             item_info.append(hInfo.name);
@@ -288,56 +279,23 @@ void MainStatusBar::selectedFieldChanged(FieldInformation * finfo)
 
     if (!item_info.isEmpty()) {
         int finfo_length;
-        if ( hInfo.isValid )
+        if (hInfo.isValid)
             item_info.append(" (" + hInfo.abbreviation + ")");
 
         finfo_length = finfo->position().length + finfo->appendix().length;
-        if (finfo_length == 1) {
-            item_info.append(tr(", 1 byte"));
-        } else if (finfo_length > 1) {
-            item_info.append(QString(tr(", %1 bytes")).arg(finfo_length));
+        if (finfo_length > 0) {
+            item_info.append(", " + tr("%Ln byte(s)", "", finfo_length));
         }
     }
 
-    pushFieldStatus(item_info);
-}
-
-void MainStatusBar::pushTemporaryStatus(const QString &message) {
-    info_status_.pushText(message, STATUS_CTX_TEMPORARY);
-}
-
-void MainStatusBar::popTemporaryStatus() {
-    info_status_.popText(STATUS_CTX_TEMPORARY);
-}
-
-void MainStatusBar::pushFileStatus(const QString &message, const QString &messagetip) {
-    info_status_.pushText(message, STATUS_CTX_FILE);
-    info_status_.setToolTip(messagetip);
-    expertUpdate();
-}
-
-void MainStatusBar::popFileStatus() {
-    info_status_.popText(STATUS_CTX_FILE);
-    info_status_.setToolTip(QString());
-}
-
-void MainStatusBar::pushFieldStatus(const QString &message) {
-    if (message.isEmpty()) {
-        popFieldStatus();
-    } else {
-        info_status_.pushText(message, STATUS_CTX_FIELD);
-    }
-}
-
-void MainStatusBar::popFieldStatus() {
-    info_status_.popText(STATUS_CTX_FIELD);
+    pushGenericStatus(STATUS_CTX_FIELD, item_info);
 }
 
 void MainStatusBar::highlightedFieldChanged(FieldInformation * finfo)
 {
     QString hint;
 
-    if ( finfo )
+    if (finfo)
     {
         FieldInformation::Position pos = finfo->position();
         QString field_str;
@@ -352,82 +310,42 @@ void MainStatusBar::highlightedFieldChanged(FieldInformation * finfo)
                 .arg(finfo->headerInfo().abbreviation);
     }
 
-    pushByteStatus(hint);
+    pushGenericStatus(STATUS_CTX_BYTE, hint);
 }
 
-void MainStatusBar::pushByteStatus(const QString &message)
+void MainStatusBar::pushGenericStatus(StatusContext status, const QString &message, const QString &messagetip)
 {
-    if (message.isEmpty()) {
-        popByteStatus();
-    } else {
-        info_status_.pushText(message, STATUS_CTX_BYTE);
-    }
+    LabelStack * stack = &info_status_;
+
+    if (status == STATUS_CTX_MAIN)
+        stack = &packet_status_;
+
+    if (message.isEmpty() && status != STATUS_CTX_FILE  && status != STATUS_CTX_TEMPORARY && status != STATUS_CTX_PROGRESS)
+        popGenericStatus(status);
+    else
+        stack->pushText(message, status);
+
+    stack->setToolTip(messagetip);
+
+    if (status == STATUS_CTX_FILTER || status == STATUS_CTX_FILE)
+        expertUpdate();
 }
 
-void MainStatusBar::popByteStatus()
+void MainStatusBar::popGenericStatus(StatusContext status)
 {
-    info_status_.popText(STATUS_CTX_BYTE);
-}
+    LabelStack * stack = &info_status_;
 
-void MainStatusBar::pushFilterStatus(const QString &message) {
-    if (message.isEmpty()) {
-        popFilterStatus();
-    } else {
-        info_status_.pushText(message, STATUS_CTX_FILTER);
-    }
-    expertUpdate();
-}
+    if (status == STATUS_CTX_MAIN)
+        stack = &packet_status_;
 
-void MainStatusBar::popFilterStatus() {
-    info_status_.popText(STATUS_CTX_FILTER);
-}
+    stack->setToolTip(QString());
 
-void MainStatusBar::pushPacketStatus(const QString &message) {
-    if (message.isEmpty()) {
-        popPacketStatus();
-    } else {
-        packet_status_.pushText(message, STATUS_CTX_MAIN);
-    }
-}
-
-void MainStatusBar::popPacketStatus() {
-    packet_status_.popText(STATUS_CTX_MAIN);
+    stack->popText(status);
 }
 
 void MainStatusBar::setProfileName()
 {
     profile_status_.setText(tr("Profile: %1").arg(get_profile_name()));
-}
-
-void MainStatusBar::pushBusyStatus(const QString &message, const QString &messagetip)
-{
-    info_status_.pushText(message, STATUS_CTX_PROGRESS);
-    info_status_.setToolTip(messagetip);
-    progress_frame_.showBusy(true, false, NULL);
-}
-
-void MainStatusBar::popBusyStatus()
-{
-    info_status_.popText(STATUS_CTX_PROGRESS);
-    info_status_.setToolTip(QString());
-    progress_frame_.hide();
-}
-
-void MainStatusBar::pushProgressStatus(const QString &message, bool animate, bool terminate_is_stop, gboolean *stop_flag)
-{
-    info_status_.pushText(message, STATUS_CTX_PROGRESS);
-    progress_frame_.showProgress(animate, terminate_is_stop, stop_flag);
-}
-
-void MainStatusBar::updateProgressStatus(int value)
-{
-    progress_frame_.setValue(value);
-}
-
-void MainStatusBar::popProgressStatus()
-{
-    info_status_.popText(STATUS_CTX_PROGRESS);
-    progress_frame_.hide();
 }
 
 void MainStatusBar::selectedFrameChanged(int)
@@ -439,21 +357,26 @@ void MainStatusBar::showCaptureStatistics()
 {
     QString packets_str;
 
+    QList<int> rows;
+    MainWindow * mw = qobject_cast<MainWindow *>(wsApp->mainWindow());
+    if (mw)
+        rows = mw->selectedRows(true);
+
 #ifdef HAVE_LIBPCAP
     if (cap_file_) {
         /* Do we have any packets? */
         if (cs_fixed_ && cs_count_ > 0) {
-            if (prefs.gui_qt_show_selected_packet && cap_file_->current_frame) {
+            if (prefs.gui_qt_show_selected_packet && rows.count() == 1) {
                 packets_str.append(QString(tr("Selected Packet: %1 %2 "))
-                                   .arg(cap_file_->current_frame->num)
+                                   .arg(rows.at(0))
                                    .arg(UTF8_MIDDLE_DOT));
             }
             packets_str.append(QString(tr("Packets: %1"))
                                .arg(cs_count_));
         } else if (cs_count_ > 0) {
-            if (prefs.gui_qt_show_selected_packet && cap_file_->current_frame) {
+            if (prefs.gui_qt_show_selected_packet && rows.count() == 1) {
                 packets_str.append(QString(tr("Selected Packet: %1 %2 "))
-                                   .arg(cap_file_->current_frame->num)
+                                   .arg(rows.at(0))
                                    .arg(UTF8_MIDDLE_DOT));
             }
             packets_str.append(QString(tr("Packets: %1 %4 Displayed: %2 (%3%)"))
@@ -461,25 +384,36 @@ void MainStatusBar::showCaptureStatistics()
                                .arg(cap_file_->displayed_count)
                                .arg((100.0*cap_file_->displayed_count)/cap_file_->count, 0, 'f', 1)
                                .arg(UTF8_MIDDLE_DOT));
-            if(cap_file_->marked_count > 0) {
+            if (rows.count() > 1) {
+                packets_str.append(QString(tr(" %1 Selected: %2 (%3%)"))
+                                   .arg(UTF8_MIDDLE_DOT)
+                                   .arg(rows.count())
+                                   .arg((100.0*rows.count())/cap_file_->count, 0, 'f', 1));
+            }
+            if (cap_file_->marked_count > 0) {
                 packets_str.append(QString(tr(" %1 Marked: %2 (%3%)"))
                                    .arg(UTF8_MIDDLE_DOT)
                                    .arg(cap_file_->marked_count)
                                    .arg((100.0*cap_file_->marked_count)/cap_file_->count, 0, 'f', 1));
             }
-            if(cap_file_->drops_known) {
+            if (cap_file_->drops_known) {
                 packets_str.append(QString(tr(" %1 Dropped: %2 (%3%)"))
                                    .arg(UTF8_MIDDLE_DOT)
                                    .arg(cap_file_->drops)
                                    .arg((100.0*cap_file_->drops)/cap_file_->count, 0, 'f', 1));
             }
-            if(cap_file_->ignored_count > 0) {
+            if (cap_file_->ignored_count > 0) {
                 packets_str.append(QString(tr(" %1 Ignored: %2 (%3%)"))
                                    .arg(UTF8_MIDDLE_DOT)
                                    .arg(cap_file_->ignored_count)
                                    .arg((100.0*cap_file_->ignored_count)/cap_file_->count, 0, 'f', 1));
             }
-            if(prefs.gui_qt_show_file_load_time && !cap_file_->is_tempfile) {
+            if (cap_file_->packet_comment_count > 0) {
+                packets_str.append(QString(tr(" %1 Comments: %2"))
+                    .arg(UTF8_MIDDLE_DOT)
+                    .arg(cap_file_->packet_comment_count));
+            }
+            if (prefs.gui_qt_show_file_load_time && !cap_file_->is_tempfile) {
                 /* Loading an existing file */
                 gulong computed_elapsed = cf_get_computed_elapsed(cap_file_);
                 packets_str.append(QString(tr(" %1  Load time: %2:%3.%4"))
@@ -495,8 +429,9 @@ void MainStatusBar::showCaptureStatistics()
     if (packets_str.isEmpty()) {
         packets_str = tr("No Packets");
     }
-    popPacketStatus();
-    pushPacketStatus(packets_str);
+
+    popGenericStatus(STATUS_CTX_MAIN);
+    pushGenericStatus(STATUS_CTX_MAIN, packets_str);
 }
 
 void MainStatusBar::updateCaptureStatistics(capture_session *cap_session)
@@ -535,66 +470,104 @@ void MainStatusBar::updateCaptureFixedStatistics(capture_session *cap_session)
 
 void MainStatusBar::showProfileMenu(const QPoint &global_pos, Qt::MouseButton button)
 {
-    const gchar *profile_name = get_profile_name();
-    bool separator_added = false;
-    GList *fl_entry;
-    profile_def *profile;
-    QAction *pa;
-
-    init_profile_list();
-    fl_entry = current_profile_list();
+    ProfileModel model;
 
     QMenu profile_menu_;
+    QActionGroup global(this);
+    QActionGroup user(this);
 
-    while (fl_entry && fl_entry->data) {
-        profile = (profile_def *) fl_entry->data;
-        if (!profile->is_global || !profile_exists(profile->name, false)) {
-            if (profile->is_global && !separator_added) {
-                profile_menu_.addSeparator();
-                separator_added = true;
-            }
-            pa = profile_menu_.addAction(profile->name);
-            if (strcmp(profile->name, profile_name) == 0) {
-                /* Current profile */
-                pa->setCheckable(true);
-                pa->setChecked(true);
-            }
-            if (profile->is_global) {
-                QFont ti_font = pa->font();
-                ti_font.setItalic(true);
-                pa->setFont(ti_font);
-            }
-            connect(pa, SIGNAL(triggered()), this, SLOT(switchToProfile()));
+    for (int cnt = 0; cnt < model.rowCount(); cnt++)
+    {
+        QModelIndex idx = model.index(cnt, ProfileModel::COL_NAME);
+        if (! idx.isValid())
+            continue;
+
+
+        QAction * pa = Q_NULLPTR;
+        QString name = idx.data().toString();
+        if (idx.data(ProfileModel::DATA_IS_DEFAULT).toBool())
+        {
+            pa = profile_menu_.addAction(name);
         }
-        fl_entry = g_list_next(fl_entry);
+        else if (idx.data(ProfileModel::DATA_IS_GLOBAL).toBool())
+        {
+            /* Check if this profile does not exist as user */
+            if (cnt == model.findByName(name))
+                pa = global.addAction(name);
+        }
+        else
+            pa = user.addAction(name);
+
+        if (! pa)
+            continue;
+
+        pa->setCheckable(true);
+        if (idx.data(ProfileModel::DATA_IS_SELECTED).toBool())
+            pa->setChecked(true);
+
+        pa->setFont(idx.data(Qt::FontRole).value<QFont>());
+        pa->setProperty("profile_name", idx.data());
+        pa->setProperty("profile_is_global", idx.data(ProfileModel::DATA_IS_GLOBAL));
+
+        connect(pa, &QAction::triggered, this, &MainStatusBar::switchToProfile);
     }
+
+    profile_menu_.addActions(user.actions());
+    profile_menu_.addSeparator();
+    profile_menu_.addActions(global.actions());
 
     if (button == Qt::LeftButton) {
         profile_menu_.exec(global_pos);
     } else {
 
         bool enable_edit = false;
-        const char * cur_profile = get_profile_name();
-        if (profile_exists(cur_profile, FALSE) && strcmp (cur_profile, DEFAULT_PROFILE) != 0)
+
+        QModelIndex idx = model.activeProfile();
+        if (! idx.data(ProfileModel::DATA_IS_DEFAULT).toBool() && ! idx.data(ProfileModel::DATA_IS_GLOBAL).toBool())
             enable_edit = true;
 
         profile_menu_.setTitle(tr("Switch to"));
         QMenu ctx_menu_;
-        QAction * action = ctx_menu_.addAction(tr("Manage Profiles" UTF8_HORIZONTAL_ELLIPSIS));
+        QAction * action = ctx_menu_.addAction(tr("Manage Profiles" UTF8_HORIZONTAL_ELLIPSIS), this, SLOT(manageProfile()));
         action->setProperty("dialog_action_", (int)ProfileDialog::ShowProfiles);
-        connect(action, SIGNAL(triggered()), this, SLOT(manageProfile()));
+
         ctx_menu_.addSeparator();
-        action = ctx_menu_.addAction(tr("New" UTF8_HORIZONTAL_ELLIPSIS));
+        action = ctx_menu_.addAction(tr("New" UTF8_HORIZONTAL_ELLIPSIS), this, SLOT(manageProfile()));
         action->setProperty("dialog_action_", (int)ProfileDialog::NewProfile);
-        connect(action, SIGNAL(triggered()), this, SLOT(manageProfile()));
-        action = ctx_menu_.addAction(tr("Edit" UTF8_HORIZONTAL_ELLIPSIS));
+        action = ctx_menu_.addAction(tr("Edit" UTF8_HORIZONTAL_ELLIPSIS), this, SLOT(manageProfile()));
         action->setProperty("dialog_action_", (int)ProfileDialog::EditCurrentProfile);
         action->setEnabled(enable_edit);
-        connect(action, SIGNAL(triggered()), this, SLOT(manageProfile()));
-        action = ctx_menu_.addAction(tr("Delete"));
+        action = ctx_menu_.addAction(tr("Delete"), this, SLOT(manageProfile()));
         action->setProperty("dialog_action_", (int)ProfileDialog::DeleteCurrentProfile);
         action->setEnabled(enable_edit);
-        connect(action, SIGNAL(triggered()), this, SLOT(manageProfile()));
+        ctx_menu_.addSeparator();
+
+#ifdef HAVE_MINIZIP
+        QMenu * importMenu = new QMenu(tr("Import"));
+        action = importMenu->addAction(tr("from zip file"), this, SLOT(manageProfile()));
+        action->setProperty("dialog_action_", (int)ProfileDialog::ImportZipProfile);
+        action = importMenu->addAction(tr("from directory"), this, SLOT(manageProfile()));
+        action->setProperty("dialog_action_", (int)ProfileDialog::ImportDirProfile);
+        ctx_menu_.addMenu(importMenu);
+
+        if (model.userProfilesExist())
+        {
+            QMenu * exportMenu = new QMenu(tr("Export"));
+            if (enable_edit)
+            {
+                action = exportMenu->addAction(tr("selected personal profile"), this, SLOT(manageProfile()));
+                action->setProperty("dialog_action_", (int)ProfileDialog::ExportSingleProfile);
+                action->setEnabled(enable_edit);
+            }
+            action = exportMenu->addAction(tr("all personal profiles"), this, SLOT(manageProfile()));
+            action->setProperty("dialog_action_", (int)ProfileDialog::ExportAllProfiles);
+            ctx_menu_.addMenu(exportMenu);
+        }
+
+#else
+        action = ctx_menu_.addAction(tr("Import"), this, SLOT(manageProfile()));
+        action->setProperty("dialog_action_", (int)ProfileDialog::ImportDirProfile);
+#endif
         ctx_menu_.addSeparator();
 
         ctx_menu_.addMenu(&profile_menu_);
@@ -622,8 +595,9 @@ void MainStatusBar::switchToProfile()
 {
     QAction *pa = qobject_cast<QAction*>(sender());
 
-    if (pa) {
-        wsApp->setConfigurationProfile(pa->text().toUtf8().constData());
+    if (pa && pa->property("profile_name").isValid()) {
+        QString profile = pa->property("profile_name").toString();
+        wsApp->setConfigurationProfile(profile.toUtf8().constData());
     }
 }
 
@@ -645,7 +619,7 @@ void MainStatusBar::captureEventHandler(CaptureEvent ev)
     {
 #ifdef HAVE_LIBPCAP
     case CaptureEvent::Update:
-        switch ( ev.eventType() )
+        switch (ev.eventType())
         {
         case CaptureEvent::Continued:
             updateCaptureStatistics(ev.capSession());
@@ -655,7 +629,7 @@ void MainStatusBar::captureEventHandler(CaptureEvent ev)
         }
         break;
     case CaptureEvent::Fixed:
-        switch ( ev.eventType() )
+        switch (ev.eventType())
         {
         case CaptureEvent::Continued:
             updateCaptureFixedStatistics(ev.capSession());
@@ -666,12 +640,12 @@ void MainStatusBar::captureEventHandler(CaptureEvent ev)
         break;
 #endif
     case CaptureEvent::Save:
-        switch ( ev.eventType() )
+        switch (ev.eventType())
         {
         case CaptureEvent::Finished:
         case CaptureEvent::Failed:
         case CaptureEvent::Stopped:
-            popFileStatus();
+            popGenericStatus(STATUS_CTX_FILE);
             break;
         default:
             break;

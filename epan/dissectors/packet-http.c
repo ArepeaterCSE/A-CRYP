@@ -38,6 +38,8 @@
 #include "packet-tcp.h"
 #include "packet-tls.h"
 
+#include <ui/tap-credentials.h>
+
 void proto_register_http(void);
 void proto_reg_handoff_http(void);
 void proto_register_message_http(void);
@@ -46,6 +48,7 @@ void proto_reg_handoff_message_http(void);
 static int http_tap = -1;
 static int http_eo_tap = -1;
 static int http_follow_tap = -1;
+static int credentials_tap = -1;
 
 static int proto_http = -1;
 static int proto_http2 = -1;
@@ -237,12 +240,10 @@ static gboolean http_desegment_body = TRUE;
 static gboolean http_dechunk_body = TRUE;
 
 /*
- * Decompression of zlib encoded entities.
+ * Decompression of zlib or brotli encoded entities.
  */
-#ifdef HAVE_ZLIB
+#if defined(HAVE_ZLIB) || defined(HAVE_BROTLI)
 static gboolean http_decompress_body = TRUE;
-#else
-static gboolean http_decompress_body = FALSE;
 #endif
 
 /* Simple Service Discovery Protocol
@@ -303,6 +304,7 @@ typedef struct {
 	char    *upgrade;
 } headers_t;
 
+static gint parse_http_status_code(const guchar *line, const guchar *lineend);
 static int is_http_request_or_reply(const gchar *data, int linelen,
 				    http_type_t *type, ReqRespDissector
 				    *reqresp_dissector, http_conv_t *conv_data);
@@ -317,7 +319,7 @@ static gint find_header_hf_value(tvbuff_t *tvb, int offset, guint header_len);
 static gboolean check_auth_ntlmssp(proto_item *hdr_item, tvbuff_t *tvb,
 				   packet_info *pinfo, gchar *value);
 static gboolean check_auth_basic(proto_item *hdr_item, tvbuff_t *tvb,
-				 gchar *value);
+				 packet_info *pinfo, gchar *value);
 static gboolean check_auth_citrixbasic(proto_item *hdr_item, tvbuff_t *tvb,
 				 gchar *value, int offset);
 static gboolean check_auth_kerberos(proto_item *hdr_item, tvbuff_t *tvb,
@@ -1128,7 +1130,7 @@ dissect_http_message(tvbuff_t *tvb, int offset, packet_info *pinfo,
 		 * desegmentation if we're told to.
 		 */
 		if (!req_resp_hdrs_do_reassembly(tvb, offset, pinfo,
-		    http_desegment_headers, http_desegment_body)) {
+		    http_desegment_headers, http_desegment_body, FALSE)) {
 			/*
 			 * More data needed for desegmentation.
 			 */
@@ -1160,15 +1162,35 @@ dissect_http_message(tvbuff_t *tvb, int offset, packet_info *pinfo,
 		/*
 		 * Do header desegmentation if we've been told to,
 		 * and do body desegmentation if we've been told to and
-		 * we find a Content-Length header. Responses to HEAD MUST NOT
-		 * contain a message body, so ignore the Content-Length header
-		 * which is done by disabling body desegmentation.
+		 * we find a Content-Length header in requests.
+		 *
+		 * The following cases (from RFC 7230, Section 3.3) never have a
+		 * response body, so do not attempt to desegment the body for:
+		 * * Responses to HEAD requests.
+		 * * 2xx responses to CONNECT requests.
+		 * * 1xx, 204 No Content, 304 Not Modified responses.
+		 *
+		 * Additionally if we are at the end of stream, no more segments
+		 * will be added so disable body segmentation too in that case.
 		 */
-		try_desegment_body = (http_desegment_body &&
-			!(http_type == HTTP_RESPONSE && conv_data->request_method && g_str_equal(conv_data->request_method, "HEAD")) &&
-			!end_of_stream);
+		try_desegment_body = (http_desegment_body && !end_of_stream);
+		if (try_desegment_body && http_type == HTTP_RESPONSE) {
+			/*
+			 * conv_data->response_code is not yet set, so extract
+			 * the response code from the current line.
+			 */
+			gint response_code = parse_http_status_code(firstline, firstline + first_linelen);
+			if ((g_strcmp0(conv_data->request_method, "HEAD") == 0 ||
+				(response_code / 100 == 2 && g_strcmp0(conv_data->request_method, "CONNECT") == 0) ||
+				response_code / 100 == 1 ||
+				response_code == 204 ||
+				response_code == 304)) {
+				/* No response body is present. */
+				try_desegment_body = FALSE;
+			}
+		}
 		if (!req_resp_hdrs_do_reassembly(tvb, offset, pinfo,
-		    http_desegment_headers, try_desegment_body)) {
+		    http_desegment_headers, try_desegment_body, http_type == HTTP_RESPONSE)) {
 			/*
 			 * More data needed for desegmentation.
 			 */
@@ -1390,8 +1412,8 @@ dissect_http_message(tvbuff_t *tvb, int offset, packet_info *pinfo,
 					     hf_http_request_full_uri, tvb, 0,
 					     0, uri);
 
-			PROTO_ITEM_SET_URL(e_ti);
-			PROTO_ITEM_SET_GENERATED(e_ti);
+			proto_item_set_url(e_ti);
+			proto_item_set_generated(e_ti);
 		}
 	}
 
@@ -1414,45 +1436,45 @@ dissect_http_message(tvbuff_t *tvb, int offset, packet_info *pinfo,
 		case HTTP_NOTIFICATION:
 			hidden_item = proto_tree_add_boolean(http_tree,
 					    hf_http_notification, tvb, 0, 0, 1);
-			PROTO_ITEM_SET_HIDDEN(hidden_item);
+			proto_item_set_hidden(hidden_item);
 			break;
 
 		case HTTP_RESPONSE:
 			hidden_item = proto_tree_add_boolean(http_tree,
 					    hf_http_response, tvb, 0, 0, 1);
-			PROTO_ITEM_SET_HIDDEN(hidden_item);
+			proto_item_set_hidden(hidden_item);
 
 			if (curr) {
 				nstime_t delta;
 
 				pi = proto_tree_add_uint_format(http_tree, hf_http_response_number, tvb, 0, 0, curr->number, "HTTP response %u/%u", curr->number, conv_data->req_res_num);
-				PROTO_ITEM_SET_GENERATED(pi);
+				proto_item_set_generated(pi);
 
 				if (! nstime_is_unset(&(curr->req_ts))) {
 					nstime_delta(&delta, &pinfo->abs_ts, &(curr->req_ts));
 					pi = proto_tree_add_time(http_tree, hf_http_time, tvb, 0, 0, &delta);
-					PROTO_ITEM_SET_GENERATED(pi);
+					proto_item_set_generated(pi);
 				}
 			}
 			if (prev && prev->req_framenum) {
 				pi = proto_tree_add_uint(http_tree, hf_http_prev_request_in, tvb, 0, 0, prev->req_framenum);
-				PROTO_ITEM_SET_GENERATED(pi);
+				proto_item_set_generated(pi);
 			}
 			if (prev && prev->res_framenum) {
 				pi = proto_tree_add_uint(http_tree, hf_http_prev_response_in, tvb, 0, 0, prev->res_framenum);
-				PROTO_ITEM_SET_GENERATED(pi);
+				proto_item_set_generated(pi);
 			}
 			if (curr && curr->req_framenum) {
 				pi = proto_tree_add_uint(http_tree, hf_http_request_in, tvb, 0, 0, curr->req_framenum);
-				PROTO_ITEM_SET_GENERATED(pi);
+				proto_item_set_generated(pi);
 			}
 			if (next && next->req_framenum) {
 				pi = proto_tree_add_uint(http_tree, hf_http_next_request_in, tvb, 0, 0, next->req_framenum);
-				PROTO_ITEM_SET_GENERATED(pi);
+				proto_item_set_generated(pi);
 			}
 			if (next && next->res_framenum) {
 				pi = proto_tree_add_uint(http_tree, hf_http_next_response_in, tvb, 0, 0, next->res_framenum);
-				PROTO_ITEM_SET_GENERATED(pi);
+				proto_item_set_generated(pi);
 			}
 
 			/*
@@ -1465,7 +1487,7 @@ dissect_http_message(tvbuff_t *tvb, int offset, packet_info *pinfo,
 				else {
 					pi = proto_tree_add_string(http_tree, hf_http_response_for_uri, tvb, 0, 0, conv_data->request_uri);
 				}
-				PROTO_ITEM_SET_GENERATED(pi);
+				proto_item_set_generated(pi);
 			}
 
 			break;
@@ -1473,23 +1495,23 @@ dissect_http_message(tvbuff_t *tvb, int offset, packet_info *pinfo,
 		case HTTP_REQUEST:
 			hidden_item = proto_tree_add_boolean(http_tree,
 					    hf_http_request, tvb, 0, 0, 1);
-			PROTO_ITEM_SET_HIDDEN(hidden_item);
+			proto_item_set_hidden(hidden_item);
 
 			if (curr) {
 				pi = proto_tree_add_uint_format(http_tree, hf_http_request_number, tvb, 0, 0, curr->number, "HTTP request %u/%u", curr->number, conv_data->req_res_num);
-				PROTO_ITEM_SET_GENERATED(pi);
+				proto_item_set_generated(pi);
 			}
 			if (prev && prev->req_framenum) {
 				pi = proto_tree_add_uint(http_tree, hf_http_prev_request_in, tvb, 0, 0, prev->req_framenum);
-				PROTO_ITEM_SET_GENERATED(pi);
+				proto_item_set_generated(pi);
 			}
 			if (curr && curr->res_framenum) {
 				pi = proto_tree_add_uint(http_tree, hf_http_response_in, tvb, 0, 0, curr->res_framenum);
-				PROTO_ITEM_SET_GENERATED(pi);
+				proto_item_set_generated(pi);
 			}
 			if (next && next->req_framenum) {
 				pi = proto_tree_add_uint(http_tree, hf_http_next_request_in, tvb, 0, 0, next->req_framenum);
-				PROTO_ITEM_SET_GENERATED(pi);
+				proto_item_set_generated(pi);
 			}
 
 			break;
@@ -1704,6 +1726,7 @@ dissect_http_message(tvbuff_t *tvb, int offset, packet_info *pinfo,
 			proto_item *e_ti = NULL;
 			proto_tree *e_tree = NULL;
 
+#ifdef HAVE_ZLIB
 			if (http_decompress_body &&
 			    (g_ascii_strcasecmp(headers.content_encoding, "gzip") == 0 ||
 			     g_ascii_strcasecmp(headers.content_encoding, "deflate") == 0 ||
@@ -1713,6 +1736,16 @@ dissect_http_message(tvbuff_t *tvb, int offset, packet_info *pinfo,
 				uncomp_tvb = tvb_child_uncompress(tvb, next_tvb, 0,
 				    tvb_captured_length(next_tvb));
 			}
+#endif
+
+#ifdef HAVE_BROTLI
+			if (http_decompress_body &&
+			    g_ascii_strcasecmp(headers.content_encoding, "br") == 0)
+			{
+				uncomp_tvb = tvb_child_uncompress_brotli(tvb, next_tvb, 0,
+				    tvb_captured_length(next_tvb));
+			}
+#endif
 
 			/*
 			 * Add the encoded entity to the protocol tree
@@ -1986,6 +2019,37 @@ basic_request_dissector(tvbuff_t *tvb, proto_tree *tree, int offset,
 	    ENC_ASCII|ENC_NA);
 }
 
+static gint
+parse_http_status_code(const guchar *line, const guchar *lineend)
+{
+	const guchar *next_token;
+	int tokenlen;
+	gchar response_code_chars[4];
+	gint32 status_code = 0;
+
+	/*
+	 * The first token is the HTTP Version.
+	 */
+	tokenlen = get_token_len(line, lineend, &next_token);
+	if (tokenlen == 0)
+		return 0;
+	line = next_token;
+
+	/*
+	 * The second token is the Status Code.
+	 */
+	tokenlen = get_token_len(line, lineend, &next_token);
+	if (tokenlen != 3)
+		return 0;
+
+	memcpy(response_code_chars, line, 3);
+	response_code_chars[3] = '\0';
+	if (!ws_strtoi32(response_code_chars, NULL, &status_code))
+		return 0;
+
+	return status_code;
+}
+
 static void
 basic_response_dissector(tvbuff_t *tvb, proto_tree *tree, int offset,
 			 const guchar *line, const guchar *lineend,
@@ -2031,7 +2095,7 @@ basic_response_dissector(tvbuff_t *tvb, proto_tree *tree, int offset,
 		tvb, offset, 3, val_to_str(stat_info->response_code,
 		vals_http_status_code, "Unknown (%d)"));
 
-	PROTO_ITEM_SET_GENERATED(r_ti);
+	proto_item_set_generated(r_ti);
 
 	/* Advance to the start of the next token. */
 	offset += (int) (next_token - line);
@@ -2437,11 +2501,11 @@ http_payload_subdissector(tvbuff_t *tvb, proto_tree *tree,
 
 			item = proto_tree_add_string(proxy_tree, hf_http_proxy_connect_host,
 						     tvb, 0, 0, strings[0]);
-			PROTO_ITEM_SET_GENERATED(item);
+			proto_item_set_generated(item);
 
 			item = proto_tree_add_uint(proxy_tree, hf_http_proxy_connect_port,
 						   tvb, 0, 0, (guint32)strtol(strings[1], NULL, 10) );
-			PROTO_ITEM_SET_GENERATED(item);
+			proto_item_set_generated(item);
 		}
 
 		uri_port = (int)strtol(strings[1], NULL, 10); /* Convert string to a base-10 integer */
@@ -2915,6 +2979,7 @@ process_header(tvbuff_t *tvb, int offset, int next_offset,
 	proto_item *hdr_item, *it;
 	int i;
 	int* hf_id;
+	tap_credential_t* auth;
 
 	len = next_offset - offset;
 	line_end_offset = offset + linelen;
@@ -3029,7 +3094,7 @@ process_header(tvbuff_t *tvb, int offset, int next_offset,
 						ENC_NA|ENC_ASCII);
 					proto_item_set_text(it, "%s",
 							format_text(wmem_packet_scope(), line, len));
-					PROTO_ITEM_SET_HIDDEN(it);
+					proto_item_set_hidden(it);
 				}
 			}
 		}
@@ -3063,7 +3128,7 @@ process_header(tvbuff_t *tvb, int offset, int next_offset,
 						tvb, offset, len,
 						ENC_NA|ENC_ASCII);
 					proto_item_set_text(it, "%d", tmp);
-					PROTO_ITEM_SET_HIDDEN(it);
+					proto_item_set_hidden(it);
 				}
 				break;
 			default:
@@ -3080,7 +3145,7 @@ process_header(tvbuff_t *tvb, int offset, int next_offset,
 						ENC_NA|ENC_ASCII);
 					proto_item_set_text(it, "%s",
 							format_text(wmem_packet_scope(), line, len));
-					PROTO_ITEM_SET_HIDDEN(it);
+					proto_item_set_hidden(it);
 				}
 			}
 		} else
@@ -3095,11 +3160,18 @@ process_header(tvbuff_t *tvb, int offset, int next_offset,
 		case HDR_AUTHORIZATION:
 			if (check_auth_ntlmssp(hdr_item, tvb, pinfo, value))
 				break;	/* dissected NTLMSSP */
-			if (check_auth_basic(hdr_item, tvb, value))
+			if (check_auth_basic(hdr_item, tvb, pinfo, value))
 				break; /* dissected basic auth */
 			if (check_auth_citrixbasic(hdr_item, tvb, value, offset))
 				break; /* dissected citrix basic auth */
-			check_auth_kerberos(hdr_item, tvb, pinfo, value);
+			if (check_auth_kerberos(hdr_item, tvb, pinfo, value))
+				break;
+			auth = wmem_new0(wmem_packet_scope(), tap_credential_t);
+			auth->num = pinfo->num;
+			auth->password_hf_id = *headers[hf_index].hf;
+			auth->proto = "HTTP header auth";
+			auth->username = wmem_strdup(wmem_packet_scope(), TAP_CREDENTIALS_PLACEHOLDER);
+			tap_queue_packet(credentials_tap, pinfo, auth);
 			break;
 
 		case HDR_AUTHENTICATE:
@@ -3173,7 +3245,7 @@ process_header(tvbuff_t *tvb, int offset, int next_offset,
 				header_tree = proto_item_add_subtree(hdr_item, ett_http_header_item);
 				tree_item = proto_tree_add_uint64(header_tree, hf_http_content_length,
 					tvb, offset, len, eh_ptr->content_length);
-				PROTO_ITEM_SET_GENERATED(tree_item);
+				proto_item_set_generated(tree_item);
 				if (eh_ptr->transfer_encoding != HTTP_TE_NONE) {
 					expert_add_info(pinfo, hdr_item, &ei_http_te_and_length);
 				}
@@ -3311,11 +3383,31 @@ check_auth_ntlmssp(proto_item *hdr_item, tvbuff_t *tvb, packet_info *pinfo, gcha
 	return FALSE;
 }
 
+static tap_credential_t*
+basic_auth_credentials(gchar* str)
+{
+	gchar **tokens = g_strsplit(str, ":", -1);
+
+	if (!tokens || !tokens[0] || !tokens[1]) {
+		g_strfreev(tokens);
+		return NULL;
+	}
+
+	tap_credential_t* auth = wmem_new0(wmem_packet_scope(), tap_credential_t);
+
+	auth->username = wmem_strdup(wmem_packet_scope(), tokens[0]);
+	auth->proto = "HTTP basic auth";
+
+	g_strfreev(tokens);
+
+	return auth;
+}
+
 /*
  * Dissect HTTP Basic authorization.
  */
 static gboolean
-check_auth_basic(proto_item *hdr_item, tvbuff_t *tvb, gchar *value)
+check_auth_basic(proto_item *hdr_item, tvbuff_t *tvb, packet_info *pinfo, gchar *value)
 {
 	static const char *basic_headers[] = {
 		"Basic ",
@@ -3342,6 +3434,12 @@ check_auth_basic(proto_item *hdr_item, tvbuff_t *tvb, gchar *value)
 			}
 			proto_tree_add_string(hdr_tree, hf_http_basic, tvb,
 			    0, 0, value);
+			tap_credential_t* auth = basic_auth_credentials(value);
+			if (auth) {
+				auth->num = auth->username_num = pinfo->num;
+				auth->password_hf_id = hf_http_basic;
+				tap_queue_packet(credentials_tap, pinfo, auth);
+			}
 
 			return TRUE;
 		}
@@ -3381,7 +3479,7 @@ check_auth_citrixbasic(proto_item *hdr_item, tvbuff_t *tvb, gchar *value, int of
 			offset += (int)hdrlen + 15;
 			hidden_item = proto_tree_add_boolean(hdr_tree,
 					    hf_http_citrix, tvb, 0, 0, 1);
-			PROTO_ITEM_SET_HIDDEN(hidden_item);
+			proto_item_set_hidden(hidden_item);
 
 			if(strncmp(value, "username=\"", 10) == 0) {
 				value += 10;
@@ -3396,7 +3494,7 @@ check_auth_citrixbasic(proto_item *hdr_item, tvbuff_t *tvb, gchar *value, int of
 					}
 					pi = proto_tree_add_string(hdr_tree, hf_http_citrix_user, tvb,
 					    offset , data_len - 1, data_val);
-					PROTO_ITEM_SET_GENERATED(pi);
+					proto_item_set_generated(pi);
 					value += data_len;
 					offset += data_len;
 				}
@@ -3414,7 +3512,7 @@ check_auth_citrixbasic(proto_item *hdr_item, tvbuff_t *tvb, gchar *value, int of
 					}
 					pi = proto_tree_add_string(hdr_tree, hf_http_citrix_domain, tvb,
 					    offset, data_len - 1, data_val);
-					PROTO_ITEM_SET_GENERATED(pi);
+					proto_item_set_generated(pi);
 					value += data_len;
 					offset += data_len;
 				}
@@ -3432,7 +3530,7 @@ check_auth_citrixbasic(proto_item *hdr_item, tvbuff_t *tvb, gchar *value, int of
 					}
 					pi = proto_tree_add_string(hdr_tree, hf_http_citrix_passwd, tvb,
 					    offset, data_len - 1, data_val);
-					PROTO_ITEM_SET_GENERATED(pi);
+					proto_item_set_generated(pi);
 					value += data_len;
 					offset += data_len;
 				}
@@ -3450,7 +3548,7 @@ check_auth_citrixbasic(proto_item *hdr_item, tvbuff_t *tvb, gchar *value, int of
 					}
 					pi = proto_tree_add_string(hdr_tree, hf_http_citrix_session, tvb,
 					    offset, data_len - 1, data_val);
-					PROTO_ITEM_SET_GENERATED(pi);
+					proto_item_set_generated(pi);
 				}
 			}
 			return TRUE;
@@ -4017,7 +4115,7 @@ proto_register_http(void)
 	    "Whether to reassemble bodies of entities that are transferred "
 	    "using the \"Transfer-Encoding: chunked\" method",
 	    &http_dechunk_body);
-#ifdef HAVE_ZLIB
+#if defined(HAVE_ZLIB) || defined(HAVE_BROTLI)
 	prefs_register_bool_preference(http_module, "decompress_body",
 	    "Uncompress entity bodies",
 	    "Whether to uncompress entity bodies that are compressed "
@@ -4098,6 +4196,7 @@ proto_register_http(void)
 	 */
 	http_tap = register_tap("http"); /* HTTP statistics tap */
 	http_follow_tap = register_tap("http_follow"); /* HTTP Follow tap */
+	credentials_tap = register_tap("credentials"); /* credentials tap */
 
 	register_follow_stream(proto_http, "http_follow", tcp_follow_conv_filter, tcp_follow_index_filter, tcp_follow_address_filter,
 							tcp_port_to_display, follow_tvb_tap_listener);
@@ -4246,7 +4345,7 @@ proto_reg_handoff_message_http(void)
 }
 
 /*
- * Editor modelines  -  http://www.wireshark.org/tools/modelines.html
+ * Editor modelines  -  https://www.wireshark.org/tools/modelines.html
  *
  * Local variables:
  * c-basic-offset: 8

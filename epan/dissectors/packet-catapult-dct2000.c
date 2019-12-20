@@ -29,6 +29,8 @@
 #include "packet-rlc-lte.h"
 #include "packet-pdcp-lte.h"
 
+#include "packet-mac-nr.h"
+
 void proto_reg_handoff_catapult_dct2000(void);
 void proto_register_catapult_dct2000(void);
 
@@ -83,6 +85,8 @@ static int hf_catapult_dct2000_rlc_channel_type = -1;
 static int hf_catapult_dct2000_rlc_mui = -1;
 static int hf_catapult_dct2000_rlc_cnf = -1;
 static int hf_catapult_dct2000_rlc_discard_req = -1;
+static int hf_catapult_dct2000_carrier_type = -1;
+static int hf_catapult_dct2000_carrier_id = -1;
 
 static int hf_catapult_dct2000_lte_ccpri_opcode = -1;
 static int hf_catapult_dct2000_lte_ccpri_status = -1;
@@ -281,6 +285,12 @@ static const value_string nas_s1ap_opcode_vals[] = {
 enum LTE_or_NR {
     LTE,
     NR
+};
+
+static const value_string carrier_type_vals[] = {
+    { 1,        "LTE"},
+    { 2,        "NR"},
+    { 0,     NULL}
 };
 
 
@@ -853,6 +863,7 @@ static void dissect_rrc_lte_nr(tvbuff_t *tvb, gint offset,
     LogicalChannelType  logicalChannelType;
     guint16             cell_id;
     guint8              bcch_transport  = 0;
+    guint32             ueid = 0;
     tvbuff_t           *rrc_tvb;
 
     /* Top-level opcode */
@@ -885,14 +896,13 @@ static void dissect_rrc_lte_nr(tvbuff_t *tvb, gint offset,
         {
             /* Dedicated channel info */
 
-            /* Length will fit in one byte here */
-            guint len = tvb_get_guint8(tvb, offset++);
-            guint len_offset = offset;
+            /* Skip length */
+            offset++;
 
             logicalChannelType = Channel_DCCH;
 
             /* UEId */
-            proto_tree_add_item(tree, hf_catapult_dct2000_ueid, tvb, offset, 2, ENC_BIG_ENDIAN);
+            proto_tree_add_item_ret_uint(tree, hf_catapult_dct2000_ueid, tvb, offset, 2, ENC_BIG_ENDIAN, &ueid);
             offset += 2;
 
             /* Get tag of channel type */
@@ -919,13 +929,6 @@ static void dissect_rrc_lte_nr(tvbuff_t *tvb, gint offset,
                 default:
                     /* Unexpected channel type */
                     return;
-            }
-
-            /* Optional Carrier Type */
-            if (((offset-len_offset) < len) && tvb_get_guint8(tvb, offset)==0x20) {
-                offset++;
-                /* TODO: could show in tree, but for now skip */
-                offset += (1+tvb_get_guint8(tvb, offset));
             }
 
             break;
@@ -988,6 +991,24 @@ static void dissect_rrc_lte_nr(tvbuff_t *tvb, gint offset,
             /* Unexpected tag */
             return;
     }
+
+    /* Optional Carrier Id */
+    if (tvb_get_guint8(tvb, offset)==0x1e) {
+        offset += 2;  /* tag + len of 1 */
+        proto_tree_add_item(tree, hf_catapult_dct2000_carrier_id,
+                            tvb, offset, 1, ENC_BIG_ENDIAN);
+        offset++;
+    }
+
+
+    /* Optional Carrier Type */
+    if (tvb_get_guint8(tvb, offset)==0x20) {
+        offset++;
+        proto_tree_add_item(tree, hf_catapult_dct2000_carrier_type,
+                            tvb, offset, 1, ENC_BIG_ENDIAN);
+        offset += (1+tvb_get_guint8(tvb, offset));
+    }
+
 
     if (opcode == 0x07) {
         /* Data_Ind_UE_SM - 1 byte MAC */
@@ -1099,6 +1120,18 @@ static void dissect_rrc_lte_nr(tvbuff_t *tvb, gint offset,
 
     /* Send to RRC dissector, if got here, have sub-dissector and some data left */
     if ((protocol_handle != NULL) && (tvb_reported_length_remaining(tvb, offset) > 0)) {
+
+        /* Set MAC-NR info for this PDU.  Needed so that UEId can be found for this frame,
+         * as used by MAC/RLC/PDCP configuration from RRC dissector */
+        if (ueid) {
+            struct mac_nr_info *p_mac_nr_info;
+            p_mac_nr_info = wmem_new0(wmem_file_scope(), struct mac_nr_info);
+            p_mac_nr_info->ueid = ueid;
+            p_mac_nr_info->direction = (isUplink) ? DIRECTION_UPLINK : DIRECTION_DOWNLINK;
+            /* Store info in packet */
+            set_mac_nr_proto_data(pinfo, p_mac_nr_info);
+        }
+
         rrc_tvb = tvb_new_subset_remaining(tvb, offset);
         call_dissector_only(protocol_handle, rrc_tvb, pinfo, tree, NULL);
     }
@@ -2530,10 +2563,10 @@ dissect_catapult_dct2000(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, vo
                 /* Add PDCP thread info as generated fields */
                 ti = proto_tree_add_uint(dct2000_tree, hf_catapult_dct2000_lte_ueid, tvb, 0, 0,
                                          pinfo->pseudo_header->dct2000.inner_pseudo_header.pdcp.ueid);
-                PROTO_ITEM_SET_GENERATED(ti);
+                proto_item_set_generated(ti);
                 ti = proto_tree_add_uint(dct2000_tree, hf_catapult_dct2000_lte_drbid, tvb, 0, 0,
                                          pinfo->pseudo_header->dct2000.inner_pseudo_header.pdcp.drbid);
-                PROTO_ITEM_SET_GENERATED(ti);
+                proto_item_set_generated(ti);
             }
 #endif
             break;
@@ -2668,7 +2701,7 @@ dissect_catapult_dct2000(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, vo
                 if (strncmp(string, ">> ERR", 6) == 0) {
                     proto_item *error_ti = proto_tree_add_item(dct2000_tree, hf_catapult_dct2000_error_comment, tvb,
                                                                offset, -1, ENC_NA);
-                    PROTO_ITEM_SET_GENERATED(error_ti);
+                    proto_item_set_generated(error_ti);
                     expert_add_info_format(pinfo, string_ti, &ei_catapult_dct2000_error_comment_expert,
                                           "%s", string);
                 }
@@ -2702,7 +2735,8 @@ dissect_catapult_dct2000(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, vo
                  (strcmp(protocol_name, "rrc_r11_lte") == 0) ||
                  (strcmp(protocol_name, "rrc_r12_lte") == 0) ||
                  (strcmp(protocol_name, "rrc_r13_lte") == 0) ||
-                 (strcmp(protocol_name, "rrc_r15_lte") == 0))) {
+                 (strcmp(protocol_name, "rrc_r15_lte") == 0) ||
+                 (strcmp(protocol_name, "rrcpdcpprim_r15_lte") == 0))) {
 
                 dissect_rrc_lte_nr(tvb, offset, pinfo, tree, LTE);
                 return tvb_captured_length(tvb);
@@ -2821,7 +2855,7 @@ dissect_catapult_dct2000(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, vo
                                                           hf_catapult_dct2000_ipprim_addr_v6,
                                                       tvb, source_addr_offset, source_addr_length,
                                                       ENC_NA);
-                        PROTO_ITEM_SET_HIDDEN(addr_ti);
+                        proto_item_set_hidden(addr_ti);
                     }
                     if (source_port_offset != 0) {
                         proto_item *port_ti;
@@ -2838,7 +2872,7 @@ dissect_catapult_dct2000(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, vo
                                                           hf_catapult_dct2000_ipprim_udp_port :
                                                           hf_catapult_dct2000_ipprim_tcp_port,
                                                       tvb, source_port_offset, 2, ENC_BIG_ENDIAN);
-                        PROTO_ITEM_SET_HIDDEN(port_ti);
+                        proto_item_set_hidden(port_ti);
                     }
                     if (dest_addr_offset != 0) {
                         proto_item *addr_ti;
@@ -2861,7 +2895,7 @@ dissect_catapult_dct2000(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, vo
                                                           hf_catapult_dct2000_ipprim_addr_v6,
                                                       tvb, dest_addr_offset, dest_addr_length,
                                                       ENC_NA);
-                        PROTO_ITEM_SET_HIDDEN(addr_ti);
+                        proto_item_set_hidden(addr_ti);
                     }
                     if (dest_port_offset != 0) {
                         proto_item *port_ti;
@@ -2878,7 +2912,7 @@ dissect_catapult_dct2000(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, vo
                                                           hf_catapult_dct2000_ipprim_udp_port :
                                                           hf_catapult_dct2000_ipprim_tcp_port,
                                                       tvb, dest_port_offset, 2, ENC_BIG_ENDIAN);
-                        PROTO_ITEM_SET_HIDDEN(port_ti);
+                        proto_item_set_hidden(port_ti);
                     }
                     if (conn_id_offset != 0) {
                         proto_tree_add_item(ipprim_tree,
@@ -2970,7 +3004,7 @@ dissect_catapult_dct2000(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, vo
                                                           hf_catapult_dct2000_sctpprim_addr_v6,
                                                       tvb, dest_addr_offset, dest_addr_length,
                                                       ENC_NA);
-                        PROTO_ITEM_SET_HIDDEN(addr_ti);
+                        proto_item_set_hidden(addr_ti);
                     }
 
                     if (dest_port_offset != 0) {
@@ -3042,7 +3076,7 @@ dissect_catapult_dct2000(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, vo
             proto_item *ti_local = proto_tree_add_uint(dct2000_tree,
                                                  hf_catapult_dct2000_dissected_length,
                                                  tvb, 0, 0, tvb_reported_length(tvb)-offset);
-            PROTO_ITEM_SET_GENERATED(ti_local);
+            proto_item_set_generated(ti_local);
         }
     }
 
@@ -3344,6 +3378,18 @@ void proto_register_catapult_dct2000(void)
               "RLC Discard Req", HFILL
             }
         },
+        { &hf_catapult_dct2000_carrier_type,
+            { "Carrier Type",
+              "dct2000.carrier-type", FT_UINT8, BASE_NONE, VALS(carrier_type_vals), 0x0,
+              NULL, HFILL
+            }
+        },
+        { &hf_catapult_dct2000_carrier_id,
+            { "Carrier Id",
+              "dct2000.carrier-id", FT_UINT8, BASE_DEC, NULL, 0x0,
+              NULL, HFILL
+            }
+        },
 
         { &hf_catapult_dct2000_lte_ccpri_opcode,
             { "CCPRI opcode",
@@ -3560,7 +3606,7 @@ void proto_register_catapult_dct2000(void)
 }
 
 /*
- * Editor modelines  -  http://www.wireshark.org/tools/modelines.html
+ * Editor modelines  -  https://www.wireshark.org/tools/modelines.html
  *
  * Local variables:
  * c-basic-offset: 4

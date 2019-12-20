@@ -1,4 +1,4 @@
--- 3GPP TS 38.463 V15.2.0 (2018-12)
+-- 3GPP TS 38.463 V15.4.0 (2019-07)
 -- **************************************************************
 --
 -- Information Element Definitions
@@ -15,6 +15,15 @@ BEGIN
 
 IMPORTS	
 	
+	id-CommonNetworkInstance,
+	id-SNSSAI,
+	id-OldQoSFlowMap-ULendmarkerexpected,
+	id-DRB-QoS,
+	id-endpoint-IP-Address-and-Port,
+	id-NetworkInstance,
+	id-QoSFlowMappingIndication,
+	id-TNLAssociationTransportLayerAddressgNBCUUP,
+	id-Cause,
 	maxnoofErrors,
 	maxnoofSliceItems,
 	maxnoofEUTRANQOSParameters,
@@ -136,7 +145,10 @@ CauseRadioNetwork ::= ENUMERATED {
 	action-desirable-for-radio-reasons,
 	resources-not-available-for-the-slice,
 	pDCP-configuration-not-supported,
-	...
+	...,
+	ue-dl-max-IP-data-rate-reason,
+	uP-integrity-protection-failure,
+	release-due-to-pre-emption
 }
 
 CauseTransport ::= ENUMERATED {
@@ -148,7 +160,7 @@ CauseTransport ::= ENUMERATED {
 Cell-Group-Information	::= SEQUENCE (SIZE(1.. maxnoofCellGroups)) OF Cell-Group-Information-Item
 
 Cell-Group-Information-Item	::=	SEQUENCE {
-	cell-Group-ID							Cell-Gorup-ID,
+	cell-Group-ID							Cell-Group-ID,
 	uL-Configuration						UL-Configuration		OPTIONAL,
 	dL-TX-Stop								DL-TX-Stop				OPTIONAL,
 	rAT-Type								RAT-Type				OPTIONAL,
@@ -161,7 +173,7 @@ Cell-Group-Information-Item-ExtIEs		E1AP-PROTOCOL-EXTENSION ::= {
 }
 
 
-Cell-Gorup-ID	::=		INTEGER (0..3, ...)
+Cell-Group-ID	::=		INTEGER (0..3, ...)
 
 CipheringAlgorithm	::=	ENUMERATED {
 	nEA0,
@@ -177,6 +189,8 @@ CNSupport ::= ENUMERATED {
 	both,
 	...
 }
+
+CommonNetworkInstance ::= OCTET STRING
 
 ConfidentialityProtectionIndication ::= ENUMERATED {
 	required,
@@ -199,6 +213,7 @@ CP-TNL-Information		::= 	CHOICE {
 }
 
 CP-TNL-Information-ExtIEs E1AP-PROTOCOL-IES ::= {
+	{ ID id-endpoint-IP-Address-and-Port	CRITICALITY reject	TYPE Endpoint-IP-address-and-port 	PRESENCE mandatory},
 	...
 }
 
@@ -244,14 +259,14 @@ Data-Forwarding-Information-Request-ExtIEs		E1AP-PROTOCOL-EXTENSION ::= {
 	...
 }
 
-Data-Forwarding-Information-Response	::=	SEQUENCE {
+Data-Forwarding-Information	::=	SEQUENCE {
 	uL-Data-Forwarding						UP-TNL-Information		OPTIONAL,
 	dL-Data-Forwarding						UP-TNL-Information		OPTIONAL,
-	iE-Extensions							ProtocolExtensionContainer { { Data-Forwarding-Information-Response-ExtIEs } }	OPTIONAL,
+	iE-Extensions							ProtocolExtensionContainer { { Data-Forwarding-Information-ExtIEs } }	OPTIONAL,
 	...
 }
 
-Data-Forwarding-Information-Response-ExtIEs		E1AP-PROTOCOL-EXTENSION ::= {
+Data-Forwarding-Information-ExtIEs		E1AP-PROTOCOL-EXTENSION ::= {
 	...
 }
 
@@ -259,6 +274,31 @@ Data-Forwarding-Request ::= ENUMERATED	{
 	uL,
 	dL,
 	both,
+	...
+}
+
+Data-Usage-per-PDU-Session-Report ::= SEQUENCE {
+	secondaryRATType			ENUMERATED {nR, e-UTRA, ...},
+	pDU-session-Timed-Report-List			SEQUENCE (SIZE(1..maxnooftimeperiods)) OF MRDC-Data-Usage-Report-Item,
+	iE-Extensions				ProtocolExtensionContainer { { Data-Usage-per-PDU-Session-Report-ExtIEs} } OPTIONAL,
+...
+}
+
+Data-Usage-per-PDU-Session-Report-ExtIEs E1AP-PROTOCOL-EXTENSION ::= {
+	...
+}
+
+Data-Usage-per-QoS-Flow-List	::= SEQUENCE (SIZE(1..maxnoofQoSFlows)) OF Data-Usage-per-QoS-Flow-Item
+
+Data-Usage-per-QoS-Flow-Item ::= SEQUENCE {
+	qoS-Flow-Identifier		QoS-Flow-Identifier,
+	secondaryRATType			ENUMERATED {nR, e-UTRA, ...},
+	qoS-Flow-Timed-Report-List			SEQUENCE (SIZE(1..maxnooftimeperiods)) OF MRDC-Data-Usage-Report-Item,
+	iE-Extensions				ProtocolExtensionContainer { { Data-Usage-per-QoS-Flow-Item-ExtIEs} } OPTIONAL,
+...
+}
+
+Data-Usage-per-QoS-Flow-Item-ExtIEs E1AP-PROTOCOL-EXTENSION ::= {
 	...
 }
 
@@ -482,7 +522,7 @@ DRB-Setup-List-EUTRAN	::= SEQUENCE (SIZE(1.. maxnoofDRBs)) OF DRB-Setup-Item-EUT
 DRB-Setup-Item-EUTRAN	::=	SEQUENCE {
 	dRB-ID									DRB-ID,
 	s1-DL-UP-TNL-Information				UP-TNL-Information,
-	data-Forwarding-Information-Response	Data-Forwarding-Information-Response		OPTIONAL,
+	data-Forwarding-Information-Response	Data-Forwarding-Information		OPTIONAL,
 	uL-UP-Transport-Parameters				UP-Parameters,
 	s1-DL-UP-Unchanged						ENUMERATED {true, ...}		OPTIONAL,
 	iE-Extensions							ProtocolExtensionContainer { { DRB-Setup-Item-EUTRAN-ExtIEs } }	OPTIONAL,
@@ -498,7 +538,7 @@ DRB-Setup-Mod-List-EUTRAN	::= SEQUENCE (SIZE(1.. maxnoofDRBs)) OF DRB-Setup-Mod-
 DRB-Setup-Mod-Item-EUTRAN	::=	SEQUENCE {
 	dRB-ID									DRB-ID,
 	s1-DL-UP-TNL-Information				UP-TNL-Information,
-	data-Forwarding-Information-Response	Data-Forwarding-Information-Response		OPTIONAL,
+	data-Forwarding-Information-Response	Data-Forwarding-Information		OPTIONAL,
 	uL-UP-Transport-Parameters				UP-Parameters,
 	iE-Extensions							ProtocolExtensionContainer { { DRB-Setup-Mod-Item-EUTRAN-ExtIEs } }	OPTIONAL,
 	...
@@ -512,7 +552,7 @@ DRB-Setup-List-NG-RAN	::= SEQUENCE (SIZE(1.. maxnoofDRBs)) OF DRB-Setup-Item-NG-
 
 DRB-Setup-Item-NG-RAN	::=	SEQUENCE {
 	dRB-ID										DRB-ID,
-	dRB-data-Forwarding-Information-Response	Data-Forwarding-Information-Response		OPTIONAL,
+	dRB-data-Forwarding-Information-Response	Data-Forwarding-Information		OPTIONAL,
 	uL-UP-Transport-Parameters					UP-Parameters,
 	flow-Setup-List								QoS-Flow-List,
 	flow-Failed-List							QoS-Flow-Failed-List	OPTIONAL,
@@ -528,7 +568,7 @@ DRB-Setup-Mod-List-NG-RAN	::= SEQUENCE (SIZE(1.. maxnoofDRBs)) OF DRB-Setup-Mod-
 
 DRB-Setup-Mod-Item-NG-RAN	::=	SEQUENCE {
 	dRB-ID										DRB-ID,
-	dRB-data-Forwarding-Information-Response	Data-Forwarding-Information-Response		OPTIONAL,
+	dRB-data-Forwarding-Information-Response	Data-Forwarding-Information		OPTIONAL,
 	uL-UP-Transport-Parameters					UP-Parameters,
 	flow-Setup-List								QoS-Flow-List,
 	flow-Failed-List							QoS-Flow-Failed-List	OPTIONAL,
@@ -589,7 +629,7 @@ DRB-To-Modify-Item-EUTRAN	::=	SEQUENCE {
 	pDCP-Configuration						PDCP-Configuration						OPTIONAL,	
 	eUTRAN-QoS								EUTRAN-QoS								OPTIONAL,
 	s1-UL-UP-TNL-Information				UP-TNL-Information						OPTIONAL,	
-	data-Forwarding-Information-Request		Data-Forwarding-Information-Request		OPTIONAL,
+	data-Forwarding-Information		Data-Forwarding-Information		OPTIONAL,
 	pDCP-SN-Status-Request					PDCP-SN-Status-Request						OPTIONAL,
 	pDCP-SN-Status-Information				PDCP-SN-Status-Information				OPTIONAL,
 	dL-UP-Parameters						UP-Parameters							OPTIONAL,
@@ -611,7 +651,7 @@ DRB-To-Modify-Item-NG-RAN	::=	SEQUENCE {
 	dRB-ID										DRB-ID,
 	sDAP-Configuration							SDAP-Configuration						OPTIONAL,	
 	pDCP-Configuration							PDCP-Configuration						OPTIONAL,
-	dRB-Data-Forwarding-Information-Response		Data-Forwarding-Information-Response		OPTIONAL,
+	dRB-Data-Forwarding-Information		Data-Forwarding-Information		OPTIONAL,
 	pDCP-SN-Status-Request							PDCP-SN-Status-Request						OPTIONAL,
 	pdcp-SN-Status-Information					PDCP-SN-Status-Information				OPTIONAL,
 	dL-UP-Parameters							UP-Parameters							OPTIONAL,
@@ -625,6 +665,8 @@ DRB-To-Modify-Item-NG-RAN	::=	SEQUENCE {
 }
 
 DRB-To-Modify-Item-NG-RAN-ExtIEs		E1AP-PROTOCOL-EXTENSION ::= {
+	{ID id-OldQoSFlowMap-ULendmarkerexpected	CRITICALITY reject	EXTENSION QoS-Flow-List	PRESENCE optional}|
+	{ID id-DRB-QoS	CRITICALITY ignore	EXTENSION QoSFlowLevelQoSParameters	PRESENCE optional},
 	...
 }
 
@@ -733,6 +775,7 @@ DRB-To-Setup-Item-NG-RAN	::=	SEQUENCE {
 }
 
 DRB-To-Setup-Item-NG-RAN-ExtIEs		E1AP-PROTOCOL-EXTENSION ::= {
+		{ID id-DRB-QoS	CRITICALITY ignore	EXTENSION QoSFlowLevelQoSParameters	PRESENCE optional},
 	...
 }
 
@@ -746,13 +789,13 @@ DRB-To-Setup-Mod-Item-NG-RAN	::=	SEQUENCE {
 	flow-Mapping-Information					QoS-Flow-QoS-Parameter-List,
 	dRB-Data-Forwarding-Information-Request		Data-Forwarding-Information-Request		OPTIONAL,
 	dRB-Inactivity-Timer						Inactivity-Timer					OPTIONAL,
-	pDCP-UL-Count								PDCP-Count							OPTIONAL,
-	pDCP-DL-Count								PDCP-Count							OPTIONAL,
+	pDCP-SN-Status-Information				PDCP-SN-Status-Information					OPTIONAL,
 	iE-Extensions								ProtocolExtensionContainer { { DRB-To-Setup-Mod-Item-NG-RAN-ExtIEs } }	OPTIONAL,
 	...
 }
 
 DRB-To-Setup-Mod-Item-NG-RAN-ExtIEs		E1AP-PROTOCOL-EXTENSION ::= {
+	{ID id-DRB-QoS	CRITICALITY ignore	EXTENSION QoSFlowLevelQoSParameters	PRESENCE optional},
 	...
 }
 
@@ -793,9 +836,24 @@ Dynamic5QIDescriptor-ExtIEs E1AP-PROTOCOL-EXTENSION ::= {
 	...
 }
 
+DataDiscardRequired	::= 	ENUMERATED {
+	required,
+	...
+}
+
 -- E
 
 EncryptionKey	::=	OCTET STRING
+
+Endpoint-IP-address-and-port::= SEQUENCE {
+	endpoint-IP-Address			TransportLayerAddress,
+	portNumber					PortNumber,
+	iE-Extensions							ProtocolExtensionContainer { { Endpoint-IP-address-and-port-ExtIEs} } OPTIONAL
+}
+
+Endpoint-IP-address-and-port-ExtIEs E1AP-PROTOCOL-EXTENSION ::= {
+	...
+}
 
 EUTRANAllocationAndRetentionPriority ::= SEQUENCE {
 	priorityLevel				PriorityLevel,
@@ -846,7 +904,7 @@ GNB-CU-UP-Capacity				::= INTEGER (0..255)
 GNB-CU-UP-CellGroupRelatedConfiguration	 ::= SEQUENCE (SIZE(1.. maxnoofUPParameters)) OF GNB-CU-UP-CellGroupRelatedConfiguration-Item	
 
 GNB-CU-UP-CellGroupRelatedConfiguration-Item ::= SEQUENCE {
-	cell-Group-ID				Cell-Gorup-ID,
+	cell-Group-ID				Cell-Group-ID,
 	uP-TNL-Information			UP-TNL-Information,
 	uL-Configuration			UL-Configuration		OPTIONAL,
 	iE-Extensions				ProtocolExtensionContainer { {GNB-CU-UP-CellGroupRelatedConfiguration-Item-ExtIEs } }	OPTIONAL
@@ -898,6 +956,7 @@ GNB-CU-CP-TNLA-To-Remove-Item::= SEQUENCE {
 }
 
 GNB-CU-CP-TNLA-To-Remove-Item-ExtIEs E1AP-PROTOCOL-EXTENSION ::= {
+	{ID id-TNLAssociationTransportLayerAddressgNBCUUP	CRITICALITY reject	EXTENSION CP-TNL-Information	PRESENCE optional},
 	...
 }
 
@@ -908,6 +967,16 @@ GNB-CU-CP-TNLA-To-Update-Item::= SEQUENCE {
 }
 
 GNB-CU-CP-TNLA-To-Update-Item-ExtIEs E1AP-PROTOCOL-EXTENSION ::= {
+	...
+}
+
+GNB-CU-UP-TNLA-To-Remove-Item::= SEQUENCE {
+	tNLAssociationTransportLayerAddress			CP-TNL-Information,
+	tNLAssociationTransportLayerAddressgNBCUCP	CP-TNL-Information		OPTIONAL,
+	iE-Extensions							ProtocolExtensionContainer { { GNB-CU-UP-TNLA-To-Remove-Item-ExtIEs} } OPTIONAL
+}
+
+GNB-CU-UP-TNLA-To-Remove-Item-ExtIEs E1AP-PROTOCOL-EXTENSION ::= {
 	...
 }
 
@@ -953,6 +1022,8 @@ GTPTunnel-ExtIEs E1AP-PROTOCOL-EXTENSION ::= {
 }
 
 GNB-CU-UP-OverloadInformation ::= ENUMERATED {overloaded, not-overloaded}
+
+GNB-DU-ID	::= INTEGER (0..68719476735)
 
 
 -- H
@@ -1014,7 +1085,32 @@ MaxIPrate ::= ENUMERATED {
 
 MaxPacketLossRate ::= INTEGER (0..1000, ...)
 
+MRDC-Data-Usage-Report-Item ::= SEQUENCE {
+	startTimeStamp				OCTET STRING (SIZE(4)),
+	endTimeStamp				OCTET STRING (SIZE(4)),
+	usageCountUL				INTEGER (0..18446744073709551615),
+	usageCountDL				INTEGER (0..18446744073709551615),
+	iE-Extensions				ProtocolExtensionContainer { { MRDC-Data-Usage-Report-Item-ExtIEs} } OPTIONAL,
+...
+}
+
+MRDC-Data-Usage-Report-Item-ExtIEs E1AP-PROTOCOL-EXTENSION ::= {
+	...
+}
+
+MRDC-Usage-Information ::= SEQUENCE {
+	data-Usage-per-PDU-Session-Report		Data-Usage-per-PDU-Session-Report			OPTIONAL,
+	data-Usage-per-QoS-Flow-List			Data-Usage-per-QoS-Flow-List				OPTIONAL,
+	iE-Extensions				ProtocolExtensionContainer { { MRDC-Usage-Information-ExtIEs} } OPTIONAL,
+...
+}
+
+MRDC-Usage-Information-ExtIEs E1AP-PROTOCOL-EXTENSION ::= {
+	...
+}
+
 -- N
+
 NetworkInstance ::= INTEGER (1..256, ...)
 
 New-UL-TNL-Information-Required::= 	ENUMERATED {
@@ -1156,6 +1252,20 @@ PDCP-Reestablishment	::=	ENUMERATED	{
 	true,
 	...
 }
+
+PDU-Session-Resource-Data-Usage-List	::= SEQUENCE (SIZE(1.. maxnoofPDUSessionResource)) OF PDU-Session-Resource-Data-Usage-Item
+
+PDU-Session-Resource-Data-Usage-Item	::= SEQUENCE {
+	pDU-Session-ID							PDU-Session-ID,
+	mRDC-Usage-Information						MRDC-Usage-Information,
+	iE-Extensions							ProtocolExtensionContainer	{ { PDU-Session-Resource-Data-Usage-Item-ExtIEs } }	OPTIONAL,
+	...
+}
+
+PDU-Session-Resource-Data-Usage-Item-ExtIEs		E1AP-PROTOCOL-EXTENSION ::= {
+	...
+}
+
 PDCP-SN		::=		INTEGER	(0..262143)
 
 PDCP-SN-Size	::=	ENUMERATED	{
@@ -1225,7 +1335,7 @@ PDU-Session-Resource-Failed-List	::= SEQUENCE (SIZE(1.. maxnoofPDUSessionResourc
 
 PDU-Session-Resource-Failed-Item	::=	SEQUENCE {
 	pDU-Session-ID							PDU-Session-ID,
-	casue									Cause,
+	cause									Cause,
 	iE-Extensions							ProtocolExtensionContainer	{ { PDU-Session-Resource-Failed-Item-ExtIEs } }	OPTIONAL,
 	...
 }
@@ -1238,7 +1348,7 @@ PDU-Session-Resource-Failed-Mod-List	::= SEQUENCE (SIZE(1.. maxnoofPDUSessionRes
 
 PDU-Session-Resource-Failed-Mod-Item	::=	SEQUENCE {
 	pDU-Session-ID							PDU-Session-ID,
-	casue									Cause,
+	cause									Cause,
 	iE-Extensions							ProtocolExtensionContainer	{ { PDU-Session-Resource-Failed-Mod-Item-ExtIEs } }	OPTIONAL,
 	...
 }
@@ -1251,7 +1361,7 @@ PDU-Session-Resource-Failed-To-Modify-List	::= SEQUENCE (SIZE(1.. maxnoofPDUSess
 
 PDU-Session-Resource-Failed-To-Modify-Item	::=	SEQUENCE {
 	pDU-Session-ID							PDU-Session-ID,
-	casue									Cause,
+	cause									Cause,
 	iE-Extensions							ProtocolExtensionContainer	{ { PDU-Session-Resource-Failed-To-Modify-Item-ExtIEs } }	OPTIONAL,
 	...
 }
@@ -1266,12 +1376,11 @@ PDU-Session-Resource-Modified-Item	::=	SEQUENCE {
 	pDU-Session-ID							PDU-Session-ID,
 	nG-DL-UP-TNL-Information				UP-TNL-Information						OPTIONAL,
 	securityResult							SecurityResult							OPTIONAL,
-	pDU-Session-Data-Forwarding-Information-Response		Data-Forwarding-Information-Response		OPTIONAL,
+	pDU-Session-Data-Forwarding-Information-Response		Data-Forwarding-Information		OPTIONAL,
 	dRB-Setup-List-NG-RAN					DRB-Setup-List-NG-RAN					OPTIONAL,
 	dRB-Failed-List-NG-RAN				DRB-Failed-List-NG-RAN				OPTIONAL,
 	dRB-Modified-List-NG-RAN				DRB-Modified-List-NG-RAN				OPTIONAL,
 	dRB-Failed-To-Modify-List-NG-RAN		DRB-Failed-To-Modify-List-NG-RAN		OPTIONAL,
-	dRB-To-Remove-List-NG-RAN				DRB-To-Remove-List-NG-RAN				OPTIONAL,
 	iE-Extensions							ProtocolExtensionContainer	{ { PDU-Session-Resource-Modified-Item-ExtIEs } }	OPTIONAL,
 	...
 }
@@ -1286,6 +1395,7 @@ PDU-Session-Resource-Required-To-Modify-Item	::=	SEQUENCE {
 	pDU-Session-ID							PDU-Session-ID,
 	nG-DL-UP-TNL-Information				UP-TNL-Information						OPTIONAL,
 	dRB-Required-To-Modify-List-NG-RAN		DRB-Required-To-Modify-List-NG-RAN		OPTIONAL,
+	dRB-Required-To-Remove-List-NG-RAN				DRB-Required-To-Remove-List-NG-RAN				OPTIONAL,
 	iE-Extensions							ProtocolExtensionContainer	{ { PDU-Session-Resource-Required-To-Modify-Item-ExtIEs } }	OPTIONAL,
 	...
 }
@@ -1300,7 +1410,7 @@ PDU-Session-Resource-Setup-Item	::=	SEQUENCE {
 	pDU-Session-ID							PDU-Session-ID,
 	securityResult							SecurityResult				OPTIONAL,
 	nG-DL-UP-TNL-Information				UP-TNL-Information,
-	pDU-Session-Data-Forwarding-Information-Response		Data-Forwarding-Information-Response		OPTIONAL,
+	pDU-Session-Data-Forwarding-Information-Response		Data-Forwarding-Information		OPTIONAL,
 	nG-DL-UP-Unchanged						ENUMERATED {true, ...}		OPTIONAL,
 	dRB-Setup-List-NG-RAN					DRB-Setup-List-NG-RAN,
 	dRB-Failed-List-NG-RAN					DRB-Failed-List-NG-RAN		OPTIONAL,
@@ -1318,7 +1428,7 @@ PDU-Session-Resource-Setup-Mod-Item	::=	SEQUENCE {
 	pDU-Session-ID											PDU-Session-ID,
 	securityResult											SecurityResult								OPTIONAL,
 	nG-DL-UP-TNL-Information								UP-TNL-Information,
-	pDU-Session-Data-Forwarding-Information-Response		Data-Forwarding-Information-Response		OPTIONAL,
+	pDU-Session-Data-Forwarding-Information-Response		Data-Forwarding-Information		OPTIONAL,
 	dRB-Setup-Mod-List-NG-RAN								DRB-Setup-Mod-List-NG-RAN,
 	dRB-Failed-Mod-List-NG-RAN								DRB-Failed-Mod-List-NG-RAN					OPTIONAL,
 	iE-Extensions											ProtocolExtensionContainer	{ { PDU-Session-Resource-Setup-Mod-Item-ExtIEs } }	OPTIONAL,
@@ -1337,17 +1447,19 @@ PDU-Session-Resource-To-Modify-Item	::=	SEQUENCE {
 	pDU-Session-Resource-DL-AMBR						BitRate									OPTIONAL,
 	nG-UL-UP-TNL-Information							UP-TNL-Information						OPTIONAL,
 	pDU-Session-Data-Forwarding-Information-Request		Data-Forwarding-Information-Request		OPTIONAL,
-	pDU-Session-Data-Forwarding-Information-Response	Data-Forwarding-Information-Response	OPTIONAL,
+	pDU-Session-Data-Forwarding-Information	Data-Forwarding-Information	OPTIONAL,
 	pDU-Session-Inactivity-Timer						Inactivity-Timer						OPTIONAL,
 	networkInstance										NetworkInstance							OPTIONAL,
 	dRB-To-Setup-List-NG-RAN							DRB-To-Setup-List-NG-RAN				OPTIONAL,
 	dRB-To-Modify-List-NG-RAN							DRB-To-Modify-List-NG-RAN				OPTIONAL,
-	dRB-Required-To-Remove-List-NG-RAN					DRB-Required-To-Remove-List-NG-RAN		OPTIONAL,
+	dRB-To-Remove-List-NG-RAN					DRB-To-Remove-List-NG-RAN		OPTIONAL,
 	iE-Extensions										ProtocolExtensionContainer	{ { PDU-Session-Resource-To-Modify-Item-ExtIEs } }	OPTIONAL,
 	...
 }
 
 PDU-Session-Resource-To-Modify-Item-ExtIEs		E1AP-PROTOCOL-EXTENSION ::= {
+	{ID id-SNSSAI		CRITICALITY reject	EXTENSION SNSSAI		PRESENCE optional}|
+	{ ID id-CommonNetworkInstance						CRITICALITY ignore	EXTENSION CommonNetworkInstance								PRESENCE optional	},
 	...
 }
 
@@ -1360,6 +1472,7 @@ PDU-Session-Resource-To-Remove-Item	::=	SEQUENCE {
 }
 
 PDU-Session-Resource-To-Remove-Item-ExtIEs		E1AP-PROTOCOL-EXTENSION ::= {
+	{ID id-Cause		CRITICALITY ignore	EXTENSION Cause		PRESENCE optional},
 	...
 }
 
@@ -1382,6 +1495,7 @@ PDU-Session-Resource-To-Setup-Item	::=	SEQUENCE {
 }
 
 PDU-Session-Resource-To-Setup-Item-ExtIEs		E1AP-PROTOCOL-EXTENSION ::= {
+	{ ID id-CommonNetworkInstance						CRITICALITY ignore	EXTENSION CommonNetworkInstance								PRESENCE optional	},
 	...
 }
 
@@ -1402,6 +1516,8 @@ PDU-Session-Resource-To-Setup-Mod-Item	::=	SEQUENCE {
 }
 
 PDU-Session-Resource-To-Setup-Mod-Item-ExtIEs		E1AP-PROTOCOL-EXTENSION ::= {
+	{ID id-NetworkInstance		CRITICALITY ignore	EXTENSION NetworkInstance		PRESENCE optional}|
+	{ID id-CommonNetworkInstance	CRITICALITY ignore	EXTENSION CommonNetworkInstance	PRESENCE optional},
 	...
 }
 
@@ -1427,7 +1543,9 @@ PDU-Session-Type ::= ENUMERATED {
 	...
 }
 
-PLMN-Identity ::= OCTET STRING (SIZE(3))
+PLMN-Identity ::= OCTET STRING (SIZE(3)) 
+
+PortNumber ::= BIT STRING (SIZE(16))
 
 PPI ::= INTEGER (0..7, ...)
 
@@ -1468,6 +1586,7 @@ QoS-Flow-Item	::=	SEQUENCE {
 }
 
 QoS-Flow-Item-ExtIEs		E1AP-PROTOCOL-EXTENSION ::= {
+	{ID id-QoSFlowMappingIndication		CRITICALITY ignore	EXTENSION QoS-Flow-Mapping-Indication		PRESENCE optional},
 	...
 }
 
@@ -1475,7 +1594,7 @@ QoS-Flow-Failed-List	::= SEQUENCE (SIZE(1.. maxnoofQoSFlows)) OF QoS-Flow-Failed
 
 QoS-Flow-Failed-Item	::=	SEQUENCE {
 	qoS-Flow-Identifier						QoS-Flow-Identifier,
-	casue									Cause,
+	cause									Cause,
 	iE-Extensions							ProtocolExtensionContainer	{ { QoS-Flow-Failed-Item-ExtIEs } }	OPTIONAL,
 	...
 }
@@ -1543,6 +1662,8 @@ QoSFlowLevelQoSParameters-ExtIEs 	E1AP-PROTOCOL-EXTENSION ::= {
 }
 
 -- R
+
+RANUEID ::= OCTET STRING (SIZE (8))
 
 RAT-Type	::=	ENUMERATED	{
 	e-UTRA,
@@ -1741,7 +1862,7 @@ UP-Parameters ::= SEQUENCE (SIZE(1.. maxnoofUPParameters)) OF UP-Parameters-Item
 
 UP-Parameters-Item ::= SEQUENCE {
 	uP-TNL-Information			UP-TNL-Information,
-	cell-Group-ID				Cell-Gorup-ID,
+	cell-Group-ID				Cell-Group-ID,
 	iE-Extensions				ProtocolExtensionContainer { { UP-Parameters-Item-ExtIEs } }	OPTIONAL,
 	...
 }

@@ -68,6 +68,7 @@
 
 #include "capture_file.h"
 #include "capture_file_dialog.h"
+#include "print_dialog.h"
 #include "capture_file_properties_dialog.h"
 #include <ui/qt/utils/field_information.h>
 #include <ui/qt/widgets/display_filter_combo.h>
@@ -78,16 +79,19 @@
 class AccordionFrame;
 class ByteViewTab;
 class CaptureInterfacesDialog;
+class PrintDialog;
 class FileSetDialog;
 class FilterDialog;
 class FunnelStatistics;
 class WelcomePage;
+class PacketCommentDialog;
 class PacketList;
 class ProtoTree;
 #if defined(HAVE_LIBNL) && defined(HAVE_NL80211)
 class WirelessFrame;
 #endif
 class FilterExpressionToolBar;
+class WiresharkApplication;
 
 class QAction;
 class QActionGroup;
@@ -127,8 +131,15 @@ public:
     QString getMwFileName();
     void setMwFileName(QString fileName);
 
+    void insertColumn(QString name, QString abbrev, gint pos = -1);
+
+    bool hasSelection();
+    QList<int> selectedRows(bool useFrameNum = false);
+    frame_data * frameDataForRow(int row) const;
+
 protected:
     virtual bool eventFilter(QObject *obj, QEvent *event);
+    virtual bool event(QEvent *event);
     virtual void keyPressEvent(QKeyEvent *event);
     virtual void closeEvent(QCloseEvent *event);
     virtual void dragEnterEvent(QDragEnterEvent *event);
@@ -151,7 +162,10 @@ private:
         CopyAllVisibleSelectedTreeItems,
         CopySelectedDescription,
         CopySelectedFieldName,
-        CopySelectedValue
+        CopySelectedValue,
+        CopyListAsText,
+        CopyListAsCSV,
+        CopyListAsYAML
     };
 
     enum FileCloseContext {
@@ -294,12 +308,14 @@ public slots:
      * @param cf_path Path to the file.
      * @param display_filter Display filter to apply. May be empty.
      * @param type File type.
+     * @param is_tempfile TRUE/FALSE.
      * @return True on success, false on failure.
      */
     // XXX We might want to return a cf_read_status_t or a CaptureFile.
     bool openCaptureFile(QString cf_path, QString display_filter, unsigned int type, gboolean is_tempfile = FALSE);
     bool openCaptureFile(QString cf_path = QString(), QString display_filter = QString()) { return openCaptureFile(cf_path, display_filter, WTAP_TYPE_AUTO); }
     void filterPackets(QString new_filter = QString(), bool force = false);
+    void setDisplayFilter(QString filter, FilterAction::Action action, FilterAction::ActionType filterType);
     void updateForUnsavedChanges();
     void layoutPanes();
     void applyRecentPaneGeometry();
@@ -309,6 +325,8 @@ public slots:
 
     void showWelcome();
     void showCapture();
+
+    void framesSelected(QList<int>);
 
     void setTitlebarForCaptureFile();
     void setWSWindowTitle(QString title = QString());
@@ -406,16 +424,16 @@ private slots:
     void openTapParameterDialog(const QString cfg_str, const QString arg, void *userdata);
     void openTapParameterDialog();
 
-#ifdef HAVE_SOFTWARE_UPDATE
+#if defined(HAVE_SOFTWARE_UPDATE) && defined(Q_OS_WIN)
     void softwareUpdateRequested();
 #endif
 
     // Automatically connected slots ("on_<object>_<signal>").
     //
     // The slots below follow the naming conventaion described in
-    // http://doc.qt.io/qt-4.8/qmetaobject.html#connectSlotsByName and are
-    // automatically connected at initialization time via main_ui_->setupUi,
-    // which in turn calls connectSlotsByName.
+    // https://doc.qt.io/archives/qt-4.8/qmetaobject.html#connectSlotsByName
+    // and are automatically connected at initialization time via
+    // main_ui_->setupUi, which in turn calls connectSlotsByName.
     //
     // If you're manually connecting a signal to a slot, don't prefix its name
     // with "on_". Otherwise you'll get runtime warnings.
@@ -449,6 +467,9 @@ private slots:
     void actionEditCopyTriggered(MainWindow::CopySelected selection_type);
     void on_actionCopyAllVisibleItems_triggered();
     void on_actionCopyAllVisibleSelectedTreeItems_triggered();
+    void on_actionCopyListAsText_triggered();
+    void on_actionCopyListAsCSV_triggered();
+    void on_actionCopyListAsYAML_triggered();
     void on_actionEditCopyDescription_triggered();
     void on_actionEditCopyFieldName_triggered();
     void on_actionEditCopyValue_triggered();
@@ -469,10 +490,13 @@ private slots:
     void on_actionEditNextTimeReference_triggered();
     void on_actionEditPreviousTimeReference_triggered();
     void on_actionEditTimeShift_triggered();
+    void editTimeShiftFinished(int);
     void on_actionEditPacketComment_triggered();
+    void editPacketCommentFinished(PacketCommentDialog* pc_dialog, int result);
     void on_actionDeleteAllPacketComments_triggered();
+    void deleteAllPacketCommentsFinished(int result);
     void on_actionEditConfigurationProfiles_triggered();
-    void showPreferencesDialog(QString pane_name);
+    void showPreferencesDialog(QString module_name);
     void on_actionEditPreferences_triggered();
 
     void showHideMainWidgets(QAction *action);
@@ -525,18 +549,8 @@ private slots:
     void on_actionAnalyzeDisplayFilterMacros_triggered();
     void matchFieldFilter(FilterAction::Action action, FilterAction::ActionType filter_type);
     void on_actionAnalyzeCreateAColumn_triggered();
-    void on_actionAnalyzeAAFSelected_triggered();
-    void on_actionAnalyzeAAFNotSelected_triggered();
-    void on_actionAnalyzeAAFAndSelected_triggered();
-    void on_actionAnalyzeAAFOrSelected_triggered();
-    void on_actionAnalyzeAAFAndNotSelected_triggered();
-    void on_actionAnalyzeAAFOrNotSelected_triggered();
-    void on_actionAnalyzePAFSelected_triggered();
-    void on_actionAnalyzePAFNotSelected_triggered();
-    void on_actionAnalyzePAFAndSelected_triggered();
-    void on_actionAnalyzePAFOrSelected_triggered();
-    void on_actionAnalyzePAFAndNotSelected_triggered();
-    void on_actionAnalyzePAFOrNotSelected_triggered();
+
+    void filterMenuAboutToShow();
 
     void applyConversationFilter();
     void applyExportObject();
@@ -545,11 +559,15 @@ private slots:
     void on_actionAnalyzeDecodeAs_triggered();
     void on_actionAnalyzeReloadLuaPlugins_triggered();
 
-    void openFollowStreamDialog(follow_type_t type, int stream_num = -1);
+    void openFollowStreamDialog(follow_type_t type, guint stream_num, guint sub_stream_num, bool use_stream_index = true);
+    void openFollowStreamDialogForType(follow_type_t type);
     void on_actionAnalyzeFollowTCPStream_triggered();
     void on_actionAnalyzeFollowUDPStream_triggered();
     void on_actionAnalyzeFollowTLSStream_triggered();
     void on_actionAnalyzeFollowHTTPStream_triggered();
+    void on_actionAnalyzeFollowHTTP2Stream_triggered();
+    void on_actionAnalyzeFollowQUICStream_triggered();
+
     void statCommandExpertInfo(const char *, void *);
     void on_actionAnalyzeExpertInfo_triggered();
 
@@ -666,6 +684,7 @@ private slots:
     void on_actionBluetoothHCI_Summary_triggered();
 
     void on_actionToolsFirewallAclRules_triggered();
+    void on_actionToolsCredentials_triggered();
 
     void externalMenuItem_triggered();
 
@@ -676,6 +695,8 @@ private slots:
 
     void extcap_options_finished(int result);
     void showExtcapOptionsDialog(QString & device_name);
+
+    friend WiresharkApplication;
 };
 
 #endif // MAINWINDOW_H

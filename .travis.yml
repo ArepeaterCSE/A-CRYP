@@ -1,24 +1,26 @@
 language: minimal
-dist: xenial
+dist: bionic
 matrix:
   include:
-    - name: OSX (clang-9) with PCAP
+    - name: OSX (xcode10.3 clang-10.0.1) with PCAP
       os: osx
+      osx_image: xcode10.3
       compiler: clang
       env: PCAP=ON
-    - name: OSX (clang-9) without PCAP
+    - name: OSX (xcode10.3 clang-10.0.1) without PCAP
       os: osx
+      osx_image: xcode10.3
       compiler: clang
       env: PCAP=OFF
-    - name: OSX (xcode10.1 clang-10) with PCAP
+    - name: OSX (xcode11.2 clang-11.0.0) with PCAP
       os: osx
-      osx_image: xcode10.1
+      osx_image: xcode11.2
       env: PCAP=ON
-    - name: OSX (xcode10.1 clang-10) without PCAP
+    - name: OSX (xcode11.2 clang-11.0.0) without PCAP
       os: osx
-      osx_image: xcode10.1
+      osx_image: xcode11.2
       env: PCAP=OFF
-    - name: Linux (gcc-8) with PCAP
+    - name: Linux amd64 (gcc-8) with PCAP
       os: linux
       addons:
         apt:
@@ -30,7 +32,30 @@ matrix:
         - CXX=g++-8
         - CC=gcc-8
         - PCAP=ON
-    - name: Linux (gcc-8) without PCAP
+    - name: Linux arm64 (gcc-8) with PCAP
+      os: linux
+      arch: arm64
+      addons:
+        apt:
+          update: true
+          sources:
+            - ubuntu-toolchain-r-test
+          packages: g++-8
+      env:
+        - CXX=g++-8
+        - CC=gcc-8
+        - PCAP=ON
+    - name: Linux s390x (gcc-7) with PCAP
+      os: linux
+      arch: s390x
+      env:
+        - PCAP=ON
+    - name: Linux ppc64le (gcc-7) with PCAP
+      os: linux
+      arch: ppc64le
+      env:
+        - PCAP=ON
+    - name: Linux amd64 (gcc-8) without PCAP
       os: linux
       addons:
         apt:
@@ -42,13 +67,34 @@ matrix:
         - CXX=g++-8
         - CC=gcc-8
         - PCAP=OFF
-    - name: Linux (clang) with PCAP
+    - name: Linux amd64 (clang) with PCAP
       os: linux
       env:
         - CXX=clang++
         - CC=clang
         - PCAP=ON
-    - name: Linux (clang) without PCAP
+    - name: Linux arm64 (clang) with PCAP
+      os: linux
+      arch: arm64
+      env:
+        - CXX=clang++
+        - CC=clang
+        - PCAP=ON
+    - name: Linux s390x (clang) with PCAP
+      os: linux
+      arch: s390x
+      env:
+        - CXX=clang++
+        - CC=clang
+        - PCAP=ON
+    - name: Linux ppc64le (clang) with PCAP
+      os: linux
+      arch: ppc64le
+      env:
+        - CXX=clang++
+        - CC=clang
+        - PCAP=ON
+    - name: Linux amd64 (clang) without PCAP
       os: linux
       env:
         - CXX=clang++

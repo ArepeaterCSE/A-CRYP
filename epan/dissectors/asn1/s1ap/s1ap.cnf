@@ -20,6 +20,7 @@ CauseMisc
 Cause
 
 #.EXPORTS
+EN-DCSONConfigurationTransfer_PDU
 ENB-StatusTransfer-TransparentContainer_PDU
 Global-ENB-ID_PDU
 Global-ENB-ID
@@ -34,8 +35,10 @@ SONtransferResponseContainer
 SONtransferCause_PDU
 TargeteNB-ToSourceeNB-TransparentContainer_PDU
 UE-HistoryInformation_PDU
+EUTRAN-CGI_PDU
 
 #.PDU
+EN-DCSONConfigurationTransfer
 ENB-StatusTransfer-TransparentContainer
 LastVisitedEUTRANCellInformation
 LastVisitedGERANCellInformation
@@ -47,12 +50,14 @@ SONtransferResponseContainer
 SONtransferCause
 TargeteNB-ToSourceeNB-TransparentContainer
 UE-HistoryInformation
+EUTRAN-CGI
 
 #.MAKE_ENUM
 HandoverType
 ProcedureCode
 ProtocolIE-ID
 RAT-Type
+SRVCCHOIndication
 
 #.NO_EMIT
 TBCD-STRING
@@ -351,10 +356,18 @@ Port-Number TYPE = FT_UINT16 DISPLAY = BASE_DEC
   struct s1ap_private_data *s1ap_data = s1ap_get_private_data(actx->pinfo);
 %(DEFAULT_BODY)s
 
+#.FN_BODY SRVCCHOIndication VAL_PTR = &srvcc_ho_ind
+  guint32 srvcc_ho_ind;
+  struct s1ap_private_data *s1ap_data = s1ap_get_private_data(actx->pinfo);
+%(DEFAULT_BODY)s
+  if (srvcc_ho_ind == cSonly)
+    s1ap_data->srvcc_ho_cs_only = TRUE;
+
 #Undef the value before use
 #.FN_HDR HandoverRequired
   struct s1ap_private_data *s1ap_data = s1ap_get_private_data(actx->pinfo);
   s1ap_data->handover_type_value = 0xff;
+  s1ap_data->srvcc_ho_cs_only = FALSE;
 #.FN_HDR HandoverCommand
   struct s1ap_private_data *s1ap_data = s1ap_get_private_data(actx->pinfo);
   s1ap_data->handover_type_value = 0xff;
@@ -414,8 +427,14 @@ Port-Number TYPE = FT_UINT16 DISPLAY = BASE_DEC
       /* ltetogeran
         Source BSS to Target BSS
         Transparent Container 48.018
+        or
+        Old BSS to New BSS information elements
+        Transparent Container 48.008
       */
-      de_bssgp_source_BSS_to_target_BSS_transp_cont(parameter_tvb, subtree, actx->pinfo, 0, tvb_reported_length(parameter_tvb), NULL, 0);
+      if (s1ap_data->srvcc_ho_cs_only)
+        bssmap_old_bss_to_new_bss_info(parameter_tvb, subtree, actx->pinfo);
+      else
+        de_bssgp_source_BSS_to_target_BSS_transp_cont(parameter_tvb, subtree, actx->pinfo, 0, tvb_reported_length(parameter_tvb), NULL, 0);
       break;
       case utrantolte:
       /* utrantolte */
@@ -553,14 +572,34 @@ Port-Number TYPE = FT_UINT16 DISPLAY = BASE_DEC
         /* 9.2.1.7 Source eNB to Target eNB Transparent Container */
         if ((s1ap_is_nbiot_ue(actx->pinfo) && (g_s1ap_dissect_lte_container_as == S1AP_LTE_CONTAINER_AUTOMATIC)) ||
             (g_s1ap_dissect_lte_container_as == S1AP_LTE_CONTAINER_NBIOT)) {
-          dissect_lte_rrc_HandoverPreparationInformation_NB_PDU(parameter_tvb, actx->pinfo, subtree, NULL);
+          TRY {
+              dissect_lte_rrc_HandoverPreparationInformation_NB_PDU(parameter_tvb, actx->pinfo, subtree, NULL);
+          }
+          CATCH_BOUNDS_ERRORS {
+              show_exception(parameter_tvb, actx->pinfo, subtree, EXCEPT_CODE, GET_MESSAGE);
+         }
+         ENDTRY;
+
         } else {
-          dissect_lte_rrc_HandoverPreparationInformation_PDU(parameter_tvb, actx->pinfo, subtree, NULL);
+          TRY {
+              dissect_lte_rrc_HandoverPreparationInformation_PDU(parameter_tvb, actx->pinfo, subtree, NULL);
+          }
+          CATCH_BOUNDS_ERRORS {
+              show_exception(parameter_tvb, actx->pinfo, subtree, EXCEPT_CODE, GET_MESSAGE);
+         }
+         ENDTRY;
         }
         break;
       case SUCCESSFUL_OUTCOME:
         /* 9.2.1.8 Target eNB to Source eNB Transparent Container */
-        dissect_lte_rrc_HandoverCommand_PDU(parameter_tvb, actx->pinfo, subtree, NULL);
+          TRY {
+              dissect_lte_rrc_HandoverCommand_PDU(parameter_tvb, actx->pinfo, subtree, NULL);
+          }
+          CATCH_BOUNDS_ERRORS {
+              show_exception(parameter_tvb, actx->pinfo, subtree, EXCEPT_CODE, GET_MESSAGE);
+         }
+         ENDTRY;
+
         break;
       default:
         break;
@@ -577,7 +616,14 @@ Port-Number TYPE = FT_UINT16 DISPLAY = BASE_DEC
 
   if (g_s1ap_dissect_container) {
     subtree = proto_item_add_subtree(actx->created_item, ett_s1ap_UE_HistoryInformationFromTheUE);
-    dissect_lte_rrc_VisitedCellInfoList_r12_PDU(parameter_tvb, actx->pinfo, subtree, NULL);
+   TRY {
+        dissect_lte_rrc_VisitedCellInfoList_r12_PDU(parameter_tvb, actx->pinfo, subtree, NULL);
+      }
+      CATCH_BOUNDS_ERRORS {
+        show_exception(parameter_tvb, actx->pinfo, subtree, EXCEPT_CODE, GET_MESSAGE);
+      }
+      ENDTRY;
+
   }
 
 #.FN_BODY UERadioCapability VAL_PTR = &parameter_tvb
@@ -589,7 +635,7 @@ Port-Number TYPE = FT_UINT16 DISPLAY = BASE_DEC
     return offset;
 
   if (g_s1ap_dissect_container) {
-    dissector_handle_t handle;
+    volatile dissector_handle_t handle;
     subtree = proto_item_add_subtree(actx->created_item, ett_s1ap_UERadioCapability);
     if ((s1ap_is_nbiot_ue(actx->pinfo) && (g_s1ap_dissect_lte_container_as == S1AP_LTE_CONTAINER_AUTOMATIC)) ||
         (g_s1ap_dissect_lte_container_as == S1AP_LTE_CONTAINER_NBIOT)) {
@@ -598,7 +644,13 @@ Port-Number TYPE = FT_UINT16 DISPLAY = BASE_DEC
       handle = lte_rrc_ue_radio_access_cap_info_handle;
     }
     if (handle) {
-      call_dissector(handle, parameter_tvb, actx->pinfo, subtree);
+      TRY {
+        call_dissector(handle, parameter_tvb, actx->pinfo, subtree);
+      }
+      CATCH_BOUNDS_ERRORS {
+        show_exception(parameter_tvb, actx->pinfo, subtree, EXCEPT_CODE, GET_MESSAGE);
+      }
+      ENDTRY;
     }
   }
 
@@ -671,7 +723,7 @@ if (gcsna_handle) {
     return offset;
 
   if (g_s1ap_dissect_container) {
-    dissector_handle_t handle;
+    volatile dissector_handle_t handle;
     subtree = proto_item_add_subtree(actx->created_item, ett_s1ap_UERadioPagingInformation);
     if ((s1ap_is_nbiot_ue(actx->pinfo) && (g_s1ap_dissect_lte_container_as == S1AP_LTE_CONTAINER_AUTOMATIC)) ||
         (g_s1ap_dissect_lte_container_as == S1AP_LTE_CONTAINER_NBIOT)) {
@@ -680,7 +732,13 @@ if (gcsna_handle) {
       handle = lte_rrc_ue_radio_paging_info_handle;
     }
     if (handle) {
-      call_dissector(handle, parameter_tvb, actx->pinfo, subtree);
+      TRY {
+        call_dissector(handle, parameter_tvb, actx->pinfo, subtree);
+      }
+      CATCH_BOUNDS_ERRORS {
+        show_exception(parameter_tvb, actx->pinfo, subtree, EXCEPT_CODE, GET_MESSAGE);
+      }
+      ENDTRY;
     }
   }
 
@@ -697,9 +755,21 @@ if (gcsna_handle) {
     subtree = proto_item_add_subtree(actx->created_item, ett_s1ap_CELevel);
     if ((s1ap_is_nbiot_ue(actx->pinfo) && (g_s1ap_dissect_lte_container_as == S1AP_LTE_CONTAINER_AUTOMATIC)) ||
         (g_s1ap_dissect_lte_container_as == S1AP_LTE_CONTAINER_NBIOT)) {
-      dissect_lte_rrc_UEPagingCoverageInformation_NB_PDU(parameter_tvb, actx->pinfo, subtree, NULL);
+      TRY {
+        dissect_lte_rrc_UEPagingCoverageInformation_NB_PDU(parameter_tvb, actx->pinfo, subtree, NULL);
+      }
+      CATCH_BOUNDS_ERRORS {
+        show_exception(parameter_tvb, actx->pinfo, subtree, EXCEPT_CODE, GET_MESSAGE);
+      }
+      ENDTRY;
     } else {
-      dissect_lte_rrc_UEPagingCoverageInformation_PDU(parameter_tvb, actx->pinfo, subtree, NULL);
+      TRY {
+        dissect_lte_rrc_UEPagingCoverageInformation_PDU(parameter_tvb, actx->pinfo, subtree, NULL);
+      }
+      CATCH_BOUNDS_ERRORS {
+        show_exception(parameter_tvb, actx->pinfo, subtree, EXCEPT_CODE, GET_MESSAGE);
+      }
+      ENDTRY;
     }
   }
 
@@ -714,7 +784,13 @@ if (gcsna_handle) {
 
   if (g_s1ap_dissect_container) {
     subtree = proto_item_add_subtree(actx->created_item, ett_s1ap_UE_RLF_Report_Container);
-    dissect_lte_rrc_RLF_Report_r9_PDU(parameter_tvb, actx->pinfo, subtree, NULL);
+      TRY {
+        dissect_lte_rrc_RLF_Report_r9_PDU(parameter_tvb, actx->pinfo, subtree, NULL);
+      }
+      CATCH_BOUNDS_ERRORS {
+        show_exception(parameter_tvb, actx->pinfo, subtree, EXCEPT_CODE, GET_MESSAGE);
+      }
+      ENDTRY;
   }
 
 #.FN_BODY UE-RLF-Report-Container-for-extended-bands VAL_PTR = &parameter_tvb
@@ -742,7 +818,13 @@ if (gcsna_handle) {
 
   if (g_s1ap_dissect_container) {
     subtree = proto_item_add_subtree(actx->created_item, ett_s1ap_UE_RLF_Report_Container);
-    dissect_lte_rrc_RLF_Report_r9_PDU(parameter_tvb, actx->pinfo, subtree, NULL);
+      TRY {
+        dissect_lte_rrc_RLF_Report_r9_PDU(parameter_tvb, actx->pinfo, subtree, NULL);
+      }
+      CATCH_BOUNDS_ERRORS {
+        show_exception(parameter_tvb, actx->pinfo, subtree, EXCEPT_CODE, GET_MESSAGE);
+      }
+      ENDTRY;
   }
 
 #.TYPE_ATTR
@@ -778,6 +860,8 @@ ProtocolExtensionID TYPE = FT_UINT8  DISPLAY = BASE_DEC|BASE_EXT_STRING STRINGS 
       &hf_s1ap_interfacesToTrace_S1_MME,
       &hf_s1ap_interfacesToTrace_X2,
       &hf_s1ap_interfacesToTrace_Uu,
+      &hf_s1ap_interfacesToTrace_F1_C,
+      &hf_s1ap_interfacesToTrace_E1,
       &hf_s1ap_interfacesToTrace_Reserved,
       NULL
     };
@@ -842,6 +926,16 @@ Time-UE-StayedInCell DISPLAY=BASE_DEC|BASE_UNIT_STRING STRINGS=&units_seconds
 #.TYPE_ATTR
 Time-UE-StayedInCell-EnhancedGranularity DISPLAY = BASE_CUSTOM STRINGS = CF_FUNC(s1ap_Time_UE_StayedInCell_EnhancedGranularity_fmt)
 
+#.FN_BODY TimeSinceSecondaryNodeRelease VAL_PTR=&parameter_tvb HF_INDEX=-1
+  tvbuff_t *parameter_tvb = NULL;
+%(DEFAULT_BODY)s
+  if (parameter_tvb) {
+    actx->created_item = proto_tree_add_item(tree, hf_index, parameter_tvb, 0, 4, ENC_BIG_ENDIAN);
+  }
+
+#.TYPE_ATTR
+TimeSinceSecondaryNodeRelease TYPE=FT_UINT32 DISPLAY=BASE_DEC|BASE_UNIT_STRING STRINGS=&units_seconds
+
 #.FN_BODY LastVisitedNGRANCellInformation VAL_PTR = &parameter_tvb
   tvbuff_t *parameter_tvb = NULL;
   proto_tree *subtree;
@@ -851,7 +945,13 @@ Time-UE-StayedInCell-EnhancedGranularity DISPLAY = BASE_CUSTOM STRINGS = CF_FUNC
 
   if (g_s1ap_dissect_container) {
     subtree = proto_item_add_subtree(actx->created_item, ett_s1ap_LastVisitedNGRANCellInformation);
-    dissect_ngap_LastVisitedNGRANCellInformation_PDU(parameter_tvb, actx->pinfo, subtree, NULL);
+    TRY {
+        dissect_ngap_LastVisitedNGRANCellInformation_PDU(parameter_tvb, actx->pinfo, subtree, NULL);
+      }
+      CATCH_BOUNDS_ERRORS {
+        show_exception(parameter_tvb, actx->pinfo, subtree, EXCEPT_CODE, GET_MESSAGE);
+      }
+      ENDTRY;
   }
 
 #.FN_BODY LastVisitedUTRANCellInformation VAL_PTR = &parameter_tvb
@@ -863,7 +963,14 @@ Time-UE-StayedInCell-EnhancedGranularity DISPLAY = BASE_CUSTOM STRINGS = CF_FUNC
 
   if (g_s1ap_dissect_container) {
     subtree = proto_item_add_subtree(actx->created_item, ett_s1ap_LastVisitedUTRANCellInformation);
-    dissect_ranap_LastVisitedUTRANCell_Item_PDU(parameter_tvb, actx->pinfo, subtree, NULL);
+    TRY {
+        dissect_ranap_LastVisitedUTRANCell_Item_PDU(parameter_tvb, actx->pinfo, subtree, NULL);
+      }
+      CATCH_BOUNDS_ERRORS {
+        show_exception(parameter_tvb, actx->pinfo, subtree, EXCEPT_CODE, GET_MESSAGE);
+      }
+      ENDTRY;
+
   }
 
 #.TYPE_ATTR
@@ -1167,7 +1274,22 @@ M-TMSI TYPE = FT_UINT32 DISPLAY = BASE_DEC_HEX
   guint32 enb_ue_s1ap_id;
   struct s1ap_private_data *s1ap_data = s1ap_get_private_data(actx->pinfo);
 %(DEFAULT_BODY)s
+  if (hf_index == hf_s1ap_eNB_UE_S1AP_ID) {
+    proto_item *item;
+    item = proto_tree_add_uint(tree, hf_s1ap_ENB_UE_S1AP_ID_PDU, tvb, offset, 0 , enb_ue_s1ap_id );
+    proto_item_set_hidden(item);
+  }
+
   s1ap_data->enb_ue_s1ap_id = (guint16)enb_ue_s1ap_id;
+
+#.FN_BODY MME-UE-S1AP-ID VAL_PTR = &mme_ue_s1ap_id
+  guint32 mme_ue_s1ap_id;
+%(DEFAULT_BODY)s
+  if (hf_index == hf_s1ap_mME_UE_S1AP_ID) {
+    proto_item *item;
+    item = proto_tree_add_uint(tree, hf_s1ap_MME_UE_S1AP_ID_PDU, tvb, offset, 0 , mme_ue_s1ap_id );
+    proto_item_set_hidden(item);
+  }
 
 #.FN_BODY TAI
   struct s1ap_private_data *s1ap_data = s1ap_get_private_data(actx->pinfo);
@@ -1561,6 +1683,16 @@ id-BluetoothMeasurementConfiguration                ProtocolIE-ID
 id-WLANMeasurementConfiguration                     ProtocolIE-ID
 id-WarningAreaCoordinates                           ProtocolIE-ID
 id-NRrestrictionin5GS                               ProtocolIE-ID
+id-PSCellInformation                                ProtocolIE-ID
+id-LastNG-RANPLMNIdentity                           ProtocolIE-ID
+id-ConnectedengNBList                               ProtocolIE-ID
+id-ConnectedengNBToAddList                          ProtocolIE-ID
+id-ConnectedengNBToRemoveList                       ProtocolIE-ID
+id-EN-DCSONConfigurationTransfer-ECT                ProtocolIE-ID
+id-EN-DCSONConfigurationTransfer-MCT                ProtocolIE-ID
+id-IMSvoiceEPSfallbackfrom5G                        ProtocolIE-ID
+id-TimeSinceSecondaryNodeRelease                    ProtocolIE-ID
+id-RequestTypeAdditionalInfo                        ProtocolIE-ID
 
 #.END
 
@@ -1784,6 +1916,13 @@ LTE-M-Indication                                N s1ap.ies id-LTE-M-Indication
 Subscription-Based-UE-DifferentiationInfo       N s1ap.ies id-Subscription-Based-UE-DifferentiationInfo
 PendingDataIndication                           N s1ap.ies id-PendingDataIndication
 WarningAreaCoordinates                          N s1ap.ies id-WarningAreaCoordinates
+PSCellInformation                               N s1ap.ies id-PSCellInformation
+ConnectedengNBList                              N s1ap.ies id-ConnectedengNBList
+ConnectedengNBList                              N s1ap.ies id-ConnectedengNBToAddList
+ConnectedengNBList                              N s1ap.ies id-ConnectedengNBToRemoveList
+EN-DCSONConfigurationTransfer                   N s1ap.ies id-EN-DCSONConfigurationTransfer-ECT
+EN-DCSONConfigurationTransfer                   N s1ap.ies id-EN-DCSONConfigurationTransfer-MCT
+TimeSinceSecondaryNodeRelease                   N s1ap.ies id-TimeSinceSecondaryNodeRelease
 
 #S1AP-PROTOCOL-IES-PAIR
 #RAB-SetupOrModifyItemFirst             N s1ap.ies.pair.first id-RAB-SetupOrModifyItem
@@ -1841,6 +1980,10 @@ ServiceType                             N s1ap.extension id-serviceType
 BluetoothMeasurementConfiguration       N s1ap.extension id-BluetoothMeasurementConfiguration
 WLANMeasurementConfiguration            N s1ap.extension id-WLANMeasurementConfiguration
 NRrestrictionin5GS                      N s1ap.extension id-NRrestrictionin5GS
+PLMNidentity                            N s1ap.extension id-LastNG-RANPLMNIdentity
+PSCellInformation                       N s1ap.extension id-PSCellInformation
+IMSvoiceEPSfallbackfrom5G               N s1ap.extension id-IMSvoiceEPSfallbackfrom5G
+RequestTypeAdditionalInfo               N s1ap.extension id-TimeSinceSecondaryNodeRelease
 
 #S1AP-ELEMENTARY-PROCEDURE
 HandoverRequired                        N s1ap.proc.imsg id-HandoverPreparation
@@ -2076,8 +2219,8 @@ SecondaryRATDataUsageReport             N s1ap.proc.imsg id-SecondaryRATDataUsag
   col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "Reset");
 #.FN_HDR ResetAcknowledge
   col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "ResetAcknowledge");
-# FN_HDR ErrorIndication
-#col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "ErrorIndication");
+#.FN_HDR ErrorIndication
+  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "ErrorIndication");
 #.FN_HDR S1SetupRequest
   col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "S1SetupRequest");
 #.FN_HDR S1SetupResponse
@@ -2203,7 +2346,7 @@ SecondaryRATDataUsageReport             N s1ap.proc.imsg id-SecondaryRATDataUsag
 #.FN_BODY CauseNas VAL_PTR=&value
   guint32 value;
 %(DEFAULT_BODY)s
-  col_append_fstr(actx->pinfo->cinfo, COL_INFO, "  [NAS-cause=%%s]", val_to_str_const(value, s1ap_CauseNas_vals, "Unknown"));
+  col_append_fstr(actx->pinfo->cinfo, COL_INFO, " [NAS-cause=%%s]", val_to_str_const(value, s1ap_CauseNas_vals, "Unknown"));
 
 #.FN_BODY CauseProtocol VAL_PTR=&value
   guint32 value;
@@ -2229,7 +2372,7 @@ EUTRAN-CGI/cell-ID ABBREV=CellIdentity TYPE=FT_UINT32 DISPLAY=BASE_HEX
 #.END
 
 #
-# Editor modelines  -  http://www.wireshark.org/tools/modelines.html
+# Editor modelines  -  https://www.wireshark.org/tools/modelines.html
 #
 # Local variables:
 # c-basic-offset: 2

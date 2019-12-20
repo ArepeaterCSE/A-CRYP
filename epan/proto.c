@@ -362,7 +362,7 @@ static GHashTable* prefixes = NULL;
 	wmem_free(pool, il);
 
 #define PROTO_REGISTRAR_GET_NTH(hfindex, hfinfo)						\
-	if((guint)hfindex >= gpa_hfinfo.len && getenv("WIRESHARK_ABORT_ON_DISSECTOR_BUG"))	\
+	if((guint)hfindex >= gpa_hfinfo.len && wireshark_abort_on_dissector_bug)	\
 		g_error("Unregistered hf! index=%d", hfindex);					\
 	DISSECTOR_ASSERT_HINT((guint)hfindex < gpa_hfinfo.len, "Unregistered hf!");	\
 	DISSECTOR_ASSERT_HINT(gpa_hfinfo.hfi[hfindex] != NULL, "Unregistered hf!");	\
@@ -998,6 +998,95 @@ proto_registrar_get_id_byname(const char *field_name)
 }
 
 
+static char *
+hfinfo_format_text(wmem_allocator_t *scope, const header_field_info *hfinfo,
+    const guchar *string)
+{
+	switch (hfinfo->display) {
+		case STR_ASCII:
+			return format_text(scope, string, strlen(string));
+/*
+		case STR_ASCII_WSP
+			return format_text_wsp(string, strlen(string));
+ */
+		case STR_UNICODE:
+			return format_text(scope, string, strlen(string));
+	}
+
+	return format_text(scope, string, strlen(string));
+}
+
+static char *
+hfinfo_format_bytes(wmem_allocator_t *scope, const header_field_info *hfinfo,
+    const guint8 *bytes, guint length)
+{
+	char *str = NULL;
+	const guint8 *p;
+	gboolean is_printable;
+
+	if (bytes) {
+		if (hfinfo->display & BASE_SHOW_ASCII_PRINTABLE) {
+			/*
+			 * Check whether all bytes are printable.
+			 */
+			is_printable = TRUE;
+			for (p = bytes; p < bytes+length; p++) {
+				if (!g_ascii_isprint(*p)) {
+					/* Not printable. */
+					is_printable = FALSE;
+					break;
+				}
+			}
+
+			/*
+			 * If all bytes are printable ASCII, show the bytes
+			 * as a string - in quotes to indicate that it's
+			 * a string.
+			 */
+			if (is_printable) {
+				str = wmem_strdup_printf(scope, "\"%.*s\"",
+				    (int)length, bytes);
+				return str;
+			}
+		}
+
+		/*
+		 * Either it's not printable ASCII, or we don't care whether
+		 * it's printable ASCII; show it as hex bytes.
+		 */
+		switch (FIELD_DISPLAY(hfinfo->display)) {
+		case SEP_DOT:
+			str = bytestring_to_str(scope, bytes, length, '.');
+			break;
+		case SEP_DASH:
+			str = bytestring_to_str(scope, bytes, length, '-');
+			break;
+		case SEP_COLON:
+			str = bytestring_to_str(scope, bytes, length, ':');
+			break;
+		case SEP_SPACE:
+			str = bytestring_to_str(scope, bytes, length, ' ');
+			break;
+		case BASE_NONE:
+		default:
+			if (prefs.display_byte_fields_with_spaces) {
+				str = bytestring_to_str(scope, bytes, length, ' ');
+			} else {
+				str = bytes_to_str(scope, bytes, length);
+			}
+			break;
+		}
+	}
+	else {
+		if (hfinfo->display & BASE_ALLOW_ZERO) {
+			str = wmem_strdup(scope, "<none>");
+		} else {
+			str = wmem_strdup(scope, "<MISSING>");
+		}
+	}
+	return str;
+}
+
 static void
 ptvcursor_new_subtree_levels(ptvcursor_t *ptvc)
 {
@@ -1359,7 +1448,7 @@ void proto_report_dissector_bug(const char *format, ...)
 {
 	va_list args;
 
-	if (getenv("WIRESHARK_ABORT_ON_DISSECTOR_BUG") != NULL) {
+	if (wireshark_abort_on_dissector_bug) {
 		/*
 		 * Try to have the error message show up in the crash
 		 * information.
@@ -1389,8 +1478,8 @@ void proto_report_dissector_bug(const char *format, ...)
 
 /* We could probably get away with changing is_error to a minimum length value. */
 static void
-report_type_length_mismatch(proto_tree *tree, const gchar *descr, int length, gboolean is_error) {
-
+report_type_length_mismatch(proto_tree *tree, const gchar *descr, int length, gboolean is_error)
+{
 	if (is_error) {
 		expert_add_info_format(NULL, tree, &ei_type_length_mismatch_error, "Trying to fetch %s with length %d", descr, length);
 	} else {
@@ -1658,11 +1747,7 @@ get_uint_string_value(wmem_allocator_t *scope, proto_tree *tree,
 	const guint8 *value;
 
 	/* I believe it's ok if this is called with a NULL tree */
-	if (encoding & ENC_ZIGBEE) {
-		n = get_uint_value(tree, tvb, start, length, encoding);
-	} else {
-		n = get_uint_value(tree, tvb, start, length, encoding & ~ENC_CHARENCODING_MASK);
-	}
+	n = get_uint_value(tree, tvb, start, length, encoding & ~ENC_CHARENCODING_MASK);
 	value = tvb_get_string_enc(scope, tvb, start + length, n, encoding);
 	length += n;
 	*ret_length = length;
@@ -1703,6 +1788,7 @@ get_time_value(proto_tree *tree, tvbuff_t *tvb, const gint start,
 	       const gboolean is_relative)
 {
 	guint32     tmpsecs;
+	guint64     tmp64secs;
 	guint64     todsecs;
 
 	switch (encoding) {
@@ -1820,10 +1906,18 @@ get_time_value(proto_tree *tree, tvbuff_t *tvb, const gint start,
 				 * Convert 1/2^32s of a second to nanoseconds.
 				 */
 				time_stamp->nsecs = (int)(1000000000*(tvb_get_ntohl(tvb, start+4)/4294967296.0));
+				if ((time_stamp->nsecs == 0) && (tmpsecs == 0)) {
+					//This is "NULL" time
+					time_stamp->secs = 0;
+				}
 			} else if (length == 4) {
 				/*
 				 * Backwards compatibility.
 				 */
+				if (tmpsecs == 0) {
+					//This is "NULL" time
+					time_stamp->secs = 0;
+				}
 				time_stamp->nsecs = 0;
 			} else {
 				time_stamp->secs  = 0;
@@ -1859,10 +1953,18 @@ get_time_value(proto_tree *tree, tvbuff_t *tvb, const gint start,
 				 * Convert 1/2^32s of a second to nanoseconds.
 				 */
 				time_stamp->nsecs = (int)(1000000000*(tvb_get_letohl(tvb, start+4)/4294967296.0));
+				if ((time_stamp->nsecs == 0) && (tmpsecs == 0)) {
+					//This is "NULL" time
+					time_stamp->secs = 0;
+				}
 			} else if (length == 4) {
 				/*
 				 * Backwards compatibility.
 				 */
+				if (tmpsecs == 0) {
+					//This is "NULL" time
+					time_stamp->secs = 0;
+				}
 				time_stamp->nsecs = 0;
 			} else {
 				time_stamp->secs  = 0;
@@ -1958,6 +2060,43 @@ get_time_value(proto_tree *tree, tvbuff_t *tvb, const gint start,
 			}
 			break;
 
+		case ENC_TIME_MIP6 | ENC_BIG_ENDIAN:
+			/*
+			* MIP6 time stamp, big-endian.
+			* A 64-bit unsigned integer field containing a timestamp.  The
+			* value indicates the number of seconds since January 1, 1970,
+			* 00:00 UTC, by using a fixed point format.  In this format, the
+			* integer number of seconds is contained in the first 48 bits of
+			* the field, and the remaining 16 bits indicate the number of
+			* 1/65536 fractions of a second.
+
+			* Only supported for absolute times.
+			*/
+			DISSECTOR_ASSERT(!is_relative);
+
+			if (length == 8) {
+				/* We need a temporary variable here so the casting and fractions
+				* of a second work correctly.
+				*/
+				tmp64secs = tvb_get_ntoh48(tvb, start);
+				tmpsecs = tvb_get_ntohs(tvb, start + 6);
+				tmpsecs <<= 16;
+
+				if ((tmp64secs == 0) && (tmpsecs == 0)) {
+					//This is "NULL" time
+					time_stamp->secs = 0;
+					time_stamp->nsecs = 0;
+				} else {
+					time_stamp->secs = (time_t)tmp64secs;
+					time_stamp->nsecs = (int)((tmpsecs / 4294967296.0) * 1000000000);
+				}
+			} else {
+				time_stamp->secs = 0;
+				time_stamp->nsecs = 0;
+				report_type_length_mismatch(tree, "an NTP time stamp", length, (length != 8));
+			}
+			break;
+
 		case ENC_TIME_SECS_USECS|ENC_BIG_ENDIAN:
 			/*
 			 * 4-byte seconds, followed by 4-byte fractional
@@ -2010,6 +2149,7 @@ get_time_value(proto_tree *tree, tvbuff_t *tvb, const gint start,
 			break;
 
 		case ENC_TIME_MSECS|ENC_BIG_ENDIAN:
+		case ENC_TIME_MSECS|ENC_LITTLE_ENDIAN:
 			/*
 			 * Milliseconds, 1 to 8 bytes.
 			 * For absolute times, it's milliseconds since the
@@ -2237,7 +2377,7 @@ test_length(header_field_info *hfinfo, tvbuff_t *tvb,
 		return;
 
 	if ((hfinfo->type == FT_STRINGZ) ||
-	    ((encoding & (ENC_VARINT_PROTOBUF|ENC_VARINT_QUIC)) &&
+	    ((encoding & (ENC_VARIANT_MASK)) &&
 	     (IS_FT_UINT(hfinfo->type) || IS_FT_INT(hfinfo->type)))) {
 		/* If we're fetching until the end of the TVB, only validate
 		 * that the offset is within range.
@@ -2342,7 +2482,12 @@ proto_tree_new_item(field_info *new_fi, proto_tree *tree,
 			} else if (encoding & ENC_VARINT_QUIC) {
 				new_fi->length = tvb_get_varint(tvb, start, (length == -1) ? FT_VARINT_MAX_LEN : length, &value64, encoding);
 				value = (guint32)value64;
-			} else {
+			} else if (encoding & ENC_VARINT_ZIGZAG) {
+				new_fi->length = tvb_get_varint(tvb, start, (length == -1) ? FT_VARINT_MAX_LEN : length, &value64, encoding);
+				new_fi->flags |= FI_VARINT;
+				value = (guint32)value64;
+			}
+			else {
 				/*
 				 * Map all non-zero values to little-endian for
 				 * backwards compatibility.
@@ -2365,7 +2510,11 @@ proto_tree_new_item(field_info *new_fi, proto_tree *tree,
 				new_fi->flags |= FI_VARINT;
 			} else if (encoding & ENC_VARINT_QUIC) {
 				new_fi->length = tvb_get_varint(tvb, start, (length == -1) ? FT_VARINT_MAX_LEN : length, &value64, encoding);
-			} else {
+			} else if (encoding & ENC_VARINT_ZIGZAG) {
+				new_fi->length = tvb_get_varint(tvb, start, (length == -1) ? FT_VARINT_MAX_LEN : length, &value64, encoding);
+				new_fi->flags |= FI_VARINT;
+			}
+			else {
 				/*
 				 * Map all other non-zero values to little-endian for
 				 * backwards compatibility.
@@ -2827,7 +2976,7 @@ proto_tree_add_item_ret_uint(proto_tree *tree, int hfindex, tvbuff_t *tvb,
 	}
 	/* I believe it's ok if this is called with a NULL tree */
 	/* XXX - modify if we ever support EBCDIC FT_CHAR */
-	if (encoding & (ENC_VARINT_PROTOBUF|ENC_VARINT_QUIC)) {
+	if (encoding & (ENC_VARIANT_MASK)) {
 		guint64 temp64;
 		tvb_get_varint(tvb, start, length, &temp64, encoding);
 		value = (guint32)temp64;
@@ -2854,7 +3003,7 @@ proto_tree_add_item_ret_uint(proto_tree *tree, int hfindex, tvbuff_t *tvb,
 	proto_tree_set_uint(new_fi, value);
 
 	new_fi->flags |= (encoding & ENC_LITTLE_ENDIAN) ? FI_LITTLE_ENDIAN : FI_BIG_ENDIAN;
-	if (encoding & ENC_VARINT_PROTOBUF) {
+	if (encoding & (ENC_VARINT_PROTOBUF|ENC_VARINT_ZIGZAG)) {
 		new_fi->flags |= FI_VARINT;
 	}
 	return proto_tree_add_node(tree, new_fi);
@@ -3107,14 +3256,14 @@ proto_tree_add_item_ret_uint64(proto_tree *tree, int hfindex, tvbuff_t *tvb,
 	/* length validation for native number encoding caught by get_uint64_value() */
 	/* length has to be -1 or > 0 regardless of encoding */
 	if (length < -1 || length == 0)
-		REPORT_DISSECTOR_BUG("Invalid length %d passed to proto_tree_add_item_ret_uint",
+		REPORT_DISSECTOR_BUG("Invalid length %d passed to proto_tree_add_item_ret_uint64",
 			length);
 
 	if (encoding & ENC_STRING) {
 		REPORT_DISSECTOR_BUG("wrong encoding");
 	}
 	/* I believe it's ok if this is called with a NULL tree */
-	if (encoding & (ENC_VARINT_PROTOBUF|ENC_VARINT_QUIC)) {
+	if (encoding & (ENC_VARIANT_MASK)) {
 		tvb_get_varint(tvb, start, length, &value, encoding);
 	} else {
 		value = get_uint64_value(tree, tvb, start, length, encoding);
@@ -3139,7 +3288,65 @@ proto_tree_add_item_ret_uint64(proto_tree *tree, int hfindex, tvbuff_t *tvb,
 	proto_tree_set_uint64(new_fi, value);
 
 	new_fi->flags |= (encoding & ENC_LITTLE_ENDIAN) ? FI_LITTLE_ENDIAN : FI_BIG_ENDIAN;
-	if (encoding & ENC_VARINT_PROTOBUF) {
+	if (encoding & (ENC_VARINT_PROTOBUF|ENC_VARINT_ZIGZAG)) {
+		new_fi->flags |= FI_VARINT;
+	}
+
+	return proto_tree_add_node(tree, new_fi);
+}
+
+proto_item *
+proto_tree_add_item_ret_int64(proto_tree *tree, int hfindex, tvbuff_t *tvb,
+	const gint start, gint length, const guint encoding, gint64 *retval)
+{
+	header_field_info *hfinfo = proto_registrar_get_nth(hfindex);
+	field_info	  *new_fi;
+	gint64		   value;
+
+	DISSECTOR_ASSERT_HINT(hfinfo != NULL, "Not passed hfi!");
+
+	switch (hfinfo->type) {
+	case FT_INT40:
+	case FT_INT48:
+	case FT_INT56:
+	case FT_INT64:
+		break;
+	default:
+		REPORT_DISSECTOR_BUG("field %s is not of type FT_INT40, FT_INT48, FT_INT56, or FT_INT64",
+			hfinfo->abbrev);
+	}
+
+	/* length validation for native number encoding caught by get_uint64_value() */
+	/* length has to be -1 or > 0 regardless of encoding */
+	if (length < -1 || length == 0)
+		REPORT_DISSECTOR_BUG("Invalid length %d passed to proto_tree_add_item_ret_int64",
+			length);
+
+	if (encoding & ENC_STRING) {
+		REPORT_DISSECTOR_BUG("wrong encoding");
+	}
+	/* I believe it's ok if this is called with a NULL tree */
+	if (encoding & (ENC_VARIANT_MASK)) {
+		tvb_get_varint(tvb, start, length, &value, encoding);
+	}
+	else {
+		value = get_int64_value(tree, tvb, start, length, encoding);
+	}
+
+	if (retval) {
+		*retval = value;
+	}
+
+	CHECK_FOR_NULL_TREE(tree);
+
+	TRY_TO_FAKE_THIS_ITEM(tree, hfinfo->id, hfinfo);
+
+	new_fi = new_field_info(tree, hfinfo, tvb, start, length);
+
+	proto_tree_set_int64(new_fi, value);
+
+	new_fi->flags |= (encoding & ENC_LITTLE_ENDIAN) ? FI_LITTLE_ENDIAN : FI_BIG_ENDIAN;
+	if (encoding & (ENC_VARINT_PROTOBUF | ENC_VARINT_ZIGZAG)) {
 		new_fi->flags |= FI_VARINT;
 	}
 
@@ -3196,7 +3403,7 @@ proto_tree_add_item_ret_varint(proto_tree *tree, int hfindex, tvbuff_t *tvb,
 	proto_tree_set_uint64(new_fi, value);
 
 	new_fi->flags |= (encoding & ENC_LITTLE_ENDIAN) ? FI_LITTLE_ENDIAN : FI_BIG_ENDIAN;
-	if (encoding & ENC_VARINT_PROTOBUF) {
+	if (encoding & (ENC_VARINT_PROTOBUF|ENC_VARINT_ZIGZAG)) {
 		new_fi->flags |= FI_VARINT;
 	}
 
@@ -3318,6 +3525,167 @@ proto_tree_add_item_ret_string(proto_tree *tree, int hfindex, tvbuff_t *tvb,
 	    tvb, start, length, encoding, scope, retval, &length);
 }
 
+proto_item *
+proto_tree_add_item_ret_display_string_and_length(proto_tree *tree, int hfindex,
+                                                  tvbuff_t *tvb,
+                                                  const gint start, gint length,
+                                                  const guint encoding,
+                                                  wmem_allocator_t *scope,
+                                                  char **retval,
+                                                  gint *lenretval)
+{
+	proto_item *pi;
+	header_field_info *hfinfo = proto_registrar_get_nth(hfindex);
+	field_info	  *new_fi;
+	const guint8	  *value;
+	guint32		   n = 0;
+
+	DISSECTOR_ASSERT_HINT(hfinfo != NULL, "Not passed hfi!");
+
+	switch (hfinfo->type) {
+	case FT_STRING:
+		value = get_string_value(scope, tvb, start, length, lenretval, encoding);
+		*retval = hfinfo_format_text(scope, hfinfo, value);
+		break;
+	case FT_STRINGZ:
+		value = get_stringz_value(scope, tree, tvb, start, length, lenretval, encoding);
+		*retval = hfinfo_format_text(scope, hfinfo, value);
+		break;
+	case FT_UINT_STRING:
+		value = get_uint_string_value(scope, tree, tvb, start, length, lenretval, encoding);
+		*retval = hfinfo_format_text(scope, hfinfo, value);
+		break;
+	case FT_STRINGZPAD:
+		value = get_stringzpad_value(scope, tvb, start, length, lenretval, encoding);
+		*retval = hfinfo_format_text(scope, hfinfo, value);
+		break;
+	case FT_BYTES:
+		value = tvb_get_ptr(tvb, start, length);
+		*retval = hfinfo_format_bytes(scope, hfinfo, value, length);
+		*lenretval = length;
+		break;
+	case FT_UINT_BYTES:
+		n = get_uint_value(tree, tvb, start, length, encoding);
+		value = tvb_get_ptr(tvb, start + length, n);
+		*retval = hfinfo_format_bytes(scope, hfinfo, value, n);
+		*lenretval = length + n;
+		break;
+	default:
+		REPORT_DISSECTOR_BUG("field %s is not of type FT_STRING, FT_STRINGZ, FT_UINT_STRING, FT_STRINGZPAD, FT_BYTES, or FT_UINT_BYTES",
+		    hfinfo->abbrev);
+	}
+
+	CHECK_FOR_NULL_TREE(tree);
+
+	TRY_TO_FAKE_THIS_ITEM(tree, hfinfo->id, hfinfo);
+
+	new_fi = new_field_info(tree, hfinfo, tvb, start, *lenretval);
+
+	switch (hfinfo->type) {
+
+	case FT_STRING:
+	case FT_STRINGZ:
+	case FT_UINT_STRING:
+	case FT_STRINGZPAD:
+		proto_tree_set_string(new_fi, value);
+		break;
+
+	case FT_BYTES:
+		proto_tree_set_bytes(new_fi, value, length);
+		break;
+
+	case FT_UINT_BYTES:
+		proto_tree_set_bytes(new_fi, value, n);
+		break;
+	default:
+		g_assert_not_reached();
+	}
+
+	new_fi->flags |= (encoding & ENC_LITTLE_ENDIAN) ? FI_LITTLE_ENDIAN : FI_BIG_ENDIAN;
+
+	pi = proto_tree_add_node(tree, new_fi);
+
+	switch (hfinfo->type) {
+
+	case FT_STRING:
+	case FT_STRINGZ:
+	case FT_UINT_STRING:
+	case FT_STRINGZPAD:
+		detect_trailing_stray_characters(hfinfo->type, encoding, value, length, pi);
+		break;
+
+	case FT_BYTES:
+	case FT_UINT_BYTES:
+		break;
+
+	default:
+		g_assert_not_reached();
+	}
+
+	return pi;
+}
+
+proto_item *
+proto_tree_add_item_ret_display_string(proto_tree *tree, int hfindex,
+                                       tvbuff_t *tvb,
+                                       const gint start, gint length,
+                                       const guint encoding,
+                                       wmem_allocator_t *scope,
+                                       char **retval)
+{
+	return proto_tree_add_item_ret_display_string_and_length(tree, hfindex,
+	    tvb, start, length, encoding, scope, retval, &length);
+}
+
+proto_item *
+proto_tree_add_item_ret_time_string(proto_tree *tree, int hfindex,
+	tvbuff_t *tvb,
+	const gint start, gint length, const guint encoding,
+	wmem_allocator_t *scope, char **retval)
+{
+	proto_item *pi;
+	header_field_info *hfinfo = proto_registrar_get_nth(hfindex);
+	field_info	  *new_fi;
+	nstime_t    time_stamp;
+
+	DISSECTOR_ASSERT_HINT(hfinfo != NULL, "Not passed hfi!");
+
+	switch (hfinfo->type) {
+	case FT_ABSOLUTE_TIME:
+		get_time_value(tree, tvb, start, length, encoding, &time_stamp, FALSE);
+		*retval = abs_time_to_str(scope, &time_stamp, (absolute_time_display_e)hfinfo->display, TRUE);
+		break;
+	case FT_RELATIVE_TIME:
+		get_time_value(tree, tvb, start, length, encoding, &time_stamp, TRUE);
+		*retval = rel_time_to_secs_str(scope, &time_stamp);
+		break;
+	default:
+		REPORT_DISSECTOR_BUG("field %s is not of type FT_ABSOLUTE_TIME or FT_RELATIVE_TIME",
+			hfinfo->abbrev);
+	}
+
+	CHECK_FOR_NULL_TREE(tree);
+
+	TRY_TO_FAKE_THIS_ITEM(tree, hfinfo->id, hfinfo);
+
+	new_fi = new_field_info(tree, hfinfo, tvb, start, length);
+
+	switch (hfinfo->type) {
+
+	case FT_ABSOLUTE_TIME:
+	case FT_RELATIVE_TIME:
+		proto_tree_set_time(new_fi, &time_stamp);
+		break;
+	default:
+		g_assert_not_reached();
+	}
+
+	new_fi->flags |= (encoding & ENC_LITTLE_ENDIAN) ? FI_LITTLE_ENDIAN : FI_BIG_ENDIAN;
+
+	pi = proto_tree_add_node(tree, new_fi);
+
+	return pi;
+}
 
 /* Gets data from tvbuff, adds it to proto_tree, increments offset,
    and returns proto_item* */
@@ -5393,7 +5761,7 @@ get_hfi_length(header_field_info *hfinfo, tvbuff_t *tvb, const gint start, gint 
 		 * of the string", and if the tvbuff if short, we just
 		 * throw an exception.
 		 *
-		 * For ENC_VARINT_PROTOBUF|ENC_VARINT_QUIC, it means "find the end of the string",
+		 * For ENC_VARINT_PROTOBUF|ENC_VARINT_QUIC|ENC_VARIANT_ZIGZAG, it means "find the end of the string",
 		 * and if the tvbuff if short, we just throw an exception.
 		 *
 		 * It's not valid for any other type of field.  For those
@@ -5404,7 +5772,7 @@ get_hfi_length(header_field_info *hfinfo, tvbuff_t *tvb, const gint start, gint 
 		 * Length would run past the end of the packet.
 		 */
 		if ((IS_FT_INT(hfinfo->type)) || (IS_FT_UINT(hfinfo->type))) {
-			if (encoding & ENC_VARINT_PROTOBUF) {
+			if (encoding & (ENC_VARINT_PROTOBUF|ENC_VARINT_ZIGZAG)) {
 				/*
 				 * Leave the length as -1, so our caller knows
 				 * it was -1.
@@ -5540,7 +5908,7 @@ get_full_length(header_field_info *hfinfo, tvbuff_t *tvb, const gint start,
 	case FT_INT48:
 	case FT_INT56:
 	case FT_INT64:
-		if (encoding & (ENC_VARINT_PROTOBUF|ENC_VARINT_QUIC)) {
+		if (encoding & (ENC_VARIANT_MASK)) {
 			if (length < -1) {
 				report_type_length_mismatch(NULL, "a FT_[U]INT", length, TRUE);
 			}
@@ -5597,11 +5965,7 @@ get_full_length(header_field_info *hfinfo, tvbuff_t *tvb, const gint start,
 		break;
 
 	case FT_UINT_STRING:
-		if (encoding & ENC_ZIGBEE) {
-			n = get_uint_value(NULL, tvb, start, length, encoding);
-		} else {
-			n = get_uint_value(NULL, tvb, start, length, encoding & ~ENC_CHARENCODING_MASK);
-		}
+		n = get_uint_value(NULL, tvb, start, length, encoding & ~ENC_CHARENCODING_MASK);
 		item_length += n;
 		break;
 
@@ -5664,7 +6028,7 @@ proto_tree_set_representation_value(proto_item *pi, const char *format, va_list 
 
 	/* If the tree (GUI) or item isn't visible it's pointless for us to generate the protocol
 	 * items string representation */
-	if (PTREE_DATA(pi)->visible && !PROTO_ITEM_IS_HIDDEN(pi)) {
+	if (PTREE_DATA(pi)->visible && !proto_item_is_hidden(pi)) {
 		int               ret = 0;
 		field_info        *fi = PITEM_FINFO(pi);
 		header_field_info *hf;
@@ -5717,7 +6081,7 @@ proto_tree_set_representation(proto_item *pi, const char *format, va_list ap)
 
 	DISSECTOR_ASSERT(fi);
 
-	if (!PROTO_ITEM_IS_HIDDEN(pi)) {
+	if (!proto_item_is_hidden(pi)) {
 		ITEM_LABEL_NEW(PNODE_POOL(pi), fi->rep);
 		ret = g_vsnprintf(fi->rep->representation, ITEM_LABEL_LENGTH,
 				  format, ap);
@@ -5728,24 +6092,6 @@ proto_tree_set_representation(proto_item *pi, const char *format, va_list ap)
 			LABEL_MARK_TRUNCATED_START(fi->rep->representation);
 		}
 	}
-}
-
-static char *
-hfinfo_format_text(const header_field_info *hfinfo, const guchar *string)
-{
-	switch (hfinfo->display) {
-		case STR_ASCII:
-			return format_text(NULL, string, strlen(string));
-/*
-		case STR_ASCII_WSP
-			return format_text_wsp(string, strlen(string));
- */
-		case STR_UNICODE:
-			/* XXX, format_unicode_text() */
-			return wmem_strdup(NULL, string);
-	}
-
-	return format_text(NULL, string, strlen(string));
 }
 
 static int
@@ -5897,40 +6243,12 @@ proto_custom_set(proto_tree* tree, GSList *field_ids, gint occurrence,
 
 					case FT_UINT_BYTES:
 					case FT_BYTES:
-						bytes = (guint8 *)fvalue_get(&finfo->value);
-						if (bytes) {
-							switch (hfinfo->display) {
-							case SEP_DOT:
-								str = bytestring_to_str(NULL, bytes, fvalue_length(&finfo->value), '.');
-								break;
-							case SEP_DASH:
-								str = bytestring_to_str(NULL, bytes, fvalue_length(&finfo->value), '-');
-								break;
-							case SEP_COLON:
-								str = bytestring_to_str(NULL, bytes, fvalue_length(&finfo->value), ':');
-								break;
-							case SEP_SPACE:
-								str = bytestring_to_str(NULL, bytes, fvalue_length(&finfo->value), ' ');
-								break;
-							case BASE_NONE:
-							default:
-								if (prefs.display_byte_fields_with_spaces) {
-									str = bytestring_to_str(NULL, bytes, fvalue_length(&finfo->value), ' ');
-								} else {
-									str = bytes_to_str(NULL, bytes, fvalue_length(&finfo->value));
-								}
-								break;
-							}
-							offset_r += protoo_strlcpy(result+offset_r, str, size-offset_r);
-							wmem_free(NULL, str);
-						}
-						else {
-							if (hfinfo->display & BASE_ALLOW_ZERO) {
-								offset_r += protoo_strlcpy(result+offset_r, "<none>", size-offset_r);
-							} else {
-								offset_r += protoo_strlcpy(result+offset_r, "<MISSING>", size-offset_r);
-							}
-						}
+						tmpbuf = hfinfo_format_bytes(NULL,
+						    hfinfo,
+						    (guint8 *)fvalue_get(&finfo->value),
+						    fvalue_length(&finfo->value));
+						offset_r += protoo_strlcpy(result+offset_r, tmpbuf, size-offset_r);
+						wmem_free(NULL, tmpbuf);
 						break;
 
 					case FT_ABSOLUTE_TIME:
@@ -6207,7 +6525,7 @@ proto_custom_set(proto_tree* tree, GSList *field_ids, gint occurrence,
 					case FT_UINT_STRING:
 					case FT_STRINGZPAD:
 						bytes = (guint8 *)fvalue_get(&finfo->value);
-						str = hfinfo_format_text(hfinfo, bytes);
+						str = hfinfo_format_text(NULL, hfinfo, bytes);
 						offset_r += protoo_strlcpy(result+offset_r,
 								str, size-offset_r);
 						wmem_free(NULL, str);
@@ -6317,7 +6635,7 @@ proto_item_append_text(proto_item *pi, const char *format, ...)
 		return;
 	}
 
-	if (!PROTO_ITEM_IS_HIDDEN(pi)) {
+	if (!proto_item_is_hidden(pi)) {
 		/*
 		 * If we don't already have a representation,
 		 * generate the default representation.
@@ -6352,7 +6670,7 @@ proto_item_prepend_text(proto_item *pi, const char *format, ...)
 		return;
 	}
 
-	if (!PROTO_ITEM_IS_HIDDEN(pi)) {
+	if (!proto_item_is_hidden(pi)) {
 		/*
 		 * If we don't already have a representation,
 		 * generate the default representation.
@@ -7351,6 +7669,95 @@ proto_add_deregistered_data (void *data)
 	g_ptr_array_add(deregistered_data, data);
 }
 
+void proto_free_field_strings (ftenum_t field_type, unsigned int field_display, const void *field_strings)
+{
+	if (field_strings == NULL) {
+		return;
+	}
+
+	switch (field_type) {
+		case FT_FRAMENUM:
+			/* This is just an integer represented as a pointer */
+			break;
+		case FT_PROTOCOL: {
+			protocol_t *protocol = (protocol_t *)field_strings;
+			g_free((gchar *)protocol->short_name);
+			break;
+		}
+		case FT_BOOLEAN: {
+			true_false_string *tf = (true_false_string *)field_strings;
+			g_free((gchar *)tf->true_string);
+			g_free((gchar *)tf->false_string);
+			break;
+		}
+		case FT_UINT40:
+		case FT_INT40:
+		case FT_UINT48:
+		case FT_INT48:
+		case FT_UINT56:
+		case FT_INT56:
+		case FT_UINT64:
+		case FT_INT64: {
+			/*
+			 * XXX - if it's BASE_RANGE_STRING, or
+			 * BASE_EXT_STRING, should we free it?
+			 */
+			if (field_display & BASE_UNIT_STRING) {
+				unit_name_string *unit = (unit_name_string *)field_strings;
+				g_free((gchar *)unit->singular);
+				g_free((gchar *)unit->plural);
+			} else {
+				val64_string *vs64 = (val64_string *)field_strings;
+				while (vs64->strptr) {
+					g_free((gchar *)vs64->strptr);
+					vs64++;
+				}
+			}
+			break;
+		}
+		case FT_CHAR:
+		case FT_UINT8:
+		case FT_INT8:
+		case FT_UINT16:
+		case FT_INT16:
+		case FT_UINT24:
+		case FT_INT24:
+		case FT_UINT32:
+		case FT_INT32:
+		case FT_FLOAT:
+		case FT_DOUBLE: {
+			/*
+			 * XXX - if it's BASE_RANGE_STRING, or
+			 * BASE_EXT_STRING, should we free it?
+			 */
+			if (field_display & BASE_UNIT_STRING) {
+				unit_name_string *unit = (unit_name_string *)field_strings;
+				g_free((gchar *)unit->singular);
+				g_free((gchar *)unit->plural);
+			} else if (field_display & BASE_RANGE_STRING) {
+				range_string *rs = (range_string *)field_strings;
+				while (rs->strptr) {
+					g_free((gchar *)rs->strptr);
+					rs++;
+				}
+			} else {
+				value_string *vs = (value_string *)field_strings;
+				while (vs->strptr) {
+					g_free((gchar *)vs->strptr);
+					vs++;
+				}
+			}
+			break;
+		default:
+			break;
+		}
+	}
+
+	if (field_type != FT_FRAMENUM) {
+		g_free((void *)field_strings);
+	}
+}
+
 static void
 free_deregistered_field (gpointer data, gpointer user_data _U_)
 {
@@ -7361,88 +7768,7 @@ free_deregistered_field (gpointer data, gpointer user_data _U_)
 	g_free((char *)hfi->abbrev);
 	g_free((char *)hfi->blurb);
 
-	if (hfi->strings) {
-		switch (hfi->type) {
-			case FT_FRAMENUM:
-				/* This is just an integer represented as a pointer */
-				break;
-			case FT_PROTOCOL: {
-				protocol_t *protocol = (protocol_t *)hfi->strings;
-				g_free((gchar *)protocol->short_name);
-				break;
-			}
-			case FT_BOOLEAN: {
-				true_false_string *tf = (true_false_string *)hfi->strings;
-				g_free ((gchar *)tf->true_string);
-				g_free ((gchar *)tf->false_string);
-				break;
-			}
-			case FT_UINT40:
-			case FT_INT40:
-			case FT_UINT48:
-			case FT_INT48:
-			case FT_UINT56:
-			case FT_INT56:
-			case FT_UINT64:
-			case FT_INT64: {
-				/*
-				 * XXX - if it's BASE_RANGE_STRING, or
-				 * BASE_EXT_STRING, should we free it?
-				 */
-				if (hfi->display & BASE_UNIT_STRING) {
-					unit_name_string *unit = (unit_name_string*)hfi->strings;
-					g_free ((gchar *)unit->singular);
-					g_free ((gchar *)unit->plural);
-				} else {
-					val64_string *vs64 = (val64_string *)hfi->strings;
-					while (vs64->strptr) {
-						g_free((gchar *)vs64->strptr);
-						vs64++;
-					}
-				}
-				break;
-			}
-			case FT_CHAR:
-			case FT_UINT8:
-			case FT_INT8:
-			case FT_UINT16:
-			case FT_INT16:
-			case FT_UINT24:
-			case FT_INT24:
-			case FT_UINT32:
-			case FT_INT32:
-			case FT_FLOAT:
-			case FT_DOUBLE: {
-				/*
-				 * XXX - if it's BASE_RANGE_STRING, or
-				 * BASE_EXT_STRING, should we free it?
-				 */
-				if (hfi->display & BASE_UNIT_STRING) {
-					unit_name_string *unit = (unit_name_string*)hfi->strings;
-					g_free ((gchar *)unit->singular);
-					g_free ((gchar *)unit->plural);
-                                } else  if (hfi->display & BASE_RANGE_STRING) {
-					range_string *rs = (range_string *)hfi->strings;
-					while (rs->strptr) {
-						g_free((gchar *)rs->strptr);
-						rs++;
-					}
-				} else {
-					value_string *vs = (value_string *)hfi->strings;
-					while (vs->strptr) {
-						g_free((gchar *)vs->strptr);
-						vs++;
-					}
-				}
-				break;
-			default:
-				break;
-			}
-		}
-		if (hfi->type != FT_FRAMENUM) {
-			g_free((void *)hfi->strings);
-		}
-	}
+	proto_free_field_strings(hfi->type, hfi->display, hfi->strings);
 
 	if (hfi->parent == -1)
 		g_slice_free(header_field_info, hfi);
@@ -7884,6 +8210,7 @@ tmp_fld_check_assert(header_field_info *hfinfo)
 		case FT_ABSOLUTE_TIME:
 			if (!(hfinfo->display == ABSOLUTE_TIME_LOCAL ||
 			      hfinfo->display == ABSOLUTE_TIME_UTC   ||
+			      hfinfo->display == ABSOLUTE_TIME_NTP_UTC   ||
 			      hfinfo->display == ABSOLUTE_TIME_DOY_UTC)) {
 				tmp_str = val_to_str_wmem(NULL, hfinfo->display, hf_display, "(Bit count: %d)");
 				g_error("Field '%s' (%s) is a %s but is being displayed as %s instead of as a time\n",
@@ -8102,7 +8429,7 @@ register_string_errors(void)
 	proto_set_cant_toggle(proto_string_errors);
 }
 
-#define PROTO_PRE_ALLOC_HF_FIELDS_MEM (210000+PRE_ALLOC_EXPERT_FIELDS_MEM)
+#define PROTO_PRE_ALLOC_HF_FIELDS_MEM (220000+PRE_ALLOC_EXPERT_FIELDS_MEM)
 static int
 proto_register_field_init(header_field_info *hfinfo, const int parent)
 {
@@ -8365,40 +8692,11 @@ proto_item_fill_label(field_info *fi, gchar *label_str)
 
 		case FT_BYTES:
 		case FT_UINT_BYTES:
-			bytes = (guint8 *)fvalue_get(&fi->value);
-			if (bytes) {
-				char* str = NULL;
-				switch (hfinfo->display) {
-				case SEP_DOT:
-					str = bytestring_to_str(NULL, bytes, fvalue_length(&fi->value), '.');
-					break;
-				case SEP_DASH:
-					str = bytestring_to_str(NULL, bytes, fvalue_length(&fi->value), '-');
-					break;
-				case SEP_COLON:
-					str = bytestring_to_str(NULL, bytes, fvalue_length(&fi->value), ':');
-					break;
-				case SEP_SPACE:
-					str = bytestring_to_str(NULL, bytes, fvalue_length(&fi->value), ' ');
-					break;
-				case BASE_NONE:
-				default:
-					if (prefs.display_byte_fields_with_spaces) {
-						str = bytestring_to_str(NULL, bytes, fvalue_length(&fi->value), ' ');
-					} else {
-						str = bytes_to_str(NULL, bytes, fvalue_length(&fi->value));
-					}
-					break;
-				}
-				label_fill(label_str, 0, hfinfo, str);
-				wmem_free(NULL, str);
-			} else {
-				if (hfinfo->display & BASE_ALLOW_ZERO) {
-					label_fill(label_str, 0, hfinfo, "<none>");
-				} else {
-					label_fill(label_str, 0, hfinfo, "<MISSING>");
-				}
-			}
+			tmp = hfinfo_format_bytes(NULL, hfinfo,
+			    (guint8 *)fvalue_get(&fi->value),
+			    fvalue_length(&fi->value));
+			label_fill(label_str, 0, hfinfo, tmp);
+			wmem_free(NULL, tmp);
 			break;
 
 		case FT_CHAR:
@@ -8662,7 +8960,7 @@ proto_item_fill_label(field_info *fi, gchar *label_str)
 		case FT_UINT_STRING:
 		case FT_STRINGZPAD:
 			bytes = (guint8 *)fvalue_get(&fi->value);
-			tmp = hfinfo_format_text(hfinfo, bytes);
+			tmp = hfinfo_format_text(NULL, hfinfo, bytes);
 			label_fill(label_str, 0, hfinfo, tmp);
 			wmem_free(NULL, tmp);
 			break;
@@ -9859,7 +10157,7 @@ check_for_offset(proto_node *node, gpointer data)
 	offset_search_t	*offsearch = (offset_search_t *)data;
 
 	/* !fi == the top most container node which holds nothing */
-	if (fi && !PROTO_ITEM_IS_HIDDEN(node) && !PROTO_ITEM_IS_GENERATED(node) && fi->ds_tvb && offsearch->tvb == fi->ds_tvb) {
+	if (fi && !proto_item_is_hidden(node) && !proto_item_is_generated(node) && fi->ds_tvb && offsearch->tvb == fi->ds_tvb) {
 		if (offsearch->offset >= (guint) fi->start &&
 				offsearch->offset < (guint) (fi->start + fi->length)) {
 
@@ -10258,7 +10556,7 @@ proto_registrar_dump_fieldcount(void)
 static void
 elastic_add_base_mapping(json_dumper *dumper)
 {
-	json_dumper_set_member_name(dumper, "template");
+	json_dumper_set_member_name(dumper, "index_patterns");
 	json_dumper_value_string(dumper, "packets-*");
 
 	json_dumper_set_member_name(dumper, "settings");
@@ -10275,19 +10573,19 @@ ws_type_to_elastic(guint type _U_)
 		case FT_UINT16:
 		case FT_INT16:
 		case FT_INT32:
-		case FT_UINT32:
 		case FT_UINT24:
-		case FT_FRAMENUM:
-		case FT_UINT48:
-		case FT_INT48:
 		case FT_INT24:
 			return "integer";
 		case FT_INT8:
 		case FT_UINT8:
 			return "short";
+		case FT_FRAMENUM:
+		case FT_UINT32:
 		case FT_UINT40:
+		case FT_UINT48:
 		case FT_UINT56:
-		case FT_UINT64:
+		case FT_UINT64: // Actually it's not handled by 'long' elastic type.
+		case FT_INT48:
 		case FT_INT64:
 			return "long";
 		case FT_FLOAT:
@@ -10304,28 +10602,8 @@ ws_type_to_elastic(guint type _U_)
 			return "byte";
 		case FT_BOOLEAN:
 			return "boolean";
-		case FT_NONE:
-		case FT_STRING:
-		case FT_ETHER:
-		case FT_GUID:
-		case FT_OID:
-		case FT_STRINGZ:
-		case FT_UINT_STRING:
-		case FT_CHAR:
-		case FT_AX25:
-		case FT_REL_OID:
-		case FT_IEEE_11073_SFLOAT:
-		case FT_IEEE_11073_FLOAT:
-		case FT_STRINGZPAD:
-		case FT_PROTOCOL:
-		case FT_EUI64:
-		case FT_IPXNET:
-		case FT_SYSTEM_ID:
-		case FT_FCWWN:
-		case FT_VINES:
-			return "string";
 		default:
-			DISSECTOR_ASSERT_NOT_REACHED();
+			return NULL;
 	}
 }
 
@@ -10355,6 +10633,7 @@ proto_registrar_dump_elastic(const gchar* filter)
 	gchar* proto;
 	gboolean found;
 	guint j;
+	gchar* type;
 
 	/* We have filtering protocols. Extract them. */
 	if (filter) {
@@ -10375,9 +10654,9 @@ proto_registrar_dump_elastic(const gchar* filter)
 
 	json_dumper_set_member_name(&dumper, "mappings");
 	json_dumper_begin_object(&dumper); // 2.mappings
-	json_dumper_set_member_name(&dumper, "pcap_file");
+	json_dumper_set_member_name(&dumper, "doc");
 
-	json_dumper_begin_object(&dumper); // 3.pcap_file
+	json_dumper_begin_object(&dumper); // 3.doc
 	json_dumper_set_member_name(&dumper, "dynamic");
 	json_dumper_value_anyf(&dumper, "false");
 
@@ -10445,13 +10724,17 @@ proto_registrar_dump_elastic(const gchar* filter)
 				json_dumper_begin_object(&dumper); // 8.properties
 				open_object = FALSE;
 			}
-			str = g_strdup(hfinfo->abbrev);
-			json_dumper_set_member_name(&dumper, dot_to_underscore(str));
-			g_free(str);
-			json_dumper_begin_object(&dumper); // 9.hfinfo->abbrev
-			json_dumper_set_member_name(&dumper, "type");
-			json_dumper_value_string(&dumper, ws_type_to_elastic(hfinfo->type));
-			json_dumper_end_object(&dumper); // 9.hfinfo->abbrev
+			/* Skip the fields that would map into string. This is the default in elasticsearch. */
+			type = ws_type_to_elastic(hfinfo->type);
+			if (type) {
+				str = g_strdup_printf("%s_%s", prev_proto, hfinfo->abbrev);
+				json_dumper_set_member_name(&dumper, dot_to_underscore(str));
+				g_free(str);
+				json_dumper_begin_object(&dumper); // 9.hfinfo->abbrev
+				json_dumper_set_member_name(&dumper, "type");
+				json_dumper_value_string(&dumper, type);
+				json_dumper_end_object(&dumper); // 9.hfinfo->abbrev
+			}
 		}
 	}
 
@@ -10463,7 +10746,7 @@ proto_registrar_dump_elastic(const gchar* filter)
 	json_dumper_end_object(&dumper); // 6.properties
 	json_dumper_end_object(&dumper); // 5.layers
 	json_dumper_end_object(&dumper); // 4.properties
-	json_dumper_end_object(&dumper); // 3.pcap_file
+	json_dumper_end_object(&dumper); // 3.doc
 	json_dumper_end_object(&dumper); // 2.mappings
 	json_dumper_end_object(&dumper); // 1.root
 	gboolean ret = json_dumper_finish(&dumper);
@@ -12278,17 +12561,17 @@ proto_tree_add_checksum(proto_tree *tree, tvbuff_t *tvb, const guint offset,
 
 	if (flags & PROTO_CHECKSUM_NOT_PRESENT) {
 		ti = proto_tree_add_uint_format_value(tree, hf_checksum, tvb, offset, len, 0, "[missing]");
-		PROTO_ITEM_SET_GENERATED(ti);
+		proto_item_set_generated(ti);
 		if (hf_checksum_status != -1) {
 			ti2 = proto_tree_add_uint(tree, hf_checksum_status, tvb, offset, len, PROTO_CHECKSUM_E_NOT_PRESENT);
-			PROTO_ITEM_SET_GENERATED(ti2);
+			proto_item_set_generated(ti2);
 		}
 		return ti;
 	}
 
 	if (flags & PROTO_CHECKSUM_GENERATED) {
 		ti = proto_tree_add_uint(tree, hf_checksum, tvb, offset, len, computed_checksum);
-		PROTO_ITEM_SET_GENERATED(ti);
+		proto_item_set_generated(ti);
 	} else {
 		ti = proto_tree_add_item_ret_uint(tree, hf_checksum, tvb, offset, len, encoding, &checksum);
 		if (flags & PROTO_CHECKSUM_VERIFY) {
@@ -12297,7 +12580,7 @@ proto_tree_add_checksum(proto_tree *tree, tvbuff_t *tvb, const guint offset,
 					proto_item_append_text(ti, " [correct]");
 					if (hf_checksum_status != -1) {
 						ti2 = proto_tree_add_uint(tree, hf_checksum_status, tvb, offset, 0, PROTO_CHECKSUM_E_GOOD);
-						PROTO_ITEM_SET_GENERATED(ti2);
+						proto_item_set_generated(ti2);
 					}
 					incorrect_checksum = FALSE;
 				} else if (flags & PROTO_CHECKSUM_IN_CKSUM) {
@@ -12308,7 +12591,7 @@ proto_tree_add_checksum(proto_tree *tree, tvbuff_t *tvb, const guint offset,
 					proto_item_append_text(ti, " [correct]");
 					if (hf_checksum_status != -1) {
 						ti2 = proto_tree_add_uint(tree, hf_checksum_status, tvb, offset, 0, PROTO_CHECKSUM_E_GOOD);
-						PROTO_ITEM_SET_GENERATED(ti2);
+						proto_item_set_generated(ti2);
 					}
 					incorrect_checksum = FALSE;
 				}
@@ -12317,7 +12600,7 @@ proto_tree_add_checksum(proto_tree *tree, tvbuff_t *tvb, const guint offset,
 			if (incorrect_checksum) {
 				if (hf_checksum_status != -1) {
 					ti2 = proto_tree_add_uint(tree, hf_checksum_status, tvb, offset, 0, PROTO_CHECKSUM_E_BAD);
-					PROTO_ITEM_SET_GENERATED(ti2);
+					proto_item_set_generated(ti2);
 				}
 				if (flags & PROTO_CHECKSUM_ZERO) {
 					proto_item_append_text(ti, " [incorrect]");
@@ -12333,7 +12616,7 @@ proto_tree_add_checksum(proto_tree *tree, tvbuff_t *tvb, const guint offset,
 			if (hf_checksum_status != -1) {
 				proto_item_append_text(ti, " [unverified]");
 				ti2 = proto_tree_add_uint(tree, hf_checksum_status, tvb, offset, 0, PROTO_CHECKSUM_E_UNVERIFIED);
-				PROTO_ITEM_SET_GENERATED(ti2);
+				proto_item_set_generated(ti2);
 			}
 		}
 	}
@@ -12385,7 +12668,7 @@ tree_expanded_set(int tree_type, gboolean value)
 }
 
 /*
- * Editor modelines  -  http://www.wireshark.org/tools/modelines.html
+ * Editor modelines  -  https://www.wireshark.org/tools/modelines.html
  *
  * Local variables:
  * c-basic-offset: 8

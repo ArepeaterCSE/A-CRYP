@@ -12,9 +12,19 @@
 
 /*
  * See https://quicwg.org
- * https://tools.ietf.org/html/draft-ietf-quic-transport-18
- * https://tools.ietf.org/html/draft-ietf-quic-tls-18
- * https://tools.ietf.org/html/draft-ietf-quic-invariants-03
+ * https://tools.ietf.org/html/draft-ietf-quic-transport-24
+ * https://tools.ietf.org/html/draft-ietf-quic-tls-24
+ * https://tools.ietf.org/html/draft-ietf-quic-invariants-07
+ * https://tools.ietf.org/html/draft-pauly-quic-datagram-05
+ *
+ * Currently supported QUIC version(s): draft -21, draft -22, draft -23, draft-24
+ * For a table of supported QUIC versions per Wireshark version, see
+ * https://github.com/quicwg/base-drafts/wiki/Tools#wireshark
+ *
+ * Decryption is supported via TLS 1.3 secrets in the "TLS Key Log File",
+ * configured either at the TLS Protocol preferences, or embedded in a pcapng
+ * file. Sample captures and secrets can be found at:
+ * https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=13881
  */
 
 #include <config.h>
@@ -25,8 +35,13 @@
 #include <epan/to_str.h>
 #include "packet-tls-utils.h"
 #include "packet-tls.h"
+#include "packet-quic.h"
 #include <epan/prefs.h>
 #include <wsutil/pint.h>
+
+#include <epan/tap.h>
+#include <epan/follow.h>
+#include <epan/addr_resolv.h>
 
 #if GCRYPT_VERSION_NUMBER >= 0x010600 /* 1.6.0 */
 /* Whether to provide support for authentication in addition to decryption. */
@@ -41,9 +56,12 @@
 void proto_reg_handoff_quic(void);
 void proto_register_quic(void);
 
+static int quic_follow_tap = -1;
+
 /* Initialize the protocol and registered fields */
 static int proto_quic = -1;
 static int hf_quic_connection_number = -1;
+static int hf_quic_packet_length = -1;
 static int hf_quic_header_form = -1;
 static int hf_quic_long_packet_type = -1;
 static int hf_quic_long_reserved = -1;
@@ -59,6 +77,7 @@ static int hf_quic_packet_number = -1;
 static int hf_quic_version = -1;
 static int hf_quic_supported_version = -1;
 static int hf_quic_vn_unused = -1;
+static int hf_quic_short = -1;
 static int hf_quic_fixed_bit = -1;
 static int hf_quic_spin_bit = -1;
 static int hf_quic_short_reserved = -1;
@@ -108,6 +127,7 @@ static int hf_quic_db_stream_data_limit = -1;
 static int hf_quic_sdb_stream_id = -1;
 static int hf_quic_sdb_stream_data_limit = -1;
 static int hf_quic_sb_stream_limit = -1;
+static int hf_quic_nci_retire_prior_to = -1;
 static int hf_quic_nci_sequence = -1;
 static int hf_quic_nci_connection_id_length = -1;
 static int hf_quic_nci_connection_id = -1;
@@ -121,6 +141,8 @@ static int hf_quic_cc_error_code_tls_alert = -1;
 static int hf_quic_cc_frame_type = -1;
 static int hf_quic_cc_reason_phrase_length = -1;
 static int hf_quic_cc_reason_phrase = -1;
+static int hf_quic_dg_length = -1;
+static int hf_quic_dg = -1;
 
 static expert_field ei_quic_connection_unknown = EI_INIT;
 static expert_field ei_quic_ft_unknown = EI_INIT;
@@ -128,6 +150,7 @@ static expert_field ei_quic_decryption_failed = EI_INIT;
 static expert_field ei_quic_protocol_violation = EI_INIT;
 
 static gint ett_quic = -1;
+static gint ett_quic_short_header = -1;
 static gint ett_quic_connection_info = -1;
 static gint ett_quic_ft = -1;
 static gint ett_quic_ftflags = -1;
@@ -140,7 +163,6 @@ static dissector_handle_t tls13_handshake_handle;
  *
  * Long packet types always use a single cipher depending on packet type.
  * Short packet types always use 1-RTT secrets for packet protection (pp).
- * TODO 0-RTT decryption requires another (client) cipher.
  *
  * Considerations:
  * - QUIC packets might appear out-of-order (short packets before handshake
@@ -169,10 +191,6 @@ static dissector_handle_t tls13_handshake_handle;
  * - 3 packet number spaces: Initial, Handshake, 0/1-RTT (appdata).
  * - 4 header protection ciphers: initial, 0-RTT, HS, 1-RTT.
  * - 5 payload protection ciphers: initial, 0-RTT, HS, 1-RTT (KP0), 1-RTT (KP1).
- *
- * to-do list:
- * DONE key update via KEY_PHASE bit (untested)
- * TODO 0-RTT decryption
  */
 
 typedef struct quic_decrypt_result {
@@ -181,9 +199,15 @@ typedef struct quic_decrypt_result {
     guint           data_len;   /**< Size of decrypted data. */
 } quic_decrypt_result_t;
 
+/*
+ * Although the QUIC SCID/DCID length field can store at most 255, v1 limits the
+ * CID length to 20.
+ */
+#define QUIC_MAX_CID_LENGTH  20
+
 typedef struct quic_cid {
     guint8      len;
-    guint8      cid[18];
+    guint8      cid[QUIC_MAX_CID_LENGTH];
 } quic_cid_t;
 
 /** QUIC decryption context. */
@@ -191,7 +215,7 @@ typedef struct quic_cipher {
     // TODO hp_cipher does not change after KeyUpdate, but is still tied to the
     //      current encryption level (initial, 0rtt, handshake, appdata).
     //      Maybe move this into quic_info_data (2x) and quic_pp_state?
-    //      See https://tools.ietf.org/html/draft-ietf-quic-tls-17#section-5.4
+    //      See https://tools.ietf.org/html/draft-ietf-quic-tls-22#section-5.4
     gcry_cipher_hd_t    hp_cipher;  /**< Header protection cipher. */
     gcry_cipher_hd_t    pp_cipher;  /**< Packet protection cipher. */
     guint8              pp_iv[TLS13_AEAD_NONCE_LENGTH];
@@ -202,7 +226,7 @@ typedef struct quic_cipher {
  */
 typedef struct quic_pp_state {
     guint8         *next_secret;    /**< Next application traffic secret. */
-    quic_cipher     cipher[2];      /**< Cipher for KEY_PHASE 0/1 */
+    quic_cipher     cipher[2];      /**< Cipher for Key Phase 0/1 */
     guint64         changed_in_pkn; /**< Packet number where key change occurred. */
     gboolean        key_phase : 1;  /**< Current key phase. */
 } quic_pp_state_t;
@@ -213,6 +237,17 @@ struct quic_cid_item {
     struct quic_cid_item   *next;
     quic_cid_t              data;
 };
+
+/**
+ * Per-STREAM state, identified by QUIC Stream ID.
+ *
+ * Assume that every QUIC Short Header packet has no STREAM frames that overlap
+ * each other in the same QUIC packet (identified by "frame_num"). Thus, the
+ * Stream ID and offset uniquely identifies the STREAM Frame info in per packet.
+ */
+typedef struct _quic_stream_state {
+    guint64         stream_id;
+} quic_stream_state;
 
 /**
  * State for a single QUIC connection, identified by one or more Destination
@@ -229,6 +264,7 @@ typedef struct quic_info_data {
     int             cipher_mode;    /**< Cipher mode for packet encryption. */
     quic_cipher     client_initial_cipher;
     quic_cipher     server_initial_cipher;
+    quic_cipher     client_0rtt_cipher;
     quic_cipher     client_handshake_cipher;
     quic_cipher     server_handshake_cipher;
     quic_pp_state_t client_pp;
@@ -238,6 +274,8 @@ typedef struct quic_info_data {
     quic_cid_item_t client_cids;    /**< SCID of client from first Initial Packet. */
     quic_cid_item_t server_cids;    /**< SCID of server from first Retry/Handshake. */
     quic_cid_t      client_dcid_initial;    /**< DCID from Initial Packet. */
+    wmem_map_t     *client_streams; /**< Map from Stream ID -> STREAM info (guint64 -> quic_stream_state), sent by the client. */
+    wmem_map_t     *server_streams; /**< Map from Stream ID -> STREAM info (guint64 -> quic_stream_state), sent by the server. */
 } quic_info_data_t;
 
 /** Per-packet information about QUIC, populated on the first pass. */
@@ -281,12 +319,10 @@ static inline guint8 quic_draft_version(guint32 version) {
     return 0;
 }
 
-#if 0
 static inline gboolean is_quic_draft_max(guint32 version, guint8 max_version) {
     guint8 draft_version = quic_draft_version(version);
     return draft_version && draft_version <= max_version;
 }
-#endif
 
 const value_string quic_version_vals[] = {
     { 0x00000000, "Version Negotiation" },
@@ -308,6 +344,10 @@ const value_string quic_version_vals[] = {
     { 0xff000012, "draft-18" },
     { 0xff000013, "draft-19" },
     { 0xff000014, "draft-20" },
+    { 0xff000015, "draft-21" },
+    { 0xff000016, "draft-22" },
+    { 0xff000017, "draft-23" },
+    { 0xff000018, "draft-24" },
     { 0, NULL }
 };
 
@@ -318,26 +358,6 @@ static const value_string quic_short_long_header_vals[] = {
 };
 
 #define SH_KP       0x04
-
-static const value_string quic_cid_len_vals[] = {
-    { 0,    "0 octets" },
-    { 1,    "4 octets" },
-    { 2,    "5 octets" },
-    { 3,    "6 octets" },
-    { 4,    "7 octets" },
-    { 5,    "8 octets" },
-    { 6,    "9 octets" },
-    { 7,    "10 octets" },
-    { 8,    "11 octets" },
-    { 9,    "12 octets" },
-    { 10,   "13 octets" },
-    { 11,   "14 octets" },
-    { 12,   "15 octets" },
-    { 13,   "16 octets" },
-    { 14,   "17 octets" },
-    { 15,   "18 octets" },
-    { 0, NULL }
-};
 
 #define QUIC_LPT_INITIAL    0x0
 #define QUIC_LPT_0RTT       0x1
@@ -383,6 +403,8 @@ static const value_string quic_long_packet_type_vals[] = {
 #define FT_PATH_RESPONSE        0x1b
 #define FT_CONNECTION_CLOSE_TPT 0x1c
 #define FT_CONNECTION_CLOSE_APP 0x1d
+#define FT_DATAGRAM             0x30
+#define FT_DATAGRAM_LENGTH      0x31
 
 static const range_string quic_frame_type_vals[] = {
     { 0x00, 0x00,   "PADDING" },
@@ -407,6 +429,7 @@ static const range_string quic_frame_type_vals[] = {
     { 0x1b, 0x1b,   "PATH_RESPONSE" },
     { 0x1c, 0x1c,   "CONNECTION_CLOSE (Transport)" },
     { 0x1d, 0x1d,   "CONNECTION_CLOSE (Application)" },
+    { 0x30, 0x31,   "DATAGRAM" },
     { 0,    0,        NULL },
 };
 
@@ -417,6 +440,7 @@ static const range_string quic_frame_type_vals[] = {
 #define FTFLAGS_STREAM_OFF 0x04
 
 static const range_string quic_transport_error_code_vals[] = {
+    /* 0x00 - 0x3f Assigned via Standards Action or IESG Review policies. */
     { 0x0000, 0x0000, "NO_ERROR" },
     { 0x0001, 0x0001, "INTERNAL_ERROR" },
     { 0x0002, 0x0002, "SERVER_BUSY" },
@@ -426,17 +450,12 @@ static const range_string quic_transport_error_code_vals[] = {
     { 0x0006, 0x0006, "FINAL_SIZE_ERROR" },
     { 0x0007, 0x0007, "FRAME_ENCODING_ERROR" },
     { 0x0008, 0x0008, "TRANSPORT_PARAMETER_ERROR" },
-    { 0x0009, 0x0009, "VERSION_NEGOTIATION_ERROR" }, // removed in draft -19
     { 0x000A, 0x000A, "PROTOCOL_VIOLATION" },
-    { 0x000C, 0x000C, "INVALID_MIGRATION" },
     { 0x000D, 0x000D, "CRYPTO_BUFFER_EXCEEDED" },
+    { 0x000E, 0x000E, "KEY_UPDATE_ERROR" },
     { 0x0100, 0x01FF, "CRYPTO_ERROR" },
+    /* 0x40 - 0x3fff Assigned via Specification Required policy. */
     { 0, 0, NULL }
-};
-
-static const value_string quic_application_error_code_vals[] = {
-    { 0x0000, "STOPPING" },
-    { 0, NULL }
 };
 
 static const value_string quic_packet_number_lengths[] = {
@@ -493,7 +512,7 @@ quic_decrypt_header(tvbuff_t *tvb, guint pn_offset, gcry_cipher_hd_t hp_cipher, 
     }
 
     // Sample is always 16 bytes and starts after PKN (assuming length 4).
-    // https://tools.ietf.org/html/draft-ietf-quic-tls-17#section-5.4.2
+    // https://tools.ietf.org/html/draft-ietf-quic-tls-22#section-5.4.2
     guint8 sample[16];
     tvb_memcpy(tvb, sample, pn_offset + 4, 16);
 
@@ -524,7 +543,7 @@ quic_decrypt_header(tvbuff_t *tvb, guint pn_offset, gcry_cipher_hd_t hp_cipher, 
         return FALSE;
     }
 
-    // https://tools.ietf.org/html/draft-ietf-quic-tls-17#section-5.4.1
+    // https://tools.ietf.org/html/draft-ietf-quic-tls-22#section-5.4.1
     guint8 packet0 = tvb_get_guint8(tvb, 0);
     if ((packet0 & 0x80) == 0x80) {
         // Long header: 4 bits masked
@@ -640,13 +659,29 @@ quic_cids_insert(quic_cid_t *cid, quic_info_data_t *conn, gboolean from_server)
     // Replace any previous CID key with the new one.
     wmem_map_remove(connections, cid);
     wmem_map_insert(connections, cid, conn);
-    quic_cid_lengths |= (1 << cid->len);
+    G_STATIC_ASSERT(QUIC_MAX_CID_LENGTH <= 8 * sizeof(quic_cid_lengths));
+    quic_cid_lengths |= (1ULL << cid->len);
 }
 
 static inline gboolean
 quic_cids_is_known_length(const quic_cid_t *cid)
 {
-    return (quic_cid_lengths & (1 << cid->len)) != 0;
+    return (quic_cid_lengths & (1ULL << cid->len)) != 0;
+}
+
+/**
+ * Returns the QUIC connection for the current UDP stream. This may return NULL
+ * after connection migration if the new UDP association was not properly linked
+ * via a match based on the Connection ID.
+ */
+static quic_info_data_t *
+quic_connection_from_conv(packet_info *pinfo)
+{
+    conversation_t *conv = find_conversation_pinfo(pinfo, 0);
+    if (conv) {
+        return (quic_info_data_t *)conversation_get_proto_data(conv, proto_quic);
+    }
+    return NULL;
 }
 
 /**
@@ -656,7 +691,7 @@ quic_cids_is_known_length(const quic_cid_t *cid)
 static quic_info_data_t *
 quic_connection_find_dcid(packet_info *pinfo, const quic_cid_t *dcid, gboolean *from_server)
 {
-    /* https://tools.ietf.org/html/draft-ietf-quic-transport-13#section-6.2
+    /* https://tools.ietf.org/html/draft-ietf-quic-transport-22#section-5.2
      *
      * "If the packet has a Destination Connection ID corresponding to an
      * existing connection, QUIC processes that packet accordingly."
@@ -684,10 +719,9 @@ quic_connection_find_dcid(packet_info *pinfo, const quic_cid_t *dcid, gboolean *
             }
         }
     } else {
-        conversation_t *conv = find_conversation_pinfo(pinfo, 0);
-        if (conv) {
-            conn = (quic_info_data_t *)conversation_get_proto_data(conv, proto_quic);
-            check_ports = !!conn;
+        conn = quic_connection_from_conv(pinfo);
+        if (conn) {
+            check_ports = TRUE;
         }
     }
 
@@ -711,14 +745,26 @@ quic_connection_find(packet_info *pinfo, guint8 long_packet_type,
     gboolean is_long_packet = long_packet_type != QUIC_SHORT_PACKET;
     quic_info_data_t *conn = NULL;
 
-    if ((long_packet_type == QUIC_LPT_INITIAL || long_packet_type == QUIC_LPT_0RTT) && dcid->len > 0) {
+    if (long_packet_type == QUIC_LPT_0RTT && dcid->len > 0) {
+        // The 0-RTT packet always matches the SCID/DCID of the Client Initial
         conn = (quic_info_data_t *) wmem_map_lookup(quic_initial_connections, dcid);
-        // Both the client and server can send Initial (since draft -13).
-        if (!conn && long_packet_type == QUIC_LPT_INITIAL) {
-            conn = quic_connection_find_dcid(pinfo, dcid, from_server);
-        }
+        *from_server = FALSE;
     } else {
+        // Find a connection for Handshake and Server Initial packets by
+        // matching their DCID against the SCIDs of the original Initial packets
+        // from the peer. For Client Initial packets, match DCID of the first
+        // Client Initial (these may contain ACK frames).
         conn = quic_connection_find_dcid(pinfo, dcid, from_server);
+        if (long_packet_type == QUIC_LPT_INITIAL && conn && !*from_server && dcid->len > 0 &&
+            memcmp(dcid, &conn->client_dcid_initial, sizeof(quic_cid_t)) &&
+            !quic_cids_has_match(&conn->server_cids, dcid)) {
+            // If the Initial Packet is from the client, it must either match
+            // the DCID from the first Client Initial, or the DCID that was
+            // assigned by the server. Otherwise this must be considered a fresh
+            // Client Initial, for example after the Version Negotiation packet,
+            // and the connection must be cleared to avoid decryption failure.
+            conn = NULL;
+        }
     }
 
     if (!is_long_packet && !conn) {
@@ -751,7 +797,7 @@ quic_connection_find(packet_info *pinfo, guint8 long_packet_type,
 
 /** Create a new QUIC Connection based on a Client Initial packet. */
 static quic_info_data_t *
-quic_connection_create(packet_info *pinfo, guint32 version, const quic_cid_t *scid, const quic_cid_t *dcid)
+quic_connection_create(packet_info *pinfo, guint32 version)
 {
     quic_info_data_t *conn = NULL;
 
@@ -762,6 +808,18 @@ quic_connection_create(packet_info *pinfo, guint32 version, const quic_cid_t *sc
     copy_address_wmem(wmem_file_scope(), &conn->server_address, &pinfo->dst);
     conn->server_port = pinfo->destport;
 
+    // For faster lookups without having to check DCID
+    conversation_t *conv = find_or_create_conversation(pinfo);
+    conversation_add_proto_data(conv, proto_quic, conn);
+
+    return conn;
+}
+
+/** Update client/server connection identifiers, assuming the information is
+ * from the Client Initial. */
+static void
+quic_connection_update_initial(quic_info_data_t *conn, const quic_cid_t *scid, const quic_cid_t *dcid)
+{
     // Key connection by Client CID (if provided).
     if (scid->len) {
         memcpy(&conn->client_cids.data, scid, sizeof(quic_cid_t));
@@ -773,12 +831,6 @@ quic_connection_create(packet_info *pinfo, guint32 version, const quic_cid_t *sc
         memcpy(&conn->client_dcid_initial, dcid, sizeof(quic_cid_t));
         wmem_map_insert(quic_initial_connections, &conn->client_dcid_initial, conn);
     }
-
-    // For faster lookups without having to check DCID
-    conversation_t *conv = find_or_create_conversation(pinfo);
-    conversation_add_proto_data(conv, proto_quic, conn);
-
-    return conn;
 }
 
 #ifdef HAVE_LIBGCRYPT_AEAD
@@ -822,15 +874,15 @@ quic_connection_create_or_update(quic_info_data_t **conn_p,
         if (!from_server) {
             if (!conn) {
                 // The first Initial Packet from the client creates a new connection.
-                *conn_p = quic_connection_create(pinfo, version, scid, dcid);
-            } else if (conn->client_dcid_initial.len == 0 && dcid->len &&
-                       scid->len && !quic_cids_has_match(&conn->server_cids, scid)) {
+                *conn_p = quic_connection_create(pinfo, version);
+                quic_connection_update_initial(*conn_p, scid, dcid);
+            } else if (conn->client_dcid_initial.len == 0 && dcid->len) {
                 // If this client Initial Packet responds to a Retry Packet,
-                // then remember the new DCID for the new Initial cipher and
-                // clear the first server CID such that the next server Initial
-                // Packet can link the connection with that new SCID.
-                memcpy(&conn->client_dcid_initial, dcid, sizeof(quic_cid_t));
-                wmem_map_insert(quic_initial_connections, &conn->client_dcid_initial, conn);
+                // then remember the new client SCID and initial DCID for the
+                // new Initial cipher and clear the first server CID such that
+                // the next server Initial Packet can link the connection with
+                // that new SCID.
+                quic_connection_update_initial(conn, scid, dcid);
                 wmem_map_remove(quic_server_connections, &conn->server_cids.data);
                 memset(&conn->server_cids, 0, sizeof(quic_cid_t));
             }
@@ -843,7 +895,7 @@ quic_connection_create_or_update(quic_info_data_t **conn_p,
         // (or from the first server Initial packet, since draft -13).
         if (from_server && conn) {
             if (long_packet_type == QUIC_LPT_RETRY) {
-                // Stateless Retry Packet: the next Initial Packet from the
+                // Retry Packet: the next Initial Packet from the
                 // client should start a new cryptographic handshake. Erase the
                 // current "Initial DCID" such that the next client Initial
                 // packet populates the new value.
@@ -902,7 +954,7 @@ dissect_quic_frame_type(tvbuff_t *tvb, packet_info *pinfo, proto_tree *quic_tree
              * sake let's combine multiple zeroes into a single field. */
             pad_len = 1 + tvb_skip_guint8(tvb, offset, tvb_reported_length_remaining(tvb, offset), '\0') - offset;
             ti = proto_tree_add_uint(ft_tree, hf_quic_padding_length, tvb, offset, 0, pad_len);
-            PROTO_ITEM_SET_GENERATED(ti);
+            proto_item_set_generated(ti);
             proto_item_append_text(ti_ft, " Length: %u", pad_len);
             offset += pad_len - 1;
         }
@@ -961,35 +1013,37 @@ dissect_quic_frame_type(tvbuff_t *tvb, packet_info *pinfo, proto_tree *quic_tree
         }
         break;
         case FT_RESET_STREAM:{
-            guint64 stream_id;
-            guint32 error_code, len_streamid = 0, len_finalsize = 0;
+            guint64 stream_id, error_code;
+            guint32 len_streamid = 0, len_finalsize = 0, len_error_code = 0;
 
             col_append_fstr(pinfo->cinfo, COL_INFO, ", RS");
 
             proto_tree_add_item_ret_varint(ft_tree, hf_quic_rsts_stream_id, tvb, offset, -1, ENC_VARINT_QUIC, &stream_id, &len_streamid);
             offset += len_streamid;
 
-            proto_tree_add_item_ret_uint(ft_tree, hf_quic_rsts_application_error_code, tvb, offset, 2, ENC_BIG_ENDIAN, &error_code);
-            offset += 2;
+            proto_tree_add_item_ret_varint(ft_tree, hf_quic_rsts_application_error_code, tvb, offset, -1, ENC_VARINT_QUIC, &error_code, &len_error_code);
+            offset += len_error_code;
 
             proto_tree_add_item_ret_varint(ft_tree, hf_quic_rsts_final_size, tvb, offset, -1, ENC_VARINT_QUIC, NULL, &len_finalsize);
             offset += len_finalsize;
 
-            proto_item_append_text(ti_ft, " Stream ID: %" G_GINT64_MODIFIER "u, Error code: %s", stream_id, val_to_str(error_code, quic_application_error_code_vals, "0x%04x"));
+            proto_item_append_text(ti_ft, " Stream ID: %" G_GINT64_MODIFIER "u, Error code: %#" G_GINT64_MODIFIER "x", stream_id, error_code);
         }
         break;
         case FT_STOP_SENDING:{
-            guint32 len_streamid, error_code;
+            guint32 len_streamid;
+            guint64 error_code;
+            guint32 len_error_code = 0;
 
             col_append_fstr(pinfo->cinfo, COL_INFO, ", SS");
 
             proto_tree_add_item_ret_varint(ft_tree, hf_quic_ss_stream_id, tvb, offset, -1, ENC_VARINT_QUIC, NULL, &len_streamid);
             offset += len_streamid;
 
-            proto_tree_add_item_ret_uint(ft_tree, hf_quic_ss_application_error_code, tvb, offset, 2, ENC_BIG_ENDIAN, &error_code);
-            offset += 2;
+            proto_tree_add_item_ret_varint(ft_tree, hf_quic_ss_application_error_code, tvb, offset, -1, ENC_VARINT_QUIC, &error_code, &len_error_code);
+            offset += len_error_code;
 
-            proto_item_append_text(ti_ft, " Error code: 0x%04x", error_code);
+            proto_item_append_text(ti_ft, " Error code: %#" G_GINT64_MODIFIER "x", error_code);
         }
         break;
         case FT_CRYPTO: {
@@ -1012,7 +1066,7 @@ dissect_quic_frame_type(tvbuff_t *tvb, packet_info *pinfo, proto_tree *quic_tree
                  * after capturing the packets due to processing delay.)
                  * These keys will be loaded in the first HS/0-RTT/1-RTT msg.
                  */
-                call_dissector(tls13_handshake_handle, next_tvb, pinfo, ft_tree);
+                call_dissector_with_data(tls13_handshake_handle, next_tvb, pinfo, ft_tree, GUINT_TO_POINTER(crypto_offset));
                 col_set_writable(pinfo->cinfo, -1, TRUE);
             }
             offset += (guint32)crypto_length;
@@ -1039,7 +1093,7 @@ dissect_quic_frame_type(tvbuff_t *tvb, packet_info *pinfo, proto_tree *quic_tree
         case FT_STREAM_D:
         case FT_STREAM_E:
         case FT_STREAM_F: {
-            guint64 stream_id, length;
+            guint64 stream_id, stream_offset = 0, length;
             guint32 lenvar;
 
             offset -= 1;
@@ -1055,22 +1109,29 @@ dissect_quic_frame_type(tvbuff_t *tvb, packet_info *pinfo, proto_tree *quic_tree
             proto_tree_add_item_ret_varint(ft_tree, hf_quic_stream_stream_id, tvb, offset, -1, ENC_VARINT_QUIC, &stream_id, &lenvar);
             offset += lenvar;
 
-            proto_item_append_text(ti_ft, " Stream ID: %" G_GINT64_MODIFIER "u", stream_id);
+            proto_item_append_text(ti_ft, " id=%" G_GINT64_MODIFIER "u", stream_id);
             col_append_fstr(pinfo->cinfo, COL_INFO, "(%" G_GINT64_MODIFIER "u)", stream_id);
 
+            proto_item_append_text(ti_ft, " fin=%d", !!(frame_type & FTFLAGS_STREAM_FIN));
+
             if (frame_type & FTFLAGS_STREAM_OFF) {
-                proto_tree_add_item_ret_varint(ft_tree, hf_quic_stream_offset, tvb, offset, -1, ENC_VARINT_QUIC, NULL, &lenvar);
+                proto_tree_add_item_ret_varint(ft_tree, hf_quic_stream_offset, tvb, offset, -1, ENC_VARINT_QUIC, &stream_offset, &lenvar);
                 offset += lenvar;
             }
+            proto_item_append_text(ti_ft, " off=%" G_GINT64_MODIFIER "u", stream_offset);
 
             if (frame_type & FTFLAGS_STREAM_LEN) {
                 proto_tree_add_item_ret_varint(ft_tree, hf_quic_stream_length, tvb, offset, -1, ENC_VARINT_QUIC, &length, &lenvar);
                 offset += lenvar;
             } else {
-               length = tvb_reported_length_remaining(tvb, offset);
+                length = tvb_reported_length_remaining(tvb, offset);
             }
+            proto_item_append_text(ti_ft, " len=%" G_GINT64_MODIFIER "u uni=%d", length, !!(stream_id & 2U));
 
             proto_tree_add_item(ft_tree, hf_quic_stream_data, tvb, offset, (int)length, ENC_NA);
+            if (have_tap_listener(quic_follow_tap)) {
+                tap_queue_packet(quic_follow_tap, pinfo, tvb_new_subset_length(tvb, offset, (int)length));
+            }
             offset += (int)length;
         }
         break;
@@ -1138,6 +1199,7 @@ dissect_quic_frame_type(tvbuff_t *tvb, packet_info *pinfo, proto_tree *quic_tree
         break;
         case FT_NEW_CONNECTION_ID:{
             guint32 len_sequence;
+            guint32 len_retire_prior_to;
             guint32 nci_length;
             gboolean valid_cid = FALSE;
 
@@ -1146,13 +1208,16 @@ dissect_quic_frame_type(tvbuff_t *tvb, packet_info *pinfo, proto_tree *quic_tree
             proto_tree_add_item_ret_varint(ft_tree, hf_quic_nci_sequence, tvb, offset, -1, ENC_VARINT_QUIC, NULL, &len_sequence);
             offset += len_sequence;
 
+            proto_tree_add_item_ret_varint(ft_tree, hf_quic_nci_retire_prior_to, tvb, offset, -1, ENC_VARINT_QUIC, NULL, &len_retire_prior_to);
+            offset += len_retire_prior_to;
+
             ti = proto_tree_add_item_ret_uint(ft_tree, hf_quic_nci_connection_id_length, tvb, offset, 1, ENC_BIG_ENDIAN, &nci_length);
             offset++;
 
-            valid_cid = nci_length >= 4 && nci_length <= 18;
+            valid_cid = nci_length >= 1 && nci_length <= QUIC_MAX_CID_LENGTH;
             if (!valid_cid) {
                 expert_add_info_format(pinfo, ti, &ei_quic_protocol_violation,
-                            "Connection ID Length must be between 4 and 18 bytes");
+                            "Connection ID Length must be between 1 and %d bytes", QUIC_MAX_CID_LENGTH);
             }
 
             proto_tree_add_item(ft_tree, hf_quic_nci_connection_id, tvb, offset, nci_length, ENC_NA);
@@ -1190,27 +1255,28 @@ dissect_quic_frame_type(tvbuff_t *tvb, packet_info *pinfo, proto_tree *quic_tree
         break;
         case FT_CONNECTION_CLOSE_TPT:
         case FT_CONNECTION_CLOSE_APP:{
-            guint32 len_reasonphrase, len_frametype, error_code;
+            guint32 len_reasonphrase, len_frametype, len_error_code;
             guint64 len_reason = 0;
+            guint64 error_code;
             const char *tls_alert = NULL;
 
             col_append_fstr(pinfo->cinfo, COL_INFO, ", CC");
 
             if (frame_type == FT_CONNECTION_CLOSE_TPT) {
-                proto_tree_add_item_ret_uint(ft_tree, hf_quic_cc_error_code, tvb, offset, 2, ENC_BIG_ENDIAN, &error_code);
-                if ((error_code & 0xff00) == 0x0100) {  // CRYPTO_ERROR
+                proto_tree_add_item_ret_varint(ft_tree, hf_quic_cc_error_code, tvb, offset, -1, ENC_VARINT_QUIC, &error_code, &len_error_code);
+                if ((error_code >> 8) == 1) {  // CRYPTO_ERROR (0x1XX)
                     tls_alert = try_val_to_str(error_code & 0xff, ssl_31_alert_description);
                     if (tls_alert) {
-                        proto_tree_add_item(ft_tree, hf_quic_cc_error_code_tls_alert, tvb, offset + 1, 1, ENC_BIG_ENDIAN);
+                        proto_tree_add_item(ft_tree, hf_quic_cc_error_code_tls_alert, tvb, offset + len_error_code - 1, 1, ENC_BIG_ENDIAN);
                     }
                 }
-                offset += 2;
+                offset += len_error_code;
 
                 proto_tree_add_item_ret_varint(ft_tree, hf_quic_cc_frame_type, tvb, offset, -1, ENC_VARINT_QUIC, NULL, &len_frametype);
                 offset += len_frametype;
             } else { /* FT_CONNECTION_CLOSE_APP) */
-                proto_tree_add_item_ret_uint(ft_tree, hf_quic_cc_error_code_app, tvb, offset, 2, ENC_BIG_ENDIAN, &error_code);
-                offset += 2;
+                proto_tree_add_item_ret_varint(ft_tree, hf_quic_cc_error_code_app, tvb, offset, -1, ENC_VARINT_QUIC, &error_code, &len_error_code);
+                offset += len_error_code;
             }
 
 
@@ -1220,10 +1286,31 @@ dissect_quic_frame_type(tvbuff_t *tvb, packet_info *pinfo, proto_tree *quic_tree
             proto_tree_add_item(ft_tree, hf_quic_cc_reason_phrase, tvb, offset, (guint32)len_reason, ENC_ASCII|ENC_NA);
             offset += (guint32)len_reason;
 
-            proto_item_append_text(ti_ft, " Error code: %s", rval_to_str(error_code, quic_transport_error_code_vals, "Unknown (%d)"));
+            // Transport Error codes higher than 0x3fff are for Private Use.
+            if (frame_type == FT_CONNECTION_CLOSE_TPT && error_code <= 0x3fff) {
+                proto_item_append_text(ti_ft, " Error code: %s", rval_to_str((guint32)error_code, quic_transport_error_code_vals, "Unknown (%d)"));
+            } else {
+                proto_item_append_text(ti_ft, " Error code: %#" G_GINT64_MODIFIER "x", error_code);
+            }
             if (tls_alert) {
                 proto_item_append_text(ti_ft, " (%s)", tls_alert);
             }
+        }
+        break;
+        case FT_DATAGRAM:
+        case FT_DATAGRAM_LENGTH:{
+            guint32 dg_length;
+            guint64 length;
+            col_append_fstr(pinfo->cinfo, COL_INFO, ", DG");
+            if (frame_type == FT_DATAGRAM_LENGTH) {
+
+                proto_tree_add_item_ret_varint(ft_tree, hf_quic_dg_length, tvb, offset, -1, ENC_VARINT_QUIC, &length, &dg_length);
+                offset += dg_length;
+            } else {
+                length = (guint32) tvb_reported_length_remaining(tvb, offset);
+            }
+            proto_tree_add_item(ft_tree, hf_quic_dg, tvb, offset, (guint32)length, ENC_NA);
+            offset += (guint32)length;
         }
         break;
         default:
@@ -1238,10 +1325,6 @@ dissect_quic_frame_type(tvbuff_t *tvb, packet_info *pinfo, proto_tree *quic_tree
 #endif /* HAVE_LIBGCRYPT_AEAD */
 
 #ifdef HAVE_LIBGCRYPT_AEAD
-static gcry_error_t
-qhkdf_expand(int md, const guint8 *secret, guint secret_len,
-             const char *label, guint8 *out, guint out_len);
-
 static gboolean
 quic_cipher_init(quic_cipher *cipher, int hash_algo, guint8 key_length, guint8 *secret);
 
@@ -1253,7 +1336,7 @@ quic_cipher_init(quic_cipher *cipher, int hash_algo, guint8 key_length, guint8 *
  * the (encrypted) packet number length is also included.
  *
  * The actual packet number must be constructed according to
- * https://tools.ietf.org/html/draft-ietf-quic-transport-13#section-4.8
+ * https://tools.ietf.org/html/draft-ietf-quic-transport-22#section-12.3
  */
 static void
 quic_decrypt_message(quic_cipher *cipher, tvbuff_t *head, guint header_length,
@@ -1346,12 +1429,13 @@ static gboolean
 quic_derive_initial_secrets(const quic_cid_t *cid,
                             guint8 client_initial_secret[HASH_SHA2_256_LENGTH],
                             guint8 server_initial_secret[HASH_SHA2_256_LENGTH],
+                            guint32 version,
                             const gchar **error)
 {
     /*
-     * https://tools.ietf.org/html/draft-ietf-quic-tls-17#section-5.2
+     * https://tools.ietf.org/html/draft-ietf-quic-tls-23#section-5.2
      *
-     * initial_salt = 0xef4fb0abb47470c41befcf8031334fae485e09a0
+     * initial_salt = 0xc3eef712c72ebb5a11a7d2432bb46365bef9f502
      * initial_secret = HKDF-Extract(initial_salt, client_dst_connection_id)
      *
      * client_initial_secret = HKDF-Expand-Label(initial_secret,
@@ -1361,15 +1445,25 @@ quic_derive_initial_secrets(const quic_cid_t *cid,
      *
      * Hash for handshake packets is SHA-256 (output size 32).
      */
-    static const guint8 handshake_salt[20] = {
-        0xef, 0x4f, 0xb0, 0xab, 0xb4, 0x74, 0x70, 0xc4, 0x1b, 0xef,
-        0xcf, 0x80, 0x31, 0x33, 0x4f, 0xae, 0x48, 0x5e, 0x09, 0xa0
+    static const guint8 handshake_salt_draft_22[20] = {
+        0x7f, 0xbc, 0xdb, 0x0e, 0x7c, 0x66, 0xbb, 0xe9, 0x19, 0x3a,
+        0x96, 0xcd, 0x21, 0x51, 0x9e, 0xbd, 0x7a, 0x02, 0x64, 0x4a
     };
+    static const guint8 handshake_salt_draft_23[20] = {
+        0xc3, 0xee, 0xf7, 0x12, 0xc7, 0x2e, 0xbb, 0x5a, 0x11, 0xa7,
+        0xd2, 0x43, 0x2b, 0xb4, 0x63, 0x65, 0xbe, 0xf9, 0xf5, 0x02,
+    };
+
     gcry_error_t    err;
     guint8          secret[HASH_SHA2_256_LENGTH];
 
-    err = hkdf_extract(GCRY_MD_SHA256, handshake_salt, sizeof(handshake_salt),
-                       cid->cid, cid->len, secret);
+    if (is_quic_draft_max(version, 22)) {
+        err = hkdf_extract(GCRY_MD_SHA256, handshake_salt_draft_22, sizeof(handshake_salt_draft_22),
+                           cid->cid, cid->len, secret);
+    } else {
+        err = hkdf_extract(GCRY_MD_SHA256, handshake_salt_draft_23, sizeof(handshake_salt_draft_23),
+                           cid->cid, cid->len, secret);
+    }
     if (err) {
         *error = wmem_strdup_printf(wmem_packet_scope(), "Failed to extract secrets: %s", gcry_strerror(err));
         return FALSE;
@@ -1393,7 +1487,7 @@ quic_derive_initial_secrets(const quic_cid_t *cid,
 
 /**
  * Maps a Packet Protection cipher to the Packet Number protection cipher.
- * See https://tools.ietf.org/html/draft-ietf-quic-tls-17#section-5.4.3
+ * See https://tools.ietf.org/html/draft-ietf-quic-tls-22#section-5.4.3
  */
 static gboolean
 quic_get_pn_cipher_algo(int cipher_algo, int *hp_cipher_mode)
@@ -1455,7 +1549,7 @@ quic_create_initial_decoders(const quic_cid_t *cid, const gchar **error, quic_in
     guint8          client_secret[HASH_SHA2_256_LENGTH];
     guint8          server_secret[HASH_SHA2_256_LENGTH];
 
-    if (!quic_derive_initial_secrets(cid, client_secret, server_secret, error)) {
+    if (!quic_derive_initial_secrets(cid, client_secret, server_secret, quic_info->version, error)) {
         return FALSE;
     }
 
@@ -1472,11 +1566,39 @@ quic_create_initial_decoders(const quic_cid_t *cid, const gchar **error, quic_in
 }
 
 static gboolean
+quic_create_0rtt_decoder(guint i, gchar *early_data_secret, guint early_data_secret_len,
+                         quic_cipher *cipher, int *cipher_algo)
+{
+    static const guint16 tls13_ciphers[] = {
+        0x1301, /* TLS_AES_128_GCM_SHA256 */
+        0x1302, /* TLS_AES_256_GCM_SHA384 */
+        0x1303, /* TLS_CHACHA20_POLY1305_SHA256 */
+        0x1304, /* TLS_AES_128_CCM_SHA256 */
+        0x1305, /* TLS_AES_128_CCM_8_SHA256 */
+    };
+    if (i >= G_N_ELEMENTS(tls13_ciphers)) {
+        // end of list
+        return FALSE;
+    }
+    int cipher_mode = 0, hash_algo = 0;
+    const char *error_ignored = NULL;
+    if (tls_get_cipher_info(NULL, tls13_ciphers[i], cipher_algo, &cipher_mode, &hash_algo)) {
+        guint hash_len = gcry_md_get_algo_dlen(hash_algo);
+        if (hash_len == early_data_secret_len && quic_cipher_prepare(cipher, hash_algo, *cipher_algo, cipher_mode, early_data_secret, &error_ignored)) {
+            return TRUE;
+        }
+    }
+    /* This cipher failed, but there are more to try. */
+    quic_cipher_reset(cipher);
+    return TRUE;
+}
+
+static gboolean
 quic_create_decoders(packet_info *pinfo, quic_info_data_t *quic_info, quic_cipher *cipher,
                      gboolean from_server, TLSRecordType type, const char **error)
 {
     if (!quic_info->hash_algo) {
-        if (!tls_get_cipher_info(pinfo, &quic_info->cipher_algo, &quic_info->cipher_mode, &quic_info->hash_algo)) {
+        if (!tls_get_cipher_info(pinfo, 0, &quic_info->cipher_algo, &quic_info->cipher_mode, &quic_info->hash_algo)) {
             *error = "Unable to retrieve cipher information";
             return FALSE;
         }
@@ -1485,7 +1607,7 @@ quic_create_decoders(packet_info *pinfo, quic_info_data_t *quic_info, quic_ciphe
     guint hash_len = gcry_md_get_algo_dlen(quic_info->hash_algo);
     char *secret = (char *)wmem_alloc0(wmem_packet_scope(), hash_len);
 
-    if (!tls13_get_quic_secret(pinfo, from_server, type, hash_len, secret)) {
+    if (!tls13_get_quic_secret(pinfo, from_server, type, hash_len, hash_len, secret)) {
         *error = "Secrets are not available";
         return FALSE;
     }
@@ -1499,43 +1621,6 @@ quic_create_decoders(packet_info *pinfo, quic_info_data_t *quic_info, quic_ciphe
 }
 
 /**
- * Computes QHKDF-Expand(Secret, Label, Length).
- * Caller must ensure that "out" is large enough for "out_len".
- */
-static gcry_error_t
-qhkdf_expand(int md, const guint8 *secret, guint secret_len,
-             const char *label, guint8 *out, guint out_len)
-{
-    /* https://tools.ietf.org/html/draft-ietf-quic-tls-10#section-5.2.1
-     *     QHKDF-Expand(Secret, Label, Length) =
-     *          HKDF-Expand(Secret, QhkdfLabel, Length)
-     *     struct {
-     *         uint16 length = Length;
-     *         opaque label<6..255> = "QUIC " + Label;
-     *     } QhkdfLabel;
-     */
-    gcry_error_t err;
-    const guint label_length = (guint) strlen(label);
-
-    /* Some sanity checks */
-    DISSECTOR_ASSERT(label_length > 0 && 5 + label_length <= 255);
-
-    /* info = QhkdfLabel { length, label } */
-    GByteArray *info = g_byte_array_new();
-    const guint16 length = g_htons(out_len);
-    g_byte_array_append(info, (const guint8 *)&length, sizeof(length));
-
-    const guint8 label_vector_length = 5 + label_length;
-    g_byte_array_append(info, &label_vector_length, 1);
-    g_byte_array_append(info, "QUIC ", 5);
-    g_byte_array_append(info, label, label_length);
-
-    err = hkdf_expand(md, secret, secret_len, info->data, info->len, out, out_len);
-    g_byte_array_free(info, TRUE);
-    return err;
-}
-
-/**
  * Tries to obtain the QUIC application traffic secrets.
  */
 static gboolean
@@ -1543,7 +1628,7 @@ quic_get_traffic_secret(packet_info *pinfo, int hash_algo, quic_pp_state_t *pp_s
 {
     guint hash_len = gcry_md_get_algo_dlen(hash_algo);
     char *secret = (char *)wmem_alloc0(wmem_packet_scope(), hash_len);
-    if (!tls13_get_quic_secret(pinfo, !from_client, TLS_SECRET_APP, hash_len, secret)) {
+    if (!tls13_get_quic_secret(pinfo, !from_client, TLS_SECRET_APP, hash_len, hash_len, secret)) {
         return FALSE;
     }
     pp_state->next_secret = (guint8 *)wmem_memdup(wmem_file_scope(), secret, hash_len);
@@ -1579,12 +1664,14 @@ quic_cipher_init(quic_cipher *cipher, int hash_algo, guint8 key_length, guint8 *
  * Updates the packet protection secret to the next one.
  */
 static void
-quic_update_key(int hash_algo, quic_pp_state_t *pp_state, gboolean from_client)
+quic_update_key(guint32 version, int hash_algo, quic_pp_state_t *pp_state)
 {
     guint hash_len = gcry_md_get_algo_dlen(hash_algo);
-    qhkdf_expand(hash_algo, pp_state->next_secret, hash_len,
-                 from_client ? "client 1rtt" : "server 1rtt",
-                 pp_state->next_secret, hash_len);
+    const char *label = is_quic_draft_max(version, 23) ? "traffic upd" : "quic ku";
+    gboolean ret = quic_hkdf_expand_label(hash_algo, pp_state->next_secret, hash_len,
+                                          label, pp_state->next_secret, hash_len);
+    /* This must always succeed as our hash algorithm was already validated. */
+    DISSECTOR_ASSERT(ret);
 }
 
 /**
@@ -1608,7 +1695,7 @@ quic_get_1rtt_hp_cipher(packet_info *pinfo, quic_info_data_t *quic_info, gboolea
     /* Try to lookup secrets if not available. */
     if (!quic_info->client_pp.next_secret) {
         /* Query TLS for the cipher suite. */
-        if (!tls_get_cipher_info(pinfo, &quic_info->cipher_algo, &quic_info->cipher_mode, &quic_info->hash_algo)) {
+        if (!tls_get_cipher_info(pinfo, 0, &quic_info->cipher_algo, &quic_info->cipher_mode, &quic_info->hash_algo)) {
             /* No previous TLS handshake found or unsupported ciphers, fail. */
             quic_info->skip_decryption = TRUE;
             return NULL;
@@ -1621,7 +1708,7 @@ quic_get_1rtt_hp_cipher(packet_info *pinfo, quic_info_data_t *quic_info, gboolea
             return NULL;
         }
 
-        /* Create initial cipher handles for KEY_PHASE 0 and 1. */
+        // Create initial cipher handles for Key Phase 0 using the 1-RTT keys.
         if (!quic_cipher_prepare(&client_pp->cipher[0], quic_info->hash_algo,
                                  quic_info->cipher_algo, quic_info->cipher_mode, client_pp->next_secret, &error) ||
             !quic_cipher_prepare(&server_pp->cipher[0], quic_info->hash_algo,
@@ -1629,7 +1716,9 @@ quic_get_1rtt_hp_cipher(packet_info *pinfo, quic_info_data_t *quic_info, gboolea
             quic_info->skip_decryption = TRUE;
             return NULL;
         }
-        quic_update_key(quic_info->hash_algo, pp_state, !from_server);
+        // Rotate the 1-RTT key for the client and server for the next key update.
+        quic_update_key(quic_info->version, quic_info->hash_algo, client_pp);
+        quic_update_key(quic_info->version, quic_info->hash_algo, server_pp);
     }
 
     // Note: Header Protect cipher does not change after Key Update.
@@ -1659,13 +1748,14 @@ quic_get_pp_cipher(gboolean key_phase, quic_info_data_t *quic_info, gboolean fro
      * If the key phase changed, try to decrypt the packet using the new cipher.
      * If that fails, then it is either a malicious packet or out-of-order.
      * In that case, try the previous cipher (unless it is the very first KP1).
+     * '!!' is due to key_phase being a signed bitfield, it forces -1 into 1.
      */
-    if (key_phase != pp_state->key_phase) {
+    if (key_phase != !!pp_state->key_phase) {
         quic_cipher new_cipher;
 
         memset(&new_cipher, 0, sizeof(quic_cipher));
         if (!quic_cipher_prepare(&new_cipher, quic_info->hash_algo,
-                                 quic_info->cipher_algo, quic_info->cipher_mode, server_pp->next_secret, &error)) {
+                                 quic_info->cipher_algo, quic_info->cipher_mode, pp_state->next_secret, &error)) {
             /* This should never be reached, if the parameters were wrong
              * before, then it should have set "skip_decryption". */
             REPORT_DISSECTOR_BUG("quic_cipher_prepare unexpectedly failed: %s", error);
@@ -1679,7 +1769,7 @@ quic_get_pp_cipher(gboolean key_phase, quic_info_data_t *quic_info, gboolean fro
             /* Verified the cipher, use it from now on and rotate the key. */
             quic_cipher_reset(&pp_state->cipher[key_phase]);
             pp_state->cipher[key_phase] = new_cipher;
-            quic_update_key(quic_info->hash_algo, pp_state, !from_server);
+            quic_update_key(quic_info->version, quic_info->hash_algo, pp_state);
 
             pp_state->key_phase = key_phase;
             //pp_state->changed_in_pkn = pkn;
@@ -1761,7 +1851,7 @@ quic_add_connection_info(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, qu
     }
 
     pi = proto_tree_add_uint(ctree, hf_quic_connection_number, tvb, 0, 0, conn->number);
-    PROTO_ITEM_SET_GENERATED(pi);
+    proto_item_set_generated(pi);
 #if 0
     proto_tree_add_debug_text(ctree, "Client CID: %s", cid_to_string(&conn->client_cids.data));
     proto_tree_add_debug_text(ctree, "Server CID: %s", cid_to_string(&conn->server_cids.data));
@@ -1791,24 +1881,26 @@ dissect_quic_long_header_common(tvbuff_t *tvb, packet_info *pinfo, proto_tree *q
     offset += 4;
 
     proto_tree_add_item_ret_uint(quic_tree, hf_quic_dcil, tvb, offset, 1, ENC_BIG_ENDIAN, &dcil);
-    proto_tree_add_item_ret_uint(quic_tree, hf_quic_scil, tvb, offset, 1, ENC_BIG_ENDIAN, &scil);
     offset++;
-
     if (dcil) {
-        dcil += 3;
         proto_tree_add_item(quic_tree, hf_quic_dcid, tvb, offset, dcil, ENC_NA);
         // TODO expert info on CID mismatch with connection
-        tvb_memcpy(tvb, dcid->cid, offset, dcil);
-        dcid->len = dcil;
+        if (dcil <= QUIC_MAX_CID_LENGTH) {
+            tvb_memcpy(tvb, dcid->cid, offset, dcil);
+            dcid->len = dcil;
+        }
         offset += dcil;
     }
 
+    proto_tree_add_item_ret_uint(quic_tree, hf_quic_scil, tvb, offset, 1, ENC_BIG_ENDIAN, &scil);
+    offset++;
     if (scil) {
-        scil += 3;
         proto_tree_add_item(quic_tree, hf_quic_scid, tvb, offset, scil, ENC_NA);
         // TODO expert info on CID mismatch with connection
-        tvb_memcpy(tvb, scid->cid, offset, scil);
-        scid->len = scil;
+        if (scil <= QUIC_MAX_CID_LENGTH) {
+            tvb_memcpy(tvb, scid->cid, offset, scil);
+            scid->len = scil;
+        }
         offset += scil;
     }
 
@@ -1833,15 +1925,13 @@ dissect_quic_retry_packet(tvbuff_t *tvb, packet_info *pinfo, proto_tree *quic_tr
     guint       retry_token_len;
 
     proto_tree_add_item(quic_tree, hf_quic_long_packet_type, tvb, offset, 1, ENC_NA);
-    proto_tree_add_item_ret_uint(quic_tree, hf_quic_odcil, tvb, offset, 1, ENC_NA, &odcil);
-    if (odcil) {
-        odcil += 3;
-    }
     offset += 1;
     col_set_str(pinfo->cinfo, COL_INFO, "Retry");
 
     offset = dissect_quic_long_header_common(tvb, pinfo, quic_tree, offset, quic_packet, &version, &dcid, &scid);
 
+    proto_tree_add_item_ret_uint(quic_tree, hf_quic_odcil, tvb, offset, 1, ENC_NA, &odcil);
+    offset++;
     proto_tree_add_item(quic_tree, hf_quic_odcid, tvb, offset, odcil, ENC_NA);
     offset += odcil;
     retry_token_len = tvb_reported_length_remaining(tvb, offset);
@@ -1874,18 +1964,29 @@ dissect_quic_long_header(tvbuff_t *tvb, packet_info *pinfo, proto_tree *quic_tre
     if (conn) {
         if (long_packet_type == QUIC_LPT_INITIAL) {
             cipher = !from_server ? &conn->client_initial_cipher : &conn->server_initial_cipher;
+        } else if (long_packet_type == QUIC_LPT_0RTT && !from_server) {
+            cipher = &conn->client_0rtt_cipher;
         } else if (long_packet_type == QUIC_LPT_HANDSHAKE) {
             cipher = !from_server ? &conn->client_handshake_cipher : &conn->server_handshake_cipher;
         }
     }
     /* Prepare the Initial/Handshake cipher for header/payload decryption. */
     if (!PINFO_FD_VISITED(pinfo) && conn && cipher) {
+#define DIGEST_MIN_SIZE 32  /* SHA256 */
+#define DIGEST_MAX_SIZE 48  /* SHA384 */
         const gchar *error = NULL;
+        gchar early_data_secret[DIGEST_MAX_SIZE];
+        guint early_data_secret_len = 0;
         if (long_packet_type == QUIC_LPT_INITIAL && !from_server &&
             !memcmp(&dcid, &conn->client_dcid_initial, sizeof(quic_cid_t))) {
             /* Create new decryption context based on the Client Connection
              * ID from the *very first* Client Initial packet. */
             quic_create_initial_decoders(&dcid, &error, conn);
+        } else if (long_packet_type == QUIC_LPT_0RTT) {
+            early_data_secret_len = tls13_get_quic_secret(pinfo, FALSE, TLS_SECRET_0RTT_APP, DIGEST_MIN_SIZE, DIGEST_MAX_SIZE, early_data_secret);
+            if (early_data_secret_len == 0) {
+                error = "Secrets are not available";
+            }
         } else if (long_packet_type == QUIC_LPT_HANDSHAKE) {
             if (!cipher->hp_cipher) {
                 quic_create_decoders(pinfo, conn, cipher, from_server, TLS_SECRET_HANDSHAKE, &error);
@@ -1894,17 +1995,32 @@ dissect_quic_long_header(tvbuff_t *tvb, packet_info *pinfo, proto_tree *quic_tre
         if (!error) {
             guint32 pkn32 = 0;
             int hp_cipher_algo = long_packet_type != QUIC_LPT_INITIAL && conn ? conn->cipher_algo : GCRY_CIPHER_AES128;
-            guint pn_offset = 6 + dcid.len + scid.len;
+            // PKN is after type(1) + version(4) + DCIL+DCID + SCIL+SCID
+            guint pn_offset = 1 + 4 + 1 + dcid.len + 1 + scid.len;
             if (long_packet_type == QUIC_LPT_INITIAL) {
                 pn_offset += tvb_get_varint(tvb, pn_offset, 8, &token_length, ENC_VARINT_QUIC);
                 pn_offset += (guint)token_length;
             }
             pn_offset += tvb_get_varint(tvb, pn_offset, 8, &payload_length, ENC_VARINT_QUIC);
-            if (quic_decrypt_header(tvb, pn_offset, cipher->hp_cipher, hp_cipher_algo, &first_byte, &pkn32)) {
+
+            // Assume failure unless proven otherwise.
+            error = "Header deprotection failed";
+            if (long_packet_type != QUIC_LPT_0RTT) {
+                if (quic_decrypt_header(tvb, pn_offset, cipher->hp_cipher, hp_cipher_algo, &first_byte, &pkn32)) {
+                    error = NULL;
+                }
+            } else {
+                // Cipher is not stored with 0-RTT data or key, perform trial decryption.
+                for (guint i = 0; quic_create_0rtt_decoder(i, early_data_secret, early_data_secret_len, cipher, &hp_cipher_algo); i++) {
+                    if (cipher->hp_cipher && quic_decrypt_header(tvb, pn_offset, cipher->hp_cipher, hp_cipher_algo, &first_byte, &pkn32)) {
+                        error = NULL;
+                        break;
+                    }
+                }
+            }
+            if (!error) {
                 quic_set_full_packet_number(conn, quic_packet, from_server, first_byte, pkn32);
                 quic_packet->first_byte = first_byte;
-            } else {
-                error = "Header deprotection failed";
             }
         }
         if (error) {
@@ -1985,6 +2101,10 @@ dissect_quic_short_header(tvbuff_t *tvb, packet_info *pinfo, proto_tree *quic_tr
     quic_info_data_t *conn = dgram_info->conn;
     const gboolean from_server = dgram_info->from_server;
 
+    proto_item *pi = proto_tree_add_item(quic_tree, hf_quic_short, tvb, 0, -1, ENC_NA);
+    proto_tree *hdr_tree = proto_item_add_subtree(pi, ett_quic_short_header);
+    proto_tree_add_item(hdr_tree, hf_quic_header_form, tvb, 0, 1, ENC_NA);
+
     if (conn) {
        dcid.len = from_server ? conn->client_cids.data.len : conn->server_cids.data.len;
     }
@@ -2000,13 +2120,13 @@ dissect_quic_short_header(tvbuff_t *tvb, packet_info *pinfo, proto_tree *quic_tr
         first_byte = quic_packet->first_byte;
     }
 #endif /* !HAVE_LIBGCRYPT_AEAD */
-    proto_tree_add_item(quic_tree, hf_quic_fixed_bit, tvb, offset, 1, ENC_NA);
-    proto_tree_add_item(quic_tree, hf_quic_spin_bit, tvb, offset, 1, ENC_NA);
+    proto_tree_add_item(hdr_tree, hf_quic_fixed_bit, tvb, offset, 1, ENC_NA);
+    proto_tree_add_item(hdr_tree, hf_quic_spin_bit, tvb, offset, 1, ENC_NA);
     if (quic_packet->pkn_len) {
         key_phase = (first_byte & SH_KP) != 0;
-        proto_tree_add_uint(quic_tree, hf_quic_short_reserved, tvb, offset, 1, first_byte);
-        proto_tree_add_boolean(quic_tree, hf_quic_key_phase, tvb, offset, 1, key_phase);
-        proto_tree_add_uint(quic_tree, hf_quic_packet_number_length, tvb, offset, 1, first_byte);
+        proto_tree_add_uint(hdr_tree, hf_quic_short_reserved, tvb, offset, 1, first_byte);
+        proto_tree_add_boolean(hdr_tree, hf_quic_key_phase, tvb, offset, 1, key_phase);
+        proto_tree_add_uint(hdr_tree, hf_quic_packet_number_length, tvb, offset, 1, first_byte);
     }
     offset += 1;
 
@@ -2015,10 +2135,12 @@ dissect_quic_short_header(tvbuff_t *tvb, packet_info *pinfo, proto_tree *quic_tr
 
     /* Connection ID */
     if (dcid.len > 0) {
-        proto_tree_add_item(quic_tree, hf_quic_dcid, tvb, offset, dcid.len, ENC_NA);
+        proto_tree_add_item(hdr_tree, hf_quic_dcid, tvb, offset, dcid.len, ENC_NA);
         tvb_memcpy(tvb, dcid.cid, offset, dcid.len);
         offset += dcid.len;
-        col_append_fstr(pinfo->cinfo, COL_INFO, ", DCID=%s", cid_to_string(&dcid));
+        const char *dcid_str = cid_to_string(&dcid);
+        col_append_fstr(pinfo->cinfo, COL_INFO, ", DCID=%s", dcid_str);
+        proto_item_append_text(pi, " DCID=%s", dcid_str);
     }
 
 #ifdef HAVE_LIBGCRYPT_AEAD
@@ -2031,12 +2153,13 @@ dissect_quic_short_header(tvbuff_t *tvb, packet_info *pinfo, proto_tree *quic_tr
     }
 
     /* Packet Number */
-    proto_tree_add_uint64(quic_tree, hf_quic_packet_number, tvb, offset, quic_packet->pkn_len, quic_packet->packet_number);
+    proto_tree_add_uint64(hdr_tree, hf_quic_packet_number, tvb, offset, quic_packet->pkn_len, quic_packet->packet_number);
     offset += quic_packet->pkn_len;
     col_append_fstr(pinfo->cinfo, COL_INFO, ", PKN: %" G_GINT64_MODIFIER "u", quic_packet->packet_number);
+    proto_item_append_text(pi, " PKN=%" G_GINT64_MODIFIER "u", quic_packet->packet_number);
 
     /* Protected Payload */
-    ti = proto_tree_add_item(quic_tree, hf_quic_protected_payload, tvb, offset, -1, ENC_NA);
+    ti = proto_tree_add_item(hdr_tree, hf_quic_protected_payload, tvb, offset, -1, ENC_NA);
 
     if (conn) {
         quic_process_payload(tvb, pinfo, quic_tree, ti, offset,
@@ -2094,16 +2217,9 @@ quic_get_message_tvb(tvbuff_t *tvb, const guint offset)
         // If this is not a VN packet but a valid long form, extract a subset.
         // TODO check for valid QUIC versions as future versions might change the format.
         if (version != 0) {
-            guint8 cid_lengths = tvb_get_guint8(tvb, offset + 5);
-            guint8 dcil = cid_lengths >> 4;
-            guint8 scil = cid_lengths & 0xf;
-            guint length = 6;
-            if (dcil) {
-                length += 3 + dcil;
-            }
-            if (scil) {
-                length += 3 + scil;
-            }
+            guint length = 5;   // flag (1 byte) + version (4 bytes)
+            length += 1 + tvb_get_guint8(tvb, offset + length); // DCID
+            length += 1 + tvb_get_guint8(tvb, offset + length); // SCID
             if (long_packet_type == QUIC_LPT_INITIAL) {
                 length += tvb_get_varint(tvb, offset + length, 8, &token_length, ENC_VARINT_QUIC);
                 length += (guint)token_length;
@@ -2149,21 +2265,19 @@ quic_extract_header(tvbuff_t *tvb, guint8 *long_packet_type, guint32 *version,
         // skip version
         offset += 4;
 
-        // read DCIL/SCIL (Connection ID Lengths).
-        guint8 cid_lengths = tvb_get_guint8(tvb, offset);
-        guint8 dcil = cid_lengths >> 4;
-        guint8 scil = cid_lengths & 0xf;
+        // read DCID and SCID (both are prefixed by a length byte).
+        guint8 dcil = tvb_get_guint8(tvb, offset);
         offset++;
 
-        if (dcil) {
-            dcil += 3;
+        if (dcil && dcil <= QUIC_MAX_CID_LENGTH) {
             tvb_memcpy(tvb, dcid->cid, offset, dcil);
             dcid->len = dcil;
-            offset += dcil;
         }
+        offset += dcil;
 
-        if (scil) {
-            scil += 3;
+        guint8 scil = tvb_get_guint8(tvb, offset);
+        offset++;
+        if (scil && scil <= QUIC_MAX_CID_LENGTH) {
             tvb_memcpy(tvb, scid->cid, offset, scil);
             scid->len = scil;
         }
@@ -2171,10 +2285,10 @@ quic_extract_header(tvbuff_t *tvb, guint8 *long_packet_type, guint32 *version,
         // Definitely not draft -10, set version to dummy value.
         *version = 0;
         // For short headers, the DCID length is unknown and could be 0 or
-        // anything from 4 to 18 bytes. Copy the maximum possible and let the
+        // anything from 1 to 20 bytes. Copy the maximum possible and let the
         // consumer truncate it as necessary.
-        tvb_memcpy(tvb, dcid->cid, offset, 18);
-        dcid->len = 18;
+        tvb_memcpy(tvb, dcid->cid, offset, QUIC_MAX_CID_LENGTH);
+        dcid->len = QUIC_MAX_CID_LENGTH;
     }
 }
 
@@ -2182,10 +2296,9 @@ static int
 dissect_quic(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree,
         void *data _U_)
 {
-    proto_item *quic_ti;
+    proto_item *quic_ti, *ti;
     proto_tree *quic_tree;
     guint       offset = 0;
-    guint32     header_form;
     quic_datagram *dgram_info = NULL;
     quic_packet_info_t *quic_packet = NULL;
 
@@ -2242,10 +2355,13 @@ dissect_quic(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree,
 
         tvbuff_t *next_tvb = quic_get_message_tvb(tvb, offset);
         proto_item_set_len(quic_ti, tvb_reported_length(next_tvb));
-        proto_tree_add_item_ret_uint(quic_tree, hf_quic_header_form, next_tvb, 0, 1, ENC_NA, &header_form);
+        ti = proto_tree_add_uint(quic_tree, hf_quic_packet_length, next_tvb, 0, 0, tvb_reported_length(next_tvb));
+        proto_item_set_generated(ti);
         guint new_offset = 0;
-        if (header_form) {
-            guint8 long_packet_type = (tvb_get_guint8(next_tvb, 0) & 0x30) >> 4;
+        guint8 first_byte = tvb_get_guint8(next_tvb, 0);
+        if (first_byte & 0x80) {
+            guint8 long_packet_type = (first_byte & 0x30) >> 4;
+            proto_tree_add_item(quic_tree, hf_quic_header_form, next_tvb, 0, 1, ENC_NA);
             guint32 version = tvb_get_ntohl(next_tvb, 1);
             if (version == 0) {
                 offset += dissect_quic_version_negotiation(next_tvb, pinfo, quic_tree, quic_packet);
@@ -2277,15 +2393,15 @@ dissect_quic_short_header_heur(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tr
         return FALSE;
     }
 
-    // Is this a SH packet after connection migration? SH (draft -14):
-    // Flag (1) + DCID (4-18) + PKN (1/2/4) + encrypted payload (>= 16).
-    if (tvb_captured_length(tvb) < 1 + 4 + 1 + 16) {
+    // Is this a SH packet after connection migration? SH (since draft -22):
+    // Flag (1) + DCID (1-20) + PKN (1/2/4) + encrypted payload (>= 16).
+    if (tvb_captured_length(tvb) < 1 + 1 + 1 + 16) {
         return FALSE;
     }
 
     // DCID length is unknown, so extract the maximum and look for a match.
-    quic_cid_t dcid = {.len=18};
-    tvb_memcpy(tvb, dcid.cid, 1, 18);
+    quic_cid_t dcid = {.len=QUIC_MAX_CID_LENGTH};
+    tvb_memcpy(tvb, dcid.cid, 1, QUIC_MAX_CID_LENGTH);
     gboolean from_server;
     if (!quic_connection_find(pinfo, QUIC_SHORT_PACKET, &dcid, &from_server)) {
         return FALSE;
@@ -2300,12 +2416,12 @@ dissect_quic_short_header_heur(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tr
 static gboolean dissect_quic_heur(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *data)
 {
     /*
-     * Since draft -12:
-     * Flag (1 byte) + Version (4 bytes) + DCIL/SCIL (1 byte) +
-     * Destination Connection ID (0/4..18 based on DCIL) +
-     * Source Connection ID (0/4..18 based on SCIL) +
+     * Since draft -22:
+     * Flag (1 byte) + Version (4 bytes) +
+     * Length (1 byte) + Destination Connection ID (0..255) +
+     * Length (1 byte) + Source Connection ID (0..255) +
      * Payload length (1/2/4/8) + Packet number (1/2/4 bytes) + Payload.
-     * (absolute minimum: 8 + payload)
+     * (absolute minimum: 9 + payload)
      * (for Version Negotiation, payload len + PKN + payload is replaced by
      * Supported Version (multiple of 4 bytes.)
      */
@@ -2364,6 +2480,58 @@ quic_cleanup(void)
     quic_server_connections = NULL;
 }
 
+/* Follow QUIC Stream functionality {{{ */
+
+static gchar *
+quic_follow_conv_filter(packet_info *pinfo, guint *stream, guint *sub_stream)
+{
+    if (((pinfo->net_src.type == AT_IPv4 && pinfo->net_dst.type == AT_IPv4) ||
+        (pinfo->net_src.type == AT_IPv6 && pinfo->net_dst.type == AT_IPv6))) {
+        gboolean from_server;
+        quic_info_data_t *conn = quic_connection_find_dcid(pinfo, NULL, &from_server);
+        if (!conn) {
+            return NULL;
+        }
+        // XXX Look up stream ID for the current packet.
+        guint stream_id = 0;
+        *stream = conn->number;
+        *sub_stream = stream_id;
+        return g_strdup_printf("quic.connection.number eq %u and quic.stream.stream_id eq %u", conn->number, stream_id);
+    }
+
+    return NULL;
+}
+
+static gchar *
+quic_follow_index_filter(guint stream, guint sub_stream)
+{
+    return g_strdup_printf("quic.connection.number eq %u and quic.stream.stream_id eq %u", stream, sub_stream);
+}
+
+static gchar *
+quic_follow_address_filter(address *src_addr _U_, address *dst_addr _U_, int src_port _U_, int dst_port _U_)
+{
+    // This appears to be solely used for tshark. Let's not support matching by
+    // IP addresses and UDP ports for now since that fails after connection
+    // migration. If necessary, use udp_follow_address_filter.
+    return NULL;
+}
+
+static tap_packet_status
+follow_quic_tap_listener(void *tapdata, packet_info *pinfo, epan_dissect_t *edt _U_, const void *data)
+{
+    // TODO fix filtering for multiple streams, see
+    // https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=16093
+    follow_tvb_tap_listener(tapdata, pinfo, NULL, data);
+    return TAP_PACKET_DONT_REDRAW;
+}
+
+guint32 get_quic_connections_count(void)
+{
+    return quic_connections_count;
+}
+/* Follow QUIC Stream functionality }}} */
+
 void
 proto_register_quic(void)
 {
@@ -2374,6 +2542,12 @@ proto_register_quic(void)
           { "Connection Number", "quic.connection.number",
             FT_UINT32, BASE_DEC, NULL, 0x0,
             "Connection identifier within this capture file", HFILL }
+        },
+
+        { &hf_quic_packet_length,
+          { "Packet Length", "quic.packet_length",
+            FT_UINT32, BASE_DEC, NULL, 0x0,
+            "Size of the QUIC packet", HFILL }
         },
 
         { &hf_quic_header_form,
@@ -2409,13 +2583,13 @@ proto_register_quic(void)
         },
         { &hf_quic_dcil,
           { "Destination Connection ID Length", "quic.dcil",
-            FT_UINT8, BASE_DEC, VALS(quic_cid_len_vals), 0xf0,
-            "Destination Connection ID Length (for non-zero lengths, add 3 for actual length)", HFILL }
+            FT_UINT8, BASE_DEC, NULL, 0x0,
+            NULL, HFILL }
         },
         { &hf_quic_scil,
           { "Source Connection ID Length", "quic.scil",
-            FT_UINT8, BASE_DEC, VALS(quic_cid_len_vals), 0x0f,
-            "Source Connection ID Length (for non-zero lengths, add 3 for actual length)", HFILL }
+            FT_UINT8, BASE_DEC, NULL, 0x0,
+            NULL, HFILL }
         },
         { &hf_quic_token_length,
           { "Token Length", "quic.token_length",
@@ -2448,20 +2622,25 @@ proto_register_quic(void)
             FT_UINT32, BASE_HEX, VALS(quic_version_vals), 0x0,
             NULL, HFILL }
         },
-        { &hf_quic_vn_unused, /* <= draft-07 */
+        { &hf_quic_vn_unused,
           { "Unused", "quic.vn.unused",
             FT_UINT8, BASE_HEX, NULL, 0x7F,
             NULL, HFILL }
         },
-        { &hf_quic_spin_bit,
-          { "Spin Bit", "quic.spin_bit",
-            FT_BOOLEAN, 8, NULL, 0x20,
-            "Latency Spin Bit", HFILL }
+        { &hf_quic_short,
+          { "QUIC Short Header", "quic.short",
+            FT_NONE, BASE_NONE, NULL, 0x0,
+            NULL, HFILL }
         },
         { &hf_quic_fixed_bit,
           { "Fixed Bit", "quic.fixed_bit",
             FT_BOOLEAN, 8, NULL, 0x40,
             "Must be 1", HFILL }
+        },
+        { &hf_quic_spin_bit,
+          { "Spin Bit", "quic.spin_bit",
+            FT_BOOLEAN, 8, NULL, 0x20,
+            "Latency Spin Bit", HFILL }
         },
         { &hf_quic_short_reserved,
           { "Reserved", "quic.short.reserved",
@@ -2492,7 +2671,7 @@ proto_register_quic(void)
 
         { &hf_quic_odcil,
           { "Original Destination Connection ID Length", "quic.odcil",
-            FT_UINT8, BASE_DEC, VALS(quic_cid_len_vals), 0x0f,
+            FT_UINT8, BASE_DEC, NULL, 0x0,
             NULL, HFILL }
         },
         { &hf_quic_odcid,
@@ -2577,7 +2756,7 @@ proto_register_quic(void)
         },
         { &hf_quic_rsts_application_error_code,
             { "Application Error code", "quic.rsts.application_error_code",
-              FT_UINT16, BASE_DEC, VALS(quic_application_error_code_vals), 0x0,
+              FT_UINT64, BASE_DEC, NULL, 0x0,
               "Indicates why the stream is being closed", HFILL }
         },
         { &hf_quic_rsts_final_size,
@@ -2593,7 +2772,7 @@ proto_register_quic(void)
         },
         { &hf_quic_ss_application_error_code,
             { "Application Error code", "quic.ss.application_error_code",
-              FT_UINT16, BASE_DEC, NULL, 0x0,
+              FT_UINT64, BASE_DEC, NULL, 0x0,
               "Indicates why the sender is ignoring the stream", HFILL }
         },
         /* CRYPTO */
@@ -2706,6 +2885,11 @@ proto_register_quic(void)
               "Indicating the stream limit at the time the frame was sent", HFILL }
         },
         /* NEW_CONNECTION_ID */
+        { &hf_quic_nci_retire_prior_to,
+            { "Retire Prior To", "quic.nci.retire_prior_to",
+              FT_UINT64, BASE_DEC, NULL, 0x0,
+              "A variable-length integer indicating which connection IDs should be retired", HFILL }
+        },
         { &hf_quic_nci_sequence,
             { "Sequence", "quic.nci.sequence",
               FT_UINT64, BASE_DEC, NULL, 0x0,
@@ -2747,12 +2931,12 @@ proto_register_quic(void)
         /* CONNECTION_CLOSE */
         { &hf_quic_cc_error_code,
             { "Error code", "quic.cc.error_code",
-              FT_UINT16, BASE_DEC|BASE_RANGE_STRING, RVALS(quic_transport_error_code_vals), 0x0,
+              FT_UINT64, BASE_DEC|BASE_RANGE_STRING, RVALS(quic_transport_error_code_vals), 0x0,
               "Indicates the reason for closing this connection", HFILL }
         },
         { &hf_quic_cc_error_code_app,
             { "Application Error code", "quic.cc.error_code.app",
-              FT_UINT16, BASE_DEC, VALS(quic_application_error_code_vals), 0x0,
+              FT_UINT64, BASE_DEC, NULL, 0x0,
               "Indicates the reason for closing this application", HFILL }
         },
         { &hf_quic_cc_error_code_tls_alert,
@@ -2775,10 +2959,22 @@ proto_register_quic(void)
               FT_STRING, BASE_NONE, NULL, 0x0,
               "A human-readable explanation for why the connection was closed", HFILL }
         },
+        /* DATAGRAM */
+        { &hf_quic_dg_length,
+            { "Datagram Length", "quic.dg.length",
+              FT_UINT64, BASE_DEC, NULL, 0x0,
+              "Specifying the length of the the datagram in bytes", HFILL }
+        },
+        { &hf_quic_dg,
+            { "Datagram", "quic.dg",
+              FT_BYTES, BASE_NONE, NULL, 0x0,
+              "The bytes of the datagram to be delivered", HFILL }
+        },
     };
 
     static gint *ett[] = {
         &ett_quic,
+        &ett_quic_short_header,
         &ett_quic_connection_info,
         &ett_quic_ft,
         &ett_quic_ftflags
@@ -2815,6 +3011,9 @@ proto_register_quic(void)
 
     register_init_routine(quic_init);
     register_cleanup_routine(quic_cleanup);
+
+    register_follow_stream(proto_quic, "quic_follow", quic_follow_conv_filter, quic_follow_index_filter, quic_follow_address_filter,
+                           udp_port_to_display, follow_quic_tap_listener);
 }
 
 void
@@ -2823,6 +3022,7 @@ proto_reg_handoff_quic(void)
     tls13_handshake_handle = find_dissector("tls13-handshake");
     dissector_add_uint_with_preference("udp.port", 0, quic_handle);
     heur_dissector_add("udp", dissect_quic_heur, "QUIC", "quic", proto_quic, HEURISTIC_ENABLE);
+    quic_follow_tap = register_tap("quic_follow");
 }
 
 /*
