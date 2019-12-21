@@ -1,3 +1,20 @@
+wireshark (3.2.0-1) UNRELEASED; urgency=medium
+
+  [ Balint Reczey ]
+  * New upstream version 3.2.0
+  * Bump symbols file names with new versions
+  * Build-depend on libzstd-dev, libbrotli-dev, and libspeexdsp-dev
+  * debian/control, debian/copyright: Use HTTPS in upstream URL
+
+  [ João Valverde ]
+  * debian/control: Kill libwscodecs plugin library, just use plugins.
+
+  [ Peter Wu ]
+  * debian/control: remove debhelper and cdbs from wireshark-dev to keep
+    Lintian happy
+
+ -- Balint Reczey <rbalint@ubuntu.com>  Sun, 22 Dec 2019 00:09:13 +0100
+
 wireshark (3.0.7-1) unstable; urgency=medium
 
   [ Balint Reczey ]
