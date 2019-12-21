@@ -1,10 +1,17 @@
-Description: Do not try to locate wireshark_be.py and wireshark_gen.py in
- non-standard places.
-Author: Frederic Peters <fpeters@debian.org>
+From: Frederic Peters <fpeters@debian.org>
+Date: Sun, 22 Dec 2019 00:18:56 +0100
+Subject: Do not try to locate wireshark_be.py and wireshark_gen.py in
 
+non-standard places.
+---
+ tools/idl2wrs | 33 ---------------------------------
+ 1 file changed, 33 deletions(-)
+
+diff --git a/tools/idl2wrs b/tools/idl2wrs
+index 7a51f4b..134a256 100755
 --- a/tools/idl2wrs
 +++ b/tools/idl2wrs
-@@ -65,41 +65,8 @@
+@@ -65,41 +65,8 @@ if [ $count -gt 1 ] ; then
      exit 1;
  fi
  
@@ -45,4 +52,4 @@ Author: Frederic Peters <fpeters@debian.org>
 -
  
  #
- # Editor modelines  -  http://www.wireshark.org/tools/modelines.html
+ # Editor modelines  -  https://www.wireshark.org/tools/modelines.html

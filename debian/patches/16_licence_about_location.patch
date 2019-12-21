@@ -1,10 +1,17 @@
-Description: Change location of license file in about dialog
-Forwarded: not-needed
-Author: Frederic Peters <fpeters@debian.org>
+From: Frederic Peters <fpeters@debian.org>
+Date: Sun, 22 Dec 2019 00:18:56 +0100
+Subject: Change location of license file in about dialog
 
+Forwarded: not-needed
+---
+ ui/qt/about_dialog.cpp | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/ui/qt/about_dialog.cpp b/ui/qt/about_dialog.cpp
+index 86eee1a..9f36c70 100644
 --- a/ui/qt/about_dialog.cpp
 +++ b/ui/qt/about_dialog.cpp
-@@ -392,7 +392,7 @@
+@@ -369,7 +369,7 @@ AboutDialog::AboutDialog(QWidget *parent) :
  #if defined(_WIN32)
      f_license.setFileName(get_datafile_path("COPYING.txt"));
  #else
