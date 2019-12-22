@@ -1,4 +1,4 @@
-wireshark (3.2.0-1~exp0) UNRELEASED; urgency=medium
+wireshark (3.2.0-1~exp0) experimental; urgency=medium
 
   [ Balint Reczey ]
   * New upstream version 3.2.0
@@ -15,7 +15,7 @@ wireshark (3.2.0-1~exp0) UNRELEASED; urgency=medium
   * debian/control: remove debhelper and cdbs from wireshark-dev to keep
     Lintian happy
 
- -- Balint Reczey <rbalint@ubuntu.com>  Sun, 22 Dec 2019 02:08:36 +0100
+ -- Balint Reczey <rbalint@ubuntu.com>  Sun, 22 Dec 2019 17:08:36 +0100
 
 wireshark (3.0.7-1) unstable; urgency=medium
 
