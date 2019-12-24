@@ -1,3 +1,9 @@
+wireshark (3.2.0-1) unstable; urgency=medium
+
+  * Upload to unstable
+
+ -- Balint Reczey <rbalint@ubuntu.com>  Tue, 24 Dec 2019 23:29:45 +0100
+
 wireshark (3.2.0-1~exp0) experimental; urgency=medium
 
   [ Balint Reczey ]
