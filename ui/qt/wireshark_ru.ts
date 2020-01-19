@@ -92,8 +92,8 @@
         <translation>Каталог не может быть создан</translation>
     </message>
     <message>
-        <source>The directory %1 could not be created!</source>
-        <translation>Каталог %1 не может быть создан!</translation>
+        <source>The directory %1 could not be created.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Show in Finder</source>
@@ -3803,11 +3803,19 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     </message>
     <message>
         <source>All packets</source>
-        <translation>Все пакеты</translation>
+        <translation type="vanished">Все пакеты</translation>
     </message>
     <message>
         <source>TCP errors</source>
-        <translation>Ошибки TCP</translation>
+        <translation type="vanished">Ошибки TCP</translation>
+    </message>
+    <message>
+        <source>All Packets</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>TCP Errors</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Hover over the graph for details.</source>
@@ -5395,6 +5403,10 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     <message>
         <source>Show packet separator</source>
         <translation>Показать разделитель пакетов</translation>
+    </message>
+    <message>
+        <source>Show column definition in column context menu</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Status Bar settings:</source>

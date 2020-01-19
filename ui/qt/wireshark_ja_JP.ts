@@ -25,11 +25,11 @@
     </message>
     <message>
         <source>Copy the version information to the clipboard</source>
-        <translation type="unfinished"></translation>
+        <translation>バージョン情報をクリップボードにコピーします</translation>
     </message>
     <message>
         <source>Copy To Clipboard</source>
-        <translation type="unfinished">クリップボードにコピー</translation>
+        <translation>クリップボードにコピー</translation>
     </message>
     <message>
         <source>Authors</source>
@@ -92,8 +92,8 @@
         <translation>ディレクトリを作成できませんでした</translation>
     </message>
     <message>
-        <source>The directory %1 could not be created!</source>
-        <translation>ディレクトリ %1 を作成出来ませんでした</translation>
+        <source>The directory %1 could not be created.</source>
+        <translation>ディレクトリ %1 を作成できませんでした</translation>
     </message>
     <message>
         <source>Show in Finder</source>
@@ -270,7 +270,7 @@
     </message>
     <message>
         <source>LMP Subversion</source>
-        <translation type="unfinished">LMPサブバージョン</translation>
+        <translation>LMP サブバージョン</translation>
     </message>
     <message>
         <source>Manufacturer</source>
@@ -777,6 +777,13 @@
     <message>
         <source>Automatically detect file type</source>
         <translation>ファイル種別を自動的に検出</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1, error after %Ln packet(s)</source>
+        <oldsource>%1, error after %2 packets</oldsource>
+        <translation type="vanished">
+            <numerusform>%Ln パケットの後に %1 エラー </numerusform>
+        </translation>
     </message>
     <message>
         <source>Prepend packets</source>
@@ -3756,11 +3763,19 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     </message>
     <message>
         <source>All packets</source>
-        <translation>すべてのパケット</translation>
+        <translation type="vanished">すべてのパケット</translation>
     </message>
     <message>
         <source>TCP errors</source>
-        <translation>TCPエラー</translation>
+        <translation type="vanished">TCPエラー</translation>
+    </message>
+    <message>
+        <source>All Packets</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>TCP Errors</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Hover over the graph for details.</source>
@@ -5343,6 +5358,10 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     </message>
     <message>
         <source>Show packet separator</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show column definition in column context menu</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

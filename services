@@ -5300,6 +5300,7 @@ msi-cps-rm-disc	8675/udp	# Motorola Solutions Customer Programming Software for 
 sun-as-jmxrmi	8686/tcp/udp	# Sun App Server - JMX/RMI
 openremote-ctrl	8688/tcp	# OpenRemote Controller HTTP/REST
 vnyx		8699/tcp	# VNYX Primary Port
+semi-grpc	8710/tcp	# gRPC for SEMI Standards implementations
 nvc		8711/tcp	# Nuance Voice Control
 dtp-net		8732/udp	# DASGIP Net Services
 ibus		8733/tcp/udp	# iBus
@@ -5310,6 +5311,7 @@ ultraseek-http	8765/tcp/udp	# Ultraseek HTTP
 amcs		8766/tcp/udp	# Agilent Connectivity Service
 core-of-source	8767/tcp	# Online mobile multiplayer game
 sandpolis	8768/tcp	# Sandpolis Server
+oktaauthenticat	8769/tcp	# Okta MultiPlatform Access Mgmt for Cloud Svcs
 dpap		8770/tcp/udp	# Digital Photo Access Protocol (iPhoto)
 uec		8778/tcp	# Stonebranch Universal Enterprise Controller
 msgclnt		8786/tcp/udp	# Message Client
@@ -5968,6 +5970,7 @@ astrolink	27876/tcp	# Astrolink Protocol
 tw-auth-key	27999/tcp/udp	# TW Authentication/Key Distribution and
 nxlmd		28000/tcp/udp	# NX License Manager
 pqsp		28001/tcp	# PQ Service
+gruber-cashreg	28010/tcp	# Gruber cash registry protocol
 a27-ran-ran	28119/udp	# A27 cdma2000 RAN Management
 voxelstorm	28200/tcp/udp	# VoxelStorm game server
 siemensgsm	28240/tcp/udp	# Siemens GSM

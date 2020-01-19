@@ -32,7 +32,7 @@ project(${_project_name} C CXX)
 set(GIT_REVISION 0)
 set(PROJECT_MAJOR_VERSION 3)
 set(PROJECT_MINOR_VERSION 2)
-set(PROJECT_PATCH_VERSION 0)
+set(PROJECT_PATCH_VERSION 1)
 set(PROJECT_BUILD_VERSION ${GIT_REVISION})
 set(PROJECT_VERSION_EXTENSION "")
 
@@ -1188,7 +1188,7 @@ else()
 endif()
 
 # Windows version updates
-ws_find_package(WINSPARKLE ENABLE_WINSPARKLE HAVE_SOFTWARE_UPDATE)
+ws_find_package(WinSparkle ENABLE_WINSPARKLE HAVE_SOFTWARE_UPDATE)
 
 find_package( Asciidoctor 1.5 )
 
@@ -1960,10 +1960,8 @@ if(WIN32)
 		add_custom_command(TARGET pdb_zip_package POST_BUILD
 			COMMAND ${CMAKE_COMMAND} -E remove -f "${_pdb_zip}"
 			COMMAND ${ZIP_EXECUTABLE} a -tzip -mmt=on "${_pdb_zip_win}"
-				*.pdb *.lib
-				extcap/*.pdb
-				${PLUGIN_VERSION_DIR}/epan/*.pdb
-				${PLUGIN_VERSION_DIR}/wiretap/*.pdb
+				-bb2
+				-r *.pdb *.lib
 			WORKING_DIRECTORY "${_dll_output_dir}"
 		)
 	endif()
@@ -1992,7 +1990,7 @@ if(WIN32)
 				${CMAKE_BINARY_DIR}/${_md_file}.txt
 				${CMAKE_BINARY_DIR}/${_text_file}
 			DEPENDS
-				${CMAKE_SOURCE_DIR}/${_text_file}
+				${CMAKE_SOURCE_DIR}/${_md_file}
 		)
 	endforeach()
 endif()
@@ -2784,6 +2782,14 @@ if(ENABLE_APPLICATION_BUNDLE)
 	# a signed ChmodBPF script.
 	set (install_chmodbpf_component_pkg "${CMAKE_BINARY_DIR}/install.ChmodBPF.pkg")
 	add_custom_command(OUTPUT "${install_chmodbpf_component_pkg}"
+		COMMAND find
+			"${CMAKE_SOURCE_DIR}/packaging/macosx/ChmodBPF/root"
+			-type d
+			-exec chmod 755 "{}" +
+		COMMAND chmod 644
+			"${CMAKE_SOURCE_DIR}/packaging/macosx/ChmodBPF/root/Library/LaunchDaemons/org.wireshark.ChmodBPF.plist"
+		COMMAND chmod 755
+			"${CMAKE_SOURCE_DIR}/packaging/macosx/ChmodBPF/root/Library/Application Support/Wireshark/ChmodBPF/ChmodBPF"
 		COMMAND "${CMAKE_SOURCE_DIR}/packaging/macosx/osx-extras.sh"
 		COMMAND pkgbuild
 			--identifier org.wireshark.ChmodBPF.pkg
@@ -2838,6 +2844,14 @@ if(ENABLE_APPLICATION_BUNDLE)
 
 	set (install_path_helper_component_pkg "${CMAKE_BINARY_DIR}/install.path_helper.pkg")
 	add_custom_command(OUTPUT "${install_path_helper_component_pkg}"
+		COMMAND find
+			"${CMAKE_SOURCE_DIR}/packaging/macosx/path_helper/root"
+			-type d
+			-exec chmod 755 "{}" +
+		COMMAND find
+			"${CMAKE_SOURCE_DIR}/packaging/macosx/path_helper/root"
+			-type f
+			-exec chmod 644 "{}" +
 		COMMAND pkgbuild
 			--identifier org.wireshark.path_helper.pkg
 			--version 1.0
@@ -3243,9 +3257,22 @@ if (DOXYGEN_EXECUTABLE)
 		COMMAND ${DOXYGEN_EXECUTABLE} doxygen.cfg
 	)
 
+	if (WIN32)
+		add_custom_target(wsar_html_perms DEPENDS wsar_html)
+	else()
+		add_custom_target(wsar_html_perms
+			COMMAND find wsar_html
+				-type d
+				-exec chmod 755 "{}" +
+			COMMAND find wsar_html
+				-type f
+				-exec chmod 644 "{}" +
+			DEPENDS wsar_html)
+	endif()
+
 	add_custom_target(wsar_html_zip
 		COMMAND ${CMAKE_COMMAND} -E tar "cfv" "wsar_html.zip" --format=zip wsar_html
-		DEPENDS wsar_html
+		DEPENDS wsar_html_perms
 	)
 	set_target_properties(wsar_html wsar_html_zip PROPERTIES
 		FOLDER "Docs"
