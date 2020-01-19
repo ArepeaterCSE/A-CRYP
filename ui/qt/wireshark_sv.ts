@@ -92,8 +92,8 @@
         <translation>Katalogen kunde inte skapas</translation>
     </message>
     <message>
-        <source>The directory %1 could not be created!</source>
-        <translation>Katalogen %1 kunde inte skapas!</translation>
+        <source>The directory %1 could not be created.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Show in Finder</source>
@@ -3767,11 +3767,19 @@ Till exempel, använd 1 timma för att en ny fil skall skapas varje timma vid he
     </message>
     <message>
         <source>All packets</source>
-        <translation>Alla paket</translation>
+        <translation type="vanished">Alla paket</translation>
     </message>
     <message>
         <source>TCP errors</source>
-        <translation>TCP-fel</translation>
+        <translation type="vanished">TCP-fel</translation>
+    </message>
+    <message>
+        <source>All Packets</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>TCP Errors</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Hover over the graph for details.</source>
@@ -5357,6 +5365,10 @@ Till exempel, använd 1 timma för att en ny fil skall skapas varje timma vid he
     <message>
         <source>Show packet separator</source>
         <translation>Visa paketavdelare</translation>
+    </message>
+    <message>
+        <source>Show column definition in column context menu</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Status Bar settings:</source>

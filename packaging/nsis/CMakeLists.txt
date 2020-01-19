@@ -46,7 +46,7 @@ endif()
 set (MMDBRESOLVE_EXE ${MAXMINDDB_FOUND})
 
 # Must match ${EXTRA_INSTALLER_DIR}/Npcap-X.Y.Z.exe
-set(NPCAP_PACKAGE_VERSION "0.9984")
+set(NPCAP_PACKAGE_VERSION "0.9986")
 
 set(USBPCAP_PACKAGE_VERSION "1.5.3.0")
 
@@ -219,6 +219,7 @@ macro( ADD_NSIS_PACKAGE_TARGET )
 				-Executable $<TARGET_FILE:wireshark>
 				-FilePath ${_nsis_binary_dir}/qt-dll-manifest.nsh
 				$<$<CONFIG:Debug>:-DebugConfig>
+			DEPENDS "${_nsis_source_dir}/windeployqt-to-nsis.ps1"
 		)
 
 		# Build NSIS package dependencies. We build the package in
