@@ -14,21 +14,49 @@ It is used for troubleshooting, analysis, development and education.
 
 == What’s New
 
-* The Windows installers now ship with Npcap 0.9986.
-  They previously shipped with Npcap 0.9984.
+Automatic updates were inadvertently disabled in the Wireshark 3.2.1 64-bit and 32-bit Windows installers.
+If you're running Wireshark 3.2.1 on Windows you will have to update to a later version manually.
+wsbuglink:16381[]
 
 === Bug Fixes
 
 The following vulnerabilities have been fixed:
 
-* wssalink:2020-01[]
-WASSP dissector crash.
-wsbuglink:16324[].
-cveidlink:2020-7044[].
-// Fixed in master: 71b59b18e4
-// Fixed in master-3.2: f90a3720b7
-// Fixed in master-3.0: N/A
-// Fixed in master-2.6: N/A
+* wssalink:2020-03[]
+LTE RRC dissector memory leak.
+wsbuglink:16341[].
+// cveidlink:2019-xxxxx[].
+// Fixed in master: adeeb7f2da
+// Fixed in master-3.2: 0ce952b724
+// Fixed in master-3.0: 873dca931a
+// Fixed in master-2.6: 086003c9d6
+
+* wssalink:2020-04[]
+WiMax DLMAP dissector crash.
+wsbuglink:16368[].
+// cveidlink:2019-xxxxx[].
+// Fixed in master: 7ce2ca316c, 6dad599a8a
+// Fixed in master-3.2: 49c6720028, 5a13c2316f
+// Fixed in master-3.0: 135cf649b1, 3daba57466
+// Fixed in master-2.6: 93d6b03a67, 6b98dc6370
+
+* wssalink:2020-05[]
+EAP dissector crash.
+wsbuglink:16397[].
+// cveidlink:2019-xxxxx[].
+// Fixed in master: 8bda8642df
+// Fixed in master-3.2: 79769da3b5
+// Fixed in master-3.0: 924ae4d091
+// Fixed in master-2.6: 9fe2de783d
+
+* wssalink:2020-06[]
+WireGuard dissector crash.
+wsbuglink:16394[].
+// cveidlink:2019-xxxxx[].
+// Fixed in master: b2ee7a2876
+// Fixed in master-3.2: 73c5fff899
+// Fixed in master-3.0: n/a
+// Fixed in master-2.6: n/a
 
 The following bugs have been fixed:
 
@@ -36,47 +64,39 @@ The following bugs have been fixed:
 //* wsbuglink:6000[Wireshark bug]
 //* cveidlink:2014-2486[]
 //* Wireshark is solely responsible for the decline of shopping malls in your area.
-// cp /dev/null /tmp/buglist.txt ; for bugnumber in `git log --stat v3.2.2rc0..| grep ' Bug:' | awk '{print $2}' | sort -n -u ` ; do "$(git rev-parse --show-toplevel)/tools/gen-bugnote" $bugnumber; pbpaste >> /tmp/buglist.txt; done
+// cp /dev/null /tmp/buglist.txt ; for bugnumber in `git log --stat v3.2.3rc0..| grep ' Bug:' | awk '{print $2}' | sort -n -u ` ; do "$(git rev-parse --show-toplevel)/tools/gen-bugnote" $bugnumber; pbpaste >> /tmp/buglist.txt; done
 
-* Incorrect parsing of USB CDC packets. wsbuglink:14587[].
+* Add (IETF) QUIC Dissector. wsbuglink:13881[].
 
-* Wireshark fails to create directory if parent directory does not yet exist. wsbuglink:16143[].
+* Support for CoAP over TCP and WebSockets (RFC 8323). wsbuglink:15910[].
 
-* Buildbot crash output: randpkt-2019-11-30-22633.pcap. wsbuglink:16240[].
+* SMB IOCTL response packet with BUFFER_OVERFLOW status is dissected improperly. wsbuglink:16261[].
 
-* Closing Flow Graph closes (crashes) main GUI window. wsbuglink:16260[].
+* Wireshark fails to build with GCC-9. wsbuglink:16319[].
 
-* Wireshark interprets websocket frames after HTTP handshake in a wrong way. wsbuglink:16274[].
+* NVMe/TCP ICReq PDU Not Interpreted Correctly. wsbuglink:16333[].
 
-* A-bis/OML: IPA Destination IP Address attribute contains inverted value (endianness). wsbuglink:16282[].
+* ICMP: No response if ICMP reply packet has an ICMP checksum of 0x0000. wsbuglink:16334[].
 
-* wiretap/log3gpp.c: 2 * leap before looking ?. wsbuglink:16283[].
+* Display filter parsing broken after upgrade from 3.0.7. wsbuglink:16336[].
 
-* Opening shell terminal prints Wireshark: Permission denied. wsbuglink:16284[].
+* IPv4 fragment offset value is incorrect in IPv4 header decode. wsbuglink:16344[].
 
-* h264: SPS frame_crop_right_offset shown in UI as frame_crop_left_offset. wsbuglink:16285[].
+* RTCP frame length warning for SAT&gt;IP APP packets. wsbuglink:16345[].
 
-* BGP: update of &quot;Sub-TLV Length&quot; by draft-ietf-idr-tunnel-encaps. wsbuglink:16294[].
+* RTP export to rtpdump file doesn't work. wsbuglink:16351[].
 
-* SPNEGO+GSS-API+Kerberos+ap-options dissection produces &quot;Unknown Bit(s)&quot; expert message. wsbuglink:16301[].
+* CFDP dissector skips a byte. wsbuglink:16361[].
 
-* USB Audio feature unit descriptor is incorrectly dissected. wsbuglink:16305[].
+* ISAKMP: IKEv2 transforms and proposal have critical bit (BUG). wsbuglink:16364[].
 
-* Compiling the .y files fails with Berkeley YACC. wsbuglink:16306[].
+* No IPv4/IPv6 hosts in Resolved Addresses dialog. wsbuglink:16366[].
 
-* PDB files in Windows installer. wsbuglink:16307[].
+* Lack of Check for Updates option in the Windows GUI. wsbuglink:16381[].
 
-* NAS-5GS 5GS network feature support lacks MCSI, EMCN3 two fields (octet 4). wsbuglink:16310[].
+* LLDP dissector consumes all octets to the end of the TVB and eth trailer dissector does not get called. wsbuglink:16387[].
 
-* Option to change “Packet List” columns header right click pop-up menu behavior. wsbuglink:16317[].
-
-* DLT: Dissector does not parse multiple DLT messages in single UDP packet. wsbuglink:16321[].
-
-* ISAKMP Dissection: Enhance  Source id and Destination ID field of GDOI SA TEK payload for non IP ID type. wsbuglink:16233[].
-
-* DOIP: Typo in &quot;identifcation request messages&quot;. wsbuglink:16325[].
-
-* Toolbar &quot;?&quot; help button - no text/help displayed. wsbuglink:16327[].
+* LACP dissector consumes all octets to the end of the TVB and eth trailer dissector does not get called. wsbuglink:16388[].
 
 === New and Updated Features
 
@@ -101,36 +121,38 @@ There are no new protocols in this release.
 // Add one protocol per line between the -- delimiters.
 [commaize]
 --
-802.11 Radiotap
-ASN.1 BER
-BGP
-DLT
-DOIP
-GSM A-bis/OML
-GSM A RR
-H264
-HTTP
-IEC 60870-5-104
-IEEE 802.11
+ARTNET
+CFDP
+CoAP
+EAP
+GTP
+ICMP
+ICMPv6
 IPv4
 ISAKMP
-NAS 5GS
-rtnetlink
-SIP
-TIPC
-USB Audio
-USB CDC
-WASSP
+LACP
+LLDP
+LTE RRC
+NBAP
+NVME-TCP
+QUIC
+RDM
+RTCP
+RTP
+SMB
+SOME/IP
+TLS
+WiMax DLMAP
+WireGuard
 --
 
 === New and Updated Capture File Support
 
-// There is no new or updated capture file support in this release.
+There is no new or updated capture file support in this release.
 // Add one file type per line between the -- delimiters.
-[commaize]
---
-3gpp phone log
---
+// [commaize]
+// --
+// --
 
 // === New and Updated Capture Interfaces support
 

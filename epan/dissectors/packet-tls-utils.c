@@ -1376,7 +1376,7 @@ const value_string compress_certificate_algorithm_vals[] = {
 
 const value_string quic_transport_parameter_id[] = {
     { SSL_HND_QUIC_TP_ORIGINAL_CONNECTION_ID, "original_connection_id" },
-    { SSL_HND_QUIC_TP_IDLE_TIMEOUT, "idle_timeout" },
+    { SSL_HND_QUIC_TP_MAX_IDLE_TIMEOUT, "max_idle_timeout" },
     { SSL_HND_QUIC_TP_STATELESS_RESET_TOKEN, "stateless_reset_token" },
     { SSL_HND_QUIC_TP_MAX_PACKET_SIZE, "max_packet_size" },
     { SSL_HND_QUIC_TP_INITIAL_MAX_DATA, "initial_max_data" },
@@ -1391,21 +1391,27 @@ const value_string quic_transport_parameter_id[] = {
     { SSL_HND_QUIC_TP_PREFERRED_ADDRESS, "preferred_address" },
     { SSL_HND_QUIC_TP_ACTIVE_CONNECTION_ID_LIMIT, "active_connection_id_limit" },
     { SSL_HND_QUIC_TP_MAX_DATAGRAM_FRAME_SIZE, "max_datagram_frame_size" },
+    { SSL_HND_QUIC_TP_LOSS_BITS, "loss_bits" },
+    { SSL_HND_QUIC_TP_MIN_ACK_DELAY, "min_ack_delay" },
     { 0, NULL }
 };
 
 /* Lookup tables }}} */
 
 void
-quic_transport_parameter_id_base_custom(gchar *result, guint32 parameter_id)
+quic_transport_parameter_id_base_custom(gchar *result, guint64 parameter_id)
 {
-
-    /* GREASE ? https://tools.ietf.org/html/draft-ietf-quic-transport-23#section-18.1 */
-    if ( ( (parameter_id - 27) % 31) == 0 ) {
-        g_snprintf(result, ITEM_LABEL_LENGTH, "GREASE (0x%04x)", parameter_id);
+    const char *label;
+    /* GREASE? https://tools.ietf.org/html/draft-ietf-quic-transport-27#section-18.1 */
+    if (((parameter_id - 27) % 31) == 0) {
+        label = "GREASE";
+    } else if (parameter_id > 0xffffffff) {
+        // There are no 64-bit Parameter IDs at the moment.
+        label = "Unknown";
     } else {
-        g_snprintf(result, ITEM_LABEL_LENGTH, "%s (0x%04x)", val_to_str_const(parameter_id, quic_transport_parameter_id, "Unknown"), parameter_id);
+        label = val_to_str_const((guint32)parameter_id, quic_transport_parameter_id, "Unknown");
     }
+    g_snprintf(result, ITEM_LABEL_LENGTH, "%s (0x%02" G_GINT64_MODIFIER "x)", label, parameter_id);
 }
 
 /* we keep this internal to packet-tls-utils, as there should be
@@ -6598,35 +6604,19 @@ ssl_dissect_hnd_hello_ext_quic_transport_parameters(ssl_common_dissect_t *hf, tv
                                                     proto_tree *tree, guint32 offset, guint32 offset_end,
                                                     guint8 hnd_type _U_, SslDecryptSession *ssl _U_)
 {
-    guint32 quic_length, parameter_length, next_offset;
+    gboolean use_varint_encoding = TRUE;    // Whether this is draft -27 or newer.
+    guint32 next_offset;
 
-    /* https://tools.ietf.org/html/draft-ietf-quic-transport-22#section-18
-    *  uint32 QuicVersion;
-     *  enum {
-     *     original_connection_id(0),
-     *     idle_timeout(1),
-     *     stateless_reset_token(2),
-     *     max_packet_size(3),
-     *     initial_max_data(4),
-     *     initial_max_stream_data_bidi_local(5),
-     *     initial_max_stream_data_bidi_remote(6),
-     *     initial_max_stream_data_uni(7),
-     *     initial_max_streams_bidi(8),
-     *     initial_max_streams_uni(9),
-     *     ack_delay_exponent(10),
-     *     max_ack_delay(11),
-     *     disable_migration(12),
-     *     preferred_address(13),
-     *     active_connection_id_limit(14),
-     *     (65535)
-     *  } TransportParameterId;
+    /* https://tools.ietf.org/html/draft-ietf-quic-transport-25#section-18
+     *
+     * Note: the following structures are not literally defined in the spec,
+     * they instead use an ASCII diagram.
      *
      *   struct {
-     *     TransportParameterId parameter;
+     *     uint16 id;
      *     opaque value<0..2^16-1>;
-     *  } TransportParameter;
-     *
-     *  TransportParameter TransportParameters<0..2^16-1>;
+     *  } TransportParameter;                               // before draft -27
+     *  TransportParameter TransportParameters<0..2^16-1>;  // before draft -27
      *
      *  struct {
      *    opaque ipv4Address[4];
@@ -6638,16 +6628,31 @@ ssl_dissect_hnd_hello_ext_quic_transport_parameters(ssl_common_dissect_t *hf, tv
      *  } PreferredAddress;
      */
 
-    /* TransportParameter TransportParameters<0..2^16-1>; */
-    if (!ssl_add_vector(hf, tvb, pinfo, tree, offset, offset_end, &quic_length,
-                        hf->hf.hs_ext_quictp_len, 0, G_MAXUINT16)) {
-        return offset_end;
+    if (offset_end - offset >= 6 &&
+            2 + (guint)tvb_get_ntohs(tvb, offset) == offset_end - offset &&
+            6 + (guint)tvb_get_ntohs(tvb, offset + 4) <= offset_end - offset) {
+        // Assume encoding of Transport Parameters draft -26 or older with at
+        // least one transport parameter that has a valid length.
+        use_varint_encoding = FALSE;
     }
-    offset += 2;
-    next_offset = offset + quic_length;
+
+    if (use_varint_encoding) {
+        next_offset = offset_end;
+    } else {
+        guint32 quic_length;
+        // Assume draft -26 or earlier.
+        /* TransportParameter TransportParameters<0..2^16-1>; */
+        if (!ssl_add_vector(hf, tvb, pinfo, tree, offset, offset_end, &quic_length,
+                            hf->hf.hs_ext_quictp_len, 0, G_MAXUINT16)) {
+            return offset_end;
+        }
+        offset += 2;
+        next_offset = offset + quic_length;
+    }
 
     while (offset < next_offset) {
         guint32 parameter_type;
+        guint32 parameter_length;
         proto_tree *parameter_tree;
         guint32 parameter_end_offset;
         guint64 value;
@@ -6655,26 +6660,46 @@ ssl_dissect_hnd_hello_ext_quic_transport_parameters(ssl_common_dissect_t *hf, tv
 
         parameter_tree = proto_tree_add_subtree(tree, tvb, offset, 4, hf->ett.hs_ext_quictp_parameter,
                                                 NULL, "Parameter");
-        /* TransportParameterId parameter */
-        proto_tree_add_item_ret_uint(parameter_tree, hf->hf.hs_ext_quictp_parameter_type,
-                                     tvb, offset, 2, ENC_BIG_ENDIAN, &parameter_type);
-        offset += 2;
+        /* TransportParameter ID and Length. */
+        if (use_varint_encoding) {
+            guint64 parameter_type64, parameter_length64;
+            guint32 type_len = 0;
 
-        /* GREASE ? https://tools.ietf.org/html/draft-ietf-quic-transport-23#section-18.1 */
-        if ( ( (parameter_type - 27) % 31) == 0 ) {
+            proto_tree_add_item_ret_varint(parameter_tree, hf->hf.hs_ext_quictp_parameter_type,
+                                           tvb, offset, -1, ENC_VARINT_QUIC, &parameter_type64, &type_len);
+            parameter_type = (guint32)parameter_type64;
+            offset += type_len;
+
+            proto_tree_add_item_ret_varint(parameter_tree, hf->hf.hs_ext_quictp_parameter_len,
+                                           tvb, offset, -1, ENC_VARINT_QUIC, &parameter_length64, &len);
+            parameter_length = (guint32)parameter_length64;
+            offset += len;
+
+            proto_item_set_len(parameter_tree, type_len + len + parameter_length);
+        } else {
+            parameter_type = tvb_get_ntohs(tvb, offset);
+            proto_tree_add_item(parameter_tree, hf->hf.hs_ext_quictp_parameter_type,
+                                tvb, offset, 2, ENC_BIG_ENDIAN);
+            offset += 2;
+
+            /* opaque value<0..2^16-1> */
+            if (!ssl_add_vector(hf, tvb, pinfo, parameter_tree, offset, next_offset, &parameter_length,
+                                hf->hf.hs_ext_quictp_parameter_len_old, 0, G_MAXUINT16)) {
+                return next_offset;
+            }
+            offset += 2;
+
+            proto_item_set_len(parameter_tree, 4 + parameter_length);
+        }
+
+        /* GREASE? https://tools.ietf.org/html/draft-ietf-quic-transport-27#section-18.1 */
+        if (((parameter_type - 27) % 31) == 0) {
             proto_item_append_text(parameter_tree, ": GREASE");
         } else {
             proto_item_append_text(parameter_tree, ": %s", val_to_str(parameter_type, quic_transport_parameter_id, "Unknown"));
         }
 
-        /* opaque value<0..2^16-1> */
-        if (!ssl_add_vector(hf, tvb, pinfo, parameter_tree, offset, next_offset, &parameter_length,
-                            hf->hf.hs_ext_quictp_parameter_len, 0, G_MAXUINT16)) {
-            return next_offset;
-        }
-        offset += 2;
         proto_item_append_text(parameter_tree, " (len=%u)", parameter_length);
-        proto_item_set_len(parameter_tree, 4 + parameter_length);
         parameter_end_offset = offset + parameter_length;
 
         proto_tree_add_item(parameter_tree, hf->hf.hs_ext_quictp_parameter_value,
@@ -6686,8 +6711,8 @@ ssl_dissect_hnd_hello_ext_quic_transport_parameters(ssl_common_dissect_t *hf, tv
                                     tvb, offset, parameter_length, ENC_NA);
                 offset += parameter_length;
             break;
-            case SSL_HND_QUIC_TP_IDLE_TIMEOUT:
-                proto_tree_add_item_ret_varint(parameter_tree, hf->hf.hs_ext_quictp_parameter_idle_timeout,
+            case SSL_HND_QUIC_TP_MAX_IDLE_TIMEOUT:
+                proto_tree_add_item_ret_varint(parameter_tree, hf->hf.hs_ext_quictp_parameter_max_idle_timeout,
                                                tvb, offset, -1, ENC_VARINT_QUIC, &value, &len);
                 proto_item_append_text(parameter_tree, " %" G_GINT64_MODIFIER "u ms", value);
                 offset += len;
@@ -6794,6 +6819,17 @@ ssl_dissect_hnd_hello_ext_quic_transport_parameters(ssl_common_dissect_t *hf, tv
             break;
             case SSL_HND_QUIC_TP_MAX_DATAGRAM_FRAME_SIZE:
                 proto_tree_add_item_ret_varint(parameter_tree, hf->hf.hs_ext_quictp_parameter_max_datagram_frame_size,
+                                               tvb, offset, -1, ENC_VARINT_QUIC, &value, &len);
+                proto_item_append_text(parameter_tree, " %" G_GINT64_MODIFIER "u", value);
+                offset += len;
+            break;
+            case SSL_HND_QUIC_TP_LOSS_BITS:
+                proto_tree_add_item(parameter_tree, hf->hf.hs_ext_quictp_parameter_loss_bits,
+                                    tvb, offset, 1, ENC_BIG_ENDIAN);
+                offset += 1;
+            break;
+            case SSL_HND_QUIC_TP_MIN_ACK_DELAY:
+                proto_tree_add_item_ret_varint(parameter_tree, hf->hf.hs_ext_quictp_parameter_min_ack_delay,
                                                tvb, offset, -1, ENC_VARINT_QUIC, &value, &len);
                 proto_item_append_text(parameter_tree, " %" G_GINT64_MODIFIER "u", value);
                 offset += len;

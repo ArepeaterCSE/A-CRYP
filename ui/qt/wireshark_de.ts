@@ -2297,32 +2297,20 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
         <translation>Typ</translation>
     </message>
     <message>
-        <source>Mac Address</source>
-        <translation>Mac Adresse</translation>
-    </message>
-    <message>
         <source>Name</source>
         <translation>Name</translation>
+    </message>
+    <message>
+        <source>Address</source>
+        <translation>Adresse</translation>
     </message>
     <message>
         <source>All entries</source>
         <translation>Alle Einträge</translation>
     </message>
     <message>
-        <source>IPv4 Hosts</source>
-        <translation>IPv4 Hosts</translation>
-    </message>
-    <message>
-        <source>IPv4 Hash Table</source>
-        <translation>IPv4 Hashtabelle</translation>
-    </message>
-    <message>
-        <source>IPv6 Hosts</source>
-        <translation>IPv6 Hosts</translation>
-    </message>
-    <message>
-        <source>IPv6 Hash Table</source>
-        <translation>IPv6 Hashtabelle</translation>
+        <source>Hosts</source>
+        <translation>Hosts</translation>
     </message>
     <message>
         <source>Ethernet Addresses</source>
@@ -3803,20 +3791,12 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
         <translation>Gefilterte Pakete</translation>
     </message>
     <message>
-        <source>All packets</source>
-        <translation type="vanished">Alle Pakete</translation>
-    </message>
-    <message>
-        <source>TCP errors</source>
-        <translation type="vanished">TCP Fehler</translation>
-    </message>
-    <message>
         <source>All Packets</source>
-        <translation type="unfinished"></translation>
+        <translation>Alle Pakete</translation>
     </message>
     <message>
         <source>TCP Errors</source>
-        <translation type="unfinished"></translation>
+        <translation>TCP Fehler</translation>
     </message>
     <message>
         <source>Hover over the graph for details.</source>
@@ -5405,7 +5385,7 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
     </message>
     <message>
         <source>Show column definition in column context menu</source>
-        <translation type="unfinished"></translation>
+        <translation>Spaltendefinition im Spaltenkontextmenü anzeigen</translation>
     </message>
     <message>
         <source>Status Bar settings:</source>
