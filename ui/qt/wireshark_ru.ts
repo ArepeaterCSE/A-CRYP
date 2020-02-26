@@ -2304,32 +2304,20 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Тип</translation>
     </message>
     <message>
-        <source>Mac Address</source>
-        <translation>MAC-адрес</translation>
-    </message>
-    <message>
         <source>Name</source>
         <translation>Имя</translation>
+    </message>
+    <message>
+        <source>Address</source>
+        <translation type="unfinished">Адрес</translation>
     </message>
     <message>
         <source>All entries</source>
         <translation>Все записи</translation>
     </message>
     <message>
-        <source>IPv4 Hosts</source>
-        <translation>Хосты IPv4</translation>
-    </message>
-    <message>
-        <source>IPv4 Hash Table</source>
-        <translation>Хэш-таблица IPv4</translation>
-    </message>
-    <message>
-        <source>IPv6 Hosts</source>
-        <translation>Хосты IPv6</translation>
-    </message>
-    <message>
-        <source>IPv6 Hash Table</source>
-        <translation>Хэш-таблица IPv6</translation>
+        <source>Hosts</source>
+        <translation type="unfinished">Хосты</translation>
     </message>
     <message>
         <source>Ethernet Addresses</source>
@@ -3800,14 +3788,6 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     <message>
         <source>Filtered packets</source>
         <translation>Отфильтрованные пакеты</translation>
-    </message>
-    <message>
-        <source>All packets</source>
-        <translation type="vanished">Все пакеты</translation>
-    </message>
-    <message>
-        <source>TCP errors</source>
-        <translation type="vanished">Ошибки TCP</translation>
     </message>
     <message>
         <source>All Packets</source>

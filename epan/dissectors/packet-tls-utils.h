@@ -151,7 +151,7 @@ typedef enum {
 #define SSL_HND_CERT_TYPE_RAW_PUBLIC_KEY     2
 
 #define SSL_HND_QUIC_TP_ORIGINAL_CONNECTION_ID              0
-#define SSL_HND_QUIC_TP_IDLE_TIMEOUT                        1
+#define SSL_HND_QUIC_TP_MAX_IDLE_TIMEOUT                    1
 #define SSL_HND_QUIC_TP_STATELESS_RESET_TOKEN               2
 #define SSL_HND_QUIC_TP_MAX_PACKET_SIZE                     3
 #define SSL_HND_QUIC_TP_INITIAL_MAX_DATA                    4
@@ -166,7 +166,8 @@ typedef enum {
 #define SSL_HND_QUIC_TP_PREFERRED_ADDRESS                   13
 #define SSL_HND_QUIC_TP_ACTIVE_CONNECTION_ID_LIMIT          14
 #define SSL_HND_QUIC_TP_MAX_DATAGRAM_FRAME_SIZE             32
-
+#define SSL_HND_QUIC_TP_LOSS_BITS                           4183
+#define SSL_HND_QUIC_TP_MIN_ACK_DELAY                       56858 /* https://tools.ietf.org/html/draft-iyengar-quic-delayed-ack-00 */
 /*
  * Lookup tables
  */
@@ -502,7 +503,7 @@ typedef struct {
 
 gint ssl_get_keyex_alg(gint cipher);
 
-void quic_transport_parameter_id_base_custom(gchar *result, guint32 parameter_id);
+void quic_transport_parameter_id_base_custom(gchar *result, guint64 parameter_id);
 
 gboolean ssldecrypt_uat_fld_ip_chk_cb(void*, const char*, unsigned, const void*, const void*, char** err);
 gboolean ssldecrypt_uat_fld_port_chk_cb(void*, const char*, unsigned, const void*, const void*, char** err);
@@ -896,9 +897,10 @@ typedef struct ssl_common_dissect {
         gint hs_ext_quictp_parameter;
         gint hs_ext_quictp_parameter_type;
         gint hs_ext_quictp_parameter_len;
+        gint hs_ext_quictp_parameter_len_old;
         gint hs_ext_quictp_parameter_value;
         gint hs_ext_quictp_parameter_ocid;
-        gint hs_ext_quictp_parameter_idle_timeout;
+        gint hs_ext_quictp_parameter_max_idle_timeout;
         gint hs_ext_quictp_parameter_stateless_reset_token;
         gint hs_ext_quictp_parameter_initial_max_data;
         gint hs_ext_quictp_parameter_initial_max_stream_data_bidi_local;
@@ -918,6 +920,8 @@ typedef struct ssl_common_dissect {
         gint hs_ext_quictp_parameter_pa_statelessresettoken;
         gint hs_ext_quictp_parameter_active_connection_id_limit;
         gint hs_ext_quictp_parameter_max_datagram_frame_size;
+        gint hs_ext_quictp_parameter_loss_bits;
+        gint hs_ext_quictp_parameter_min_ack_delay;
 
         gint esni_suite;
         gint esni_record_digest_length;
@@ -1146,7 +1150,7 @@ ssl_common_dissect_t name = {   \
         -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, \
         -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, \
         -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, \
-        -1, -1, -1, -1,                                                 \
+        -1, -1, -1, -1, -1, -1, -1,                                     \
     },                                                                  \
     /* ett */ {                                                         \
         -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, \
@@ -1914,10 +1918,15 @@ ssl_common_dissect_t name = {   \
     },                                                                  \
     { & name .hf.hs_ext_quictp_parameter_type,                          \
       { "Type", prefix ".quic.parameter.type",                          \
-        FT_UINT16, BASE_CUSTOM, CF_FUNC(quic_transport_parameter_id_base_custom), 0x00,    \
+        FT_UINT64, BASE_CUSTOM, CF_FUNC(quic_transport_parameter_id_base_custom), 0x00,    \
         NULL, HFILL }                                                   \
     },                                                                  \
     { & name .hf.hs_ext_quictp_parameter_len,                           \
+      { "Length", prefix ".quic.parameter.length",                      \
+        FT_UINT64, BASE_DEC, NULL, 0x00,                                \
+        NULL, HFILL }                                                   \
+    },                                                                  \
+    { & name .hf.hs_ext_quictp_parameter_len_old,                       \
       { "Length", prefix ".quic.parameter.length",                      \
         FT_UINT16, BASE_DEC, NULL, 0x00,                                \
         NULL, HFILL }                                                   \
@@ -1932,8 +1941,8 @@ ssl_common_dissect_t name = {   \
         FT_BYTES, BASE_NONE, NULL, 0x00,                                \
         "The value of the Destination Connection ID field from the first Initial packet sent by the client", HFILL } \
     },                                                                  \
-    { & name .hf.hs_ext_quictp_parameter_idle_timeout,                  \
-      { "idle_timeout", prefix ".quic.parameter.idle_timeout",          \
+    { & name .hf.hs_ext_quictp_parameter_max_idle_timeout,              \
+      { "max_idle_timeout", prefix ".quic.parameter.max_idle_timeout",  \
         FT_UINT64, BASE_DEC, NULL, 0x00,                                \
         "In milliseconds", HFILL }                                      \
     },                                                                  \
@@ -2029,6 +2038,16 @@ ssl_common_dissect_t name = {   \
     },                                                                  \
     { & name .hf.hs_ext_quictp_parameter_max_datagram_frame_size,       \
       { "max_datagram_frame_size", prefix ".quic.parameter.max_datagram_frame_size", \
+        FT_UINT64, BASE_DEC, NULL, 0x00,                                \
+        NULL, HFILL }                                                   \
+    },                                                                  \
+    { & name .hf.hs_ext_quictp_parameter_loss_bits,                     \
+      { "loss_bits", prefix ".quic.parameter.loss_bits",                \
+        FT_UINT8, BASE_DEC, NULL, 0x00,                                 \
+        NULL, HFILL }                                                   \
+    },                                                                  \
+    { & name .hf.hs_ext_quictp_parameter_min_ack_delay,                 \
+      { "min_ack_delay", prefix ".quic.parameter.min_ack_delay",        \
         FT_UINT64, BASE_DEC, NULL, 0x00,                                \
         NULL, HFILL }                                                   \
     },                                                                  \

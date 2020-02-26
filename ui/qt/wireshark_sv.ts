@@ -2274,32 +2274,20 @@ Till exempel, använd 1 timma för att en ny fil skall skapas varje timma vid he
         <translation>Typ</translation>
     </message>
     <message>
-        <source>Mac Address</source>
-        <translation>Mac-adress</translation>
-    </message>
-    <message>
         <source>Name</source>
         <translation>Namn</translation>
+    </message>
+    <message>
+        <source>Address</source>
+        <translation type="unfinished">Adress</translation>
     </message>
     <message>
         <source>All entries</source>
         <translation>Alla poster</translation>
     </message>
     <message>
-        <source>IPv4 Hosts</source>
-        <translation>IPv4-värdar</translation>
-    </message>
-    <message>
-        <source>IPv4 Hash Table</source>
-        <translation>IPv4-hashtabell</translation>
-    </message>
-    <message>
-        <source>IPv6 Hosts</source>
-        <translation>IPv6-värdar</translation>
-    </message>
-    <message>
-        <source>IPv6 Hash Table</source>
-        <translation>IPv6-hashtabell</translation>
+        <source>Hosts</source>
+        <translation type="unfinished">Värdar</translation>
     </message>
     <message>
         <source>Ethernet Addresses</source>
@@ -3764,14 +3752,6 @@ Till exempel, använd 1 timma för att en ny fil skall skapas varje timma vid he
     <message>
         <source>Filtered packets</source>
         <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>All packets</source>
-        <translation type="vanished">Alla paket</translation>
-    </message>
-    <message>
-        <source>TCP errors</source>
-        <translation type="vanished">TCP-fel</translation>
     </message>
     <message>
         <source>All Packets</source>
