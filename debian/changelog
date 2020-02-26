@@ -1,8 +1,15 @@
-wireshark (3.2.1-2) UNRELEASED; urgency=medium
+wireshark (3.2.2-1) UNRELEASED; urgency=medium
 
   * libwireshark-dev: Ship cfile.h (Closes: #950871)
+  * New upstream version 3.2.2
+    -security fixes:
+     - LTE RRC dissector memory leak.
+     - WiMax DLMAP dissector crash.
+     - EAP dissector crash.
+     - WireGuard dissector crash.
+  * Refresh patches
 
- -- Balint Reczey <rbalint@ubuntu.com>  Fri, 07 Feb 2020 20:54:48 +0100
+ -- Balint Reczey <rbalint@ubuntu.com>  Thu, 27 Feb 2020 00:09:39 +0100
 
 wireshark (3.2.1-1) unstable; urgency=medium
 
