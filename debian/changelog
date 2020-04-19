@@ -1,11 +1,11 @@
-wireshark (3.2.3-1) UNRELEASED; urgency=medium
+wireshark (3.2.3-1) unstable; urgency=medium
 
   * debian: Ship codecs libraries in libwireshark0.
   * New upstream version 3.2.3
     - security fixes:
       - The BACapp dissector could crash. (CVE-2020-11647) (Closes: #958213)
 
- -- Balint Reczey <rbalint@ubuntu.com>  Sun, 19 Apr 2020 22:08:42 +0200
+ -- Balint Reczey <rbalint@ubuntu.com>  Sun, 19 Apr 2020 23:04:12 +0200
 
 wireshark (3.2.2-1) unstable; urgency=medium
 
