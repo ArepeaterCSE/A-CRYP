@@ -32,7 +32,7 @@
 #include <QDateTime>
 #include <QMap>
 
-bool WireSharkZipHelper::unzip(QString zipFile, QString directory, bool (*fileCheck)(QString, int), QString (*cleanName)(QString))
+bool WiresharkZipHelper::unzip(QString zipFile, QString directory, bool (*fileCheck)(QString, int), QString (*cleanName)(QString))
 {
     unzFile uf = Q_NULLPTR;
     QFileInfo fi(zipFile);
@@ -71,7 +71,7 @@ bool WireSharkZipHelper::unzip(QString zipFile, QString directory, bool (*fileCh
 
             if (di.exists())
             {
-                QString fullPath = di.path() + QDir::separator() + fileInZip;
+                QString fullPath = di.path() + "/" + fileInZip;
                 QFileInfo fi(fullPath);
                 QString dirPath = fi.absolutePath();
 
@@ -94,7 +94,7 @@ bool WireSharkZipHelper::unzip(QString zipFile, QString directory, bool (*fileCh
                     if (dirPath.length() == 0)
                         continue;
 
-                    fi = QFileInfo(dirPath + QDir::separator() + fi.fileName());
+                    fi = QFileInfo(dirPath + "/" + fi.fileName());
                     fullPath = fi.absoluteFilePath();
                 }
                 if (fullPath.length() == 0)
@@ -176,7 +176,7 @@ unsigned long qDateToDosDate(QDateTime time)
     return dosDate << 16 | dosTime;
 }
 
-void WireSharkZipHelper::addFileToZip(zipFile zf, QString filepath, QString fileInZip)
+void WiresharkZipHelper::addFileToZip(zipFile zf, QString filepath, QString fileInZip)
 {
     QFileInfo fi(filepath);
     zip_fileinfo zi;
@@ -217,7 +217,7 @@ void WireSharkZipHelper::addFileToZip(zipFile zf, QString filepath, QString file
     zipCloseFileInZip(zf);
 }
 
-bool WireSharkZipHelper::zip(QString fileName, QStringList files, QString relativeTo)
+bool WiresharkZipHelper::zip(QString fileName, QStringList files, QString relativeTo)
 {
 
     QFileInfo fi(fileName);
@@ -234,10 +234,10 @@ bool WireSharkZipHelper::zip(QString fileName, QStringList files, QString relati
         QString fileInZip = sf.absoluteFilePath();
         fileInZip.replace(relativeTo, "");
         /* Windows cannot open zip files, if the filenames starts with a separator */
-        while (fileInZip.length() > 0 && fileInZip.startsWith(QDir::separator()))
+        while (fileInZip.length() > 0 && fileInZip.startsWith("/"))
             fileInZip = fileInZip.right(fileInZip.length() - 1);
 
-        WireSharkZipHelper::addFileToZip(zf, sf.absoluteFilePath(), fileInZip);
+        WiresharkZipHelper::addFileToZip(zf, sf.absoluteFilePath(), fileInZip);
 
     }
 
