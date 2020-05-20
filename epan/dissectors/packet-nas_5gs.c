@@ -264,7 +264,6 @@ static int hf_nas_5gs_sm_qfi = -1;
 static int hf_nas_5gs_sm_mapd_eps_b_cont_id = -1;
 static int hf_nas_5gs_sm_mapd_eps_b_cont_opt_code = -1;
 static int hf_nas_5gs_sm_qos_des_flow_opt_code = -1;
-static int hf_nas_5gs_sm_mapd_eps_b_cont_DEB = -1;
 static int hf_nas_5gs_sm_mapd_eps_b_cont_E = -1;
 static int hf_nas_5gs_sm_mapd_eps_b_cont_num_eps_parms = -1;
 static int hf_nas_5gs_sm_mapd_eps_b_cont_E_mod = -1;
@@ -2785,12 +2784,6 @@ static const value_string nas_5gs_sm_mapd_eps_b_cont_opt_code_vals[] = {
     { 0,    NULL }
 };
 
-static const value_string nas_5gs_sm_mapd_eps_b_cont_DEB_vals[] = {
-    { 0x0,  "the EPS bearer is not the default EPS bearer." },
-    { 0x01, "the EPS bearer is the default EPS bearer" },
-    { 0,    NULL }
-};
-
 static const value_string nas_5gs_sm_mapd_eps_b_cont_E_vals[] = {
     { 0x0,  "parameters list is not included" },
     { 0x01, "parameters list is included" },
@@ -2808,7 +2801,7 @@ static const value_string nas_5gs_sm_mapd_eps_b_cont_param_id_vals[] = {
     { 0x02, "Mapped extended EPS QoS parameters" },
     { 0x03, "Traffic flow template" },
     { 0x04, "APN-AMBR" },
-    { 0x05, "extended APN-AMBR" },
+    { 0x05, "Extended APN-AMBR" },
     { 0,    NULL }
 };
 
@@ -2830,7 +2823,7 @@ de_nas_5gs_sm_mapped_eps_b_cont(tvbuff_t *tvb, proto_tree *tree, packet_info *pi
 
     static const int * mapd_eps_b_cont_flags[] = {
         &hf_nas_5gs_sm_mapd_eps_b_cont_opt_code,
-        &hf_nas_5gs_sm_mapd_eps_b_cont_DEB,
+        &hf_nas_5gs_spare_b5,
         &hf_nas_5gs_sm_mapd_eps_b_cont_E,
         &hf_nas_5gs_sm_mapd_eps_b_cont_num_eps_parms,
         NULL
@@ -2838,7 +2831,7 @@ de_nas_5gs_sm_mapped_eps_b_cont(tvbuff_t *tvb, proto_tree *tree, packet_info *pi
 
     static const int * mapd_eps_b_cont_flags_modify[] = {
         &hf_nas_5gs_sm_mapd_eps_b_cont_opt_code,
-        &hf_nas_5gs_sm_mapd_eps_b_cont_DEB,
+        &hf_nas_5gs_spare_b5,
         &hf_nas_5gs_sm_mapd_eps_b_cont_E_mod,
         &hf_nas_5gs_sm_mapd_eps_b_cont_num_eps_parms,
         NULL
@@ -2860,8 +2853,8 @@ de_nas_5gs_sm_mapped_eps_b_cont(tvbuff_t *tvb, proto_tree *tree, packet_info *pi
         curr_offset += 2;
         curr_len -= 2;
 
-        /*     8   7      6    5   4  3  2  1          */
-        /* operation code | DEB |  E | number of EPS params     */
+        /*  8     7     6     5     4     3     2     1          */
+        /* operation code | spare | E | number of EPS params     */
         proto_item_set_len(item, length + 3);
 
         num_eps_parms = tvb_get_guint8(tvb, curr_offset);
@@ -2898,7 +2891,7 @@ de_nas_5gs_sm_mapped_eps_b_cont(tvbuff_t *tvb, proto_tree *tree, packet_info *pi
             curr_offset++;
             curr_len--;
 
-            proto_item_set_len(item, length + 3);
+            proto_item_set_len(item, length + 2);
             /*content of the EPS parameter contents field */
             switch (param_id) {
             case 1:
@@ -3064,10 +3057,10 @@ de_nas_5gs_sm_qos_flow_des(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo _
 {
 
     proto_tree *sub_tree, *sub_tree2;
-    proto_item *item;
+    proto_item *item, *sub_item;
     int i = 1, j = 1;
     guint32 param_len, param_id;
-    guint32 curr_offset, start_offset;
+    guint32 curr_offset, start_offset, start_offset2;
     guint8 num_param;
     guint32 unit, mult, val;
     const char *unit_str;
@@ -3083,8 +3076,9 @@ de_nas_5gs_sm_qos_flow_des(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo _
 
     while ((curr_offset - offset) < len) {
 
-        /* QoS fow description */
-        sub_tree = proto_tree_add_subtree_format(tree, tvb, curr_offset, -1, ett_nas_5gs_sm_qos_params, &item, "QoS flow description %u", i);
+        /* QoS flow description */
+        sub_tree = proto_tree_add_subtree_format(tree, tvb, curr_offset, len - (curr_offset - offset), ett_nas_5gs_sm_qos_params, &item, "QoS flow description %u", i);
+        start_offset = curr_offset;
 
         /* 0 0 QFI */
         proto_tree_add_item(sub_tree, hf_nas_5gs_sm_qfi, tvb, curr_offset, 1, ENC_BIG_ENDIAN);
@@ -3104,9 +3098,8 @@ de_nas_5gs_sm_qos_flow_des(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo _
 
         while (num_param > 0) {
             /* Parameter list */
-            sub_tree2 = proto_tree_add_subtree_format(sub_tree, tvb, curr_offset, -1, ett_nas_5gs_sm_qos_rules, &item, "Parameter %u", j);
-
-            start_offset = curr_offset;
+            sub_tree2 = proto_tree_add_subtree_format(sub_tree, tvb, curr_offset, len - (curr_offset - offset), ett_nas_5gs_sm_qos_rules, &sub_item, "Parameter %u", j);
+            start_offset2 = curr_offset;
 
             /* Parameter identifier */
             proto_tree_add_item_ret_uint(sub_tree2, hf_nas_5gs_sm_param_id, tvb, curr_offset, 1, ENC_BIG_ENDIAN, &param_id);
@@ -3164,10 +3157,10 @@ de_nas_5gs_sm_qos_flow_des(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo _
             }
             num_param--;
             j++;
-            proto_item_set_len(item, curr_offset - start_offset);
+            proto_item_set_len(sub_item, curr_offset - start_offset2);
         }
-
         i++;
+        proto_item_set_len(item, curr_offset - start_offset);
     }
 
     return len;
@@ -7939,11 +7932,6 @@ proto_register_nas_5gs(void)
         { &hf_nas_5gs_sm_qos_des_flow_opt_code,
         { "Operation code",   "nas_5gs.sm.hf_nas_5gs_sm_qos_des_flow_opt_code",
             FT_UINT8, BASE_DEC, VALS(nas_5gs_sm_qos_des_flow_opt_code_vals), 0xe0,
-            NULL, HFILL }
-        },
-        { &hf_nas_5gs_sm_mapd_eps_b_cont_DEB,
-        { "DEB bit",   "nas_5gs.sm.mapd_eps_b_cont_DEB",
-            FT_UINT8, BASE_DEC, VALS(nas_5gs_sm_mapd_eps_b_cont_DEB_vals), 0x20,
             NULL, HFILL }
         },
         { &hf_nas_5gs_sm_mapd_eps_b_cont_E,
