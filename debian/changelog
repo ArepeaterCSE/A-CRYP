@@ -1,10 +1,11 @@
-wireshark (3.2.4-1) UNRELEASED; urgency=medium
+wireshark (3.2.4-1) unstable; urgency=medium
 
   * New upstream version 3.2.4
     - security fixes:
       - The NFS dissector crash
+  * Carry Lintian overrides over to libwireshark from libwscodecs
 
- -- Balint Reczey <rbalint@ubuntu.com>  Wed, 20 May 2020 09:04:56 +0200
+ -- Balint Reczey <rbalint@ubuntu.com>  Wed, 20 May 2020 12:56:28 +0200
 
 wireshark (3.2.3-1) unstable; urgency=medium
 
