@@ -1,2 +1,0 @@
-# It's a plugin.
-libwscodecs2: library-not-linked-against-libc usr/lib/*/wireshark/plugins/*/codecs/l16mono.so
