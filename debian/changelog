@@ -1,3 +1,11 @@
+wireshark (3.2.4-1) UNRELEASED; urgency=medium
+
+  * New upstream version 3.2.4
+    - security fixes:
+      - The NFS dissector crash
+
+ -- Balint Reczey <rbalint@ubuntu.com>  Wed, 20 May 2020 09:04:56 +0200
+
 wireshark (3.2.3-1) unstable; urgency=medium
 
   * debian: Ship codecs libraries in libwireshark0.
