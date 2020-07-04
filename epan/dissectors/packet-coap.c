@@ -321,8 +321,14 @@ coap_opt_check(packet_info *pinfo, proto_tree *subtree, guint opt_num, gint opt_
 			break;
 	}
 	if (i == (int)(array_length(coi))) {
-		expert_add_info_format(pinfo, subtree, &dissect_hf->ei.opt_invalid_number,
-			"Invalid Option Number %u", opt_num);
+		if (opt_num >= 2048 && opt_num <= 65535) {
+			/* private, vendor-specific or reserved for experiments */
+			expert_add_info_format(pinfo, subtree, &dissect_hf->ei.opt_unknown_number,
+					       "Unknown Option Number %u", opt_num);
+		} else {
+			expert_add_info_format(pinfo, subtree, &dissect_hf->ei.opt_invalid_number,
+					       "Invalid Option Number %u", opt_num);
+		}
 		return -1;
 	}
 	if (opt_length < coi[i].min || opt_length > coi[i].max) {
@@ -633,7 +639,7 @@ dissect_coap_opt_block(tvbuff_t *tvb, proto_item *head_item, proto_tree *subtree
 	/* More flag in the end of the option */
 	coinfo->block_mflag = (val & COAP_BLOCK_MFLAG_MASK) >> 3;
 	proto_tree_add_uint(subtree, dissect_hf->hf.opt_block_mflag,
-	    tvb, offset + opt_length - 1, 1, coinfo->block_mflag);
+	    tvb, offset + opt_length - 1, 1, val);
 
 	/* block size */
 	encoded_block_size = val & COAP_BLOCK_SIZE_MASK;
@@ -779,14 +785,14 @@ dissect_coap_options_main(tvbuff_t *tvb, packet_info *pinfo, proto_tree *coap_tr
 		return -1;
 	}
 
-	coap_opt_check(pinfo, coap_tree, *opt_num, opt_length, dissect_hf);
-
 	g_snprintf(strbuf, sizeof(strbuf),
-	    "#%u: %s", opt_count, val_to_str_const(*opt_num, vals_opt_type,
-	    *opt_num % 14 == 0 ? "No-Op" : "Unknown Option"));
+	    "#%u: %s", opt_count, val_to_str(*opt_num, vals_opt_type,
+	    *opt_num % 14 == 0 ? "No-Op" : "Unknown Option (%d)"));
 	item = proto_tree_add_string(coap_tree, dissect_hf->hf.opt_name,
 	    tvb, orig_offset, offset - orig_offset + opt_length, strbuf);
 	subtree = proto_item_add_subtree(item, dissect_hf->ett.option);
+
+	coap_opt_check(pinfo, subtree, *opt_num, opt_length, dissect_hf);
 
 	g_snprintf(strbuf, sizeof(strbuf),
 	    "Type %u, %s, %s%s", *opt_num,
@@ -879,10 +885,12 @@ dissect_coap_options_main(tvbuff_t *tvb, packet_info *pinfo, proto_tree *coap_tr
 		    opt_length, coinfo, dissect_hf->hf.opt_uri_query);
 		break;
 	case COAP_OPT_BLOCK2:
+		coinfo->block_option = 2;
 		dissect_coap_opt_block(tvb, item, subtree, offset,
 		    opt_length, coinfo, dissect_hf);
 		break;
 	case COAP_OPT_BLOCK1:
+		coinfo->block_option = 1;
 		dissect_coap_opt_block(tvb, item, subtree, offset,
 		    opt_length, coinfo, dissect_hf);
 		break;
@@ -1169,6 +1177,7 @@ dissect_coap_message(tvbuff_t *tvb, packet_info *pinfo, proto_tree *parent_tree,
 	}
 
 	/* initialize the external value */
+	coinfo->block_option = 0;
 	coinfo->block_number = DEFAULT_COAP_BLOCK_NUMBER;
 	coinfo->block_mflag  = 0;
 	coinfo->uri_str_strbuf   = wmem_strbuf_sized_new(wmem_packet_scope(), 0, 1024);
@@ -1297,9 +1306,13 @@ dissect_coap_message(tvbuff_t *tvb, packet_info *pinfo, proto_tree *parent_tree,
 	/* add informations to the packet list */
 	if (coap_token_str != NULL)
 		col_append_fstr(pinfo->cinfo, COL_INFO, ", TKN:%s", coap_token_str);
-	if (coinfo->block_number != DEFAULT_COAP_BLOCK_NUMBER)
+	if (coinfo->block_number != DEFAULT_COAP_BLOCK_NUMBER) {
+		/* The M bit is used in Block1 Option in a request and in Block2 Option in a response */
+		gboolean mflag_is_used = (((coinfo->block_option == 1) && (code_class == 0)) ||
+					  ((coinfo->block_option == 2) && (code_class >= 2) && (code_class <= 5)));
 		col_append_fstr(pinfo->cinfo, COL_INFO, ", %sBlock #%u",
-				coinfo->block_mflag ? "" : "End of ", coinfo->block_number);
+				(coinfo->block_mflag || !mflag_is_used) ? "" : "End of ", coinfo->block_number);
+	}
 	if (wmem_strbuf_get_len(coinfo->uri_str_strbuf) > 0) {
 		col_append_fstr(pinfo->cinfo, COL_INFO, ", %s", wmem_strbuf_get_str(coinfo->uri_str_strbuf));
 		/* Add a generated protocol item as well */
