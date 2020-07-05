@@ -5984,6 +5984,7 @@ a27-ran-ran	28119/udp	# A27 cdma2000 RAN Management
 voxelstorm	28200/tcp/udp	# VoxelStorm game server
 siemensgsm	28240/tcp/udp	# Siemens GSM
 bosswave	28589/tcp	# Building operating system services wide area verified exchange
+saltd-licensing	29000/tcp	# Siemens Licensing Server
 sgsap		29118/sctp	# SGsAP in 3GPP
 otmp		29167/tcp/udp	# ObTools Message Protocol
 sbcap		29168/sctp	# SBcAP in 3GPP
@@ -6041,6 +6042,7 @@ speedtrace-disc	33334/udp	# SpeedTrace TraceAgent Discovery
 traceroute	33434/tcp/udp	# traceroute use
 mtrace		33435/udp	# IP Multicast Traceroute
 snip-slave	33656/tcp/udp	# SNIP Slave
+digilent-adept	33890/tcp	# Adept IP protocol
 turbonote-2	34249/tcp/udp	# TurboNote Relay Server Default Port
 p-net-local	34378/tcp/udp	# P-Net on IP local
 p-net-remote	34379/tcp/udp	# P-Net on IP remote

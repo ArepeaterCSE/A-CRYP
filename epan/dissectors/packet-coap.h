@@ -29,6 +29,7 @@
 typedef struct {
 	const gchar *ctype_str;
 	guint ctype_value;
+	guint block_option;                     /* Indicates Block1 or Block2 option */
 	guint block_number;
 	guint block_mflag;
 	wmem_strbuf_t *uri_str_strbuf;		/* the maximum is 1024 > 510 = Uri-Host:255 + Uri-Path:255 x 2 */
@@ -117,6 +118,7 @@ typedef struct coap_common_dissect {
 
 	struct {
 		/* Generic expert info for malformed packets. */
+		expert_field opt_unknown_number;
 		expert_field opt_invalid_number;
 		expert_field opt_invalid_range;
 		expert_field opt_length_bad;
@@ -147,7 +149,7 @@ coap_common_dissect_t name = {							\
 		-1, -1,								\
 		},								\
 	/* ei */ {								\
-		EI_INIT, EI_INIT, EI_INIT, EI_INIT,				\
+		EI_INIT, EI_INIT, EI_INIT, EI_INIT, EI_INIT,			\
 		},								\
 }
 /* }}} */
@@ -375,6 +377,10 @@ coap_common_dissect_t name = {							\
 
 /* {{{ */
 #define COAP_COMMON_EI_LIST(name, prefix)					\
+	{ & name .ei.opt_unknown_number,					\
+	  { prefix ".unknown_option_number", PI_UNDECODED, PI_WARN,		\
+	    "Unknown Option Number", EXPFILL }					\
+	},									\
 	{ & name .ei.opt_invalid_number,					\
 	  { prefix ".invalid_option_number", PI_MALFORMED, PI_WARN,		\
 	    "Invalid Option Number", EXPFILL }					\

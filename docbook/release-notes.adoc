@@ -14,21 +14,24 @@ It is used for troubleshooting, analysis, development and education.
 
 == What’s New
 
-The Windows installers now ship with Qt 5.12.8.
-They previously shipped with Qt 5.12.6.
+The Windows installers now ship with Npcap 0.9994.
+They previously shipped with Npcap 0.9991.
+
+The Windows installers now ship with USBPcap 1.5.4.0.
+They previously shipped with USBPcap 1.5.3.0.
 
 === Bug Fixes
 
 The following vulnerabilities have been fixed:
 
-* wssalink:2020-08[]
-The NFS dissector could crash.
-wsbuglink:16476[].
-// cveidlink:2020-xxxx[].
-// Fixed in master: fc6763989c
-// Fixed in master-3.2: 84afe20cb3,e3257d7cd2
-// Fixed in master-3.0: 6b2844bfb7,dcb2760553,4d646e5f25
-// Fixed in master-2.6: e6e98eab8e,88bdf254ce,b82c7ba32b
+* wssalink:2020-09[]
+GVCP dissector infinite loop.
+wsbuglink:16029[].
+cveidlink:2020-15466[].
+// Fixed in master: d70bd4489f
+// Fixed in master-3.2: 11f40896b6
+// Fixed in master-3.0: n/a
+// Fixed in master-2.6: n/a
 
 The following bugs have been fixed:
 
@@ -36,37 +39,25 @@ The following bugs have been fixed:
 //* wsbuglink:6000[Wireshark bug]
 //* cveidlink:2014-2486[]
 //* Wireshark is solely responsible for the decline of shopping malls in your area.
-// cp /dev/null /tmp/buglist.txt ; for bugnumber in `git log --stat v3.2.5rc0..| grep ' Bug:' | awk '{print $2}' | sort -n -u ` ; do "$(git rev-parse --show-toplevel)/tools/gen-bugnote" $bugnumber; pbpaste >> /tmp/buglist.txt; done
+// cp /dev/null /tmp/buglist.txt ; for bugnumber in `git log --stat v3.2.6rc0..| grep ' Bug:' | awk '{print $2}' | sort -n -u ` ; do "$(git rev-parse --show-toplevel)/tools/gen-bugnote" $bugnumber; pbpaste >> /tmp/buglist.txt; done
 
-* SDP dissector does not parse sprop-parameter-sets field. wsbuglink:16322[].
+* Add decryption support for QUIC IETF version 0xfaceb001 and 0xfaceb002. wsbuglink:16378[].
 
-* PVS-Studio analyser long list of issues. wsbuglink:16335[].
+* Windows Uninstall does not remove all files in Program Files. wsbuglink:16601[].
 
-* Can't have duplicate personal and global profile names. wsbuglink:16423[].
+* The &quot;relative sequence number&quot; is same as &quot;raw sequence number&quot; when tcp.analyze_sequence_numbers:FALSE. wsbuglink:16604[].
 
-* pcapng file dissector incorrectly computes nanoseconds from timestamps because it assumes the resolution is in nanoseconds. wsbuglink:16440[].
+* Importing profiles from a different Windows PC fails. wsbuglink:16608[].
 
-* Read of uninitialized memory in detect_camins_file. wsbuglink:16458[].
+* Decode as not working correctly with multiple user profiles. wsbuglink:16635[].
 
-* Read of uninitialized memory in lanalyzer_read_trace_record. wsbuglink:16459[].
+* Wireshark can misdissect the HE Radiotap field if it's ever dissected one with any value unknown. wsbuglink:16636[].
 
-* capture -&gt; options -&gt; select interface -&gt; (choose) -&gt; SEGV. wsbuglink:16489[].
+* Buildbot crash output: fuzz-2020-06-19-5981.pcap. wsbuglink:16639[].
 
-* SOMEIP: SOME/IP dissector ignores the length field configuration of structs. wsbuglink:16490[].
+* Buildbot crash output: fuzz-2020-06-20-7665.pcap. wsbuglink:16642[].
 
-* Packet List Pane doesn't consume the entire pane. wsbuglink:16491[].
-
-* Range parameter on numeric parameter in extcap plugin doesn't work. wsbuglink:16510[].
-
-* Export Packet Dissections not working on Windows (Wireshark 3.2.x). wsbuglink:16516[].
-
-* capinfos &quot;Capture duration&quot; output is truncated if there are more than 11 digits of seconds and fractions of a second. wsbuglink:16519[].
-
-* MIME Files Format/pcapng: Simple Packet Block parsed incorrectly. wsbuglink:16526[].
-
-* SOMEIP: SOME/IP-SD unique id is not unique for eventgroup types (BUG). wsbuglink:16549[].
-
-* Buildbot crash output: fuzz-2020-05-13-12195.pcap. wsbuglink:16564[].
+* mergecap man page contains invalid formatting. wsbuglink:16652[].
 
 === New and Updated Features
 
@@ -91,15 +82,28 @@ There are no new protocols in this release.
 // Add one protocol per line between the -- delimiters.
 [commaize]
 --
+ASTERIX
+CoAP
+GSM RR
+GTPv2
+GVCP
+LTE RRC
+NAS-5GS
+NGAP
+QUIC
+R3
+Radiotap
+RTPS
+TCP
 --
 
 === New and Updated Capture File Support
 
-// There is no new or updated capture file support in this release.
+There is no new or updated capture file support in this release.
 // Add one file type per line between the -- delimiters.
-[commaize]
---
---
+// [commaize]
+// --
+// --
 
 // === New and Updated Capture Interfaces support
 
