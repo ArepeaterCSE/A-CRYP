@@ -1,3 +1,11 @@
+wireshark (3.2.6-1) UNRELEASED; urgency=medium
+
+  * New upstream version 3.2.6
+    - security fixes:
+      - Kafka dissector crash. (CVE-2020-17498)
+
+ -- Balint Reczey <rbalint@ubuntu.com>  Thu, 13 Aug 2020 14:56:34 +0200
+
 wireshark (3.2.5-1) unstable; urgency=medium
 
   * New upstream version 3.2.5
