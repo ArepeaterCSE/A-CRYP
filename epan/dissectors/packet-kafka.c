@@ -85,6 +85,7 @@ static int hf_kafka_batch_size = -1;
 static int hf_kafka_message_key = -1;
 static int hf_kafka_message_value = -1;
 static int hf_kafka_message_compression_reduction = -1;
+static int hf_kafka_truncated_content = -1;
 static int hf_kafka_request_frame = -1;
 static int hf_kafka_response_frame = -1;
 static int hf_kafka_consumer_group = -1;
@@ -1304,7 +1305,7 @@ decompress_lz4(tvbuff_t *tvb, packet_info *pinfo, int offset, guint32 length, tv
     LZ4F_errorCode_t rc = 0;
     size_t src_offset = 0, src_size = 0, dst_size = 0;
     guchar *decompressed_buffer = NULL;
-    tvbuff_t *composite_tvb = tvb_new_composite();
+    tvbuff_t *composite_tvb = NULL;
 
     int ret = 0;
 
@@ -1368,22 +1369,25 @@ decompress_lz4(tvbuff_t *tvb, packet_info *pinfo, int offset, guint32 length, tv
         if (dst_size == 0) {
             goto end;
         }
+        if (!composite_tvb) {
+            composite_tvb = tvb_new_composite();
+        }
         tvb_composite_append(composite_tvb,
                              tvb_new_child_real_data(tvb, (guint8*)decompressed_buffer, (guint)dst_size, (gint)dst_size));
         src_offset += src_size; // bump up the offset for the next iteration
     } while (rc > 0);
 
-    tvb_composite_finalize(composite_tvb);
-    *decompressed_tvb = composite_tvb;
-    *decompressed_offset = 0;
-    composite_tvb = NULL;
     ret = 1;
 end:
-    LZ4F_freeDecompressionContext(lz4_ctxt);
-    if (composite_tvb != NULL) {
-        tvb_free_chain(composite_tvb);
+    if (composite_tvb) {
+        tvb_composite_finalize(composite_tvb);
     }
-    if (ret == 0) {
+    LZ4F_freeDecompressionContext(lz4_ctxt);
+    if (ret == 1) {
+        *decompressed_tvb = composite_tvb;
+        *decompressed_offset = 0;
+    }
+    else {
         col_append_str(pinfo->cinfo, COL_INFO, " [lz4 decompression failed]");
     }
     return ret;
@@ -1411,8 +1415,6 @@ decompress_snappy(tvbuff_t *tvb, packet_info *pinfo, int offset, guint32 length,
 
         /* xerial framing format */
         guint32 chunk_size, pos = 16;
-
-        composite_tvb = tvb_new_composite();
 
         while (pos < length) {
             if (pos > length-4) {
@@ -1444,15 +1446,14 @@ decompress_snappy(tvbuff_t *tvb, packet_info *pinfo, int offset, guint32 length,
             if (rc != SNAPPY_OK) {
                 goto end;
             }
+
+            if (!composite_tvb) {
+                composite_tvb = tvb_new_composite();
+            }
             tvb_composite_append(composite_tvb,
                       tvb_new_child_real_data(tvb, decompressed_buffer, (guint)uncompressed_size, (gint)uncompressed_size));
             pos += chunk_size;
         }
-
-        tvb_composite_finalize(composite_tvb);
-        *decompressed_tvb = composite_tvb;
-        *decompressed_offset = 0;
-        composite_tvb = NULL;
 
     } else {
 
@@ -1475,8 +1476,12 @@ decompress_snappy(tvbuff_t *tvb, packet_info *pinfo, int offset, guint32 length,
     }
     ret = 1;
 end:
-    if (composite_tvb != NULL) {
-        tvb_free_chain(composite_tvb);
+    if (composite_tvb) {
+        tvb_composite_finalize(composite_tvb);
+        if (ret == 1) {
+            *decompressed_tvb = composite_tvb;
+            *decompressed_offset = 0;
+        }
     }
     if (ret == 0) {
         col_append_str(pinfo->cinfo, COL_INFO, " [snappy decompression failed]");
@@ -1499,7 +1504,7 @@ decompress_zstd(tvbuff_t *tvb, packet_info *pinfo, int offset, guint32 length, t
     ZSTD_inBuffer input = { tvb_memdup(wmem_packet_scope(), tvb, offset, length), length, 0 };
     ZSTD_DStream *zds = ZSTD_createDStream();
     size_t rc = 0;
-    tvbuff_t *composite_tvb = tvb_new_composite();
+    tvbuff_t *composite_tvb = NULL;
     int ret = 0;
 
     do {
@@ -1510,21 +1515,24 @@ decompress_zstd(tvbuff_t *tvb, packet_info *pinfo, int offset, guint32 length, t
         if (ZSTD_isError(rc)) {
             goto end;
         }
+        if (!composite_tvb) {
+            composite_tvb = tvb_new_composite();
+        }
         tvb_composite_append(composite_tvb,
                              tvb_new_child_real_data(tvb, (guint8*)output.dst, (guint)output.pos, (gint)output.pos));
         // rc == 0 means there is nothing more to decompress, but there could be still something in the data
     } while (rc > 0);
-    tvb_composite_finalize(composite_tvb);
-    *decompressed_tvb = composite_tvb;
-    *decompressed_offset = 0;
-    composite_tvb = NULL;
     ret = 1;
 end:
-    ZSTD_freeDStream(zds);
-    if (composite_tvb != NULL) {
-        tvb_free_chain(composite_tvb);
+    if (composite_tvb) {
+        tvb_composite_finalize(composite_tvb);
     }
-    if (ret == 0) {
+    ZSTD_freeDStream(zds);
+    if (ret == 1) {
+        *decompressed_tvb = composite_tvb;
+        *decompressed_offset = 0;
+    }
+    else {
         col_append_str(pinfo->cinfo, COL_INFO, " [zstd decompression failed]");
     }
     return ret;
@@ -1572,11 +1580,12 @@ decompress(tvbuff_t *tvb, packet_info *pinfo, int offset, guint32 length, int co
  * tree: protocol information tree to append the item
  * hf_item: protocol information item descriptor index
  * offset: pointer to the message
+ * end_offset: last possible offset in this batch
  *
  * returns: pointer to the next message/batch
  */
 static int
-dissect_kafka_message_old(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, int offset)
+dissect_kafka_message_old(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, int offset, int end_offset _U_)
 {
     proto_item  *message_ti;
     proto_tree  *subtree;
@@ -1657,11 +1666,12 @@ dissect_kafka_message_old(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, i
  * tree: protocol information tree to append the item
  * hf_item: protocol information item descriptor index
  * offset: pointer to the message
+ * end_offset: last possible offset in this batch
  *
  * returns: pointer to the next message/batch
  */
 static int
-dissect_kafka_message_new(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, int offset)
+dissect_kafka_message_new(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, int offset, int end_offset _U_)
 {
     proto_item *batch_ti;
     proto_tree *subtree;
@@ -1749,15 +1759,30 @@ dissect_kafka_message_new(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, i
 }
 
 static int
-dissect_kafka_message(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, int offset)
+dissect_kafka_message(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, int offset, int end_offset)
 {
     gint8       magic_byte;
+    guint32     message_size;
 
-    magic_byte = tvb_get_guint8(tvb, offset+16);
+    if (offset + 12 > end_offset) {
+        // in this case we deal with truncated message, where the size part may be also truncated
+        // actually we may add truncated info
+        proto_tree_add_item(tree, hf_kafka_truncated_content, tvb, offset, end_offset-offset, ENC_NA);
+        return end_offset;
+    }
+    message_size = tvb_get_guint32(tvb, offset + 8, ENC_BIG_ENDIAN);
+    if (offset + 12 + message_size > (guint32)end_offset) {
+        // in this case we deal with truncated message, where the truncation point falls somewhere
+        // in the message body
+        proto_tree_add_item(tree, hf_kafka_truncated_content, tvb, offset, end_offset-offset, ENC_NA);
+        return end_offset;
+    }
+
+    magic_byte = tvb_get_guint8(tvb, offset + 16);
     if (magic_byte < 2) {
-        return dissect_kafka_message_old(tvb, pinfo, tree, offset);
+        return dissect_kafka_message_old(tvb, pinfo, tree, offset, end_offset);
     } else {
-        return dissect_kafka_message_new(tvb, pinfo, tree, offset);
+        return dissect_kafka_message_new(tvb, pinfo, tree, offset, end_offset);
     }
 }
 
@@ -1776,7 +1801,7 @@ dissect_kafka_message_set(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, g
     }
 
     while (offset < end_offset) {
-        offset = dissect_kafka_message(tvb, pinfo, subtree, offset);
+        offset = dissect_kafka_message(tvb, pinfo, subtree, offset, end_offset);
         messages += 1;
     }
 
@@ -1784,7 +1809,6 @@ dissect_kafka_message_set(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, g
         expert_add_info(pinfo, ti, &ei_kafka_bad_message_set_length);
     }
 
-    proto_item_append_text(ti, " (%d Messages)", messages);
     proto_item_set_end(ti, tvb, offset);
 
     return offset;
@@ -2873,6 +2897,11 @@ dissect_kafka_fetch_response_partition(tvbuff_t *tvb, packet_info *pinfo, proto_
         offset = dissect_kafka_aborted_transactions(tvb, pinfo, subtree, offset, api_version);
     }
 
+    if (api_version >= 11) {
+        proto_tree_add_item(subtree, hf_kafka_replica, tvb, offset, 4, ENC_BIG_ENDIAN);
+        offset += 4;
+    }
+
     len = tvb_get_ntohl(tvb, offset);
     offset += 4;
 
@@ -2922,11 +2951,6 @@ dissect_kafka_fetch_response(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree
         offset = dissect_kafka_error(tvb, pinfo, tree, offset);
 
         proto_tree_add_item(tree, hf_kafka_fetch_session_id, tvb, offset, 4, ENC_BIG_ENDIAN);
-        offset += 4;
-    }
-
-    if (api_version >= 11) {
-        proto_tree_add_item(tree, hf_kafka_replica, tvb, offset, 4, ENC_BIG_ENDIAN);
         offset += 4;
     }
 
@@ -8423,6 +8447,11 @@ proto_register_kafka(void)
         { &hf_kafka_message_compression_reduction,
             { "Compression Reduction (compressed/uncompressed)", "kafka.message_compression_reduction",
                FT_FLOAT, BASE_NONE, 0, 0,
+               NULL, HFILL }
+        },
+        { &hf_kafka_truncated_content,
+            { "Truncated Content", "kafka.truncated_content",
+               FT_BYTES, BASE_NONE, 0, 0,
                NULL, HFILL }
         },
         { &hf_kafka_consumer_group,
