@@ -5,7 +5,7 @@
 # The format used here is: <NUMERICAL_ID><SPACE><NAME>
 # Where SPACE can be any sequence of spaces and tabs.
 #
-# (last updated 2020-08-09)
+# (last updated 2020-09-18)
 
 0	Reserved
 1	NxNetworks
@@ -8562,7 +8562,7 @@
 8582	Netgene Tech. Inc.
 8583	Kabelfoon BV
 8584	Sorbonne
-8585	MEDAV Digitale Signalverarbeitung GmbH
+8585	Saab Sensor Systems Germany GmbH
 8586	MODCOMP GmbH
 8587	WiredMinds Informationssysteme GmbH
 8588	Munich Re Insurance AG
@@ -13782,7 +13782,7 @@
 13917	Hostcentric
 13918	Inkasbank
 13919	Instinct Internet Solutions
-13920	Magic Hosting
+13920	Net6	# formerly 'Magic Hosting'
 13921	NEBS
 13922	nologin
 13923	Peter Verhas
@@ -16224,7 +16224,7 @@
 16362	Waters Network Systems
 16363	SCHOLZ & VOLKMER Intermediales Design, GmbH
 16364	SMARTDATA
-16365	Dion Transaction Solutions GmbH
+16365	valantic Transaction Solutions GmbH	# formerly 'Dion Transaction Solutions GmbH'
 16366	INFORMA DEL PERU, INFORMACION ECONOMICA SA
 16367	saarstahl
 16368	Sysapex Communications Inc.
@@ -21221,7 +21221,7 @@
 21375	Interactive Vision Mind Beacon sp. z o.o.
 21376	Gruppenkasper
 21377	Zhongyuan Institute of Technology
-21378	Honda of America Mfg., Inc.
+21378	American Honda Motor Co., Inc.
 21379	Shenzhen aike Co.,Ltd.
 21380	Guangzhou aike Co.,Ltd.
 21381	Viessmann Werke GmbH & Co KG
@@ -24849,7 +24849,7 @@
 25005	sevecek
 25006	NVision Czech Republic a.s.	# formerly 'SITRONICS Telecom Solutions, Czech Republic a.s.'
 25007	Precesamiento Digital y Sistemas S.L.
-25008	I.T.E.N.O.S. GmbH - Mobile Solutions
+25008	I.T.E.N.O.S. GmbH
 25009	Sysworksoft
 25010	Bedag Informatique SA
 25011	Cranite Systems Inc.
@@ -28866,7 +28866,7 @@
 29024	OSERYS Systèmes
 29025	RECRO-net d.o.o.
 29026	GUZMAN
-29027	Netfinity Ltd.
+29027	NETFINITY EAD
 29028	Jerry Chapman
 29029	Altierre Corporation
 29030	Ringier Slovakia, a.s.
@@ -34202,7 +34202,7 @@
 34368	General Dynamics Mediaware
 34369	NanoSoft AG
 34370	Papier- und Kartonfabrik Varel GmbH & Co KG
-34371	A1 Systems Ltd.
+34371	A1 Systems, LLC
 34372	Tubedale Limited
 34373	ESCAUX
 34374	Paki Shells Internet Services
@@ -49044,7 +49044,7 @@
 49226	Patriot's, LLC
 49227	GGR Bryansk
 49228	The unbelievable Machine Company GmbH
-49229	Siljan Skog AB
+49229	Bergkvist Siljan Skog AB	# formerly 'Siljan Skog AB'
 49230	Enginuity Communications, Inc.
 49231	Guest-tek Interactive Entertainment Ltd
 49232	ChemAxon Kft
@@ -52432,7 +52432,6 @@
 52624	Mail.Ru, LLC
 52625	Shearwater Geoservices Norway AS
 52626	Semicyber, LLC
-52627	Apple Inc
 52628	Express Retail LLC
 52629	Nook Industries, Inc.
 52630	TechCertain Limited
@@ -55504,7 +55503,7 @@
 55699	VTNS
 55700	AppLine
 55701	Signers Technology LLC
-55702	Adam Maxwell Investment Company AMI
+55702	Adam Investments	# formerly 'Adam Maxwell Investment Company AMI'
 55703	OAG INDUSTRIES srl
 55704	OpenetME
 55705	Smith Consulting LLC
@@ -55983,3 +55982,178 @@
 56178	It-Management
 56179	COMKOM
 56180	Quantum Prime
+56181	Wavesight Limited
+56182	The Coetzer Group
+56183	Digital Advantage Corp.
+56184	Deutsches Rotes Kreuz in Hessen Volunta gGmbH
+56185	Otis Elevator Company
+56186	Sinus Nachrichtentechnik GmbH
+56187	Riker Wohnbau + Immobilien GmbH
+56188	VE3BUX
+56189	Instituto Costarricense de Electricidad
+56190	Telindus-ISIT B.V.
+56191	Dawgshouse Lab
+56192	Wiseif
+56193	Storopack Deutschland GmbH & Co.KG
+56194	High-Availability
+56195	Telmo a.s.
+56196	SOL Industries Pty Ltd
+56197	Xiamen Evada Electronics Co., Ltd
+56198	darkfate.net
+56199	NetCom Sicherheitstechnik GmbH
+56200	Speech-Soft Solutions
+56201	Lekha Wireless Solutions Pvt Ltd
+56202	Alexander Reinert
+56203	Aalborg Lufthavn a.m.b.a.
+56204	IVSEC
+56205	South-West jiaotong unversity richsun coorperation .inc
+56206	Transdev
+56207	YAAL COOP
+56208	Vitality Corporate Services Limited
+56209	Povodi Vltavy, statni podnik (Vltava river basin, state enterprise)
+56210	Urzad Marszalkowski Wojewodztwa Slaskiego
+56211	Crown Castle
+56212	Eugster Informatik
+56213	Xuzhou Minghuan Energy Co. LTD
+56214	Rainside s.r.o.
+56215	TapIt Inc.
+56216	ALECOM AB
+56217	Perspecta
+56218	NSW Health
+56219	Neuralink Corporation
+56220	BAOXING CO.,LTD.
+56221	Roche Diabetes Care
+56222	Instytut Informatyki i Zarzadzania
+56223	Canadian Secure Token Governance Authority
+56224	Stein Telecom Ltda
+56225	DHK Storage, LLC
+56226	Wise Industria de Telecomumicacoes
+56227	Matthias Wübbeling
+56228	Kiela
+56229	embeddedmcu
+56230	Arctic Paper Munkedals AB
+56231	Encedo Limited
+56232	Société Électrique des Forces de l'Aubonne
+56233	inray Industriesoftware GmbH
+56234	EdRixon
+56235	Atos Systems Business Services GmbH
+56236	KPN Internet of Things
+56237	SCADACID
+56238	wtm-solutions
+56239	Behr Technologies Inc
+56240	JSC ‘NPP ‘Radiosviaz’
+56241	Data Design System AS
+56242	AMV Sistemas de Alimentacion Electronica SL
+56243	Brunswick Group
+56244	SPOe ITZ
+56245	Johannes Fortmann
+56246	Central GA Cancer Care
+56247	Rublon
+56248	Westek Technology Ltd.
+56249	Alec GmbH
+56250	CM.com
+56251	ETC Solutions
+56252	Vimexx B.V.
+56253	Corellium LLC
+56254	Forte-CT
+56255	Changsha LANLI Technology Co., Ltd.
+56256	Max Planck Computing and Data Facility
+56257	LOGICALIS SPAIN
+56258	ASRC Federal Holding Company, LLC
+56259	E-Gear, LLC
+56260	MUFG Bank (Europe) N.V.
+56261	UCLA Center for Computer Vision and Imaging Biomarkers
+56262	Santa Lucía S.A.
+56263	Sonic Healthcare Germany GmbH & Co. KG
+56264	Shenzhen Acorid Communication Technology Co., Ltd（www.acorid.com）
+56265	Woven Solutions Ltd
+56266	Ogjos
+56267	AMC World Technologies GmbH
+56268	publica.re
+56269	SRK Electronics Pty Ltd
+56270	NSGUARD TECHNOLOGY INC.
+56271	Sanoma Manu Oy
+56272	ROYAL MOSLEM IMPERIAL
+56273	Machines talk
+56274	PR Oncology, LLC
+56275	RA-MICRO Hamburg GmbH
+56276	Thales SIX Nederland
+56277	Denbighshire County Council
+56278	China Mobile IoT Company Limited
+56279	SereneIT, Inc.
+56280	Cloud2 Software Inc.
+56281	Arvato Supply Chain Solutions
+56282	Kapsch BusinessCom AG
+56283	EA Systems Dresden GmbH
+56284	Atlas Cloud Services
+56285	S&S Activewear
+56286	Steico Industries Inc
+56287	Hacksoft
+56288	Cloudready.dk
+56289	LEAPBYTE TECHNOLOGY
+56290	Community Brands
+56291	Solmax Inc.
+56292	AS207960 Cyfyngedig
+56293	UI-ICON
+56294	Magnetic Inspection Laboratory, Inc.
+56295	MORSON JAPAN Co., Ltd.
+56296	East West Bank
+56297	17bit.org
+56298	Infotech Solutions (UK) Ltd
+56299	SUBnet192 Inc.
+56300	STAUFEN.AG
+56301	IOIT
+56302	Narodni agentura pro komunikacni a informacni technologie, s. p.
+56303	marcusfolkesson
+56304	Infrastructures Technologiques Quebec
+56305	ParaFlare Pty Ltd
+56306	Centro Oncológico Figueroa-Cabrera
+56307	Cancer Research And Biostatistics
+56308	SunForce Technology Co.,LTD.
+56309	Codapayments
+56310	Aardsoft Oy
+56311	Hatay Mustafa Kemal Universitesi
+56312	İlteriş Yağıztegin Eroğlu (linuxgemini)
+56313	HoCoSto B.V.
+56314	Signify Holding BV
+56315	Stadt Georgsmarienhütte
+56316	Objectivity Sp. z o.o.
+56317	Boys and Girls Clubs of America
+56318	Rec10 Organization
+56319	Rauf Born Divine Bey TR.
+56320	Silvus Technologies
+56321	Telemetrics, Inc.
+56322	Optus Digital Networks Automation
+56323	New Age Consulting Service Inc.
+56324	Horten Folkeverksted
+56325	1NCE GmbH
+56326	EFKO Management Company
+56327	CL International
+56328	OBSTA
+56329	Digital Communications Company
+56330	Inovetech
+56331	Balasys Ltd.
+56332	Transferant
+56333	Optus Digital Networks CaaS
+56334	Middleman Software, Inc.
+56335	Analytic Designs, Incorporated
+56336	Skeeter Health
+56337	Hack@UCF
+56338	Carolina Glaucoma And Vision Center
+56339	Garantiqa Hitelgarancia Zrt.
+56340	Cytocheck Laboratory
+56341	Fraunhofer Institute for Production Technology IPT
+56342	Bits 'n' Bytes IT-Consulting
+56343	RiskForge
+56344	Sherpa 6, Inc.
+56345	National Tsing Hua University
+56346	nanjing zhiyutiancheng Technology Co.Ltd
+56347	EdgerOS
+56348	Unisinsight
+56349	Gävle Kraftvärme AB
+56350	VEBO
+56351	vaf co.
+56352	SCCT Medical Group
+56353	OXD Consulting Ltd.
+56354	ThoughtFarmer Inc.
+56355	Baelim

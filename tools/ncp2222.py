@@ -24,9 +24,30 @@ or
 http://developer.novell.com/ndk/doc/ncp/
 for a badly-formatted HTML version of the same PDF.
 
-Currently, a list of NCPs by number can be found at
+Currently, NCP documentation can be found at:
+
+https://www.microfocus.com/documentation/open-enterprise-server-developer-documentation/ncp/
+
+with a list of NCPs by number at
 
 https://www.microfocus.com/documentation/open-enterprise-server-developer-documentation/ncp/ncpdocs/main.htm
+
+and some additional NCPs to support volumes > 16TB at
+
+https://www.microfocus.com/documentation/open-enterprise-server-developer-documentation/ncp/ncpdocs/16tb+.htm
+
+NDS information can be found at:
+
+https://www.microfocus.com/documentation/edirectory-developer-documentation/edirectory-libraries-for-c/
+
+and PDFs linked from there, and from
+
+https://www.novell.com/documentation/developer/ndslib/
+
+and HTML versions linked from there.
+
+The Novell eDirectory Schema Reference gives a "Transfer Format" for
+some types, which may be the way they're sent over the wire.
 
 Portions Copyright (c) 2000-2002 by Gilbert Ramirez <gram@alumni.rice.edu>.
 Portions Copyright (c) Novell, Inc. 2000-2003.
@@ -6465,6 +6486,9 @@ static int hf_hardware_name = -1;
 static int hf_no_request_record_found = -1;
 static int hf_search_modifier = -1;
 static int hf_search_pattern = -1;
+static int hf_nds_acl_protected_attribute = -1;
+static int hf_nds_acl_subject = -1;
+static int hf_nds_acl_privileges = -1;
 
 static expert_field ei_ncp_file_rights_change = EI_INIT;
 static expert_field ei_ncp_completion_code = EI_INIT;
@@ -8464,6 +8488,15 @@ proto_register_ncp2222(void)
 
     { &hf_search_pattern,
     { "Search Pattern", "ncp.search_pattern", FT_STRING, BASE_NONE, NULL, 0x0, NULL, HFILL }},
+
+    { &hf_nds_acl_protected_attribute,
+    { "Protected Attribute", "ncp.nds_acl_protected_attribute", FT_STRING, BASE_NONE, NULL, 0x0, NULL, HFILL }},
+
+    { &hf_nds_acl_subject,
+    { "Subject", "ncp.nds_acl_subject", FT_STRING, BASE_NONE, NULL, 0x0, NULL, HFILL }},
+
+    { &hf_nds_acl_privileges,
+    { "Subject", "ncp.nds_acl_subject", FT_UINT32, BASE_HEX, NULL, 0x0, NULL, HFILL }},
 
 """)
     # Print the registration code for the hf variables
