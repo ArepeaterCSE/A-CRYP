@@ -25,6 +25,10 @@
 #include <sys/socket.h>
 #endif
 
+#ifdef __APPLE__
+#include <dlfcn.h>
+#endif
+
 #include "ws_attributes.h"
 
 /*
@@ -570,7 +574,6 @@ if_info_add_address(if_info_t *if_info, struct sockaddr *addr)
 	}
 }
 
-#ifdef HAVE_PCAP_FINDALLDEVS
 /*
  * Get all IP address information for the given interface.
  */
@@ -592,10 +595,12 @@ if_info_ip(if_info_t *if_info, pcap_if_t *d)
 
 #ifdef HAVE_PCAP_REMOTE
 GList *
-get_interface_list_findalldevs_ex(const char *source,
-				  struct pcap_rmtauth *auth,
-				  int *err, char **err_str)
+get_interface_list_findalldevs_ex(const char *hostname, const char *port,
+			  int auth_type, const char *username,
+			  const char *passwd, int *err, char **err_str)
 {
+	char source[PCAP_BUF_SIZE];
+	struct pcap_rmtauth auth;
 	GList  *il = NULL;
 	pcap_if_t *alldevs, *dev;
 	if_info_t *if_info;
@@ -605,10 +610,24 @@ get_interface_list_findalldevs_ex(const char *source,
 	 */
 	char errbuf[PCAP_ERRBUF_SIZE*4];
 
-	if (pcap_findalldevs_ex((char *)source, auth, &alldevs, errbuf) == -1) {
+	if (pcap_createsrcstr(source, PCAP_SRC_IFREMOTE, hostname, port,
+			      NULL, errbuf) == -1) {
 		*err = CANT_GET_INTERFACE_LIST;
 		if (err_str != NULL)
 			*err_str = cant_get_if_list_error_message(errbuf);
+		return NULL;
+	}
+
+	auth.type = auth_type;
+	auth.username = g_strdup(username);
+	auth.password = g_strdup(passwd);
+
+	if (pcap_findalldevs_ex(source, &auth, &alldevs, errbuf) == -1) {
+		*err = CANT_GET_INTERFACE_LIST;
+		if (err_str != NULL)
+			*err_str = cant_get_if_list_error_message(errbuf);
+		g_free(auth.username);
+		g_free(auth.password);
 		return NULL;
 	}
 
@@ -619,6 +638,8 @@ get_interface_list_findalldevs_ex(const char *source,
 		*err = 0;
 		if (err_str != NULL)
 			*err_str = NULL;
+		g_free(auth.username);
+		g_free(auth.password);
 		return NULL;
 	}
 
@@ -629,6 +650,8 @@ get_interface_list_findalldevs_ex(const char *source,
 		if_info_ip(if_info, dev);
 	}
 	pcap_freealldevs(alldevs);
+	g_free(auth.username);
+	g_free(auth.password);
 
 	return il;
 }
@@ -669,7 +692,6 @@ get_interface_list_findalldevs(int *err, char **err_str)
 
 	return il;
 }
-#endif /* HAVE_PCAP_FINDALLDEVS */
 
 static void
 free_if_cb(gpointer data, gpointer user_data _U_)
@@ -683,95 +705,6 @@ free_interface_list(GList *if_list)
 	g_list_foreach(if_list, free_if_cb, NULL);
 	g_list_free(if_list);
 }
-
-#if !defined(HAVE_PCAP_DATALINK_NAME_TO_VAL) || !defined(HAVE_PCAP_DATALINK_VAL_TO_NAME) || !defined(HAVE_PCAP_DATALINK_VAL_TO_DESCRIPTION)
-struct dlt_choice {
-	const char *name;
-	const char *description;
-	int	dlt;
-};
-
-#define DLT_CHOICE(code, description) { #code, description, code }
-#define DLT_CHOICE_SENTINEL { NULL, NULL, 0 }
-
-static struct dlt_choice dlt_choices[] = {
-	DLT_CHOICE(DLT_NULL,		       "BSD loopback"),
-	DLT_CHOICE(DLT_EN10MB,		       "Ethernet"),
-	DLT_CHOICE(DLT_IEEE802,		       "Token ring"),
-	DLT_CHOICE(DLT_ARCNET,		       "ARCNET"),
-	DLT_CHOICE(DLT_SLIP,		       "SLIP"),
-	DLT_CHOICE(DLT_PPP,		       "PPP"),
-	DLT_CHOICE(DLT_FDDI,		       "FDDI"),
-	DLT_CHOICE(DLT_ATM_RFC1483,	       "RFC 1483 IP-over-ATM"),
-	DLT_CHOICE(DLT_RAW,		       "Raw IP"),
-	DLT_CHOICE(DLT_SLIP_BSDOS,	       "BSD/OS SLIP"),
-	DLT_CHOICE(DLT_PPP_BSDOS,	       "BSD/OS PPP"),
-	DLT_CHOICE(DLT_ATM_CLIP,	       "Linux Classical IP-over-ATM"),
-	DLT_CHOICE(DLT_PPP_SERIAL,	       "PPP over serial"),
-	DLT_CHOICE(DLT_PPP_ETHER,	       "PPPoE"),
-	DLT_CHOICE(DLT_C_HDLC,		       "Cisco HDLC"),
-	DLT_CHOICE(DLT_IEEE802_11,	       "802.11"),
-	DLT_CHOICE(DLT_FRELAY,		       "Frame Relay"),
-	DLT_CHOICE(DLT_LOOP,		       "OpenBSD loopback"),
-	DLT_CHOICE(DLT_ENC,		       "OpenBSD encapsulated IP"),
-	DLT_CHOICE(DLT_LINUX_SLL,	       "Linux cooked"),
-	DLT_CHOICE(DLT_LTALK,		       "Localtalk"),
-	DLT_CHOICE(DLT_PFLOG,		       "OpenBSD pflog file"),
-	DLT_CHOICE(DLT_PRISM_HEADER,	       "802.11 plus Prism header"),
-	DLT_CHOICE(DLT_IP_OVER_FC,	       "RFC 2625 IP-over-Fibre Channel"),
-	DLT_CHOICE(DLT_SUNATM,		       "Sun raw ATM"),
-	DLT_CHOICE(DLT_IEEE802_11_RADIO,       "802.11 plus BSD radio information header"),
-	DLT_CHOICE(DLT_APPLE_IP_OVER_IEEE1394, "Apple IP-over-IEEE 1394"),
-	DLT_CHOICE(DLT_ARCNET_LINUX,	       "Linux ARCNET"),
-	DLT_CHOICE(DLT_LINUX_IRDA,	       "Linux IrDA"),
-	DLT_CHOICE(DLT_IEEE802_11_RADIO_AVS,   "802.11 plus AVS radio information header"),
-	DLT_CHOICE_SENTINEL
-};
-
-#if !defined(HAVE_PCAP_DATALINK_NAME_TO_VAL)
-static int
-pcap_datalink_name_to_val(const char *name)
-{
-	int i;
-
-	for (i = 0; dlt_choices[i].name != NULL; i++) {
-		if (g_ascii_strcasecmp(dlt_choices[i].name + sizeof("DLT_") - 1,
-		    name) == 0)
-			return (dlt_choices[i].dlt);
-	}
-	return (-1);
-}
-#endif /* defined(HAVE_PCAP_DATALINK_NAME_TO_VAL) */
-
-#if !defined(HAVE_PCAP_DATALINK_VAL_TO_NAME)
-static const char *
-pcap_datalink_val_to_name(int dlt)
-{
-	int i;
-
-	for (i = 0; dlt_choices[i].name != NULL; i++) {
-		if (dlt_choices[i].dlt == dlt)
-			return (dlt_choices[i].name + sizeof("DLT_") - 1);
-	}
-	return (NULL);
-}
-#endif /* defined(HAVE_PCAP_DATALINK_VAL_TO_NAME) */
-
-#if !defined(HAVE_PCAP_DATALINK_VAL_TO_DESCRIPTION)
-const char *
-pcap_datalink_val_to_description(int dlt)
-{
-	int i;
-
-	for (i = 0; dlt_choices[i].name != NULL; i++) {
-		if (dlt_choices[i].dlt == dlt)
-			return (dlt_choices[i].description);
-	}
-	return (NULL);
-}
-#endif /* defined(HAVE_PCAP_DATALINK_VAL_TO_DESCRIPTION) */
-
-#endif /* !defined(HAVE_PCAP_DATALINK_VAL_TO_NAME) || !defined(HAVE_PCAP_DATALINK_VAL_TO_DESCRIPTION) */
 
 static void
 free_linktype_cb(gpointer data, gpointer user_data _U_)
@@ -953,17 +886,9 @@ set_pcap_datalink(pcap_t *pcap_h, int datalink, char *name,
 
 	if (datalink == -1)
 		return TRUE; /* just use the default */
-#ifdef HAVE_PCAP_SET_DATALINK
 	if (pcap_set_datalink(pcap_h, datalink) == 0)
 		return TRUE; /* no error */
 	set_datalink_err_str = pcap_geterr(pcap_h);
-#else
-	/* Let them set it to the type it is; reject any other request. */
-	if (get_pcap_datalink(pcap_h, name) == datalink)
-		return TRUE; /* no error */
-	set_datalink_err_str =
-		"That DLT isn't one of the DLTs supported by this device";
-#endif
 	g_snprintf(errmsg, (gulong) errmsg_len, "Unable to set data link type on interface '%s' (%s).",
 	    name, set_datalink_err_str);
 	/*
@@ -1002,14 +927,11 @@ get_data_link_types(pcap_t *pch, interface_options *interface_opts,
 {
 	GList *data_link_types;
 	int deflt;
-#ifdef HAVE_PCAP_LIST_DATALINKS
 	int *linktypes;
 	int i, nlt;
-#endif
 	data_link_info_t *data_link_info;
 
 	deflt = get_pcap_datalink(pch, interface_opts->name);
-#ifdef HAVE_PCAP_LIST_DATALINKS
 	nlt = pcap_list_datalinks(pch, &linktypes);
 	if (nlt < 0) {
 		/*
@@ -1082,11 +1004,6 @@ get_data_link_types(pcap_t *pch, interface_options *interface_opts,
 	xx_free(linktypes);
 #endif /* _WIN32 */
 #endif /* HAVE_PCAP_FREE_DATALINKS */
-#else /* HAVE_PCAP_LIST_DATALINKS */
-
-	data_link_info = create_data_link_info(deflt);
-	data_link_types = g_list_append(data_link_types, data_link_info);
-#endif /* HAVE_PCAP_LIST_DATALINKS */
 
 	*err_str = NULL;
 	return data_link_types;
@@ -1119,6 +1036,93 @@ get_pcap_timestamp_types(pcap_t *pch _U_, char **err_str _U_)
 	return list;
 }
 
+#ifdef HAVE_PCAP_SET_TSTAMP_PRECISION
+/*
+ * Request high-resolution time stamps.
+ *
+ * We don't check for errors - if this fails, we just live with boring old
+ * microsecond-resolution time stamps. The only errors pcap_set_tstamp_precision()
+ * is documenting as returning are PCAP_ERROR_TSTAMP_PRECISION_NOTSUP, which just
+ * means we can't do nanosecond precision on this adapter, in which case we
+ * just live with whatever resolution we get by default, and
+ * PCAP_ERROR_ACTIVATED, which shouldn't happen as we shouldn't call this
+ * after we've activated the pcap_t.
+ */
+void
+request_high_resolution_timestamp(pcap_t *pcap_h)
+{
+#ifdef __APPLE__
+	/*
+	 * On macOS, if you build with a newer SDK, pcap_set_tstamp_precision()
+	 * is available, so the code will be built with it.
+	 *
+	 * However, if you then try to run on an older release that
+	 * doesn't have pcap_set_tstamp_precision(), the dynamic linker
+	 * will fail, as it won't find pcap_set_tstamp_precision().
+	 *
+	 * libpcap doesn't use macOS "weak linking" for new routines,
+	 * so we can't just check whether a pointer to
+	 * pcap_set_tstamp_precision() is null and, if it is, not
+	 * call it.  We have to, instead, use dlopen() to load
+	 * libpcap, and dlsym() to find a pointer to pcap_set_tstamp_precision(),
+	 * and if we find the pointer, call it.
+	 */
+	static gboolean initialized = FALSE;
+	static int (*p_pcap_set_tstamp_precision)(pcap_t *, int);
+
+	if (!initialized) {
+		p_pcap_set_tstamp_precision =
+		    (int (*)(pcap_t *, int))
+		      dlsym(RTLD_NEXT, "pcap_set_tstamp_precision");
+		initialized = TRUE;
+	}
+	if (p_pcap_set_tstamp_precision != NULL)
+		(*p_pcap_set_tstamp_precision)(pcap_h, PCAP_TSTAMP_PRECISION_NANO);
+#else /* __APPLE__ */
+	/*
+	 * On other UN*Xes we require that we be run on an OS version
+	 * with a libpcap equal to or later than the version with which
+	 * we were built.
+	 */
+	pcap_set_tstamp_precision(pcap_h, PCAP_TSTAMP_PRECISION_NANO);
+#endif /* __APPLE__ */
+}
+
+/*
+ * Return TRUE if the pcap_t in question is set up for high-precision
+ * time stamps, FALSE otherwise.
+ */
+gboolean
+have_high_resolution_timestamp(pcap_t *pcap_h)
+{
+#ifdef __APPLE__
+	/*
+	 * See above.
+	 */
+	static gboolean initialized = FALSE;
+	static int (*p_pcap_get_tstamp_precision)(pcap_t *);
+
+	if (!initialized) {
+		p_pcap_get_tstamp_precision =
+		    (int (*)(pcap_t *))
+		      dlsym(RTLD_NEXT, "pcap_get_tstamp_precision");
+		initialized = TRUE;
+	}
+	if (p_pcap_get_tstamp_precision != NULL)
+		return (*p_pcap_get_tstamp_precision)(pcap_h) == PCAP_TSTAMP_PRECISION_NANO;
+	else
+		return FALSE;	/* Can't get implies couldn't set */
+#else /* __APPLE__ */
+	/*
+	 * On other UN*Xes we require that we be run on an OS version
+	 * with a libpcap equal to or later than the version with which
+	 * we were built.
+	 */
+	return pcap_get_tstamp_precision(pcap_h) == PCAP_TSTAMP_PRECISION_NANO;
+#endif /* __APPLE__ */
+}
+
+#endif /* HAVE_PCAP_SET_TSTAMP_PRECISION */
 
 #ifdef HAVE_PCAP_CREATE
 #ifdef HAVE_BONDING

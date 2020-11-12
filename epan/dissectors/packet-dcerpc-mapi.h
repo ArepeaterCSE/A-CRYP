@@ -5,7 +5,7 @@
 	Pidl is a perl based IDL compiler for DCE/RPC idl files.
 	It is maintained by the Samba team, not the Wireshark team.
 	Instructions on how to download and install Pidl can be
-	found at https://wiki.wireshark.org/Pidl
+	found at https://gitlab.com/wireshark/wireshark/-/wikis/Pidl
 */
 
 #ifndef __PACKET_DCERPC_MAPI_H
@@ -3472,7 +3472,7 @@ int mapi_dissect_enum_MAPITAGS(tvbuff_t *tvb _U_, int offset _U_, packet_info *p
 #define MAPI_E_NO_RECIPIENTS (0x80040607)
 #define MAPI_E_SUBMITTED (0x80040608)
 #define MAPI_E_HAS_FOLDERS (0x80040609)
-#define MAPI_E_HAS_MESAGES (0x8004060A)
+#define MAPI_E_HAS_MESSAGES (0x8004060A)
 #define MAPI_E_FOLDER_CYCLE (0x8004060B)
 #define MAPI_W_PARTIAL_COMPLETION (0x80040680)
 #define MAPI_E_AMBIGUOUS_RECIP (0x80040700)

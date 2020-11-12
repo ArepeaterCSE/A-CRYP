@@ -16,7 +16,7 @@
 #include "pcap-common.h"
 #include "pcap-encap.h"
 #include "libpcap.h"
-#include "erf.h"
+#include "erf-common.h"
 
 /* See source to the "libpcap" library for information on the "libpcap"
    file format. */
@@ -353,6 +353,15 @@ wtap_open_return_val libpcap_open(wtap *wth, int *err, gchar **err_info)
 		 */
 		wth->file_type_subtype = WTAP_FILE_TYPE_SUBTYPE_PCAP_AIX;
 		wth->file_tsprec = WTAP_TSPREC_NSEC;
+
+		/*
+		 * Add an IDB; we don't know how many interfaces were
+		 * involved, so we just say one interface, about which
+		 * we only know the link-layer type, snapshot length,
+		 * and time stamp resolution.
+		 */
+		wtap_add_generated_idb(wth);
+
 		return WTAP_OPEN_MINE;
 	}
 
@@ -521,6 +530,24 @@ done:
 		/*Reset the ERF interface lookup table*/
 		libpcap->encap_priv = erf_priv_create();
 	}
+
+	/*
+	 * Add an IDB; we don't know how many interfaces were involved,
+	 * so we just say one interface, about which we only know
+	 * the link-layer type, snapshot length, and time stamp
+	 * resolution.
+	 *
+	 * XXX - this will be a bit weird if you're trying to convert
+	 * a LINKTYPE_ERF pcap file to a pcapng file; it'll have a
+	 * placeholder interface added here, *plus* interfaces
+	 * added from the ERF records.  Ideally, at some point in
+	 * the future, libpcap will have a more pcapng-friendly API
+	 * for capturing, and the DAG capture code will use it, so that
+	 * if you're capturing on more than one interface, they'll all
+	 * get regular IDBs, with no need for the placeholder.
+	 */
+	wtap_add_generated_idb(wth);
+
 	return WTAP_OPEN_MINE;
 }
 
@@ -649,7 +676,7 @@ static int libpcap_try_record(wtap *wth, FILE_T fh, int *err, gchar **err_info)
 		 * corrupt, and treating them as such makes the heuristics
 		 * much more reliable. See, for example,
 		 *
-		 *    https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=9634
+		 *    https://gitlab.com/wireshark/wireshark/-/issues/9634
 		 *
 		 * (128MB is an arbitrary size at this point, chosen to be
 		 * large enough for the largest D-Bus packet).
@@ -925,7 +952,7 @@ int libpcap_dump_can_write_encap(int encap)
 
 /* Returns TRUE on success, FALSE on failure; sets "*err" to an error code on
    failure */
-gboolean libpcap_dump_open(wtap_dumper *wdh, int *err)
+gboolean libpcap_dump_open(wtap_dumper *wdh, int *err, gchar **err_info)
 {
 	guint32 magic;
 	struct pcap_hdr file_hdr;
@@ -954,7 +981,9 @@ gboolean libpcap_dump_open(wtap_dumper *wdh, int *err)
 	default:
 		/* We should never get here - our open routine
 		   should only get called for the types above. */
-		*err = WTAP_ERR_UNWRITABLE_FILE_TYPE;
+		*err = WTAP_ERR_INTERNAL;
+		*err_info = g_strdup_printf("libpcap: invalid file type/subtype %u",
+		    wdh->file_type_subtype);
 		return FALSE;
 	}
 

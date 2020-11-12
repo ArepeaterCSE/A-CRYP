@@ -28,13 +28,13 @@
 #include <QPushButton>
 
 // To do:
-// - https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=6727
+// - https://gitlab.com/wireshark/wireshark/-/issues/6727
 //   - Wide last column?
 //   + No arrows on unsorted columns
 //   - Add follow stream to context menu
 //   + Change "A <- B" to "B -> A"
-// - Improper wildcard handling https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=8010
-// - TShark consolidation https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=6310
+// - Improper wildcard handling https://gitlab.com/wireshark/wireshark/-/issues/8010
+// - TShark consolidation https://gitlab.com/wireshark/wireshark/-/issues/6310
 // - Display filter entry?
 // - Add follow, copy & graph actions to context menu.
 
@@ -45,23 +45,27 @@
 // - Closing the capture file clears conversation data.
 
 // Fixed bugs:
-// - Friendly unit displays https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=9231
-// - Misleading bps calculation https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=8703
-// - Show Absolute time in conversation tables https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=11618
-// - The value of 'Rel start' and 'Duration' in "Conversations" no need too precise https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=12803
+// - Friendly unit displays https://gitlab.com/wireshark/wireshark/-/issues/9231
+// - Misleading bps calculation https://gitlab.com/wireshark/wireshark/-/issues/8703
+// - Show Absolute time in conversation tables https://gitlab.com/wireshark/wireshark/-/issues/11618
+// - The value of 'Rel start' and 'Duration' in "Conversations" no need too precise https://gitlab.com/wireshark/wireshark/-/issues/12803
 
 
 static const QString table_name_ = QObject::tr("Conversation");
 ConversationDialog::ConversationDialog(QWidget &parent, CaptureFile &cf, int cli_proto_id, const char *filter) :
-    TrafficTableDialog(parent, cf, filter, table_name_)
+    TrafficTableDialog(parent, cf, filter, table_name_),
+    tcp_graph_requested_(false)
 {
-    follow_bt_ = buttonBox()->addButton(tr("Follow Stream" UTF8_HORIZONTAL_ELLIPSIS), QDialogButtonBox::ActionRole);
+    follow_bt_ = buttonBox()->addButton(tr("Follow Stream…"), QDialogButtonBox::ActionRole);
     follow_bt_->setToolTip(tr("Follow a TCP or UDP stream."));
     connect(follow_bt_, SIGNAL(clicked()), this, SLOT(followStream()));
 
-    graph_bt_ = buttonBox()->addButton(tr("Graph" UTF8_HORIZONTAL_ELLIPSIS), QDialogButtonBox::ActionRole);
+    graph_bt_ = buttonBox()->addButton(tr("Graph…"), QDialogButtonBox::ActionRole);
     graph_bt_->setToolTip(tr("Graph a TCP conversation."));
     connect(graph_bt_, SIGNAL(clicked()), this, SLOT(graphTcp()));
+
+    connect(wsApp->mainWindow(), SIGNAL(displayFilterSuccess(bool)),
+            this, SLOT(displayFilterSuccess(bool)));
 
     absoluteTimeCheckBox()->show();
 
@@ -228,7 +232,7 @@ void ConversationDialog::graphTcp()
     }
 
     // XXX The GTK+ code opens the TCP Stream dialog. We might want
-    // to open the I/O Graph dialog instead.
+    // to open the I/O Graphs dialog instead.
     QString filter;
     if (conv_item->etype == ENDPOINT_TCP) {
         filter = QString("tcp.stream eq %1").arg(conv_item->conv_id);
@@ -236,10 +240,10 @@ void ConversationDialog::graphTcp()
         return;
     }
 
-    // Apply the filter for this conversation.
+    tcp_graph_requested_ = true;
+    // Apply the filter for this conversation. When the filter is active, we
+    // can draw the TCP graph.
     emit filterAction(filter, FilterAction::ActionApply, FilterAction::ActionTypePlain);
-    // This action will now find a packet from the intended conversation/stream.
-    openTcpStreamGraph(GRAPH_TSEQ_TCPTRACE);
 }
 
 void ConversationDialog::currentTabChanged()
@@ -300,6 +304,18 @@ void ConversationDialog::on_buttonBox_helpRequested()
     wsApp->helpTopicAction(HELP_STATS_CONVERSATIONS_DIALOG);
 }
 
+void ConversationDialog::displayFilterSuccess(bool success)
+{
+    if (tcp_graph_requested_) {
+        if (success) {
+            // The display filter was applied successfully, i.e. the current
+            // packet is now part of our selected tcp conversation.
+            openTcpStreamGraph(GRAPH_TSEQ_TCPTRACE);
+        }
+        tcp_graph_requested_ = false;
+    }
+}
+
 void init_conversation_table(struct register_ct* ct, const char *filter)
 {
     wsApp->emitStatCommandSignal("Conversations", filter, GINT_TO_POINTER(get_conversation_proto_id(ct)));
@@ -310,7 +326,7 @@ void init_conversation_table(struct register_ct* ct, const char *filter)
 // TrafficTableTreeWidgetItem / QTreeWidgetItem subclass that allows sorting
 
 // Minimum bandwidth calculation duration
-// https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=8703
+// https://gitlab.com/wireshark/wireshark/-/issues/8703
 static const double min_bw_calc_duration_ = 5 / 1000.0; // seconds
 static const char *bps_na_ = UTF8_EM_DASH;
 

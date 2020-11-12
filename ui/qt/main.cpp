@@ -18,6 +18,7 @@
 #include <tchar.h>
 #include <wchar.h>
 #include <shellapi.h>
+#include "ui/win32/console_win32.h"
 #endif
 
 #ifdef HAVE_GETOPT_H
@@ -30,6 +31,7 @@
 
 #include <ui/clopts_common.h>
 #include <ui/cmdarg_err.h>
+#include <ui/urls.h>
 #include <wsutil/filesystem.h>
 #include <wsutil/privileges.h>
 #include <wsutil/socket.h>
@@ -101,7 +103,6 @@
 
 #ifdef _WIN32
 #  include "caputils/capture-wpcap.h"
-#  include "caputils/capture_wpcap_packet.h"
 #  include <wsutil/file_util.h>
 #endif /* _WIN32 */
 
@@ -249,27 +250,6 @@ get_gui_compiled_info(GString *str)
 #else
     g_string_append(str, ", with SpeexDSP (using bundled resampler)");
 #endif
-
-    /* SBC */
-#ifdef HAVE_SBC
-    g_string_append(str, ", with SBC");
-#else
-    g_string_append(str, ", without SBC");
-#endif
-
-    /* SpanDSP (G.722, G.726) */
-#ifdef HAVE_SPANDSP
-    g_string_append(str, ", with SpanDSP");
-#else
-    g_string_append(str, ", without SpanDSP");
-#endif
-
-    /* BCG729 (G.729) */
-#ifdef HAVE_BCG729
-    g_string_append(str, ", with bcg729");
-#else
-    g_string_append(str, ", without bcg729");
-#endif
 }
 
 // xxx copied from ../gtk/main.c
@@ -345,11 +325,8 @@ g_log_message_handler(QtMsgType type, const QMessageLogContext &, const QString 
  *  we pop up will be above the main window.
  */
 static void
-check_and_warn_user_startup(const QString &cf_name)
+check_and_warn_user_startup()
 {
-#ifndef _WIN32
-    Q_UNUSED(cf_name)
-#endif
     gchar               *cur_user, *cur_group;
 
     /* Tell the user not to run as root. */
@@ -361,20 +338,10 @@ check_and_warn_user_startup(const QString &cf_name)
         "This could be dangerous.\n\n"
         "If you're running Wireshark this way in order to perform live capture, "
         "you may want to be aware that there is a better way documented at\n"
-        "https://wiki.wireshark.org/CaptureSetup/CapturePrivileges", cur_user, cur_group);
+        WS_WIKI_URL("CaptureSetup/CapturePrivileges"), cur_user, cur_group);
         g_free(cur_user);
         g_free(cur_group);
     }
-
-#ifdef _WIN32
-    /* Warn the user if npf.sys isn't loaded. */
-    if (!get_stdin_capture() && cf_name.isEmpty() && !npf_sys_is_running() && recent.privs_warn_if_no_npf) {
-        simple_message_box(ESD_TYPE_WARN, &recent.privs_warn_if_no_npf, "%s",
-        "The NPF driver isn't running. You may have trouble\n"
-        "capturing or listing interfaces.");
-    }
-#endif
-
 }
 #endif
 
@@ -439,6 +406,42 @@ int main(int argc, char *qt_argv[])
 #endif
     /* Start time in microseconds */
     guint64 start_time = g_get_monotonic_time();
+
+#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
+    /*
+     * See:
+     *
+     *    issue #16908;
+     *
+     *    https://doc.qt.io/qt-5/qvector.html#maximum-size-and-out-of-memory-conditions
+     *
+     *    https://forum.qt.io/topic/114950/qvector-realloc-throwing-sigsegv-when-very-large-surface3d-is-rendered
+     *
+     * for why we're doing this; the widget we use for the packet list
+     * uses QVector, so those limitations apply to it.
+     *
+     * Apparently, this will be fixed in Qt 6:
+     *
+     *    https://github.com/qt/qtbase/commit/215ca735341b9487826023a7983382851ce8bf26
+     *
+     *    https://github.com/qt/qtbase/commit/2a6cdec718934ca2cc7f6f9c616ebe62f6912123#diff-724f419b0bb0487c2629bb16cf534c4b268ddcee89b5177189b607f940cfd83dR192
+     *
+     * Hopefully QList won't cause any performance hits relative to
+     * QVector.
+     *
+     * We pick 53 million records as a value that should avoid the problem;
+     * see the Wireshark issue for why that value was chosen.
+     */
+    cf_set_max_records(53000000);
+#endif
+
+    /* Enable destinations for logging earlier in startup */
+    set_console_log_handler();
+    qInstallMessageHandler(g_log_message_handler);
+#ifdef _WIN32
+    restore_pipes();
+#endif
+
 #ifdef DEBUG_STARTUP_TIME
     /* At least on Windows there is a problem with the logging as the preferences is taken
      * into account and the preferences are loaded pretty late in the startup process.
@@ -453,8 +456,15 @@ int main(int argc, char *qt_argv[])
     CocoaBridge::cleanOSGeneratedMenuItems();
 #endif
 
-    /* Set the C-language locale to the native environment. */
+    /*
+     * Set the C-language locale to the native environment and set the
+     * code page to UTF-8 on Windows.
+     */
+#ifdef _WIN32
+    setlocale(LC_ALL, ".UTF-8");
+#else
     setlocale(LC_ALL, "");
+#endif
 
 #ifdef _WIN32
     //
@@ -491,15 +501,12 @@ int main(int argc, char *qt_argv[])
      * executable file.
      */
     /* init_progfile_dir_error = */ init_progfile_dir(argv[0]);
-    g_log(NULL, G_LOG_LEVEL_DEBUG, "progfile_dir: %s", get_progfile_dir());
+    /* g_log(NULL, G_LOG_LEVEL_DEBUG, "progfile_dir: %s", get_progfile_dir()); */
 
 #ifdef _WIN32
     ws_init_dll_search_path();
     /* Load wpcap if possible. Do this before collecting the run-time version information */
     load_wpcap();
-
-    /* ... and also load the packet.dll from wpcap */
-    wpcap_packet_load();
 
 #ifdef HAVE_AIRPCAP
     /* Load the airpcap.dll.  This must also be done before collecting
@@ -553,7 +560,7 @@ int main(int argc, char *qt_argv[])
     if (create_profiles_dir(&rf_path) == -1) {
         simple_dialog(ESD_TYPE_WARN, ESD_BTN_OK,
                       "Could not create profiles directory\n\"%s\": %s.",
-                      rf_path, strerror(errno));
+                      rf_path, g_strerror(errno));
         g_free (rf_path);
     }
 
@@ -565,7 +572,7 @@ int main(int argc, char *qt_argv[])
     if (!recent_read_static(&rf_path, &rf_open_errno)) {
         simple_dialog(ESD_TYPE_WARN, ESD_BTN_OK,
                       "Could not open common recent file\n\"%s\": %s.",
-                      rf_path, strerror(rf_open_errno));
+                      rf_path, g_strerror(rf_open_errno));
         g_free(rf_path);
     }
 
@@ -627,7 +634,7 @@ int main(int argc, char *qt_argv[])
     read_language_prefs();
     wsApp->loadLanguage(language);
 
-    g_log(LOG_DOMAIN_MAIN, G_LOG_LEVEL_DEBUG, "Translator %s", language);
+    /* g_log(LOG_DOMAIN_MAIN, G_LOG_LEVEL_DEBUG, "Translator %s", language); */
 
     // Init the main window (and splash)
     main_w = new(MainWindow);
@@ -648,8 +655,6 @@ int main(int argc, char *qt_argv[])
       wsApp->setLastOpenDir(get_persdatafile_dir());
     }
 
-    set_console_log_handler();
-    qInstallMessageHandler(g_log_message_handler);
 #ifdef DEBUG_STARTUP_TIME
     g_log(LOG_DOMAIN_MAIN, G_LOG_LEVEL_INFO, "set_console_log_handler, elapsed time %" G_GUINT64_FORMAT " us \n", g_get_monotonic_time() - start_time);
 #endif
@@ -929,7 +934,7 @@ int main(int argc, char *qt_argv[])
                 g_free(s);
             }
             /* "-k" was specified; start a capture. */
-            check_and_warn_user_startup(cf_name);
+            check_and_warn_user_startup();
 
             /* If no user interfaces were specified on the command line,
                copy the list of selected interfaces to the set of interfaces

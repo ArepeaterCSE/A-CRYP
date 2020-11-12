@@ -675,19 +675,29 @@ static int hf_ieee802154_frame_end_offset = -1;
 static int hf_ieee802154_asn = -1;
 
 typedef struct _ieee802154_transaction_t {
-    address rqst_src_addr;
-    address rqst_dst_addr;
+    guint64 dst64;
+    guint64 src64;
+    gint32 dst_addr_mode;
+    gint32 src_addr_mode;
+    guint16 dst16;
+    guint16 src16;
     guint32 rqst_frame;
     guint32 ack_frame;
     nstime_t rqst_time;
     nstime_t ack_time;
+    gboolean dst_pan_present;
+    gboolean src_pan_present;
+    guint16 dst_pan;
+    guint16 src_pan;
 } ieee802154_transaction_t;
+
+static const nstime_t ieee802154_transaction_timeout = NSTIME_INIT_SECS_MSECS(1, 0); // ACKs usually arrive within milliseconds
 
 static wmem_tree_t *transaction_unmatched_pdus;
 static wmem_tree_t *transaction_matched_pdus;
 
-static ieee802154_transaction_t *transaction_start(packet_info *pinfo, proto_tree *tree, const address *src_addr, const address *dst_addr, guint32 *key);
-static ieee802154_transaction_t *transaction_end(packet_info *pinfo, proto_tree *tree, const address *src_addr, const address *dst_addr, guint32 *key);
+static ieee802154_transaction_t *transaction_start(packet_info *pinfo, proto_tree *tree, const ieee802154_packet *packet, guint32 *key);
+static ieee802154_transaction_t *transaction_end(packet_info *pinfo, proto_tree *tree, const ieee802154_packet *packet, guint32 *key);
 
 /* Initialize Subtree Pointers */
 static gint ett_ieee802154_nonask_phy = -1;
@@ -1316,7 +1326,7 @@ static conversation_t *_find_or_create_conversation(packet_info *pinfo, const ad
 }
 
 /* ======================================================================= */
-static ieee802154_transaction_t *transaction_start(packet_info *pinfo, proto_tree *tree, const address *src_addr, const address *dst_addr, guint32 *key)
+static ieee802154_transaction_t *transaction_start(packet_info *pinfo, proto_tree *tree, const ieee802154_packet *packet, guint32 *key)
 {
     ieee802154_transaction_t    *ieee802154_trans;
     wmem_tree_key_t             ieee802154_key[3];
@@ -1332,13 +1342,32 @@ static ieee802154_transaction_t *transaction_start(packet_info *pinfo, proto_tre
         ieee802154_key[1].length = 0;
         ieee802154_key[1].key = NULL;
 
-        ieee802154_trans = wmem_new(wmem_file_scope(), ieee802154_transaction_t);
-        copy_address_wmem(wmem_file_scope(), &ieee802154_trans->rqst_src_addr, src_addr);
-        copy_address_wmem(wmem_file_scope(), &ieee802154_trans->rqst_dst_addr, dst_addr);
+        ieee802154_trans = wmem_new0(wmem_file_scope(), ieee802154_transaction_t);
+
+        if (packet->dst_addr_mode == IEEE802154_FCF_ADDR_SHORT)
+            ieee802154_trans->dst16 = packet->dst16;
+        else if (packet->dst_addr_mode == IEEE802154_FCF_ADDR_EXT)
+            ieee802154_trans->dst64 = packet->dst64;
+        ieee802154_trans->dst_addr_mode = packet->dst_addr_mode;
+
+        if (packet->src_addr_mode == IEEE802154_FCF_ADDR_SHORT)
+            ieee802154_trans->src16 = packet->src16;
+        else if (packet->src_addr_mode == IEEE802154_FCF_ADDR_EXT)
+            ieee802154_trans->src64 = packet->src64;
+        ieee802154_trans->src_addr_mode = packet->src_addr_mode;
+
+        if (packet->dst_pan_present) {
+            ieee802154_trans->dst_pan_present = TRUE;
+            ieee802154_trans->dst_pan = packet->dst_pan;
+        }
+        if (packet->src_pan_present) {
+            ieee802154_trans->src_pan_present = TRUE;
+            ieee802154_trans->src_pan = packet->src_pan;
+        }
         ieee802154_trans->rqst_frame = pinfo->num;
         ieee802154_trans->ack_frame = 0;
         ieee802154_trans->rqst_time = pinfo->abs_ts;
-        nstime_set_zero(&ieee802154_trans->ack_time);
+        nstime_set_unset(&ieee802154_trans->ack_time);
         wmem_tree_insert32_array(transaction_unmatched_pdus, ieee802154_key, (void *)ieee802154_trans);
     } else {
         /* Already visited this frame */
@@ -1352,18 +1381,16 @@ static ieee802154_transaction_t *transaction_start(packet_info *pinfo, proto_tre
         ieee802154_key[2].key = NULL;
 
         ieee802154_trans = (ieee802154_transaction_t *)wmem_tree_lookup32_array(transaction_matched_pdus, ieee802154_key);
-    }
 
-    if (ieee802154_trans == NULL) {
-        if (PINFO_FD_VISITED(pinfo)) {
+        if (!ieee802154_trans) {
             /* No ACK found - add field and expert info */
             it = proto_tree_add_item(tree, hf_ieee802154_no_ack, NULL, 0, 0, ENC_NA);
             proto_item_set_generated(it);
 
-            expert_add_info_format(pinfo, it, &ei_ieee802154_ack_not_found, "No ack found to ack request in frame %u", pinfo->num);
-        }
+            expert_add_info_format(pinfo, it, &ei_ieee802154_ack_not_found, "No ack found to request in frame %u", pinfo->num);
 
-        return NULL;
+            return NULL;
+        }
     }
 
     /* Print state tracking in the tree */
@@ -1375,16 +1402,15 @@ static ieee802154_transaction_t *transaction_start(packet_info *pinfo, proto_tre
     return ieee802154_trans;
 } /* transaction_start() */
 
-static ieee802154_transaction_t *transaction_end(packet_info *pinfo, proto_tree *tree, const address *src_addr, const address *dst_addr, guint32 *key)
+static ieee802154_transaction_t *transaction_end(packet_info *pinfo, proto_tree *tree, const ieee802154_packet *packet, guint32 *key)
 {
     ieee802154_transaction_t    *ieee802154_trans = NULL;
     wmem_tree_key_t             ieee802154_key[3];
     proto_item                  *it;
-    nstime_t                    ns;
-    double                      ack_time;
 
     if (!PINFO_FD_VISITED(pinfo)) {
         guint32 frame_num;
+        nstime_t ns;
 
         ieee802154_key[0].length = 2;
         ieee802154_key[0].key = key;
@@ -1400,11 +1426,28 @@ static ieee802154_transaction_t *transaction_end(packet_info *pinfo, proto_tree 
             return NULL;
 
         /* If addresses are present they must match */
-        if ((src_addr->type != AT_NONE) && addresses_equal(src_addr, &ieee802154_trans->rqst_dst_addr) == FALSE)
-            return NULL;
-        if ((dst_addr->type != AT_NONE) && addresses_equal(dst_addr, &ieee802154_trans->rqst_src_addr) == FALSE)
+        if (packet->src_addr_mode == IEEE802154_FCF_ADDR_SHORT) {
+            if (packet->src16 != ieee802154_trans->dst16)
+                return NULL;
+        }
+        else if (packet->src_addr_mode == IEEE802154_FCF_ADDR_EXT) {
+            if (packet->src64 != ieee802154_trans->dst64)
+                return NULL;
+        }
+        if (packet->dst_addr_mode == IEEE802154_FCF_ADDR_SHORT) {
+            if (packet->dst16 != ieee802154_trans->src16)
+                return NULL;
+        }
+        else if (packet->dst_addr_mode == IEEE802154_FCF_ADDR_EXT) {
+            if (packet->dst64 != ieee802154_trans->src64)
+                return NULL;
+        }
+
+        nstime_delta(&ns, &pinfo->abs_ts, &ieee802154_trans->rqst_time);
+        if (nstime_cmp(&ns, &ieee802154_transaction_timeout) > 0)
             return NULL;
 
+        ieee802154_trans->ack_time = ns;
         ieee802154_trans->ack_frame = pinfo->num;
 
         /*
@@ -1441,8 +1484,61 @@ static ieee802154_transaction_t *transaction_end(packet_info *pinfo, proto_tree 
             it = proto_tree_add_item(tree, hf_ieee802154_no_ack_request, NULL, 0, 0, ENC_NA);
             proto_item_set_generated(it);
 
-            expert_add_info_format(pinfo, it, &ei_ieee802154_ack_request_not_found, "No ack request found to ack in frame %u", pinfo->num);
+            expert_add_info_format(pinfo, it, &ei_ieee802154_ack_request_not_found, "No request found to ack in frame %u", pinfo->num);
             return NULL;
+        }
+    }
+
+    if (packet->dst_pan_present == FALSE) {
+        if (ieee802154_trans->src_pan_present) {
+            it = proto_tree_add_uint(tree, hf_ieee802154_dst_panID, NULL, 0, 0, ieee802154_trans->src_pan);
+            proto_item_set_generated(it);
+        }
+        else if (ieee802154_trans->dst_pan_present) {
+            it = proto_tree_add_uint(tree, hf_ieee802154_dst_panID, NULL, 0, 0, ieee802154_trans->dst_pan);
+            proto_item_set_generated(it);
+        }
+    }
+    if ((packet->src_pan_present == FALSE) && (ieee802154_trans->src_pan_present) && (ieee802154_trans->dst_pan_present)) {
+        it = proto_tree_add_uint(tree, hf_ieee802154_src_panID, NULL, 0, 0, ieee802154_trans->dst_pan);
+        proto_item_set_generated(it);
+    }
+
+    if (packet->dst_addr_mode == IEEE802154_FCF_ADDR_NONE) {
+        if (ieee802154_trans->src_addr_mode == IEEE802154_FCF_ADDR_SHORT) {
+            it = proto_tree_add_uint(tree, hf_ieee802154_dst16, NULL, 0, 0, ieee802154_trans->src16);
+            proto_item_set_generated(it);
+
+            it = proto_tree_add_uint(tree, hf_ieee802154_addr16, NULL, 0, 0, ieee802154_trans->src16);
+            proto_item_set_hidden(it);
+            proto_item_set_generated(it);
+        }
+        else if (ieee802154_trans->src_addr_mode == IEEE802154_FCF_ADDR_EXT) {
+            it = proto_tree_add_eui64(tree, hf_ieee802154_dst64, NULL, 0, 0, ieee802154_trans->src64);
+            proto_item_set_generated(it);
+
+            it = proto_tree_add_eui64(tree, hf_ieee802154_addr64, NULL, 0, 0, ieee802154_trans->src64);
+            proto_item_set_hidden(it);
+            proto_item_set_generated(it);
+        }
+    }
+
+    if (packet->src_addr_mode == IEEE802154_FCF_ADDR_NONE) {
+        if (ieee802154_trans->dst_addr_mode == IEEE802154_FCF_ADDR_SHORT) {
+            it = proto_tree_add_uint(tree, hf_ieee802154_src16, NULL, 0, 0, ieee802154_trans->dst16);
+            proto_item_set_generated(it);
+
+            it = proto_tree_add_uint(tree, hf_ieee802154_addr16, NULL, 0, 0, ieee802154_trans->dst16);
+            proto_item_set_hidden(it);
+            proto_item_set_generated(it);
+        }
+        else if (ieee802154_trans->dst_addr_mode == IEEE802154_FCF_ADDR_EXT) {
+            it = proto_tree_add_eui64(tree, hf_ieee802154_src64, NULL, 0, 0, ieee802154_trans->dst64);
+            proto_item_set_generated(it);
+
+            it = proto_tree_add_eui64(tree, hf_ieee802154_addr64, NULL, 0, 0, ieee802154_trans->dst64);
+            proto_item_set_hidden(it);
+            proto_item_set_generated(it);
         }
     }
 
@@ -1450,10 +1546,7 @@ static ieee802154_transaction_t *transaction_end(packet_info *pinfo, proto_tree 
     it = proto_tree_add_uint(tree, hf_ieee802154_ack_to, NULL, 0, 0, ieee802154_trans->rqst_frame);
     proto_item_set_generated(it);
 
-    nstime_delta(&ns, &pinfo->abs_ts, &ieee802154_trans->rqst_time);
-    ieee802154_trans->ack_time = ns;
-    ack_time = nstime_to_msec(&ns);
-    it = proto_tree_add_double_format_value(tree, hf_ieee802154_ack_time, NULL, 0, 0, ack_time, "%.3f ms", ack_time);
+    it = proto_tree_add_time(tree, hf_ieee802154_ack_time, NULL, 0, 0, &ieee802154_trans->ack_time);
     proto_item_set_generated(it);
 
     return ieee802154_trans;
@@ -1474,7 +1567,7 @@ static void
 dissect_ieee802154_fcf(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, ieee802154_packet *packet, guint *offset)
 {
     guint16     fcf;
-    static const int * ieee802154_fields[] = {
+    static int * const ieee802154_fields[] = {
         &hf_ieee802154_frame_type,
         &hf_ieee802154_security,
         &hf_ieee802154_pending,
@@ -1489,7 +1582,7 @@ dissect_ieee802154_fcf(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, ieee
         NULL
     };
 
-    static const int* ieee802154_mpf_short_fields[] = {
+    static int* const ieee802154_mpf_short_fields[] = {
         &hf_ieee802154_frame_type,
         &hf_ieee802154_mpf_long_frame_control,
         &hf_ieee802154_mpf_dst_addr_mode,
@@ -1497,7 +1590,7 @@ dissect_ieee802154_fcf(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, ieee
         NULL
     };
 
-    static const int* ieee802154_mpf_long_fields[] = {
+    static int* const ieee802154_mpf_long_fields[] = {
         &hf_ieee802154_frame_type,
         &hf_ieee802154_mpf_long_frame_control,
         &hf_ieee802154_mpf_dst_addr_mode,
@@ -1616,7 +1709,7 @@ void dissect_ieee802154_aux_sec_header_and_key(tvbuff_t *tvb, packet_info *pinfo
     proto_item *ti, *hidden_item;
     guint8     security_control;
     guint      aux_length = 1; /* Minimum length of the auxiliary header. */
-    static const int * security_fields[] = {
+    static int * const security_fields[] = {
             &hf_ieee802154_aux_sec_security_level,
             &hf_ieee802154_aux_sec_key_id_mode,
             &hf_ieee802154_aux_sec_frame_counter_suppression,
@@ -1799,7 +1892,7 @@ dissect_ieee802154_nonask_phy(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tre
 
     if (tree) {
         guint loffset = offset;
-        static const int * phr_fields[] = {
+        static int * const phr_fields[] = {
                     &hf_ieee802154_nonask_phy_length,
                     NULL
                 };
@@ -2148,6 +2241,26 @@ dissect_ieee802154_common(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, g
         return;
     }
 
+    if ((packet->src_addr_mode != IEEE802154_FCF_ADDR_NONE) && (packet->dst_addr_mode != IEEE802154_FCF_ADDR_NONE)) {
+        _find_or_create_conversation(pinfo, &pinfo->dl_src, &pinfo->dl_dst);
+    }
+
+    if (ieee802154_ack_tracking && (packet->ack_request || packet->frame_type == IEEE802154_FCF_ACK)) {
+        guint32 key[2] = {0};
+
+        key[0] = packet->seqno;
+        if (pinfo->rec->presence_flags & WTAP_HAS_INTERFACE_ID) {
+            key[1] = pinfo->rec->rec_header.packet_header.interface_id;
+        }
+
+        if (packet->ack_request) {
+            transaction_start(pinfo, ieee802154_tree, packet, key);
+        }
+        else {
+            transaction_end(pinfo, ieee802154_tree, packet, key);
+        }
+    }
+
     tvbuff_t* payload = ieee802154_decrypt_payload(no_fcs_tvb, mhr_len, pinfo, ieee802154_tree, packet);
     if (payload) {
         guint pie_size = ieee802154_dissect_payload_ies(payload, pinfo, ieee802154_tree, packet);
@@ -2187,26 +2300,6 @@ dissect_ieee802154_common(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, g
         }
     }
 
-    if ((packet->src_addr_mode != IEEE802154_FCF_ADDR_NONE) && (packet->dst_addr_mode != IEEE802154_FCF_ADDR_NONE)) {
-        _find_or_create_conversation(pinfo, &pinfo->dl_src, &pinfo->dl_dst);
-    }
-
-    if (ieee802154_ack_tracking && fcs_ok && (packet->ack_request || packet->frame_type == IEEE802154_FCF_ACK)) {
-        guint32 key[2] = {0};
-
-        key[0] = packet->seqno;
-        if (pinfo->rec->presence_flags & WTAP_HAS_INTERFACE_ID) {
-            key[1] = pinfo->rec->rec_header.packet_header.interface_id;
-        }
-
-        if (packet->ack_request) {
-            transaction_start(pinfo, ieee802154_tree, &pinfo->dl_src, &pinfo->dl_dst, key);
-        }
-        else {
-            transaction_end(pinfo, ieee802154_tree, &pinfo->dl_src, &pinfo->dl_dst, key);
-        }
-    }
-
     tap_queue_packet(ieee802154_tap, pinfo, NULL);
 }
 
@@ -2218,8 +2311,6 @@ ieee802154_dissect_header(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, g
     proto_item              *hidden_item;
     proto_item              *ti;
     guint                   offset = 0;
-    gboolean                dstPanPresent = FALSE;
-    gboolean                srcPanPresent = FALSE;
     ieee802154_packet      *packet = wmem_new0(wmem_packet_scope(), ieee802154_packet);
     ieee802154_short_addr   addr16;
     ieee802154_hints_t     *ieee_hints;
@@ -2304,10 +2395,10 @@ ieee802154_dissect_header(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, g
         }
 
         /* The source PAN ID is always omitted in multipurpose frames */
-        srcPanPresent = FALSE;
+        packet->src_pan_present = FALSE;
 
         if (packet->pan_id_present) {
-            dstPanPresent = TRUE;
+            packet->dst_pan_present = TRUE;
         }
     }
     else if (packet->version == IEEE802154_VERSION_RESERVED) {
@@ -2321,12 +2412,12 @@ ieee802154_dissect_header(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, g
         if ((packet->dst_addr_mode != IEEE802154_FCF_ADDR_NONE) && /* if both destination and source */
             (packet->src_addr_mode != IEEE802154_FCF_ADDR_NONE)) { /* addressing information is present */
             if (packet->pan_id_compression == 1) { /* PAN IDs are identical */
-                dstPanPresent = TRUE;
-                srcPanPresent = FALSE; /* source PAN ID is omitted */
+                packet->dst_pan_present = TRUE;
+                packet->src_pan_present = FALSE; /* source PAN ID is omitted */
             }
             else { /* PAN IDs are different, both shall be included in the frame */
-                dstPanPresent = TRUE;
-                srcPanPresent = TRUE;
+                packet->dst_pan_present = TRUE;
+                packet->src_pan_present = TRUE;
             }
         }
         else {
@@ -2338,18 +2429,18 @@ ieee802154_dissect_header(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, g
                 /* only either the destination or the source addressing information is present */
                 if ((packet->dst_addr_mode != IEEE802154_FCF_ADDR_NONE) &&        /*   Present   */
                     (packet->src_addr_mode == IEEE802154_FCF_ADDR_NONE)) {        /* Not Present */
-                    dstPanPresent = TRUE;
-                    srcPanPresent = FALSE;
+                    packet->dst_pan_present = TRUE;
+                    packet->src_pan_present = FALSE;
                 }
                 else if ((packet->dst_addr_mode == IEEE802154_FCF_ADDR_NONE) &&   /* Not Present */
                          (packet->src_addr_mode != IEEE802154_FCF_ADDR_NONE)) {   /*   Present   */
-                    dstPanPresent = FALSE;
-                    srcPanPresent = TRUE;
+                    packet->dst_pan_present = FALSE;
+                    packet->src_pan_present = TRUE;
                 }
                 else if ((packet->dst_addr_mode == IEEE802154_FCF_ADDR_NONE) &&   /* Not Present */
                          (packet->src_addr_mode == IEEE802154_FCF_ADDR_NONE)) {   /* Not Present */
-                    dstPanPresent = FALSE;
-                    srcPanPresent = FALSE;
+                    packet->dst_pan_present = FALSE;
+                    packet->src_pan_present = FALSE;
                 }
                 else {
                     expert_add_info(pinfo, proto_root, &ei_ieee802154_invalid_addressing);
@@ -2393,99 +2484,99 @@ ieee802154_dissect_header(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, g
             if ((packet->dst_addr_mode == IEEE802154_FCF_ADDR_NONE) &&      /* Not Present */
                 (packet->src_addr_mode == IEEE802154_FCF_ADDR_NONE) &&      /* Not Present */
                 (packet->pan_id_compression == 0)) {
-                        dstPanPresent = FALSE;
-                        srcPanPresent = FALSE;
+                        packet->dst_pan_present = FALSE;
+                        packet->src_pan_present = FALSE;
             }
             /* Row 2 */
             else if ((packet->dst_addr_mode == IEEE802154_FCF_ADDR_NONE) && /* Not Present */
                      (packet->src_addr_mode == IEEE802154_FCF_ADDR_NONE) && /* Not Present */
                      (packet->pan_id_compression == 1)) {
-                        dstPanPresent = TRUE;
-                        srcPanPresent = FALSE;
+                        packet->dst_pan_present = TRUE;
+                        packet->src_pan_present = FALSE;
             }
             /* Row 3 */
             else if ((packet->dst_addr_mode != IEEE802154_FCF_ADDR_NONE) && /*  Present    */
                      (packet->src_addr_mode == IEEE802154_FCF_ADDR_NONE) && /* Not Present */
                      (packet->pan_id_compression == 0)) {
-                        dstPanPresent = TRUE;
-                        srcPanPresent = FALSE;
+                        packet->dst_pan_present = TRUE;
+                        packet->src_pan_present = FALSE;
             }
             /* Row 4 */
             else if ((packet->dst_addr_mode != IEEE802154_FCF_ADDR_NONE) && /*  Present    */
                      (packet->src_addr_mode == IEEE802154_FCF_ADDR_NONE) && /* Not Present */
                      (packet->pan_id_compression == 1)) {
-                        dstPanPresent = FALSE;
-                        srcPanPresent = FALSE;
+                        packet->dst_pan_present = FALSE;
+                        packet->src_pan_present = FALSE;
             }
             /* Row 5 */
             else if ((packet->dst_addr_mode == IEEE802154_FCF_ADDR_NONE) && /* Not Present */
                      (packet->src_addr_mode != IEEE802154_FCF_ADDR_NONE) && /*  Present    */
                      (packet->pan_id_compression == 0)) {
-                        dstPanPresent = FALSE;
-                        srcPanPresent = TRUE;
+                        packet->dst_pan_present = FALSE;
+                        packet->src_pan_present = TRUE;
             }
             /* Row 6 */
             else if ((packet->dst_addr_mode == IEEE802154_FCF_ADDR_NONE) && /* Not Present */
                      (packet->src_addr_mode != IEEE802154_FCF_ADDR_NONE) && /*  Present    */
                      (packet->pan_id_compression == 1)) {
-                        dstPanPresent = FALSE;
-                        srcPanPresent = FALSE;
+                        packet->dst_pan_present = FALSE;
+                        packet->src_pan_present = FALSE;
             }
             /* Row 7 */
             else if ((packet->dst_addr_mode == IEEE802154_FCF_ADDR_EXT) && /*  Extended    */
                      (packet->src_addr_mode == IEEE802154_FCF_ADDR_EXT) && /*  Extended    */
                      (packet->pan_id_compression == 0)) {
-                        dstPanPresent = TRUE;
-                        srcPanPresent = FALSE;
+                        packet->dst_pan_present = TRUE;
+                        packet->src_pan_present = FALSE;
             }
             /* Row 8 */
             else if ((packet->dst_addr_mode == IEEE802154_FCF_ADDR_EXT) && /*  Extended    */
                      (packet->src_addr_mode == IEEE802154_FCF_ADDR_EXT) && /*  Extended    */
                      (packet->pan_id_compression == 1)) {
-                        dstPanPresent = FALSE;
-                        srcPanPresent = FALSE;
+                        packet->dst_pan_present = FALSE;
+                        packet->src_pan_present = FALSE;
             }
             /* Row 9 */
             else if ((packet->dst_addr_mode == IEEE802154_FCF_ADDR_SHORT) && /*  Short     */
                      (packet->src_addr_mode == IEEE802154_FCF_ADDR_SHORT) && /*  Short     */
                      (packet->pan_id_compression == 0)) {
-                        dstPanPresent = TRUE;
-                        srcPanPresent = (ieee802154e_compatibility ? FALSE : TRUE);
+                        packet->dst_pan_present = TRUE;
+                        packet->src_pan_present = (ieee802154e_compatibility ? FALSE : TRUE);
             }
             /* Row 10 */
             else if ((packet->dst_addr_mode == IEEE802154_FCF_ADDR_SHORT) && /*  Short    */
                      (packet->src_addr_mode == IEEE802154_FCF_ADDR_EXT) &&   /*  Extended */
                      (packet->pan_id_compression == 0)) {
-                        dstPanPresent = TRUE;
-                        srcPanPresent = (ieee802154e_compatibility ? FALSE : TRUE);
+                        packet->dst_pan_present = TRUE;
+                        packet->src_pan_present = (ieee802154e_compatibility ? FALSE : TRUE);
             }
             /* Row 11 */
             else if ((packet->dst_addr_mode == IEEE802154_FCF_ADDR_EXT)   &&   /*  Extended */
                      (packet->src_addr_mode == IEEE802154_FCF_ADDR_SHORT) &&   /*  Short    */
                      (packet->pan_id_compression == 0)) {
-                        dstPanPresent = TRUE;
-                        srcPanPresent = (ieee802154e_compatibility ? FALSE : TRUE);
+                        packet->dst_pan_present = TRUE;
+                        packet->src_pan_present = (ieee802154e_compatibility ? FALSE : TRUE);
             }
             /* Row 12 */
             else if ((packet->dst_addr_mode == IEEE802154_FCF_ADDR_SHORT) &&   /*  Short    */
                      (packet->src_addr_mode == IEEE802154_FCF_ADDR_EXT)   &&   /*  Extended */
                      (packet->pan_id_compression == 1)) {
-                        dstPanPresent = TRUE;
-                        srcPanPresent = FALSE;
+                        packet->dst_pan_present = TRUE;
+                        packet->src_pan_present = FALSE;
             }
             /* Row 13 */
             else if ((packet->dst_addr_mode == IEEE802154_FCF_ADDR_EXT)   &&   /*  Extended */
                      (packet->src_addr_mode == IEEE802154_FCF_ADDR_SHORT) &&   /*  Short    */
                      (packet->pan_id_compression == 1)) {
-                        dstPanPresent = TRUE;
-                        srcPanPresent = FALSE;
+                        packet->dst_pan_present = TRUE;
+                        packet->src_pan_present = FALSE;
             }
             /* Row 14 */
             else if ((packet->dst_addr_mode == IEEE802154_FCF_ADDR_SHORT) &&   /*  Short    */
                      (packet->src_addr_mode == IEEE802154_FCF_ADDR_SHORT) &&   /*  Short    */
                      (packet->pan_id_compression == 1)) {
-                        dstPanPresent = TRUE;
-                        srcPanPresent = FALSE;
+                        packet->dst_pan_present = TRUE;
+                        packet->src_pan_present = FALSE;
             }
             else {
                 expert_add_info(pinfo, proto_root, &ei_ieee802154_invalid_panid_compression2);
@@ -2493,8 +2584,8 @@ ieee802154_dissect_header(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, g
             }
         }
         else { /* Frame Type is neither Beacon, Data, Ack, nor Command: PAN ID Compression is not used */
-            dstPanPresent = FALSE; /* no PAN ID will */
-            srcPanPresent = FALSE; /* be present     */
+            packet->dst_pan_present = FALSE; /* no PAN ID will */
+            packet->src_pan_present = FALSE; /* be present     */
         }
     }
     else {
@@ -2508,7 +2599,7 @@ ieee802154_dissect_header(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, g
      */
 
     /* Destination PAN Id */
-    if (dstPanPresent) {
+    if (packet->dst_pan_present) {
         packet->dst_pan = tvb_get_letohs(tvb, offset);
         if (ieee802154_tree) {
             proto_tree_add_uint(ieee802154_tree, hf_ieee802154_dst_panID, tvb, offset, 2, packet->dst_pan);
@@ -2569,13 +2660,13 @@ ieee802154_dissect_header(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, g
     }
 
     /* Source PAN Id */
-    if (srcPanPresent) {
+    if (packet->src_pan_present) {
         packet->src_pan = tvb_get_letohs(tvb, offset);
         proto_tree_add_uint(ieee802154_tree, hf_ieee802154_src_panID, tvb, offset, 2, packet->src_pan);
         offset += 2;
     }
     else {
-        if (dstPanPresent) {
+        if (packet->dst_pan_present) {
             packet->src_pan = packet->dst_pan;
         }
         else {
@@ -3207,7 +3298,7 @@ dissect_ieee802154_tap_tlvs(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree)
                 break;
             }
             default:
-                proto_tree_add_bytes_item(tlvtree, hf_ieee802154_tap_tlv_unknown, tvb, offset, length, ENC_NA, NULL, NULL, NULL);
+                proto_tree_add_item(tlvtree, hf_ieee802154_tap_tlv_unknown, tvb, offset, length, ENC_NA);
                 proto_item_append_text(proto_tree_get_parent(tlvtree), "Unknown TLV");
                 break;
         } /* switch (tlv_type) */
@@ -3269,7 +3360,7 @@ ieee802154_create_pie_tree(tvbuff_t *tvb, proto_tree *tree, int hf, gint ett)
     proto_item *subitem;
     proto_tree *subtree;
     header_field_info *hfinfo;
-    static const int * tlv_fields[] = {
+    static int * const tlv_fields[] = {
             &hf_ieee802154_payload_ie_type,
             &hf_ieee802154_payload_ie_id,
             &hf_ieee802154_payload_ie_length,
@@ -3307,7 +3398,7 @@ ieee802154_create_psie_tree(tvbuff_t *tvb, proto_tree *tree, int hf, gint ett)
     subitem  = proto_tree_add_item(tree, hf, tvb, 0, tvb_reported_length(tvb), ENC_NA);
     subtree = proto_item_add_subtree(subitem, ett);
     if (tvb_get_letohs(tvb, 0) & IEEE802154_PSIE_TYPE_MASK) {
-        static const int * fields_long[] = {
+        static int * const fields_long[] = {
             &hf_ieee802154_psie_type,
             &hf_ieee802154_psie_id_long,
             &hf_ieee802154_psie_length_long,
@@ -3316,7 +3407,7 @@ ieee802154_create_psie_tree(tvbuff_t *tvb, proto_tree *tree, int hf, gint ett)
         proto_tree_add_bitmask(subtree, tvb, 0, hf_ieee802154_psie, ett_ieee802154_psie, fields_long, ENC_LITTLE_ENDIAN);
     }
     else {
-        static const int * fields_short[] = {
+        static int * const fields_short[] = {
             &hf_ieee802154_psie_type,
             &hf_ieee802154_psie_id_short,
             &hf_ieee802154_psie_length_short,
@@ -3394,7 +3485,7 @@ dissect_802154_tsch_slotframe_link(tvbuff_t *tvb, packet_info *pinfo _U_, proto_
         /* Create a tree for each link in the slotframe. */
         offset += 4;
         while (nb_links > 0) {
-            static const int * fields_options[] = {
+            static int * const fields_options[] = {
                 &hf_ieee802154_tsch_slotf_link_options_tx,
                 &hf_ieee802154_tsch_slotf_link_options_rx,
                 &hf_ieee802154_tsch_slotf_link_options_shared,
@@ -3491,7 +3582,7 @@ dissect_ietf_ie(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *ies_tree, voi
     proto_item *type_item = NULL;
     proto_item *code_item = NULL;
     const gchar *code_str = NULL;
-    static const int * cell_options[] = {
+    static int * const cell_options[] = {
         &hf_ieee802154_6top_cell_option_tx,
         &hf_ieee802154_6top_cell_option_rx,
         &hf_ieee802154_6top_cell_option_shared,
@@ -3690,7 +3781,7 @@ dissect_ietf_ie(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *ies_tree, voi
 void
 dissect_ieee802154_superframe(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, guint *offset)
 {
-    static const int * superframe[] = {
+    static int * const superframe[] = {
         &hf_ieee802154_beacon_order,
         &hf_ieee802154_superframe_order,
         &hf_ieee802154_cap,
@@ -3840,7 +3931,7 @@ ieee802154_create_hie_tree(tvbuff_t *tvb, proto_tree *tree, int hf, gint ett)
     proto_item *subitem;
     proto_tree *subtree;
     header_field_info *hfinfo;
-    static const int * tlv_fields[] = {
+    static int * const tlv_fields[] = {
             &hf_ieee802154_header_ie_type,
             &hf_ieee802154_header_ie_id,
             &hf_ieee802154_header_ie_length,
@@ -3890,7 +3981,7 @@ dissect_hie_csl(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, void *d
 static int
 dissect_hie_time_correction(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *ies_tree, void *data _U_)
 {
-    static const int * fields[] = {
+    static int * const fields[] = {
             &hf_ieee802154_hie_time_correction_value,
             &hf_ieee802154_nack,
             NULL
@@ -4017,7 +4108,7 @@ dissect_802154_eb_filter(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree
     proto_tree *subtree;
     guint offset = 0;
 
-    static const int * fields_eb_filter[] = {
+    static int * const fields_eb_filter[] = {
         &hf_ieee802154_psie_eb_filter_pjoin,
         &hf_ieee802154_psie_eb_filter_lqi,
         &hf_ieee802154_psie_eb_filter_percent,
@@ -4105,12 +4196,12 @@ dissect_pie_mlme(tvbuff_t *tvb, packet_info *pinfo, proto_tree *ies_tree, void *
 static int
 dissect_mpx_ie(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *ies_tree, void *data _U_)
 {
-    static const int * fields[] = {
+    static int * const fields[] = {
             &hf_ieee802159_mpx_transaction_id,
             &hf_ieee802159_mpx_transfer_type,
             NULL
     };
-    static const int * fields_compressed_multiplex_id[] = {
+    static int * const fields_compressed_multiplex_id[] = {
             &hf_ieee802159_mpx_transaction_id_as_multiplex_id,
             &hf_ieee802159_mpx_transfer_type,
             NULL
@@ -4355,7 +4446,7 @@ dissect_ieee802154_assoc_req(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree
 {
     guint8 cap;
     proto_tree *subtree;
-    static const int * capability[] = {
+    static int * const capability[] = {
         &hf_ieee802154_cinfo_alt_coord,
         &hf_ieee802154_cinfo_device_type,
         &hf_ieee802154_cinfo_power_src,
@@ -4366,7 +4457,7 @@ dissect_ieee802154_assoc_req(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree
     };
 
     cap = tvb_get_guint8(tvb, 0);
-    col_append_fstr(pinfo->cinfo, COL_INFO, ", %s", (cap & IEEE802154_CMD_CINFO_DEVICE_TYPE) ? tfs_cinfo_device_type.true_string : tfs_cinfo_device_type.false_string);
+    col_append_fstr(pinfo->cinfo, COL_INFO, ", %s", tfs_get_string(cap & IEEE802154_CMD_CINFO_DEVICE_TYPE, &tfs_cinfo_device_type));
 
     /* Create a subtree for this command frame. */
     subtree = proto_tree_add_subtree(tree, tvb, 0, 1, ett_ieee802154_cmd, NULL,
@@ -4592,7 +4683,7 @@ static void
 dissect_ieee802154_gtsreq(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, ieee802154_packet *packet)
 {
     proto_tree *subtree;
-    static const int * characteristics[] = {
+    static int * const characteristics[] = {
         &hf_ieee802154_gtsreq_len,
         &hf_ieee802154_gtsreq_dir,
         &hf_ieee802154_gtsreq_type,
@@ -5926,7 +6017,7 @@ void proto_register_ieee802154(void)
 
         { &hf_ieee802154_tsch_timeslot_length,
           { "Timeslot Length",              "wpan.tsch.timeslot.length", FT_UINT24, BASE_DEC, NULL, 0x0,
-            "Total length of the timeslot, including any unsused time after frame transmission", HFILL }},
+            "Total length of the timeslot, including any unused time after frame transmission", HFILL }},
 
         { &hf_ieee802154_tsch_channel_hopping,
         { "Channel Hopping IE",             "wpan.channel_hopping", FT_NONE, BASE_NONE, NULL, 0x0,
@@ -6364,8 +6455,8 @@ void proto_register_ieee802154(void)
             "No corresponding ack frame was found", HFILL }},
 
         { &hf_ieee802154_no_ack_request,
-        { "No ack request found", "wpan.no_ack_request", FT_NONE, BASE_NONE, NULL, 0x0,
-            "No corresponding ack request frame was found", HFILL }},
+        { "No request found", "wpan.no_ack_request", FT_NONE, BASE_NONE, NULL, 0x0,
+            "No corresponding request frame was found", HFILL }},
 
         { &hf_ieee802154_ack_in,
         { "Ack In", "wpan.ack_in", FT_FRAMENUM, BASE_NONE, NULL, 0x0,
@@ -6376,8 +6467,8 @@ void proto_register_ieee802154(void)
             "This is the ack to the request in this frame", HFILL }},
 
         { &hf_ieee802154_ack_time,
-        { "Ack Time", "wpan.ack_time", FT_DOUBLE, BASE_NONE, NULL, 0x0,
-            "The time between the request and the ack, in ms.", HFILL }},
+        { "Ack Time", "wpan.ack_time", FT_RELATIVE_TIME, BASE_NONE, NULL, 0x0,
+            "The time between the request and the ack", HFILL }},
 
         /* ZBOSS dump */
 
@@ -6621,7 +6712,7 @@ void proto_register_ieee802154(void)
         { &ei_ieee802154_ack_not_found, { "wpan.ack_not_found",  PI_SEQUENCE, PI_NOTE,
                 "Ack not found", EXPFILL }},
         { &ei_ieee802154_ack_request_not_found, { "wpan.ack_request_not_found",  PI_SEQUENCE, PI_NOTE,
-                "Ack request not found", EXPFILL }},
+                "Request not found", EXPFILL }},
         { &ei_ieee802154_seqno_suppression, { "wpan.seqno_suppression_invalid",  PI_MALFORMED, PI_WARN,
                 "Sequence Number Suppression invalid for 802.15.4-2003 and 2006", EXPFILL }},
         { &ei_ieee802154_6top_unsupported_type, { "wpan.6top_unsupported_type", PI_PROTOCOL, PI_WARN,

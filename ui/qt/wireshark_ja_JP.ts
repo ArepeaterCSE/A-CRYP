@@ -134,7 +134,7 @@
         <translation>名前:</translation>
     </message>
     <message>
-        <source>Can&apos;t assign %1 to %2</source>
+        <source>Can&apos;t assign %1 to %2.</source>
         <translation>%1 を %2 に割り当てることができません</translation>
     </message>
 </context>
@@ -319,6 +319,14 @@
     <message>
         <source>LE ACL Total Packets</source>
         <translation>LE ACL 全パケット</translation>
+    </message>
+    <message>
+        <source>LE ISO MTU</source>
+        <translation>LE ISO MTU</translation>
+    </message>
+    <message>
+        <source>LE ISO Total Packets</source>
+        <translation>LE ISO 全パケット</translation>
     </message>
     <message>
         <source>Inquiry Mode</source>
@@ -717,8 +725,20 @@
         <translation>16進数でバイト列を表示</translation>
     </message>
     <message>
+        <source>…as bits</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Show text based on packet</source>
         <translation>パケットをテキストベースで表示</translation>
+    </message>
+    <message>
+        <source>…as ASCII</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>…as EBCDIC</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -777,26 +797,6 @@
     <message>
         <source>Automatically detect file type</source>
         <translation>ファイル種別を自動的に検出</translation>
-    </message>
-    <message numerus="yes">
-        <source>%1, error after %Ln packet(s)</source>
-        <oldsource>%1, error after %2 packets</oldsource>
-        <translation type="vanished">
-            <numerusform>%Ln パケットの後に %1 エラー </numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%1, timed out at %Ln packet(s)</source>
-        <oldsource>%1, timed out at %2 packets</oldsource>
-        <translation type="vanished">
-            <numerusform>%Ln パケットにおいて %1 タイムアウト</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%1, %Ln packet(s)</source>
-        <translation type="vanished">
-            <numerusform>%1, %Ln パケット</numerusform>
-        </translation>
     </message>
     <message>
         <source>Prepend packets</source>
@@ -977,6 +977,10 @@
         <translation>経過時間</translation>
     </message>
     <message>
+        <source>Section %1</source>
+        <translation>セクション %1</translation>
+    </message>
+    <message>
         <source>Capture</source>
         <translation>キャプチャ</translation>
     </message>
@@ -1073,8 +1077,8 @@
         <translation>平均ビット数毎秒</translation>
     </message>
     <message>
-        <source>File Comment</source>
-        <translation>ファイルコメント</translation>
+        <source>Section Comment</source>
+        <translation>セクション コメント</translation>
     </message>
     <message>
         <source>Packet Comments</source>
@@ -1163,7 +1167,7 @@
     </message>
 </context>
 <context>
-    <name>CaptureInterfacesDialog</name>
+    <name>CaptureOptionsDialog</name>
     <message>
         <source>Input</source>
         <translation>入力</translation>
@@ -1175,81 +1179,6 @@
     <message>
         <source>Traffic</source>
         <translation>トラフィック</translation>
-    </message>
-    <message>
-        <source>Capture Filter</source>
-        <translation>キャプチャフィルタ</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;You probably want to enable this. Usually a network card will only capture the traffic sent to its own network address. If you want to capture all traffic that the network card can &amp;quot;see&amp;quot;, mark this option. See the FAQ for some more details of capturing packets from a switched network.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>これを有効にした方がよいでしょう。通常ネットワークカードは自身のアドレスに送られたトラフィックのみキャプチャします。もし、ネットワークカードのすべてのトラフィックをキャプチャしたいのでしたら、このオプションをマークしてください。FAQにスイッチングハブのネットワークからパケットをキャプチャする詳細があります。</translation>
-    </message>
-    <message>
-        <source>Output</source>
-        <translation>出力</translation>
-    </message>
-    <message>
-        <source>Output format:</source>
-        <translation>出力形式:</translation>
-    </message>
-    <message>
-        <source>pcapng</source>
-        <translation>pcap-ng形式</translation>
-    </message>
-    <message>
-        <source>pcap</source>
-        <translation>pcap形式</translation>
-    </message>
-    <message>
-        <source>Browse…</source>
-        <oldsource>Browse...</oldsource>
-        <translation>参照…</translation>
-    </message>
-    <message>
-        <source>File:</source>
-        <translation>ファイル:</translation>
-    </message>
-    <message>
-        <source>megabytes</source>
-        <oldsource>Megabytes</oldsource>
-        <translation>メガバイト</translation>
-    </message>
-    <message>
-        <source>kilobytes</source>
-        <oldsource>Kilobytes</oldsource>
-        <translation>キロバイト</translation>
-    </message>
-    <message>
-        <source>seconds</source>
-        <translation>秒</translation>
-    </message>
-    <message>
-        <source>minutes</source>
-        <translation>分</translation>
-    </message>
-    <message>
-        <source>hours</source>
-        <translation>時</translation>
-    </message>
-    <message>
-        <source>Show capture information during live capture</source>
-        <translation>キャプチャ中にキャプチャ情報画面を表示</translation>
-    </message>
-    <message>
-        <source>Stop capturing after the specified number of packets have been captured.</source>
-        <translation>指定したパケット数がキャプチャされた後にキャプチャを停止します</translation>
-    </message>
-    <message>
-        <source>Stop capturing after the specified amount of data has been captured.</source>
-        <translation>指定したデータ量がキャプチャされたらキャプチャを停止</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Stop capturing after the specified amount of data has been captured.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;指定したデータ量がキャプチャされたらキャプチャを停止&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>packets</source>
-        <translation>パケット</translation>
     </message>
     <message>
         <source>Link-layer Header</source>
@@ -1272,27 +1201,36 @@
         <translation>モニタモード</translation>
     </message>
     <message>
+        <source>Capture Filter</source>
+        <translation>キャプチャフィルタ</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;You probably want to enable this. Usually a network card will only capture the traffic sent to its own network address. If you want to capture all traffic that the network card can &amp;quot;see&amp;quot;, mark this option. See the FAQ for some more details of capturing packets from a switched network.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;これを有効にした方がよいでしょう。通常ネットワークカードは自身のネットワークアドレスに送られたトラフィックのみキャプチャします。もし、ネットワークカードが&quot;見る&quot;ことのできるすべてのトラフィックをキャプチャしたいのでしたら、このオプションをマークしてください。スイッチされたネットワークからパケットをキャプチャするより多くの詳細はFAQを参照してください。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
         <source>Enable promiscuous mode on all interfaces</source>
-        <oldsource>Capture in promiscuous mode on all interfaces</oldsource>
         <translation>すべてのインターフェースにおいてプロミスキャスモードを有効化します</translation>
     </message>
     <message>
         <source>Show and hide interfaces, add comments, and manage pipes and remote interfaces.</source>
-        <translation>インターフェースを表示/非表示、コメントの追加、およびパイプとリモートインターフェースを管理します</translation>
+        <translation>インターフェースを表示/非表示、コメントを追加、およびパイプとリモートインターフェースを管理します</translation>
     </message>
     <message>
         <source>Manage Interfaces…</source>
-        <oldsource>Manage Interfaces...</oldsource>
         <translation>インターフェース管理…</translation>
     </message>
     <message>
         <source>Capture filter for selected interfaces:</source>
-        <oldsource>Capture Filter for selected Interfaces:</oldsource>
         <translation>選択したインタフェースのキャプチャフィルタ:</translation>
     </message>
     <message>
         <source>Compile BPFs</source>
         <translation>BPF形式をコンパイル</translation>
+    </message>
+    <message>
+        <source>Output</source>
+        <translation>出力</translation>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Enter the file name to which captured data will be written. By default, a temporary file will be used.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
@@ -1303,33 +1241,76 @@
         <translation>保存ファイルにキャプチャ</translation>
     </message>
     <message>
-        <source>gigabytes</source>
-        <oldsource>Gigabytes</oldsource>
-        <translation>ギガバイト</translation>
+        <source>File:</source>
+        <translation>ファイル:</translation>
     </message>
     <message>
-        <source>Switch to the next file after the specified number of packets have been captured.</source>
-        <translation>指定したパケット数がキャプチャされた後に次のファイルに切り替えます</translation>
+        <source>Browse…</source>
+        <translation>参照…</translation>
+    </message>
+    <message>
+        <source>Output format:</source>
+        <translation>出力形式:</translation>
+    </message>
+    <message>
+        <source>pcapng</source>
+        <translation>pcap-ng形式</translation>
+    </message>
+    <message>
+        <source>pcap</source>
+        <translation>pcap形式</translation>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Instead of using a single capture file, multiple files will be created.&lt;/p&gt;&lt;p&gt;The generated file names will contain an incrementing number and the start time of the capture.&lt;/p&gt;&lt;p&gt;NOTE: If enabled, at least one of the new-file criteria MUST be selected.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;1つのキャプチャファイルを用いる代わりに複数のファイルが作成されます。&lt;/p&gt;&lt;p&gt;生成されたファイル名は連番とキャプチャ開始時間を含みます&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;1つのキャプチャファイルを用いる代わりに複数のファイルが作成されます。&lt;/p&gt;&lt;p&gt;生成されたファイル名は連番とキャプチャ開始時間を含みます。&lt;/p&gt;&lt;p&gt;注意:有効にすると少なくとも1つの新規ファイルの基準が選択されなければなりません。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <source>Create a new file automatically…</source>
-        <translation>…後に自動的に新ファイルを作成</translation>
+        <translation>新規ファイルを自動的に作成します…</translation>
     </message>
     <message>
         <source>after</source>
         <translation>後</translation>
     </message>
     <message>
+        <source>Switch to the next file after the specified number of packets have been captured.</source>
+        <translation>指定したパケット数がキャプチャされた後に次のファイルに切り替えます</translation>
+    </message>
+    <message>
+        <source>packets</source>
+        <translation>パケット</translation>
+    </message>
+    <message>
         <source>Switch to the next file after the file size exceeds the specified file size.</source>
         <translation>ファイルサイズが指定したファイルサイズを超過した後に次のファイルに切り替えます</translation>
     </message>
     <message>
+        <source>kilobytes</source>
+        <translation>キロバイト</translation>
+    </message>
+    <message>
+        <source>megabytes</source>
+        <translation>メガバイト</translation>
+    </message>
+    <message>
+        <source>gigabytes</source>
+        <translation>ギガバイト</translation>
+    </message>
+    <message>
         <source>Switch to the next file when the time capturing to the current file exceeds the specified time.</source>
         <translation>現在のファイルをキャプチャしている時間が指定した時間を超過した際に次のファイルに切り替えます</translation>
+    </message>
+    <message>
+        <source>seconds</source>
+        <translation>秒</translation>
+    </message>
+    <message>
+        <source>minutes</source>
+        <translation>分</translation>
+    </message>
+    <message>
+        <source>hours</source>
+        <translation>時</translation>
     </message>
     <message>
         <source>when time is a multiple of</source>
@@ -1381,6 +1362,10 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;キャプチャ中にキャプチャ情報画面を表示&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
+        <source>Show capture information during live capture</source>
+        <translation>キャプチャ中にキャプチャ情報画面を表示</translation>
+    </message>
+    <message>
         <source>Name Resolution</source>
         <translation>名前解決</translation>
     </message>
@@ -1389,12 +1374,12 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>キャプチャ中にMAC層の名前解決を行います</translation>
     </message>
     <message>
-        <source>Resolve MAC Addresses</source>
-        <translation>MACアドレス解決</translation>
+        <source>Resolve MAC addresses</source>
+        <translation>MACアドレスを解決</translation>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Perform network layer name resolution while capturing.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;キャプチャ中にネットワーク層の名前解決を実施&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;キャプチャ中にネットワーク層の名前解決を行います。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <source>Resolve network names</source>
@@ -1406,28 +1391,39 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     </message>
     <message>
         <source>Resolve transport names</source>
-        <translation>トランスポート層の名前を解決</translation>
+        <translation>トランスポート名を解決</translation>
     </message>
     <message>
         <source>Stop capture automatically after…</source>
-        <oldsource>Stop capture automatically after...</oldsource>
         <translation>…後に自動的にキャプチャを停止</translation>
-    </message>
-    <message>
-        <source>Stop capturing after the specified amount of time has passed.</source>
-        <translation>指定時間が経過した後キャプチャを停止します</translation>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Stop capturing after the specified number of packets have been captured.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;指定した数のパケットがキャプチャされた後キャプチャを停止します&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
+        <source>Stop capturing after the specified number of packets have been captured.</source>
+        <translation>指定したパケット数がキャプチャされた後にキャプチャを停止します</translation>
+    </message>
+    <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Stop capturing after the specified number of files have been created.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;指定した数のファイルを作成した後キャプチャを停止します&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <source>Capture Interfaces</source>
-        <translation>キャプチャインターフェース</translation>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Stop capturing after the specified amount of data has been captured.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;指定した量のデータがキャプチャされたらキャプチャを停止します&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>Stop capturing after the specified amount of data has been captured.</source>
+        <translation>指定した量のデータがキャプチャされたらキャプチャを停止します</translation>
+    </message>
+    <message>
+        <source>Stop capturing after the specified amount of time has passed.</source>
+        <translation>指定時間が経過した後キャプチャを停止します</translation>
+    </message>
+    <message>
+        <source>Capture Options</source>
+        <translation>キャプチャオプション</translation>
     </message>
     <message>
         <source>Start</source>
@@ -1439,7 +1435,7 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     </message>
     <message>
         <source>Specify a Capture File</source>
-        <translation>キャプチャファイルを指定してください</translation>
+        <translation>キャプチャファイルを指定します</translation>
     </message>
     <message>
         <source>%1: %2</source>
@@ -1463,13 +1459,11 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     </message>
     <message>
         <source>Multiple files: Requested filesize too large. The filesize cannot be greater than 2 GiB.</source>
-        <oldsource>Multiple files: Requested filesize too large! The filesize cannot be greater than 2 GiB.</oldsource>
         <translation>複数ファイル:要求されたファイルサイズが大きすぎます。ファイルサイズは2GBより大きくできません</translation>
     </message>
     <message>
         <source>Multiple files: No capture file name given. You must specify a filename if you want to use multiple files.</source>
-        <oldsource>Multiple files: No capture file name given! You must specify a filename if you want to use multiple files.</oldsource>
-        <translation>複数ファイル:キャプチャファイル名がありません。服すファイルを用いたいのならファイル名を指定しなければなりません</translation>
+        <translation>複数ファイル:キャプチャファイル名がありません。複数のファイルを用いたいのならファイル名を指定しなければなりません</translation>
     </message>
     <message>
         <source>Multiple files: No file limit given. You must specify a file size, interval, or number of packets for each file.</source>
@@ -1585,16 +1579,8 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>フィルタとして適用</translation>
     </message>
     <message>
-        <source>Import</source>
-        <translation>インポート</translation>
-    </message>
-    <message>
         <source>Select a file and add its filters to the end of the list.</source>
         <translation>ファイルを選択してリストの末尾にフィルタを追加します</translation>
-    </message>
-    <message>
-        <source>Export</source>
-        <translation>エクスポート</translation>
     </message>
     <message>
         <source>Save filters in a file.</source>
@@ -1603,6 +1589,14 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     <message>
         <source>Coloring Rules %1</source>
         <translation>色付けルール %1</translation>
+    </message>
+    <message>
+        <source>Import…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Export…</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Copy coloring rules from another profile.</source>
@@ -1759,18 +1753,16 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
 <context>
     <name>ConversationDialog</name>
     <message>
-        <source>Follow Stream</source>
-        <oldsource>Follow Stream...</oldsource>
-        <translation>ストリームを追跡</translation>
+        <source>Follow Stream…</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Follow a TCP or UDP stream.</source>
         <translation>TCPかUDPストリームを追跡</translation>
     </message>
     <message>
-        <source>Graph</source>
-        <oldsource>Graph...</oldsource>
-        <translation>グラフ</translation>
+        <source>Graph…</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Graph a TCP conversation.</source>
@@ -1792,11 +1784,11 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     <name>CopyFromProfileButton</name>
     <message>
         <source>Copy from</source>
-        <translation>…からコピー</translation>
+        <translation>からコピー</translation>
     </message>
     <message>
         <source>Copy entries from another profile.</source>
-        <translation>別のプロファイルからエントリをコピー</translation>
+        <translation>別のプロファイルからエントリをコピーします</translation>
     </message>
     <message>
         <source>System default</source>
@@ -1856,20 +1848,40 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>16進数およびASCIIダンプ形式としてパケットバイト列をコピー</translation>
     </message>
     <message>
+        <source>…as Hex Dump</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Copy packet bytes as a hex dump.</source>
         <translation>16進数ダンプとしてパケットバイト列をコピー</translation>
+    </message>
+    <message>
+        <source>…as Printable Text</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Copy only the printable text in the packet.</source>
         <translation>パケット内の印刷可能なテキストだけをコピー</translation>
     </message>
     <message>
+        <source>…as a Hex Stream</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Copy packet bytes as a stream of hex.</source>
         <translation>16進数ストリームとしてパケットバイト列をコピー</translation>
     </message>
     <message>
+        <source>…as Raw Binary</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Copy packet bytes as application/octet-stream MIME data.</source>
         <translation>MIME形式データ(application/octet-stream)としてパケットバイト列をコピー</translation>
+    </message>
+    <message>
+        <source>…as Escaped String</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Copy packet bytes as an escaped string.</source>
@@ -1895,8 +1907,8 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>すべてのダイセクタの振る舞いをクリア</translation>
     </message>
     <message>
-        <source>Decode As</source>
-        <translation>としてデコード</translation>
+        <source>Decode As…</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Open </source>
@@ -1984,6 +1996,10 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>保存したブックマークを管理</translation>
     </message>
     <message>
+        <source>Display Filter Expression…</source>
+        <translation type="unfinished">表示フィルタ式...</translation>
+    </message>
+    <message>
         <source>Apply a display filter %1 &lt;%2/&gt;</source>
         <translation>表示フィルタ %1 &lt;%2/&gt; を適用</translation>
     </message>
@@ -2002,10 +2018,6 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     <message>
         <source>Left align buttons</source>
         <translation>ボタンを左揃え</translation>
-    </message>
-    <message>
-        <source>Display Filter Expression</source>
-        <translation>表示フィルタ書式</translation>
     </message>
     <message>
         <source>Apply a read filter %1</source>
@@ -2258,8 +2270,8 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>ブラウザで開く</translation>
     </message>
     <message>
-        <source>Save As</source>
-        <translation>として保存</translation>
+        <source>Save As…</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Map file error</source>
@@ -2445,7 +2457,7 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     </message>
     <message>
         <source>Count</source>
-        <translation>回数</translation>
+        <translation>カウント</translation>
     </message>
 </context>
 <context>
@@ -2492,6 +2504,10 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>ダイアログ</translation>
     </message>
     <message>
+        <source>Content Type:</source>
+        <translation>コンテントタイプ:</translation>
+    </message>
+    <message>
         <source>Searching for objects</source>
         <translation>オブジェクトを探索中</translation>
     </message>
@@ -2501,7 +2517,15 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     </message>
     <message>
         <source>Only display entries containing this string</source>
-        <translation>この文字列を含むエントリのみ表示</translation>
+        <translation>この文字列を含むエントリのみ表示します</translation>
+    </message>
+    <message>
+        <source>Preview</source>
+        <translation>プレビュー</translation>
+    </message>
+    <message>
+        <source>All Content-Types</source>
+        <translation>すべてのコンテントタイプ</translation>
     </message>
     <message>
         <source>Export</source>
@@ -2512,12 +2536,12 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>%1 オブジェクト一覧</translation>
     </message>
     <message>
-        <source>Save Object As</source>
-        <translation>としてオブジェクトを保存</translation>
+        <source>Save Object As…</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Save All Objects In</source>
-        <translation>すべてのオブジェクトを保存</translation>
+        <source>Save All Objects In…</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -2564,12 +2588,20 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
 <context>
     <name>ExtcapArgumentFileSelection</name>
     <message>
+        <source>Clear</source>
+        <translation>クリア</translation>
+    </message>
+    <message>
         <source>All Files (</source>
         <translation>すべてのファイル(</translation>
     </message>
     <message>
         <source>Open File</source>
         <translation>ファイルを開く</translation>
+    </message>
+    <message>
+        <source>Select File</source>
+        <translation>ファイルを選択</translation>
     </message>
 </context>
 <context>
@@ -2612,7 +2644,7 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     </message>
     <message>
         <source>Invalid filter: </source>
-        <translation>無効なフィルタ: </translation>
+        <translation>無効なフィルタ:</translation>
     </message>
 </context>
 <context>
@@ -2668,11 +2700,27 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     <name>FilterAction</name>
     <message>
         <source>Selected</source>
-        <translation>選択済み</translation>
+        <translation>選択済</translation>
     </message>
     <message>
         <source>Not Selected</source>
-        <translation>選択されていません</translation>
+        <translation>未選択</translation>
+    </message>
+    <message>
+        <source>…and Selected</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>…or Selected</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>…and not Selected</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>…or not Selected</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -2734,7 +2782,7 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     </message>
     <message>
         <source>Enter a description for the filter button</source>
-        <translation>フィルタボタンの記述を入力</translation>
+        <translation>フィルタボタンの記述を入力します</translation>
     </message>
     <message>
         <source>Filter:</source>
@@ -2742,7 +2790,7 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     </message>
     <message>
         <source>Enter a filter expression to be applied</source>
-        <translation>適用されるフィルタ書式を入力</translation>
+        <translation>適用されるフィルタ書式を入力します</translation>
     </message>
     <message>
         <source>Comment:</source>
@@ -2750,7 +2798,7 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     </message>
     <message>
         <source>Enter a comment for the filter button</source>
-        <translation>フィルタボタンのコメントを入力</translation>
+        <translation>フィルタボタンのコメントを入力します</translation>
     </message>
     <message>
         <source>Missing label.</source>
@@ -2810,7 +2858,7 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     <name>FirewallRulesDialog</name>
     <message>
         <source>Create rules for</source>
-        <translation>…に対してルールを作成</translation>
+        <translation>に対してルールを作成</translation>
     </message>
     <message>
         <source>Inbound</source>
@@ -2870,7 +2918,7 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     </message>
     <message>
         <source>Unable to save %1</source>
-        <translation>%1 を保存できません</translation>
+        <translation>%1を保存できません</translation>
     </message>
 </context>
 <context>
@@ -2896,16 +2944,16 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>個人設定</translation>
     </message>
     <message>
-        <source>dfilters, preferences, ethers, </source>
-        <translation>dfilters, preferences, ethers, </translation>
-    </message>
-    <message>
         <source>Global configuration</source>
         <translation>グローバル設定</translation>
     </message>
     <message>
-        <source>dfilters, preferences, manuf, </source>
-        <translation>dfilters, preferences, manuf, </translation>
+        <source>dfilters, preferences, ethers, …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>dfilters, preferences, manuf, …</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>System</source>
@@ -3008,23 +3056,6 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>印刷</translation>
     </message>
     <message>
-        <source>Save as</source>
-        <oldsource>Save as...</oldsource>
-        <translation>として保存</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln client pkt(s), </source>
-        <translation type="vanished">
-            <numerusform>%Ln クライアントパケット, </numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln server pkt(s), </source>
-        <translation type="vanished">
-            <numerusform>%Ln サーバーパケット, </numerusform>
-        </translation>
-    </message>
-    <message>
         <source>ASCII</source>
         <translation>ASCII形式</translation>
     </message>
@@ -3045,16 +3076,16 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>UTF-8形式</translation>
     </message>
     <message>
-        <source>UTF-16</source>
-        <translation>UTF-16形式</translation>
-    </message>
-    <message>
         <source>YAML</source>
         <translation>YAML形式</translation>
     </message>
     <message>
         <source>Raw</source>
         <translation>Raw(無加工)形式</translation>
+    </message>
+    <message>
+        <source>Save as…</source>
+        <translation type="unfinished">…として保存</translation>
     </message>
     <message>
         <source>Back</source>
@@ -3089,10 +3120,6 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     <message>
         <source>Regex Find:</source>
         <translation>正規表現検索:</translation>
-    </message>
-    <message>
-        <source>Save Stream Content As</source>
-        <translation>としてストリーム内容を保存</translation>
     </message>
     <message>
         <source>No capture file.</source>
@@ -3133,6 +3160,10 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>このストリームのフィルタ作成エラー</translation>
     </message>
     <message>
+        <source>Save Stream Content As…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>[Stream output truncated]</source>
         <translation>[ストリーム出力が切り詰められました]</translation>
     </message>
@@ -3159,9 +3190,9 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>ヒント</translation>
     </message>
     <message>
-        <source>Show and save data as</source>
-        <oldsource>Show data as</oldsource>
-        <translation>としてデータを表示して保存する</translation>
+        <source>Show data as</source>
+        <oldsource>Show and save data as</oldsource>
+        <translation>としてデータを表示</translation>
     </message>
     <message>
         <source>Stream</source>
@@ -3714,11 +3745,6 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Shift+Y</translation>
     </message>
     <message>
-        <source>Save As</source>
-        <oldsource>Save As...</oldsource>
-        <translation>として保存</translation>
-    </message>
-    <message>
         <source>1 sec</source>
         <translation>1秒</translation>
     </message>
@@ -3741,6 +3767,10 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     <message>
         <source>I/O Graphs</source>
         <translation>入出力グラフ</translation>
+    </message>
+    <message>
+        <source>Save As…</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Copy</source>
@@ -3835,8 +3865,8 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>カンマ区切りテキスト形式 (*.csv)</translation>
     </message>
     <message>
-        <source>Save Graph As</source>
-        <translation>としてグラフを保存</translation>
+        <source>Save Graph As…</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -4034,8 +4064,8 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>JPEG形式 (*.jpeg *.jpg)</translation>
     </message>
     <message>
-        <source>Save Graph As</source>
-        <translation>としてグラフを保存</translation>
+        <source>Save Graph As…</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Can&apos;t save in a file: Wrong length of captured packets.</source>
@@ -4078,8 +4108,12 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>%1を保存できません</translation>
     </message>
     <message>
-        <source>Saving %1</source>
-        <translation>%1 を保存中</translation>
+        <source>Saving %1…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Analyzing IAX2</source>
+        <translation>IAX2を解析中</translation>
     </message>
     <message>
         <source>Save forward stream CSV</source>
@@ -4337,10 +4371,6 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>フレーム</translation>
     </message>
     <message>
-        <source>No interfaces found</source>
-        <translation>インターフェースが見つかりません</translation>
-    </message>
-    <message>
         <source>Wired</source>
         <translation>有線</translation>
     </message>
@@ -4393,12 +4423,28 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>外部のキャプチャインターフェース無効化</translation>
     </message>
     <message>
-        <source>Interfaces not loaded (due to preference). Go to Capture </source>
-        <translation>(設定により)インタフェースがロードされませんでした。キャプチャへ移動</translation>
+        <source>&lt;p&gt;Local interfaces are unavailable because no packet capture driver is installed.&lt;/p&gt;&lt;p&gt;You can fix this by installing &lt;a href=&quot;https://nmap.org/npcap/&quot;&gt;Npcap&lt;/a&gt; or &lt;a href=&quot;https://www.winpcap.org/install/default.htm&quot;&gt;WinPcap&lt;/a&gt;.&lt;/p&gt;</source>
+        <translation>&lt;p&gt;パケットキャプチャドライバがインストールされていないためローカルインタフェースは利用できません。&lt;/p&gt;&lt;p&gt;以下をインストールしてこれを修正できます。&lt;a href=&quot;https://nmap.org/npcap/&quot;&gt;Npcap&lt;/a&gt; もしくは &lt;a href=&quot;https://www.winpcap.org/install/default.htm&quot;&gt;WinPcap&lt;/a&gt;。&lt;/p&gt;</translation>
     </message>
     <message>
-        <source>You don&apos;t have permission to capture. You can &lt;a href=&quot;file://%1&quot;&gt;install ChmodBPF to fix this&lt;/a&gt;.</source>
-        <translation>キャプチャする許可がありません。&lt;a href=&quot;file://%1&quot;&gt;ChmodBPF をインストールすることでこれを修正できます&lt;/a&gt;。</translation>
+        <source>&lt;p&gt;Local interfaces are unavailable because the packet capture driver isn&apos;t loaded.&lt;/p&gt;&lt;p&gt;You can fix this by running &lt;pre&gt;net start npcap&lt;/pre&gt; if you have Npcap installed or &lt;pre&gt;net start npf&lt;/pre&gt; if you have WinPcap installed. Both commands must be run as Administrator.&lt;/p&gt;</source>
+        <translation>&lt;p&gt;キャプチャドライバが読み込まれていないためローカル印ーフェースは利用できません。&lt;/p&gt;&lt;p&gt;以下を実行することで修正することができます。 もしNpcapをインストールした場合、&lt;pre&gt;net start npcap&lt;/pre&gt; もしWinPcapをインストールした場合、&lt;pre&gt;net start npf&lt;/pre&gt; 両方のコマンドは管理者権限として実行する必要があります。&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;p&gt;You don&apos;t have permission to capture on local interfaces.&lt;/p&gt;&lt;p&gt;You can fix this by &lt;a href=&quot;file://%1&quot;&gt;installing ChmodBPF&lt;/a&gt;.&lt;/p&gt;</source>
+        <translation>&lt;p&gt;ローカルインターフェースでキャプチャする許可がありません&lt;/p&gt;&lt;p&gt; &lt;a href=&quot;file://%1&quot;&gt;ChmodBPFをインストールすることで&lt;/a&gt;これを修正できます。&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>You don&apos;t have permission to capture on local interfaces.</source>
+        <translation>ローカルインターフェースでキャプチャする許可がありません。</translation>
+    </message>
+    <message>
+        <source>No interfaces found.</source>
+        <translation>インターフェースが見つかりません</translation>
+    </message>
+    <message>
+        <source>Interfaces not loaded (due to preference). Go to Capture </source>
+        <translation>(設定により)インタフェースがロードされませんでした。キャプチャへ移動</translation>
     </message>
     <message>
         <source>Start capture</source>
@@ -4437,10 +4483,6 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
 <context>
     <name>InterfaceTreeModel</name>
     <message>
-        <source>No Interfaces found.</source>
-        <translation>インターフェースが見つかりません</translation>
-    </message>
-    <message>
         <source>Show</source>
         <translation>表示</translation>
     </message>
@@ -4451,6 +4493,14 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     <message>
         <source>Interface Name</source>
         <translation>インターフェース名</translation>
+    </message>
+    <message>
+        <source>No interfaces found.</source>
+        <translation>インターフェースが見つかりません</translation>
+    </message>
+    <message>
+        <source>This version of Wireshark was built without packet capture support.</source>
+        <translation>このバージョンの Wireshark はパケットキャプチャをサポートせずビルドされました</translation>
     </message>
     <message>
         <source>Local Pipe Path</source>
@@ -5346,6 +5396,10 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>パケットバイト列</translation>
     </message>
     <message>
+        <source>Packet Diagram</source>
+        <translation>パケットダイアグラム</translation>
+    </message>
+    <message>
         <source>None</source>
         <translation>なし</translation>
     </message>
@@ -5698,8 +5752,8 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>LTE RLCグラフ - チャンネルが選択されていません</translation>
     </message>
     <message>
-        <source>Save As</source>
-        <translation>として保存</translation>
+        <source>Save As…</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>%1 %2 (%3s seq %4 len %5)</source>
@@ -5742,8 +5796,8 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>JPEG形式 (*.jpeg *.jpg)</translation>
     </message>
     <message>
-        <source>Save Graph As</source>
-        <translation>としてグラフを保存</translation>
+        <source>Save Graph As…</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -5830,6 +5884,18 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     <message>
         <source>Profile: %1</source>
         <translation>プロファイル: %1</translation>
+    </message>
+    <message>
+        <source>Manage Profiles…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>New…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Edit…</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Import</source>
@@ -5935,18 +6001,6 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>パケットなし</translation>
     </message>
     <message>
-        <source>Manage Profiles</source>
-        <translation>プロファイルの管理</translation>
-    </message>
-    <message>
-        <source>New</source>
-        <translation>新規</translation>
-    </message>
-    <message>
-        <source>Edit</source>
-        <translation>編集</translation>
-    </message>
-    <message>
         <source>selected personal profile</source>
         <translation>選択された個人プロファイル</translation>
     </message>
@@ -6016,8 +6070,8 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>フィルタとして適用</translation>
     </message>
     <message>
-        <source>Prepare a Filter</source>
-        <translation>フィルタを準備</translation>
+        <source>Prepare as Filter</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>SCTP</source>
@@ -6325,7 +6379,7 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     </message>
     <message>
         <source>As &amp;CSV…</source>
-        <translation>CSVとして…(&amp;C)</translation>
+        <translation>CSVとして(&amp;C)</translation>
     </message>
     <message>
         <source>As &quot;C&quot; &amp;Arrays…</source>
@@ -6939,6 +6993,10 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>このアソシエーションをフィルタします</translation>
     </message>
     <message>
+        <source>&amp;I/O Graphs</source>
+        <translation>入出力グラフ(&amp;I)</translation>
+    </message>
+    <message>
         <source>&amp;Conversations</source>
         <translation>対話(&amp;C)</translation>
     </message>
@@ -6961,6 +7019,14 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     <message>
         <source>Reset appearance layout to default size</source>
         <translation>外観のレイアウトをデフォルトのサイズにリセットします</translation>
+    </message>
+    <message>
+        <source>Packet &amp;Diagram</source>
+        <translation>パケット &amp;ダイアグラム</translation>
+    </message>
+    <message>
+        <source>Show or hide the packet diagram</source>
+        <translation>パケットダイアグラムを表示または非表示にします</translation>
     </message>
     <message>
         <source>Show each conversation hash table</source>
@@ -7189,10 +7255,6 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     <message>
         <source>Export PDUs to File…</source>
         <translation>PDUをファイルにエクスポート…</translation>
-    </message>
-    <message>
-        <source>&amp;I/O Graph</source>
-        <translation>入出力グラフ(&amp;I)</translation>
     </message>
     <message>
         <source>Create graphs based on display filter fields</source>
@@ -7440,7 +7502,7 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     </message>
     <message>
         <source>&amp;Supported Protocols</source>
-        <translation>サポートされたプロトコル(&amp;S)</translation>
+        <translation>サポートされているプロトコル(&amp;S)</translation>
     </message>
     <message>
         <source>MAP Summary</source>
@@ -7583,7 +7645,7 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     </message>
     <message>
         <source>Show Packet in New &amp;Window</source>
-        <translation>新規ウインドウでパケットを表示(&amp;W)	</translation>
+        <translation>新規ウインドウでパケットを表示(&amp;W)</translation>
     </message>
     <message>
         <source>Show this packet in a separate window.</source>
@@ -7595,7 +7657,7 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     </message>
     <message>
         <source>Auto Scroll in Li&amp;ve Capture</source>
-        <translation>キャプチャ中に自動スクロール(&amp;v)</translation>
+        <translation>生のキャプチャを自動スクロール(&amp;v)</translation>
     </message>
     <message>
         <source>Automatically scroll to the last packet during a live capture.</source>
@@ -7709,11 +7771,6 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>指定プロトコルを有効および無効化します</translation>
     </message>
     <message>
-        <source>Check for Updates</source>
-        <oldsource>Check for Updates...</oldsource>
-        <translation>更新を確認…</translation>
-    </message>
-    <message>
         <source> before quitting</source>
         <translation>終了前</translation>
     </message>
@@ -7776,6 +7833,10 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>保存しない場合変更は失われます</translation>
     </message>
     <message>
+        <source>Check for Updates…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Unable to drop files during capture.</source>
         <translation>キャプチャ中にファイルをドロップできません</translation>
     </message>
@@ -7832,28 +7893,16 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>別のファイルを開く前に</translation>
     </message>
     <message>
+        <source>Merging files.</source>
+        <translation>ファイルを結合</translation>
+    </message>
+    <message>
         <source>%1: %2</source>
         <translation>%1: %2</translation>
     </message>
     <message>
-        <source>Saving %1</source>
-        <translation>保存中 %1</translation>
-    </message>
-    <message>
-        <source>No interface selected</source>
-        <translation>インターフェースが選択されていません</translation>
-    </message>
-    <message>
-        <source>Invalid capture filter</source>
-        <translation>無効なキャプチャフィルタ</translation>
-    </message>
-    <message>
         <source>Clear Menu</source>
         <translation>メニューをクリア</translation>
-    </message>
-    <message>
-        <source>Please wait while Wireshark is initializing</source>
-        <translation>Wiresharkが初期化している間お待ちください</translation>
     </message>
     <message>
         <source> before closing the file</source>
@@ -7867,20 +7916,9 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <source>No Keys</source>
         <translation>キーはありません</translation>
     </message>
-    <message numerus="yes">
-        <source>Export SSL Session Keys (%Ln key(s))</source>
-        <oldsource>Export SSL Session Keys (%1 key%2</oldsource>
-        <translation type="vanished">
-            <numerusform>SSLセッション鍵をエクスポート (%Ln keys)</numerusform>
-        </translation>
-    </message>
     <message>
         <source>Raw data (*.bin *.dat *.raw);;All Files (</source>
         <translation>Raw(無加工)データ形式 (*.bin *.dat *.raw);;すべてのファイル(</translation>
-    </message>
-    <message>
-        <source>Merging files</source>
-        <translation>ファイルを結合</translation>
     </message>
     <message>
         <source>Couldn&apos;t copy text. Try another item.</source>
@@ -7899,10 +7937,6 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>ファイルを再読み込みする前に</translation>
     </message>
     <message>
-        <source>No filter available. Try another </source>
-        <translation>フィルタが利用できません 別のものを試してください</translation>
-    </message>
-    <message>
         <source>Error compiling filter for this conversation.</source>
         <translation>この対話の間のフィルタ翻訳エラー</translation>
     </message>
@@ -7911,12 +7945,24 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>対話の前/次のパケットがありません</translation>
     </message>
     <message>
-        <source>No Interface Selected</source>
+        <source>No interface selected.</source>
         <translation>インターフェースが選択されていません</translation>
+    </message>
+    <message>
+        <source>Saving %1…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Invalid capture filter.</source>
+        <translation>無効なキャプチャフィルタ</translation>
     </message>
     <message>
         <source> before starting a new capture</source>
         <translation>新規キャプチャを開始する前に</translation>
+    </message>
+    <message>
+        <source>Please wait while Wireshark is initializing…</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>There are no TLS Session Keys to save.</source>
@@ -7931,6 +7977,30 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     <message>
         <source>TLS Session Keys (*.keys *.txt);;All Files (</source>
         <translation>TLSセッション鍵 (*.keys *.txt);;すべてのファイル (</translation>
+    </message>
+    <message>
+        <source>No filter available. Try another %1.</source>
+        <translation>フィルタが利用できません 別の %1 を利用してください</translation>
+    </message>
+    <message>
+        <source>column</source>
+        <translation>列</translation>
+    </message>
+    <message>
+        <source>item</source>
+        <translation>項目</translation>
+    </message>
+    <message>
+        <source>The &quot;%1&quot; column already exists.</source>
+        <translation>&quot;%1&quot; 列は既に存在します</translation>
+    </message>
+    <message>
+        <source>The &quot;%1&quot; column already exists as &quot;%2&quot;.</source>
+        <translation>&quot;%1&quot; 列は &quot;%2&quot; として既に存在します</translation>
+    </message>
+    <message>
+        <source>No Interface Selected.</source>
+        <translation>インターフェースが選択されていません</translation>
     </message>
     <message>
         <source> before restarting the capture</source>
@@ -8023,6 +8093,22 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     <message>
         <source>Icons &amp; Text</source>
         <translation>アイコンとテキスト</translation>
+    </message>
+    <message>
+        <source>Window title</source>
+        <translation>ウインドウタイトル</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Custom window title to be appended to the existing title&lt;br/&gt;%F = file path of the capture file&lt;br/&gt;%P = profile name&lt;br/&gt;%S = a conditional separator (&amp;quot; - &amp;quot;) that only shows when surrounded by variables with values or static text&lt;br/&gt;%V = version info&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;既存のタイトルに追加されるカスタムウインドウタイトル&lt;br/&gt;%F = キャプチャファイルのファイルパス&lt;br/&gt;%P = プロファイル名&lt;br/&gt;%S = 条件つき区切り文字 (&amp;quot; - &amp;quot;) 値や静的テキストの変数に囲まれている際にのみ表示します&lt;br/&gt;%V = バージョン情報&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>Prepend window title</source>
+        <translation>ウィンドウタイトルに追加</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Custom window title to be prepended to the existing title&lt;br/&gt;%F = file path of the capture file&lt;br/&gt;%P = profile name&lt;br/&gt;%S = a conditional separator (&amp;quot; - &amp;quot;) that only shows when surrounded by variables with values or static text&lt;br/&gt;%V = version info&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;既存のタイトルに追加されるカスタムウインドウタイトル&lt;br/&gt;%F = キャプチャファイルのファイルパス&lt;br/&gt;%P = プロファイル名&lt;br/&gt;%S = 条件つき区切り文字 (&amp;quot; - &amp;quot;) 値や静的テキストの変数に囲まれている際にのみ表示します&lt;br/&gt;%V = バージョン情報&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <source>Language: </source>
@@ -8327,6 +8413,49 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     </message>
 </context>
 <context>
+    <name>PacketDiagram</name>
+    <message>
+        <source>Packet diagram</source>
+        <translation>パケットダイアグラム</translation>
+    </message>
+    <message>
+        <source>Show Field Values</source>
+        <translation>フィールド値を表示</translation>
+    </message>
+    <message>
+        <source>Save Diagram As…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copy as Raster Image</source>
+        <translation>ラスタイメージとしてコピー</translation>
+    </message>
+    <message>
+        <source>…as SVG</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Portable Network Graphics (*.png)</source>
+        <translation>PNG形式 (*.png)</translation>
+    </message>
+    <message>
+        <source>Windows Bitmap (*.bmp)</source>
+        <translation>Winodwsビットマップ形式 (*.bmp)</translation>
+    </message>
+    <message>
+        <source>JPEG File Interchange Format (*.jpeg *.jpg)</source>
+        <translation>JPEG形式 (*.jpeg *.jpg)</translation>
+    </message>
+    <message>
+        <source>Scalable Vector Graphics (*.svg)</source>
+        <translation>SVG形式 (*.svg)</translation>
+    </message>
+    <message>
+        <source>Save Graph As…</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>PacketDialog</name>
     <message>
         <source>Dialog</source>
@@ -8346,7 +8475,7 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     </message>
     <message>
         <source>Byte %1</source>
-        <translation>%1 バイト </translation>
+        <translation>%1 バイト</translation>
     </message>
     <message>
         <source>Bytes %1-%2</source>
@@ -8419,12 +8548,24 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
 <context>
     <name>PacketList</name>
     <message>
+        <source>Protocol Preferences</source>
+        <translation>プロトコル設定</translation>
+    </message>
+    <message>
         <source>Summary as Text</source>
         <translation>テキストとしての概要</translation>
     </message>
     <message>
-        <source>Decode As</source>
-        <translation>としてデコード</translation>
+        <source>…as CSV</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>…as YAML</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Decode As…</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Frame %1: %2
@@ -8454,10 +8595,6 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>右揃え</translation>
     </message>
     <message>
-        <source>Column Preferences</source>
-        <translation>列の設定</translation>
-    </message>
-    <message>
         <source>Edit Column</source>
         <translation>列の編集</translation>
     </message>
@@ -8466,8 +8603,12 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>内容にあわせて揃える</translation>
     </message>
     <message>
-        <source>Resize Column to Width</source>
-        <translation>内容に合わせて列幅を揃える</translation>
+        <source>Column Preferences…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Resize Column to Width…</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Resolve Names</source>
@@ -8489,8 +8630,8 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
 <context>
     <name>PacketListModel</name>
     <message>
-        <source>Sorting &quot;%1&quot;</source>
-        <translation>&quot;%1&quot; ソート中</translation>
+        <source>Sorting &quot;%1&quot;…</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -8620,8 +8761,12 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>設定</translation>
     </message>
     <message>
-        <source>Open %1 preferences</source>
-        <translation>%1 設定を開く</translation>
+        <source>Browse…</source>
+        <translation>参照…</translation>
+    </message>
+    <message>
+        <source>Open %1 preferences…</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Invalid value.</source>
@@ -8705,12 +8850,12 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>印刷</translation>
     </message>
     <message>
-        <source>&amp;Print</source>
-        <translation>印刷(&amp;P)</translation>
+        <source>&amp;Print…</source>
+        <translation type="unfinished">印刷(&amp;P)…</translation>
     </message>
     <message>
-        <source>Page &amp;Setup</source>
-        <translation>ページ設定(&amp;S)</translation>
+        <source>Page &amp;Setup…</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>%1 %2 total packets, %3 shown</source>
@@ -8776,12 +8921,6 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     <message>
         <source>Select zip file for export</source>
         <translation>エキスポートするzipファイルを選択します</translation>
-    </message>
-    <message numerus="yes">
-        <source>… %Ln selected personal profile(s)</source>
-        <translation type="vanished">
-            <numerusform>… %Ln 選択された個人プロファイル</numerusform>
-        </translation>
     </message>
     <message numerus="yes">
         <source>%Ln selected personal profile(s)</source>
@@ -8999,6 +9138,10 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <source>Frame</source>
         <translation>フレーム</translation>
     </message>
+    <message>
+        <source>TextLabel</source>
+        <translation>テキストラベル</translation>
+    </message>
 </context>
 <context>
     <name>ProtoTree</name>
@@ -9177,8 +9320,8 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>%1には設定がありません</translation>
     </message>
     <message>
-        <source>Open %1 preferences</source>
-        <translation>%1 設定を開く</translation>
+        <source>Open %1 preferences…</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -9228,8 +9371,8 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>フィルタとして適用</translation>
     </message>
     <message>
-        <source>Prepare a Filter</source>
-        <translation>フィルタを準備</translation>
+        <source>Prepare as Filter</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Find</source>
@@ -9260,6 +9403,22 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>選択されていません</translation>
     </message>
     <message>
+        <source>…and Selected</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>…or Selected</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>…and not Selected</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>…or not Selected</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>A </source>
         <translation>A </translation>
     </message>
@@ -9270,10 +9429,6 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     <message>
         <source>Any </source>
         <translation>すべて </translation>
-    </message>
-    <message>
-        <source>Prepare as Filter</source>
-        <translation>フィルタを準備</translation>
     </message>
     <message>
         <source>Don&apos;t show this message again.</source>
@@ -9294,14 +9449,6 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     <message>
         <source>%1 entries.</source>
         <translation>%1 エントリ</translation>
-    </message>
-    <message>
-        <source>Edit</source>
-        <translation>編集</translation>
-    </message>
-    <message>
-        <source>Browse</source>
-        <translation>参照</translation>
     </message>
     <message>
         <source>Base station</source>
@@ -9468,6 +9615,34 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>LCID 10</translation>
     </message>
     <message>
+        <source>LCID 32</source>
+        <translation>LCID 32</translation>
+    </message>
+    <message>
+        <source>LCID 33</source>
+        <translation>LCID 33</translation>
+    </message>
+    <message>
+        <source>LCID 34</source>
+        <translation>LCID 34</translation>
+    </message>
+    <message>
+        <source>LCID 35</source>
+        <translation>LCID 35</translation>
+    </message>
+    <message>
+        <source>LCID 36</source>
+        <translation>LCID 36</translation>
+    </message>
+    <message>
+        <source>LCID 37</source>
+        <translation>LCID 37</translation>
+    </message>
+    <message>
+        <source>LCID 38</source>
+        <translation>LCID 38</translation>
+    </message>
+    <message>
         <source>TM</source>
         <translation>TM</translation>
     </message>
@@ -9545,7 +9720,7 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     </message>
     <message>
         <source>PCAP not found</source>
-        <translation>PCAPは見つかりませんでした</translation>
+        <translation>PCAPは見つかりません</translation>
     </message>
     <message>
         <source>Unknown error</source>
@@ -9566,6 +9741,18 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     <message>
         <source>Default value is empty</source>
         <translation>デフォルト値は空です</translation>
+    </message>
+    <message>
+        <source>Gap in dissection</source>
+        <translation>解析のギャップ</translation>
+    </message>
+    <message>
+        <source>Edit…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Browse…</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -10211,6 +10398,10 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>RTPデータを保存することができません</translation>
     </message>
     <message>
+        <source>Save Graph As…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Can&apos;t synchronize when only one channel is selected</source>
         <translation>1つのチャンネルだけ選択されたときは同期できません</translation>
     </message>
@@ -10225,6 +10416,14 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     <message>
         <source>Raw (*.raw)</source>
         <translation>無加工形式 (*.raw)</translation>
+    </message>
+    <message>
+        <source>Saving %1…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Analyzing RTP</source>
+        <translation>RTP解析中</translation>
     </message>
     <message>
         <source>Information</source>
@@ -10287,10 +10486,6 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>JPEG形式 (*.jpeg *.jpg)</translation>
     </message>
     <message>
-        <source>Save Graph As</source>
-        <translation>としてグラフを保存</translation>
-    </message>
-    <message>
         <source>Can&apos;t save in a file: Wrong length of captured packets.</source>
         <translation>ファイルに保存できません: キャプチャしたパケットの長さが違います</translation>
     </message>
@@ -10329,10 +10524,6 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     <message>
         <source>Unable to save %1</source>
         <translation>%1を保存できません</translation>
-    </message>
-    <message>
-        <source>Saving %1</source>
-        <translation>%1 保存中</translation>
     </message>
     <message>
         <source>Error</source>
@@ -10379,6 +10570,10 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     <message>
         <source>RTP Player</source>
         <translation>RTPプレイヤー</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>再生</translation>
     </message>
     <message>
         <source>Source Address</source>
@@ -10656,8 +10851,16 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>無音が挿入されている</translation>
     </message>
     <message>
-        <source>%1. Press &quot;G&quot; to go to packet %2</source>
-        <translation>%1. &quot;G&quot; を押してパケット %2 へ移動</translation>
+        <source>Double click to change audio routing</source>
+        <translation>ダブルクリックして音声ルーティングを変更します</translation>
+    </message>
+    <message>
+        <source>Start: %1. Double click to set start of playback.</source>
+        <translation>開始: %1 ダブルクリックして再生開始を設定します</translation>
+    </message>
+    <message>
+        <source>Start: %1, cursor: %2. Press &quot;G&quot; to go to packet %3. Double click to set start of playback.</source>
+        <translation>開始: %1, カーソル: %2. &quot;G&quot; を押してパケット %3 へ移動します。ダブルクリックして再生開始を設定します。</translation>
     </message>
     <message>
         <source>Unknown</source>
@@ -10819,9 +11022,8 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>RTPストリーム</translation>
     </message>
     <message>
-        <source>Export</source>
-        <oldsource>Export...</oldsource>
-        <translation>エクスポート</translation>
+        <source>Export…</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Copy</source>
@@ -10844,8 +11046,8 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>, %1 選択, %2 全パケット</translation>
     </message>
     <message>
-        <source>Save RTPDump As</source>
-        <translation>RRPDumpとして保存</translation>
+        <source>Save RTPDump As…</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -11526,8 +11728,8 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>JPEG形式 (*.jpeg *.jpg)</translation>
     </message>
     <message>
-        <source>Save Graph As</source>
-        <translation>としてグラフを保存</translation>
+        <source>Save Graph As…</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -11645,6 +11847,10 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>有効な検索範囲が選択されていません。どうかこれを開発チームに報告してください</translation>
     </message>
     <message>
+        <source>Searching for %1…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>No packet contained those bytes.</source>
         <translation>そのようなバイト列を含むパケットはありませんでした</translation>
     </message>
@@ -11680,9 +11886,8 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>コメント</translation>
     </message>
     <message>
-        <source>Save As</source>
-        <oldsource>Save As...</oldsource>
-        <translation>として保存</translation>
+        <source>Save As…</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>No data</source>
@@ -11721,9 +11926,8 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>アスキー形式 (*.txt)</translation>
     </message>
     <message>
-        <source>Save Graph As</source>
-        <oldsource>Wireshark: Save Graph As...</oldsource>
-        <translation>としてグラフを保存</translation>
+        <source>Save Graph As…</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Flow</source>
@@ -12082,20 +12286,12 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>画像形式</translation>
     </message>
     <message>
-        <source>ISO 8859-1</source>
-        <translation>ISO 8859-1形式</translation>
-    </message>
-    <message>
         <source>Raw</source>
         <translation>Raw(無加工)形式</translation>
     </message>
     <message>
         <source>UTF-8</source>
         <translation>UTF-8形式</translation>
-    </message>
-    <message>
-        <source>UTF-16</source>
-        <translation>UTF-16形式</translation>
     </message>
     <message>
         <source>YAML</source>
@@ -12110,8 +12306,12 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>コピー</translation>
     </message>
     <message>
-        <source>Save as</source>
-        <translation>として保存</translation>
+        <source>Save as…</source>
+        <translation type="unfinished">…として保存</translation>
+    </message>
+    <message>
+        <source>Save Selected Packet Bytes As…</source>
+        <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
         <source>Displaying %Ln byte(s).</source>
@@ -12122,10 +12322,6 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     <message>
         <source>Regex Find:</source>
         <translation>正規表現検索:</translation>
-    </message>
-    <message>
-        <source>Save Selected Packet Bytes As</source>
-        <translation>として選択したパケットバイト列を保存</translation>
     </message>
 </context>
 <context>
@@ -12251,8 +12447,12 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
 <context>
     <name>SyntaxLineEdit</name>
     <message>
-        <source>&quot;%1&quot; is deprecated or may have unexpected results. See the User&apos;s Guide.</source>
-        <translation>&quot;%1&quot; は非推奨か予期せぬ結果となる可能性があります。ユーザーズガイドを参照ください</translation>
+        <source>&quot;%1&quot; is deprecated in favour of &quot;%2&quot;. See the User&apos;s Guide.</source>
+        <translation>&quot;%1&quot; は非推奨で &quot;%2&quot; が推奨されます。ユーザーズガイドを参照ください</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; may have unexpected results. See the User&apos;s Guide.</source>
+        <translation>&quot;%1&quot; は予期せぬ結果となるかもしれません。ユーザーズガイドを参照ください</translation>
     </message>
 </context>
 <context>
@@ -12761,9 +12961,8 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Shift+Y</translation>
     </message>
     <message>
-        <source>Save As</source>
-        <oldsource>Save As...</oldsource>
-        <translation>として保存</translation>
+        <source>Save As…</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>No Capture Data</source>
@@ -12838,8 +13037,8 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>JPEG形式 (*.jpeg *.jpg)</translation>
     </message>
     <message>
-        <source>Save Graph As</source>
-        <translation>としてグラフを保存</translation>
+        <source>Save Graph As…</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -12886,12 +13085,8 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>様々な形式で表示データを保存します</translation>
     </message>
     <message>
-        <source>Save as</source>
-        <translation>として保存</translation>
-    </message>
-    <message>
-        <source>Save Statistics As</source>
-        <translation>として統計を保存</translation>
+        <source>Save Statistics As…</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Plain text file (*.txt);;Comma separated values (*.csv);;XML document (*.xml);;YAML document (*.yaml)</source>
@@ -13297,7 +13492,7 @@ a:hover {
 
 &lt;td style=&quot;padding-left: 8px; padding-right: 8px;&quot;&gt;·&lt;/td&gt;
 
-&lt;th&gt;&lt;a href=&quot;https://wiki.wireshark.org/&quot;&gt;Wiki&lt;/a&gt;&lt;/th&gt;
+&lt;th&gt;&lt;a href=&quot;https://gitlab.com/wireshark/wireshark/-/wikis/&quot;&gt;Wiki&lt;/a&gt;&lt;/th&gt;
 
 &lt;td style=&quot;padding-left: 8px; padding-right: 8px;&quot;&gt;·&lt;/td&gt;
 
@@ -13309,37 +13504,7 @@ a:hover {
 
 &lt;/tr&gt;&lt;/table&gt;
 &lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head&gt;
-&lt;style&gt;
-a:link {
-  color: palette(text);
-  text-decoration: none;
-}
-a:hover {
-  color: palette(text);
-  text-decoration: underline;
-}
-&lt;/style&gt;
-&lt;/head&gt;
-&lt;body&gt;
-
-&lt;table&gt;&lt;tr&gt;
-&lt;th&gt;&lt;a href=&quot;https://www.wireshark.org/docs/wsug_html_chunked/&quot;&gt;ユーザーズガイド&lt;/a&gt;&lt;/th&gt;
-
-&lt;td style=&quot;padding-left: 8px; padding-right: 8px;&quot;&gt;·&lt;/td&gt;
-
-&lt;th&gt;&lt;a href=&quot;https://wiki.wireshark.org/&quot;&gt;Wiki&lt;/a&gt;&lt;/th&gt;
-
-&lt;td style=&quot;padding-left: 8px; padding-right: 8px;&quot;&gt;·&lt;/td&gt;
-
-&lt;th&gt;&lt;a href=&quot;https://ask.wireshark.org/&quot;&gt;質問と回答&lt;/a&gt;&lt;/th&gt;
-
-&lt;td style=&quot;padding-left: 8px; padding-right: 8px;&quot;&gt;·&lt;/td&gt;
-
-&lt;th&gt;&lt;a href=&quot;https://www.wireshark.org/lists/&quot;&gt;メーリングリスト&lt;/a&gt;&lt;/th&gt;
-
-&lt;/tr&gt;&lt;/table&gt;
-&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Show in Finder</source>
@@ -13460,22 +13625,14 @@ a:hover {
     </message>
 </context>
 <context>
-    <name>WiresharkApplication</name>
+    <name>WirelessTimeline</name>
     <message>
-        <source>Dell Backup and Recovery Found</source>
-        <translation>Dell Backup and Recovery が見つかりました</translation>
+        <source>Packet number %1 does not include TSF timestamp, not showing timeline.</source>
+        <translation>パケット番号 %1 にはTSF タイムスタンプが含まれないため、タイムラインを表示しません</translation>
     </message>
     <message>
-        <source>You appear to be running Dell Backup and Recovery 1.8.</source>
-        <translation>Dell Backup and Recovery 1.8 を実行しているようです</translation>
-    </message>
-    <message>
-        <source>DBAR can make many applications crash &lt;a href=&quot;https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=12036&quot;&gt;including Wireshark&lt;/a&gt;.</source>
-        <translation>DBARは &lt;a href=&quot;https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=12036&quot;&gt;Wiresharkを含め&lt;/a&gt;多くのアプリケーションのクラッシュを起こします</translation>
-    </message>
-    <message>
-        <source>Offending DLL: %1</source>
-        <translation>問題DLL: %1</translation>
+        <source>Packet number %u has large negative jump in TSF, not showing timeline. Perhaps TSF reference point is set wrong?</source>
+        <translation>パケット番号 %u のTSFには大きな負数ジャンプがあり、タイムラインに表示できません。おそらく、TSF参照点の設定が誤っているかもしれません。</translation>
     </message>
 </context>
 <context>

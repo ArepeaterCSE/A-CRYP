@@ -134,6 +134,13 @@ static int hf_pcapng_option_darwin_process_uuid = -1;
 static int hf_pcapng_option_data_packet_darwin_dpeb_id = -1;
 static int hf_pcapng_option_data_packet_darwin_svc_class = -1;
 static int hf_pcapng_option_data_packet_darwin_edpeb_id = -1;
+static int hf_pcapng_option_data_packet_darwin_flags = -1;
+static int hf_pcapng_option_data_packet_darwin_flags_reserved = -1;
+static int hf_pcapng_option_data_packet_darwin_flags_ch = -1;
+static int hf_pcapng_option_data_packet_darwin_flags_so = -1;
+static int hf_pcapng_option_data_packet_darwin_flags_re = -1;
+static int hf_pcapng_option_data_packet_darwin_flags_ka = -1;
+static int hf_pcapng_option_data_packet_darwin_flags_nf = -1;
 
 static expert_field ei_invalid_byte_order_magic = EI_INIT;
 static expert_field ei_block_length_too_short = EI_INIT;
@@ -151,13 +158,13 @@ static gint ett_pcapng_records = -1;
 static gint ett_pcapng_record = -1;
 static gint ett_pcapng_packet_data = -1;
 
-static const int *hfx_pcapng_option_data_interface_timestamp_resolution[] = {
+static int * const hfx_pcapng_option_data_interface_timestamp_resolution[] = {
     &hf_pcapng_option_data_interface_timestamp_resolution_base,
     &hf_pcapng_option_data_interface_timestamp_resolution_value,
     NULL
 };
 
-static const int *hfx_pcapng_option_data_packet_flags_link_layer_errors[] = {
+static int * const hfx_pcapng_option_data_packet_flags_link_layer_errors[] = {
     &hf_pcapng_option_data_packet_flags_link_layer_errors_symbol,
     &hf_pcapng_option_data_packet_flags_link_layer_errors_preamble,
     &hf_pcapng_option_data_packet_flags_link_layer_errors_start_frame_delimiter,
@@ -170,7 +177,7 @@ static const int *hfx_pcapng_option_data_packet_flags_link_layer_errors[] = {
     NULL
 };
 
-static const int *hfx_pcapng_option_data_packet_flags[] = {
+static int * const hfx_pcapng_option_data_packet_flags[] = {
     &hf_pcapng_option_data_packet_flags_reserved,
     &hf_pcapng_option_data_packet_flags_fcs_length,
     &hf_pcapng_option_data_packet_flags_reception_type,
@@ -178,9 +185,19 @@ static const int *hfx_pcapng_option_data_packet_flags[] = {
     NULL
 };
 
-static const int *hfx_pcapng_block_type[] = {
+static int * const hfx_pcapng_block_type[] = {
     &hf_pcapng_block_type_vendor,
     &hf_pcapng_block_type_value,
+    NULL
+};
+
+static int * const hfx_pcapng_option_data_packet_darwin_flags[] = {
+    &hf_pcapng_option_data_packet_darwin_flags_reserved,
+    &hf_pcapng_option_data_packet_darwin_flags_ch,
+    &hf_pcapng_option_data_packet_darwin_flags_so,
+    &hf_pcapng_option_data_packet_darwin_flags_re,
+    &hf_pcapng_option_data_packet_darwin_flags_ka,
+    &hf_pcapng_option_data_packet_darwin_flags_nf,
     NULL
 };
 
@@ -359,6 +376,7 @@ static const value_string block_type_vals[] = {
  *          | darwin_dpeb_id   | 32769 | 4      | no?               |
  *          | darwin_svc_class | 32770 | 4      | no?               |
  *          | darwin_edpeb_id  | 32771 | 4      | no?               |
+ *          | darwin_flags     | 32772 | 4      | no?               |
  *          +------------------+------+---------+-------------------+
  *
  *           Table XXX.2: Darwin options for Enhanced Packet Blocks
@@ -404,6 +422,29 @@ static const value_string block_type_vals[] = {
  *            the same number (see Section XXX.X) of this field.  The DPEB
  *            ID MUST be valid, which means that a matching Darwin Process
  *            Event Block MUST exist.
+ *
+ *    darwin_flags:
+ *            The darwin_flags option is a 32 bit field for indicating
+ *            various Darwin specific flags.
+ *
+ *    The following Darwin Flags are defined:
+ *
+ *                          +-------------------------+
+ *                          |     FLAG_MASK    | Flag |
+ *                          +-------------------------+
+ *                          |    0x00000010    |  ch  |
+ *                          |    0x00000008    |  so  |
+ *                          |    0x00000004    |  re  |
+ *                          |    0x00000002    |  ka  |
+ *                          |    0x00000001    |  nf  |
+ *                          +-------------------------+
+ *
+ *                           Table XXX.4: Darwin Flags
+ * nf = New Flow
+ * ka = Keep Alive
+ * re = ReXmit (I assume this means Re-Transmit)
+ * so = Socket
+ * ch = Nexus Channel
  */
 
 static const value_string option_code_section_header_vals[] = {
@@ -447,6 +488,7 @@ static const value_string option_code_enhanced_packet_vals[] = {
     { 32769,   "Darwin DPEB ID" },
     { 32770,   "Darwin Service Class" },
     { 32771,   "Darwin Effective DPEB ID" },
+    { 32772,   "Darwin Flags" },
     { 0, NULL }
 };
 
@@ -575,7 +617,7 @@ static gint dissect_options(proto_tree *tree, packet_info *pinfo,
     guint32       option_code;
     guint32       option_length;
     gint          hfj_pcapng_option_code;
-    const guint8 *str = NULL;
+    const guint8*str = NULL;
     wmem_strbuf_t *strbuf;
     address       addr;
     address      addr_mask;
@@ -694,7 +736,7 @@ static gint dissect_options(proto_tree *tree, packet_info *pinfo,
                 set_address_tvb(&addr_mask, AT_IPv4, 4, tvb, offset);
                 offset += 4;
 
-                str = wmem_strdup_printf(wmem_packet_scope(), "%s/%s",
+                str = (const guint8 *)wmem_strdup_printf(wmem_packet_scope(), "%s/%s",
                         address_to_display(wmem_packet_scope(),  &addr),
                         address_to_display(wmem_packet_scope(),  &addr_mask));
                 break;
@@ -712,7 +754,7 @@ static gint dissect_options(proto_tree *tree, packet_info *pinfo,
                 proto_tree_add_item(option_tree, hf_pcapng_option_data_ipv6_mask, tvb, offset, 1, ENC_NA);
                 offset += 1;
 
-                str = wmem_strdup_printf(wmem_packet_scope(), "%s/%u",
+                str = (const guint8*)wmem_strdup_printf(wmem_packet_scope(), "%s/%u",
                     address_to_display(wmem_packet_scope(),  &addr), (unsigned int) tvb_get_guint8(tvb, offset - 1));
 
                 break;;
@@ -724,7 +766,7 @@ static gint dissect_options(proto_tree *tree, packet_info *pinfo,
                 }
 
                 proto_tree_add_item(option_tree, hf_pcapng_option_data_mac_address, tvb, offset, 6, encoding);
-                str = tvb_get_ether_name(tvb, offset);
+                str = (const guint8*)tvb_get_ether_name(tvb, offset);
                 offset += 6;
 
                 break;
@@ -739,7 +781,7 @@ static gint dissect_options(proto_tree *tree, packet_info *pinfo,
                 set_address_tvb(&addr, AT_EUI64, 8, tvb, offset);
                 offset += 8;
 
-                str = address_to_display(wmem_packet_scope(),  &addr);
+                str = (const guint8*)address_to_display(wmem_packet_scope(),  &addr);
 
                 break;
             case 8:
@@ -752,16 +794,16 @@ static gint dissect_options(proto_tree *tree, packet_info *pinfo,
                 p_item = proto_tree_add_item(option_tree, hf_pcapng_option_data_interface_speed, tvb, offset, 8, encoding);
                 value.u64 = tvb_get_guint64(tvb, offset, encoding);
                 if (value.u64 == 10000000) {
-                    str = "10 Mbps";
+                    str = (const guint8*)"10 Mbps";
                     proto_item_append_text(p_item, "%s", str);
                 } else if (value.u64 == 100000000) {
-                    str = "100 Mbps";
+                    str = (const guint8*)"100 Mbps";
                     proto_item_append_text(p_item, "%s", str);
                 } else if (value.u64 == 1000000000) {
-                    str = "1 Gbps";
+                    str = (const guint8*)"1 Gbps";
                     proto_item_append_text(p_item, "%s", str);
                 } else {
-                    str = wmem_strdup_printf(wmem_packet_scope(), "%"G_GUINT64_FORMAT, value.u64);
+                    str = (const guint8*)wmem_strdup_printf(wmem_packet_scope(), "%"G_GUINT64_FORMAT, value.u64);
                 }
                 offset += 8;
 
@@ -865,7 +907,7 @@ static gint dissect_options(proto_tree *tree, packet_info *pinfo,
                     wmem_strbuf_append(strbuf, " (.01 picoseconds)");
                     break;
                 }
-                str = wmem_strbuf_finalize(strbuf);
+                str = (const guint8*)wmem_strbuf_finalize(strbuf);
                 break;
             }
             case 10:
@@ -880,7 +922,7 @@ static gint dissect_options(proto_tree *tree, packet_info *pinfo,
                 value.u32 = tvb_get_guint32(tvb, offset, encoding);
                 offset += 4;
 
-                str = wmem_strdup_printf(wmem_packet_scope(), "%u", value.u32);
+                str = (const guint8*)wmem_strdup_printf(wmem_packet_scope(), "%u", value.u32);
 
                 break;
             case 11:
@@ -909,7 +951,7 @@ static gint dissect_options(proto_tree *tree, packet_info *pinfo,
 
                 proto_tree_add_item(option_tree, hf_pcapng_option_data_interface_fcs_length, tvb, offset, 1, ENC_NA);
                 value.u8 = tvb_get_guint8(tvb, offset);
-                str = wmem_strdup_printf(wmem_packet_scope(), "%u", (guint32) value.u8);
+                str = (const guint8*)wmem_strdup_printf(wmem_packet_scope(), "%u", (guint32) value.u8);
                 offset += 1;
 
                 break;
@@ -922,7 +964,7 @@ static gint dissect_options(proto_tree *tree, packet_info *pinfo,
 
                 proto_tree_add_item(option_tree, hf_pcapng_option_data_interface_timestamp_offset, tvb, offset, 8, encoding);
                 value.u64 = tvb_get_guint64(tvb, offset, encoding);
-                str = wmem_strdup_printf(wmem_packet_scope(), "%"G_GUINT64_FORMAT, value.u64);
+                str = (const guint8*)wmem_strdup_printf(wmem_packet_scope(), "%"G_GUINT64_FORMAT, value.u64);
                 offset += 8;
 
                 if (interface_description) {
@@ -997,7 +1039,7 @@ static gint dissect_options(proto_tree *tree, packet_info *pinfo,
                 set_address_tvb(&addr, AT_IPv4, 4, tvb, offset);
                 offset += 4;
 
-                str = address_to_display(wmem_packet_scope(), &addr);
+                str = (const guint8*)address_to_display(wmem_packet_scope(), &addr);
 
                 break;
             case 4:
@@ -1011,7 +1053,7 @@ static gint dissect_options(proto_tree *tree, packet_info *pinfo,
                 set_address_tvb(&addr, AT_IPv6, 16, tvb, offset);
                 offset += 16;
 
-                str = address_to_display(wmem_packet_scope(),  &addr);
+                str = (const guint8*)address_to_display(wmem_packet_scope(),  &addr);
 
                 break;
             default:
@@ -1053,7 +1095,7 @@ static gint dissect_options(proto_tree *tree, packet_info *pinfo,
 
                 proto_tree_add_item(option_tree, hf_pcapng_option_data_interface_received, tvb, offset, 8, encoding);
                 value.u64 = tvb_get_guint64(tvb, offset, encoding);
-                str = wmem_strdup_printf(wmem_packet_scope(), "%"G_GUINT64_FORMAT, value.u64);
+                str = (const guint8*)wmem_strdup_printf(wmem_packet_scope(), "%"G_GUINT64_FORMAT, value.u64);
                 offset += 8;
 
                 break;
@@ -1066,7 +1108,7 @@ static gint dissect_options(proto_tree *tree, packet_info *pinfo,
 
                 proto_tree_add_item(option_tree, hf_pcapng_option_data_interface_dropped, tvb, offset, 8, encoding);
                 value.u64 = tvb_get_guint64(tvb, offset, encoding);
-                str = wmem_strdup_printf(wmem_packet_scope(), "%"G_GUINT64_FORMAT, value.u64);
+                str = (const guint8*)wmem_strdup_printf(wmem_packet_scope(), "%"G_GUINT64_FORMAT, value.u64);
                 offset += 8;
 
                 break;
@@ -1079,7 +1121,7 @@ static gint dissect_options(proto_tree *tree, packet_info *pinfo,
 
                 proto_tree_add_item(option_tree, hf_pcapng_option_data_interface_accepted_by_filter, tvb, offset, 8, encoding);
                 value.u64 = tvb_get_guint64(tvb, offset, encoding);
-                str = wmem_strdup_printf(wmem_packet_scope(), "%"G_GUINT64_FORMAT, value.u64);
+                str = (const guint8*)wmem_strdup_printf(wmem_packet_scope(), "%"G_GUINT64_FORMAT, value.u64);
                 offset += 8;
 
                 break;
@@ -1092,7 +1134,7 @@ static gint dissect_options(proto_tree *tree, packet_info *pinfo,
 
                 proto_tree_add_item(option_tree, hf_pcapng_option_data_interface_dropped_by_os, tvb, offset, 8, encoding);
                 value.u64 = tvb_get_guint64(tvb, offset, encoding);
-                str = wmem_strdup_printf(wmem_packet_scope(), "%"G_GUINT64_FORMAT, value.u64);
+                str = (const guint8*)wmem_strdup_printf(wmem_packet_scope(), "%"G_GUINT64_FORMAT, value.u64);
                 offset += 8;
 
                 break;
@@ -1105,7 +1147,7 @@ static gint dissect_options(proto_tree *tree, packet_info *pinfo,
 
                 proto_tree_add_item(option_tree, hf_pcapng_option_data_interface_delivered_to_user, tvb, offset, 8, encoding);
                 value.u64 = tvb_get_guint64(tvb, offset, encoding);
-                str = wmem_strdup_printf(wmem_packet_scope(), "%"G_GUINT64_FORMAT, value.u64);
+                str = (const guint8*)wmem_strdup_printf(wmem_packet_scope(), "%"G_GUINT64_FORMAT, value.u64);
                 offset += 8;
 
                 break;
@@ -1156,7 +1198,7 @@ static gint dissect_options(proto_tree *tree, packet_info *pinfo,
 
                 proto_tree_add_item(option_tree, hf_pcapng_option_data_packet_drop_count, tvb, offset, 8, encoding);
                 value.u64 = tvb_get_guint64(tvb, offset, encoding);
-                str = wmem_strdup_printf(wmem_packet_scope(), "%"G_GUINT64_FORMAT, value.u64);
+                str = (const guint8*)wmem_strdup_printf(wmem_packet_scope(), "%"G_GUINT64_FORMAT, value.u64);
                 offset += 8;
 
                 break;
@@ -1165,7 +1207,7 @@ static gint dissect_options(proto_tree *tree, packet_info *pinfo,
                 value.u32 = tvb_get_guint32(tvb, offset, encoding);
                 offset += option_length;
 
-                str = wmem_strdup_printf(wmem_packet_scope(), "%u", value.u32);
+                str = (const guint8*)wmem_strdup_printf(wmem_packet_scope(), "%u", value.u32);
 
                 break;
             case 32770: /* Darwin Service Type */
@@ -1173,7 +1215,7 @@ static gint dissect_options(proto_tree *tree, packet_info *pinfo,
                 value.u32 = tvb_get_guint32(tvb, offset, encoding);
                 offset += option_length;
 
-                str = wmem_strdup_printf(wmem_packet_scope(), "%s", val_to_str_const(value.u32, option_code_darwin_svc_class_vals, "Unknown"));
+                str = (const guint8*)wmem_strdup_printf(wmem_packet_scope(), "%s", val_to_str_const(value.u32, option_code_darwin_svc_class_vals, "Unknown"));
 
                 break;
             case 32771: /* Darwin Effective DPEB ID */
@@ -1181,7 +1223,12 @@ static gint dissect_options(proto_tree *tree, packet_info *pinfo,
                 value.u32 = tvb_get_guint32(tvb, offset, encoding);
                 offset += option_length;
 
-                str = wmem_strdup_printf(wmem_packet_scope(), "%u", value.u32);
+                str = (const guint8*)wmem_strdup_printf(wmem_packet_scope(), "%u", value.u32);
+
+                break;
+            case 32772: /* Darwin Flags */
+                proto_tree_add_bitmask(option_tree, tvb, offset, hf_pcapng_option_data_packet_darwin_flags, ett_pcapng_option, hfx_pcapng_option_data_packet_darwin_flags, encoding);
+                offset += option_length;
 
                 break;
             default:
@@ -1202,7 +1249,7 @@ static gint dissect_options(proto_tree *tree, packet_info *pinfo,
                 tvb_get_guid(tvb, offset, &uuid, ENC_BIG_ENDIAN);
                 offset += option_length;
 
-                str = guid_to_str(wmem_packet_scope(), &uuid);
+                str = (const guint8*)guid_to_str(wmem_packet_scope(), &uuid);
 
                 break;
             default:
@@ -2153,6 +2200,41 @@ proto_register_pcapng(void)
         { &hf_pcapng_option_data_packet_darwin_edpeb_id,
             { "Effective DPED ID",                         "pcapng.options.option.data.packet.darwin.edpeb_id",
             FT_UINT32, BASE_DEC, NULL, 0x00,
+            NULL, HFILL }
+        },
+        { &hf_pcapng_option_data_packet_darwin_flags,
+            { "Darwin Flags",                              "pcapng.options.option.data.packet.darwin.flags",
+            FT_UINT32, BASE_HEX, NULL, 0x00,
+            NULL, HFILL }
+        },
+        { &hf_pcapng_option_data_packet_darwin_flags_reserved,
+            { "Reserved",                                  "pcapng.options.option.data.packet.darwin.flags.reserved",
+            FT_BOOLEAN, 32, TFS(&tfs_set_notset), 0xFFFFFFE0,
+            NULL, HFILL }
+        },
+        { &hf_pcapng_option_data_packet_darwin_flags_ch,
+            { "Nexus Channel(ch)",                                        "pcapng.options.option.data.packet.darwin.flags.ch",
+            FT_BOOLEAN, 32, TFS(&tfs_set_notset), 0x00000010,
+            NULL, HFILL }
+        },
+        { &hf_pcapng_option_data_packet_darwin_flags_so,
+            { "Socket(so)",                                        "pcapng.options.option.data.packet.darwin.flags.so",
+            FT_BOOLEAN, 32, TFS(&tfs_set_notset), 0x00000008,
+            NULL, HFILL }
+        },
+        { &hf_pcapng_option_data_packet_darwin_flags_re,
+            { "ReXmit(re)",                                        "pcapng.options.option.data.packet.darwin.flags.re",
+            FT_BOOLEAN, 32, TFS(&tfs_set_notset), 0x00000004,
+            NULL, HFILL }
+        },
+        { &hf_pcapng_option_data_packet_darwin_flags_ka,
+            { "Keep Alive(ka)",                                        "pcapng.options.option.data.packet.darwin.flags.ka",
+            FT_BOOLEAN, 32, TFS(&tfs_set_notset), 0x00000002,
+            NULL, HFILL }
+        },
+        { &hf_pcapng_option_data_packet_darwin_flags_nf,
+            { "New Flow(nf)",                                        "pcapng.options.option.data.packet.darwin.flags.nf",
+            FT_BOOLEAN, 32, TFS(&tfs_set_notset), 0x00000001,
             NULL, HFILL }
         },
         { &hf_pcapng_option_data_dns_name,

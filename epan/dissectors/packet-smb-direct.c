@@ -198,7 +198,7 @@ dissect_smb_direct(tvbuff_t *tvb, packet_info *pinfo, proto_tree *parent_tree,
 	guint rlen = tvb_reported_length(tvb);
 	gint len = 0;
 	tvbuff_t *next_tvb = NULL;
-	static const int * flags[] = {
+	static int * const flags[] = {
 		&hf_smb_direct_flags_response_requested,
 		NULL
 	};
@@ -334,7 +334,7 @@ dissect_smb_direct(tvbuff_t *tvb, packet_info *pinfo, proto_tree *parent_tree,
 				    tvb, offset, 2, ENC_LITTLE_ENDIAN);
 		offset += 2;
 
-		proto_tree_add_bitmask(tree, tvb, offset, hf_smb_direct_flags,
+		proto_tree_add_bitmask(data_tree, tvb, offset, hf_smb_direct_flags,
 			       ett_smb_direct_flags, flags, ENC_LITTLE_ENDIAN);
 		offset += 2;
 

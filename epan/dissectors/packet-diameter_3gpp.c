@@ -38,18 +38,21 @@ static expert_field ei_diameter_3gpp_plmn_id_wrong_len = EI_INIT;
 /* Initialize the protocol and registered fields */
 static int proto_diameter_3gpp          = -1;
 
-static int hf_diameter_3gpp_timezone                = -1;
-static int hf_diameter_3gpp_timezone_adjustment     = -1;
-static int hf_diameter_3gpp_rat_type                = -1;
-static int hf_diameter_3gpp_visited_nw_id           = -1;
-static int hf_diameter_3gpp_path                    = -1;
-static int hf_diameter_3gpp_contact                 = -1;
-/* static int hf_diameter_3gpp_user_data               = -1; */
-static int hf_diameter_3gpp_ipaddr                  = -1;
-static int hf_diameter_3gpp_mbms_required_qos_prio  = -1;
-static int hf_diameter_3gpp_tmgi                    = -1;
-static int hf_diameter_3gpp_service_ind             = -1;
-static int hf_diameter_mbms_service_id              = -1;
+static int hf_diameter_3gpp_timezone = -1;
+static int hf_diameter_3gpp_timezone_adjustment = -1;
+static int hf_diameter_3gpp_rat_type = -1;
+static int hf_diameter_3gpp_path = -1;
+static int hf_diameter_3gpp_contact = -1;
+/* static int hf_diameter_3gpp_user_data = -1; */
+static int hf_diameter_3gpp_ipaddr = -1;
+static int hf_diameter_3gpp_mbms_required_qos_prio = -1;
+static int hf_diameter_3gpp_tmgi = -1;
+static int hf_diameter_3gpp_req_nodes = -1;
+static int hf_diameter_3gpp_req_nodes_bit0 = -1;
+static int hf_diameter_3gpp_req_nodes_bit1 = -1;
+static int hf_diameter_3gpp_req_nodes_bit2 = -1;
+static int hf_diameter_3gpp_req_nodes_bit3 = -1;
+static int hf_diameter_mbms_service_id = -1;
 static int hf_diameter_3gpp_spare_bits = -1;
 static int hf_diameter_3gpp_uar_flags_flags = -1;
 static int hf_diameter_3gpp_uar_flags_flags_bit0 = -1;
@@ -308,11 +311,8 @@ static int hf_diameter_3gpp_der_s6b_flags_bit0 = -1;
 static int hf_diameter_3gpp_ipv6addr = -1;
 static int hf_diameter_3gpp_mbms_abs_time_ofmbms_data_tfer = -1;
 static int hf_diameter_3gpp_udp_port = -1;
-static int hf_diameter_3gpp_imeisv = -1;
-static int hf_diameter_3gpp_af_charging_identifier = -1;
-static int hf_diameter_3gpp_af_application_identifier = -1;
-static int hf_diameter_3gpp_charging_rule_name = -1;
-static int hf_diameter_3gpp_monitoring_key = -1;
+static int hf_diameter_3gpp_codec_data_dir = -1;
+static int hf_diameter_3gpp_codec_sdp_type = -1;
 static int hf_diameter_3gpp_mbms_bearer_event = -1;
 static int hf_diameter_3gpp_mbms_bearer_event_bit0 = -1;
 static int hf_diameter_3gpp_mbms_bearer_event_bit1 = -1;
@@ -385,6 +385,18 @@ static int hf_diameter_3gpp_core_network_restrictions = -1;
 static int hf_diameter_3gpp_core_network_restrictions_spare_bits = -1;
 static int hf_diameter_3gpp_core_network_restrictions_bit1 = -1;
 static int hf_diameter_3gpp_core_network_restrictions_bit0 = -1;
+static int hf_diameter_3gpp_supported_gad_shapes = -1;
+static int hf_diameter_3gpp_highaccuracyellipsoidpointwithaltitudeanduncertaintyellipsoid_bit8 = -1;
+static int hf_diameter_3gpp_highaccuracyellipsoidpointwithuncertaintyellipse_bit7 = -1;
+static int hf_diameter_3gpp_ellipsoidarc_bit6 = -1;
+static int hf_diameter_3gpp_ellipsoidpointwithaltitudeanduncertaintyelipsoid_bit5 = -1;
+static int hf_diameter_3gpp_ellipsoidpointwithaltitude_bit4 = -1;
+static int hf_diameter_3gpp_polygon_bit3 = -1;
+static int hf_diameter_3gpp_ellipsoidpointwithuncertaintyellipse_bit2 = -1;
+static int hf_diameter_3gpp_ellipsoidpointwithuncertaintycircle_bit1 = -1;
+static int hf_diameter_3gpp_ellipsoidpoint_bit0 = -1;
+
+
 static int hf_diameter_3gpp_uar_flags_flags_spare_bits = -1;
 static int hf_diameter_3gpp_feature_list1_sh_flags_spare_bits = -1;
 static int hf_diameter_3gpp_feature_list2_s6a_flags_spare_bits = -1;
@@ -500,6 +512,7 @@ static gint diameter_3gpp_mbms_bearer_result_ett = -1;
 static gint diameter_3gpp_tmgi_allocation_result_ett = -1;
 static gint diameter_3gpp_tmgi_deallocation_result_ett = -1;
 static gint diameter_3gpp_sar_flags_ett = -1;
+static gint diameter_3gpp_req_nodes_ett = -1;
 static gint diameter_3gpp_emergency_services_flags_ett = -1;
 static gint diameter_3gpp_pur_flags_ett = -1;
 static gint diameter_3gpp_clr_flags_ett = -1;
@@ -512,6 +525,7 @@ static gint diameter_3gpp_air_flags_ett = -1;
 static gint diameter_3gpp_preferred_data_mode_ett = -1;
 static gint diameter_3gpp_v2x_permission_ett = -1;
 static gint diameter_3gpp_core_network_restrictions_ett = -1;
+static gint diameter_3gpp_supported_gad_shapes_ett = -1;
 static gint diameter_3gpp_plr_flags_ett = -1;
 static gint diameter_3gpp_pla_flags_ett = -1;
 static gint diameter_3gpp_deferred_location_type_ett = -1;
@@ -566,6 +580,7 @@ static int hf_diameter_3gpp_ikev2_cause = -1;
 /* Dissector handles */
 static dissector_handle_t xml_handle;
 static dissector_handle_t gsm_sms_handle;
+static dissector_handle_t sdp_handle;
 
 /* Forward declarations */
 static int dissect_diameter_3gpp_ipv6addr(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, void *data _U_);
@@ -613,30 +628,6 @@ dissect_diameter_3gpp_sgsn_mnc_mcc(tvbuff_t *tvb, packet_info *pinfo, proto_tree
     dissect_e212_mcc_mnc_in_utf8_address(tvb, pinfo, tree, 0);
 
     return str_len;
-}
-
-/* AVP Code: 20 3GPP-IMEISV
-* 3GPP TS 29.061
-*/
-
-static int
-dissect_diameter_3gpp_imeisv(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, void *data)
-{
-    proto_item *item;
-    int offset = 0;
-    int length = tvb_reported_length(tvb);
-    diam_sub_dis_t *diam_sub_dis = (diam_sub_dis_t*)data;
-
-    if (tree){
-        if (!tvb_ascii_isprint(tvb, 0, length))
-            return length;
-
-        item = proto_tree_add_item_ret_string(tree, hf_diameter_3gpp_imeisv, tvb, offset, length,
-                                              ENC_UTF_8 | ENC_NA, wmem_packet_scope(), (const guint8**)&diam_sub_dis->avp_str);
-        proto_item_set_generated(item);
-    }
-
-    return length;
 }
 
 /* AVP Code: 21 3GPP-RAT-Type
@@ -737,74 +728,55 @@ dissect_diameter_3gpp_twan_identifier(tvbuff_t *tvb, packet_info *pinfo, proto_t
 }
 
 /*
-* AVP Code: 504 AF-Application-Identifier
-*/
-
-static int
-dissect_diameter_3gpp_af_application_identifier(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, void *data)
-{
-    proto_item *item;
-    int offset = 0;
-    int length = tvb_reported_length(tvb);
-    diam_sub_dis_t *diam_sub_dis = (diam_sub_dis_t*)data;
-
-    if (tree){
-        if (!tvb_ascii_isprint(tvb, 0, length))
-            return length;
-
-        item = proto_tree_add_item_ret_string(tree, hf_diameter_3gpp_af_application_identifier, tvb, offset, length,
-                                                ENC_UTF_8 | ENC_NA, wmem_packet_scope(), (const guint8**)&diam_sub_dis->avp_str);
-        proto_item_set_generated(item);
-    }
-
-    return length;
-}
-
-/*
-* AVP Code: 505 AF-Charging-Identifier
-*/
-
-static int
-dissect_diameter_3gpp_af_charging_identifier(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, void *data)
-{
-    proto_item *item;
-    int offset = 0;
-    int length = tvb_reported_length(tvb);
-    diam_sub_dis_t *diam_sub_dis = (diam_sub_dis_t*)data;
-
-    if (tree){
-        if (!tvb_ascii_isprint(tvb, 0, length))
-            return length;
-
-        item = proto_tree_add_item_ret_string(tree, hf_diameter_3gpp_af_charging_identifier, tvb, offset, length,
-                                              ENC_UTF_8 | ENC_NA, wmem_packet_scope(), (const guint8**)&diam_sub_dis->avp_str);
-        proto_item_set_generated(item);
-    }
-
-    return length;
-}
-
-/* AVP Code: 600 Visited-Network-Identifier
- * imscxdx.xml
- * 6.3.1 Visited-Network-Identifier AVP
- * The Visited-Network-Identifier AVP is of type OctetString. This AVP contains an identifier that helps the home
- * network to identify the visited network (e.g. the visited network domain name).
+ * AVP Code: 524 Codec-Data
  */
-
 static int
-dissect_diameter_3gpp_visited_nw_id(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, void *data _U_)
+dissect_diameter_3gpp_codec_data(tvbuff_t* tvb, packet_info* pinfo _U_, proto_tree* tree, void* data _U_)
 {
-    proto_item *item;
-    int offset = 0;
+    int offset = 0, linelen, next_offset;
     int length = tvb_reported_length(tvb);
+    const char* str;
 
-    if (!tvb_ascii_isprint(tvb, 0, length))
-        return length;
+    /* The first line of the value of the Codec-Data AVP shall consist of either the word "uplink"
+     * or the word "downlink" (in ASCII, without quotes) followed by a new-line character
+     */
+    linelen = tvb_find_line_end(tvb, offset, -1, &next_offset, FALSE);
+    if (linelen < 1) {
+        return tvb_reported_length(tvb);
+    }
+    str = tvb_get_string_enc(wmem_packet_scope(), tvb, offset, linelen, ENC_ASCII | ENC_NA);
+    proto_tree_add_string_format(tree, hf_diameter_3gpp_codec_data_dir, tvb, offset, linelen, str, "%s", str);
+    if (next_offset > length) {
+        return tvb_reported_length(tvb);
+    }
+    offset = next_offset;
+    /* The second line of the value of the Codec-Data AVP shall consist of either the word "offer"
+     * or the word "answer", or the word "description" (in ASCII, without quotes)
+     * followed by a new-line character
+     */
+    linelen = tvb_find_line_end(tvb, offset, -1, &next_offset, FALSE);
+    if (linelen < 1) {
+        return tvb_reported_length(tvb);
+    }
+    str = tvb_get_string_enc(wmem_packet_scope(), tvb, offset, linelen, ENC_ASCII | ENC_NA);
+    proto_tree_add_string_format(tree, hf_diameter_3gpp_codec_sdp_type, tvb, offset, linelen, str, "%s", str);
+    if (next_offset >= length) {
+        return tvb_reported_length(tvb);
+    }
 
-    item = proto_tree_add_item(tree, hf_diameter_3gpp_visited_nw_id, tvb, offset, length, ENC_ASCII|ENC_NA);
-    proto_item_set_generated(item);
-
-    return length;
+    /* The rest of the value shall consist of SDP line(s) in ASCII encoding
+     * separated by new-line characters, as specified in IETF RFC 4566
+     */
+    if (sdp_handle) {
+        /* Lets see if we have null padding*/
+        while (tvb_get_guint8(tvb, length - 1) == 0) {
+            length--;
+        }
+        length -= next_offset;
+        tvbuff_t* new_tvb = tvb_new_subset_length(tvb, next_offset, length);
+        call_dissector(sdp_handle, new_tvb, pinfo, tree);
+    }
+    return tvb_reported_length(tvb);
 }
 
 /* AVP Code: 601 Public-Identity
@@ -851,7 +823,7 @@ dissect_diameter_3gpp_feature_list_id(tvbuff_t *tvb, packet_info *pinfo _U_, pro
 static int
 dissect_diameter_3gpp_uar_flags(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, void *data)
 {
-    const int *flags[] = {
+    static int * const flags[] = {
         &hf_diameter_3gpp_uar_flags_flags_spare_bits,
         &hf_diameter_3gpp_uar_flags_flags_bit0,
         NULL
@@ -871,7 +843,7 @@ dissect_diameter_3gpp_uar_flags(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tre
  * imscxdx.xml
  * IMS Cx Dx AVPS 3GPP TS 29.229
  */
-static const int *diameter_3gpp_cx_feature_list_1_fields[] = {
+static int * const diameter_3gpp_cx_feature_list_1_fields[] = {
     &hf_diameter_3gpp_cx_feature_list_1_flags_spare_bits,
     &hf_diameter_3gpp_cx_feature_list_1_flags_bit3,
     &hf_diameter_3gpp_cx_feature_list_1_flags_bit2,
@@ -881,7 +853,7 @@ static const int *diameter_3gpp_cx_feature_list_1_fields[] = {
 };
 
 /* 3GPP TS 29.212 V14.0.0 (2016-09) */
-static const int *diameter_3gpp_sd_feature_list_fields[] = {
+static int * const diameter_3gpp_sd_feature_list_fields[] = {
     &hf_diameter_3gpp_feature_list_sd_flags_spare_bits,
     &hf_diameter_3gpp_feature_list_sd_flags_bit10,
     &hf_diameter_3gpp_feature_list_sd_flags_bit9,
@@ -922,7 +894,7 @@ dissect_diameter_3gpp_feature_list(tvbuff_t *tvb, packet_info *pinfo _U_, proto_
     {
         if (feature_list_id == 1) {
             /* 3GPP TS 129 214 Table 5.4.1.1: Features of Feature-List-ID 1 used in Rx */
-            const int *flags[] = {
+            static int * const flags[] = {
                 &hf_diameter_3gpp_feature_list1_rx_flags_spare_bits,
                 &hf_diameter_3gpp_feature_list1_rx_flags_bit22,
                 &hf_diameter_3gpp_feature_list1_rx_flags_bit21,
@@ -953,7 +925,7 @@ dissect_diameter_3gpp_feature_list(tvbuff_t *tvb, packet_info *pinfo _U_, proto_
             proto_tree_add_bitmask_with_flags(tree, tvb, offset, hf_diameter_3gpp_feature_list_flags, diameter_3gpp_feature_list_ett, flags, ENC_BIG_ENDIAN, BMT_NO_APPEND);
         }
         else if (feature_list_id == 2) {
-            const int *flags[] = {
+            static int * const flags[] = {
                 &hf_diameter_3gpp_feature_list2_rx_flags_spare_bits,
                 &hf_diameter_3gpp_feature_list2_rx_flags_bit4,
                 &hf_diameter_3gpp_feature_list2_rx_flags_bit3,
@@ -969,7 +941,7 @@ dissect_diameter_3gpp_feature_list(tvbuff_t *tvb, packet_info *pinfo _U_, proto_
         break;
     case DIAM_APPID_3GPP_SH:
         {
-        const int *flags[] = {
+        static int * const flags[] = {
             &hf_diameter_3gpp_feature_list1_sh_flags_spare_bits,
             &hf_diameter_3gpp_feature_list1_sh_flags_bit3,
             &hf_diameter_3gpp_feature_list1_sh_flags_bit2,
@@ -984,7 +956,7 @@ dissect_diameter_3gpp_feature_list(tvbuff_t *tvb, packet_info *pinfo _U_, proto_
     case DIAM_APPID_3GPP_S6A_S6D:
         if (feature_list_id == 1) {
             /* 3GPP TS 29.272 Table 7.3.10/1: Features of Feature-List-ID 1 used in S6a/S6d */
-            const int *flags[] = {
+            static int * const flags[] = {
                 &hf_diameter_3gpp_feature_list1_s6a_flags_bit31,
                 &hf_diameter_3gpp_feature_list1_s6a_flags_bit30,
                 &hf_diameter_3gpp_feature_list1_s6a_flags_bit29,
@@ -1024,7 +996,7 @@ dissect_diameter_3gpp_feature_list(tvbuff_t *tvb, packet_info *pinfo _U_, proto_
         }
         else if (feature_list_id == 2) {
             /* 3GPP TS 29.272 Table 7.3.10/2: Features of Feature-List-ID 2 used in S6a/S6d */
-            const int *flags[] = {
+            static int * const flags[] = {
                 &hf_diameter_3gpp_feature_list2_s6a_flags_spare_bits,
                 &hf_diameter_3gpp_feature_list2_s6a_flags_bit27,
                 &hf_diameter_3gpp_feature_list2_s6a_flags_bit26,
@@ -1063,7 +1035,7 @@ dissect_diameter_3gpp_feature_list(tvbuff_t *tvb, packet_info *pinfo _U_, proto_
     case DIAM_APPID_3GPP_GX: /* 3GPP TS 29.212 V15.1.0 (2017-12) */
         if (feature_list_id == 1) {
             /* 3GPP TS 29.212 Table 5.4.1.1: Features of Feature-List-ID 1 used in Gx */
-            const int *flags[] = {
+            static int * const flags[] = {
                 &hf_diameter_3gpp_feature_list1_gx_flags_bit31,
                 &hf_diameter_3gpp_feature_list1_gx_flags_bit30,
                 &hf_diameter_3gpp_feature_list1_gx_flags_bit29,
@@ -1104,7 +1076,7 @@ dissect_diameter_3gpp_feature_list(tvbuff_t *tvb, packet_info *pinfo _U_, proto_
         }
         else if (feature_list_id == 2) {
             /* 3GPP TS 29.212 Table 5.4.1.2: Features of Feature-List-ID 2 used in Gx */
-            const int *flags[] = {
+            static int * const flags[] = {
                 &hf_diameter_3gpp_feature_list2_gx_flags_bit7,
                 &hf_diameter_3gpp_feature_list2_gx_flags_bit6,
                 &hf_diameter_3gpp_feature_list2_gx_flags_bit5,
@@ -1126,7 +1098,7 @@ dissect_diameter_3gpp_feature_list(tvbuff_t *tvb, packet_info *pinfo _U_, proto_
         break;
     case DIAM_APPID_3GPP_S6T:
     {
-        const int* flags[] = {
+        int* const flags[] = {
             &hf_diameter_3gpp_feature_list_s6t_spare_b31_b8,
             &hf_diameter_3gpp_feature_list_s6t_flags_bit7,
             &hf_diameter_3gpp_feature_list_s6t_flags_bit6,
@@ -1220,7 +1192,7 @@ dissect_diameter_3gpp_msisdn(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *
 * IMS Cx Dx AVPS 3GPP TS 29.229
 */
 
-static const int *diameter_3gpp_sar_fields[] = {
+static int * const diameter_3gpp_sar_fields[] = {
     &hf_diameter_3gpp_sar_flags_flags_bit0,
     NULL
 };
@@ -1268,23 +1240,33 @@ dissect_diameter_3gpp_user_data(tvbuff_t *tvb, packet_info *pinfo, proto_tree *t
 }
 
 /*
- * AVP Code: 704 Service-Indication
+ * AVP Code: 713 Requested-Nodes
  */
+
 static int
-dissect_diameter_3gpp_service_ind(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, void *data _U_)
+dissect_diameter_3gpp_req_nodes(tvbuff_t* tvb, packet_info* pinfo _U_, proto_tree* tree, void* data)
 {
-    proto_item *item;
-    int offset = 0;
-    int length = tvb_reported_length(tvb);
 
-    if (!tvb_ascii_isprint(tvb, 0, length))
-        return length;
+    static int* const diameter_3gpp_req_nodes_fields[] = {
+    &hf_diameter_3gpp_req_nodes_bit3,
+    &hf_diameter_3gpp_req_nodes_bit2,
+    &hf_diameter_3gpp_req_nodes_bit1,
+    &hf_diameter_3gpp_req_nodes_bit0,
+    NULL
+    };
 
-    item = proto_tree_add_item(tree, hf_diameter_3gpp_service_ind, tvb, offset, length, ENC_ASCII|ENC_NA);
-    proto_item_set_generated(item);
+    diam_sub_dis_t* diam_sub_dis_inf = (diam_sub_dis_t*)data;
 
-    return length;
+    /* Hide the item created in packet-diameter.c and only show the one created here */
+    proto_item_set_hidden(diam_sub_dis_inf->item);
+
+    /* Change to BMT_NO_FALSE if the list gets to long(?)*/
+    proto_tree_add_bitmask_with_flags(tree, tvb, 0, hf_diameter_3gpp_req_nodes,
+        diameter_3gpp_req_nodes_ett, diameter_3gpp_req_nodes_fields, ENC_BIG_ENDIAN, BMT_NO_FALSE);
+
+    return 4;
 }
+
 
 /* AVP Code: 900 TMGI */
 static int
@@ -1436,57 +1418,11 @@ dissect_diameter_3gpp_mbms_abs_time_ofmbms_data_tfer(tvbuff_t *tvb, packet_info 
     return offset;
 }
 
-/*
- * AVP Code: 1005 Charging-Rule-Name
- */
-static int
-dissect_diameter_3gpp_charging_rule_name(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, void *data)
-{
-    proto_item *item;
-    int offset = 0;
-    int length = tvb_reported_length(tvb);
-    diam_sub_dis_t *diam_sub_dis = (diam_sub_dis_t*)data;
-
-    if (tree){
-        if (!tvb_ascii_isprint(tvb, 0, length))
-            return length;
-
-        item = proto_tree_add_item_ret_string(tree, hf_diameter_3gpp_charging_rule_name, tvb, offset, length,
-                                              ENC_UTF_8 | ENC_NA, wmem_packet_scope(), (const guint8**)&diam_sub_dis->avp_str);
-        proto_item_set_generated(item);
-    }
-
-    return length;
-}
-
-/*
- * AVP Code: 1066 Monitoring-key
- */
-static int
-dissect_diameter_3gpp_monitoring_key(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, void *data)
-{
-    proto_item *item;
-    int offset = 0;
-    int length = tvb_reported_length(tvb);
-    diam_sub_dis_t *diam_sub_dis = (diam_sub_dis_t*)data;
-
-    if (tree){
-        if (!tvb_ascii_isprint(tvb, 0, length))
-            return length;
-
-        item = proto_tree_add_item_ret_string(tree, hf_diameter_3gpp_monitoring_key, tvb, offset, length,
-                                              ENC_UTF_8 | ENC_NA, wmem_packet_scope(), (const guint8**)&diam_sub_dis->avp_str);
-        proto_item_set_generated(item);
-    }
-
-    return length;
-}
-
 /* AVP Code: 1082 Credit-Management-Status */
 static int
 dissect_diameter_3gpp_credit_management_status(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, void *data _U_)
 {
-    static const int *flags[] = {
+    static int * const flags[] = {
         &hf_diameter_3gpp_cms_spare_bits,
         &hf_diameter_3gpp_cms_no_gyn_session_serv_not_allowed,
         &hf_diameter_3gpp_cms_no_gyn_session_serv_allowed,
@@ -1844,7 +1780,7 @@ dissect_diameter_3ggp_qos_susbscribed(tvbuff_t *tvb, packet_info *pinfo _U_, pro
 static int
 dissect_diameter_3gpp_ulr_flags(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, void *data)
 {
-    static const int *flags[] = {
+    static int * const flags[] = {
         &hf_diameter_3gpp_ulr_flags_spare_bits,
         &hf_diameter_3gpp_ulr_flags_bit8,
         &hf_diameter_3gpp_ulr_flags_bit7,
@@ -1871,7 +1807,7 @@ dissect_diameter_3gpp_ulr_flags(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tre
 static int
 dissect_diameter_3gpp_ula_flags(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, void *data)
 {
-    static const int *flags[] = {
+    static int * const flags[] = {
         &hf_diameter_3gpp_ula_flags_spare_bits,
         &hf_diameter_3gpp_ula_flags_bit1,
         &hf_diameter_3gpp_ula_flags_bit0,
@@ -1910,7 +1846,7 @@ dissect_diameter_3gpp_visited_plmn_id(tvbuff_t *tvb, packet_info *pinfo, proto_t
 static int
 dissect_diameter_3gpp_dsr_flags(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, void *data)
 {
-    static const int *flags[] = {
+    static int * const flags[] = {
         &hf_diameter_3gpp_dsr_flags_bit31,
         &hf_diameter_3gpp_dsr_flags_bit30,
         &hf_diameter_3gpp_dsr_flags_bit29,
@@ -1959,7 +1895,7 @@ dissect_diameter_3gpp_dsr_flags(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tre
 static int
 dissect_diameter_3gpp_dsa_flags(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, void *data)
 {
-    static const int *flags[] = {
+    static int * const flags[] = {
         &hf_diameter_3gpp_dsa_flags_spare_bits,
         &hf_diameter_3gpp_dsa_flags_bit0,
         NULL
@@ -1978,7 +1914,7 @@ dissect_diameter_3gpp_dsa_flags(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tre
 static int
 dissect_diameter_3gpp_acc_res_data(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, void *data)
 {
-    static const int *flags[] = {
+    static int * const flags[] = {
         &hf_diameter_3gpp_acc_res_dat_flags_spare_bits,
         &hf_diameter_3gpp_acc_res_dat_flags_bit10,
         &hf_diameter_3gpp_acc_res_dat_flags_bit9,
@@ -2008,7 +1944,7 @@ dissect_diameter_3gpp_acc_res_data(tvbuff_t *tvb, packet_info *pinfo _U_, proto_
 static int
 dissect_diameter_3gpp_ida_flags(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, void *data _U_)
 {
-    static const int *flags[] = {
+    static int * const flags[] = {
         &hf_diameter_3gpp_ida_flags_spare_bits,
         &hf_diameter_3gpp_ida_flags_bit0,
         NULL
@@ -2022,7 +1958,7 @@ dissect_diameter_3gpp_ida_flags(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tre
 static int
 dissect_diameter_3gpp_pua_flags(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, void *data)
 {
-    static const int *flags[] = {
+    static int * const flags[] = {
         &hf_diameter_3gpp_pua_flags_spare_bits,
         &hf_diameter_3gpp_pua_flags_bit1,
         &hf_diameter_3gpp_pua_flags_bit0,
@@ -2042,7 +1978,7 @@ dissect_diameter_3gpp_pua_flags(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tre
 static int
 dissect_diameter_3gpp_nor_flags(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, void *data)
 {
-    static const int *flags[] = {
+    static int * const flags[] = {
         &hf_diameter_3gpp_nor_flags_spare_bits,
         &hf_diameter_3gpp_nor_flags_bit9,
         &hf_diameter_3gpp_nor_flags_bit8,
@@ -2071,7 +2007,7 @@ dissect_diameter_3gpp_nor_flags(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tre
 static int
 dissect_diameter_3gpp_idr_flags(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, void *data)
 {
-    static const int *flags[] = {
+    static int * const flags[] = {
         &hf_diameter_3gpp_idr_flags_spare_bits,
         &hf_diameter_3gpp_idr_flags_bit8,
         &hf_diameter_3gpp_idr_flags_bit7,
@@ -2098,7 +2034,7 @@ dissect_diameter_3gpp_idr_flags(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tre
 static int
 dissect_diameter_3gpp_ppr_flags(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, void *data)
 {
-    static const int *flags[] = {
+    static int * const flags[] = {
         &hf_diameter_3gpp_ppr_flags_spare_bits,
         &hf_diameter_3gpp_ppr_flags_bit3,
         &hf_diameter_3gpp_ppr_flags_bit2,
@@ -2121,7 +2057,7 @@ dissect_diameter_3gpp_ppr_flags(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tre
 static int
 dissect_diameter_3gpp_aaa_fail_flags(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, void *data)
 {
-    static const int *flags[] = {
+    static int * const flags[] = {
         &hf_diameter_3gpp_aaa_fail_flags_spare_bits,
         &hf_diameter_3gpp_aaa_fail_flags_bit0,
         NULL
@@ -2141,7 +2077,7 @@ dissect_diameter_3gpp_aaa_fail_flags(tvbuff_t *tvb, packet_info *pinfo _U_, prot
 static int
 dissect_diameter_3gpp_der_flags(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, void *data)
 {
-    static const int *flags[] = {
+    static int * const flags[] = {
         &hf_diameter_3gpp_der_flags_spare_bits,
         &hf_diameter_3gpp_der_flags_bit1,
         &hf_diameter_3gpp_der_flags_bit0,
@@ -2161,7 +2097,7 @@ dissect_diameter_3gpp_der_flags(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tre
 static int
 dissect_diameter_3gpp_dea_flags(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, void *data)
 {
-    static const int *flags[] = {
+    static int * const flags[] = {
         &hf_diameter_3gpp_dea_flags_spare_bits,
         &hf_diameter_3gpp_dea_flags_bit1,
         &hf_diameter_3gpp_dea_flags_bit0,
@@ -2181,7 +2117,7 @@ dissect_diameter_3gpp_dea_flags(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tre
 static int
 dissect_diameter_3gpp_rar_flags(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, void *data)
 {
-    static const int *flags[] = {
+    static int * const flags[] = {
         &hf_diameter_3gpp_rar_flags_spare_bits,
         &hf_diameter_3gpp_rar_flags_bit1,
         &hf_diameter_3gpp_rar_flags_bit0,
@@ -2201,7 +2137,7 @@ dissect_diameter_3gpp_rar_flags(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tre
 static int
 dissect_diameter_3gpp_der_s6b_flags(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, void *data)
 {
-    static const int *flags[] = {
+    static int * const flags[] = {
         &hf_diameter_3gpp_der_s6b_flags_spare_bits,
         &hf_diameter_3gpp_der_s6b_flags_bit0,
         NULL
@@ -2221,7 +2157,7 @@ dissect_diameter_3gpp_der_s6b_flags(tvbuff_t *tvb, packet_info *pinfo _U_, proto
 static int
 dissect_diameter_3gpp_emergency_services(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, void *data)
 {
-    static const int *flags[] = {
+    static int * const flags[] = {
         &hf_diameter_3gpp_emergency_services_flags_spare_bits,
         &hf_diameter_3gpp_emergency_services_flags_bit0,
         NULL
@@ -2244,7 +2180,7 @@ dissect_diameter_3gpp_emergency_services(tvbuff_t *tvb, packet_info *pinfo _U_, 
 static int
 dissect_diameter_3gpp_pur_flags(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, void *data)
 {
-    static const int *flags[] = {
+    static int * const flags[] = {
         &hf_diameter_3gpp_pur_flags_spare_bits,
         &hf_diameter_3gpp_pur_flags_bit1,
         &hf_diameter_3gpp_pur_flags_bit0,
@@ -2268,7 +2204,7 @@ dissect_diameter_3gpp_pur_flags(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tre
 static int
 dissect_diameter_3gpp_clr_flags(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, void *data)
 {
-    static const int *flags[] = {
+    static int * const flags[] = {
         &hf_diameter_3gpp_clr_flags_spare_bits,
         &hf_diameter_3gpp_clr_flags_bit1,
         &hf_diameter_3gpp_clr_flags_bit0,
@@ -2291,7 +2227,7 @@ dissect_diameter_3gpp_clr_flags(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tre
 static int
 dissect_diameter_3gpp_uvr_flags(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, void *data)
 {
-    static const int *flags[] = {
+    static int * const flags[] = {
         &hf_diameter_3gpp_uvr_flags_spare_bits,
         &hf_diameter_3gpp_uvr_flags_bit0,
         NULL
@@ -2313,7 +2249,7 @@ dissect_diameter_3gpp_uvr_flags(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tre
 static int
 dissect_diameter_3gpp_uva_flags(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, void *data)
 {
-    static const int *flags[] = {
+    static int * const flags[] = {
         &hf_diameter_3gpp_uva_flags_spare_bits,
         &hf_diameter_3gpp_uva_flags_bit0,
         NULL
@@ -2335,7 +2271,7 @@ dissect_diameter_3gpp_uva_flags(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tre
 static int
 dissect_diameter_3gpp_subscription_data_flags(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, void *data)
 {
-    static const int *flags[] = {
+    static int * const flags[] = {
         &hf_diameter_3gpp_subscription_data_flags_spare_bits,
         &hf_diameter_3gpp_subscription_data_flags_bit3,
         &hf_diameter_3gpp_subscription_data_flags_bit2,
@@ -2360,7 +2296,7 @@ dissect_diameter_3gpp_subscription_data_flags(tvbuff_t *tvb, packet_info *pinfo 
 static int
 dissect_diameter_3gpp_wlan_offloadability_eutran(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, void *data)
 {
-    static const int *flags[] = {
+    static int * const flags[] = {
         &hf_diameter_3gpp_wlan_offloadability_eutran_spare_bits,
         &hf_diameter_3gpp_wlan_offloadability_eutran_bit0,
         NULL
@@ -2382,7 +2318,7 @@ dissect_diameter_3gpp_wlan_offloadability_eutran(tvbuff_t *tvb, packet_info *pin
 static int
 dissect_diameter_3gpp_wlan_offloadability_utran(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, void *data)
 {
-    static const int *flags[] = {
+    static int * const flags[] = {
         &hf_diameter_3gpp_wlan_offloadability_utran_spare_bits,
         &hf_diameter_3gpp_wlan_offloadability_utran_bit0,
         NULL
@@ -2424,7 +2360,7 @@ dissect_diameter_3gpp_group_plmn_id(tvbuff_t *tvb, packet_info *pinfo, proto_tre
 static int
 dissect_diameter_3gpp_air_flags(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, void *data)
 {
-    static const int *flags[] = {
+    static int * const flags[] = {
         &hf_diameter_3gpp_air_flags_spare_bits,
         &hf_diameter_3gpp_air_flags_bit0,
         NULL
@@ -2446,7 +2382,7 @@ dissect_diameter_3gpp_air_flags(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tre
 static int
 dissect_diameter_3gpp_preferred_data_mode(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, void *data)
 {
-    static const int *flags[] = {
+    static int * const flags[] = {
         &hf_diameter_3gpp_preferred_data_mode_spare_bits,
         &hf_diameter_3gpp_preferred_data_mode_bit1,
         &hf_diameter_3gpp_preferred_data_mode_bit0,
@@ -2469,7 +2405,7 @@ dissect_diameter_3gpp_preferred_data_mode(tvbuff_t *tvb, packet_info *pinfo _U_,
 static int
 dissect_diameter_3gpp_v2x_permission(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, void *data)
 {
-    static const int *flags[] = {
+    static int * const flags[] = {
         &hf_diameter_3gpp_v2x_permission_spare_bits,
         &hf_diameter_3gpp_v2x_permission_bit1,
         &hf_diameter_3gpp_v2x_permission_bit0,
@@ -2489,13 +2425,40 @@ dissect_diameter_3gpp_v2x_permission(tvbuff_t *tvb, packet_info *pinfo _U_, prot
 * 7.3.230 Core-Network-Restrictions
 * AVP Code: 1704 Core-Network-Restrictions
 */
-static int
+int
 dissect_diameter_3gpp_core_network_restrictions(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, void *data)
 {
-    static const int *flags[] = {
+    static int * const flags[] = {
         &hf_diameter_3gpp_core_network_restrictions_spare_bits,
         &hf_diameter_3gpp_core_network_restrictions_bit1,
         &hf_diameter_3gpp_core_network_restrictions_bit0,
+        NULL
+    };
+
+    if(data){
+        diam_sub_dis_t* diam_sub_dis_inf = (diam_sub_dis_t*)data;
+
+        /* Hide the item created in packet-diameter.c and only show the one created here */
+        proto_item_set_hidden(diam_sub_dis_inf->item);
+    }
+    proto_tree_add_bitmask_with_flags(tree, tvb, 0, hf_diameter_3gpp_core_network_restrictions, diameter_3gpp_core_network_restrictions_ett, flags, ENC_BIG_ENDIAN, BMT_NO_APPEND);
+    return 4;
+}
+
+/* AVP Code: 2510 Supported-GAD-Shapes */
+static int
+dissect_diameter_3gpp_supported_gad_shapes(tvbuff_t* tvb, packet_info* pinfo _U_, proto_tree* tree, void* data)
+{
+    static int* const flags[] = {
+        &hf_diameter_3gpp_highaccuracyellipsoidpointwithaltitudeanduncertaintyellipsoid_bit8,
+        &hf_diameter_3gpp_highaccuracyellipsoidpointwithuncertaintyellipse_bit7,
+        &hf_diameter_3gpp_ellipsoidarc_bit6,
+        &hf_diameter_3gpp_ellipsoidpointwithaltitudeanduncertaintyelipsoid_bit5,
+        &hf_diameter_3gpp_ellipsoidpointwithaltitude_bit4,
+        &hf_diameter_3gpp_polygon_bit3,
+        &hf_diameter_3gpp_ellipsoidpointwithuncertaintyellipse_bit2,
+        &hf_diameter_3gpp_ellipsoidpointwithuncertaintycircle_bit1,
+        &hf_diameter_3gpp_ellipsoidpoint_bit0,
         NULL
     };
 
@@ -2504,7 +2467,8 @@ dissect_diameter_3gpp_core_network_restrictions(tvbuff_t *tvb, packet_info *pinf
     /* Hide the item created in packet-diameter.c and only show the one created here */
     proto_item_set_hidden(diam_sub_dis_inf->item);
 
-    proto_tree_add_bitmask_with_flags(tree, tvb, 0, hf_diameter_3gpp_core_network_restrictions, diameter_3gpp_core_network_restrictions_ett, flags, ENC_BIG_ENDIAN, BMT_NO_APPEND);
+    proto_tree_add_bitmask_with_flags(tree, tvb, 0, hf_diameter_3gpp_supported_gad_shapes, diameter_3gpp_supported_gad_shapes_ett, flags, ENC_BIG_ENDIAN, BMT_NO_APPEND);
+
     return 4;
 }
 
@@ -2517,7 +2481,7 @@ dissect_diameter_3gpp_eutran_positioning_data(tvbuff_t *tvb, packet_info *pinfo,
 
 /* AVP Code: 2530 LRR-Flags */
 /*
-    static const int *flags[] = {
+    static int * const flags[] = {
         &hf_diameter_3gpp_lrr_flags_spare_bits,
         &hf_diameter_3gpp_mo_lr_shortcircuit_req_bit2,
         &hf_diameter_3gpp_mo_lr_shortcircuit_ind_bit1,
@@ -2530,7 +2494,7 @@ dissect_diameter_3gpp_eutran_positioning_data(tvbuff_t *tvb, packet_info *pinfo,
 static int
 dissect_diameter_3gpp_deferred_location_type(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, void *data)
 {
-    static const int *flags[] = {
+    static int * const flags[] = {
         &hf_diameter_3gpp_deferred_location_type_spare_bits,
         &hf_diameter_3gpp_maximum_interval_exporation_bit7,
         &hf_diameter_3gpp_ldr_activated_bit6,
@@ -2557,7 +2521,7 @@ dissect_diameter_3gpp_deferred_location_type(tvbuff_t *tvb, packet_info *pinfo _
 static int
 dissect_diameter_3gpp_plr_flags(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, void *data)
 {
-    static const int *flags[] = {
+    static int * const flags[] = {
         &hf_diameter_3gpp_plr_flags_spare_bits,
         &hf_diameter_3gpp_delayed_location_reporting_support_indicator_bit2,
         &hf_diameter_3gpp_optimized_lcs_proc_req_bit1,
@@ -2578,7 +2542,7 @@ dissect_diameter_3gpp_plr_flags(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tre
 static int
 dissect_diameter_3gpp_pla_flags(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, void *data)
 {
-    static const int *flags[] = {
+    static int * const flags[] = {
         &hf_diameter_3gpp_pla_flags_spare_bits,
         &hf_diameter_3gpp_ue_transiently_not_reachable_indicator_bit3,
         &hf_diameter_3gpp_optimized_lcs_proc_performed_bit2,
@@ -2697,7 +2661,7 @@ static int
 dissect_diameter_3gpp_supported_monitoring_events(tvbuff_t* tvb, packet_info* pinfo _U_, proto_tree* tree, void* data)
 {
     /* Unsigned64 */
-    static const int* flags[] = {
+    static int* const flags[] = {
         &hf_diameter_3gpp_supported_monitoring_events_b8,
         &hf_diameter_3gpp_supported_monitoring_events_b7,
         &hf_diameter_3gpp_supported_monitoring_events_b6,
@@ -2723,7 +2687,7 @@ dissect_diameter_3gpp_supported_monitoring_events(tvbuff_t* tvb, packet_info* pi
 static int
 dissect_diameter_3gpp_rir_flags(tvbuff_t* tvb, packet_info* pinfo _U_, proto_tree* tree, void* data)
 {
-    static const int* flags[] = {
+    static int* const flags[] = {
         &hf_diameter_3gpp_rir_spare_b31_b4,
         &hf_diameter_3gpp_acpc,
         &hf_diameter_3gpp_coame,
@@ -2748,10 +2712,13 @@ dissect_diameter_3gpp_sm_rp_ui(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tr
     int length = tvb_reported_length(tvb);
     diam_sub_dis_t *diam_sub_dis_inf = (diam_sub_dis_t*)data;
     guint32 cmd = 0;
+    gboolean save_writable = col_get_writable(pinfo->cinfo, -1 /* All */);
 
     if (diam_sub_dis_inf) {
         cmd = diam_sub_dis_inf->cmd_code;
     }
+
+    col_set_writable(pinfo->cinfo, -1, FALSE);
 
     if ((length > 0) && (cmd != 0)) {
         switch (cmd){
@@ -2778,6 +2745,8 @@ dissect_diameter_3gpp_sm_rp_ui(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tr
         }
     }
 
+    col_set_writable(pinfo->cinfo, -1, save_writable);
+
     return length;
 
 }
@@ -2787,7 +2756,7 @@ dissect_diameter_3gpp_sm_rp_ui(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tr
 static int
 dissect_diameter_3gpp_mbms_bearer_event(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, void *data)
 {
-    static const int *flags[] = {
+    static int * const flags[] = {
         &hf_diameter_3gpp_mbms_bearer_event_spare_bits,
         &hf_diameter_3gpp_mbms_bearer_event_bit2,
         &hf_diameter_3gpp_mbms_bearer_event_bit1,
@@ -2808,7 +2777,7 @@ dissect_diameter_3gpp_mbms_bearer_event(tvbuff_t *tvb, packet_info *pinfo _U_, p
 static int
 dissect_diameter_3gpp_mbms_bearer_result(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, void *data)
 {
-    static const int *flags[] = {
+    static int * const flags[] = {
         &hf_diameter_3gpp_mbms_bearer_result_spare_bits,
         &hf_diameter_3gpp_mbms_bearer_result_bit11,
         &hf_diameter_3gpp_mbms_bearer_result_bit10,
@@ -2838,7 +2807,7 @@ dissect_diameter_3gpp_mbms_bearer_result(tvbuff_t *tvb, packet_info *pinfo _U_, 
 static int
 dissect_diameter_3gpp_tmgi_allocation_result(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, void *data)
 {
-    static const int *flags[] = {
+    static int * const flags[] = {
         &hf_diameter_3gpp_tmgi_allocation_result_spare_bits,
         &hf_diameter_3gpp_tmgi_allocation_result_bit4,
         &hf_diameter_3gpp_tmgi_allocation_result_bit3,
@@ -2861,7 +2830,7 @@ dissect_diameter_3gpp_tmgi_allocation_result(tvbuff_t *tvb, packet_info *pinfo _
 static int
 dissect_diameter_3gpp_tmgi_deallocation_result(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, void *data)
 {
-    static const int *flags[] = {
+    static int * const flags[] = {
         &hf_diameter_3gpp_tmgi_deallocation_result_spare_bits,
         &hf_diameter_3gpp_tmgi_deallocation_result_bit2,
         &hf_diameter_3gpp_tmgi_deallocation_result_bit1,
@@ -2895,9 +2864,6 @@ proto_reg_handoff_diameter_3gpp(void)
     /* AVP Code: 18 3GPP-SGSN-MNC-MCC */
     dissector_add_uint("diameter.3gpp", 18, create_dissector_handle(dissect_diameter_3gpp_sgsn_mnc_mcc, proto_diameter_3gpp));
 
-    /* AVP Code: 20 3GPP-IMEISV */
-    dissector_add_uint("diameter.3gpp", 20, create_dissector_handle(dissect_diameter_3gpp_imeisv, proto_diameter_3gpp));
-
     /* AVP Code: 21 3GPP-RAT-Access-Type */
     dissector_add_uint("diameter.3gpp", 21, create_dissector_handle(dissect_diameter_3gpp_rat_type, proto_diameter_3gpp));
 
@@ -2912,14 +2878,8 @@ proto_reg_handoff_diameter_3gpp(void)
     /* AVP Code: 29 3GPP-TWAN-Identifier */
     dissector_add_uint("diameter.3gpp", 29, create_dissector_handle(dissect_diameter_3gpp_twan_identifier, proto_diameter_3gpp));
 
-    /* AVP Code: 504 AF-Application-Identifier */
-    dissector_add_uint("diameter.3gpp", 504, create_dissector_handle(dissect_diameter_3gpp_af_application_identifier, proto_diameter_3gpp));
-
-    /* AVP Code: 505 AF-Charging-Identifier */
-    dissector_add_uint("diameter.3gpp", 505, create_dissector_handle(dissect_diameter_3gpp_af_charging_identifier, proto_diameter_3gpp));
-
-    /* AVP Code: 600 Visited-Network-Identifier */
-    dissector_add_uint("diameter.3gpp", 600, create_dissector_handle(dissect_diameter_3gpp_visited_nw_id, proto_diameter_3gpp));
+    /* AVP Code: 524 Codec-Data */
+    dissector_add_uint("diameter.3gpp", 524, create_dissector_handle(dissect_diameter_3gpp_codec_data, proto_diameter_3gpp));
 
     /* AVP Code: 601 Public-Identity */
     dissector_add_uint("diameter.3gpp", 601, create_dissector_handle(dissect_diameter_3gpp_public_identity, proto_diameter_3gpp));
@@ -2951,8 +2911,8 @@ proto_reg_handoff_diameter_3gpp(void)
     /* AVP Code: 702 User-Data */
     dissector_add_uint("diameter.3gpp", 702, create_dissector_handle(dissect_diameter_3gpp_user_data, proto_diameter_3gpp));
 
-    /* AVP Code: 704 Service-Indication  */
-    dissector_add_uint("diameter.3gpp", 704, create_dissector_handle(dissect_diameter_3gpp_service_ind, proto_diameter_3gpp));
+    /* AVP Code: 713 Requested-Nodes */
+    dissector_add_uint("diameter.3gpp", 713, create_dissector_handle(dissect_diameter_3gpp_req_nodes, proto_diameter_3gpp));
 
     /* AVP Code: 900 TMGI */
     dissector_add_uint("diameter.3gpp", 900, create_dissector_handle(dissect_diameter_3gpp_tmgi, proto_diameter_3gpp));
@@ -2985,12 +2945,6 @@ proto_reg_handoff_diameter_3gpp(void)
 
     /* AVP Code: 930 MBMS-Data-Transfer-Stop */
     dissector_add_uint("diameter.3gpp", 930, create_dissector_handle(dissect_diameter_3gpp_mbms_abs_time_ofmbms_data_tfer, proto_diameter_3gpp));
-
-    /* AVP Code: 1005 Charging-Rule-Name */
-    dissector_add_uint("diameter.3gpp", 1005, create_dissector_handle(dissect_diameter_3gpp_charging_rule_name, proto_diameter_3gpp));
-
-    /* AVP Code: 1066 Monitoring-Key */
-    dissector_add_uint("diameter.3gpp", 1066, create_dissector_handle(dissect_diameter_3gpp_monitoring_key, proto_diameter_3gpp));
 
     /* AVP Code: 1082 Credit-Management-Status */
     dissector_add_uint("diameter.3gpp", 1082, create_dissector_handle(dissect_diameter_3gpp_credit_management_status, proto_diameter_3gpp));
@@ -3091,6 +3045,9 @@ proto_reg_handoff_diameter_3gpp(void)
     /* AVP Code: 1704 Core-Network-Restrictions */
     dissector_add_uint("diameter.3gpp", 1704, create_dissector_handle(dissect_diameter_3gpp_core_network_restrictions, proto_diameter_3gpp));
 
+    /* AVP Code: 2510 Supported-GAD-Shapes */
+    dissector_add_uint("diameter.3gpp", 2510, create_dissector_handle(dissect_diameter_3gpp_supported_gad_shapes, proto_diameter_3gpp));
+
     /* AVP Code: 2516 EUTRAN-Positioning-Data */
     dissector_add_uint("diameter.3gpp", 2516, create_dissector_handle(dissect_diameter_3gpp_eutran_positioning_data, proto_diameter_3gpp));
 
@@ -3132,6 +3089,7 @@ proto_reg_handoff_diameter_3gpp(void)
 
     xml_handle = find_dissector_add_dependency("xml", proto_diameter_3gpp);
     gsm_sms_handle = find_dissector_add_dependency("gsm_sms", proto_diameter_3gpp);
+    sdp_handle = find_dissector_add_dependency("sdp", proto_diameter_3gpp);
 }
 
 /*
@@ -3156,7 +3114,7 @@ const range_string diameter_3gpp_qos_delay_cls_vals[] = {
     { 0x03, 0x03, "Delay class 3" },
     { 0x04, 0x04, "Delay class 4 (best effort)" },
     { 0x05, 0x06, "Interpreted as Delay class 4 (best effort)" },
-    { 0x07, 0x00, "Reserved" },
+    { 0x07, 0x07, "Reserved" },
     { 0, 0, NULL }
 };
 
@@ -3311,11 +3269,6 @@ proto_register_diameter_3gpp(void)
             FT_STRING, BASE_NONE, NULL, 0x0,
             NULL, HFILL }
         },
-        { &hf_diameter_3gpp_visited_nw_id,
-            { "Visited-Network-Identifier",           "diameter.3gpp.visited_nw_id",
-            FT_STRING, BASE_NONE, NULL, 0x0,
-            NULL, HFILL }
-        },
 #if 0
         { &hf_diameter_3gpp_user_data,
             { "User data",           "diameter.3gpp.user_data",
@@ -3338,9 +3291,30 @@ proto_register_diameter_3gpp(void)
             FT_BYTES, BASE_NONE, NULL, 0x0,
             NULL, HFILL }
         },
-        { &hf_diameter_3gpp_service_ind,
-            { "Service-Indication",           "diameter.3gpp.service_ind",
-            FT_STRING, BASE_NONE, NULL, 0x0,
+
+        { &hf_diameter_3gpp_req_nodes,
+        { "Requested-Nodes", "diameter.3gpp.req_nodes",
+            FT_UINT32, BASE_HEX, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_diameter_3gpp_req_nodes_bit0,
+            { "MME", "diameter.3gpp.req_nodes_bit0",
+            FT_BOOLEAN, 32, NULL, 0x00000001,
+            NULL, HFILL }
+        },
+        { &hf_diameter_3gpp_req_nodes_bit1,
+            { "SGSN", "diameter.3gpp.req_nodes_bit1",
+            FT_BOOLEAN, 32, NULL, 0x00000002,
+            NULL, HFILL }
+        },
+        { &hf_diameter_3gpp_req_nodes_bit2,
+            { "3GPP-AAA-SERVER-TWAN", "diameter.3gpp.req_nodes_bit2",
+            FT_BOOLEAN, 32, NULL, 0x00000004,
+            NULL, HFILL }
+        },
+        { &hf_diameter_3gpp_req_nodes_bit3,
+            { "AMF", "diameter.3gpp.req_nodes_bit3",
+            FT_BOOLEAN, 32, NULL, 0x00000008,
             NULL, HFILL }
         },
         { &hf_diameter_mbms_service_id,
@@ -4736,28 +4710,13 @@ proto_register_diameter_3gpp(void)
             FT_UINT8, BASE_DEC, NULL, 0x0,
             NULL, HFILL }
         },
-        { &hf_diameter_3gpp_imeisv,
-            { "IMEISV", "diameter.3gpp.imeisv",
+        { &hf_diameter_3gpp_codec_data_dir,
+            { "Direction", "diameter.3gpp.codec_data.direction",
             FT_STRING, BASE_NONE, NULL, 0x0,
             NULL, HFILL }
         },
-        { &hf_diameter_3gpp_af_charging_identifier,
-            { "AF-Charging-Identifier", "diameter.3gpp.af_charging_identifier",
-            FT_STRING, BASE_NONE, NULL, 0x0,
-            NULL, HFILL }
-        },
-        { &hf_diameter_3gpp_af_application_identifier,
-            { "AF-Application-Identifier", "diameter.3gpp.af_application_identifier",
-            FT_STRING, BASE_NONE, NULL, 0x0,
-            NULL, HFILL }
-        },
-        { &hf_diameter_3gpp_charging_rule_name,
-            { "Charging-Rule-Name", "diameter.3gpp.charging_rule_name",
-            FT_STRING, BASE_NONE, NULL, 0x0,
-            NULL, HFILL }
-        },
-        { &hf_diameter_3gpp_monitoring_key,
-            { "Monitoring-Key", "diameter.3gpp.monitoring_key",
+        { &hf_diameter_3gpp_codec_sdp_type,
+            { "SDP Type", "diameter.3gpp.codec_data.sdp_type",
             FT_STRING, BASE_NONE, NULL, 0x0,
             NULL, HFILL }
         },
@@ -5419,10 +5378,62 @@ proto_register_diameter_3gpp(void)
           NULL, HFILL }
         },
         { &hf_diameter_3gpp_core_network_restrictions_bit0,
-        { "EPS", "diameter.3gpp.core_network_restrictions_bit0",
-          FT_BOOLEAN, 32, TFS(&tfs_not_allowed_allowed), 0x00000001,
+        { "Reserved", "diameter.3gpp.core_network_restrictions_bit0",
+          FT_UINT32, BASE_HEX, NULL, 0x00000001,
           NULL, HFILL }
         },
+        { &hf_diameter_3gpp_supported_gad_shapes,
+        { "Supported-GAD-Shapes", "diameter.3gpp.supported_gad_shapes",
+          FT_UINT32, BASE_HEX, NULL, 0x0,
+          NULL, HFILL }
+        },
+
+        { &hf_diameter_3gpp_highaccuracyellipsoidpointwithaltitudeanduncertaintyellipsoid_bit8,
+        { "highAccuracyEllipsoidPointWithAltitudeAndUncertaintyEllipsoid", "diameter.3gpp.highaccuracyellipsoidpointwithaltitudeanduncertaintyellipsoid_bit8",
+          FT_BOOLEAN, 32, TFS(&tfs_supported_not_supported), 0x00000100,
+          NULL, HFILL }
+        },
+        { &hf_diameter_3gpp_highaccuracyellipsoidpointwithuncertaintyellipse_bit7,
+        { "highAccuracyEllipsoidPointWithUncertaintyEllipse", "diameter.3gpp.highaccuracyellipsoidpointwithuncertaintyellipse_bit7",
+          FT_BOOLEAN, 32, TFS(&tfs_supported_not_supported), 0x00000080,
+          NULL, HFILL }
+        },
+        { &hf_diameter_3gpp_ellipsoidarc_bit6,
+        { "ellipsoidArc", "diameter.3gpp.ellipsoidarc_bit6",
+          FT_BOOLEAN, 32, TFS(&tfs_supported_not_supported), 0x00000040,
+          NULL, HFILL }
+        },
+        { &hf_diameter_3gpp_ellipsoidpointwithaltitudeanduncertaintyelipsoid_bit5,
+        { "ellipsoidPointWithAltitudeAndUncertaintyElipsoid", "diameter.3gpp.ellipsoidpointwithaltitudeanduncertaintyelipsoid_bit5",
+          FT_BOOLEAN, 32, TFS(&tfs_supported_not_supported), 0x00000020,
+          NULL, HFILL }
+        },
+        { &hf_diameter_3gpp_ellipsoidpointwithaltitude_bit4,
+        { "ellipsoidPointWithAltitude", "diameter.3gpp.ellipsoidpointwithaltitude_bit4",
+          FT_BOOLEAN, 32, TFS(&tfs_supported_not_supported), 0x00000010,
+          NULL, HFILL }
+        },
+        { &hf_diameter_3gpp_polygon_bit3,
+        { "polygon", "diameter.3gpp.polygon_bit3",
+          FT_BOOLEAN, 32, TFS(&tfs_supported_not_supported), 0x00000008,
+          NULL, HFILL }
+        },
+        { &hf_diameter_3gpp_ellipsoidpointwithuncertaintyellipse_bit2,
+        { "ellipsoidPointWithUncertaintyEllipse", "diameter.3gpp.ellipsoidpointwithuncertaintyellipse_bit2",
+          FT_BOOLEAN, 32, TFS(&tfs_supported_not_supported), 0x00000004,
+          NULL, HFILL }
+        },
+        { &hf_diameter_3gpp_ellipsoidpointwithuncertaintycircle_bit1,
+        { "ellipsoidPointWithUncertaintyCircle", "diameter.3gpp.ellipsoidpointwithuncertaintycircle_bit1",
+          FT_BOOLEAN, 32, TFS(&tfs_supported_not_supported), 0x00000002,
+          NULL, HFILL }
+        },
+        { &hf_diameter_3gpp_ellipsoidpoint_bit0,
+        { "ellipsoidPoint", "diameter.3gpp.ellipsoidpoint_bit0",
+          FT_BOOLEAN, 32, TFS(&tfs_supported_not_supported), 0x00000001,
+          NULL, HFILL }
+        },
+
         { &hf_diameter_3gpp_plr_flags,
         { "PLR-Flags", "diameter.3gpp.plr_flags",
           FT_UINT32, BASE_HEX, NULL, 0x0,
@@ -5690,6 +5701,7 @@ proto_register_diameter_3gpp(void)
         &diameter_3gpp_tmgi_allocation_result_ett,
         &diameter_3gpp_tmgi_deallocation_result_ett,
         &diameter_3gpp_sar_flags_ett,
+        &diameter_3gpp_req_nodes_ett,
         &diameter_3gpp_emergency_services_flags_ett,
         &diameter_3gpp_pur_flags_ett,
         &diameter_3gpp_clr_flags_ett,
@@ -5702,6 +5714,7 @@ proto_register_diameter_3gpp(void)
         &diameter_3gpp_preferred_data_mode_ett,
         &diameter_3gpp_v2x_permission_ett,
         &diameter_3gpp_core_network_restrictions_ett,
+        &diameter_3gpp_supported_gad_shapes_ett,
         &diameter_3gpp_plr_flags_ett,
         &diameter_3gpp_pla_flags_ett,
         &diameter_3gpp_deferred_location_type_ett,

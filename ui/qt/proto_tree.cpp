@@ -14,6 +14,9 @@
 
 #include <epan/ftypes/ftypes.h>
 #include <epan/prefs.h>
+#include <epan/epan.h>
+#include <epan/epan_dissect.h>
+#include <cfile.h>
 
 #include <ui/qt/utils/color_utils.h>
 #include <ui/qt/utils/variant_pointer.h>
@@ -24,6 +27,7 @@
 #include <ui/qt/filter_action.h>
 #include <ui/all_files_wildcard.h>
 #include <ui/alert_box.h>
+#include <ui/urls.h>
 #include "wireshark_application.h"
 
 #include <QApplication>
@@ -81,6 +85,8 @@ ProtoTree::ProtoTree(QWidget *parent, epan_dissect_t *edt_fixed) :
 
     connect(this, SIGNAL(expanded(QModelIndex)), this, SLOT(syncExpanded(QModelIndex)));
     connect(this, SIGNAL(collapsed(QModelIndex)), this, SLOT(syncCollapsed(QModelIndex)));
+    connect(this, SIGNAL(clicked(QModelIndex)),
+            this, SLOT(itemClicked(QModelIndex)));
     connect(this, SIGNAL(doubleClicked(QModelIndex)),
             this, SLOT(itemDoubleClicked(QModelIndex)));
 
@@ -110,8 +116,8 @@ void ProtoTree::connectToMainWindow()
     {
         connect(wsApp->mainWindow(), SIGNAL(fieldSelected(FieldInformation *)),
                 this, SLOT(selectedFieldChanged(FieldInformation *)));
-        connect(wsApp->mainWindow(), SIGNAL(frameSelected(int)),
-                this, SLOT(selectedFrameChanged(int)));
+        connect(wsApp->mainWindow(), SIGNAL(framesSelected(QList<int>)),
+                this, SLOT(selectedFrameChanged(QList<int>)));
     }
 }
 
@@ -211,11 +217,11 @@ void ProtoTree::ctxOpenUrlWiki()
 
         if (ret != QMessageBox::Yes) return;
 
-        url = QString("https://wiki.wireshark.org/Protocols/%1").arg(proto_abbrev);
+        url = QString(WS_WIKI_URL("Protocols/%1")).arg(proto_abbrev);
     }
     else
     {
-        url = QString("https://www.wireshark.org/docs/dfref/%1/%2")
+        url = QString(WS_DOCS_URL "/dfref/%1/%2")
                 .arg(proto_abbrev[0])
                 .arg(proto_abbrev);
     }
@@ -400,8 +406,7 @@ void ProtoTree::updateContentWidth()
 
 void ProtoTree::setMonospaceFont(const QFont &mono_font)
 {
-    mono_font_ = mono_font;
-    setFont(mono_font_);
+    setFont(mono_font);
     update();
 }
 
@@ -428,13 +433,12 @@ void ProtoTree::foreachTreeNode(proto_node *node, gpointer proto_tree_ptr)
     proto_tree_children_foreach(node, foreachTreeNode, proto_tree_ptr);
 }
 
-// We track item expansion using proto.c:tree_is_expanded. QTreeView
-// tracks it using QTreeViewPrivate::expandedIndexes. When we're handed
-// a new tree, clear expandedIndexes and repopulate it by walking the
-// tree and calling QTreeView::expand above.
+// setRootNode sets the new contents for the protocol tree and subsequently
+// restores the previously expanded state.
 void ProtoTree::setRootNode(proto_node *root_node) {
-    setFont(mono_font_);
-    reset(); // clears expandedIndexes.
+    // We track item expansion using proto.c:tree_is_expanded.
+    // Replace any existing (possibly invalidated) proto tree by the new tree.
+    // The expanded state will be reset as well and will be re-expanded below.
     proto_tree_model_->setRootNode(root_node);
 
     disconnect(this, SIGNAL(expanded(QModelIndex)), this, SLOT(syncExpanded(QModelIndex)));
@@ -583,7 +587,21 @@ void ProtoTree::collapseAll()
     updateContentWidth();
 }
 
-void ProtoTree::itemDoubleClicked(const QModelIndex &index) {
+void ProtoTree::itemClicked(const QModelIndex &index)
+{
+    if (selectionModel()->selectedIndexes().isEmpty()) {
+        emit fieldSelected(0);
+    } else if (index == selectionModel()->selectedIndexes().first()) {
+        FieldInformation finfo(proto_tree_model_->protoNodeFromIndex(index).protoNode());
+
+        if (finfo.isValid()) {
+            emit fieldSelected(&finfo);
+        }
+    }
+}
+
+void ProtoTree::itemDoubleClicked(const QModelIndex &index)
+{
     FieldInformation finfo(proto_tree_model_->protoNodeFromIndex(index).protoNode());
     if (!finfo.isValid()) return;
 
@@ -591,7 +609,7 @@ void ProtoTree::itemDoubleClicked(const QModelIndex &index) {
         if (QApplication::queryKeyboardModifiers() & Qt::ShiftModifier) {
             emit openPacketInNewWindow(true);
         } else {
-            emit goToPacket(finfo.fieldInfo()->value.value.uinteger);
+            wsApp->gotoFrame(finfo.fieldInfo()->value.value.uinteger);
         }
     } else {
         QString url = finfo.url();
@@ -601,10 +619,14 @@ void ProtoTree::itemDoubleClicked(const QModelIndex &index) {
     }
 }
 
-void ProtoTree::selectedFrameChanged(int frameNum)
+void ProtoTree::selectedFrameChanged(QList<int> frames)
 {
-    if (frameNum < 0)
-        proto_tree_model_->setRootNode(Q_NULLPTR);
+    if (frames.count() == 1 && cap_file_ && cap_file_->edt && cap_file_->edt->tree) {
+        setRootNode(cap_file_->edt->tree);
+    } else {
+        // Clear the proto tree contents as they have become invalid.
+        proto_tree_model_->setRootNode(NULL);
+    }
 }
 
 // Select a field and bring it into view. Intended to be called by external

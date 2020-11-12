@@ -59,6 +59,8 @@ static int hf_h264_bit_depth_luma_minus8                   = -1;
 static int hf_h264_bit_depth_chroma_minus8                 = -1;
 static int hf_h264_qpprime_y_zero_transform_bypass_flag    = -1;
 static int hf_h264_seq_scaling_matrix_present_flag         = -1;
+static int hf_h264_seq_scaling_list_present_flag           = -1;
+static int hf_h264_delta_scale                             = -1;
 static int hf_h264_log2_max_frame_num_minus4               = -1;
 static int hf_h264_pic_order_cnt_type                      = -1;
 static int hf_h264_log2_max_pic_order_cnt_lsb_minus4       = -1;
@@ -252,7 +254,6 @@ static dissector_handle_t h264_name_handle;
 
 /* The dynamic payload type range which will be dissected as H.264 */
 
-#define RTP_PT_DEFAULT_RANGE "0"
 static range_t *temp_dynamic_payload_type_range = NULL;
 
 static dissector_handle_t h264_handle;
@@ -718,9 +719,10 @@ dissect_h264_exp_golomb_code(proto_tree *tree, int hf_index, tvbuff_t *tvb, gint
          *      k+1
          * (-1)    Ceil( k/2 )
          */
-        se_value = (codenum + 1) >> 1;
-        if (!(se_value & 1)) {
-            se_value =  - se_value;
+        if (codenum & 1) {
+            se_value = (codenum + 1) >> 1;
+        } else {
+            se_value = 0 - (codenum >> 1);
         }
         break;
     default:
@@ -895,28 +897,29 @@ dissect_h264_slice_header(proto_tree *tree, tvbuff_t *tvb, packet_info *pinfo _U
  *
  * scaling_list( scalingList, sizeOfScalingList, useDefaultScalingMatrixFlag )
  */
-/*
 static int
-dissect_h264_scaling_list(proto_tree *tree, tvbuff_t *tvb, gint bit_offset, int hf_index_scalinglist,
-                          guint8 sizeOfScalingList, int hf_index_usedefaultscalingmatrixflag)
+dissect_h264_scaling_list(proto_tree *tree, tvbuff_t *tvb, gint bit_offset, int* hf_index_scalinglist,
+                          guint8 sizeOfScalingList)
 {
-
-    guint8 lastScale = 8;
-    guint8 nextScale = 8:
-    guint8 delta_scale;
+    guint8 j;
+    gint32 lastScale = 8;
+    gint32 nextScale = 8;
+    gint32 delta_scale;
 
     for (j = 0; j < sizeOfScalingList; j++) {
       if (nextScale != 0) {
-          / delta_scale 0 | 1 se(v) /
-          delta_scale = dissect_h264_exp_golomb_code(tree, hf_h264_delta_scale, tvb, &bit_offset);
+          /* delta_scale 0 | 1 se(v) */
+          delta_scale = dissect_h264_exp_golomb_code(tree, hf_h264_delta_scale, tvb, &bit_offset, H264_SE_V);
           nextScale = ( lastScale + delta_scale + 256 ) % 256;
-          useDefaultScalingMatrixFlag = ( j == 0 && nextScale == 0 );
+          /* hf_index_usedefaultscalingmatrixflag = ( j == 0 && nextScale == 0 ); */
+      }
+      hf_index_scalinglist[ j ] = ( nextScale == 0 ) ? lastScale : nextScale;
+      lastScale = hf_index_scalinglist[ j ];
     }
-    scalingList[ j ] = ( nextScale == 0 ) ? lastScale : nextScale
-    lastScale = scalingList[ j ]
-    }
+
+    return bit_offset;
 }
-*/
+
 /* E.1.2 HRD parameters syntax */
 static int
 dissect_h264_hrd_parameters(proto_tree *tree, tvbuff_t *tvb, packet_info *pinfo _U_, gint bit_offset)
@@ -1651,7 +1654,8 @@ dissect_h264_seq_parameter_set_rbsp(proto_tree *tree, tvbuff_t *tvb, packet_info
     gint        i;
     guint8      profile_idc, chroma_format_idc, frame_mbs_only_flag, frame_cropping_flag;
     guint8      pic_order_cnt_type, vui_parameters_present_flag, num_ref_frames_in_pic_order_cnt_cycle;
-    guint8      seq_scaling_matrix_present_flag; /* seq_scaling_list_present_flag */
+    guint8      seq_scaling_matrix_present_flag, seq_scaling_list_present_flag;
+    int         ScalingList4x4[6][16], ScalingList8x8[2][64];
 
     /* profile_idc 0 u(8) */
     profile_idc = tvb_get_guint8(tvb, offset);
@@ -1729,22 +1733,18 @@ dissect_h264_seq_parameter_set_rbsp(proto_tree *tree, tvbuff_t *tvb, packet_info
         bit_offset++;
 
         if (seq_scaling_matrix_present_flag) {
-            /*
             for (i = 0; i < 8; i++) {
-                / seq_scaling_list_present_flag[ i ] 0 u(1) /
+                /* seq_scaling_list_present_flag[ i ] 0 u(1) */
                 seq_scaling_list_present_flag = tvb_get_bits8(tvb, bit_offset, 1);
+                proto_tree_add_bits_item(tree, hf_h264_seq_scaling_list_present_flag, tvb, bit_offset, 1, ENC_BIG_ENDIAN);
                 bit_offset++;
                 if (seq_scaling_list_present_flag) {
                     if (i < 6)
-                        scaling_list( ScalingList4x4[ i ], 16, UseDefaultScalingMatrix4x4Flag[ i ])0
-                        dissect_h264_scaling_list()
+                        bit_offset = dissect_h264_scaling_list(tree, tvb, bit_offset, ScalingList4x4[ i ], 16);
                     else
-                        scaling_list( ScalingList8x8[ i - 6 ], 64, UseDefaultScalingMatrix8x8Flag[ i - 6 ] )0
+                        bit_offset = dissect_h264_scaling_list(tree, tvb, bit_offset, ScalingList8x8[ i - 6 ], 64);
                 }
             }
-            */
-            proto_tree_add_expert(tree, pinfo, &ei_h264_undecoded, tvb, bit_offset>>3, -1);
-            return -1;
         }
 
     }
@@ -2525,7 +2525,7 @@ dissect_h264(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U_
 
 /* Capability */
 
-static const int *profile_fields[] = {
+static int * const profile_fields[] = {
     &hf_h264_par_profile_b,
     &hf_h264_par_profile_m,
     &hf_h264_par_profile_e,
@@ -2548,7 +2548,7 @@ dissect_h264_par_profile(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree
     return offset;
 }
 
-static const int *AdditionalModesSupported_fields[] = {
+static int * const AdditionalModesSupported_fields[] = {
     &hf_h264_par_add_mode_sup_rcdo,
     NULL
 };
@@ -2566,7 +2566,7 @@ dissect_h264_par_AdditionalModesSupported(tvbuff_t *tvb, packet_info *pinfo _U_,
 }
 
 
-static const int *ProfileIOP_fields[] = {
+static int * const ProfileIOP_fields[] = {
     &hf_h264_par_constraint_set0_flag,
     &hf_h264_par_constraint_set1_flag,
     &hf_h264_par_constraint_set2_flag,
@@ -2709,16 +2709,6 @@ dissect_h264_name(tvbuff_t *tvb _U_, packet_info *pinfo, proto_tree *tree, void*
     return tvb_reported_length(tvb);
 }
 
-
-static void range_delete_h264_rtp_pt_callback(guint32 rtp_pt, gpointer ptr _U_) {
-    if (rtp_pt >= 96 && rtp_pt <= 127)
-        dissector_delete_uint("rtp.pt", rtp_pt, h264_handle);
-}
-
-static void range_add_h264_rtp_pt_callback(guint32 rtp_pt, gpointer ptr _U_) {
-    if (rtp_pt >= 96 && rtp_pt <= 127)
-        dissector_add_uint("rtp.pt", rtp_pt, h264_handle);
-}
 
 void
 proto_register_h264(void)
@@ -2871,6 +2861,16 @@ proto_register_h264(void)
         { &hf_h264_seq_scaling_matrix_present_flag,
             { "seq_scaling_matrix_present_flag",           "h264.seq_scaling_matrix_present_flag",
             FT_UINT32, BASE_DEC, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_h264_seq_scaling_list_present_flag,
+            { "seq_scaling_list_present_flag",           "h264.seq_scaling_list_present_flag",
+            FT_UINT8, BASE_DEC, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_h264_delta_scale,
+            { "delta_scale",           "h264.delta_scale",
+            FT_INT32, BASE_DEC, NULL, 0x0,
             NULL, HFILL }
         },
         { &hf_h264_log2_max_frame_num_minus4,
@@ -3679,7 +3679,7 @@ proto_register_h264(void)
     };
 
 /* Register the protocol name and description */
-    proto_h264 = proto_register_protocol("H.264","H264", "h264");
+    proto_h264 = proto_register_protocol("H.264", "H.264", "h264");
 
 /* Required function calls to register the header fields and subtrees used */
     proto_register_field_array(proto_h264, hf, array_length(hf));
@@ -3693,9 +3693,9 @@ proto_register_h264(void)
 
 
     prefs_register_range_preference(h264_module, "dynamic.payload.type",
-                            "H264 dynamic payload types",
-                            "Dynamic payload types which will be interpreted as H264"
-                            "; Values must be in the range 96 - 127",
+                            "H.264 dynamic payload types",
+                            "Dynamic payload types which will be interpreted as H.264"
+                            "; values must be in the range 1 - 127",
                             &temp_dynamic_payload_type_range, 127);
 
     h264_handle = register_dissector("h264", dissect_h264, proto_h264);
@@ -3725,12 +3725,14 @@ proto_reg_handoff_h264(void)
         }
         h264_prefs_initialized = TRUE;
     } else {
-        range_foreach(dynamic_payload_type_range, range_delete_h264_rtp_pt_callback, NULL);
+        dissector_delete_uint_range("rtp.pt", dynamic_payload_type_range, h264_handle);
         wmem_free(wmem_epan_scope(), dynamic_payload_type_range);
     }
 
     dynamic_payload_type_range = range_copy(wmem_epan_scope(), temp_dynamic_payload_type_range);
-    range_foreach(dynamic_payload_type_range, range_add_h264_rtp_pt_callback, NULL);
+    range_remove_value(wmem_epan_scope(), &dynamic_payload_type_range, 0);
+    dissector_add_uint_range("rtp.pt", dynamic_payload_type_range, h264_handle);
+
 }
 
 /*

@@ -89,6 +89,7 @@ typedef struct recent_settings_tag {
     gboolean    packet_list_show;
     gboolean    tree_view_show;
     gboolean    byte_view_show;
+    gboolean    packet_diagram_show;
     gboolean    statusbar_show;
     gboolean    packet_list_colorize;
     ts_type     gui_time_format;
@@ -97,6 +98,7 @@ typedef struct recent_settings_tag {
     gint        gui_zoom_level;
     bytes_view_type gui_bytes_view;
     bytes_encoding_type gui_bytes_encoding;
+    gboolean    gui_packet_diagram_field_values;
 
     search_in_type  gui_search_in;
     search_char_set_type gui_search_char_set;
@@ -120,7 +122,7 @@ typedef struct recent_settings_tag {
     gint        gui_geometry_status_pane_right;
     gint        gui_geometry_wlan_stats_pane;
     gboolean    privs_warn_if_elevated;
-    gboolean    privs_warn_if_no_npf;
+    gboolean    sys_warn_if_no_capture;
     GList      *col_width_list;                     /* column widths */
     GList      *conversation_tabs;                  /* enabled conversation dialog tabs */
     GList      *endpoint_tabs;                      /* enabled endpoint dialog tabs */

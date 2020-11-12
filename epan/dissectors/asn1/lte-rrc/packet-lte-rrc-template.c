@@ -1,9 +1,9 @@
 /* packet-lte-rrc-template.c
  * Routines for Evolved Universal Terrestrial Radio Access (E-UTRA);
  * Radio Resource Control (RRC) protocol specification
- * (3GPP TS 36.331 V15.7.0 Release 15) packet dissection
+ * (3GPP TS 36.331 V16.2.0 Release 16) packet dissection
  * Copyright 2008, Vincent Helfre
- * Copyright 2009-2019, Pascal Quantin
+ * Copyright 2009-2020, Pascal Quantin
  *
  * Wireshark - Network traffic analyzer
  * By Gerald Combs <gerald@wireshark.org>
@@ -26,6 +26,7 @@
 #include <epan/proto_data.h>
 
 #include <wsutil/str_util.h>
+#include <wsutil/epochs.h>
 
 #include "packet-per.h"
 #include "packet-rrc.h"
@@ -297,9 +298,14 @@ static gint ett_lte_rrc_sib12_fragments = -1;
 static gint ett_lte_rrc_nr_SecondaryCellGroupConfig_r15 = -1;
 static gint ett_lte_rrc_nr_RadioBearerConfig_r15 = -1;
 static gint ett_lte_rrc_nr_RadioBearerConfigS_r15 = -1;
+static gint ett_lte_rrc_sl_ConfigDedicatedForNR_r16 = -1;
+static gint ett_lte_rrc_nr_SecondaryCellGroupConfig = -1;
 static gint ett_lte_rrc_scg_ConfigResponseNR_r15 = -1;
+static gint ett_lte_rrc_scg_ConfigResponseNR_r16 = -1;
 static gint ett_lte_rrc_measResultSCG_r15 = -1;
+static gint ett_lte_rrc_measResultSCG_r16 = -1;
 static gint ett_lte_rrc_ul_DCCH_MessageNR_r15 = -1;
+static gint ett_lte_rrc_ul_DCCH_MessageNR_r16 = -1;
 static gint ett_lte_rrc_sourceRB_ConfigNR_r15 = -1;
 static gint ett_lte_rrc_sourceRB_ConfigSN_NR_r15 = -1;
 static gint ett_lte_rrc_sourceOtherConfigSN_NR_r15 = -1;
@@ -310,6 +316,11 @@ static gint ett_lte_rrc_nas_Container_r15 = -1;
 static gint ett_lte_rrc_sourceRB_ConfigIntra5GC_r15 = -1;
 static gint ett_lte_rrc_selectedbandCombinationInfoEN_DC_v1540 = -1;
 static gint ett_lte_rrc_requestedCapabilityCommon_r15 = -1;
+static gint ett_lte_rrc_sidelinkUEInformationNR_r16 = -1;
+static gint ett_lte_rrc_ueAssistanceInformationNR_r16 = -1;
+static gint ett_lte_rrc_sl_ParameterNR_r16 = -1;
+static gint ett_lte_rrc_v2x_BandParametersNR_r16 = -1;
+static gint ett_lte_rrc_ueAssistanceInformationNR_SCG_r16 = -1;
 
 static expert_field ei_lte_rrc_number_pages_le15 = EI_INIT;
 static expert_field ei_lte_rrc_si_info_value_changed = EI_INIT;
@@ -363,8 +374,8 @@ static const fragment_items lte_rrc_sib12_frag_items = {
 };
 
 /* Forward declarations */
-static int dissect_DL_DCCH_Message_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_);
 static int dissect_UECapabilityInformation_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_);
+static int dissect_RRCConnectionReconfiguration_PDU(tvbuff_t *tvb _U_, packet_info *pinfo _U_, proto_tree *tree _U_, void *data _U_);
 
 static const true_false_string lte_rrc_eutra_cap_feat_group_ind_1_val = {
   "Intra-subframe freq hopping for PUSCH scheduled by UL grant; DCI format 3a; Aperiodic CQI/PMI/RI report on PUSCH: Mode 2-0 & 2-2 - Supported",
@@ -2347,6 +2358,10 @@ static const value_string lte_rrc_neighCellConfig_vals[] = {
 };
 
 static const value_string lte_rrc_messageIdentifier_vals[] = {
+  { 0x03e8, "LCS CBS Message Identifier for E-OTD Assistance Data message"},
+  { 0x03e9, "LCS CBS Message Identifier for DGPS Correction Data message"},
+  { 0x03ea, "LCS CBS Message Identifier for GPS Ephemeris and Clock Correction Data message"},
+  { 0x03eb, "LCS CBS Message Identifier for GPS Almanac and Other Data message"},
   { 0x1100, "ETWS Identifier for earthquake warning message"},
   { 0x1101, "ETWS Identifier for tsunami warning message"},
   { 0x1102, "ETWS Identifier for earthquake and tsunami combined warning message"},
@@ -2381,6 +2396,34 @@ static const value_string lte_rrc_messageIdentifier_vals[] = {
   { 0x1129, "CMAS Identifier for the Required Monthly Test for additional languages"},
   { 0x112a, "CMAS Identifier for CMAS Exercise for additional languages"},
   { 0x112b, "CMAS Identifier for operator defined use for additional languages"},
+  { 0x112c, "CMAS CBS Message Identifier for CMAS Public Safety Alerts"},
+  { 0x112d, "CMAS CBS Message Identifier for CMAS Public Safety Alerts for additional languages"},
+  { 0x112e, "CMAS CBS Message Identifier for CMAS State/Local WEA Test"},
+  { 0x112f, "CMAS CBS Message Identifier for CMAS State/Local WEA Test for additional languages"},
+  { 0x1130, "CMAS CBS Message Identifier for geo-fencing trigger messages"},
+  { 0x1131, "Non-ETWS CBS Message Identifier for warning message dedicated to UEs with no user interface and with ePWS functionality"},
+  { 0x1132, "Non-ETWS CBS Message Identifier for warning message dedicated to UEs with no user interface and with ePWS functionality when an earthquake occurs"},
+  { 0x1133, "Non-ETWS CBS Message Identifier for warning message dedicated to UEs with no user interface and with ePWS functionality when a volcanic eruption occurs"},
+  { 0x1134, "Non-ETWS CBS Message Identifier for warning message dedicated to UEs with no user interface and with ePWS functionality when a disaster whose characteristic is water (e.g. flood, typhoon, hurricane or tsunami) occurs"},
+  { 0x1135, "Non-ETWS CBS Message Identifier for warning message dedicated to UEs with no user interface and with ePWS functionality when a disaster whose characteristic is fire (e.g. forest fire or building fire) occurs"},
+  { 0x1136, "Non-ETWS CBS Message Identifier for warning message dedicated to UEs with no user interface and with ePWS functionality when a disaster whose characteristic is pressure (e.g. landslide or avalanche) occurs"},
+  { 0x1137, "Non-ETWS CBS Message Identifier for warning message dedicated to UEs with no user interface and with ePWS functionality when a disaster whose characteristic is wind (e.g. tornado or gale) occurs"},
+  { 0x1138, "Non-ETWS CBS Message Identifier for warning message dedicated to UEs with no user interface and with ePWS functionality when a disaster whose characteristic is dust (e.g. yellow dust or sandstorm) occurs"},
+  { 0x1139, "Non-ETWS CBS Message Identifier for warning message dedicated to UEs with no user interface and with ePWS functionality when a disaster whose characteristic is chemical hazard (e.g. radiation leak or toxic substance leak) occurs"},
+  { 0x113a, "Non-ETWS CBS Message Identifier for warning message dedicated to UEs with no user interface and with ePWS functionality when an epidemic occurs"},
+  { 0x113b, "Non-ETWS CBS Message Identifier for test message dedicated to UEs with no user interface and with ePWS functionality"},
+  { 0x113c, "ETWS CBS Message Identifier for warning message dedicated to UEs with no user interface and with ePWS functionality"},
+  { 0x113d, "ETWS CBS Message Identifier for warning message dedicated to UEs with no user interface and with ePWS functionality when an earthquake occurs"},
+  { 0x113e, "ETWS CBS Message Identifier for warning message dedicated to UEs with no user interface and with ePWS functionality when a volcanic eruption occurs"},
+  { 0x113f, "ETWS CBS Message Identifier for warning message dedicated to UEs with no user interface and with ePWS functionality when a disaster whose characteristic is water (e.g. flood, typhoon, hurricane or tsunami) occurs"},
+  { 0x1140, "ETWS CBS Message Identifier for warning message dedicated to UEs with no user interface and with ePWS functionality when a disaster whose characteristic is fire (e.g. forest fire or building fire) occurs"},
+  { 0x1141, "ETWS CBS Message Identifier for warning message dedicated to UEs with no user interface and with ePWS functionality when a disaster whose characteristic is pressure (e.g. landslide or avalanche) occurs"},
+  { 0x1142, "ETWS CBS Message Identifier for warning message dedicated to UEs with no user interface and with ePWS functionality when a disaster whose characteristic is wind (e.g. tornado or gale) occurs"},
+  { 0x1143, "ETWS CBS Message Identifier for warning message dedicated to UEs with no user interface and with ePWS functionality when a disaster whose characteristic is dust (e.g. yellow dust or sandstorm) occurs"},
+  { 0x1144, "ETWS CBS Message Identifier for warning message dedicated to UEs with no user interface and with ePWS functionality when a disaster whose characteristic is chemical hazard (e.g. radiation leak or toxic substance leak) occurs"},
+  { 0x1145, "ETWS CBS Message Identifier for warning message dedicated to UEs with no user interface and with ePWS functionality when an epidemic occurs"},
+  { 0x1146, "ETWS CBS Message Identifier for test message dedicated to UEs with no user interface and with ePWS functionality"},
+  { 0x1900, "EU-Info Message Identifier for the local language"},
   {      0, NULL},
 };
 value_string_ext lte_rrc_messageIdentifier_vals_ext = VALUE_STRING_EXT_INIT(lte_rrc_messageIdentifier_vals);
@@ -2483,6 +2526,12 @@ static const value_string lte_rrc_excessDelay_r13_vals[] = {
   {  0, NULL}
 };
 static value_string_ext lte_rrc_excessDelay_r13_vals_ext = VALUE_STRING_EXT_INIT(lte_rrc_excessDelay_r13_vals);
+
+static void
+lte_rrc_averageDelay_r16_fmt(gchar *s, guint32 v)
+{
+  g_snprintf(s, ITEM_LABEL_LENGTH, "%.1fms (%u)", (float)v/10, v);
+}
 
 static void
 lte_rrc_subframeBoundaryOffsetResult_r13_fmt(gchar *s, guint32 v)
@@ -2701,7 +2750,7 @@ static lte_rrc_private_data_t* lte_rrc_get_private_data(asn1_ctx_t *actx)
   }
   else {
     lte_rrc_private_data_t* new_struct =
-      (lte_rrc_private_data_t*)wmem_alloc0(wmem_packet_scope(), sizeof(lte_rrc_private_data_t));
+      wmem_new0(wmem_packet_scope(), lte_rrc_private_data_t);
     actx->private_data = new_struct;
     return new_struct;
   }
@@ -3206,7 +3255,7 @@ dissect_lte_rrc_DL_DCCH(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, voi
 
   ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
   lte_rrc_tree = proto_item_add_subtree(ti, ett_lte_rrc);
-  dissect_DL_DCCH_Message_PDU(tvb, pinfo, lte_rrc_tree, NULL);
+  dissect_lte_rrc_DL_DCCH_Message_PDU(tvb, pinfo, lte_rrc_tree, NULL);
   return tvb_captured_length(tvb);
 }
 
@@ -3236,7 +3285,7 @@ dissect_lte_rrc_UL_DCCH(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, voi
 
   ti = proto_tree_add_item(tree, proto_lte_rrc, tvb, 0, -1, ENC_NA);
   lte_rrc_tree = proto_item_add_subtree(ti, ett_lte_rrc);
-  dissect_UL_DCCH_Message_PDU(tvb, pinfo, lte_rrc_tree, NULL);
+  dissect_lte_rrc_UL_DCCH_Message_PDU(tvb, pinfo, lte_rrc_tree, NULL);
   return tvb_captured_length(tvb);
 }
 
@@ -4341,9 +4390,14 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_nr_SecondaryCellGroupConfig_r15,
     &ett_lte_rrc_nr_RadioBearerConfig_r15,
     &ett_lte_rrc_nr_RadioBearerConfigS_r15,
+    &ett_lte_rrc_sl_ConfigDedicatedForNR_r16,
+    &ett_lte_rrc_nr_SecondaryCellGroupConfig,
     &ett_lte_rrc_scg_ConfigResponseNR_r15,
+    &ett_lte_rrc_scg_ConfigResponseNR_r16,
     &ett_lte_rrc_measResultSCG_r15,
+    &ett_lte_rrc_measResultSCG_r16,
     &ett_lte_rrc_ul_DCCH_MessageNR_r15,
+    &ett_lte_rrc_ul_DCCH_MessageNR_r16,
     &ett_lte_rrc_sourceRB_ConfigNR_r15,
     &ett_lte_rrc_sourceRB_ConfigSN_NR_r15,
     &ett_lte_rrc_sourceOtherConfigSN_NR_r15,
@@ -4353,7 +4407,12 @@ void proto_register_lte_rrc(void) {
     &ett_lte_rrc_nas_Container_r15,
     &ett_lte_rrc_sourceRB_ConfigIntra5GC_r15,
     &ett_lte_rrc_selectedbandCombinationInfoEN_DC_v1540,
-    &ett_lte_rrc_requestedCapabilityCommon_r15
+    &ett_lte_rrc_requestedCapabilityCommon_r15,
+    &ett_lte_rrc_sidelinkUEInformationNR_r16,
+    &ett_lte_rrc_ueAssistanceInformationNR_r16,
+    &ett_lte_rrc_sl_ParameterNR_r16,
+    &ett_lte_rrc_v2x_BandParametersNR_r16,
+    &ett_lte_rrc_ueAssistanceInformationNR_SCG_r16
   };
 
   static ei_register_info ei[] = {

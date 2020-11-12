@@ -47,6 +47,7 @@
 
 #include <wsutil/ws_printf.h> /* ws_debug_printf */
 #include <wsutil/crash_info.h>
+#include <wsutil/epochs.h>
 
 /* Ptvcursor limits */
 #define SUBTREE_ONCE_ALLOCATION_NUMBER 8
@@ -170,6 +171,34 @@ struct ptvcursor {
 		return pi; \
 	}
 
+#ifdef ENABLE_CHECK_FILTER
+#define CHECK_HF_VALUE(type, modifier, start_values) \
+{ \
+	const type *current; \
+	int n, m; \
+	current = start_values; \
+	for (n=0; current; n++, current++) { \
+		/* Drop out if we reached the end. */ \
+		if ((current->value == 0) && (current->strptr == NULL)) { \
+			break; \
+		} \
+		/* Check value against all previous */ \
+		for (m=0; m < n; m++) { \
+			/* There are lots of duplicates with the same string, \
+			   so only report if different... */ \
+			if ((start_values[m].value == current->value) && \
+			    (strcmp(start_values[m].strptr, current->strptr) != 0)) { \
+				g_warning("Field '%s' (%s) has a conflicting entry in its" \
+					  " value_string: %" modifier "u is at indices %u (%s) and %u (%s)", \
+					  hfinfo->name, hfinfo->abbrev, \
+					  current->value, m, start_values[m].strptr, n, current->strptr); \
+			} \
+		} \
+	} \
+}
+#endif
+
+
 static const char *hf_try_val_to_str(guint32 value, const header_field_info *hfinfo);
 static const char *hf_try_val64_to_str(guint64 value, const header_field_info *hfinfo);
 static int hfinfo_container_bitwidth(const header_field_info *hfinfo);
@@ -252,7 +281,7 @@ proto_tree_set_ether_tvb(field_info *fi, tvbuff_t *tvb, gint start);
 static void
 proto_tree_set_ipxnet(field_info *fi, guint32 value);
 static void
-proto_tree_set_ipv4(field_info *fi, guint32 value);
+proto_tree_set_ipv4(field_info *fi, ws_in4_addr value);
 static void
 proto_tree_set_ipv6(field_info *fi, const guint8* value_ptr);
 static void
@@ -1118,7 +1147,7 @@ ptvcursor_new(proto_tree *tree, tvbuff_t *tvb, gint offset)
 {
 	ptvcursor_t *ptvc;
 
-	ptvc                    = (ptvcursor_t *)wmem_alloc(wmem_packet_scope(), sizeof(ptvcursor_t));
+	ptvc                    = wmem_new(wmem_packet_scope(), ptvcursor_t);
 	ptvc->tree              = tree;
 	ptvc->tvb               = tvb;
 	ptvc->offset            = offset;
@@ -1707,8 +1736,6 @@ get_stringz_value(wmem_allocator_t *scope, proto_tree *tree, tvbuff_t *tvb,
 	if (length == -1) {
 		/* This can throw an exception */
 		value = tvb_get_stringz_enc(scope, tvb, start, &length, encoding);
-	} else if (length == 0) {
-		value = "[Empty]";
 	} else {
 		/* In this case, length signifies the length of the string.
 		 *
@@ -1764,7 +1791,7 @@ get_stringzpad_value(wmem_allocator_t *scope, tvbuff_t *tvb, gint start,
 	 * terminated, so a "zero-padded" string
 	 * isn't special.  If we represent string
 	 * values as something that includes a counted
-	 * array of bytes, we'll need to strip
+	 * array of bytes, we'll need to strip the
 	 * trailing NULs.
 	 */
 	if (length == -1) {
@@ -1774,12 +1801,43 @@ get_stringzpad_value(wmem_allocator_t *scope, tvbuff_t *tvb, gint start,
 	return tvb_get_string_enc(scope, tvb, start, length, encoding);
 }
 
+/* For FT_STRINGZTRUNC */
+static inline const guint8 *
+get_stringztrunc_value(wmem_allocator_t *scope, tvbuff_t *tvb, gint start,
+    gint length, gint *ret_length, const guint encoding)
+{
+	/*
+	 * XXX - currently, string values are null-
+	 * terminated, so a "zero-truncated" string
+	 * isn't special.  If we represent string
+	 * values as something that includes a counted
+	 * array of bytes, we'll need to strip everything
+	 * starting with the terminating NUL.
+	 */
+	if (length == -1) {
+		length = tvb_ensure_captured_length_remaining(tvb, start);
+	}
+	*ret_length = length;
+	return tvb_get_string_enc(scope, tvb, start, length, encoding);
+}
+
 /*
- * Epochs for various non-UN*X time stamp formats.
+ * Deltas between the epochs for various non-UN*X time stamp formats and
+ * the January 1, 1970, 00:00:00 (proleptic?) UTC epoch for the UN*X time
+ * stamp format.
  */
-#define NTP_TIMEDIFF1900TO1970SEC G_GINT64_CONSTANT(2208988800)	/* NTP Time Diff 1900 to 1970 in sec */
-#define NTP_TIMEDIFF1970TO2036SEC G_GINT64_CONSTANT(2085978496)	/* NTP Time Diff 1970 to 2036 in sec */
-#define TOD_BASETIME G_GUINT64_CONSTANT(2208988800)	/* System/3x0 and z/Architecture TOD clock */
+
+/*
+ * NTP Era 0: the epoch is January 1, 1900, 00:00:00 (proleptic?) UTC.
+ * XXX - if it's OK if this is unsigned, can we just use
+ * EPOCH_DELTA_1900_01_01_00_00_00_UTC?
+ */
+#define NTP_TIMEDIFF1900TO1970SEC G_GINT64_CONSTANT(2208988800)
+
+/*
+ * NTP Era 1: the epoch is January 1, 2036, 00:00:00 UTC.
+ */
+#define NTP_TIMEDIFF1970TO2036SEC G_GINT64_CONSTANT(2085978496)
 
 /* this can be called when there is no tree, so tree may be null */
 static void
@@ -1789,7 +1847,7 @@ get_time_value(proto_tree *tree, tvbuff_t *tvb, const gint start,
 {
 	guint32     tmpsecs;
 	guint64     tmp64secs;
-	guint64     todsecs;
+	guint64     todusecs;
 
 	switch (encoding) {
 
@@ -1976,16 +2034,18 @@ get_time_value(proto_tree *tree, tvbuff_t *tvb, const gint start,
 		case ENC_TIME_TOD|ENC_BIG_ENDIAN:
 			/*
 			 * S/3x0 and z/Architecture TOD clock time stamp,
-			 * big-endian.
+			 * big-endian.  The epoch is January 1, 1900,
+			 * 00:00:00 (proleptic?) UTC.
+			 *
 			 * Only supported for absolute times.
 			 */
 			DISSECTOR_ASSERT(!is_relative);
 			DISSECTOR_ASSERT(length == 8);
 
 			if (length == 8) {
-				todsecs  = tvb_get_ntoh64(tvb, start) >> 12;
-				time_stamp->secs = (time_t)((todsecs  / 1000000) - TOD_BASETIME);
-				time_stamp->nsecs = (int)((todsecs  % 1000000) * 1000);
+				todusecs  = tvb_get_ntoh64(tvb, start) >> 12;
+				time_stamp->secs = (time_t)((todusecs  / 1000000) - EPOCH_DELTA_1900_01_01_00_00_00_UTC);
+				time_stamp->nsecs = (int)((todusecs  % 1000000) * 1000);
 			} else {
 				time_stamp->secs  = 0;
 				time_stamp->nsecs = 0;
@@ -1996,15 +2056,17 @@ get_time_value(proto_tree *tree, tvbuff_t *tvb, const gint start,
 		case ENC_TIME_TOD|ENC_LITTLE_ENDIAN:
 			/*
 			 * S/3x0 and z/Architecture TOD clock time stamp,
-			 * little-endian.
+			 * little-endian.  The epoch is January 1, 1900,
+			 * 00:00:00 (proleptic?) UTC.
+			 *
 			 * Only supported for absolute times.
 			 */
 			DISSECTOR_ASSERT(!is_relative);
 
 			if (length == 8) {
-				todsecs  = tvb_get_letoh64(tvb, start) >> 12 ;
-				time_stamp->secs = (time_t)((todsecs  / 1000000) - TOD_BASETIME);
-				time_stamp->nsecs = (int)((todsecs  % 1000000) * 1000);
+				todusecs  = tvb_get_letoh64(tvb, start) >> 12 ;
+				time_stamp->secs = (time_t)((todusecs  / 1000000) - EPOCH_DELTA_1900_01_01_00_00_00_UTC);
+				time_stamp->nsecs = (int)((todusecs  % 1000000) * 1000);
 			} else {
 				time_stamp->secs  = 0;
 				time_stamp->nsecs = 0;
@@ -2328,6 +2390,29 @@ get_time_value(proto_tree *tree, tvbuff_t *tvb, const gint start,
 				report_type_length_mismatch(tree, "a time-in-milliseconds NTP time stamp", length, (length < 4));
 			}
 			break;
+
+		case ENC_TIME_CLASSIC_MAC_OS_SECS|ENC_BIG_ENDIAN:
+			/*
+			 * Classic Mac OS time stamps, big-endian.
+			 * Only supported for absolute times.
+			 */
+			DISSECTOR_ASSERT(!is_relative);
+
+			if (length == 8) {
+				tmp64secs  = tvb_get_ntoh64(tvb, start);
+				time_stamp->secs = (time_t)(gint64)(tmp64secs - EPOCH_DELTA_1904_01_01_00_00_00_UTC);
+				time_stamp->nsecs = 0;
+			} else if (length == 4) {
+				tmpsecs  = tvb_get_ntohl(tvb, start);
+				time_stamp->secs = (time_t)(gint32)(tmpsecs - EPOCH_DELTA_1904_01_01_00_00_00_UTC);
+				time_stamp->nsecs = 0;
+			} else {
+				time_stamp->secs  = 0;
+				time_stamp->nsecs = 0;
+				report_type_length_mismatch(tree, "an MP4 time stamp", length, (length < 4));
+			}
+			break;
+
 		default:
 			DISSECTOR_ASSERT_NOT_REACHED();
 			break;
@@ -2390,14 +2475,11 @@ test_length(header_field_info *hfinfo, tvbuff_t *tvb,
 }
 
 static void
-detect_trailing_stray_characters(enum ftenum type, guint encoding, const char *string, gint length, proto_item *pi)
+detect_trailing_stray_characters(guint encoding, const char *string, gint length, proto_item *pi)
 {
 	gboolean found_stray_character = FALSE;
 
 	if (!string)
-		return;
-
-	if (type != FT_STRING && type != FT_STRINGZ && type != FT_STRINGZPAD)
 		return;
 
 	switch (encoding & ENC_CHARENCODING_MASK) {
@@ -2430,6 +2512,7 @@ proto_tree_new_item(field_info *new_fi, proto_tree *tree,
 	proto_item *pi;
 	guint32	    value, n;
 	guint64	    value64;
+	ws_in4_addr ipv4_value;
 	float	    floatval;
 	double	    doubleval;
 	const char *stringval = NULL;
@@ -2567,7 +2650,7 @@ proto_tree_new_item(field_info *new_fi, proto_tree *tree,
 				length_error = length < FT_IPv4_LEN ? TRUE : FALSE;
 				report_type_length_mismatch(tree, "an IPv4 address", length, length_error);
 			}
-			value = tvb_get_ipv4(tvb, start);
+			ipv4_value = tvb_get_ipv4(tvb, start);
 			/*
 			 * NOTE: to support code written when
 			 * proto_tree_add_item() took a gboolean as its
@@ -2576,7 +2659,7 @@ proto_tree_new_item(field_info *new_fi, proto_tree *tree,
 			 * non-zero value of "encoding" as meaning
 			 * "little-endian".
 			 */
-			proto_tree_set_ipv4(new_fi, encoding ? GUINT32_SWAP_LE_BE(value) : value);
+			proto_tree_set_ipv4(new_fi, encoding ? GUINT32_SWAP_LE_BE(ipv4_value) : ipv4_value);
 			break;
 
 		case FT_IPXNET:
@@ -2800,6 +2883,23 @@ proto_tree_new_item(field_info *new_fi, proto_tree *tree,
 			new_fi->length = length;
 			break;
 
+		case FT_STRINGZTRUNC:
+			stringval = get_stringztrunc_value(wmem_packet_scope(),
+			    tvb, start, length, &length, encoding);
+			proto_tree_set_string(new_fi, stringval);
+
+			/* Instead of calling proto_item_set_len(), since we
+			 * don't yet have a proto_item, we set the
+			 * field_info's length ourselves.
+			 *
+			 * XXX - our caller can't use that length to
+			 * advance an offset unless they arrange that
+			 * there always be a protocol tree into which
+			 * we're putting this item.
+			 */
+			new_fi->length = length;
+			break;
+
 		case FT_ABSOLUTE_TIME:
 			/*
 			 * Absolute times can be in any of a number of
@@ -2864,10 +2964,10 @@ proto_tree_new_item(field_info *new_fi, proto_tree *tree,
 
 			break;
 		default:
-			g_error("new_fi->hfinfo->type %d (%s) not handled\n",
-					new_fi->hfinfo->type,
-					ftype_name(new_fi->hfinfo->type));
-			DISSECTOR_ASSERT_NOT_REACHED();
+			REPORT_DISSECTOR_BUG("field %s is of unknown type %d (%s)",
+					     new_fi->hfinfo->abbrev,
+					     new_fi->hfinfo->type,
+					     ftype_name(new_fi->hfinfo->type));
 			break;
 	}
 	FI_SET_FLAG(new_fi, (encoding & ENC_LITTLE_ENDIAN) ? FI_LITTLE_ENDIAN : FI_BIG_ENDIAN);
@@ -2878,7 +2978,15 @@ proto_tree_new_item(field_info *new_fi, proto_tree *tree,
 	 *      to know which item caused exception? */
 	pi = proto_tree_add_node(tree, new_fi);
 
-	detect_trailing_stray_characters(new_fi->hfinfo->type, encoding, stringval, length, pi);
+	switch (new_fi->hfinfo->type) {
+
+	case FT_STRING:
+		detect_trailing_stray_characters(encoding, stringval, length, pi);
+		break;
+
+	default:
+		break;
+	}
 
 	return pi;
 }
@@ -2900,8 +3008,12 @@ proto_tree_add_item_ret_int(proto_tree *tree, int hfindex, tvbuff_t *tvb,
 	case FT_INT24:
 	case FT_INT32:
 		break;
+	case FT_INT64:
+		REPORT_DISSECTOR_BUG("64-bit signed integer field %s used with proto_tree_add_item_ret_int()",
+		    hfinfo->abbrev);
 	default:
-		DISSECTOR_ASSERT_NOT_REACHED();
+		REPORT_DISSECTOR_BUG("Non-signed-integer field %s used with proto_tree_add_item_ret_int()",
+		    hfinfo->abbrev);
 	}
 
 	/* length validation for native number encoding caught by get_uint_value() */
@@ -3089,7 +3201,7 @@ ptvcursor_add_ret_int(ptvcursor_t *ptvc, int hfindex, gint length,
 	case FT_INT32:
 		break;
 	default:
-		REPORT_DISSECTOR_BUG("field %s is not of type FT_CHAR, FT_UINT8, FT_UINT16, FT_UINT24, or FT_UINT32",
+		REPORT_DISSECTOR_BUG("field %s is not of type FT_INT8, FT_INT16, FT_INT24, or FT_INT32",
 		    hfinfo->abbrev);
 	}
 
@@ -3155,8 +3267,11 @@ ptvcursor_add_ret_string(ptvcursor_t* ptvc, int hf, gint length, const guint enc
 	case FT_STRINGZPAD:
 		value = get_stringzpad_value(scope, ptvc->tvb, offset, length, &item_length, encoding);
 		break;
+	case FT_STRINGZTRUNC:
+		value = get_stringztrunc_value(scope, ptvc->tvb, offset, length, &item_length, encoding);
+		break;
 	default:
-		REPORT_DISSECTOR_BUG("field %s is not of type FT_STRING, FT_STRINGZ, FT_UINT_STRING, or FT_STRINGZPAD",
+		REPORT_DISSECTOR_BUG("field %s is not of type FT_STRING, FT_STRINGZ, FT_UINT_STRING, FT_STRINGZPAD, or FT_STRINGZTRUNC",
 		    hfinfo->abbrev);
 	}
 
@@ -3197,7 +3312,7 @@ ptvcursor_add_ret_boolean(ptvcursor_t* ptvc, int hfindex, gint length, const gui
 	/* length validation for native number encoding caught by get_uint64_value() */
 	/* length has to be -1 or > 0 regardless of encoding */
 	if (length < -1 || length == 0)
-		REPORT_DISSECTOR_BUG("Invalid length %d passed to proto_tree_add_item_ret_uint",
+		REPORT_DISSECTOR_BUG("Invalid length %d passed to ptvcursor_add_ret_boolean",
 			length);
 
 	if (encoding & ENC_STRING) {
@@ -3430,7 +3545,7 @@ proto_tree_add_item_ret_boolean(proto_tree *tree, int hfindex, tvbuff_t *tvb,
 	/* length validation for native number encoding caught by get_uint64_value() */
 	/* length has to be -1 or > 0 regardless of encoding */
 	if (length < -1 || length == 0)
-		REPORT_DISSECTOR_BUG("Invalid length %d passed to proto_tree_add_item_ret_uint",
+		REPORT_DISSECTOR_BUG("Invalid length %d passed to proto_tree_add_item_ret_boolean",
 			length);
 
 	if (encoding & ENC_STRING) {
@@ -3458,6 +3573,59 @@ proto_tree_add_item_ret_boolean(proto_tree *tree, int hfindex, tvbuff_t *tvb,
 
 	new_fi->flags |= (encoding & ENC_LITTLE_ENDIAN) ? FI_LITTLE_ENDIAN : FI_BIG_ENDIAN;
 
+	return proto_tree_add_node(tree, new_fi);
+}
+
+proto_item *
+proto_tree_add_item_ret_ipv4(proto_tree *tree, int hfindex, tvbuff_t *tvb,
+                             const gint start, gint length,
+                             const guint encoding, ws_in4_addr *retval)
+{
+	header_field_info *hfinfo = proto_registrar_get_nth(hfindex);
+	field_info	  *new_fi;
+	ws_in4_addr	   value;
+
+	DISSECTOR_ASSERT_HINT(hfinfo != NULL, "Not passed hfi!");
+
+	switch (hfinfo->type) {
+	case FT_IPv4:
+		break;
+	default:
+		REPORT_DISSECTOR_BUG("field %s is not of type FT_IPv4",
+		    hfinfo->abbrev);
+	}
+
+	if (length != FT_IPv4_LEN)
+		REPORT_DISSECTOR_BUG("Invalid length %d passed to proto_tree_add_item_ret_ipv4",
+			length);
+
+	if (encoding & (ENC_STRING | ENC_VARIANT_MASK | ENC_VARINT_PROTOBUF | ENC_VARINT_ZIGZAG)) {
+		REPORT_DISSECTOR_BUG("wrong encoding");
+	}
+
+	/*
+	 * NOTE: to support code written when proto_tree_add_item() took
+	 * a gboolean as its last argument, with FALSE meaning "big-endian"
+	 * and TRUE meaning "little-endian", we treat any non-zero value
+	 * of "encoding" as meaning "little-endian".
+	 */
+	value = tvb_get_ipv4(tvb, start);
+	if (encoding)
+		value = GUINT32_SWAP_LE_BE(value);
+
+	if (retval) {
+		*retval = value;
+	}
+
+	CHECK_FOR_NULL_TREE(tree);
+
+	TRY_TO_FAKE_THIS_ITEM(tree, hfinfo->id, hfinfo);
+
+	new_fi = new_field_info(tree, hfinfo, tvb, start, length);
+
+	proto_tree_set_ipv4(new_fi, value);
+
+	new_fi->flags |= encoding ? FI_LITTLE_ENDIAN : FI_BIG_ENDIAN;
 	return proto_tree_add_node(tree, new_fi);
 }
 
@@ -3490,8 +3658,11 @@ proto_tree_add_item_ret_string_and_length(proto_tree *tree, int hfindex,
 	case FT_STRINGZPAD:
 		value = get_stringzpad_value(scope, tvb, start, length, lenretval, encoding);
 		break;
+	case FT_STRINGZTRUNC:
+		value = get_stringztrunc_value(scope, tvb, start, length, lenretval, encoding);
+		break;
 	default:
-		REPORT_DISSECTOR_BUG("field %s is not of type FT_STRING, FT_STRINGZ, FT_UINT_STRING, or FT_STRINGZPAD",
+		REPORT_DISSECTOR_BUG("field %s is not of type FT_STRING, FT_STRINGZ, FT_UINT_STRING, FT_STRINGZPAD, or FT_STRINGZTRUNC",
 		    hfinfo->abbrev);
 	}
 
@@ -3510,7 +3681,21 @@ proto_tree_add_item_ret_string_and_length(proto_tree *tree, int hfindex,
 
 	pi = proto_tree_add_node(tree, new_fi);
 
-	detect_trailing_stray_characters(hfinfo->type, encoding, value, length, pi);
+	switch (hfinfo->type) {
+
+	case FT_STRINGZ:
+	case FT_STRINGZPAD:
+	case FT_STRINGZTRUNC:
+	case FT_UINT_STRING:
+		break;
+
+	case FT_STRING:
+		detect_trailing_stray_characters(encoding, value, length, pi);
+		break;
+
+	default:
+		g_assert_not_reached();
+	}
 
 	return pi;
 }
@@ -3559,6 +3744,10 @@ proto_tree_add_item_ret_display_string_and_length(proto_tree *tree, int hfindex,
 		value = get_stringzpad_value(scope, tvb, start, length, lenretval, encoding);
 		*retval = hfinfo_format_text(scope, hfinfo, value);
 		break;
+	case FT_STRINGZTRUNC:
+		value = get_stringztrunc_value(scope, tvb, start, length, lenretval, encoding);
+		*retval = hfinfo_format_text(scope, hfinfo, value);
+		break;
 	case FT_BYTES:
 		value = tvb_get_ptr(tvb, start, length);
 		*retval = hfinfo_format_bytes(scope, hfinfo, value, length);
@@ -3571,7 +3760,7 @@ proto_tree_add_item_ret_display_string_and_length(proto_tree *tree, int hfindex,
 		*lenretval = length + n;
 		break;
 	default:
-		REPORT_DISSECTOR_BUG("field %s is not of type FT_STRING, FT_STRINGZ, FT_UINT_STRING, FT_STRINGZPAD, FT_BYTES, or FT_UINT_BYTES",
+		REPORT_DISSECTOR_BUG("field %s is not of type FT_STRING, FT_STRINGZ, FT_UINT_STRING, FT_STRINGZPAD, FT_STRINGZTRUNC, FT_BYTES, or FT_UINT_BYTES",
 		    hfinfo->abbrev);
 	}
 
@@ -3587,6 +3776,7 @@ proto_tree_add_item_ret_display_string_and_length(proto_tree *tree, int hfindex,
 	case FT_STRINGZ:
 	case FT_UINT_STRING:
 	case FT_STRINGZPAD:
+	case FT_STRINGZTRUNC:
 		proto_tree_set_string(new_fi, value);
 		break;
 
@@ -3607,11 +3797,14 @@ proto_tree_add_item_ret_display_string_and_length(proto_tree *tree, int hfindex,
 
 	switch (hfinfo->type) {
 
-	case FT_STRING:
 	case FT_STRINGZ:
-	case FT_UINT_STRING:
 	case FT_STRINGZPAD:
-		detect_trailing_stray_characters(hfinfo->type, encoding, value, length, pi);
+	case FT_STRINGZTRUNC:
+	case FT_UINT_STRING:
+		break;
+
+	case FT_STRING:
+		detect_trailing_stray_characters(encoding, value, length, pi);
 		break;
 
 	case FT_BYTES:
@@ -4365,7 +4558,7 @@ proto_tree_set_ipxnet(field_info *fi, guint32 value)
 /* Add a FT_IPv4 to a proto_tree */
 proto_item *
 proto_tree_add_ipv4(proto_tree *tree, int hfindex, tvbuff_t *tvb, gint start,
-		    gint length, guint32 value)
+		    gint length, ws_in4_addr value)
 {
 	proto_item	  *pi;
 	header_field_info *hfinfo;
@@ -4384,7 +4577,7 @@ proto_tree_add_ipv4(proto_tree *tree, int hfindex, tvbuff_t *tvb, gint start,
 
 proto_item *
 proto_tree_add_ipv4_format_value(proto_tree *tree, int hfindex, tvbuff_t *tvb,
-				 gint start, gint length, guint32 value,
+				 gint start, gint length, ws_in4_addr value,
 				 const char *format, ...)
 {
 	proto_item	  *pi;
@@ -4402,7 +4595,7 @@ proto_tree_add_ipv4_format_value(proto_tree *tree, int hfindex, tvbuff_t *tvb,
 
 proto_item *
 proto_tree_add_ipv4_format(proto_tree *tree, int hfindex, tvbuff_t *tvb,
-			   gint start, gint length, guint32 value,
+			   gint start, gint length, ws_in4_addr value,
 			   const char *format, ...)
 {
 	proto_item	  *pi;
@@ -4422,7 +4615,7 @@ proto_tree_add_ipv4_format(proto_tree *tree, int hfindex, tvbuff_t *tvb,
 
 /* Set the FT_IPv4 value */
 static void
-proto_tree_set_ipv4(field_info *fi, guint32 value)
+proto_tree_set_ipv4(field_info *fi, ws_in4_addr value)
 {
 	fvalue_set_uinteger(&fi->value, value);
 }
@@ -4693,8 +4886,9 @@ proto_tree_set_system_id_tvb(field_info *fi, tvbuff_t *tvb, gint start, gint len
 	proto_tree_set_system_id(fi, tvb_get_ptr(tvb, start, length), length);
 }
 
-/* Add a FT_STRING, FT_STRINGZ, or FT_STRINGZPAD to a proto_tree. Creates
- * own copy of string, and frees it when the proto_tree is destroyed. */
+/* Add a FT_STRING, FT_STRINGZ, FT_STRINGZPAD, or FT_STRINGZTRUNC to a
+ * proto_tree. Creates own copy of string, and frees it when the proto_tree
+ * is destroyed. */
 proto_item *
 proto_tree_add_string(proto_tree *tree, int hfindex, tvbuff_t *tvb, gint start,
 		      gint length, const char* value)
@@ -5725,9 +5919,10 @@ get_hfi_length(header_field_info *hfinfo, tvbuff_t *tvb, const gint start, gint 
 	 */
 	if (*length == -1) {
 		/*
-		 * For FT_NONE, FT_PROTOCOL, FT_BYTES, FT_STRING, and
-		 * FT_STRINGZPAD fields, a length of -1 means "set the
-		 * length to what remains in the tvbuff".
+		 * For FT_NONE, FT_PROTOCOL, FT_BYTES, FT_STRING,
+		 * FT_STRINGZPAD, and FT_STRINGZTRUNC fields, a length
+		 * of -1 means "set the length to what remains in the
+		 * tvbuff".
 		 *
 		 * The assumption is either that
 		 *
@@ -5802,6 +5997,7 @@ get_hfi_length(header_field_info *hfinfo, tvbuff_t *tvb, const gint start, gint 
 		case FT_BYTES:
 		case FT_STRING:
 		case FT_STRINGZPAD:
+		case FT_STRINGZTRUNC:
 			/*
 			 * We allow FT_PROTOCOLs to be zero-length -
 			 * for example, an ONC RPC NULL procedure has
@@ -5967,6 +6163,7 @@ get_full_length(header_field_info *hfinfo, tvbuff_t *tvb, const gint start,
 		break;
 
 	case FT_STRINGZPAD:
+	case FT_STRINGZTRUNC:
 	case FT_ABSOLUTE_TIME:
 	case FT_RELATIVE_TIME:
 	case FT_IEEE_11073_SFLOAT:
@@ -5977,10 +6174,10 @@ get_full_length(header_field_info *hfinfo, tvbuff_t *tvb, const gint start,
 		break;
 
 	default:
-		g_error("hfinfo->type %d (%s) not handled\n",
-				hfinfo->type,
-				ftype_name(hfinfo->type));
-		DISSECTOR_ASSERT_NOT_REACHED();
+		REPORT_DISSECTOR_BUG("field %s has type %d (%s) not handled in gset_full_length()",
+				     hfinfo->abbrev,
+				     hfinfo->type,
+				     ftype_name(hfinfo->type));
 		break;
 	}
 	return item_length;
@@ -6146,7 +6343,7 @@ proto_custom_set(proto_tree* tree, GSList *field_ids, gint occurrence,
 	guint32             number;
 	guint64             number64;
 	guint8             *bytes;
-	guint32             ipv4;
+	ws_in4_addr         ipv4;
 	ws_in6_addr        *ipv6;
 	address             addr;
 
@@ -6271,9 +6468,7 @@ proto_custom_set(proto_tree* tree, GSList *field_ids, gint occurrence,
 							tfstring = (const struct true_false_string*) hfinfo->strings;
 						}
 						offset_r += protoo_strlcpy(result+offset_r,
-								number64 ?
-								tfstring->true_string :
-								tfstring->false_string, size-offset_r);
+								tfs_get_string(!!number64, tfstring), size-offset_r);
 
 						offset_e += protoo_strlcpy(expr+offset_e,
 								number64 ? "1" : "0", size-offset_e);
@@ -6521,6 +6716,7 @@ proto_custom_set(proto_tree* tree, GSList *field_ids, gint occurrence,
 					case FT_STRINGZ:
 					case FT_UINT_STRING:
 					case FT_STRINGZPAD:
+					case FT_STRINGZTRUNC:
 						bytes = (guint8 *)fvalue_get(&finfo->value);
 						str = hfinfo_format_text(NULL, hfinfo, bytes);
 						offset_r += protoo_strlcpy(result+offset_r,
@@ -6758,6 +6954,27 @@ proto_item_get_len(const proto_item *pi)
 	return fi ? fi->length : -1;
 }
 
+void
+proto_item_set_bits_offset_len(proto_item *ti, int bits_offset, int bits_len) {
+	if (!ti) {
+		return;
+	}
+	FI_SET_FLAG(PNODE_FINFO(ti), FI_BITS_OFFSET(bits_offset));
+	FI_SET_FLAG(PNODE_FINFO(ti), FI_BITS_SIZE(bits_len));
+}
+
+char *
+proto_item_get_display_repr(wmem_allocator_t *scope, proto_item *pi)
+{
+	field_info *fi;
+
+	if (!pi)
+		return "";
+	fi = PITEM_FINFO(pi);
+	DISSECTOR_ASSERT(fi->hfinfo != NULL);
+	return fvalue_to_string_repr(scope, &fi->value, FTREPR_DISPLAY, fi->hfinfo->display);
+}
+
 proto_tree *
 proto_tree_create_root(packet_info *pinfo)
 {
@@ -6904,10 +7121,6 @@ void
 proto_tree_move_item(proto_tree *tree, proto_item *fixed_item,
 		     proto_item *item_to_move)
 {
-
-	/* Revert part of: https://code.wireshark.org/review/gitweb?p=wireshark.git;a=commit;h=00c05ed3fdfa9287422e6e1fc9bd6ea8b31ca4ee
-	 * See https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=5500
-	 */
 	/* This function doesn't generate any values. It only reorganizes the prococol tree
 	 * so we can bail out immediately if it isn't visible. */
 	if (!tree || !PTREE_DATA(tree)->visible)
@@ -7942,7 +8155,7 @@ tmp_fld_check_assert(header_field_info *hfinfo)
 	/* TODO: This check may slow down startup, and output quite a few warnings.
 	   It would be good to be able to enable this (and possibly other checks?)
 	   in non-release builds.   */
-#if ENABLE_CHECK_FILTER
+#ifdef ENABLE_CHECK_FILTER
 	/* Check for duplicate value_string values.
 	   There are lots that have the same value *and* string, so for now only
 	   report those that have same value but different string. */
@@ -7961,42 +8174,64 @@ tmp_fld_check_assert(header_field_info *hfinfo)
 		    (hfinfo->type == FT_INT24)  ||
 		    (hfinfo->type == FT_INT32)  )) {
 
-		int n, m;
-		const value_string *start_values;
-		const value_string *current;
-
 		if (hfinfo->display & BASE_EXT_STRING) {
-			if (hfinfo->display & BASE_VAL64_STRING)
-				start_values = VAL64_STRING_EXT_VS_P(((const val64_string_ext*)hfinfo->strings));
-			else
-				start_values = VALUE_STRING_EXT_VS_P(((const value_string_ext*)hfinfo->strings));
-		} else {
-			start_values = (const value_string*)hfinfo->strings;
-		}
-		current = start_values;
-
-		for (n=0; current; n++, current++) {
-			/* Drop out if we reached the end. */
-			if ((current->value == 0) && (current->strptr == NULL)) {
-				break;
+			if (hfinfo->display & BASE_VAL64_STRING) {
+				const val64_string *start_values = VAL64_STRING_EXT_VS_P((const val64_string_ext*)hfinfo->strings);
+				CHECK_HF_VALUE(val64_string, G_GINT64_MODIFIER, start_values);
+			} else {
+				const value_string *start_values = VALUE_STRING_EXT_VS_P((const value_string_ext*)hfinfo->strings);
+				CHECK_HF_VALUE(value_string, "", start_values);
 			}
+		} else {
+			const value_string *start_values = (const value_string*)hfinfo->strings;
+			CHECK_HF_VALUE(value_string, "", start_values);
+		}
+	}
 
-			/* Check value against all previous */
-			for (m=0; m < n; m++) {
-				/* There are lots of duplicates with the same string,
-				   so only report if different... */
-				if ((start_values[m].value == current->value) &&
-				    (strcmp(start_values[m].strptr, current->strptr) != 0)) {
-					g_warning("Field '%s' (%s) has a conflicting entry in its"
-						  " value_string: %u is at indices %u (%s) and %u (%s)\n",
-						  hfinfo->name, hfinfo->abbrev,
-						  current->value, m, start_values[m].strptr, n, current->strptr);
-				}
+	if (hfinfo->type == FT_BOOLEAN) {
+		const true_false_string *tfs = (const true_false_string*)hfinfo->strings;
+		if (tfs) {
+			if (strcmp(tfs->false_string, tfs->true_string) == 0) {
+				g_warning("Field '%s' (%s) has identical true and false strings (\"%s\", \"%s\")",
+						   hfinfo->name, hfinfo->abbrev,
+						   tfs->false_string, tfs->true_string);
 			}
 		}
 	}
-#endif
 
+	if (hfinfo->display & BASE_RANGE_STRING) {
+		const range_string *rs = (const range_string*)(hfinfo->strings);
+		if (rs) {
+			const range_string *this_it = rs;
+
+			do {
+				if (this_it->value_max < this_it->value_min) {
+					g_warning("value_range_string error:  %s (%s) entry for \"%s\" - max(%u 0x%x) is less than min(%u 0x%x)",
+							  hfinfo->name, hfinfo->abbrev,
+							  this_it->strptr,
+							  this_it->value_max, this_it->value_max,
+							  this_it->value_min, this_it->value_min);
+					++this_it;
+					continue;
+				}
+
+				for (const range_string *prev_it=rs; prev_it < this_it; ++prev_it) {
+					/* Not OK if this one is completely hidden by an earlier one! */
+					if ((prev_it->value_min <= this_it->value_min) && (prev_it->value_max >= this_it->value_max)) {
+						g_warning("value_range_string error:  %s (%s) hidden by earlier entry "
+								  "(prev=\"%s\":  %u 0x%x -> %u 0x%x)  (this=\"%s\":  %u 0x%x -> %u 0x%x)",
+								  hfinfo->name, hfinfo->abbrev,
+								  prev_it->strptr, prev_it->value_min, prev_it->value_min,
+								  prev_it->value_max, prev_it->value_max,
+								  this_it->strptr, this_it->value_min, this_it->value_min,
+								  this_it->value_max, this_it->value_max);
+					}
+				}
+				++this_it;
+			} while (this_it->strptr);
+		}
+	}
+#endif
 
 	switch (hfinfo->type) {
 
@@ -8223,6 +8458,7 @@ tmp_fld_check_assert(header_field_info *hfinfo)
 		case FT_STRINGZ:
 		case FT_UINT_STRING:
 		case FT_STRINGZPAD:
+		case FT_STRINGZTRUNC:
 			switch (hfinfo->display) {
 				case STR_ASCII:
 				case STR_UNICODE:
@@ -8425,7 +8661,7 @@ register_string_errors(void)
 	proto_set_cant_toggle(proto_string_errors);
 }
 
-#define PROTO_PRE_ALLOC_HF_FIELDS_MEM (220000+PRE_ALLOC_EXPERT_FIELDS_MEM)
+#define PROTO_PRE_ALLOC_HF_FIELDS_MEM (230000+PRE_ALLOC_EXPERT_FIELDS_MEM)
 static int
 proto_register_field_init(header_field_info *hfinfo, const int parent)
 {
@@ -8507,7 +8743,7 @@ proto_register_field_init(header_field_info *hfinfo, const int parent)
 #ifdef ENABLE_CHECK_FILTER
 			while (same_name_hfinfo) {
 				if (_ftype_common(hfinfo->type) != _ftype_common(same_name_hfinfo->type))
-					fprintf(stderr, "'%s' exists multiple times with NOT compatible types: %s and %s\n", hfinfo->abbrev, ftype_name(hfinfo->type), ftype_name(same_name_hfinfo->type));
+					g_warning("'%s' exists multiple times with incompatible types: %s and %s", hfinfo->abbrev, ftype_name(hfinfo->type), ftype_name(same_name_hfinfo->type));
 				same_name_hfinfo = same_name_hfinfo->same_name_next;
 			}
 #endif
@@ -8518,7 +8754,7 @@ proto_register_field_init(header_field_info *hfinfo, const int parent)
 }
 
 void
-proto_register_subtree_array(gint *const *indices, const int num_indices)
+proto_register_subtree_array(gint * const *indices, const int num_indices)
 {
 	int	i;
 	gint	*const *ptr = indices;
@@ -8660,7 +8896,7 @@ proto_item_fill_label(field_info *fi, gchar *label_str)
 	guint8		   *bytes;
 	guint32		    integer;
 	guint64		    integer64;
-	guint32             ipv4;
+	ws_in4_addr         ipv4;
 	e_guid_t	   *guid;
 	gchar		   *name;
 	address		    addr;
@@ -8955,6 +9191,7 @@ proto_item_fill_label(field_info *fi, gchar *label_str)
 		case FT_STRINGZ:
 		case FT_UINT_STRING:
 		case FT_STRINGZPAD:
+		case FT_STRINGZTRUNC:
 			bytes = (guint8 *)fvalue_get(&fi->value);
 			tmp = hfinfo_format_text(NULL, hfinfo, bytes);
 			label_fill(label_str, 0, hfinfo, tmp);
@@ -8971,9 +9208,10 @@ proto_item_fill_label(field_info *fi, gchar *label_str)
 			break;
 
 		default:
-			g_error("hfinfo->type %d (%s) not handled\n",
-				hfinfo->type, ftype_name(hfinfo->type));
-			DISSECTOR_ASSERT_NOT_REACHED();
+			REPORT_DISSECTOR_BUG("field %s has type %d (%s) not handled in proto_item_fill_label()",
+					     hfinfo->abbrev,
+					     hfinfo->type,
+					     ftype_name(hfinfo->type));
 			break;
 	}
 }
@@ -9008,7 +9246,7 @@ fill_label_boolean(field_info *fi, gchar *label_str)
 	}
 
 	/* Fill in the textual info */
-	label_fill(label_str, bitfield_byte_length, hfinfo, value ? tfstring->true_string : tfstring->false_string);
+	label_fill(label_str, bitfield_byte_length, hfinfo, tfs_get_string(!!value, tfstring));
 }
 
 static const char *
@@ -11207,7 +11445,7 @@ proto_construct_match_selected_string(field_info *finfo, epan_dissect_t *edt)
 
 static gboolean
 proto_item_add_bitmask_tree(proto_item *item, tvbuff_t *tvb, const int offset,
-			    const int len, const gint ett, const int **fields,
+			    const int len, const gint ett, int * const *fields,
 			    const int flags, gboolean first,
 			    gboolean use_parent_tree,
 			    proto_tree* tree, guint64 value)
@@ -11279,7 +11517,10 @@ proto_item_add_bitmask_tree(proto_item *item, tvbuff_t *tvb, const int offset,
 			break;
 
 		default:
-			DISSECTOR_ASSERT_NOT_REACHED();
+			REPORT_DISSECTOR_BUG("field %s has type %d (%s) not handled in proto_item_add_bitmask_tree()",
+					     hf->abbrev,
+					     hf->type,
+					     ftype_name(hf->type));
 			break;
 		}
 		if (flags & BMT_NO_APPEND) {
@@ -11496,7 +11737,10 @@ proto_item_add_bitmask_tree(proto_item *item, tvbuff_t *tvb, const int offset,
 			}
 			break;
 		default:
-			DISSECTOR_ASSERT_NOT_REACHED();
+			REPORT_DISSECTOR_BUG("field %s has type %d (%s) not handled in proto_item_add_bitmask_tree()",
+					     hf->abbrev,
+					     hf->type,
+					     ftype_name(hf->type));
 			break;
 		}
 
@@ -11526,7 +11770,7 @@ proto_item_add_bitmask_tree(proto_item *item, tvbuff_t *tvb, const int offset,
 proto_item *
 proto_tree_add_bitmask_ret_uint64(proto_tree *parent_tree, tvbuff_t *tvb,
 		       const guint offset, const int hf_hdr,
-		       const gint ett, const int **fields,
+		       const gint ett, int * const *fields,
 		       const guint encoding, guint64 *retval)
 {
 	return proto_tree_add_bitmask_with_flags_ret_uint64(parent_tree, tvb, offset, hf_hdr, ett, fields, encoding, BMT_NO_INT|BMT_NO_TFS, retval);
@@ -11552,7 +11796,7 @@ proto_tree_add_bitmask_ret_uint64(proto_tree *parent_tree, tvbuff_t *tvb,
 proto_item *
 proto_tree_add_bitmask(proto_tree *parent_tree, tvbuff_t *tvb,
 		       const guint offset, const int hf_hdr,
-		       const gint ett, const int **fields,
+		       const gint ett, int * const *fields,
 		       const guint encoding)
 {
 	return proto_tree_add_bitmask_with_flags(parent_tree, tvb, offset, hf_hdr, ett, fields, encoding, BMT_NO_INT|BMT_NO_TFS);
@@ -11563,7 +11807,7 @@ proto_tree_add_bitmask(proto_tree *parent_tree, tvbuff_t *tvb,
  */
 proto_item *
 proto_tree_add_bitmask_with_flags_ret_uint64(proto_tree *parent_tree, tvbuff_t *tvb, const guint offset,
-		const int hf_hdr, const gint ett, const int **fields, const guint encoding, const int flags,
+		const int hf_hdr, const gint ett, int * const *fields, const guint encoding, const int flags,
 		guint64 *retval)
 {
 	proto_item        *item = NULL;
@@ -11598,7 +11842,7 @@ proto_tree_add_bitmask_with_flags_ret_uint64(proto_tree *parent_tree, tvbuff_t *
  */
 proto_item *
 proto_tree_add_bitmask_with_flags(proto_tree *parent_tree, tvbuff_t *tvb, const guint offset,
-		const int hf_hdr, const gint ett, const int **fields, const guint encoding, const int flags)
+		const int hf_hdr, const gint ett, int * const *fields, const guint encoding, const int flags)
 {
 	proto_item        *item = NULL;
 	header_field_info *hf;
@@ -11623,7 +11867,7 @@ proto_tree_add_bitmask_with_flags(proto_tree *parent_tree, tvbuff_t *tvb, const 
    can't be retrieved directly from tvb) */
 proto_item *
 proto_tree_add_bitmask_value(proto_tree *parent_tree, tvbuff_t *tvb, const guint offset,
-		const int hf_hdr, const gint ett, const int **fields, const guint64 value)
+		const int hf_hdr, const gint ett, int * const *fields, const guint64 value)
 {
 	return proto_tree_add_bitmask_value_with_flags(parent_tree, tvb, offset,
 						hf_hdr, ett, fields, value, BMT_NO_INT|BMT_NO_TFS);
@@ -11632,7 +11876,7 @@ proto_tree_add_bitmask_value(proto_tree *parent_tree, tvbuff_t *tvb, const guint
 /* Similar to proto_tree_add_bitmask_value(), but with control of flag values */
 WS_DLL_PUBLIC proto_item *
 proto_tree_add_bitmask_value_with_flags(proto_tree *parent_tree, tvbuff_t *tvb, const guint offset,
-		const int hf_hdr, const gint ett, const int **fields, const guint64 value, const int flags)
+		const int hf_hdr, const gint ett, int * const *fields, const guint64 value, const int flags)
 {
 	proto_item        *item = NULL;
 	header_field_info *hf;
@@ -11660,7 +11904,7 @@ proto_tree_add_bitmask_value_with_flags(proto_tree *parent_tree, tvbuff_t *tvb, 
 /* Similar to proto_tree_add_bitmask(), but with no "header" item to group all of the fields */
 void
 proto_tree_add_bitmask_list(proto_tree *tree, tvbuff_t *tvb, const guint offset,
-								const int len, const int **fields, const guint encoding)
+								const int len, int * const *fields, const guint encoding)
 {
 	guint64 value;
 
@@ -11673,7 +11917,7 @@ proto_tree_add_bitmask_list(proto_tree *tree, tvbuff_t *tvb, const guint offset,
 
 WS_DLL_PUBLIC void
 proto_tree_add_bitmask_list_value(proto_tree *tree, tvbuff_t *tvb, const guint offset,
-								const int len, const int **fields, const guint64 value)
+								const int len, int * const *fields, const guint64 value)
 {
 	if (tree) {
 		proto_item_add_bitmask_tree(NULL, tvb, offset, len, -1, fields,
@@ -11696,7 +11940,7 @@ proto_tree_add_bitmask_list_value(proto_tree *tree, tvbuff_t *tvb, const guint o
 proto_item *
 proto_tree_add_bitmask_len(proto_tree *parent_tree, tvbuff_t *tvb,
 		       const guint offset,  const guint len, const int hf_hdr,
-		       const gint ett, const int **fields, struct expert_field* exp,
+		       const gint ett, int * const *fields, struct expert_field* exp,
 		       const guint encoding)
 {
 	proto_item        *item = NULL;
@@ -11749,7 +11993,7 @@ proto_item *
 proto_tree_add_bitmask_text(proto_tree *parent_tree, tvbuff_t *tvb,
 			    const guint offset, const guint len,
 			    const char *name, const char *fallback,
-			    const gint ett, const int **fields,
+			    const gint ett, int * const *fields,
 			    const guint encoding, const int flags)
 {
 	proto_item *item = NULL;
@@ -11810,6 +12054,8 @@ _proto_tree_add_bits_ret_val(proto_tree *tree, const int hfindex, tvbuff_t *tvb,
 	char    *bf_str;
 	char     lbl_str[ITEM_LABEL_LENGTH];
 	guint64  value = 0;
+	guint8  *bytes = NULL;
+	size_t bytes_length = 0;
 
 	proto_item        *pi;
 	header_field_info *hf_field;
@@ -11825,7 +12071,10 @@ _proto_tree_add_bits_ret_val(proto_tree *tree, const int hfindex, tvbuff_t *tvb,
 				     hf_field->abbrev, hf_field->name);
 	}
 
-	DISSECTOR_ASSERT(no_of_bits >  0);
+	if (no_of_bits == 0) {
+		REPORT_DISSECTOR_BUG("field %s passed to proto_tree_add_bits_ret_val() has a bit width of 0",
+				     hf_field->abbrev);
+	}
 
 	/* Byte align offset */
 	offset = bit_offset>>3;
@@ -11838,8 +12087,9 @@ _proto_tree_add_bits_ret_val(proto_tree *tree, const int hfindex, tvbuff_t *tvb,
 
 	if (no_of_bits < 65) {
 		value = tvb_get_bits64(tvb, bit_offset, no_of_bits, encoding);
-	} else {
-		DISSECTOR_ASSERT_NOT_REACHED();
+	} else if (hf_field->type != FT_BYTES) {
+		REPORT_DISSECTOR_BUG("field %s passed to proto_tree_add_bits_ret_val() has a bit width of %u > 65",
+				     hf_field->abbrev, no_of_bits);
 		return NULL;
 	}
 
@@ -11878,8 +12128,7 @@ _proto_tree_add_bits_ret_val(proto_tree *tree, const int hfindex, tvbuff_t *tvb,
 			tfstring = (const true_false_string *)hf_field->strings;
 		return proto_tree_add_boolean_format(tree, hfindex, tvb, offset, length, (guint32)value,
 			"%s = %s: %s",
-			bf_str, hf_field->name,
-			value ? tfstring->true_string : tfstring->false_string);
+			bf_str, hf_field->name, tfs_get_string(!!value, tfstring));
 		break;
 
 	case FT_CHAR:
@@ -11919,8 +12168,19 @@ _proto_tree_add_bits_ret_val(proto_tree *tree, const int hfindex, tvbuff_t *tvb,
 		fill_label_number64(PITEM_FINFO(pi), lbl_str, TRUE);
 		break;
 
+	case FT_BYTES:
+		bytes = tvb_get_bits_array(NULL, tvb, bit_offset, no_of_bits, &bytes_length);
+		pi = proto_tree_add_bytes_with_length(tree, hfindex, tvb, offset, length, bytes, (gint) bytes_length);
+		proto_item_fill_label(PITEM_FINFO(pi), lbl_str);
+		proto_item_set_text(pi, "%s", lbl_str);
+		return pi;
+		break;
+
 	default:
-		DISSECTOR_ASSERT_NOT_REACHED();
+		REPORT_DISSECTOR_BUG("field %s has type %d (%s) not handled in proto_tree_add_bits_ret_val()",
+				     hf_field->abbrev,
+				     hf_field->type,
+				     ftype_name(hf_field->type));
 		return NULL;
 		break;
 	}
@@ -12060,8 +12320,7 @@ proto_tree_add_split_bits_item_ret_val(proto_tree *tree, const int hfindex, tvbu
 		return proto_tree_add_boolean_format(tree, hfindex,
 						     tvb, octet_offset, octet_length, (guint32)value,
 						     "%s = %s: %s",
-						     bf_str, hf_field->name,
-						     value ? tfstring->true_string : tfstring->false_string);
+						     bf_str, hf_field->name, tfs_get_string(!!value, tfstring));
 		break;
 
 	case FT_CHAR:
@@ -12102,7 +12361,10 @@ proto_tree_add_split_bits_item_ret_val(proto_tree *tree, const int hfindex, tvbu
 		break;
 
 	default:
-		DISSECTOR_ASSERT_NOT_REACHED();
+		REPORT_DISSECTOR_BUG("field %s has type %d (%s) not handled in proto_tree_add_split_bits_item_ret_val()",
+				     hf_field->abbrev,
+				     hf_field->type,
+				     ftype_name(hf_field->type));
 		return NULL;
 		break;
 	}
@@ -12169,7 +12431,10 @@ _proto_tree_add_bits_format_value(proto_tree *tree, const int hfindex,
 				     hf_field->abbrev, hf_field->name);
 	}
 
-	DISSECTOR_ASSERT(no_of_bits > 0);
+	if (no_of_bits == 0) {
+		REPORT_DISSECTOR_BUG("field %s passed to proto_tree_add_bits_format_value() has a bit width of 0",
+				     hf_field->abbrev);
+	}
 
 	/* Byte align offset */
 	offset = bit_offset>>3;
@@ -12186,7 +12451,8 @@ _proto_tree_add_bits_format_value(proto_tree *tree, const int hfindex,
 	if (no_of_bits < 65) {
 		value = tvb_get_bits64(tvb, bit_offset, no_of_bits, ENC_BIG_ENDIAN);
 	} else {
-		DISSECTOR_ASSERT_NOT_REACHED();
+		REPORT_DISSECTOR_BUG("field %s passed to proto_tree_add_bits_format_value() has a bit width of %u > 65",
+				     hf_field->abbrev, no_of_bits);
 		return NULL;
 	}
 
@@ -12247,7 +12513,10 @@ _proto_tree_add_bits_format_value(proto_tree *tree, const int hfindex,
 		break;
 
 	default:
-		DISSECTOR_ASSERT_NOT_REACHED();
+		REPORT_DISSECTOR_BUG("field %s has type %d (%s) not handled in proto_tree_add_bits_format_value()",
+				     hf_field->abbrev,
+				     hf_field->type,
+				     ftype_name(hf_field->type));
 		return NULL;
 		break;
 	}
@@ -12297,7 +12566,8 @@ proto_tree_add_uint_bits_format_value(proto_tree *tree, const int hfindex,
 			break;
 
 		default:
-			DISSECTOR_ASSERT_NOT_REACHED();
+			REPORT_DISSECTOR_BUG("field %s is not of type FT_UINT8, FT_UINT16, FT_UINT24, or FT_UINT32",
+			    hf_field->abbrev);
 			return NULL;
 			break;
 	}
@@ -12329,7 +12599,8 @@ proto_tree_add_uint64_bits_format_value(proto_tree *tree, const int hfindex,
 			break;
 
 		default:
-			DISSECTOR_ASSERT_NOT_REACHED();
+			REPORT_DISSECTOR_BUG("field %s is not of type FT_UINT40, FT_UINT48, FT_UINT56, or FT_UINT64",
+			    hf_field->abbrev);
 			return NULL;
 			break;
 	}
@@ -12382,7 +12653,8 @@ proto_tree_add_int_bits_format_value(proto_tree *tree, const int hfindex,
 			break;
 
 		default:
-			DISSECTOR_ASSERT_NOT_REACHED();
+			REPORT_DISSECTOR_BUG("field %s is not of type FT_INT8, FT_INT16, FT_INT24, or FT_INT32",
+			    hf_field->abbrev);
 			return NULL;
 			break;
 	}
@@ -12414,7 +12686,8 @@ proto_tree_add_int64_bits_format_value(proto_tree *tree, const int hfindex,
 			break;
 
 		default:
-			DISSECTOR_ASSERT_NOT_REACHED();
+			REPORT_DISSECTOR_BUG("field %s is not of type FT_INT40, FT_INT48, FT_INT56, or FT_INT64",
+			    hf_field->abbrev);
 			return NULL;
 			break;
 	}
@@ -12467,7 +12740,7 @@ proto_tree_add_boolean_bits_format_value64(proto_tree *tree, const int hfindex,
 }
 
 proto_item *
-proto_tree_add_ts_23_038_7bits_item(proto_tree *tree, const int hfindex, tvbuff_t *tvb,
+proto_tree_add_ts_23_038_7bits_packed_item(proto_tree *tree, const int hfindex, tvbuff_t *tvb,
 	const guint bit_offset, const gint no_of_chars)
 {
 	proto_item	  *pi;
@@ -12485,7 +12758,7 @@ proto_tree_add_ts_23_038_7bits_item(proto_tree *tree, const int hfindex, tvbuff_
 	byte_length = (((no_of_chars + 1) * 7) + (bit_offset & 0x07)) >> 3;
 	byte_offset = bit_offset >> 3;
 
-	string = tvb_get_ts_23_038_7bits_string(wmem_packet_scope(), tvb, bit_offset, no_of_chars);
+	string = tvb_get_ts_23_038_7bits_string_packed(wmem_packet_scope(), tvb, bit_offset, no_of_chars);
 
 	if (hfinfo->display == STR_UNICODE) {
 		DISSECTOR_ASSERT(g_utf8_validate(string, -1, NULL));
@@ -12567,7 +12840,8 @@ proto_tree_add_checksum(proto_tree *tree, tvbuff_t *tvb, const guint offset,
 		len = 4;
 		break;
 	default:
-		DISSECTOR_ASSERT_NOT_REACHED();
+		REPORT_DISSECTOR_BUG("field %s is not of type FT_UINT8, FT_UINT16, FT_UINT24, or FT_UINT32",
+		    hfinfo->abbrev);
 	}
 
 	if (flags & PROTO_CHECKSUM_NOT_PRESENT) {

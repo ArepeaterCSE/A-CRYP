@@ -18,7 +18,7 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later
  *
- * Ref: 3GPP TS 25.331 V15.4.0 (2018-09)
+ * Ref: 3GPP TS 25.331 V16.1.0 (2020-09)
  */
 
 /**
@@ -20098,7 +20098,7 @@ dissect_rrc_T_consecutive(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U
 }
 
 
-static const int * T_bitmap_bits[] = {
+static int * const T_bitmap_bits[] = {
   &hf_rrc_T_bitmap_chCode16_SF16,
   &hf_rrc_T_bitmap_chCode15_SF16,
   &hf_rrc_T_bitmap_chCode14_SF16,
@@ -44953,7 +44953,7 @@ dissect_rrc_UL_SynchronisationParameters_r4(tvbuff_t *tvb _U_, int offset _U_, a
 }
 
 
-static const int * T_sync_UL_CodesBitmap_bits[] = {
+static int * const T_sync_UL_CodesBitmap_bits[] = {
   &hf_rrc_T_sync_UL_CodesBitmap_code7,
   &hf_rrc_T_sync_UL_CodesBitmap_code6,
   &hf_rrc_T_sync_UL_CodesBitmap_code5,
@@ -52421,7 +52421,7 @@ dissect_rrc_INTEGER_2_5(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_,
 }
 
 
-static const int * T_availableSYNC_UlCodesIndics_bits[] = {
+static int * const T_availableSYNC_UlCodesIndics_bits[] = {
   &hf_rrc_T_availableSYNC_UlCodesIndics_sulCodeIndex7,
   &hf_rrc_T_availableSYNC_UlCodesIndics_sulCodeIndex6,
   &hf_rrc_T_availableSYNC_UlCodesIndics_sulCodeIndex5,
@@ -52472,7 +52472,7 @@ dissect_rrc_T_size2_02(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, 
 }
 
 
-static const int * T_subchannels_08_bits[] = {
+static int * const T_subchannels_08_bits[] = {
   &hf_rrc_T_subchannels_08_subCh3,
   &hf_rrc_T_subchannels_08_subCh2,
   &hf_rrc_T_subchannels_08_subCh1,
@@ -52503,7 +52503,7 @@ dissect_rrc_T_size4_02(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, 
 }
 
 
-static const int * T_subchannels_09_bits[] = {
+static int * const T_subchannels_09_bits[] = {
   &hf_rrc_T_subchannels_09_subCh7,
   &hf_rrc_T_subchannels_09_subCh6,
   &hf_rrc_T_subchannels_09_subCh5,
@@ -52648,7 +52648,7 @@ dissect_rrc_T_max_SYNC_UL_Transmissions_02(tvbuff_t *tvb _U_, int offset _U_, as
 }
 
 
-static const int * Sync_UL_Codes_Bitmap_bits[] = {
+static int * const Sync_UL_Codes_Bitmap_bits[] = {
   &hf_rrc_Sync_UL_Codes_Bitmap_code7,
   &hf_rrc_Sync_UL_Codes_Bitmap_code6,
   &hf_rrc_Sync_UL_Codes_Bitmap_code5,
@@ -54105,7 +54105,7 @@ dissect_rrc_T_consecutive_01(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx
 }
 
 
-static const int * T_bitmap_01_bits[] = {
+static int * const T_bitmap_01_bits[] = {
   &hf_rrc_T_bitmap_01_chCode32_SF32,
   &hf_rrc_T_bitmap_01_chCode31_SF32,
   &hf_rrc_T_bitmap_01_chCode30_SF32,
@@ -92124,7 +92124,7 @@ dissect_rrc_RRCConnectionRelease(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *
 }
 
 
-static const int * T_cipheringAlgorithmCap_bits[] = {
+static int * const T_cipheringAlgorithmCap_bits[] = {
   &hf_rrc_T_cipheringAlgorithmCap_spare15,
   &hf_rrc_T_cipheringAlgorithmCap_spare14,
   &hf_rrc_T_cipheringAlgorithmCap_spare13,
@@ -92153,7 +92153,7 @@ dissect_rrc_T_cipheringAlgorithmCap(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_
 }
 
 
-static const int * T_integrityProtectionAlgorithmCap_bits[] = {
+static int * const T_integrityProtectionAlgorithmCap_bits[] = {
   &hf_rrc_T_integrityProtectionAlgorithmCap_spare15,
   &hf_rrc_T_integrityProtectionAlgorithmCap_spare14,
   &hf_rrc_T_integrityProtectionAlgorithmCap_spare13,
@@ -92197,7 +92197,7 @@ dissect_rrc_SecurityCapability(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *ac
 }
 
 
-static const int * GsmSecurityCapability_bits[] = {
+static int * const GsmSecurityCapability_bits[] = {
   &hf_rrc_GsmSecurityCapability_a5_7,
   &hf_rrc_GsmSecurityCapability_a5_6,
   &hf_rrc_GsmSecurityCapability_a5_5,
@@ -111329,7 +111329,7 @@ static const value_string rrc_AccessStratumReleaseIndicator_vals[] = {
   {   9, "rel-13" },
   {  10, "rel-14" },
   {  11, "rel-15" },
-  {  12, "spare4" },
+  {  12, "rel-16" },
   {  13, "spare3" },
   {  14, "spare2" },
   {  15, "spare1" },
@@ -142650,7 +142650,7 @@ dissect_rrc_AC_To_ASC_MappingTable(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t
 }
 
 
-static const int * T_assignedSubChannelNumber_bits[] = {
+static int * const T_assignedSubChannelNumber_bits[] = {
   &hf_rrc_T_assignedSubChannelNumber_b3,
   &hf_rrc_T_assignedSubChannelNumber_b2,
   &hf_rrc_T_assignedSubChannelNumber_b1,
@@ -142683,7 +142683,7 @@ dissect_rrc_AccessServiceClass_FDD(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t
 }
 
 
-static const int * T_channelisationCodeIndices_bits[] = {
+static int * const T_channelisationCodeIndices_bits[] = {
   &hf_rrc_T_channelisationCodeIndices_chCodeIndex7,
   &hf_rrc_T_channelisationCodeIndices_chCodeIndex6,
   &hf_rrc_T_channelisationCodeIndices_chCodeIndex5,
@@ -142734,7 +142734,7 @@ dissect_rrc_T_size2(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, pro
 }
 
 
-static const int * T_subchannels_01_bits[] = {
+static int * const T_subchannels_01_bits[] = {
   &hf_rrc_T_subchannels_01_subCh3,
   &hf_rrc_T_subchannels_01_subCh2,
   &hf_rrc_T_subchannels_01_subCh1,
@@ -142765,7 +142765,7 @@ dissect_rrc_T_size4(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, pro
 }
 
 
-static const int * T_subchannels_02_bits[] = {
+static int * const T_subchannels_02_bits[] = {
   &hf_rrc_T_subchannels_02_subCh7,
   &hf_rrc_T_subchannels_02_subCh6,
   &hf_rrc_T_subchannels_02_subCh5,
@@ -142841,7 +142841,7 @@ dissect_rrc_AccessServiceClass_TDD(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t
 }
 
 
-static const int * T_channelisationCodeIndices_01_bits[] = {
+static int * const T_channelisationCodeIndices_01_bits[] = {
   &hf_rrc_T_channelisationCodeIndices_01_chCodeIndex15,
   &hf_rrc_T_channelisationCodeIndices_01_chCodeIndex14,
   &hf_rrc_T_channelisationCodeIndices_01_chCodeIndex13,
@@ -142900,7 +142900,7 @@ dissect_rrc_T_size2_01(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, 
 }
 
 
-static const int * T_subchannels_04_bits[] = {
+static int * const T_subchannels_04_bits[] = {
   &hf_rrc_T_subchannels_04_subCh3,
   &hf_rrc_T_subchannels_04_subCh2,
   &hf_rrc_T_subchannels_04_subCh1,
@@ -142931,7 +142931,7 @@ dissect_rrc_T_size4_01(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, 
 }
 
 
-static const int * T_subchannels_05_bits[] = {
+static int * const T_subchannels_05_bits[] = {
   &hf_rrc_T_subchannels_05_subCh7,
   &hf_rrc_T_subchannels_05_subCh6,
   &hf_rrc_T_subchannels_05_subCh5,
@@ -142966,7 +142966,7 @@ dissect_rrc_T_size8_01(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, 
 }
 
 
-static const int * T_subchannels_06_bits[] = {
+static int * const T_subchannels_06_bits[] = {
   &hf_rrc_T_subchannels_06_subCh15,
   &hf_rrc_T_subchannels_06_subCh14,
   &hf_rrc_T_subchannels_06_subCh13,
@@ -143207,7 +143207,7 @@ dissect_rrc_ASCSetting_TDD_r7(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *act
 }
 
 
-static const int * AvailableSignatures_bits[] = {
+static int * const AvailableSignatures_bits[] = {
   &hf_rrc_AvailableSignatures_signature15,
   &hf_rrc_AvailableSignatures_signature14,
   &hf_rrc_AvailableSignatures_signature13,
@@ -143236,7 +143236,7 @@ dissect_rrc_AvailableSignatures(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *a
 }
 
 
-static const int * AvailableSubChannelNumbers_bits[] = {
+static int * const AvailableSubChannelNumbers_bits[] = {
   &hf_rrc_AvailableSubChannelNumbers_subCh11,
   &hf_rrc_AvailableSubChannelNumbers_subCh10,
   &hf_rrc_AvailableSubChannelNumbers_subCh9,

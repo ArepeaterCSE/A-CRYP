@@ -67,8 +67,11 @@ is a notable example. While it's typically installed in a top-level
 directory, e.g. _C:\Python37_ or in %PROGRAMFILES%, e.g. _C:\Program
 Files\Python37_, Chocolatey tends to install it under
 _C:\ProgramData\chocolatey_ or _C:\Tools_. If you want to avoid this
-behavior you'll probabaly want to install Python using the packages from
+behavior you'll probably want to install Python using the packages from
 python.org.
+
+Other package managers for Windows include the https://docs.microsoft.com/en-us/windows/package-manager/[Windows Package Manager (winget)] and https://scoop.sh/[Scoop].
+As of May 2020 neither option provides all of the packages we require, but that might change in the future.
 
 [[ChToolsCMake]]
 
@@ -117,6 +120,11 @@ example, you can use -DBUILD_mmdbresolve=OFF to disable mmdbresolve.
 Let you set the path to a locally-compiled version of c-ares. Most
 optional libraries have xxx_INCLUDE_DIR and xxx_LIB flags that let you
 control their discovery.
+
+-DCMAKE_OSX_DEPLOYMENT_TARGET=10.12::
+Specify the minimum macOS version for Wireshark and each command line utility.
+Note that this doesn’t affect the minimum target for third-party libraries.
+For example, if you’re building for macOS 10.12 you’ll need to install https://doc.qt.io/archives/qt-5.13/supported-platforms.html[Qt 5.14 or earlier] and ensure that other libraries support macOS 10.12, for example by running `tools/macos-setup.sh -t 10.12`.
 
 -DENABLE_APPLICATION_BUNDLE=OFF:: Disable building an application bundle (Wireshark.app) on macOS
 
@@ -455,6 +463,9 @@ Asciidoctor markup.
 Our various output formats are generated using the following tools.
 Intermediate formats are in _italics_.
 
+Man page roff:: pod2man
+Man page HTML:: pod2html
+
 Guide HTML:: Asciidoctor → _DocBook XML_ → xsltproc + DocBook XSL
 Guide PDF:: Asciidoctor
 Guide HTML Help:: Asciidoctor → _DocBook XML_ → xsltproc + DocBook XSL → HHC
@@ -470,21 +481,25 @@ JavaScript (Asciidoctor.js). Only the Asciidoctor and AsciidoctorJ
 flavors are supported for building the Wireshark documentation and
 AsciidoctorJ is recommended.
 
-The guides and release notes were originally written in DocBook (hence
-the directory name). They were later converted to AsciiDoc and then
-migrated to Asciidoctor.
-https://asciidoctor.org/docs/migration/[`compat-mode`] is currently
-enabled for the guides, but we are steadily migrating to Asciidoctor’s
-modern (>= 1.5.0) syntax.
+The guides and release notes were originally written in DocBook (hence the directory name).
+They were later converted to AsciiDoc and then migrated to Asciidoctor.
+We currently use Asciidoctor’s modern (>= 1.5.0) syntax.
 
 PDF output requires Asciidoctor PDF. It is included with AsciidoctorJ
 but _not_ with Asciidoctor.
 
-==== Xsltproc And DocBook
+==== DocBook XML and XSL
 
-The single HTML, chunked HTML, and HTML Help guides are generated using
-DocBook XSL stylesheets. They in turn require an XSLT processor. We use
-`xsltproc`.
+Converting from DocBook to HTML and CHM requires the DocBook DTD
+(http://www.sagehill.net/docbookxsl/ToolsSetup.html) and DocBook
+stylesheets
+(http://www.sagehill.net/docbookxsl/InstallStylesheets.html).
+These are available via installable packages on most Linux distributions, Chocolatey, and Homebrew.
+
+==== xsltproc
+
+http://xmlsoft.org/xslt/[xsltproc] converts DocBook XML to various formats based on XSL stylesheets.
+It either ships as part of the operating system or is available via an installable package on most Linux distributions, Chocolatey, and Homebrew.
 
 ==== HTML Help
 
@@ -507,7 +522,7 @@ since 2002).
 
 [[ChToolsDebugger]]
 
-==== Debugger
+=== Debugger
 
 Using a good debugger can save you a lot of development time.
 
@@ -516,7 +531,7 @@ otherwise the debugger will simply fail or you will only see a lot of garbage.
 
 [[ChToolsMSVCDebugger]]
 
-===== Visual Studio Integrated Debugger
+==== Visual Studio Integrated Debugger
 
 You can use the integrated debugger of Visual Studio if your toolchain includes
 it.  Open the solution in your build directory and build and debug as normal
@@ -528,16 +543,16 @@ Studio from the same command prompt, e.g.
 
 [source,cmd]
 ----
-C:\Development\wsbuild32>set PATH="%PATH%;C:\Development\wsbuild32\run\RelwithDebInfo"
-C:\Development\wsbuild32>wireshark.sln
+C:\Development\wsbuild64>set PATH="%PATH%;C:\Development\wsbuild64\run\RelwithDebInfo"
+C:\Development\wsbuild64>wireshark.sln
 ----
 
 for PowerShell use
 
 [source,cmd]
 ----
-PS C:\Development\wsbuild32>$env:PATH += ";$(Convert-Path run\RelWithDebInfo)"
-PS C:\Development\wsbuild32>wireshark.sln
+PS C:\Development\wsbuild64>$env:PATH += ";$(Convert-Path run\RelWithDebInfo)"
+PS C:\Development\wsbuild64>wireshark.sln
 ----
 
 When Visual Studio has finished loading the solution, set the executable to
@@ -559,7 +574,7 @@ If you require a non-optimised version, then build using a debug configuration.
 
 [[ChToolsMSDebuggingTools]]
 
-===== Debugging Tools For Windows
+==== Debugging Tools For Windows
 
 You can also use the Microsoft Debugging Tools for Windows toolkit, which is a
 standalone GUI debugger. Although it’s not that comfortable compared to
@@ -578,14 +593,14 @@ PS:\> choco install windbg
 
 To debug Wireshark using WinDbg, open the built copy of Wireshark using
 the File -> Open Executable... menu,
-i.e. C:\Development\wsbuild32\run\RelWithDebInfo\Wireshark.exe.  To set a
+i.e. C:\Development\wsbuild64\run\RelWithDebInfo\Wireshark.exe.  To set a
 breakpoint open the required source file using the File -> Open Source File...
 menu and then click on the required line and press F9.  To run the program,
 press F5.
 
 If you require a non-optimised version, then build using a debug configuration, e.g.
 *`msbuild /m /p:Configuration=Debug Wireshark.sln`*. The build products will be found
-in C:\Development\wsbuild32\run\Debug\.
+in C:\Development\wsbuild64\run\Debug\.
 
 [[ChToolsBash]]
 
@@ -800,7 +815,7 @@ Your version string may vary.
 [discrete]
 ==== Windows
 
-A native Windows version of bison is available in the _winflexbison_
+A native Windows version of bison is available in the _winflexbison3_
 https://chocolatey.org/[Chocolatey] package. Note that the executable is named
 _win_bison_.
 
@@ -852,7 +867,7 @@ _win_flex_.
 
 [source,cmd]
 ----
-PS:\>choco install winflexbison
+PS:\> choco install winflexbison
 ----
 
 Native packages are available from other sources such as
@@ -938,7 +953,7 @@ copy status.  You can install it using Chocolatey:
 
 [source,cmd]
 ----
-PS:\>choco install poshgit
+PS:\> choco install poshgit
 ----
 
 [[ChToolsGitGUI]]
@@ -964,8 +979,7 @@ tree.
 It most cases you may not need the patch tool installed. Git and Gerrit should
 handle patches for you.
 
-You will find more instructions in <<ChSrcPatchApply>>on how to use the patch
-tool.
+// You will find more instructions in <<ChSrcPatchApply>>on how to use the patch tool.
 
 [[ChToolsUnixPatch]]
 
@@ -1034,17 +1048,17 @@ You can find more instructions on using NSIS in <<ChSrcNSIS>>.
 
 === Windows: WiX Toolset (Optional)
 
-The Wix Toolset can be used to generate Windows Installer (_.msi_)
-packages. You can download it from the link:https://wixtoolset.org/[WiX
-web site] or install it using Chocolatey:
+The Wix Toolset can be used to generate Windows Installer (_.msi_) packages.
+You can download it from the link:https://wixtoolset.org/[WiX web site] or install it using Chocolatey:
 
 [source,cmd]
 ----
 PS$> choco install wixtoolset
 ----
 
-Wireshark’s .msi packaging is currently experimental and the generated
-packages may be incomplete.
+This also requires the Visual C++ redistributable merge modules, which can be installed by selecting “Individual Components -> {cpp} 2019 Redistributable MSMs” in the Visual Studio installer.
+
+Wireshark’s .msi packaging is currently experimental and the generated packages may be incomplete.
 
 [[ChToolsPortableApps]]
 === Windows: PortableApps (Optional)

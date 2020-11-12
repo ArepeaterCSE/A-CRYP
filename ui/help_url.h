@@ -53,7 +53,7 @@ typedef enum {
     /* help pages (textfiles or local HTML User's Guide) */
     HELP_CONTENT = 200,
     HELP_GETTING_STARTED,           /* currently unused */
-    HELP_CAPTURE_OPTIONS_DIALOG,
+    HELP_CAPTURE_OPTIONS,           /* currently unused */
     HELP_CAPTURE_FILTERS_DIALOG,
     HELP_DISPLAY_FILTERS_DIALOG,
     HELP_FILTER_EXPRESSION_DIALOG,
@@ -65,7 +65,7 @@ typedef enum {
     HELP_FILESET_DIALOG,
     HELP_FIREWALL_DIALOG,
     HELP_GOTO_DIALOG,
-    HELP_CAPTURE_INTERFACES_DIALOG,
+    HELP_CAPTURE_OPTIONS_DIALOG,
     HELP_CAPTURE_MANAGE_INTERFACES_DIALOG,
     HELP_ENABLED_PROTOCOLS_DIALOG,
     HELP_ENABLED_HEURISTICS_DIALOG,
@@ -108,13 +108,6 @@ typedef enum {
     HELP_IAX2_ANALYSIS_DIALOG,
     HELP_TELEPHONY_RTP_PLAYER_DIALOG
 } topic_action_e;
-
-/** Given a topic action return its online (www.wireshark.org) URL or NULL.
- *
- * @param action Topic action, e.g. ONLINEPAGE_HOME or ONLINEPAGE_ASK.
- * @return A static URL or NULL. MUST NOT be freed.
- */
-const char *topic_online_url(topic_action_e action);
 
 /** Given a page in the Wireshark User's Guide return its URL. On Windows
  *  an attempt will be made to open User Guide URLs with HTML Help. If

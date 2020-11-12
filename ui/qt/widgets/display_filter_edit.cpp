@@ -152,7 +152,7 @@ void DisplayFilterEdit::contextMenuEvent(QContextMenuEvent *event) {
     menu->addSeparator();
     menu->addAction(na);
 
-    na = new QAction(tr("Display Filter Expression" UTF8_HORIZONTAL_ELLIPSIS), this);
+    na = new QAction(tr("Display Filter Expression…"), this);
     connect(na, &QAction::triggered, this, &DisplayFilterEdit::displayFilterExpression);
     menu->insertAction(first, na);
 
@@ -341,8 +341,8 @@ void DisplayFilterEdit::checkFilter(const QString& filter_text)
         wsApp->popStatus(WiresharkApplication::FilterSyntax);
 
     emit popFilterSyntaxStatus();
-    setToolTip(QString());
-    checkDisplayFilter(filter_text);
+    if (!checkDisplayFilter(filter_text))
+        return;
 
     switch (syntaxState()) {
     case Deprecated:
@@ -359,6 +359,7 @@ void DisplayFilterEdit::checkFilter(const QString& filter_text)
         break;
     }
     default:
+        setToolTip(QString());
         break;
     }
 
@@ -606,7 +607,7 @@ void DisplayFilterEdit::saveFilter()
 
 void DisplayFilterEdit::removeFilter()
 {
-    if (! actions_ && ! actions_->checkedAction())
+    if (! actions_ || ! actions_->checkedAction())
         return;
 
     QAction *ra = actions_->checkedAction();

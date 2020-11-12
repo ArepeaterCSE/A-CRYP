@@ -48,29 +48,8 @@
     </screenshots>
     <update_contact>wireshark-dev_at_wireshark.org</update_contact>
     <releases>
-        <release version="3.2.7" date="2020-09-23">
-            <url>https://www.wireshark.org/docs/relnotes/wireshark-3.2.7.html</url>
-        </release>
-        <release version="3.2.6" date="2020-08-12">
-            <url>https://www.wireshark.org/docs/relnotes/wireshark-3.2.6.html</url>
-        </release>
-        <release version="3.2.5" date="2020-07-01">
-            <url>https://www.wireshark.org/docs/relnotes/wireshark-3.2.5.html</url>
-        </release>
-        <release version="3.2.4" date="2020-05-19">
-            <url>https://www.wireshark.org/docs/relnotes/wireshark-3.2.4.html</url>
-        </release>
-        <release version="3.2.3" date="2020-04-08">
-            <url>https://www.wireshark.org/docs/relnotes/wireshark-3.2.3.html</url>
-        </release>
-        <release version="3.2.2" date="2020-02-26">
-            <url>https://www.wireshark.org/docs/relnotes/wireshark-3.2.2.html</url>
-        </release>
-        <release version="3.2.1" date="2020-01-15">
-            <url>https://www.wireshark.org/docs/relnotes/wireshark-3.2.1.html</url>
-        </release>
-        <release version="3.2.0" date="2019-12-18">
-            <url>https://www.wireshark.org/docs/relnotes/wireshark-3.2.0.html</url>
+        <release version="3.4.0" date="2020-10-29">
+            <url>https://www.wireshark.org/docs/relnotes/wireshark-3.4.0.html</url>
         </release>
     </releases>
 </application>

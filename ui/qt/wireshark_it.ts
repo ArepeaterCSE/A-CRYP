@@ -135,8 +135,8 @@
         <translation>Nome:</translation>
     </message>
     <message>
-        <source>Can&apos;t assign %1 to %2</source>
-        <translation>Impossibile assegnare %1 a %2</translation>
+        <source>Can&apos;t assign %1 to %2.</source>
+        <translation>Impossibile assegnare %1 a %2.</translation>
     </message>
 </context>
 <context>
@@ -320,6 +320,14 @@
     <message>
         <source>LE ACL Total Packets</source>
         <translation>Pacchetti totali ACL LE</translation>
+    </message>
+    <message>
+        <source>LE ISO MTU</source>
+        <translation>MTU ISO LE</translation>
+    </message>
+    <message>
+        <source>LE ISO Total Packets</source>
+        <translation>Pacchetti totali ISO LE</translation>
     </message>
     <message>
         <source>Inquiry Mode</source>
@@ -718,8 +726,20 @@
         <translation>Mostra byte in esadecimale</translation>
     </message>
     <message>
+        <source>…as bits</source>
+        <translation>…come bit</translation>
+    </message>
+    <message>
         <source>Show text based on packet</source>
         <translation>Mostra testo sulla base del pacchetto</translation>
+    </message>
+    <message>
+        <source>…as ASCII</source>
+        <translation>…come ASCII</translation>
+    </message>
+    <message>
+        <source>…as EBCDIC</source>
+        <translation>…come EBCDIC</translation>
     </message>
 </context>
 <context>
@@ -984,6 +1004,10 @@
         <translation>Trascorso</translation>
     </message>
     <message>
+        <source>Section %1</source>
+        <translation>Sezione %1</translation>
+    </message>
+    <message>
         <source>Capture</source>
         <translation>Cattura</translation>
     </message>
@@ -1080,8 +1104,8 @@
         <translation>Bit/s medi</translation>
     </message>
     <message>
-        <source>File Comment</source>
-        <translation>Commento file</translation>
+        <source>Section Comment</source>
+        <translation>Commento sezione</translation>
     </message>
     <message>
         <source>Packet Comments</source>
@@ -1170,10 +1194,10 @@
     </message>
 </context>
 <context>
-    <name>CaptureInterfacesDialog</name>
+    <name>CaptureOptionsDialog</name>
     <message>
         <source>Input</source>
-        <translation>Input</translation>
+        <translation>Ingresso</translation>
     </message>
     <message>
         <source>Interface</source>
@@ -1184,87 +1208,12 @@
         <translation>Traffico</translation>
     </message>
     <message>
-        <source>Capture Filter</source>
-        <translation>Filtro di cattura</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;You probably want to enable this. Usually a network card will only capture the traffic sent to its own network address. If you want to capture all traffic that the network card can &amp;quot;see&amp;quot;, mark this option. See the FAQ for some more details of capturing packets from a switched network.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Probabilmente vuoi abilitare questa opzione. Di solito una scheda di rete cattura solo il traffico inviato al proprio indirizzo. Se vuoi catturare tutto il traffico che la scheda di rete può &amp;quot;vedere&amp;quot; marca questa opzione. Leggi le FAQ per avere più dettagli sulle modalità di cattura dei pacchetti in una rete con switch.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>Output</source>
-        <translation>Output</translation>
-    </message>
-    <message>
-        <source>Output format:</source>
-        <translation>Formato dell&apos;output:</translation>
-    </message>
-    <message>
-        <source>pcapng</source>
-        <translation>pcapng</translation>
-    </message>
-    <message>
-        <source>pcap</source>
-        <translation>pcap</translation>
-    </message>
-    <message>
-        <source>Browse…</source>
-        <oldsource>Browse...</oldsource>
-        <translation>Sfoglia...</translation>
-    </message>
-    <message>
-        <source>File:</source>
-        <translation>File:</translation>
-    </message>
-    <message>
-        <source>megabytes</source>
-        <oldsource>Megabytes</oldsource>
-        <translation>megabyte</translation>
-    </message>
-    <message>
-        <source>kilobytes</source>
-        <oldsource>Kilobytes</oldsource>
-        <translation>kilobyte</translation>
-    </message>
-    <message>
-        <source>seconds</source>
-        <translation>secondi</translation>
-    </message>
-    <message>
-        <source>minutes</source>
-        <translation>minuti</translation>
-    </message>
-    <message>
-        <source>hours</source>
-        <translation>ore</translation>
-    </message>
-    <message>
-        <source>Show capture information during live capture</source>
-        <translation>Mostra le informazioni di cattura durante l&apos;esecuzione della cattura</translation>
-    </message>
-    <message>
-        <source>Stop capturing after the specified number of packets have been captured.</source>
-        <translation>Interrompi la cattura dopo che un certo numero di pacchetti sono stati catturati.</translation>
-    </message>
-    <message>
-        <source>Stop capturing after the specified amount of data has been captured.</source>
-        <translation>Interrompi la cattura dopo che una certa quantità di dati è stata catturata.</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Stop capturing after the specified amount of data has been captured.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Interrompi la cattura dopo che una certa quantità di dati è stata catturata.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>packets</source>
-        <translation>pacchetti</translation>
-    </message>
-    <message>
         <source>Link-layer Header</source>
         <translation>Intestazione del livello di collegamento</translation>
     </message>
     <message>
         <source>Promiscuous</source>
-        <translation>Modalità promiscua</translation>
+        <translation>Promiscua</translation>
     </message>
     <message>
         <source>Snaplen (B)</source>
@@ -1279,8 +1228,15 @@
         <translation>Modalità di monitoraggio</translation>
     </message>
     <message>
+        <source>Capture Filter</source>
+        <translation>Filtro di cattura</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;You probably want to enable this. Usually a network card will only capture the traffic sent to its own network address. If you want to capture all traffic that the network card can &amp;quot;see&amp;quot;, mark this option. See the FAQ for some more details of capturing packets from a switched network.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Probabilmente vuoi abilitare questa opzione. Di solito una scheda di rete cattura solo il traffico inviato al proprio indirizzo. Se vuoi catturare tutto il traffico che la scheda di rete può &amp;quot;vedere&amp;quot; marca questa opzione. Leggi le FAQ per avere più dettagli sul come catturare pacchetti in una rete con switch.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
         <source>Enable promiscuous mode on all interfaces</source>
-        <oldsource>Capture in promiscuous mode on all interfaces</oldsource>
         <translation>Abilita la modalità promiscua su tutte le interfacce</translation>
     </message>
     <message>
@@ -1289,12 +1245,10 @@
     </message>
     <message>
         <source>Manage Interfaces…</source>
-        <oldsource>Manage Interfaces...</oldsource>
-        <translation>Gestisci le interfacce...</translation>
+        <translation>Gestisci interfacce...</translation>
     </message>
     <message>
         <source>Capture filter for selected interfaces:</source>
-        <oldsource>Capture Filter for selected Interfaces:</oldsource>
         <translation>Filtro di cattura per le interfacce selezionate:</translation>
     </message>
     <message>
@@ -1302,41 +1256,88 @@
         <translation>Compila BPF</translation>
     </message>
     <message>
+        <source>Output</source>
+        <translation>Uscita</translation>
+    </message>
+    <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Enter the file name to which captured data will be written. By default, a temporary file will be used.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Inserisci il nome del file su cui i dati catturati verranno scritti. In modo predefinito, sarà utilizzato un file temporaneo.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Inserisci il nome del file su cui i dati catturati saranno scritti. In modo predefinito, sarà utilizzato un file temporaneo.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <source>Capture to a permanent file</source>
         <translation>Cattura su un file permanente</translation>
     </message>
     <message>
-        <source>gigabytes</source>
-        <oldsource>Gigabytes</oldsource>
-        <translation>gigabyte</translation>
+        <source>File:</source>
+        <translation>File:</translation>
     </message>
     <message>
-        <source>Switch to the next file after the specified number of packets have been captured.</source>
-        <translation>Passa al file successivo dopo aver catturato il numero di pacchetti specificato.</translation>
+        <source>Browse…</source>
+        <translation>Sfoglia...</translation>
+    </message>
+    <message>
+        <source>Output format:</source>
+        <translation>Formato di uscita:</translation>
+    </message>
+    <message>
+        <source>pcapng</source>
+        <translation>pcapng</translation>
+    </message>
+    <message>
+        <source>pcap</source>
+        <translation>pcap</translation>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Instead of using a single capture file, multiple files will be created.&lt;/p&gt;&lt;p&gt;The generated file names will contain an incrementing number and the start time of the capture.&lt;/p&gt;&lt;p&gt;NOTE: If enabled, at least one of the new-file criteria MUST be selected.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Invece di usare un singolo file di cattura, saranno creati file multipli.&lt;/p&gt;&lt;p&gt;I nomi di file generati conterranno un numero incrementale e l&apos;orario di inizio della cattura.&lt;/p&gt;&lt;p&gt;NOTA: se abilitata, almeno uno dei criteri per i nuovi file deve essere selezionato.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Invece di usare un singolo file di cattura, saranno creati file multipli.&lt;/p&gt;&lt;p&gt;I nomi di file generati conterranno un numero incrementale e l&apos;orario di inizio della cattura.&lt;/p&gt;&lt;p&gt;NOTA: se abilitata, almeno uno dei criteri per i nuovi file DEVE essere selezionato.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <source>Create a new file automatically…</source>
-        <translation>Crea un nuovo file automaticamente</translation>
+        <translation>Crea un nuovo file automaticamente...</translation>
     </message>
     <message>
         <source>after</source>
         <translation>dopo</translation>
     </message>
     <message>
+        <source>Switch to the next file after the specified number of packets have been captured.</source>
+        <translation>Passa al file successivo dopo aver catturato il numero di pacchetti specificato.</translation>
+    </message>
+    <message>
+        <source>packets</source>
+        <translation>pacchetti</translation>
+    </message>
+    <message>
         <source>Switch to the next file after the file size exceeds the specified file size.</source>
         <translation>Passa al file successivo quando la dimensione dei file supera la dimensione dei file specificata.</translation>
     </message>
     <message>
+        <source>kilobytes</source>
+        <translation>kilobyte</translation>
+    </message>
+    <message>
+        <source>megabytes</source>
+        <translation>megabyte</translation>
+    </message>
+    <message>
+        <source>gigabytes</source>
+        <translation>gigabyte</translation>
+    </message>
+    <message>
         <source>Switch to the next file when the time capturing to the current file exceeds the specified time.</source>
         <translation>Passa al file successivo quando il tempo di cattura del file corrente supera il tempo specificato.</translation>
+    </message>
+    <message>
+        <source>seconds</source>
+        <translation>secondi</translation>
+    </message>
+    <message>
+        <source>minutes</source>
+        <translation>minuti</translation>
+    </message>
+    <message>
+        <source>hours</source>
+        <translation>ore</translation>
     </message>
     <message>
         <source>when time is a multiple of</source>
@@ -1370,7 +1371,7 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Using this option will show the captured packets immediately on the main screen. Please note: this will slow down capturing, so increased packet drops might appear.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Selezionando questa opzione i pacchetti catturati saranno visualizzati immediatamente sullo schermo principale. Nota: ciò rallenterà la cattura, quindi si potrà osservare un incremento del numero di pacchetti persi.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Selezionando questa opzione i pacchetti catturati saranno visualizzati immediatamente nella schermata principale. Nota: ciò rallenterà la cattura, quindi si potrà osservare un incremento del numero di pacchetti persi.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <source>Update list of packets in real-time</source>
@@ -1389,6 +1390,10 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Mostra la finestra di informazioni durante la cattura.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
+        <source>Show capture information during live capture</source>
+        <translation>Mostra le informazioni di cattura durante l&apos;esecuzione della cattura</translation>
+    </message>
+    <message>
         <source>Name Resolution</source>
         <translation>Risoluzione dei nomi</translation>
     </message>
@@ -1397,12 +1402,12 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
         <translation>Effettua la risoluzione dei nomi del livello MAC durante la cattura.</translation>
     </message>
     <message>
-        <source>Resolve MAC Addresses</source>
+        <source>Resolve MAC addresses</source>
         <translation>Risolvi gli indirizzi MAC</translation>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Perform network layer name resolution while capturing.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Effettua la risoluzione dei nomi del livello MAC durante la cattura.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Effettua la risoluzione dei nomi del livello di rete durante la cattura.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <source>Resolve network names</source>
@@ -1418,24 +1423,35 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
     </message>
     <message>
         <source>Stop capture automatically after…</source>
-        <oldsource>Stop capture automatically after...</oldsource>
-        <translation>Interrompi la cattura automaticamente dopo...</translation>
-    </message>
-    <message>
-        <source>Stop capturing after the specified amount of time has passed.</source>
-        <translation>Interrompi la cattura dopo che il tempo specificato è passato.</translation>
+        <translation>Ferma la cattura automaticamente dopo...</translation>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Stop capturing after the specified number of packets have been captured.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Interrompi la cattura dopo che il numero di pacchetti specificato è stato catturato.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Ferma la cattura dopo che il numero di pacchetti specificato è stato catturato.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>Stop capturing after the specified number of packets have been captured.</source>
+        <translation>Ferma la cattura dopo che un certo numero di pacchetti è stato catturato.</translation>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Stop capturing after the specified number of files have been created.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Interrompi la cattura dopo che il numero di file specificato è stato creato.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Ferma la cattura dopo che il numero di file specificato è stato creato.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <source>Capture Interfaces</source>
-        <translation>Interfacce di cattura</translation>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Stop capturing after the specified amount of data has been captured.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Ferma la cattura dopo che una certa quantità di dati è stata catturata.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>Stop capturing after the specified amount of data has been captured.</source>
+        <translation>Ferma la cattura dopo che una certa quantità di dati è stata catturata.</translation>
+    </message>
+    <message>
+        <source>Stop capturing after the specified amount of time has passed.</source>
+        <translation>Ferma la cattura dopo che la quantità di tempo specificato è trascorsa.</translation>
+    </message>
+    <message>
+        <source>Capture Options</source>
+        <translation>Opzioni di cattura</translation>
     </message>
     <message>
         <source>Start</source>
@@ -1471,13 +1487,11 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
     </message>
     <message>
         <source>Multiple files: Requested filesize too large. The filesize cannot be greater than 2 GiB.</source>
-        <oldsource>Multiple files: Requested filesize too large! The filesize cannot be greater than 2 GiB.</oldsource>
         <translation>File multipli: la dimensione del file richiesta è troppo grande. La dimensione del file non può essere superiore a 2 GiB.</translation>
     </message>
     <message>
         <source>Multiple files: No capture file name given. You must specify a filename if you want to use multiple files.</source>
-        <oldsource>Multiple files: No capture file name given! You must specify a filename if you want to use multiple files.</oldsource>
-        <translation>File multipli: non è stato fornito un nome del file di cattura! Devi specificare un nome del file se vuoi usare file multipli.</translation>
+        <translation>File multipli: non è stato fornito un nome del file di cattura! Devi specificare un nome del file se vuoi usare più file.</translation>
     </message>
     <message>
         <source>Multiple files: No file limit given. You must specify a file size, interval, or number of packets for each file.</source>
@@ -1593,16 +1607,8 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
         <translation>Applica come filtro</translation>
     </message>
     <message>
-        <source>Import</source>
-        <translation>Importa</translation>
-    </message>
-    <message>
         <source>Select a file and add its filters to the end of the list.</source>
         <translation>Seleziona un file e aggiungi i suoi filtri alla fine dell&apos;elenco.</translation>
-    </message>
-    <message>
-        <source>Export</source>
-        <translation>Esporta</translation>
     </message>
     <message>
         <source>Save filters in a file.</source>
@@ -1611,6 +1617,14 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
     <message>
         <source>Coloring Rules %1</source>
         <translation>Regole di colorazione %1</translation>
+    </message>
+    <message>
+        <source>Import…</source>
+        <translation>Importa…</translation>
+    </message>
+    <message>
+        <source>Export…</source>
+        <translation>Esporta</translation>
     </message>
     <message>
         <source>Copy coloring rules from another profile.</source>
@@ -1767,18 +1781,16 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
 <context>
     <name>ConversationDialog</name>
     <message>
-        <source>Follow Stream</source>
-        <oldsource>Follow Stream...</oldsource>
-        <translation>Segui il flusso</translation>
+        <source>Follow Stream…</source>
+        <translation>Segui il flusso...</translation>
     </message>
     <message>
         <source>Follow a TCP or UDP stream.</source>
         <translation>Segui un flusso TCP o UDP.</translation>
     </message>
     <message>
-        <source>Graph</source>
-        <oldsource>Graph...</oldsource>
-        <translation>Grafico</translation>
+        <source>Graph…</source>
+        <translation>Grafico...</translation>
     </message>
     <message>
         <source>Graph a TCP conversation.</source>
@@ -1864,20 +1876,40 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
         <translation>Copia i byte del pacchetto come un dump esadecimale e ASCII.</translation>
     </message>
     <message>
+        <source>…as Hex Dump</source>
+        <translation>... come dump esadecimale</translation>
+    </message>
+    <message>
         <source>Copy packet bytes as a hex dump.</source>
         <translation>Copia i byte del pacchetto come un dump esadecimale.</translation>
+    </message>
+    <message>
+        <source>…as Printable Text</source>
+        <translation>...come testo stampabile</translation>
     </message>
     <message>
         <source>Copy only the printable text in the packet.</source>
         <translation>Copia solo il testo stampabile nel pacchetto.</translation>
     </message>
     <message>
+        <source>…as a Hex Stream</source>
+        <translation>...come un flusso esadecimale</translation>
+    </message>
+    <message>
         <source>Copy packet bytes as a stream of hex.</source>
         <translation>Copia i byte del pacchetto come un flusso esadecimale.</translation>
     </message>
     <message>
+        <source>…as Raw Binary</source>
+        <translation>...come binario grezzo</translation>
+    </message>
+    <message>
         <source>Copy packet bytes as application/octet-stream MIME data.</source>
         <translation>Copia i byte del pacchetto come dati MIME application/octet-stream.</translation>
+    </message>
+    <message>
+        <source>…as Escaped String</source>
+        <translation>...come stringa letterale</translation>
     </message>
     <message>
         <source>Copy packet bytes as an escaped string.</source>
@@ -1903,8 +1935,8 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
         <translation>Cancella tutti i comportamenti delle decodifiche.</translation>
     </message>
     <message>
-        <source>Decode As</source>
-        <translation>Decodifica come</translation>
+        <source>Decode As…</source>
+        <translation>Decodifica come...</translation>
     </message>
     <message>
         <source>Open </source>
@@ -1992,6 +2024,10 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
         <translation>Gestisci i segnalibri salvati.</translation>
     </message>
     <message>
+        <source>Display Filter Expression…</source>
+        <translation>Espressione del filtro di visualizzazione...</translation>
+    </message>
+    <message>
         <source>Apply a display filter %1 &lt;%2/&gt;</source>
         <translation>Applica un filtro di visualizzazione %1 &lt;%2/&gt;</translation>
     </message>
@@ -2010,10 +2046,6 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
     <message>
         <source>Left align buttons</source>
         <translation>Allinea i pulsanti a sinistra</translation>
-    </message>
-    <message>
-        <source>Display Filter Expression</source>
-        <translation>Espressione del filtro di visualizzazione</translation>
     </message>
     <message>
         <source>Apply a read filter %1</source>
@@ -2266,8 +2298,8 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
         <translation>Apri nel browser</translation>
     </message>
     <message>
-        <source>Save As</source>
-        <translation>Salva come</translation>
+        <source>Save As…</source>
+        <translation>Salva come...</translation>
     </message>
     <message>
         <source>Map file error</source>
@@ -2500,6 +2532,10 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
         <translation>Finestra</translation>
     </message>
     <message>
+        <source>Content Type:</source>
+        <translation>Tipo di contenuto:</translation>
+    </message>
+    <message>
         <source>Searching for objects</source>
         <translation>Ricerca oggetti</translation>
     </message>
@@ -2512,6 +2548,14 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
         <translation>Visualizza solo le voci che contengono questa stringa</translation>
     </message>
     <message>
+        <source>Preview</source>
+        <translation>Anteprima</translation>
+    </message>
+    <message>
+        <source>All Content-Types</source>
+        <translation>Tutti i tipi di contenuto</translation>
+    </message>
+    <message>
         <source>Export</source>
         <translation>Esporta</translation>
     </message>
@@ -2520,12 +2564,12 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
         <translation>%1 elenco oggetti</translation>
     </message>
     <message>
-        <source>Save Object As</source>
-        <translation>Salva oggetto come</translation>
+        <source>Save Object As…</source>
+        <translation>Salva oggetto come...</translation>
     </message>
     <message>
-        <source>Save All Objects In</source>
-        <translation>Salva tutti gli oggetti in</translation>
+        <source>Save All Objects In…</source>
+        <translation>Salva tutti gli oggetti in...</translation>
     </message>
 </context>
 <context>
@@ -2572,12 +2616,20 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
 <context>
     <name>ExtcapArgumentFileSelection</name>
     <message>
+        <source>Clear</source>
+        <translation>Pulisci</translation>
+    </message>
+    <message>
         <source>All Files (</source>
         <translation>Tutti i file (</translation>
     </message>
     <message>
         <source>Open File</source>
         <translation>Apri file</translation>
+    </message>
+    <message>
+        <source>Select File</source>
+        <translation>Seleziona file</translation>
     </message>
 </context>
 <context>
@@ -2682,6 +2734,22 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
     <message>
         <source>Not Selected</source>
         <translation>Non selezionati</translation>
+    </message>
+    <message>
+        <source>…and Selected</source>
+        <translation>...e selezionati</translation>
+    </message>
+    <message>
+        <source>…or Selected</source>
+        <translation>...o selezionati</translation>
+    </message>
+    <message>
+        <source>…and not Selected</source>
+        <translation>...e non selezionati</translation>
+    </message>
+    <message>
+        <source>…or not Selected</source>
+        <translation>...o non selezionati</translation>
     </message>
 </context>
 <context>
@@ -2905,15 +2973,15 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
         <translation>Configurazione personale</translation>
     </message>
     <message>
-        <source>dfilters, preferences, ethers, </source>
-        <translation>dfilters, preferences, ethers, </translation>
-    </message>
-    <message>
         <source>Global configuration</source>
         <translation>Configurazione globale</translation>
     </message>
     <message>
-        <source>dfilters, preferences, manuf, </source>
+        <source>dfilters, preferences, ethers, …</source>
+        <translation>dfilters, preferences, ethers, </translation>
+    </message>
+    <message>
+        <source>dfilters, preferences, manuf, …</source>
         <translation>dfilters, preferences, manuf, </translation>
     </message>
     <message>
@@ -3016,11 +3084,6 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
         <source>Print</source>
         <translation>Stampa</translation>
     </message>
-    <message>
-        <source>Save as</source>
-        <oldsource>Save as...</oldsource>
-        <translation>Salva come</translation>
-    </message>
     <message numerus="yes">
         <source>%Ln client pkt(s), </source>
         <translation type="vanished">
@@ -3056,16 +3119,16 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
         <translation>UTF-8</translation>
     </message>
     <message>
-        <source>UTF-16</source>
-        <translation>UTF-16</translation>
-    </message>
-    <message>
         <source>YAML</source>
         <translation>YAML</translation>
     </message>
     <message>
         <source>Raw</source>
         <translation>Grezzo</translation>
+    </message>
+    <message>
+        <source>Save as…</source>
+        <translation>Salva come...</translation>
     </message>
     <message>
         <source>Back</source>
@@ -3103,10 +3166,6 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
     <message>
         <source>Regex Find:</source>
         <translation>Trova espressione regolare:</translation>
-    </message>
-    <message>
-        <source>Save Stream Content As</source>
-        <translation>Salva il contenuto del flusso come</translation>
     </message>
     <message>
         <source>No capture file.</source>
@@ -3148,6 +3207,10 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
         <translation>Errore nella creazione di un filtro per questo flusso.</translation>
     </message>
     <message>
+        <source>Save Stream Content As…</source>
+        <translation>Salva il contenuto del flusso come...</translation>
+    </message>
+    <message>
         <source>[Stream output truncated]</source>
         <translation>[Flusso di output troncato]</translation>
     </message>
@@ -3175,9 +3238,9 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
         <translation>Suggerimento.</translation>
     </message>
     <message>
-        <source>Show and save data as</source>
-        <oldsource>Show data as</oldsource>
-        <translation>Mostra e salva i dati come</translation>
+        <source>Show data as</source>
+        <oldsource>Show and save data as</oldsource>
+        <translation>Mostra dati come</translation>
     </message>
     <message>
         <source>Stream</source>
@@ -3730,11 +3793,6 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
         <translation>Maiusc+Y</translation>
     </message>
     <message>
-        <source>Save As</source>
-        <oldsource>Save As...</oldsource>
-        <translation>Salva come</translation>
-    </message>
-    <message>
         <source>1 sec</source>
         <translation>1 sec</translation>
     </message>
@@ -3757,6 +3815,10 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
     <message>
         <source>I/O Graphs</source>
         <translation>Grafici I/O</translation>
+    </message>
+    <message>
+        <source>Save As…</source>
+        <translation>Salva come...</translation>
     </message>
     <message>
         <source>Copy</source>
@@ -3851,8 +3913,8 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
         <translation>Valori separati da virgola (*.csv)</translation>
     </message>
     <message>
-        <source>Save Graph As</source>
-        <translation>Salva i grafici come</translation>
+        <source>Save Graph As…</source>
+        <translation>Salva il grafico come...</translation>
     </message>
 </context>
 <context>
@@ -4050,8 +4112,8 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
         <translation>JPEG File Interchange Format (*.jpeg *.jpg)</translation>
     </message>
     <message>
-        <source>Save Graph As</source>
-        <translation>Salva grafico come</translation>
+        <source>Save Graph As…</source>
+        <translation>Salva il grafico come</translation>
     </message>
     <message>
         <source>Can&apos;t save in a file: Wrong length of captured packets.</source>
@@ -4094,8 +4156,12 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
         <translation>Impossibile salvare %1</translation>
     </message>
     <message>
-        <source>Saving %1</source>
-        <translation>Salvataggio di %1</translation>
+        <source>Saving %1…</source>
+        <translation>Salvataggio di %1...</translation>
+    </message>
+    <message>
+        <source>Analyzing IAX2</source>
+        <translation>Analisi IAX2</translation>
     </message>
     <message>
         <source>Save forward stream CSV</source>
@@ -4353,10 +4419,6 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
         <translation>Frame</translation>
     </message>
     <message>
-        <source>No interfaces found</source>
-        <translation>Nessuna interfaccia trovata</translation>
-    </message>
-    <message>
         <source>Wired</source>
         <translation>Cablata</translation>
     </message>
@@ -4409,12 +4471,28 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
         <translation>Interfacce di cattura esterne disabilitate.</translation>
     </message>
     <message>
-        <source>Interfaces not loaded (due to preference). Go to Capture </source>
-        <translation>Interfacce non caricate (a causa delle preferenze). Vai in Cattura</translation>
+        <source>&lt;p&gt;Local interfaces are unavailable because no packet capture driver is installed.&lt;/p&gt;&lt;p&gt;You can fix this by installing &lt;a href=&quot;https://nmap.org/npcap/&quot;&gt;Npcap&lt;/a&gt; or &lt;a href=&quot;https://www.winpcap.org/install/default.htm&quot;&gt;WinPcap&lt;/a&gt;.&lt;/p&gt;</source>
+        <translation>&lt;p&gt;Le interfacce locali non sono disponibili poiché non è installato alcun driver di cattura.&lt;/p&gt;&lt;p&gt;Puoi correggere questo problema installando &lt;a href=&quot;https://nmap.org/npcap/&quot;&gt;Npcap&lt;/a&gt; o &lt;a href=&quot;https://www.winpcap.org/install/default.htm&quot;&gt;WinPcap&lt;/a&gt;.&lt;/p&gt;</translation>
     </message>
     <message>
-        <source>You don&apos;t have permission to capture. You can &lt;a href=&quot;file://%1&quot;&gt;install ChmodBPF to fix this&lt;/a&gt;.</source>
-        <translation>Non hai i permessi per catturare. Puoi &lt;a href=&quot;file://%1&quot;&gt;installare ChmodBPF per correggere&lt;/a&gt;.</translation>
+        <source>&lt;p&gt;Local interfaces are unavailable because the packet capture driver isn&apos;t loaded.&lt;/p&gt;&lt;p&gt;You can fix this by running &lt;pre&gt;net start npcap&lt;/pre&gt; if you have Npcap installed or &lt;pre&gt;net start npf&lt;/pre&gt; if you have WinPcap installed. Both commands must be run as Administrator.&lt;/p&gt;</source>
+        <translation>&lt;p&gt;Le interfacce locali non sono disponibili poiché non è caricato alcun driver di cattura.&lt;/p&gt;&lt;p&gt;Puoi correggere questo problema eseguendo &lt;pre&gt;net start npcap&lt;/pre&gt;, se ha installato Npcap o &lt;pre&gt;net start npf&lt;/pre&gt;, se hai installato WinPcap. Entrambi i comandi devono essere eseguiti come amministratore.&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;p&gt;You don&apos;t have permission to capture on local interfaces.&lt;/p&gt;&lt;p&gt;You can fix this by &lt;a href=&quot;file://%1&quot;&gt;installing ChmodBPF&lt;/a&gt;.&lt;/p&gt;</source>
+        <translation>&lt;p&gt;Non hai i permessi per catturare sulle interfacce locali.&lt;/p&gt;&lt;p&gt;Puoi correggere questo problema &lt;a href=&quot;file://%1&quot;&gt;installando ChmodBPF&lt;/a&gt;.&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>You don&apos;t have permission to capture on local interfaces.</source>
+        <translation>Non hai i permessi per catturare sulle interfacce locali.</translation>
+    </message>
+    <message>
+        <source>No interfaces found.</source>
+        <translation>Nessuna interfaccia trovata.</translation>
+    </message>
+    <message>
+        <source>Interfaces not loaded (due to preference). Go to Capture </source>
+        <translation>Interfacce non caricate (a causa delle preferenze). Vai in Cattura</translation>
     </message>
     <message>
         <source>Start capture</source>
@@ -4453,10 +4531,6 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
 <context>
     <name>InterfaceTreeModel</name>
     <message>
-        <source>No Interfaces found.</source>
-        <translation>Nessuna interfaccia trovata.</translation>
-    </message>
-    <message>
         <source>Show</source>
         <translation>Mostra</translation>
     </message>
@@ -4467,6 +4541,14 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
     <message>
         <source>Interface Name</source>
         <translation>Nome dell&apos;interfaccia</translation>
+    </message>
+    <message>
+        <source>No interfaces found.</source>
+        <translation>Nessuna interfaccia trovata.</translation>
+    </message>
+    <message>
+        <source>This version of Wireshark was built without packet capture support.</source>
+        <translation>Questa versione di Wireshark è stata compilata senza supporto per la cattura dei pacchetti.</translation>
     </message>
     <message>
         <source>Local Pipe Path</source>
@@ -5364,6 +5446,10 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
         <translation>Byte pacchetto</translation>
     </message>
     <message>
+        <source>Packet Diagram</source>
+        <translation>Diagramma del pacchetto</translation>
+    </message>
+    <message>
         <source>None</source>
         <translation>Nessuno</translation>
     </message>
@@ -5712,8 +5798,8 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
         <translation>Grafico RLC LTE - nessun canale selezionato</translation>
     </message>
     <message>
-        <source>Save As</source>
-        <translation>Salva come</translation>
+        <source>Save As…</source>
+        <translation>Salva come...</translation>
     </message>
     <message>
         <source>%1 %2 (%3s seq %4 len %5)</source>
@@ -5756,8 +5842,8 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
         <translation>JPEG File Interchange Format (*.jpeg *.jpg)</translation>
     </message>
     <message>
-        <source>Save Graph As</source>
-        <translation>Salva grafico come</translation>
+        <source>Save Graph As…</source>
+        <translation>Salva il grafico come...</translation>
     </message>
 </context>
 <context>
@@ -5844,6 +5930,18 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
     <message>
         <source>Profile: %1</source>
         <translation>Profilo: %1</translation>
+    </message>
+    <message>
+        <source>Manage Profiles…</source>
+        <translation>Gestisci i profili...</translation>
+    </message>
+    <message>
+        <source>New…</source>
+        <translation>Nuovo...</translation>
+    </message>
+    <message>
+        <source>Edit…</source>
+        <translation>Modifica...</translation>
     </message>
     <message>
         <source>Import</source>
@@ -5950,18 +6048,6 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
         <translation>Nessun pacchetto</translation>
     </message>
     <message>
-        <source>Manage Profiles</source>
-        <translation>Gestisci i profili</translation>
-    </message>
-    <message>
-        <source>New</source>
-        <translation>Nuovo</translation>
-    </message>
-    <message>
-        <source>Edit</source>
-        <translation>Modifica</translation>
-    </message>
-    <message>
         <source>selected personal profile</source>
         <translation>profilo personale selezionato</translation>
     </message>
@@ -6032,8 +6118,8 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
         <translation>Applica come filtro</translation>
     </message>
     <message>
-        <source>Prepare a Filter</source>
-        <translation>Prepara un filtro</translation>
+        <source>Prepare as Filter</source>
+        <translation>Prepara come filtro</translation>
     </message>
     <message>
         <source>SCTP</source>
@@ -6955,6 +7041,10 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
         <translation>Filtra questa associazione</translation>
     </message>
     <message>
+        <source>&amp;I/O Graphs</source>
+        <translation>Grafici &amp;I/O</translation>
+    </message>
+    <message>
         <source>&amp;Conversations</source>
         <translation>&amp;Conversazioni</translation>
     </message>
@@ -6977,6 +7067,14 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
     <message>
         <source>Reset appearance layout to default size</source>
         <translation>Ripristina la disposizione dell&apos;aspetto alla dimensione predefinita</translation>
+    </message>
+    <message>
+        <source>Packet &amp;Diagram</source>
+        <translation>&amp;Diagramma del pacchetto</translation>
+    </message>
+    <message>
+        <source>Show or hide the packet diagram</source>
+        <translation>Mostra o nascondi il diagramma del pacchetto</translation>
     </message>
     <message>
         <source>Show each conversation hash table</source>
@@ -7205,10 +7303,6 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
     <message>
         <source>Export PDUs to File…</source>
         <translation>Esporta PDU su file...</translation>
-    </message>
-    <message>
-        <source>&amp;I/O Graph</source>
-        <translation>Grafici &amp;I/O</translation>
     </message>
     <message>
         <source>Create graphs based on display filter fields</source>
@@ -7725,11 +7819,6 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
         <translation>Abilita e disabilita protocolli specifici</translation>
     </message>
     <message>
-        <source>Check for Updates</source>
-        <oldsource>Check for Updates...</oldsource>
-        <translation>Verifica aggiornamenti</translation>
-    </message>
-    <message>
         <source> before quitting</source>
         <translation> prima di uscire</translation>
     </message>
@@ -7792,12 +7881,16 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
         <translation>Le modifiche saranno perse se non le salvi.</translation>
     </message>
     <message>
+        <source>Check for Updates…</source>
+        <translation>Verifica aggiornamenti...</translation>
+    </message>
+    <message>
         <source>Unable to drop files during capture.</source>
         <translation>Impossibile scartare file durante la cattura.</translation>
     </message>
     <message>
         <source>Do you want to stop the capture and save the captured packets%1?</source>
-        <translation>Vuoi interrompere la cattura e salvare i pacchetti catturati%1?</translation>
+        <translation>Vuoi fermare la cattura e salvare i pacchetti catturati%1?</translation>
     </message>
     <message>
         <source>Do you want to save the captured packets%1?</source>
@@ -7848,28 +7941,16 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
         <translation>errore durante l&apos;apertura di un altro file</translation>
     </message>
     <message>
+        <source>Merging files.</source>
+        <translation>Unisci i file.</translation>
+    </message>
+    <message>
         <source>%1: %2</source>
         <translation>%1: %2</translation>
     </message>
     <message>
-        <source>Saving %1</source>
-        <translation>Salvataggio di %1</translation>
-    </message>
-    <message>
-        <source>No interface selected</source>
-        <translation>Nessuna interfaccia selezionata</translation>
-    </message>
-    <message>
-        <source>Invalid capture filter</source>
-        <translation>Filtro di cattura invalido</translation>
-    </message>
-    <message>
         <source>Clear Menu</source>
         <translation>Pulisci menu</translation>
-    </message>
-    <message>
-        <source>Please wait while Wireshark is initializing</source>
-        <translation>Attendi l&apos;inizializzazione di Wireshark</translation>
     </message>
     <message>
         <source> before closing the file</source>
@@ -7896,10 +7977,6 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
         <translation>Dati grezzi (*.bin *.dat *.raw);;Tutti i file (</translation>
     </message>
     <message>
-        <source>Merging files</source>
-        <translation>Unisci i file</translation>
-    </message>
-    <message>
         <source>Couldn&apos;t copy text. Try another item.</source>
         <translation>Non riesco a copiare il testo. Prova un&apos;altra voce.</translation>
     </message>
@@ -7916,10 +7993,6 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
         <translation> prima di ricaricare il file</translation>
     </message>
     <message>
-        <source>No filter available. Try another </source>
-        <translation>Nessun filtro disponibile. Provane un altro </translation>
-    </message>
-    <message>
         <source>Error compiling filter for this conversation.</source>
         <translation>Errore durante la compilazione del filtro per questa conversazione.</translation>
     </message>
@@ -7928,12 +8001,24 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
         <translation>Nessun pacchetto precedente/successivo in conversazione.</translation>
     </message>
     <message>
-        <source>No Interface Selected</source>
-        <translation>Nessuna interfaccia selezionata</translation>
+        <source>No interface selected.</source>
+        <translation>Nessuna interfaccia selezionata.</translation>
+    </message>
+    <message>
+        <source>Saving %1…</source>
+        <translation>Salvataggio di %1...</translation>
+    </message>
+    <message>
+        <source>Invalid capture filter.</source>
+        <translation>Filtro di cattura invalido.</translation>
     </message>
     <message>
         <source> before starting a new capture</source>
         <translation> prima di iniziare una nuova cattura</translation>
+    </message>
+    <message>
+        <source>Please wait while Wireshark is initializing…</source>
+        <translation>Attendi l&apos;inizializzazione di Wireshark...</translation>
     </message>
     <message>
         <source>There are no TLS Session Keys to save.</source>
@@ -7949,6 +8034,30 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
     <message>
         <source>TLS Session Keys (*.keys *.txt);;All Files (</source>
         <translation>Chiavi di sessione SSL (*.keys *.txt);;Tutti i file (</translation>
+    </message>
+    <message>
+        <source>No filter available. Try another %1.</source>
+        <translation>Nessun filtro disponibile. Prova un altro %1.</translation>
+    </message>
+    <message>
+        <source>column</source>
+        <translation>colonna</translation>
+    </message>
+    <message>
+        <source>item</source>
+        <translation>elemento</translation>
+    </message>
+    <message>
+        <source>The &quot;%1&quot; column already exists.</source>
+        <translation>La colonna &quot;%1&quot; esiste già.</translation>
+    </message>
+    <message>
+        <source>The &quot;%1&quot; column already exists as &quot;%2&quot;.</source>
+        <translation>La colonna &quot;%1&quot; esiste già come &quot;%2&quot;.</translation>
+    </message>
+    <message>
+        <source>No Interface Selected.</source>
+        <translation>Nessuna interfaccia selezionata.</translation>
     </message>
     <message>
         <source> before restarting the capture</source>
@@ -8041,6 +8150,22 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
     <message>
         <source>Icons &amp; Text</source>
         <translation>Icone e testo</translation>
+    </message>
+    <message>
+        <source>Window title</source>
+        <translation>Titolo della finestra</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Custom window title to be appended to the existing title&lt;br/&gt;%F = file path of the capture file&lt;br/&gt;%P = profile name&lt;br/&gt;%S = a conditional separator (&amp;quot; - &amp;quot;) that only shows when surrounded by variables with values or static text&lt;br/&gt;%V = version info&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Titolo della finestra personalizzato da aggiungere al titolo esistente&lt;br/&gt;%F = percorso del file di cattura&lt;br/&gt;%P = nome del profilo&lt;br/&gt;%S = un separatore condizionale (&amp;quot; - &amp;quot;) che è mostrato solo quando è circondato da variabili con valori o testo statico&lt;br/&gt;%V = informaziini di versione&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>Prepend window title</source>
+        <translation>Anteponi il titolo della finestra</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Custom window title to be prepended to the existing title&lt;br/&gt;%F = file path of the capture file&lt;br/&gt;%P = profile name&lt;br/&gt;%S = a conditional separator (&amp;quot; - &amp;quot;) that only shows when surrounded by variables with values or static text&lt;br/&gt;%V = version info&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Titolo della finestra personalizzato da anteporre al titolo esistente&lt;br/&gt;%F = percorso del file di cattura&lt;br/&gt;%P = nome del profilo&lt;br/&gt;%S = un separatore condizionale (&amp;quot; - &amp;quot;) che è mostrato solo quando è circondato da variabili con valori o testo statico&lt;br/&gt;%V = informaziini di versione&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <source>Language: </source>
@@ -8345,6 +8470,49 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
     </message>
 </context>
 <context>
+    <name>PacketDiagram</name>
+    <message>
+        <source>Packet diagram</source>
+        <translation>Diagramma del pacchetto</translation>
+    </message>
+    <message>
+        <source>Show Field Values</source>
+        <translation>Mostra i valori dei campi</translation>
+    </message>
+    <message>
+        <source>Save Diagram As…</source>
+        <translation>Salva diagramma come...</translation>
+    </message>
+    <message>
+        <source>Copy as Raster Image</source>
+        <translation>Copia come immagine raster</translation>
+    </message>
+    <message>
+        <source>…as SVG</source>
+        <translation>…come SVG</translation>
+    </message>
+    <message>
+        <source>Portable Network Graphics (*.png)</source>
+        <translation>Portable Network Graphics (*.png)</translation>
+    </message>
+    <message>
+        <source>Windows Bitmap (*.bmp)</source>
+        <translation>Windows Bitmap (*.bmp)</translation>
+    </message>
+    <message>
+        <source>JPEG File Interchange Format (*.jpeg *.jpg)</source>
+        <translation>JPEG File Interchange Format (*.jpeg *.jpg)</translation>
+    </message>
+    <message>
+        <source>Scalable Vector Graphics (*.svg)</source>
+        <translation>Scalable Vector Graphics (*.svg)</translation>
+    </message>
+    <message>
+        <source>Save Graph As…</source>
+        <translation>Salva il grafico come...</translation>
+    </message>
+</context>
+<context>
     <name>PacketDialog</name>
     <message>
         <source>Dialog</source>
@@ -8437,12 +8605,24 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
 <context>
     <name>PacketList</name>
     <message>
+        <source>Protocol Preferences</source>
+        <translation>Preferenze di protocollo</translation>
+    </message>
+    <message>
         <source>Summary as Text</source>
         <translation>Riepilogo come testo</translation>
     </message>
     <message>
-        <source>Decode As</source>
-        <translation>Decodifica come</translation>
+        <source>…as CSV</source>
+        <translation>…come CSV</translation>
+    </message>
+    <message>
+        <source>…as YAML</source>
+        <translation>…come YAML</translation>
+    </message>
+    <message>
+        <source>Decode As…</source>
+        <translation>Decodifica come...</translation>
     </message>
     <message>
         <source>Frame %1: %2
@@ -8472,10 +8652,6 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
         <translation>Allinea a destra</translation>
     </message>
     <message>
-        <source>Column Preferences</source>
-        <translation>Preferenze delle colonne</translation>
-    </message>
-    <message>
         <source>Edit Column</source>
         <translation>Modifica colonna</translation>
     </message>
@@ -8484,8 +8660,12 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
         <translation>Ridimensiona al contenuto</translation>
     </message>
     <message>
-        <source>Resize Column to Width</source>
-        <translation>Ridimensiona colonna alla larghezza</translation>
+        <source>Column Preferences…</source>
+        <translation>Preferenze delle colonne...</translation>
+    </message>
+    <message>
+        <source>Resize Column to Width…</source>
+        <translation>Ridimensiona colonna alla larghezza...</translation>
     </message>
     <message>
         <source>Resolve Names</source>
@@ -8507,8 +8687,8 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
 <context>
     <name>PacketListModel</name>
     <message>
-        <source>Sorting &quot;%1&quot;</source>
-        <translation>Ordinamento di &quot;%1&quot;</translation>
+        <source>Sorting &quot;%1&quot;…</source>
+        <translation>Ordinamento di &quot;%1&quot;...</translation>
     </message>
 </context>
 <context>
@@ -8638,8 +8818,12 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
         <translation>una preferenza</translation>
     </message>
     <message>
-        <source>Open %1 preferences</source>
-        <translation>Apri le preferenze di %1</translation>
+        <source>Browse…</source>
+        <translation>Sfoglia...</translation>
+    </message>
+    <message>
+        <source>Open %1 preferences…</source>
+        <translation>Apri le preferenze di %1...</translation>
     </message>
     <message>
         <source>Invalid value.</source>
@@ -8723,12 +8907,12 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
         <translation>Stampa</translation>
     </message>
     <message>
-        <source>&amp;Print</source>
-        <translation>Stam&amp;pa</translation>
+        <source>&amp;Print…</source>
+        <translation>Stam&amp;pa...</translation>
     </message>
     <message>
-        <source>Page &amp;Setup</source>
-        <translation>Impostazioni &amp;pagina</translation>
+        <source>Page &amp;Setup…</source>
+        <translation>Impostazioni &amp;pagina...</translation>
     </message>
     <message>
         <source>%1 %2 total packets, %3 shown</source>
@@ -9023,6 +9207,10 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
         <source>Frame</source>
         <translation>Frame</translation>
     </message>
+    <message>
+        <source>TextLabel</source>
+        <translation>EtichettaTesto</translation>
+    </message>
 </context>
 <context>
     <name>ProtoTree</name>
@@ -9201,8 +9389,8 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
         <translation>%1 non ha preferenze</translation>
     </message>
     <message>
-        <source>Open %1 preferences</source>
-        <translation>Apri le preferenze di %1</translation>
+        <source>Open %1 preferences…</source>
+        <translation>Apri le preferenze di %1...</translation>
     </message>
 </context>
 <context>
@@ -9252,8 +9440,8 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
         <translation>Applica come filtro</translation>
     </message>
     <message>
-        <source>Prepare a Filter</source>
-        <translation>Prepara un filtro</translation>
+        <source>Prepare as Filter</source>
+        <translation>Prepara come filtro</translation>
     </message>
     <message>
         <source>Find</source>
@@ -9284,6 +9472,22 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
         <translation>Non selezionati</translation>
     </message>
     <message>
+        <source>…and Selected</source>
+        <translation>...e selezionati</translation>
+    </message>
+    <message>
+        <source>…or Selected</source>
+        <translation>...o selezionati</translation>
+    </message>
+    <message>
+        <source>…and not Selected</source>
+        <translation>...e non selezionati</translation>
+    </message>
+    <message>
+        <source>…or not Selected</source>
+        <translation>...o non selezionati</translation>
+    </message>
+    <message>
         <source>A </source>
         <translation>A </translation>
     </message>
@@ -9294,10 +9498,6 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
     <message>
         <source>Any </source>
         <translation>Tutti </translation>
-    </message>
-    <message>
-        <source>Prepare as Filter</source>
-        <translation>Prepara come filtro</translation>
     </message>
     <message>
         <source>Don&apos;t show this message again.</source>
@@ -9318,14 +9518,6 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
     <message>
         <source>%1 entries.</source>
         <translation>%1 voci.</translation>
-    </message>
-    <message>
-        <source>Edit</source>
-        <translation>Modifica</translation>
-    </message>
-    <message>
-        <source>Browse</source>
-        <translation>Sfoglia</translation>
     </message>
     <message>
         <source>Base station</source>
@@ -9492,6 +9684,34 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
         <translation>LCID 10</translation>
     </message>
     <message>
+        <source>LCID 32</source>
+        <translation>LCID 32</translation>
+    </message>
+    <message>
+        <source>LCID 33</source>
+        <translation>LCID 33</translation>
+    </message>
+    <message>
+        <source>LCID 34</source>
+        <translation>LCID 34</translation>
+    </message>
+    <message>
+        <source>LCID 35</source>
+        <translation>LCID 35</translation>
+    </message>
+    <message>
+        <source>LCID 36</source>
+        <translation>LCID 36</translation>
+    </message>
+    <message>
+        <source>LCID 37</source>
+        <translation>LCID 37</translation>
+    </message>
+    <message>
+        <source>LCID 38</source>
+        <translation>LCID 38</translation>
+    </message>
+    <message>
         <source>TM</source>
         <translation>TM</translation>
     </message>
@@ -9590,6 +9810,18 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
     <message>
         <source>Default value is empty</source>
         <translation>Il valore predefinito è vuoto</translation>
+    </message>
+    <message>
+        <source>Gap in dissection</source>
+        <translation>Divario nella decodifica</translation>
+    </message>
+    <message>
+        <source>Edit…</source>
+        <translation>Modifica...</translation>
+    </message>
+    <message>
+        <source>Browse…</source>
+        <translation>Sfoglia...</translation>
     </message>
 </context>
 <context>
@@ -10235,6 +10467,10 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
         <translation>Impossibile salvare i dati RTP.</translation>
     </message>
     <message>
+        <source>Save Graph As…</source>
+        <translation>Salva grafico come...</translation>
+    </message>
+    <message>
         <source>Can&apos;t synchronize when only one channel is selected</source>
         <translation>Impossibile selezionare quando è selezionato solo un canale</translation>
     </message>
@@ -10249,6 +10485,14 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
     <message>
         <source>Raw (*.raw)</source>
         <translation>Raw (*.raw)</translation>
+    </message>
+    <message>
+        <source>Saving %1…</source>
+        <translation>Salvataggio di %1...</translation>
+    </message>
+    <message>
+        <source>Analyzing RTP</source>
+        <translation>Analisi RTP</translation>
     </message>
     <message>
         <source>Information</source>
@@ -10311,10 +10555,6 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
         <translation>JPEG File Interchange Format (*.jpeg *.jpg)</translation>
     </message>
     <message>
-        <source>Save Graph As</source>
-        <translation>Salva grafico come</translation>
-    </message>
-    <message>
         <source>Can&apos;t save in a file: Wrong length of captured packets.</source>
         <translation>Impossibile salvare in un file: lunghezza errata dei pacchetti catturati. </translation>
     </message>
@@ -10353,10 +10593,6 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
     <message>
         <source>Unable to save %1</source>
         <translation>Impossibile salvare %1</translation>
-    </message>
-    <message>
-        <source>Saving %1</source>
-        <translation>Salvataggio di %1</translation>
     </message>
     <message>
         <source>Error</source>
@@ -10403,6 +10639,10 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
     <message>
         <source>RTP Player</source>
         <translation>Lettore RTP</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>Riproduci</translation>
     </message>
     <message>
         <source>Source Address</source>
@@ -10680,8 +10920,16 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
         <translation>Silenzio inserito</translation>
     </message>
     <message>
-        <source>%1. Press &quot;G&quot; to go to packet %2</source>
-        <translation>%1. Premi &quot;G&quot; per andare al pacchetto %2</translation>
+        <source>Double click to change audio routing</source>
+        <translation>Doppio clic per cambiare l&apos;instradamento dell&apos;audio</translation>
+    </message>
+    <message>
+        <source>Start: %1. Double click to set start of playback.</source>
+        <translation>Avvio: %1. Doppio clic per impostare l&apos;avvio della riproduzione.</translation>
+    </message>
+    <message>
+        <source>Start: %1, cursor: %2. Press &quot;G&quot; to go to packet %3. Double click to set start of playback.</source>
+        <translation>Avvio: %1, cursore: %2. Premi &quot;G&quot; per portarti sul pacchetti %3. Doppio clic per impostare l&apos;avvio della riproduzione.</translation>
     </message>
     <message>
         <source>Unknown</source>
@@ -10843,9 +11091,8 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
         <translation>Flussi RTP</translation>
     </message>
     <message>
-        <source>Export</source>
-        <oldsource>Export...</oldsource>
-        <translation>Esporta</translation>
+        <source>Export…</source>
+        <translation>Esporta...</translation>
     </message>
     <message>
         <source>Copy</source>
@@ -10868,8 +11115,8 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
         <translation>, selezionati %1, pacchetti totali %2</translation>
     </message>
     <message>
-        <source>Save RTPDump As</source>
-        <translation>Salva RTPDump come</translation>
+        <source>Save RTPDump As…</source>
+        <translation>Salva RTPDump come...</translation>
     </message>
 </context>
 <context>
@@ -11550,8 +11797,8 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
         <translation>JPEG File Interchange Format (*.jpeg *.jpg)</translation>
     </message>
     <message>
-        <source>Save Graph As</source>
-        <translation>Salva il Grafico Come</translation>
+        <source>Save Graph As…</source>
+        <translation>Salva il frafico come...</translation>
     </message>
 </context>
 <context>
@@ -11669,6 +11916,10 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
         <translation>Nessuna area di ricerca valida selezionata. Segnala il problema alla squadra di sviluppo.</translation>
     </message>
     <message>
+        <source>Searching for %1…</source>
+        <translation>Ricerca di %1...</translation>
+    </message>
+    <message>
         <source>No packet contained those bytes.</source>
         <translation>Nessun pacchetto contiene questi byte.</translation>
     </message>
@@ -11704,9 +11955,8 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
         <translation>Commento</translation>
     </message>
     <message>
-        <source>Save As</source>
-        <oldsource>Save As...</oldsource>
-        <translation>Salva come</translation>
+        <source>Save As…</source>
+        <translation>Salva come...</translation>
     </message>
     <message>
         <source>No data</source>
@@ -11747,9 +11997,8 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
         <translation>ASCII (*.txt)</translation>
     </message>
     <message>
-        <source>Save Graph As</source>
-        <oldsource>Wireshark: Save Graph As...</oldsource>
-        <translation>Salva grafico come</translation>
+        <source>Save Graph As…</source>
+        <translation>Salva il grafico come...</translation>
     </message>
     <message>
         <source>Flow</source>
@@ -12109,20 +12358,12 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
         <translation>Immagine</translation>
     </message>
     <message>
-        <source>ISO 8859-1</source>
-        <translation>ISO 8859-1</translation>
-    </message>
-    <message>
         <source>Raw</source>
         <translation>Grezzo</translation>
     </message>
     <message>
         <source>UTF-8</source>
         <translation>UTF-8</translation>
-    </message>
-    <message>
-        <source>UTF-16</source>
-        <translation>UTF-16</translation>
     </message>
     <message>
         <source>YAML</source>
@@ -12137,8 +12378,12 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
         <translation>Copia</translation>
     </message>
     <message>
-        <source>Save as</source>
-        <translation>Salva come</translation>
+        <source>Save as…</source>
+        <translation>Salva come...</translation>
+    </message>
+    <message>
+        <source>Save Selected Packet Bytes As…</source>
+        <translation>Salva byte del pacchetto selezionato come...</translation>
     </message>
     <message numerus="yes">
         <source>Displaying %Ln byte(s).</source>
@@ -12150,10 +12395,6 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
     <message>
         <source>Regex Find:</source>
         <translation>Trova espressione regolare:</translation>
-    </message>
-    <message>
-        <source>Save Selected Packet Bytes As</source>
-        <translation>Salva byte del pacchetto selezionato come</translation>
     </message>
 </context>
 <context>
@@ -12279,8 +12520,12 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
 <context>
     <name>SyntaxLineEdit</name>
     <message>
-        <source>&quot;%1&quot; is deprecated or may have unexpected results. See the User&apos;s Guide.</source>
-        <translation>&quot;%1&quot; è sconsigliato e potrebbe avere dei comportamenti inattesi. Vedi il Manuale utente.</translation>
+        <source>&quot;%1&quot; is deprecated in favour of &quot;%2&quot;. See the User&apos;s Guide.</source>
+        <translation>&quot;%1&quot; è sconsigliato in favore di &quot;%2&quot;. Vedi il Manuale utente.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; may have unexpected results. See the User&apos;s Guide.</source>
+        <translation>&quot;%1&quot; potrebbe avere dei risultati inattesi. Vedi il Manuale utente.</translation>
     </message>
 </context>
 <context>
@@ -12784,9 +13029,8 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
         <translation>Maiusc+Y</translation>
     </message>
     <message>
-        <source>Save As</source>
-        <oldsource>Save As...</oldsource>
-        <translation>Salva come</translation>
+        <source>Save As…</source>
+        <translation>Salva come...</translation>
     </message>
     <message>
         <source>No Capture Data</source>
@@ -12861,8 +13105,8 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
         <translation>JPEG File Interchange Format (*.jpeg *.jpg)</translation>
     </message>
     <message>
-        <source>Save Graph As</source>
-        <translation>Salva grafico come</translation>
+        <source>Save Graph As…</source>
+        <translation>Salva il grafico come...</translation>
     </message>
 </context>
 <context>
@@ -12909,12 +13153,8 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
         <translation>Salva i dati visualizzati in vari formati</translation>
     </message>
     <message>
-        <source>Save as</source>
-        <translation>Salva come</translation>
-    </message>
-    <message>
-        <source>Save Statistics As</source>
-        <translation>Salva statistiche come</translation>
+        <source>Save Statistics As…</source>
+        <translation>Salva statistiche come...</translation>
     </message>
     <message>
         <source>Plain text file (*.txt);;Comma separated values (*.csv);;XML document (*.xml);;YAML document (*.yaml)</source>
@@ -13320,7 +13560,7 @@ a:hover {
 
 &lt;td style=&quot;padding-left: 8px; padding-right: 8px;&quot;&gt;·&lt;/td&gt;
 
-&lt;th&gt;&lt;a href=&quot;https://wiki.wireshark.org/&quot;&gt;Wiki&lt;/a&gt;&lt;/th&gt;
+&lt;th&gt;&lt;a href=&quot;https://gitlab.com/wireshark/wireshark/-/wikis/&quot;&gt;Wiki&lt;/a&gt;&lt;/th&gt;
 
 &lt;td style=&quot;padding-left: 8px; padding-right: 8px;&quot;&gt;·&lt;/td&gt;
 
@@ -13351,7 +13591,7 @@ a:hover {
 
 &lt;td style=&quot;padding-left: 8px; padding-right: 8px;&quot;&gt;·&lt;/td&gt;
 
-&lt;th&gt;&lt;a href=&quot;https://wiki.wireshark.org/&quot;&gt;Wiki&lt;/a&gt;&lt;/th&gt;
+&lt;th&gt;&lt;a href=&quot;https://gitlab.com/wireshark/wireshark/-/wikis/&quot;&gt;Wiki&lt;/a&gt;&lt;/th&gt;
 
 &lt;td style=&quot;padding-left: 8px; padding-right: 8px;&quot;&gt;·&lt;/td&gt;
 
@@ -13484,22 +13724,14 @@ a:hover {
     </message>
 </context>
 <context>
-    <name>WiresharkApplication</name>
+    <name>WirelessTimeline</name>
     <message>
-        <source>Dell Backup and Recovery Found</source>
-        <translation>Trovato Dell Backup and Recovery</translation>
+        <source>Packet number %1 does not include TSF timestamp, not showing timeline.</source>
+        <translation>Il pacchetto numero %1 non include la marca temporale TSF, non sarà mostrata la linea temporale.</translation>
     </message>
     <message>
-        <source>You appear to be running Dell Backup and Recovery 1.8.</source>
-        <translation>Sembra che tu stia eseguendo Dell Backup and Recovery 1.8.</translation>
-    </message>
-    <message>
-        <source>DBAR can make many applications crash &lt;a href=&quot;https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=12036&quot;&gt;including Wireshark&lt;/a&gt;.</source>
-        <translation>DBAR può causare chiusure inattese di molte applicazioni &lt;a href=&quot;https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=12036&quot;&gt;Wireshark incluso&lt;/a&gt;.</translation>
-    </message>
-    <message>
-        <source>Offending DLL: %1</source>
-        <translation>DLL in conflitto: %1</translation>
+        <source>Packet number %u has large negative jump in TSF, not showing timeline. Perhaps TSF reference point is set wrong?</source>
+        <translation>Il pacchetto numero %u presenta un grande salto negativo in TSF, che non mostra la sequenza temporale. Forse il punto di riferimento TSF è impostato in modo errato?</translation>
     </message>
 </context>
 <context>

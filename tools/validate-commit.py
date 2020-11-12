@@ -1,4 +1,4 @@
-#!/usr/bin/env python
+#!/usr/bin/env python3
 # Verifies whether commit messages adhere to the standards.
 # Checks the author name and email and invokes the tools/commit-msg script.
 # Copy this into .git/hooks/post-commit
@@ -143,8 +143,7 @@ for details.
 
     try:
         cmd = ['git', 'stripspace']
-        gs_proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, universal_newlines=True)
-        newbody, _ = gs_proc.communicate(body)
+        newbody = subprocess.check_output(cmd, input=body, universal_newlines=True)
     except OSError as ex:
         print('Warning: unable to invoke git stripspace: %s' % (ex,))
         return is_good

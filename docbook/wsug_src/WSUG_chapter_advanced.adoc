@@ -21,11 +21,12 @@ or you are trying to make sense of a data stream. Maybe you just need a
 display filter to show only the packets in a TLS or SSL stream. If so,
 Wireshark’s ability to follow protocol streams will be useful to you.
 
-Simply select a TCP, UDP, TLS, or HTTP packet in the packet list of the stream/connection you are
-interested in and then select the Follow TCP Stream menu item from the Wireshark
-Tools menu (or use the context menu in the packet list). Wireshark will set an
-appropriate display filter and pop up a dialog box with all the data from the
-TCP stream laid out in order, as shown in <<ChAdvFollowStream>>.
+To filter to a particular stream,
+select a TCP, UDP, TLS, or HTTP packet in the packet list of the stream/connection you are
+interested in and then select the menu item menu:Analyze[Follow TCP Stream]
+(or use the context menu in the packet list). Wireshark will set an
+appropriate display filter and display a dialog box with the data from the
+stream laid out, as shown in <<ChAdvFollowStream>>.
 
 [TIP]
 ====
@@ -42,11 +43,15 @@ the display filter if this behavior is not desired.
 image::wsug_graphics/ws-follow-stream.png[{screenshot-attrs}]
 
 The stream content is displayed in the same sequence as it appeared on the
-network. Traffic from A to B is marked in red, while traffic from B to A is
-marked in blue. If you like, you can change these colors in the
-“Font and Colors” page in the “Preferences” dialog.
+network. Non-printable characters are replaced by dots.
+Traffic from the client to the server is colored red, while traffic
+from the server to the client is
+colored blue. These colors can be changed by opening menu:Edit[Preferences] and
+under menu:Appearance[Font and Colors], selecting different colors for the
+btn:[Sample "Follow Stream" client text] and btn:[Sample "Follow Stream" server text]
+options.
 
-Non-printable characters will be replaced by dots.
+
 
 // XXX - What about line wrapping (maximum line length) and CRNL conversions?
 
@@ -69,7 +74,7 @@ btn:[Back]:: Close this dialog box and restore the previous display filter.
 btn:[Close]:: Close this dialog box, leaving the current display filter in
   effect.
 
-By default data from both directions is displayed. You can select the
+By default, Wireshark displays both client and server data. You can select the
 menu:Entire conversation[] to switch between both, client to server, or
 server to client data.
 
@@ -189,95 +194,114 @@ pressing btn:[Find Next].
 
 === Expert Information
 
-The expert infos is a kind of log of the anomalies found by Wireshark in a
-capture file.
-
-The general idea behind the following “Expert Info” is to have a better
-display of “uncommon” or just notable network behaviour. This way, both novice
-and expert users will hopefully find probable network problems a lot faster,
-compared to scanning the packet list “manually” .
+Wireshark keeps track of any anomalies and other items of interest it finds in a capture file and shows them in the Expert Information dialog.
+The goal is to give you a better idea of uncommon or notable network behaviour and to let novice and expert users find network problems faster than manually scanning through the packet list.
 
 [WARNING]
-.Expert infos are only a hint
+.Expert information is only a hint
 ====
-Take expert infos as a hint what’s worth looking at, but not more. For example,
-the absence of expert infos doesn’t necessarily mean everything is OK.
+Expert information is the starting point for investigation, not the stopping point.
+Every network is different, and it's up to you to verify that Wireshark’s expert information applies to your particular situation.
+The presence of expert information doesn't necessarily indicate a problem and absence of expert information doesn’t necessarily mean everything is OK.
 ====
 
-The amount of expert infos largely depends on the protocol being used. While
-some common protocols like TCP/IP will show detailed expert infos, most other
-protocols currently won’t show any expert infos at all.
+The amount of expert information largely depends on the protocol being used.
+While dissectors for some common protocols like TCP and IP will show detailed information, other dissectors will show little or none.
 
-The following will first describe the components of a single expert info, then
-the User Interface.
+The following describes the components of a single expert information entry along with the expert user interface.
 
 [[ChAdvExpertInfoEntries]]
 
-==== Expert Info Entries
+==== Expert Information Entries
 
-Each expert info will contain the following things which will be described in
-detail below.
+Expert information entries are grouped by severity level (described below) and contain the following:
 
 [[ChAdvTabExpertInfoEntries]]
 
-.Some example expert infos
+.Example expert information items
 [options="header"]
 |===
-|Packet #|Severity|Group|Protocol|Summary
-|1|Note|Sequence|TCP|Duplicate ACK (#1)
-|2|Chat|Sequence|TCP|Connection reset (RST)
-|8|Note|Sequence|TCP|Keep-Alive
-|9|Warn|Sequence|TCP|Fast retransmission (suspected)
+|Packet #|Summary|Group|Protocol
+|592|TCP: [TCP Out-Of-Order] ...|Malformed|TCP
+|1202|DNS: Standard query response ...|Protocol|DNS
+|443|TCP: 80 → 59322 [RST] Seq=12761 Win=0 Len=0|Sequence|TCP
 |===
 
 [[ChAdvExpertSeverity]]
 
 ===== Severity
 
-Every expert info has a specific severity level. The following severity levels
-are used, in parentheses are the colors in which the items will be marked in the
-GUI:
+Every expert information item has a severity level.
+The following levels are used, from lowest to highest.
+Wireshark marks them using different colors, which are shown in parentheses:
 
-* __Chat (grey)__: information about usual workflow, e.g. a TCP packet with the
-  SYN flag set
+Chat [white blue-background]#(blue)#::
+Information about usual workflow, e.g. a TCP packet with the SYN flag set.
 
-* __Note (cyan)__: notable things, e.g. an application returned an “usual”
-  error code like HTTP 404
+Note [black aqua-background]#(cyan)#::
+Notable events, e.g. an application returned a common error code such as HTTP 404.
 
-* __Warn (yellow)__: warning, e.g. application returned an “unusual” error
-  code like a connection problem
+Warn [black yellow-background]#(yellow)#::
+Warnings, e.g. application returned an unusual error code like a connection problem.
 
-* __Error (red)__: serious problem, e.g. [Malformed Packet]
+Error [white red-background]#(red)#::
+Serious problems, such as malformed packets.
 
 [[ChAdvExpertGroup]]
 
+===== Summary
+
+Short explanatory text for each expert information item.
+
 ===== Group
 
-There are some common groups of expert infos. The following are currently implemented:
+Along with severity levels, expert information items are categorized by group.
+The following groups are currently implemented:
 
-* __Checksum__: a checksum was invalid
+Assumption::
+The protocol field has incomplete data and was dissected based on assumed value.
 
-* __Sequence__: protocol sequence suspicious, e.g. sequence wasn’t continuous or
-  a retransmission was detected or ...
+Checksum::
+A checksum was invalid.
 
-* __Response Code__: problem with application response code, e.g. HTTP 404 page
-  not found
+Comment::
+Packet comment.
 
-* __Request Code__: an application request (e.g. File Handle == x), usually Chat
-  level
+Debug::
+Debugging information.
+You shouldn’t see this group in release versions of Wireshark.
 
-* __Undecoded__: dissector incomplete or data can’t be decoded for other reasons
+Decryption::
+A decryption issue.
 
-* __Reassemble__: problems while reassembling, e.g. not all fragments were
-  available or an exception happened while reassembling
+Deprecated::
+The protocol field has been deprecated.
 
-* __Protocol__: violation of protocol specs (e.g. invalid field values or
-  illegal lengths), dissection of this packet is probably continued
+Malformed::
+Malformed packet or dissector has a bug.
+Dissection of this packet aborted.
 
-* __Malformed__: malformed packet or dissector has a bug, dissection of this
-  packet aborted
+Protocol::
+Violation of a protocol’s specification (e.g. invalid field values or illegal lengths).
+Dissection of this packet probably continued.
 
-* __Debug__: debugging (should not occur in release versions)
+Reassemble::
+Problems while reassembling, e.g. not all fragments were available or an exception happened during reassembly.
+
+Request Code::
+An application request (e.g. File Handle == _x_). Usually assigned the Chat severity level.
+
+Response Code::
+An application response code indicates a potential problem, e.g. HTTP 404 page not found.
+
+Security::
+A security problem, e.g. an insecure implementation.
+
+Sequence::
+A protocol sequence number was suspicious, e.g. it wasn’t continuous or a retransmission was detected.
+
+Undecoded::
+Dissection incomplete or data can’t be decoded for other reasons.
 
 It’s possible that more groups will be added in the future.
 
@@ -285,49 +309,65 @@ It’s possible that more groups will be added in the future.
 
 ===== Protocol
 
-The protocol in which the expert info was caused.
+The protocol dissector that created the expert information item.
 
 [[ChAdvExpertSummary]]
 
-===== Summary
-
-Each expert info will also have a short additional text with some further explanation.
-
 [[ChAdvExpertDialog]]
 
-==== “Expert Info” dialog
+==== The “Expert Information” Dialog
 
-You can open the expert info dialog by selecting menu:Analyze[Expert Info].
+You can open the expert info dialog by selecting menu:Analyze[Expert Info] or by clicking the expert level indicator in the main status bar.
 
-// XXX - add explanation of the dialogs context menu.
+Right-clicking on an item will allow you to apply or prepare a filter based on the item, copy its summary text, and other tasks.
 
-.The “Expert Info” dialog box
-image::wsug_graphics/ws-expert-infos.png[{screenshot-attrs}]
+.The “Expert Information” dialog box
+image::wsug_graphics/ws-expert-information.png[{screenshot-attrs}]
 
-[[ChAdvExpertDialogTabs]]
+You can choose from the following actions:
 
-===== Errors / Warnings / Notes / Chats tabs
+Limit to display filter::
+Only show expert information items present in packets that match the current display filter.
 
-An easy and quick way to find the most interesting infos (rather than using the
-Details tab), is to have a look at the separate tabs for each severity level. As
-the tab label also contains the number of existing entries, it’s easy to find
-the tab with the most important entries.
+Group by summary::
+Group items by their summary instead of the groups described above.
 
-There are usually a lot of identical expert infos only differing in the packet
-number. These identical infos will be combined into a single line - with a count
-column showing how often they appeared in the capture file. Clicking on the plus
-sign shows the individual packet numbers in a tree view.
+Search::
+Only show items that match the search string, such as “dns”.
+Regular expressions are supported.
 
-[[ChAdvExpertDialogDetails]]
+menu:Show...[]::
+Lets you show or hide each severity level.
+For example, you can deselect Chat and Note severities if desired.
 
-===== Details tab
+btn:[Help]::
+Takes you to this section of the User’s Guide.
 
-The Details tab provides the expert infos in a “log like” view, each entry on
-its own line (much like the packet list). As the amount of expert infos for a
-capture file can easily become very large, getting an idea of the interesting
-infos with this view can take quite a while. The advantage of this tab is to
-have all entries in the sequence as they appeared, this is sometimes a help to
-pinpoint problems.
+btn:[Close]::
+Closes the dialog
+
+// ===== Errors / Warnings / Notes / Chats tabs
+
+// An easy and quick way to find the most interesting infos (rather than using the
+// Details tab), is to have a look at the separate tabs for each severity level. As
+// the tab label also contains the number of existing entries, it’s easy to find
+// the tab with the most important entries.
+
+// There are usually a lot of identical expert infos only differing in the packet
+// number. These identical infos will be combined into a single line - with a count
+// column showing how often they appeared in the capture file. Clicking on the plus
+// sign shows the individual packet numbers in a tree view.
+
+// [[ChAdvExpertDialogDetails]]
+
+// ===== Details tab
+
+// The Details tab provides the expert infos in a “log like” view, each entry on
+// its own line (much like the packet list). As the amount of expert infos for a
+// capture file can easily become very large, getting an idea of the interesting
+// infos with this view can take quite a while. The advantage of this tab is to
+// have all entries in the sequence as they appeared, this is sometimes a help to
+// pinpoint problems.
 
 [[ChAdvExpertColorizedTree]]
 
@@ -336,19 +376,15 @@ pinpoint problems.
 .The “Colorized” protocol details tree
 image::wsug_graphics/ws-expert-colored-tree.png[{screenshot-attrs}]
 
-The protocol field causing an expert info is colorized, e.g. uses a cyan
-background for a note severity level. This color is propagated to the toplevel
-protocol item in the tree, so it’s easy to find the field that caused the expert
-info.
+The packet detail tree marks fields with expert information based on their severity level color, e.g. “Warning” severities have a yellow background.
+This color is propagated to the top-level protocol item in the tree in order to make it easy to find the field that created the expert information.
 
-For the example screenshot above, the IP “Time to live” value is very low
-(only 1), so the corresponding protocol field is marked with a cyan background.
-To easier find that item in the packet tree, the IP protocol toplevel item is
-marked cyan as well.
+For the example screenshot above, the IP “Time to live” value is very low (only 1), so the corresponding protocol field is marked with a cyan background.
+To make it easier find that item in the packet tree, the IP protocol toplevel item is marked cyan as well.
 
 [[ChAdvExpertColumn]]
 
-==== “Expert” Packet List Column (optional)
+==== “Expert” Packet List Column (Optional)
 
 .The “Expert” packet list column
 image::wsug_graphics/ws-expert-column.png[{screenshot-attrs}]
@@ -400,40 +436,40 @@ Last-seen acknowledgment number:: Always updated for each packet. Note
 that this is not the same as the next expected acknowledgment number.
 
 // TCP_A_ACK_LOST_PACKET
-[float]
+[discrete]
 ==== TCP ACKed unseen segment
 
 Set when the expected next acknowledgement number is set for the reverse
 direction and it’s less than the current acknowledgement number.
 
 // TCP_A_DUPLICATE_ACK
-[float]
+[discrete]
 ==== TCP Dup ACK __<frame>__#__<acknowledgement number>__
 
 Set when all of the following are true:
 
-- The segment size is zero.
-- The window size is non-zero and hasn’t changed.
-- The next expected sequence number and last-seen acknowledgment number are non-zero (i.e. the connection has been established).
-- SYN, FIN, and RST are not set.
+* The segment size is zero.
+* The window size is non-zero and hasn’t changed.
+* The next expected sequence number and last-seen acknowledgment number are non-zero (i.e. the connection has been established).
+* SYN, FIN, and RST are not set.
 
 // TCP_A_FAST_RETRANSMISSION
-[float]
+[discrete]
 ==== TCP Fast Retransmission
 
 Set when all of the following are true:
 
-- This is not a keepalive packet.
-- In the forward direction, the segment size is greater than zero or the SYN or FIN is set.
-- The next expected sequence number is greater than the current sequence number.
-- We have more than two duplicate ACKs in the reverse direction.
-- The current sequence number equals the next expected acknowledgement number.
-- We saw the last acknowledgement less than 20ms ago.
+* This is not a keepalive packet.
+* In the forward direction, the segment size is greater than zero or the SYN or FIN is set.
+* The next expected sequence number is greater than the current sequence number.
+* We have more than two duplicate ACKs in the reverse direction.
+* The current sequence number equals the next expected acknowledgement number.
+* We saw the last acknowledgement less than 20ms ago.
 
 Supersedes “Out-Of-Order”, “Spurious Retransmission”, and “Retransmission”.
 
 // TCP_A_KEEP_ALIVE
-[float]
+[discrete]
 ==== TCP Keep-Alive
 
 Set when the segment size is zero or one, the current sequence number
@@ -444,73 +480,74 @@ Supersedes “Fast Retransmission”, “Out-Of-Order”, “Spurious
 Retransmission”, and “Retransmission”.
 
 // TCP_A_KEEP_ALIVE_ACK
-[float]
+[discrete]
 ==== TCP Keep-Alive ACK
 
 Set when all of the following are true:
 
-- The segment size is zero.
-- The window size is non-zero and hasn’t changed.
-- The current sequence number is the same as the next expected sequence number.
-- The current acknowledgement number is the same as the last-seen acknowledgement number.
-- The most recently seen packet in the reverse direction was a keepalive.
-- The packet is not a SYN, FIN, or RST.
+* The segment size is zero.
+* The window size is non-zero and hasn’t changed.
+* The current sequence number is the same as the next expected sequence number.
+* The current acknowledgement number is the same as the last-seen acknowledgement number.
+* The most recently seen packet in the reverse direction was a keepalive.
+* The packet is not a SYN, FIN, or RST.
 
 Supersedes “Dup ACK” and “ZeroWindowProbeAck”.
 
 // TCP_A_OUT_OF_ORDER
-[float]
+[discrete]
 ==== TCP Out-Of-Order
 
 Set when all of the following are true:
 
-- This is not a keepalive packet.
-- In the forward direction, the segment length is greater than zero or the SYN or FIN is set.
-- The next expected sequence number is greater than the current sequence number.
-- The next expected sequence number and the next sequence number differ.
-- The last segment arrived within the calculated RTT (3ms by default).
+* This is not a keepalive packet.
+* In the forward direction, the segment length is greater than zero or the SYN or FIN is set.
+* The next expected sequence number is greater than the current sequence number.
+* The next expected sequence number and the next sequence number differ.
+* The last segment arrived within the Out-Of-Order RTT threshold.
+  The threshold is either the value shown in the “iRTT” (tcp.analysis.initial_rtt) field under “SEQ/ACK analysis” if it is present, or the default value of 3ms if it is not.
 
 Supersedes “Spurious Retransmission” and “Retransmission”.
 
 // TCP_A_REUSED_PORTS
-[float]
+[discrete]
 ==== TCP Port numbers reused
 
-Set when the SYN flag is set (not SYN+ACK), we have an existing conversation using the same addresses and ports, and the sequencue number is different than the existing conversation’s initial sequence number.
+Set when the SYN flag is set (not SYN+ACK), we have an existing conversation using the same addresses and ports, and the sequence number is different than the existing conversation’s initial sequence number.
 
 // TCP_A_LOST_PACKET
-[float]
+[discrete]
 ==== TCP Previous segment not captured
 
 Set when the current sequence number is greater than the next expected sequence number.
 
 // TCP_A_SPURIOUS_RETRANSMISSION
-[float]
+[discrete]
 ==== TCP Spurious Retransmission
 
 Checks for a retransmission based on analysis data in the reverse
 direction. Set when all of the following are true:
 
-- The SYN or FIN flag is set.
-- This is not a keepalive packet.
-- The segment length is greater than zero.
-- Data for this flow has been acknowledged. That is, the last-seen acknowledgement number has been set.
-- The next sequence number is less than or equal to the last-seen acknowledgement number.
+* The SYN or FIN flag is set.
+* This is not a keepalive packet.
+* The segment length is greater than zero.
+* Data for this flow has been acknowledged. That is, the last-seen acknowledgement number has been set.
+* The next sequence number is less than or equal to the last-seen acknowledgement number.
 
 Supersedes “Retransmission”.
 
 // TCP_A_RETRANSMISSION
-[float]
+[discrete]
 ==== TCP Retransmission
 
 Set when all of the following are true:
 
-- This is not a keepalive packet.
-- In the forward direction, the segment length is greater than zero or the SYN or FIN flag is set.
-- The next expected sequence number is greater than the current sequence number.
+* This is not a keepalive packet.
+* In the forward direction, the segment length is greater than zero or the SYN or FIN flag is set.
+* The next expected sequence number is greater than the current sequence number.
 
 // TCP_A_WINDOW_FULL
-[float]
+[discrete]
 ==== TCP Window Full
 
 Set when the segment size is non-zero, we know the window size in the
@@ -518,25 +555,31 @@ reverse direction, and our segment size exceeds the window size in the
 reverse direction.
 
 // TCP_A_WINDOW_UPDATE
-[float]
+[discrete]
 ==== TCP Window Update
 
 Set when the all of the following are true:
 
-- The segment size is zero.
-- The window size is non-zero and not equal to the last-seen window size.
-- The sequence number is equal to the next expected sequence number.
-- The acknowledgement number is equal to the last-seen acknowledgement number.
-- None of SYN, FIN, or RST are set.
+* The segment size is zero.
+* The window size is non-zero and not equal to the last-seen window size.
+* The sequence number is equal to the next expected sequence number.
+* The acknowledgement number is equal to the last-seen acknowledgement number.
+* None of SYN, FIN, or RST are set.
 
 // TCP_A_ZERO_WINDOW
-[float]
+[discrete]
 ==== TCP ZeroWindow
 
-Set when the window size is zero and non of SYN, FIN, or RST are set.
+Set when the receive window size is zero and none of SYN, FIN, or RST are set.
+
+The _window_ field in each TCP header advertises the amount of data a receiver can accept.
+If the receiver can’t accept any more data it will set the window value to zero, which tells the sender to pause its transmission.
+In some specific cases this is normal -- for example, a printer might use a zero window to pause the transmission of a print job while it loads or reverses a sheet of paper.
+However, in most cases this indicates a performance or capacity problem on the receiving end.
+It might take a long time (sometimes several minutes) to resume a paused connection, even if the underlying condition that caused the zero window clears up quickly.
 
 // TCP_A_ZERO_WINDOW_PROBE
-[float]
+[discrete]
 ==== TCP ZeroWindowProbe
 
 Set when the sequence number is equal to the next expected sequence
@@ -546,22 +589,22 @@ reverse direction was zero.
 If the single data byte from a Zero Window Probe is dropped by the receiver (not
 ACKed), then a subsequent segment should not be flagged as retransmission if all
 of the following conditions are true for that segment:
-- The segment size is larger than one.
-- The next expected sequence number is one less than the current sequence number.
+* The segment size is larger than one.
+* The next expected sequence number is one less than the current sequence number.
 
 This affects “Fast Retransmission”, “Out-Of-Order”, or “Retransmission”.
 
 // TCP_A_ZERO_WINDOW_PROBE_ACK
-[float]
+[discrete]
 ==== TCP ZeroWindowProbeAck
 
 Set when the all of the following are true:
 
-- The segment size is zero.
-- The window size is zero.
-- The sequence number is equal to the next expected sequence number.
-- The acknowledgement number is equal to the last-seen acknowledgement number.
-- The last-seen packet in the reverse direction was a zero window probe.
+* The segment size is zero.
+* The window size is zero.
+* The sequence number is equal to the next expected sequence number.
+* The acknowledgement number is equal to the last-seen acknowledgement number.
+* The last-seen packet in the reverse direction was a zero window probe.
 
 Supersedes “TCP Dup ACK”.
 
@@ -582,7 +625,7 @@ time stamps from the libpcap (Npcap) library, which in turn gets them from the
 operating system kernel. If the capture data is loaded from a capture file,
 Wireshark obviously gets the data from that file.
 
-==== Wireshark internals
+==== Wireshark Internals
 
 The internal format that Wireshark uses to keep a packet time stamp consists of
 the date (in days since 1.1.1970) and the time of day (in nanoseconds since
@@ -597,7 +640,7 @@ While capturing, Wireshark uses the libpcap (Npcap) capture library which
 supports microsecond resolution. Unless you are working with specialized
 capturing hardware, this resolution should be adequate.
 
-==== Capture file formats
+==== Capture File Formats
 
 Every capture file format that Wireshark knows supports time stamps. The time
 stamp precision supported by a specific capture file format differs widely and
@@ -685,8 +728,6 @@ Further information can be found at: {wikipedia-main-url}Time_zone and
 {wikipedia-main-url}Coordinated_Universal_Time.
 ****
 
-
-
 .What is daylight saving time (DST)?
 ****
 Daylight Saving Time (DST), also known as Summer Time is intended to “save”
@@ -709,6 +750,7 @@ link:{wikipedia-main-url}Daylight_saving[].
 Further time zone and DST information can be found at
 {greenwichmeantime-main-url} and {timeanddate-main-url}.
 
+[discrete]
 ==== Set your computer’s time correctly!
 
 If you work with people around the world it’s very helpful to set your
@@ -806,7 +848,7 @@ every computer in question has the correct time and time zone setting.
 
 === Packet Reassembly
 
-==== What is it?
+==== What Is It?
 
 Network protocols often need to transport large chunks of data which are
 complete in themselves, e.g. when transferring a file. The underlying protocol
@@ -822,7 +864,7 @@ Wireshark calls this mechanism reassembly, although a specific protocol
 specification might use a different term for this (e.g. desegmentation,
 defragmentation, etc).
 
-==== How Wireshark handles it
+==== How Wireshark Handles It
 
 For some of the network protocols Wireshark knows of, a mechanism is implemented
 to find, decode and display these chunks of data. Wireshark will try to find the
@@ -935,25 +977,24 @@ resolution and alike, see <<AppFiles>>.
 The name resolution feature can be enabled individually for the protocol layers
 listed in the following sections.
 
-==== Name Resolution drawbacks
+==== Name Resolution Drawbacks
 
 Name resolution can be invaluable while working with Wireshark and may even save
 you hours of work. Unfortunately, it also has its drawbacks.
 
-* _Name resolution will often fail._ The name to be resolved might simply be
+* _Name resolution can often fail._ The name to be resolved might simply be
   unknown by the name servers asked, or the servers are just not available and
   the name is also not found in Wireshark’s configuration files.
 
-* _The resolved names are not stored in the capture file or somewhere else._ So
-  the resolved names might not be available if you open the capture file later
-  or on a different machine. Each time you open a capture file it may look
-  “slightly different” simply because you can’t connect to the name server
-  (which you could connect to before).
+* _Resolved names might not be available._
+Wireshark obtains name resolution information from a variety of sources, including DNS servers, the capture file itself (e.g. for a pcapng file), and the _hosts_ files on your system and in your <<ChAppFilesConfigurationSection,profile directory>>.
+The resolved names might not be available if you open the capture file later or on a different machine. As a result, each time you or someone else opens a particular capture file it may look slightly different due to changing environments.
 
-* _DNS may add additional packets to your capture file._ You may see packets
-  to/from your machine in your capture file, which are caused by name resolution
-  network services of the machine Wireshark captures from.
+* _DNS may add additional packets to your capture file._
+You might run into the link:{wikipedia-main-url}Observer_effect_(information_technology)[observer effect] if the extra traffic from Wireshark’s DNS queries and responses affects the problem you're trying to troubleshoot or any subsequent analysis.
 +
+The same sort of thing can happen when capturing over a remote connection, e.g. SSH or RDP.
+
 // XXX Are there any other such packets than DNS ones?
 
 * _Resolved DNS names are cached by Wireshark._ This is required for acceptable
@@ -970,10 +1011,11 @@ changed. As the name resolution results are cached, you can use
 menu:View[Reload] to rebuild the packet list with the correctly resolved names.
 However, this isn’t possible while a capture is in progress.
 
-==== Ethernet name resolution (MAC layer)
+// XXX Add information about the address editor frame (View -> Name Resolution -> Edit Resolved Name)
 
-Try to resolve an Ethernet MAC address (e.g. 00:09:5b:01:02:03) to something
-more “human readable”.
+==== Ethernet Name Resolution (MAC Layer)
+
+Try to resolve an Ethernet MAC address (e.g. 00:09:5b:01:02:03) to to a human readable name.
 
 __ARP name resolution (system service)__: Wireshark will ask the operating
 system to convert an Ethernet address to the corresponding IP address (e.g.
@@ -989,57 +1031,38 @@ result, Wireshark tries to convert the first 3 bytes of an ethernet address to
 an abbreviated manufacturer name, which has been assigned by the IEEE (e.g.
 00:09:5b:01:02:03 → Netgear_01:02:03).
 
-==== IP name resolution (network layer)
+==== IP Name Resolution (Network Layer)
 
-Try to resolve an IP address (e.g. 216.239.37.99) to something more “human
-readable”.
+Try to resolve an IP address (e.g. 216.239.37.99) to a human readable name.
 
 __DNS name resolution (system/library service)__: Wireshark will use a name
 resolver to convert an IP address to the hostname associated with it
 (e.g. 216.239.37.99 -> www.1.google.com).
 
-DNS name resolution can generally be performed synchronously or asynchronously.
-Both mechanisms can be used to convert an IP address to some human readable
-(domain) name. A system call like gethostname() will try to convert the address
-to a name. To do this, it will first ask the systems hosts file
-(e.g. __/etc/hosts__) if it finds a matching entry. If that fails, it will ask
-the configured DNS server(s) about the name.
+Most applications use synchronously DNS name resolution.
+For example, your web browser must resolve the host name portion of a URL before it can connect to the server.
+Capture file analysis is different.
+A given file might have hundreds, thousands, or millions of IP addresses so for usability and performance reasons Wireshark uses asynchronous resolution.
+Both mechanisms convert IP addresses to human readable (domain) names and typically use different sources such as the system hosts file (__/etc/hosts__) and any configured DNS servers.
 
-So the real difference between synchronous DNS and asynchronous DNS comes when
-the system has to wait for the DNS server about a name resolution. The system call
-gethostname() will wait until a name is resolved or an error occurs. If the DNS
-server is unavailable, this might take quite a while (several seconds).
+Since Wireshark doesn’t wait for DNS responses, the host name for a given address might be missing from a given packet when you view it the first time but be present when you view it subsequent times.
 
-[WARNING]
-====
-To provide acceptable performance Wireshark depends on
-an asynchronous DNS library to do name resolution. If one isn’t available
-during compilation the feature will be unavailable.
-====
+You can adjust name resolution behavior in the Name Resolution section in the <<ChCustPreferencesSection,Preferences Dialog>>.
+You can control resolution itself by adding a __hosts__ file to your <<ChAppFilesConfigurationSection,personal configuration directory>>.
+You can also edit your system __hosts__ file, but that isn’t generally recommended.
 
-The asynchronous DNS service works a bit differently. It will also ask the DNS
-server, but it won’t wait for the answer. It will just return to Wireshark in a
-very short amount of time. The actual (and the following) address fields won’t
-show the resolved name until the DNS server returns an answer. As mentioned
-above, the values get cached, so you can use menu:View[Reload] to “update” these
-fields to show the resolved values.
+==== TCP/UDP Port Name Resolution (Transport Layer)
 
-__hosts name resolution (hosts file)__: If DNS name resolution failed, Wireshark
-will try to convert an IP address to the hostname associated with it, using a
-hosts file provided by the user (e.g. 216.239.37.99 -> www.google.com).
-
-==== TCP/UDP port name resolution (transport layer)
-
-Try to resolve a TCP/UDP port (e.g. 80) to something more “human readable”.
+Try to resolve a TCP/UDP port (e.g. 80) to to a human readable name.
 
 __TCP/UDP port conversion (system service)__: Wireshark will ask the operating
 system to convert a TCP or UDP port to its well known name (e.g. 80 -> http).
 
-==== VLAN ID resolution
+==== VLAN ID Resolution
 
 To get a descriptive name for a VLAN tag ID a vlans file can be used.
 
-==== SS7 point code resolution
+==== SS7 Point Code Resolution
 
 To get a node name for a SS7 point code a ss7pcs file can be used.
 
@@ -1092,7 +1115,7 @@ Further information about checksums can be found at:
 {wikipedia-main-url}Checksum.
 ****
 
-==== Wireshark checksum validation
+==== Wireshark Checksum Validation
 
 Wireshark will validate the checksums of many protocols, e.g. IP, TCP, UDP, etc.
 
@@ -1107,7 +1130,7 @@ If the checksum validation is enabled and it detected an invalid checksum,
 features like packet reassembly won’t be processed. This is avoided as
 incorrect connection data could “confuse” the internal database.
 
-==== Checksum offloading
+==== Checksum Offloading
 
 The checksum calculation might be done by the network driver, protocol driver or
 even in hardware.

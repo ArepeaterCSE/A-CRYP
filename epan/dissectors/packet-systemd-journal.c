@@ -151,15 +151,17 @@ static int hf_sj_systemd_user_slice = -1;
 
 // Metadata.
 static int hf_sj_binary_data_len = -1;
-static int hf_sj_unkown_field = -1;
-static int hf_sj_unkown_field_name = -1;
-static int hf_sj_unkown_field_value = -1;
-static int hf_sj_unkown_field_data = -1;
+static int hf_sj_unknown_field = -1;
+static int hf_sj_unknown_field_name = -1;
+static int hf_sj_unknown_field_value = -1;
+static int hf_sj_unknown_field_data = -1;
 static int hf_sj_unhandled_field_type = -1;
 
 static expert_field ei_unhandled_field_type = EI_INIT;
 static expert_field ei_nonbinary_field = EI_INIT;
 static expert_field ei_undecoded_field = EI_INIT;
+
+static dissector_handle_t sje_handle = NULL;
 
 #define MAX_DATA_SIZE 262144 // WTAP_MAX_PACKET_SIZE_STANDARD. Increase if needed.
 
@@ -381,11 +383,11 @@ dissect_systemd_journal_line_entry(tvbuff_t *tvb, packet_info *pinfo _U_, proto_
         }
 
         if (!found && eq_off > offset + 1) {
-            proto_item *unk_ti = proto_tree_add_none_format(sje_tree, hf_sj_unkown_field, tvb, offset, line_len,
+            proto_item *unk_ti = proto_tree_add_none_format(sje_tree, hf_sj_unknown_field, tvb, offset, line_len,
                                                             "Unknown text field: %s", tvb_get_string_enc(wmem_packet_scope(), tvb, offset, eq_off - offset - 1, ENC_UTF_8));
             proto_tree *unk_tree = proto_item_add_subtree(unk_ti, ett_systemd_unknown_field);
-            proto_tree_add_item(unk_tree, hf_sj_unkown_field_name, tvb, offset, eq_off - offset - 1, ENC_UTF_8|ENC_NA);
-            proto_tree_add_item(unk_tree, hf_sj_unkown_field_value, tvb, eq_off, val_len, ENC_UTF_8|ENC_NA);
+            proto_tree_add_item(unk_tree, hf_sj_unknown_field_name, tvb, offset, eq_off - offset - 1, ENC_UTF_8|ENC_NA);
+            proto_tree_add_item(unk_tree, hf_sj_unknown_field_value, tvb, eq_off, val_len, ENC_UTF_8|ENC_NA);
             offset = next_offset;
             continue;
         }
@@ -408,11 +410,11 @@ dissect_systemd_journal_line_entry(tvbuff_t *tvb, packet_info *pinfo _U_, proto_
                             col_add_str(pinfo->cinfo, COL_INFO, tvb_format_text(tvb, data_off, (int) data_len));
                         }
                     } else {
-                        proto_item *unk_ti = proto_tree_add_none_format(sje_tree, hf_sj_unkown_field, tvb, offset, line_len,
+                        proto_item *unk_ti = proto_tree_add_none_format(sje_tree, hf_sj_unknown_field, tvb, offset, line_len,
                                                                         "Unknown data field: %s", tvb_format_text(tvb, offset, eq_off - offset - 1));
                         proto_tree *unk_tree = proto_item_add_subtree(unk_ti, ett_systemd_unknown_field);
-                        proto_item *expert_ti = proto_tree_add_item(unk_tree, hf_sj_unkown_field_name, tvb, offset, offset + noeql_len, ENC_UTF_8|ENC_NA);
-                        proto_tree_add_item(unk_tree, hf_sj_unkown_field_data, tvb, data_off, (int) data_len, ENC_UTF_8|ENC_NA);
+                        proto_item *expert_ti = proto_tree_add_item(unk_tree, hf_sj_unknown_field_name, tvb, offset, offset + noeql_len, ENC_UTF_8|ENC_NA);
+                        proto_tree_add_item(unk_tree, hf_sj_unknown_field_data, tvb, data_off, (int) data_len, ENC_UTF_8|ENC_NA);
                         expert_add_info(pinfo, expert_ti, &ei_nonbinary_field);
                     }
                 }
@@ -821,19 +823,19 @@ proto_register_systemd_journal(void)
           { "Binary data length", "systemd_journal.binary_data_len",
             FT_UINT64, BASE_DEC, NULL, 0x0, NULL, HFILL }
         },
-        { &hf_sj_unkown_field,
+        { &hf_sj_unknown_field,
           { "Unknown field", "systemd_journal.field",
             FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL }
         },
-        { &hf_sj_unkown_field_name,
+        { &hf_sj_unknown_field_name,
           { "Field name", "systemd_journal.field.name",
             FT_STRING, STR_UNICODE, NULL, 0x0, NULL, HFILL }
         },
-        { &hf_sj_unkown_field_value,
+        { &hf_sj_unknown_field_value,
           { "Field value", "systemd_journal.field.value",
             FT_STRING, STR_UNICODE, NULL, 0x0, NULL, HFILL }
         },
-        { &hf_sj_unkown_field_data,
+        { &hf_sj_unknown_field_data,
           { "Field data", "systemd_journal.field.data",
             FT_STRING, STR_UNICODE, NULL, 0x0, NULL, HFILL }
         },
@@ -877,6 +879,9 @@ proto_register_systemd_journal(void)
     expert_systemd_journal = expert_register_protocol(proto_systemd_journal);
     expert_register_field_array(expert_systemd_journal, ei, array_length(ei));
 
+    sje_handle = register_dissector("systemd_journal", dissect_systemd_journal_line_entry,
+                proto_systemd_journal);
+
     init_jf_to_hf_map();
 }
 
@@ -884,13 +889,6 @@ proto_register_systemd_journal(void)
 void
 proto_reg_handoff_systemd_journal(void)
 {
-    static dissector_handle_t sje_handle = NULL;
-
-    if (!sje_handle) {
-        sje_handle = create_dissector_handle(dissect_systemd_journal_line_entry,
-                proto_systemd_journal);
-    }
-
     dissector_add_uint("wtap_fts_rec", WTAP_FILE_TYPE_SUBTYPE_SYSTEMD_JOURNAL, sje_handle);
     dissector_add_uint("pcapng.block_type", BLOCK_TYPE_SYSTEMD_JOURNAL, sje_handle);
     // It's possible to ship journal entries over HTTP/HTTPS using

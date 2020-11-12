@@ -91,7 +91,8 @@ typedef enum {
     layout_pane_content_none,
     layout_pane_content_plist,
     layout_pane_content_pdetails,
-    layout_pane_content_pbytes
+    layout_pane_content_pbytes,
+    layout_pane_content_pdiagram,
 } layout_pane_content_e;
 
 /*
@@ -512,6 +513,14 @@ void prefs_register_decode_as_preference(module_t *module, const char *name,
  * Register a preference that used to be supported but no longer is.
  */
 WS_DLL_PUBLIC void prefs_register_obsolete_preference(module_t *module,
+    const char *name);
+
+/*
+ * Mark a preference that affects fields change. This works for bool, enum,
+ * int, string (containing filename), range preferences. UAT is not included,
+ * because you can specified UAT_AFFECTS_FIELDS at uat_new().
+ */
+WS_DLL_PUBLIC void prefs_set_preference_effect_fields(module_t *module,
     const char *name);
 
 

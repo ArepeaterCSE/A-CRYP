@@ -213,6 +213,15 @@ wtap_open_return_val capsa_open(wtap *wth, int *err, gchar **err_info)
 	wth->file_encap = WTAP_ENCAP_ETHERNET;
 	wth->snapshot_length = 0;	/* not available in header */
 	wth->file_tsprec = WTAP_TSPREC_USEC;
+
+	/*
+	 * Add an IDB; we don't know how many interfaces were
+	 * involved, so we just say one interface, about which
+	 * we only know the link-layer type, snapshot length,
+	 * and time stamp resolution.
+	 */
+	wtap_add_generated_idb(wth);
+
 	return WTAP_OPEN_MINE;
 }
 
@@ -356,6 +365,7 @@ capsa_read_packet(wtap *wth, FILE_T fh, wtap_rec *rec,
 	default:
 		g_assert_not_reached();
 		*err = WTAP_ERR_INTERNAL;
+		*err_info = g_strdup_printf("capsa: format indicator is %u", capsa->format_indicator);
 		return -1;
 	}
 	if (orig_size > WTAP_MAX_PACKET_SIZE_STANDARD) {

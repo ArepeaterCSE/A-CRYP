@@ -19,7 +19,6 @@
 #include "wsutil/file_util.h"
 #include "wsutil/pint.h"
 #include "wsutil/str_util.h"
-#include "wsutil/tempfile.h"
 #include <wsutil/utf8_entities.h>
 
 #include <ui/qt/utils/qt_ui_utils.h>
@@ -33,6 +32,7 @@
 #include <QMessageBox>
 #include <QPushButton>
 #include <QUrl>
+#include <QTemporaryFile>
 
 static const QString table_name_ = QObject::tr("Endpoint");
 EndpointDialog::EndpointDialog(QWidget &parent, CaptureFile &cf, int cli_proto_id, const char *filter) :
@@ -47,7 +47,7 @@ EndpointDialog::EndpointDialog(QWidget &parent, CaptureFile &cf, int cli_proto_i
     QAction *action;
     action = map_menu_->addAction(tr("Open in browser"));
     connect(action, &QAction::triggered, this, &EndpointDialog::openMap);
-    action = map_menu_->addAction(tr("Save As" UTF8_HORIZONTAL_ELLIPSIS));
+    action = map_menu_->addAction(tr("Save As…"));
     connect(action, &QAction::triggered, this, &EndpointDialog::saveMap);
     map_bt_->setMenu(map_menu_);
 #endif
@@ -200,22 +200,34 @@ QUrl EndpointDialog::createMap(bool json_only)
     g_ptr_array_add(hosts_arr, NULL);
     hostlist_talker_t **hosts = (hostlist_talker_t **)g_ptr_array_free(hosts_arr, FALSE);
 
-    char *map_path = NULL;
-    int fd = create_tempfile(&map_path, "ipmap", ".html");
-    FILE *fp = NULL;
-    if (fd != -1) {
-        fp = ws_fdopen(fd, "wb");
-        if (!fp) {
-            ws_close(fd);
-            fd = -1;
-        }
+    QTemporaryFile tf("ipmapXXXXXX.html");
+    if (!tf.open()) {
+        QMessageBox::warning(this, tr("Map file error"), tr("Unable to create temporary file"));
+        g_free(hosts);
+        return QUrl();
     }
+
+    //
+    // XXX - At least with Qt 5.12 retrieving the name only works when
+    // it has been retrieved at least once when the file is open.
+    //
+    QString tempfilename = tf.fileName();
+    int fd = tf.handle();
+    //
+    // XXX - QFileDevice.handle() can return -1, but can QTemporaryFile.handle()
+    // do so if QTemporaryFile.open() has succeeded?
+    //
     if (fd == -1) {
         QMessageBox::warning(this, tr("Map file error"), tr("Unable to create temporary file"));
         g_free(hosts);
         return QUrl();
     }
-    QString map_path_str(map_path);
+    FILE* fp = ws_fdopen(fd, "wb");
+    if (fp == NULL) {
+        QMessageBox::warning(this, tr("Map file error"), tr("Unable to create temporary file"));
+        g_free(hosts);
+        return QUrl();
+    }
 
     gchar *err_str;
     if (!write_endpoint_geoip_map(fp, json_only, hosts, &err_str)) {
@@ -223,17 +235,16 @@ QUrl EndpointDialog::createMap(bool json_only)
         g_free(err_str);
         g_free(hosts);
         fclose(fp);
-        ws_unlink(qPrintable(map_path_str));
         return QUrl();
     }
     g_free(hosts);
     if (fclose(fp) == EOF) {
         QMessageBox::warning(this, tr("Map file error"), g_strerror(errno));
-        ws_unlink(qPrintable(map_path_str));
         return QUrl();
     }
 
-    return QUrl::fromLocalFile(map_path_str);
+    tf.setAutoRemove(false);
+    return QUrl::fromLocalFile(tf.fileName());
 }
 
 void EndpointDialog::openMap()

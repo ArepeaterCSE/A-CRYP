@@ -7,7 +7,7 @@
  *
  * Monday, June 27, 2005
  * Support for the ICMP extensions for MPLS
- * (http://www.ietf.org/proceedings/01aug/I-D/draft-ietf-mpls-icmp-02.txt
+ * (https://tools.ietf.org/html/draft-ietf-mpls-icmp-02
  *  which has been replaced by rfcs 4884 and 4950)
  * by   Maria-Luiza Crivat <luizacri@gmail.com>
  * &    Brice Augustin <bricecotte@gmail.com>
@@ -501,7 +501,7 @@ dissect_mip_extensions(tvbuff_t * tvb, int offset, proto_tree * tree)
 	proto_tree *mip_tree = NULL;
 	gint numCOAs;
 	gint i;
-	static const int * flags[] = {
+	static int * const flags[] = {
 		&hf_icmp_mip_r,
 		&hf_icmp_mip_b,
 		&hf_icmp_mip_h,
@@ -792,7 +792,7 @@ dissect_interface_information_object(tvbuff_t * tvb, gint offset,
 	name_flag = (c_type & INT_INFO_NAME) >> 1;
 
 	{
-		static const gint *c_type_fields[] = {
+		static int * const c_type_fields[] = {
 			&hf_icmp_int_info_role,
 			&hf_icmp_int_info_reserved,
 			&hf_icmp_int_info_ifindex,
@@ -840,9 +840,11 @@ dissect_interface_information_object(tvbuff_t * tvb, gint offset,
 		switch(afi){
 			case 1: /* IPv4 */
 			proto_tree_add_item(int_ipaddr_object_tree, hf_icmp_int_info_ipv4, tvb, offset, 4, ENC_BIG_ENDIAN);
+			offset += 4;
 			break;
 			case 2: /* IPv6 */
 			proto_tree_add_item(int_ipaddr_object_tree, hf_icmp_int_info_ipv6, tvb, offset, 16, ENC_NA);
+			offset += 16;
 			break;
 			default: /* Unknown ?! */
 			proto_tree_add_item(int_ipaddr_object_tree, hf_icmp_int_info_ipunknown, tvb, offset, offset - obj_end_offset, ENC_NA);
@@ -1314,7 +1316,7 @@ get_best_guess_mstimeofday(tvbuff_t * tvb, gint offset, guint32 comp_ts)
 	guint32 be_ts, le_ts;
 
 	/* Account for the special case from RFC 792 as best we can by clearing
-	 * the msb.  Ref: [Page 16] of http://tools.ietf.org/html/rfc792:
+	 * the msb.  Ref: [Page 16] of https://tools.ietf.org/html/rfc792:
 
 	 If the time is not available in milliseconds or cannot be provided
 	 with respect to midnight UT then any time can be inserted in a
@@ -1858,14 +1860,14 @@ void proto_register_icmp(void)
 		  "Identifier (little endian representation)", HFILL}},
 
 		{&hf_icmp_seq_num,
-		 {"Sequence number (BE)", "icmp.seq", FT_UINT16,
+		 {"Sequence Number (BE)", "icmp.seq", FT_UINT16,
 		  BASE_DEC_HEX, NULL, 0x0,
-		  "Sequence number (big endian representation)", HFILL}},
+		  "Sequence Number (big endian representation)", HFILL}},
 
 		{&hf_icmp_seq_num_le,
-		 {"Sequence number (LE)", "icmp.seq_le", FT_UINT16,
+		 {"Sequence Number (LE)", "icmp.seq_le", FT_UINT16,
 		  BASE_DEC_HEX, NULL,
-		  0x0, "Sequence number (little endian representation)",
+		  0x0, "Sequence Number (little endian representation)",
 		  HFILL}},
 
 		{&hf_icmp_mtu,
@@ -1904,17 +1906,17 @@ void proto_register_icmp(void)
 		  NULL, HFILL}},
 
 		{&hf_icmp_originate_timestamp,
-		 {"Originate timestamp", "icmp.originate_timestamp", FT_UINT32, BASE_DEC, NULL,
+		 {"Originate Timestamp", "icmp.originate_timestamp", FT_UINT32, BASE_DEC, NULL,
 		  0x0,
 		  NULL, HFILL}},
 
 		{&hf_icmp_receive_timestamp,
-		 {"Receive timestamp", "icmp.receive_timestamp", FT_UINT32, BASE_DEC, NULL,
+		 {"Receive Timestamp", "icmp.receive_timestamp", FT_UINT32, BASE_DEC, NULL,
 		  0x0,
 		  NULL, HFILL}},
 
 		{&hf_icmp_transmit_timestamp,
-		 {"Transmit timestamp", "icmp.transmit_timestamp", FT_UINT32, BASE_DEC, NULL,
+		 {"Transmit Timestamp", "icmp.transmit_timestamp", FT_UINT32, BASE_DEC, NULL,
 		  0x0,
 		  NULL, HFILL}},
 
@@ -1924,7 +1926,7 @@ void proto_register_icmp(void)
 		  NULL, HFILL}},
 
 		{&hf_icmp_redir_gw,
-		 {"Gateway address", "icmp.redir_gw", FT_IPv4, BASE_NONE,
+		 {"Gateway Address", "icmp.redir_gw", FT_IPv4, BASE_NONE,
 		  NULL, 0x0,
 		  NULL, HFILL}},
 
@@ -2202,7 +2204,7 @@ void proto_register_icmp(void)
 		  NULL, HFILL}},
 
 		{&hf_icmp_ext_echo_seq_num,
-		 {"Sequence number", "icmp.ext.echo.seq", FT_UINT8,
+		 {"Sequence Number", "icmp.ext.echo.seq", FT_UINT8,
 		  BASE_DEC_HEX, NULL, 0x0,
 		  NULL, HFILL}},
 		{&hf_icmp_ext_echo_req_reserved,

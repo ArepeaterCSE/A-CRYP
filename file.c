@@ -18,7 +18,6 @@
 #include <ctype.h>
 #include <errno.h>
 
-#include <wsutil/tempfile.h>
 #include <wsutil/file_util.h>
 #include <wsutil/filesystem.h>
 #include <wsutil/json_dumper.h>
@@ -53,6 +52,7 @@
 #include "ui/simple_dialog.h"
 #include "ui/main_statusbar.h"
 #include "ui/progress_dlg.h"
+#include "ui/urls.h"
 #include "ui/ws_ui_util.h"
 
 /* Needed for addrinfo */
@@ -115,6 +115,23 @@ static void ref_time_packets(capture_file *cf);
 
 /* Show the progress bar after this many seconds. */
 #define PROGBAR_SHOW_DELAY 0.5
+
+/*
+ * Maximum number of records we support in a file.
+ *
+ * It is, at most, the maximum value of a guint32, as we use a guint32
+ * for the frame number.
+ *
+ * We allow it to be set to a lower value; see issue #16908 for why
+ * we're doing this.  Thanks, Qt!
+ */
+static guint32 max_records = G_MAXUINT32;
+
+void
+cf_set_max_records(guint max_records_arg)
+{
+	max_records = max_records_arg;
+}
 
 /*
  * We could probably use g_signal_...() instead of the callbacks below but that
@@ -482,6 +499,7 @@ cf_read(capture_file *cf, gboolean reloading)
 {
   int                  err = 0;
   gchar               *err_info = NULL;
+  volatile gboolean    too_many_records = FALSE;
   gchar               *name_ptr;
   progdlg_t           *volatile progbar = NULL;
   GTimer              *prog_timer = g_timer_new();
@@ -569,7 +587,7 @@ cf_read(capture_file *cf, gboolean reloading)
   ws_buffer_init(&buf, 1514);
 
   TRY {
-    int     count             = 0;
+    guint32 count             = 0;
 
     gint64  file_pos;
     gint64  data_offset;
@@ -580,18 +598,22 @@ cf_read(capture_file *cf, gboolean reloading)
     while ((wtap_read(cf->provider.wth, &rec, &buf, &err, &err_info,
             &data_offset))) {
       if (size >= 0) {
+        if (cf->count == max_records) {
+            /*
+             * Quit if we've already read the maximum number of
+             * records allowed.
+             */
+            too_many_records = TRUE;
+            break;
+        }
         count++;
         file_pos = wtap_read_so_far(cf->provider.wth);
 
         /* Create the progress bar if necessary. */
         if (progress_is_slow(progbar, prog_timer, size, file_pos)) {
           progbar_val = calc_progbar_val(cf, size, file_pos, status_str, sizeof(status_str));
-          if (reloading)
-            progbar = delayed_create_progress_dlg(cf->window, "Reloading", name_ptr,
-                TRUE, &cf->stop_flag, progbar_val);
-          else
-            progbar = delayed_create_progress_dlg(cf->window, "Loading", name_ptr,
-                TRUE, &cf->stop_flag, progbar_val);
+          progbar = delayed_create_progress_dlg(cf->window, NULL, NULL, TRUE,
+                                                &cf->stop_flag, progbar_val);
         }
 
         /*
@@ -639,7 +661,7 @@ cf_read(capture_file *cf, gboolean reloading)
   CATCH(OutOfMemoryError) {
     simple_message_box(ESD_TYPE_ERROR, NULL,
                    "More information and workarounds can be found at\n"
-                   "https://wiki.wireshark.org/KnownBugs/OutOfMemory",
+                   WS_WIKI_URL("KnownBugs/OutOfMemory"),
                    "Sorry, but Wireshark has run out of memory and has to terminate now.");
 #if 0
     /* Could we close the current capture and free up memory from that? */
@@ -717,7 +739,7 @@ cf_read(capture_file *cf, gboolean reloading)
   if (cf->redissection_queued != RESCAN_NONE) {
     /* Redissection was queued up. Clear the request and perform it now. */
     gboolean redissect = cf->redissection_queued == RESCAN_REDISSECT;
-    rescan_packets(cf, "Reprocessing", "all packets", redissect);
+    rescan_packets(cf, NULL, NULL, redissect);
   }
 
   if (cf->stop_flag) {
@@ -735,6 +757,18 @@ cf_read(capture_file *cf, gboolean reloading)
        the line.  Don't throw out the stuff we managed to read, though,
        if any. */
     cfile_read_failure_alert_box(NULL, err, err_info);
+    return CF_READ_ERROR;
+  } else if (too_many_records) {
+    simple_message_box(ESD_TYPE_WARN, NULL,
+                  "The remaining packets in the file were discarded.\n"
+                  "\n"
+                  "As a lot of packets from the original file will be missing,\n"
+                  "remember to be careful when saving the current content to a file.\n"
+                  "\n"
+                  "The command-line utility editcap can be used to split "
+                  "the file into multiple smaller files",
+                  "The file contains more records than the maximum "
+                  "supported number of records, %u.", max_records);
     return CF_READ_ERROR;
   } else
     return CF_READ_OK;
@@ -817,7 +851,7 @@ cf_continue_tail(capture_file *cf, volatile int to_read, wtap_rec *rec,
   CATCH(OutOfMemoryError) {
     simple_message_box(ESD_TYPE_ERROR, NULL,
                    "More information and workarounds can be found at\n"
-                   "https://wiki.wireshark.org/KnownBugs/OutOfMemory",
+                   WS_WIKI_URL("KnownBugs/OutOfMemory"),
                    "Sorry, but Wireshark has run out of memory and has to terminate now.");
 #if 0
     /* Could we close the current capture and free up memory from that? */
@@ -846,7 +880,7 @@ cf_continue_tail(capture_file *cf, volatile int to_read, wtap_rec *rec,
   /* With the new packet list the first packet
    * isn't automatically selected.
    */
-  if (!cf->current_frame)
+  if (!cf->current_frame && !packet_list_multi_select_active())
     packet_list_select_first_row();
 
   /* moving to the end of the packet list - if the user requested so and
@@ -1320,7 +1354,7 @@ merge_callback(merge_event event, int num _U_,
            large file, we might take considerably longer than that standard
            time in order to get to the next progress bar step). */
         if (cb_data->progbar == NULL) {
-          cb_data->progbar = delayed_create_progress_dlg(cb_data->pd_window, "Merging", "files",
+          cb_data->progbar = delayed_create_progress_dlg(cb_data->pd_window, NULL, NULL,
             FALSE, &cb_data->stop_flag, 0.0f);
         }
 
@@ -1414,7 +1448,8 @@ cf_merge_files_to_tempfile(gpointer pd_window, char **out_filenamep,
       break;
 
     case MERGE_ERR_CANT_OPEN_OUTFILE:
-      cfile_dump_open_failure_alert_box(*out_filenamep, err, file_type);
+      cfile_dump_open_failure_alert_box(*out_filenamep, err, err_info,
+                                        file_type);
       break;
 
     case MERGE_ERR_CANT_READ_INFILE:
@@ -1433,7 +1468,7 @@ cf_merge_files_to_tempfile(gpointer pd_window, char **out_filenamep,
        break;
 
     case MERGE_ERR_CANT_CLOSE_OUTFILE:
-        cfile_close_failure_alert_box(*out_filenamep, err);
+        cfile_close_failure_alert_box(*out_filenamep, err, err_info);
         break;
 
     default:
@@ -1510,7 +1545,7 @@ cf_filter_packets(capture_file *cf, gchar *dftext, gboolean force)
       cf->redissection_queued = RESCAN_SCAN;
     } else if (cf->state != FILE_CLOSED) {
       if (dftext == NULL) {
-        rescan_packets(cf, "Resetting", "Filter", FALSE);
+        rescan_packets(cf, "Resetting", "filter", FALSE);
       } else {
         rescan_packets(cf, "Filtering", dftext, FALSE);
       }
@@ -1560,6 +1595,20 @@ cf_read_record(capture_file *cf, const frame_data *fdata,
 
   if (!wtap_seek_read(cf->provider.wth, fdata->file_off, rec, buf, &err, &err_info)) {
     cfile_read_failure_alert_box(cf->filename, err, err_info);
+    return FALSE;
+  }
+  return TRUE;
+}
+
+gboolean
+cf_read_record_no_alert(capture_file *cf, const frame_data *fdata,
+                        wtap_rec *rec, Buffer *buf)
+{
+  int    err;
+  gchar *err_info;
+
+  if (!wtap_seek_read(cf->provider.wth, fdata->file_off, rec, buf, &err, &err_info)) {
+    g_free(err_info);
     return FALSE;
   }
   return TRUE;
@@ -3575,7 +3624,6 @@ find_packet(capture_file *cf, ws_match_function match_function,
   gboolean     succeeded;
   float        progbar_val;
   gchar        status_str[100];
-  const char  *title;
   match_result result;
 
   wtap_rec_init(&rec);
@@ -3600,7 +3648,6 @@ find_packet(capture_file *cf, ws_match_function match_function,
 
   cf->stop_flag = FALSE;
 
-  title = cf->sfilter?cf->sfilter:"";
   for (;;) {
     /* Create the progress bar if necessary.
        We check on every iteration of the loop, so that it takes no
@@ -3608,7 +3655,7 @@ find_packet(capture_file *cf, ws_match_function match_function,
          large file, we might take considerably longer than that standard
        time in order to get to the next progress bar step). */
     if (progbar == NULL)
-       progbar = delayed_create_progress_dlg(cf->window, "Searching", title,
+       progbar = delayed_create_progress_dlg(cf->window, NULL, NULL,
          FALSE, &cf->stop_flag, progbar_val);
 
     /*
@@ -3924,26 +3971,6 @@ cf_unignore_frame(capture_file *cf, frame_data *frame)
 }
 
 /*
- * Read the section comment.
- */
-const gchar *
-cf_read_section_comment(capture_file *cf)
-{
-  wtap_block_t shb_inf;
-  char *shb_comment;
-
-  /* Get the SHB. */
-  /* XXX - support multiple SHBs */
-  shb_inf = wtap_file_get_shb(cf->provider.wth);
-
-  /* Get the first comment from the SHB. */
-  /* XXX - support multiple comments */
-  if (wtap_block_get_nth_string_option_value(shb_inf, OPT_COMMENT, 0, &shb_comment) != WTAP_OPTTYPE_SUCCESS)
-    return NULL;
-  return shb_comment;
-}
-
-/*
  * Modify the section comment.
  */
 void
@@ -3952,9 +3979,9 @@ cf_update_section_comment(capture_file *cf, gchar *comment)
   wtap_block_t shb_inf;
   gchar *shb_comment;
 
-  /* Get the SHB. */
+  /* Get the first SHB. */
   /* XXX - support multiple SHBs */
-  shb_inf = wtap_file_get_shb(cf->provider.wth);
+  shb_inf = wtap_file_get_shb(cf->provider.wth, 0);
 
   /* Get the first comment from the SHB. */
   /* XXX - support multiple comments */
@@ -4047,8 +4074,27 @@ cf_comment_types(capture_file *cf)
 {
   guint32 comment_types = 0;
 
-  if (cf_read_section_comment(cf) != NULL)
-    comment_types |= WTAP_COMMENT_PER_SECTION;
+  /*
+   * Does this file have any sections with at least one comment?
+   */
+  for (guint section_number = 0;
+      section_number < wtap_file_get_num_shbs(cf->provider.wth);
+      section_number++) {
+      wtap_block_t shb_inf;
+      char *shb_comment;
+
+    shb_inf = wtap_file_get_shb(cf->provider.wth, section_number);
+
+    /* Try to get the first comment from that SHB. */
+    if (wtap_block_get_nth_string_option_value(shb_inf, OPT_COMMENT, 0,
+                                               &shb_comment) == WTAP_OPTTYPE_SUCCESS) {
+      /* We succeeded, so this file has at least one section comment. */
+      comment_types |= WTAP_COMMENT_PER_SECTION;
+
+      /* We don't need to search any more. */
+      break;
+    }
+  }
   if (cf->packet_comment_count != 0)
     comment_types |= WTAP_COMMENT_PER_PACKET;
   return comment_types;
@@ -4312,7 +4358,7 @@ rescan_file(capture_file *cf, const char *fname, gboolean is_tempfile)
       /* Create the progress bar if necessary. */
       if (progress_is_slow(progbar, prog_timer, size, cf->f_datalen)) {
         progbar_val = calc_progbar_val(cf, size, cf->f_datalen, status_str, sizeof(status_str));
-        progbar = delayed_create_progress_dlg(cf->window, "Rescanning", name_ptr,
+        progbar = delayed_create_progress_dlg(cf->window, NULL, NULL,
                                               TRUE, &cf->stop_flag, progbar_val);
       }
 
@@ -4532,16 +4578,17 @@ cf_save_records(capture_file *cf, const char *fname, guint save_format,
          from which we're reading the packets that we're writing!) */
       fname_new = g_strdup_printf("%s~", fname);
       pdh = wtap_dump_open(fname_new, save_format, compression_type, &params,
-                           &err);
+                           &err, &err_info);
     } else {
-      pdh = wtap_dump_open(fname, save_format, compression_type, &params, &err);
+      pdh = wtap_dump_open(fname, save_format, compression_type, &params,
+                           &err, &err_info);
     }
     /* XXX idb_inf is documented to be used until wtap_dump_close. */
     g_free(params.idb_inf);
     params.idb_inf = NULL;
 
     if (pdh == NULL) {
-      cfile_dump_open_failure_alert_box(fname, err, save_format);
+      cfile_dump_open_failure_alert_box(fname, err, err_info, save_format);
       goto fail;
     }
 
@@ -4564,7 +4611,7 @@ cf_save_records(capture_file *cf, const char *fname, guint save_format,
          If we're writing to a temporary file, remove it.
          XXX - should we do so even if we're not writing to a
          temporary file? */
-      wtap_dump_close(pdh, &err);
+      wtap_dump_close(pdh, &err, &err_info);
       if (fname_new != NULL)
         ws_unlink(fname_new);
       cf_callback_invoke(cf_cb_file_save_stopped, NULL);
@@ -4575,14 +4622,14 @@ cf_save_records(capture_file *cf, const char *fname, guint save_format,
          If we're writing to a temporary file, remove it. */
       if (fname_new != NULL)
         ws_unlink(fname_new);
-      wtap_dump_close(pdh, &err);
+      wtap_dump_close(pdh, &err, &err_info);
       goto fail;
     }
 
     needs_reload = wtap_dump_get_needs_reload(pdh);
 
-    if (!wtap_dump_close(pdh, &err)) {
-      cfile_close_failure_alert_box(fname, err);
+    if (!wtap_dump_close(pdh, &err, &err_info)) {
+      cfile_close_failure_alert_box(fname, err, err_info);
       goto fail;
     }
 
@@ -4757,6 +4804,7 @@ cf_export_specified_packets(capture_file *cf, const char *fname,
 {
   gchar                       *fname_new = NULL;
   int                          err;
+  gchar                       *err_info;
   wtap_dumper                 *pdh;
   save_callback_args_t         callback_args;
   wtap_dump_params             params;
@@ -4789,16 +4837,17 @@ cf_export_specified_packets(capture_file *cf, const char *fname,
        from which we're reading the packets that we're writing!) */
     fname_new = g_strdup_printf("%s~", fname);
     pdh = wtap_dump_open(fname_new, save_format, compression_type, &params,
-                         &err);
+                         &err, &err_info);
   } else {
-    pdh = wtap_dump_open(fname, save_format, compression_type, &params, &err);
+    pdh = wtap_dump_open(fname, save_format, compression_type, &params,
+                         &err, &err_info);
   }
   /* XXX idb_inf is documented to be used until wtap_dump_close. */
   g_free(params.idb_inf);
   params.idb_inf = NULL;
 
   if (pdh == NULL) {
-    cfile_dump_open_failure_alert_box(fname, err, save_format);
+    cfile_dump_open_failure_alert_box(fname, err, err_info, save_format);
     goto fail;
   }
 
@@ -4827,7 +4876,7 @@ cf_export_specified_packets(capture_file *cf, const char *fname,
          If we're writing to a temporary file, remove it.
          XXX - should we do so even if we're not writing to a
          temporary file? */
-      wtap_dump_close(pdh, &err);
+      wtap_dump_close(pdh, &err, &err_info);
       if (fname_new != NULL)
         ws_unlink(fname_new);
       return CF_WRITE_ABORTED;
@@ -4838,12 +4887,12 @@ cf_export_specified_packets(capture_file *cf, const char *fname,
        If we're writing to a temporary file, remove it. */
     if (fname_new != NULL)
       ws_unlink(fname_new);
-    wtap_dump_close(pdh, &err);
+    wtap_dump_close(pdh, &err, &err_info);
     goto fail;
   }
 
-  if (!wtap_dump_close(pdh, &err)) {
-    cfile_close_failure_alert_box(fname, err);
+  if (!wtap_dump_close(pdh, &err, &err_info)) {
+    cfile_close_failure_alert_box(fname, err, err_info);
     goto fail;
   }
 

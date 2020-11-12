@@ -8013,6 +8013,27 @@ fCharacterStringBase(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, guint 
              * XXX - are we guaranteed that these encoding
              * names correspond, on *all* platforms with
              * iconv(), to the encodings we want?
+             *
+             * Not necessarily. These specify "character sets" but
+             * not the encodings. IBM/MS DBCS specifies that it uses
+             * some IBM or MS double byte character set, but does not
+             * specify the code page - there was a proposal to explicitly
+             * add the code page, but that was apparently withdrawn in favor
+             * of just deprecating using DBCS, as it never got past a draft
+             * (One problem could be that IBM and MS code pages with the
+             * same number are slightly different, and then there's non
+             * IBM/MS unofficial ones that got used, sometimes conflicting
+             * numbers.) Even if we assume that they certainly mean one
+             * of the DBCS and not just any non ISO-8859-1 code page, there's
+             * all four types of CJK to choose from. -
+             * http://www.bacnet.org/Addenda/Add-135-2004k-PPR1-chair-approved.pdf
+             * JIS C 6226 (now JIS X 0208)
+             * http://www.bacnet.org/Addenda/Add-135-2008k.pdf
+             * is a character set, which are supported by several different
+             * encodings, the main types being ISO-2022-JP (JIS X 0202,
+             * a 7 bit encoding), Shift-JIS (most common), and EUC-JP (UNIX).
+             * It is unclear which encoding this refers to.
+             *
              * If not (and perhaps even if so), we should
              * perhaps have our own iconv() implementation,
              * with a different name, so that we control the
@@ -8498,12 +8519,12 @@ fAbstractSyntaxNType(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, guint 
         g_snprintf(ar, sizeof(ar), "Abstract Type: ");
     }
 
-    unsigned recursion_depth = GPOINTER_TO_UINT(p_get_proto_data(pinfo->pool, pinfo, proto_bacapp, 0));
+    unsigned recursion_depth = p_get_proto_depth(pinfo, proto_bacapp);
     if (++recursion_depth >= BACAPP_MAX_RECURSION_DEPTH) {
         proto_tree_add_expert(tree, pinfo, &ei_bacapp_max_recursion_depth_reached, tvb, 0, 0);
         return offset;
     }
-    p_add_proto_data(pinfo->pool, pinfo, proto_bacapp, 0, GUINT_TO_POINTER(recursion_depth));
+    p_set_proto_depth(pinfo, proto_bacapp, recursion_depth);
 
     while (tvb_reported_length_remaining(tvb, offset) > 0) {  /* exit loop if nothing happens inside */
         lastoffset = offset;
@@ -9198,9 +9219,8 @@ fAbstractSyntaxNType(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, guint 
         }
         if (offset <= lastoffset) break;     /* nothing happened, exit loop */
     }
-    recursion_depth = GPOINTER_TO_UINT(p_get_proto_data(pinfo->pool, pinfo, proto_bacapp, 0));
-    recursion_depth--;
-    p_add_proto_data(pinfo->pool, pinfo, proto_bacapp, 0, GUINT_TO_POINTER(recursion_depth));
+    recursion_depth = p_get_proto_depth(pinfo, proto_bacapp);
+    p_set_proto_depth(pinfo, proto_bacapp, recursion_depth - 1);
     return offset;
 }
 
@@ -11470,11 +11490,12 @@ fTimerStateChangeValue(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, guin
     guint   lastoffset = 0;
     guint8  tag_no, tag_info;
     guint32 lvt;
+    guint ftag_offset;
 
     while (tvb_reported_length_remaining(tvb, offset) > 0 && offset > lastoffset) {
         lastoffset = offset;
-        /* check the tag.  A closing tag means we are done */
-        fTagHeader(tvb, pinfo, offset, &tag_no, &tag_info, &lvt);
+        /* check the tag. A closing tag means we are done */
+        ftag_offset = fTagHeader(tvb, pinfo, offset, &tag_no, &tag_info, &lvt);
         if (tag_is_closing(tag_info)) {
             return offset;
         }
@@ -11484,17 +11505,17 @@ fTimerStateChangeValue(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, guin
                 offset = fNullTag(tvb, pinfo, tree, offset, "no-value: ");
                 break;
             case 1: /* constructed-value */
-                offset += fTagHeader(tvb, pinfo, offset, &tag_no, &tag_info, &lvt);
+                offset += ftag_offset;
                 offset = fAbstractSyntaxNType(tvb, pinfo, tree, offset);
                 offset += fTagHeader(tvb, pinfo, offset, &tag_no, &tag_info, &lvt);
                 break;
             case 2: /* date-time */
-                offset += fTagHeader(tvb, pinfo, offset, &tag_no, &tag_info, &lvt);
+                offset += ftag_offset;
                 offset = fDateTime(tvb, pinfo, tree, offset, "date-time: ");
                 offset += fTagHeader(tvb, pinfo, offset, &tag_no, &tag_info, &lvt);
                 break;
             case 3: /* lighting-command */
-                offset += fTagHeader(tvb, pinfo, offset, &tag_no, &tag_info, &lvt);
+                offset += ftag_offset;
                 offset = fLightingCommand(tvb, pinfo, tree, offset, "lighting-command: ");
                 offset += fTagHeader(tvb, pinfo, offset, &tag_no, &tag_info, &lvt);
                 break;

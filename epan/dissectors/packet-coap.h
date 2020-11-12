@@ -18,9 +18,7 @@
 #define COAP_TOKEN_LEN_MASK					0x0F
 #define COAP_BLOCK_MFLAG_MASK					0x08
 #define COAP_BLOCK_SIZE_MASK					0x07
-#define COAP_OBJECT_SECURITY_NON_COMPRESSED_MASK		0x80
-#define COAP_OBJECT_SECURITY_EXPAND_MASK			0x40
-#define COAP_OBJECT_SECURITY_SIGNATURE_MASK			0x20
+#define COAP_OBJECT_SECURITY_RESERVED_MASK			0xE0
 #define COAP_OBJECT_SECURITY_KID_CONTEXT_MASK			0x10
 #define COAP_OBJECT_SECURITY_KID_MASK				0x08
 #define COAP_OBJECT_SECURITY_PIVLEN_MASK			0x07
@@ -88,6 +86,7 @@ typedef struct coap_common_dissect {
 		int opt_uri_path_recon;
 		int opt_observe_req;
 		int opt_observe_rsp;
+		int opt_hop_limit;
 		int opt_accept;
 		int opt_if_match;
 		int opt_block_number;
@@ -95,9 +94,7 @@ typedef struct coap_common_dissect {
 		int opt_block_size;
 		int opt_uri_query;
 		int opt_unknown;
-		int opt_object_security_non_compressed;
-		int opt_object_security_expand;
-		int opt_object_security_signature;
+		int opt_object_security_reserved;
 		int opt_object_security_kid_context_present;
 		int opt_object_security_kid_present;
 		int opt_object_security_piv_len;
@@ -143,7 +140,7 @@ coap_common_dissect_t name = {							\
 		-1, -1, -1, -1, -1, -1, -1, -1, -1, -1,				\
 		-1, -1, -1, -1, -1, -1, -1, -1, -1, -1,				\
 		-1, -1, -1, -1, -1, -1, -1, -1, -1, -1,				\
-		-1, -1,								\
+		-1, 								\
 		},								\
 	/* ett */ {								\
 		-1, -1,								\
@@ -261,19 +258,9 @@ coap_common_dissect_t name = {							\
 	    FT_STRING, BASE_NONE, NULL, 0x0,					\
 	    NULL, HFILL }							\
 	},									\
-	{ & name .hf.opt_object_security_non_compressed,			\
-	  { "Non-compressed COSE message",  prefix ".opt.object_security_non_compressed",\
-	    FT_BOOLEAN, 8, NULL, COAP_OBJECT_SECURITY_NON_COMPRESSED_MASK,	\
-	    NULL, HFILL }							\
-	},									\
-	{ & name .hf.opt_object_security_expand,				\
-	  { "Expanded Flag Byte",  prefix ".opt.object_security_expand",	\
-	    FT_BOOLEAN, 8, NULL, COAP_OBJECT_SECURITY_EXPAND_MASK,		\
-	    NULL, HFILL }							\
-	},									\
-	{ & name .hf.opt_object_security_signature,				\
-	  { "Signature Present",  prefix ".opt.object_security_signature",	\
-	    FT_BOOLEAN, 8, NULL, COAP_OBJECT_SECURITY_SIGNATURE_MASK,		\
+	{ & name .hf.opt_object_security_reserved,				\
+	  { "Reserved",  prefix ".opt.object_security_reserved",		\
+	    FT_BOOLEAN, 8, NULL, COAP_OBJECT_SECURITY_RESERVED_MASK,		\
 	    NULL, HFILL }							\
 	},									\
 	{ & name .hf.opt_object_security_kid_context_present,			\
@@ -302,7 +289,7 @@ coap_common_dissect_t name = {							\
 	    NULL, HFILL }							\
 	},									\
 	{ & name .hf.opt_object_security_kid_context,				\
-	  { "Partial IV",  prefix ".opt.object_security_kid_context",		\
+	  { "Key ID Context",  prefix ".opt.object_security_kid_context",	\
 	    FT_BYTES, BASE_NONE, NULL, 0x00,					\
 	    NULL, HFILL }							\
 	},									\
@@ -329,6 +316,11 @@ coap_common_dissect_t name = {							\
 	{ & name .hf.opt_observe_rsp,						\
 	  { "Observe sequence number",  prefix ".opt.observe",			\
 	    FT_UINT32, BASE_DEC, NULL, 0x0,					\
+	    NULL, HFILL }							\
+	},									\
+	{ & name .hf.opt_hop_limit,						\
+	  { "Hop Limit",  prefix ".opt.hop_limit",				\
+	    FT_UINT8, BASE_DEC, NULL, 0x0,					\
 	    NULL, HFILL }							\
 	},									\
 	{ & name .hf.opt_accept,						\

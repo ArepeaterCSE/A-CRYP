@@ -20,10 +20,12 @@
 
 #include <ui/qt/widgets/syntax_line_edit.h>
 
+#include <ui/qt/utils/qt_ui_utils.h>
 #include <ui/qt/utils/color_utils.h>
 #include <ui/qt/utils/stock_icon.h>
 
 #include <QAbstractItemView>
+#include <QApplication>
 #include <QCompleter>
 #include <QKeyEvent>
 #include <QPainter>
@@ -37,15 +39,9 @@ const int max_completion_items_ = 20;
 SyntaxLineEdit::SyntaxLineEdit(QWidget *parent) :
     QLineEdit(parent),
     completer_(NULL),
-    completion_model_(NULL)
+    completion_model_(NULL),
+    completion_enabled_(false)
 {
-    // Try to matche QLineEdit's placeholder text color (which sets the
-    // alpha channel to 50%, which doesn't work in style sheets).
-    // Setting the foreground color lets us avoid yet another background
-    // color preference and should hopefully make things easier to
-    // distinguish for color blind folk.
-    busy_fg_ = ColorUtils::alphaBlend(palette().text(), palette().base(), 0.5);
-
     setSyntaxState();
     setMaxLength(std::numeric_limits<quint32>::max());
 }
@@ -69,47 +65,71 @@ void SyntaxLineEdit::setCompleter(QCompleter *c)
     completer_->setMaxVisibleItems(max_completion_items_);
     QObject::connect(completer_, static_cast<void (QCompleter::*)(const QString &)>(&QCompleter::activated),
                      this, &SyntaxLineEdit::insertFieldCompletion);
+
+    // Auto-completion is turned on.
+    completion_enabled_ = true;
+}
+
+void SyntaxLineEdit::allowCompletion(bool enabled)
+{
+    completion_enabled_ = enabled;
 }
 
 void SyntaxLineEdit::setSyntaxState(SyntaxState state) {
     syntax_state_ = state;
+
+    QColor valid_bg = ColorUtils::fromColorT(&prefs.gui_text_valid);
+    QColor valid_fg = ColorUtils::contrastingTextColor(valid_bg);
+    QColor invalid_bg = ColorUtils::fromColorT(&prefs.gui_text_invalid);
+    QColor invalid_fg = ColorUtils::contrastingTextColor(invalid_bg);
+    QColor deprecated_bg = ColorUtils::fromColorT(&prefs.gui_text_deprecated);
+    QColor deprecated_fg = ColorUtils::contrastingTextColor(deprecated_bg);
+
+    // Try to matche QLineEdit's placeholder text color (which sets the
+    // alpha channel to 50%, which doesn't work in style sheets).
+    // Setting the foreground color lets us avoid yet another background
+    // color preference and should hopefully make things easier to
+    // distinguish for color blind folk.
+    QColor busy_fg = ColorUtils::alphaBlend(QApplication::palette().text(), QApplication::palette().base(), 0.5);
+
     state_style_sheet_ = QString(
             "SyntaxLineEdit[syntaxState=\"%1\"] {"
-            "  color: %5;"
-            "  background-color: %7;"
-            "}"
-
-            "SyntaxLineEdit[syntaxState=\"%2\"] {"
-            "  color: %5;"
-            "  background-color: %8;"
-            "}"
-
-            "SyntaxLineEdit[syntaxState=\"%3\"] {"
-            "  color: %5;"
-            "  background-color: %9;"
+            "  color: %2;"
+            "  background-color: %3;"
             "}"
 
             "SyntaxLineEdit[syntaxState=\"%4\"] {"
-            "  color: %10;"
+            "  color: %5;"
             "  background-color: %6;"
+            "}"
+
+            "SyntaxLineEdit[syntaxState=\"%7\"] {"
+            "  color: %8;"
+            "  background-color: %9;"
+            "}"
+
+            "SyntaxLineEdit[syntaxState=\"%10\"] {"
+            "  color: %11;"
+            "  background-color: %12;"
             "}"
             )
 
-            // CSS selectors
+            // CSS selector, foreground, background
             .arg(Valid)
+            .arg(valid_fg.name())
+            .arg(valid_bg.name())
+
             .arg(Invalid)
+            .arg(invalid_fg.name())
+            .arg(invalid_bg.name())
+
             .arg(Deprecated)
+            .arg(deprecated_fg.name())
+            .arg(deprecated_bg.name())
+
             .arg(Busy)
-
-            // Normal foreground / background
-            .arg("palette(text)")
-            .arg("palette(base)")
-
-            // Special foreground / background
-            .arg(ColorUtils::fromColorT(&prefs.gui_text_valid).name())
-            .arg(ColorUtils::fromColorT(&prefs.gui_text_invalid).name())
-            .arg(ColorUtils::fromColorT(&prefs.gui_text_deprecated).name())
-            .arg(busy_fg_.name())
+            .arg(busy_fg.name())
+            .arg(palette().base().color().name())
             ;
     setStyleSheet(style_sheet_);
 }
@@ -145,11 +165,15 @@ void SyntaxLineEdit::insertFilter(const QString &filter)
     insert(padded_filter);
 }
 
-void SyntaxLineEdit::checkDisplayFilter(QString filter)
+bool SyntaxLineEdit::checkDisplayFilter(QString filter)
 {
+    if (!completion_enabled_) {
+        return false;
+    }
+
     if (filter.isEmpty()) {
         setSyntaxState(SyntaxLineEdit::Empty);
-        return;
+        return true;
     }
 
     dfilter_t *dfp = NULL;
@@ -161,13 +185,22 @@ void SyntaxLineEdit::checkDisplayFilter(QString filter)
         }
         if (depr) {
             // You keep using that word. I do not think it means what you think it means.
+            // Possible alternatives: ::Troubled, or ::Problematic maybe?
             setSyntaxState(SyntaxLineEdit::Deprecated);
             /*
              * We're being lazy and only printing the first "problem" token.
              * Would it be better to print all of them?
              */
-            syntax_error_message_ = tr("\"%1\" is deprecated or may have unexpected results. See the User's Guide.")
-                    .arg((const char *) g_ptr_array_index(depr, 0));
+            QString token((const char *)g_ptr_array_index(depr, 0));
+            gchar *token_str = qstring_strdup(token.section('.', 0, 0));
+            header_field_info *hfi = proto_registrar_get_byalias(token_str);
+            if (hfi)
+                syntax_error_message_ = tr("\"%1\" is deprecated in favour of \"%2\". "
+                                           "See the User's Guide.").arg(token_str).arg(hfi->abbrev);
+            else
+                syntax_error_message_ = tr("\"%1\" may have unexpected results. "
+                                           "See the User's Guide.").arg(token_str);
+            g_free(token_str);
         } else {
             setSyntaxState(SyntaxLineEdit::Valid);
         }
@@ -177,6 +210,8 @@ void SyntaxLineEdit::checkDisplayFilter(QString filter)
         g_free(err_msg);
     }
     dfilter_free(dfp);
+
+    return true;
 }
 
 void SyntaxLineEdit::checkFieldName(QString field)
@@ -307,7 +342,7 @@ void SyntaxLineEdit::completionKeyPressEvent(QKeyEvent *event)
     // ...otherwise process the key ourselves.
     SyntaxLineEdit::keyPressEvent(event);
 
-    if (!completer_ || !completion_model_ || !prefs.gui_autocomplete_filter) return;
+    if (!completion_enabled_ || !completer_ || !completion_model_ || !prefs.gui_autocomplete_filter) return;
 
     // Do nothing on bare shift.
     if ((event->modifiers() & Qt::ShiftModifier) && event->text().isEmpty()) return;

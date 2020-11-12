@@ -162,7 +162,7 @@ dissect_lacp(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U_
     proto_item *lacp_item, *tlv_type_item, *tlv_length_item;
     proto_item *ti;
 
-    static const int * actor_flags[] = {
+    static int * const actor_flags[] = {
         &hf_lacp_flags_a_activity,
         &hf_lacp_flags_a_timeout,
         &hf_lacp_flags_a_aggregation,
@@ -173,7 +173,7 @@ dissect_lacp(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U_
         &hf_lacp_flags_a_expired,
         NULL
     };
-    static const int * partner_flags[] = {
+    static int * const partner_flags[] = {
         &hf_lacp_flags_p_activity,
         &hf_lacp_flags_p_timeout,
         &hf_lacp_flags_p_aggregation,
@@ -187,6 +187,14 @@ dissect_lacp(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U_
 
     col_set_str(pinfo->cinfo, COL_PROTOCOL, "LACP");
     col_set_str(pinfo->cinfo, COL_INFO, "Link Aggregation Control Protocol");
+
+    /* FIXME
+     * Validate that the destination MAC address is one of the following
+     * (IEEE 802.1AX-2014 6.2.11.2):
+     * 01-80-C2-00-00-00: Nearest Customer Bridge group address
+     * 01-80-C2-00-00-02: IEEE 802.3 Slow_Protocols_Mulitcast group address
+     * 01-80-C2-00-00-03: Nearest non-TPMR Bridge group address
+     */
 
     /* Add LACP Heading - Note: 1 byte for slowprotocol has been consumed already */
     lacp_item = proto_tree_add_protocol_format(tree, proto_lacp, tvb,

@@ -114,7 +114,7 @@ private:
     capture_file *cap_file_;
     QMenu conv_menu_;
     QMenu colorize_menu_;
-    ProtocolPreferencesMenu proto_prefs_menu_;
+    QMenu proto_prefs_menus_;
     int ctx_column_;
     QByteArray column_state_;
     OverlayScrollBar *overlay_sb_;
@@ -134,7 +134,7 @@ private:
     bool rows_inserted_;
     bool columns_changed_;
     bool set_column_visibility_;
-    int frozen_row_;
+    QModelIndexList frozen_rows_;
     QVector<int> selection_history_;
     int cur_history_;
     bool in_history_;
@@ -157,7 +157,6 @@ signals:
     void showProtocolPreferences(const QString module_name);
     void editProtocolPreference(struct preference *pref, struct pref_module *module);
 
-    void frameSelected(int frameNum);
     void framesSelected(QList<int>);
     void fieldSelected(FieldInformation *);
 

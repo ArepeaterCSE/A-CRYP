@@ -15,6 +15,12 @@
  * August 2016
  * Added Avaya IP Phone OUI, Uli Heilmeier <uh@heilmeier.eu>
  *
+ * IEEE 802.1AB
+ *
+ * IEEE 802.1Q for the 802.1 Organizationally Specific TLVs.
+ *
+ * TIA-1057 for TIA Organizationally Specific TLVs.
+ *
  * Wireshark - Network traffic analyzer
  * By Gerald Combs <gerald@wireshark.org>
  * Copyright 1998 Gerald Combs
@@ -384,23 +390,24 @@ static int hf_cisco_upoe_pse_spare_pair_oper = -1;
 static int hf_cisco_aci_portstate = -1;
 static int hf_cisco_aci_noderole = -1;
 static int hf_cisco_aci_nodeid = -1;
-static int hf_cisco_aci_unknowncc = -1;
-static int hf_cisco_aci_pod = -1;
+static int hf_cisco_aci_spinelevel = -1;
+static int hf_cisco_aci_podid = -1;
 static int hf_cisco_aci_fabricname = -1;
 static int hf_cisco_aci_apiclist = -1;
 static int hf_cisco_aci_apicid = -1;
 static int hf_cisco_aci_apicipv4 = -1;
 static int hf_cisco_aci_apicuuid = -1;
 static int hf_cisco_aci_nodeip = -1;
-static int hf_cisco_aci_unknownd1 = -1;
+static int hf_cisco_aci_portrole = -1;
 static int hf_cisco_aci_version = -1;
 static int hf_cisco_aci_fabricvlan = -1;
 static int hf_cisco_aci_serialno = -1;
 static int hf_cisco_aci_model = -1;
 static int hf_cisco_aci_nodename = -1;
 static int hf_cisco_aci_portmode = -1;
-static int hf_cisco_aci_unknownd9 = -1;
+static int hf_cisco_aci_authcookie = -1;
 static int hf_cisco_aci_apicmode = -1;
+static int hf_cisco_aci_fabricid = -1;
 static int hf_hytec_tlv_subtype = -1;
 static int hf_hytec_group = -1;
 static int hf_hytec_identifier = -1;
@@ -443,6 +450,10 @@ static int hf_unknown_subtype_content = -1;
 static int hf_subtype_content_remaining = -1;
 static int hf_iana_subtype = -1;
 static int hf_iana_mudurl = -1;
+static int hf_onos_subtype = -1;
+static int hf_onos_chassis = -1;
+static int hf_onos_port = -1;
+static int hf_onos_ttl = -1;
 
 /* Initialize the subtree pointers */
 static gint ett_lldp = -1;
@@ -749,6 +760,19 @@ static const value_string ex_avaya_subtypes[] = {
 	{ 0, NULL }
 };
 
+/* ONOS subtypes */
+/* https://github.com/opennetworkinglab/onos/blob/master/utils/misc/src/main/java/org/onlab/packet/LLDP.java */
+#define ONOS_CHASSIS_TLV_TYPE 1
+#define ONOS_PORT_TLV_TYPE 2
+#define ONOS_TTL_TLV_TYPE 3
+static const value_string onos_subtypes[] = {
+	{ ONOS_CHASSIS_TLV_TYPE, "ONOS Chassis" },
+	{ ONOS_PORT_TLV_TYPE, "ONOS Port" },
+	{ ONOS_TTL_TLV_TYPE, "ONOS TTL" },
+	{ 0, NULL }
+};
+
+
 /* Cisco Subtypes */
 static const value_string cisco_subtypes[] = {
 	/* UPOE: https://www.cisco.com/c/dam/en/us/solutions/collateral/workforce-experience/digital-building/digital-building-partner-guide.pdf */
@@ -757,21 +781,21 @@ static const value_string cisco_subtypes[] = {
 	{ 0xc9, "ACI Port State" },
 	{ 0xca, "ACI Node Role" },
 	{ 0xcb, "ACI Node ID" },
-	{ 0xcc, "ACI Unknown-CC" },
+	{ 0xcc, "ACI Spine Level" },
 	{ 0xcd, "ACI Pod ID" },
 	{ 0xce, "ACI Fabric Name" },
 	{ 0xcf, "ACI Appliance Vector" },
 	{ 0xd0, "ACI Node IP" },
-	{ 0xd1, "ACI Unknown-D1" },
+	{ 0xd1, "ACI Port Role" },
 	{ 0xd2, "ACI Firmware Version" },
 	{ 0xd3, "ACI Infra VLAN" },
 	{ 0xd4, "ACI Serial Number" },
 	{ 0xd6, "ACI Model" },
 	{ 0xd7, "ACI Node Name" },
 	{ 0xd8, "ACI Port Mode" },
-	{ 0xd9, "ACI Unknown D9" },
+	{ 0xd9, "ACI Authentication Cookie" },
 	{ 0xda, "ACI APIC-Mode" },
-	{ 0xdb, "ACI Unknown-DB" },
+	{ 0xdb, "ACI Fabric ID" },
 	{ 0, NULL }
 };
 
@@ -783,13 +807,24 @@ static const value_string cisco_portstate_vals[] = {
 	{ 0, NULL }
 };
 
+static const value_string cisco_portrole_vals[] = {
+	{ 1,	"Active" },
+	{ 2,	"Backup" },
+	{ 0, NULL }
+};
+static const value_string cisco_portmode_vals[] = {
+	{ 0,	"Normal" },
+	{ 1,	"Recovery Mode" },
+	{ 0, NULL }
+};
+
 /* Guessing here, the output of apic show commands only has leaf and spine, and
    those values are leaf=2, spine=3 (off by 1) */
 static const value_string cisco_noderole_vals[] = {
 	{ 0,	"APIC" },
 	{ 1,	"Leaf" },
 	{ 2,	"Spine" },
-	{ 3,	"Unknown" },
+	{ 3,	"vLeaf" },
 	{ 0, NULL }
 };
 
@@ -1045,7 +1080,7 @@ static const value_string operational_mau_type_values[] = {
 #define HYTEC_MD__LINELOSS					4
 
 #define HYTEC_MD__TX_CURRENT_OUTPUT_POWER_STR	"Tx current output power"
-#define HYTEC_MD__RX_CURRENT_INPUT_POWER_STR	"Rx current intput power"
+#define HYTEC_MD__RX_CURRENT_INPUT_POWER_STR	"Rx current input power"
 #define HYTEC_MD__RX_INPUT_SNR_STR				"Rx input SNR"
 #define HYTEC_MD__LINELOSS_STR					"Lineloss"
 
@@ -1168,7 +1203,7 @@ static const value_string hytec_mc[] = {
 
 /* Some vendors interpreted the standard to invert the bitorder:
  * according to a IEEE ruling, this is now officially wrong.
- * See https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=1455
+ * See https://gitlab.com/wireshark/wireshark/-/issues/1455
  * for all the gory details
  */
 
@@ -2258,7 +2293,31 @@ dissect_ieee_802_1_tlv(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree)
 
 		if (tempByte > 0)
 		{
-			proto_tree_add_item(tree, hf_ieee_802_1_proto_id, tvb, offset, tempByte, ENC_ASCII|ENC_NA);
+			/*
+			 * Section D.2.4.3 "protocol identity" of IEEE
+			 * 802.1Q-2018 says:
+			 *
+			 *   The protocol identity field shall contain
+			 *   the first n octets of the protocol after
+			 *   the layer 2 addresses (i.e., for example,
+			 *   starting with the EtherType field) that the
+			 *   sender would like to advertise.
+			 *
+			 * What comes "after the layer 2 addresses"
+			 * depends on the network type.  For Ethernet,
+			 * it's a type/length field, with, if it's a
+			 * length field, an 802.2 LLC header, with,
+			 * if that header specifies SNAP, a SNAP header
+			 * following it.  For other network types, it's
+			 * just going to be an 802.2 LLC header (presumably,
+			 * if the layer 2 addresses aren't immediately
+			 * before the 802.2 header, this doesn't include
+			 * the fields between the last layer 2 address
+			 * and the 802.2 header).
+			 *
+			 * We currently just show it as a blob of bytes.
+			 */
+			proto_tree_add_item(tree, hf_ieee_802_1_proto_id, tvb, offset, tempByte, ENC_NA);
 
 			offset += tempByte;
 		}
@@ -2928,7 +2987,7 @@ dissect_ieee_802_3_tlv(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree)
 	}
 	case 0x07:	/* IEEE 802.3br Frame Preemption Protocol */
 	{
-		static const int * preemption_capabilities[] = {
+		static int * const preemption_capabilities[] = {
 			&hf_ieee_802_3br_aec_support,
 			&hf_ieee_802_3br_aec_enable,
 			&hf_ieee_802_3br_aec_active,
@@ -3565,9 +3624,6 @@ dissect_cisco_tlv(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree)
 	guint32 offset = 0;
 	guint length = tvb_reported_length(tvb);
 
-	field_info *fi;
-	gchar* value_str;
-
 	proto_tree *upoe_data = NULL;
 	proto_item *tf = NULL;
 	proto_item *parent_item = proto_tree_get_parent(tree);
@@ -3595,61 +3651,47 @@ dissect_cisco_tlv(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree)
 		length--;
 		break;
 	/* ACI */
-	case 0xc9:
+	case 0xc9: // 201 port-state, uint8
 		tf = proto_tree_add_item(tree, hf_cisco_aci_portstate, tvb, offset, length, ENC_NA);
-		fi = PITEM_FINFO(tf);
-		value_str = fvalue_to_string_repr(NULL, &fi->value, FTREPR_DISPLAY, fi->hfinfo->display);
-		proto_item_append_text(parent_item, ": %s", value_str);
-		offset += length;
-		length -= length;
+		proto_item_append_text(parent_item, ": %s", proto_item_get_display_repr(wmem_packet_scope(), tf));
+		offset++;
+		length--;
 		break;
-	case 0xca:
+	case 0xca: // 202 node-role, uint8
 		tf = proto_tree_add_item(tree, hf_cisco_aci_noderole, tvb, offset, length, ENC_NA);
-		fi = PITEM_FINFO(tf);
-		value_str = fvalue_to_string_repr(NULL, &fi->value, FTREPR_DISPLAY, fi->hfinfo->display);
-		proto_item_append_text(parent_item, ": %s", value_str);
-		offset += length;
-		length -= length;
+		proto_item_append_text(parent_item, ": %s", proto_item_get_display_repr(wmem_packet_scope(), tf));
+		offset++;
+		length--;
 		break;
-	case 0xcb:
-		tf = proto_tree_add_item(tree, hf_cisco_aci_nodeid, tvb, offset, length, ENC_NA);
-		fi = PITEM_FINFO(tf);
-		value_str = fvalue_to_string_repr(NULL, &fi->value, FTREPR_DISPLAY, fi->hfinfo->display);
-		proto_item_append_text(parent_item, ": %s", value_str);
+	case 0xcb: // 203 node-id, uint32
+		tf = proto_tree_add_item(tree, hf_cisco_aci_nodeid, tvb, offset, length, ENC_BIG_ENDIAN);
+		proto_item_append_text(parent_item, ": %s", proto_item_get_display_repr(wmem_packet_scope(), tf));
 		offset += 4;
 		length -= 4;
 		break;
-	case 0xcc:
-		tf = proto_tree_add_item(tree, hf_cisco_aci_unknowncc, tvb, offset, length, ENC_NA);
-		fi = PITEM_FINFO(tf);
-		value_str = fvalue_to_string_repr(NULL, &fi->value, FTREPR_DISPLAY, fi->hfinfo->display);
-		proto_item_append_text(parent_item, ": %s", value_str);
-		offset += length;
-		length -= length;
+	case 0xcc: // 204 spine-level, uint8
+		tf = proto_tree_add_item(tree, hf_cisco_aci_spinelevel, tvb, offset, length, ENC_NA);
+		proto_item_append_text(parent_item, ": %s", proto_item_get_display_repr(wmem_packet_scope(), tf));
+		offset++;
+		length--;
 		break;
-	case 0xcd:
-		tf = proto_tree_add_item(tree, hf_cisco_aci_pod, tvb, offset, 2, ENC_NA);
-		fi = PITEM_FINFO(tf);
-		value_str = fvalue_to_string_repr(NULL, &fi->value, FTREPR_DISPLAY, fi->hfinfo->display);
-		proto_item_append_text(parent_item, ": %s", value_str);
+	case 0xcd: // 205 pod-id, uint16
+		tf = proto_tree_add_item(tree, hf_cisco_aci_podid, tvb, offset, 2, ENC_BIG_ENDIAN);
+		proto_item_append_text(parent_item, ": %s", proto_item_get_display_repr(wmem_packet_scope(), tf));
 		offset += 2;
 		length -= 2;
 		break;
-	case 0xce:
+	case 0xce: // 206 fabric-name, string
 		tf = proto_tree_add_item(tree, hf_cisco_aci_fabricname, tvb, offset, length, ENC_ASCII|ENC_NA);
-		fi = PITEM_FINFO(tf);
-		value_str = fvalue_to_string_repr(NULL, &fi->value, FTREPR_DISPLAY, fi->hfinfo->display);
-		proto_item_append_text(parent_item, ": %s", value_str);
+		proto_item_append_text(parent_item, ": %s", proto_item_get_display_repr(wmem_packet_scope(), tf));
 		offset += length;
 		length -= length;
 		break;
-	case 0xcf:
+	case 0xcf: // 207 av (id, ip, uuid) (uint8, ipv4, string)
 		proto_tree_add_item(tree, hf_cisco_aci_apiclist, tvb, offset, length, ENC_NA);
 		while (length > 0) {
 			tf = proto_tree_add_item(tree, hf_cisco_aci_apicid, tvb, offset, 1, ENC_NA);
-			fi = PITEM_FINFO(tf);
-			value_str = fvalue_to_string_repr(NULL, &fi->value, FTREPR_DISPLAY, fi->hfinfo->display);
-			proto_item_append_text(parent_item, ": ID %s", value_str);
+			proto_item_append_text(parent_item, ": %s", proto_item_get_display_repr(wmem_packet_scope(), tf));
 			offset++;
 			length--;
 			proto_tree_add_item(tree, hf_cisco_aci_apicipv4, tvb, offset, 4, ENC_NA);
@@ -3660,85 +3702,75 @@ dissect_cisco_tlv(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree)
 			length -= 36;
 		}
 		break;
-	case 0xd0:
+	case 0xd0: // 208 node-ip, ipv4
 		tf = proto_tree_add_item(tree, hf_cisco_aci_nodeip, tvb, offset, length, ENC_NA);
-		fi = PITEM_FINFO(tf);
-		value_str = fvalue_to_string_repr(NULL, &fi->value, FTREPR_DISPLAY, fi->hfinfo->display);
-		proto_item_append_text(parent_item, ": %s", value_str);
+		proto_item_append_text(parent_item, ": %s", proto_item_get_display_repr(wmem_packet_scope(), tf));
 		offset += 4;
 		length -= 4;
 		break;
-	case 0xd1:
-		tf = proto_tree_add_item(tree, hf_cisco_aci_unknownd1, tvb, offset, length, ENC_NA);
-		fi = PITEM_FINFO(tf);
-		value_str = fvalue_to_string_repr(NULL, &fi->value, FTREPR_DISPLAY, fi->hfinfo->display);
-		proto_item_append_text(parent_item, ": %s", value_str);
-		offset += length;
-		length -= length;
+	case 0xd1: // 209 port-role, uint8
+		tf = proto_tree_add_item(tree, hf_cisco_aci_portrole, tvb, offset, length, ENC_NA);
+		proto_item_append_text(parent_item, ": %s", proto_item_get_display_repr(wmem_packet_scope(), tf));
+		offset++;
+		length--;
 		break;
-	case 0xd2:
+	case 0xd2: // 210 fw-ver, string
 		tf = proto_tree_add_item(tree, hf_cisco_aci_version, tvb, offset, length, ENC_ASCII|ENC_NA);
-		fi = PITEM_FINFO(tf);
-		value_str = fvalue_to_string_repr(NULL, &fi->value, FTREPR_DISPLAY, fi->hfinfo->display);
-		proto_item_append_text(parent_item, ": %s", value_str);
+		proto_item_append_text(parent_item, ": %s", proto_item_get_display_repr(wmem_packet_scope(), tf));
 		offset += length;
 		length -= length;
 		break;
-	case 0xd3:
-		tf = proto_tree_add_item(tree, hf_cisco_aci_fabricvlan, tvb, offset, 2, ENC_NA);
-		fi = PITEM_FINFO(tf);
-		value_str = fvalue_to_string_repr(NULL, &fi->value, FTREPR_DISPLAY, fi->hfinfo->display);
-		proto_item_append_text(parent_item, ": %s", value_str);
+	case 0xd3: // 211 infra-vlan, uint16
+		tf = proto_tree_add_item(tree, hf_cisco_aci_fabricvlan, tvb, offset, 2, ENC_BIG_ENDIAN);
+		proto_item_append_text(parent_item, ": %s", proto_item_get_display_repr(wmem_packet_scope(), tf));
 		offset += 2;
 		length -= 2;
 		break;
-	case 0xd4:
+	case 0xd4: // 212 serial-number, string
 		tf = proto_tree_add_item(tree, hf_cisco_aci_serialno, tvb, offset, length, ENC_ASCII|ENC_NA);
-		fi = PITEM_FINFO(tf);
-		value_str = fvalue_to_string_repr(NULL, &fi->value, FTREPR_DISPLAY, fi->hfinfo->display);
-		proto_item_append_text(parent_item, ": %s", value_str);
+		proto_item_append_text(parent_item, ": %s", proto_item_get_display_repr(wmem_packet_scope(), tf));
 		offset += length;
 		length -= length;
 		break;
-	case 0xd6:
+#if 0
+	case 0xd5: // 213 unused
+		break;
+#endif
+	case 0xd6: // 214 model, string
 		tf = proto_tree_add_item(tree, hf_cisco_aci_model, tvb, offset, length, ENC_ASCII|ENC_NA);
-		fi = PITEM_FINFO(tf);
-		value_str = fvalue_to_string_repr(NULL, &fi->value, FTREPR_DISPLAY, fi->hfinfo->display);
-		proto_item_append_text(parent_item, ": %s", value_str);
+		proto_item_append_text(parent_item, ": %s", proto_item_get_display_repr(wmem_packet_scope(), tf));
 		offset += length;
 		length -= length;
 		break;
-	case 0xd7:
+	case 0xd7: // 215 name, string
 		tf = proto_tree_add_item(tree, hf_cisco_aci_nodename, tvb, offset, length, ENC_ASCII|ENC_NA);
-		fi = PITEM_FINFO(tf);
-		value_str = fvalue_to_string_repr(NULL, &fi->value, FTREPR_DISPLAY, fi->hfinfo->display);
-		proto_item_append_text(parent_item, ": %s", value_str);
+		proto_item_append_text(parent_item, ": %s", proto_item_get_display_repr(wmem_packet_scope(), tf));
 		offset += length;
 		length -= length;
 		break;
-	case 0xd8:
-		tf = proto_tree_add_item(tree, hf_cisco_aci_portmode, tvb, offset, length, ENC_NA);
-		fi = PITEM_FINFO(tf);
-		value_str = fvalue_to_string_repr(NULL, &fi->value, FTREPR_DISPLAY, fi->hfinfo->display);
-		proto_item_append_text(parent_item, ": %s", value_str);
+	case 0xd8: // 216 port-mode, uint16
+		tf = proto_tree_add_item(tree, hf_cisco_aci_portmode, tvb, offset, length, ENC_BIG_ENDIAN);
+		proto_item_append_text(parent_item, ": %s", proto_item_get_display_repr(wmem_packet_scope(), tf));
+		offset += 2;
+		length -= 2;
+		break;
+	case 0xd9: // 217 authenticate-cookie, bytes
+		tf = proto_tree_add_item(tree, hf_cisco_aci_authcookie, tvb, offset, length, ENC_NA);
+		proto_item_append_text(parent_item, ": %s", proto_item_get_display_repr(wmem_packet_scope(), tf));
 		offset += length;
 		length -= length;
 		break;
-	case 0xd9:
-		tf = proto_tree_add_item(tree, hf_cisco_aci_unknownd9, tvb, offset, length, ENC_NA);
-		fi = PITEM_FINFO(tf);
-		value_str = fvalue_to_string_repr(NULL, &fi->value, FTREPR_DISPLAY, fi->hfinfo->display);
-		proto_item_append_text(parent_item, ": %s", value_str);
-		offset += length;
-		length -= length;
-		break;
-	case 0xda:
+	case 0xda: // 218 standby-apic, uint8
 		tf = proto_tree_add_item(tree, hf_cisco_aci_apicmode, tvb, offset, length, ENC_NA);
-		fi = PITEM_FINFO(tf);
-		value_str = fvalue_to_string_repr(NULL, &fi->value, FTREPR_DISPLAY, fi->hfinfo->display);
-		proto_item_append_text(parent_item, ": %s", value_str);
-		offset += length;
-		length -= length;
+		proto_item_append_text(parent_item, ": %s", proto_item_get_display_repr(wmem_packet_scope(), tf));
+		offset++;
+		length--;
+		break;
+	case 0xdb: // 219 fabric-id, uint16
+		tf = proto_tree_add_item(tree, hf_cisco_aci_fabricid, tvb, offset, length, ENC_BIG_ENDIAN);
+		proto_item_append_text(parent_item, ": %s", proto_item_get_display_repr(wmem_packet_scope(), tf));
+		offset += 2;
+		length -= 2;
 		break;
 	default:
 		if (length > 0) {
@@ -4137,6 +4169,34 @@ dissect_iana_tlv(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree)
 	}
 }
 
+static void
+dissect_onos_tlv(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree)
+{
+	guint16 msg_len;
+	guint32  subType;
+	guint32 offset = 0;
+
+	proto_tree_add_item_ret_uint(tree, hf_onos_subtype, tvb, offset, 1, ENC_BIG_ENDIAN, &subType);
+	offset++;
+
+	msg_len=tvb_reported_length_remaining(tvb, offset);
+	switch (subType)
+	{
+	case ONOS_CHASSIS_TLV_TYPE:
+		proto_tree_add_item(tree, hf_onos_chassis, tvb, offset, msg_len, ENC_ASCII|ENC_NA);
+		break;
+	case ONOS_PORT_TLV_TYPE:
+		proto_tree_add_item(tree, hf_onos_port, tvb, offset, msg_len, ENC_ASCII|ENC_NA);
+		break;
+	case ONOS_TTL_TLV_TYPE:
+		proto_tree_add_item(tree, hf_onos_ttl, tvb, offset, msg_len, ENC_NA);
+		break;
+	default:
+		proto_tree_add_item(tree, hf_unknown_subtype_content, tvb, offset, -1, ENC_NA);
+		break;
+	}
+}
+
 
 /* Dissect Organizational Specific TLV */
 static gint32
@@ -4304,6 +4364,9 @@ dissect_organizational_specific_tlv(tvbuff_t *tvb, packet_info *pinfo, proto_tre
 	case OUI_IANA:
 		subTypeStr = val_to_str(subType, iana_subtypes, "Unknown subtype (0x%x)");
 		break;
+	case OUI_ONOS:
+		subTypeStr = val_to_str(subType, onos_subtypes, "Unknown subtype (0x%x)");
+		break;
 	default:
 		subTypeStr = wmem_strdup_printf(wmem_packet_scope(), "Unknown (%d)",subType);
 		break;
@@ -4360,6 +4423,9 @@ dissect_organizational_specific_tlv(tvbuff_t *tvb, packet_info *pinfo, proto_tre
 		break;
 	case OUI_AVAYA_EXTREME:
 		dissect_extreme_avaya_tlv(tvb, pinfo, org_tlv_tree, (offset + 5),dataLen );
+		break;
+	case OUI_ONOS:
+		dissect_onos_tlv(vendor_tvb, pinfo, org_tlv_tree);
 		break;
 	default:
 		dissect_oui_default_tlv(vendor_tvb, pinfo, org_tlv_tree);
@@ -4738,7 +4804,7 @@ proto_register_lldp(void)
 			VALS(dcbx_protocol_types), 0x0, "Unknown", HFILL }
 		},
 		{ &hf_dcbx_control_sequence,
-			{ "Sequence No", "lldp.dcbx.contol.seq", FT_UINT32, BASE_DEC,
+			{ "Sequence No", "lldp.dcbx.control.seq", FT_UINT32, BASE_DEC,
 			NULL, 0, NULL, HFILL }
 		},
 		{ &hf_dcbx_control_ack,
@@ -4930,7 +4996,7 @@ proto_register_lldp(void)
 			NULL, 0x0, NULL, HFILL }
 		},
 		{ &hf_ieee_802_1_proto_id,
-			{ "Protocol Identity", "lldp.ieee.802_1.proto.id", FT_STRINGZ, BASE_NONE,
+			{ "Protocol Identity", "lldp.ieee.802_1.proto.id", FT_BYTES, BASE_NONE,
 			NULL, 0x0, NULL, HFILL }
 		},
 		{ &hf_ieee_802_1_aggregation_status,
@@ -5594,7 +5660,7 @@ proto_register_lldp(void)
 			NULL, 0x0, NULL, HFILL }
 		},
 		{ &hf_media_civic_lci_length,
-			{ "LCI Length", "lldp.media.civic.lenth", FT_UINT8, BASE_DEC,
+			{ "LCI Length", "lldp.media.civic.length", FT_UINT8, BASE_DEC,
 			NULL, 0x0, NULL, HFILL }
 		},
 		{ &hf_media_civic_what,
@@ -5766,6 +5832,7 @@ proto_register_lldp(void)
 			{ "GreenPeriodBegin.Offset",	"lldp.profinet.green_period_begin_offset", FT_UINT32, BASE_DEC,
 			NULL, 0x7FFFFFFF, "Unrestricted period, offset to cycle begin in nanoseconds", HFILL }
 		},
+	/* Cisco generic */
 		{ &hf_cisco_subtype,
 			{ "Cisco Subtype",	"lldp.cisco.subtype", FT_UINT8, BASE_HEX,
 			VALS(cisco_subtypes), 0x0, NULL, HFILL }
@@ -5790,6 +5857,7 @@ proto_register_lldp(void)
 			{ "PSE Spare Pair PoE", "lldp.cisco.upoe.pse_altb_oper", FT_BOOLEAN, 8,
 			TFS(&tfs_enabled_disabled), 0x08, "PSE ALT-B Pair Operational State", HFILL }
 		},
+	/* Cisco ACI */
 		{ &hf_cisco_aci_portstate,
 			{ "Port State", "lldp.cisco.portstate", FT_UINT8, BASE_NONE,
 			VALS(cisco_portstate_vals), 0x0, NULL, HFILL }
@@ -5802,12 +5870,12 @@ proto_register_lldp(void)
 			{ "Node ID", "lldp.cisco.nodeid", FT_UINT32, BASE_DEC,
 			NULL, 0x0, NULL, HFILL }
 		},
-		{ &hf_cisco_aci_unknowncc,
-			{ "Unknown 0xCC", "lldp.cisco.unknowncc", FT_BYTES, BASE_NONE,
+		{ &hf_cisco_aci_spinelevel,
+			{ "Spine Level", "lldp.cisco.spinelevel", FT_UINT8, BASE_DEC,
 			NULL, 0x0, NULL, HFILL }
 		},
-		{ &hf_cisco_aci_pod,
-			{ "Pod", "lldp.cisco.pod", FT_UINT16, BASE_DEC,
+		{ &hf_cisco_aci_podid,
+			{ "Pod ID", "lldp.cisco.podid", FT_UINT16, BASE_DEC,
 			NULL, 0x0, NULL, HFILL }
 		},
 		{ &hf_cisco_aci_fabricname,
@@ -5834,9 +5902,9 @@ proto_register_lldp(void)
 			{ "Node IP", "lldp.cisco.nodeip", FT_IPv4, BASE_NONE,
 			NULL, 0x0, NULL, HFILL }
 		},
-		{ &hf_cisco_aci_unknownd1,
-			{ "Unknown 0xD1", "lldp.cisco.unknownd1", FT_BYTES, BASE_NONE,
-			NULL, 0x0, NULL, HFILL }
+		{ &hf_cisco_aci_portrole,
+			{ "Port Role", "lldp.cisco.portrole", FT_UINT8, BASE_NONE,
+			VALS(cisco_portrole_vals), 0x0, NULL, HFILL }
 		},
 		{ &hf_cisco_aci_version,
 			{ "Version", "lldp.cisco.version", FT_STRING, BASE_NONE,
@@ -5859,17 +5927,22 @@ proto_register_lldp(void)
 			NULL, 0x0, NULL, HFILL }
 		},
 		{ &hf_cisco_aci_portmode,
-			{ "Port Mode", "lldp.cisco.portmode", FT_BYTES, BASE_NONE,
-			NULL, 0x0, NULL, HFILL }
+			{ "Port Mode", "lldp.cisco.portmode", FT_UINT8, BASE_NONE,
+			VALS(cisco_portmode_vals), 0x0, NULL, HFILL }
 		},
-		{ &hf_cisco_aci_unknownd9,
-			{ "Unknown 0xD9", "lldp.cisco.unknownd9", FT_BYTES, BASE_NONE,
+		{ &hf_cisco_aci_authcookie,
+			{ "Authentication Cookie", "lldp.cisco.authcookie", FT_BYTES, BASE_NONE,
 			NULL, 0x0, NULL, HFILL }
 		},
 		{ &hf_cisco_aci_apicmode,
-			{ "APIC Mode", "lldp.cisco.apicmode", FT_UINT8, BASE_NONE,
+			{ "APIC Mode", "lldp.cisco.apicmode", FT_UINT8, BASE_DEC,
 			VALS(cisco_apicmode_vals), 0x0, NULL, HFILL }
 		},
+		{ &hf_cisco_aci_fabricid,
+			{ "Fabric ID", "lldp.cisco.fabricd", FT_UINT16, BASE_DEC,
+			NULL, 0x0, NULL, HFILL }
+		},
+	/* Hytec */
 		{ &hf_hytec_tlv_subtype,
 			{ "Hytec Subtype",	"lldp.hytec.tlv_subtype", FT_UINT8, BASE_DEC,
 			VALS(hytec_subtypes), 0x0, NULL, HFILL }
@@ -6024,6 +6097,22 @@ proto_register_lldp(void)
 		},
 		{ &hf_iana_mudurl,
 			{ "Manufacturer Usage Description URL", "lldp.iana.mudurl", FT_STRING, BASE_NONE,
+			NULL, 0x0, NULL, HFILL }
+		},
+		{ &hf_onos_subtype,
+			{ "ONOS Subtype", "lldp.onos.subtype", FT_UINT8, BASE_HEX,
+			  VALS(onos_subtypes), 0x0, NULL, HFILL }
+		},
+		{ &hf_onos_chassis,
+			{ "Chassis", "lldp.onos.chassis", FT_STRING, BASE_NONE,
+			NULL, 0x0, NULL, HFILL }
+		},
+		{ &hf_onos_port,
+			{ "Port", "lldp.onos.port", FT_STRING, BASE_NONE,
+			NULL, 0x0, NULL, HFILL }
+		},
+		{ &hf_onos_ttl,
+			{ "ttl", "lldp.onos.ttl", FT_UINT32, BASE_DEC,
 			NULL, 0x0, NULL, HFILL }
 		},
 		{ &hf_unknown_subtype,
@@ -6205,6 +6294,7 @@ proto_reg_handoff_lldp(void)
 
 	lldp_handle = create_dissector_handle(dissect_lldp,proto_lldp);
 	dissector_add_uint("ethertype", ETHERTYPE_LLDP, lldp_handle);
+	dissector_add_uint("ethertype", ETHERTYPE_ONOS, lldp_handle);
 }
 
 /*

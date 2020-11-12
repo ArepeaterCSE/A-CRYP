@@ -1,4 +1,4 @@
-Capinfos (Wireshark) 3.2.7 (v3.2.7rc0-3-g172b25fa4485)
+Capinfos (Wireshark) 3.4.0 (v3.4.0rc1-1-gde81bd705ace)
 Print various information (infos) about capture files.
 See https://www.wireshark.org for more information.
 

@@ -135,7 +135,7 @@
         <translation>Name:</translation>
     </message>
     <message>
-        <source>Can&apos;t assign %1 to %2</source>
+        <source>Can&apos;t assign %1 to %2.</source>
         <translation>Kann %1 nicht an %2 zuweisen</translation>
     </message>
 </context>
@@ -320,6 +320,14 @@
     <message>
         <source>LE ACL Total Packets</source>
         <translation>LE ACL Pakete gesamt</translation>
+    </message>
+    <message>
+        <source>LE ISO MTU</source>
+        <translation>LE ISO MTU</translation>
+    </message>
+    <message>
+        <source>LE ISO Total Packets</source>
+        <translation>LE ISO Pakete gesamt</translation>
     </message>
     <message>
         <source>Inquiry Mode</source>
@@ -718,8 +726,20 @@
         <translation>Bytes in Hexadezimal anzeigen</translation>
     </message>
     <message>
+        <source>…as bits</source>
+        <translation>…als Bits</translation>
+    </message>
+    <message>
         <source>Show text based on packet</source>
         <translation>Text basierend auf den Paketen anzeigen</translation>
+    </message>
+    <message>
+        <source>…as ASCII</source>
+        <translation>…als ASCII</translation>
+    </message>
+    <message>
+        <source>…as EBCDIC</source>
+        <translation>…als EBCDIC</translation>
     </message>
 </context>
 <context>
@@ -783,8 +803,8 @@
         <source>%1, error after %Ln packet(s)</source>
         <oldsource>%1, error after %2 packets</oldsource>
         <translation type="vanished">
-            <numerusform>%1, Fehler nach %Ln Pakete</numerusform>
             <numerusform>%1, Fehler nach %Ln Paket</numerusform>
+            <numerusform>%1, Fehler nach %Ln Paketen</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -984,6 +1004,10 @@
         <translation>Zeitspanne</translation>
     </message>
     <message>
+        <source>Section %1</source>
+        <translation>Bereich %1</translation>
+    </message>
+    <message>
         <source>Capture</source>
         <translation>Mitschnitt</translation>
     </message>
@@ -1080,8 +1104,8 @@
         <translation>Durschnittliche Bit/s</translation>
     </message>
     <message>
-        <source>File Comment</source>
-        <translation>Dateikommentar</translation>
+        <source>Section Comment</source>
+        <translation>Kommentar Bereich</translation>
     </message>
     <message>
         <source>Packet Comments</source>
@@ -1170,7 +1194,7 @@
     </message>
 </context>
 <context>
-    <name>CaptureInterfacesDialog</name>
+    <name>CaptureOptionsDialog</name>
     <message>
         <source>Input</source>
         <translation>Eingabe</translation>
@@ -1182,81 +1206,6 @@
     <message>
         <source>Traffic</source>
         <translation>Datenverkehr</translation>
-    </message>
-    <message>
-        <source>Capture Filter</source>
-        <translation>Mitschnittfilter</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;You probably want to enable this. Usually a network card will only capture the traffic sent to its own network address. If you want to capture all traffic that the network card can &amp;quot;see&amp;quot;, mark this option. See the FAQ for some more details of capturing packets from a switched network.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Vermutlich sollten Sie diese Option aktivieren. Normalerweise nimmt eine Netzwerkkarte nur Pakete auf, die an die eigene Adresse adressiert sind. Wenn Sie alle Pakete &amp;quot;sehen&amp;quot; wollen, sollten Sie diese Option aktivieren. In den FAQ stehen weitere Informationen zum Aufzeichnen von Paketen in einer Switch-Netzwerkumgebung.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>Output</source>
-        <translation>Ausgabe</translation>
-    </message>
-    <message>
-        <source>Output format:</source>
-        <translation>Ausgabeformat:</translation>
-    </message>
-    <message>
-        <source>pcapng</source>
-        <translation>pcapng</translation>
-    </message>
-    <message>
-        <source>pcap</source>
-        <translation>pcap</translation>
-    </message>
-    <message>
-        <source>Browse…</source>
-        <oldsource>Browse...</oldsource>
-        <translation>Öffnen...</translation>
-    </message>
-    <message>
-        <source>File:</source>
-        <translation>Datei:</translation>
-    </message>
-    <message>
-        <source>megabytes</source>
-        <oldsource>Megabytes</oldsource>
-        <translation>Megabyte</translation>
-    </message>
-    <message>
-        <source>kilobytes</source>
-        <oldsource>Kilobytes</oldsource>
-        <translation>Kilobyte</translation>
-    </message>
-    <message>
-        <source>seconds</source>
-        <translation>Sekunden</translation>
-    </message>
-    <message>
-        <source>minutes</source>
-        <translation>Minuten</translation>
-    </message>
-    <message>
-        <source>hours</source>
-        <translation>Stunden</translation>
-    </message>
-    <message>
-        <source>Show capture information during live capture</source>
-        <translation>Mitschnittinformationen während der Aufzeichnung anzeigen</translation>
-    </message>
-    <message>
-        <source>Stop capturing after the specified number of packets have been captured.</source>
-        <translation>Mitschneiden beenden, nachdem die angegebene Anzahl an Paketen mitgeschnitten wurde.</translation>
-    </message>
-    <message>
-        <source>Stop capturing after the specified amount of data has been captured.</source>
-        <translation>Mitschneiden beenden, nachdem die angegebene Datenmenge mitgeschnitten wurde.</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Stop capturing after the specified amount of data has been captured.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Mitschneiden beenden, nachdem die angegebene Datenmenge mitgeschnitten wurde.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>packets</source>
-        <translation>Pakete</translation>
     </message>
     <message>
         <source>Link-layer Header</source>
@@ -1279,8 +1228,15 @@
         <translation>Überwachungsmodus</translation>
     </message>
     <message>
+        <source>Capture Filter</source>
+        <translation>Mitschnittfilter</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;You probably want to enable this. Usually a network card will only capture the traffic sent to its own network address. If you want to capture all traffic that the network card can &amp;quot;see&amp;quot;, mark this option. See the FAQ for some more details of capturing packets from a switched network.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Vermutlich sollten Sie diese Option aktivieren. Normalerweise nimmt eine Netzwerkkarte nur Pakete auf, die an die eigene Adresse adressiert sind. Wenn Sie alle Pakete &amp;quot;sehen&amp;quot; wollen, sollten Sie diese Option aktivieren. In den FAQ stehen weitere Informationen zum Aufzeichnen von Paketen in einer Switch-Netzwerkumgebung.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
         <source>Enable promiscuous mode on all interfaces</source>
-        <oldsource>Capture in promiscuous mode on all interfaces</oldsource>
         <translation>Promiskuitiven Modus für alle Schnittstellen aktivieren</translation>
     </message>
     <message>
@@ -1289,17 +1245,19 @@
     </message>
     <message>
         <source>Manage Interfaces…</source>
-        <oldsource>Manage Interfaces...</oldsource>
         <translation>Schnittstellen verwalten...</translation>
     </message>
     <message>
         <source>Capture filter for selected interfaces:</source>
-        <oldsource>Capture Filter for selected Interfaces:</oldsource>
         <translation>Mitschnittfilter für die ausgewählte Schnittstelle:</translation>
     </message>
     <message>
         <source>Compile BPFs</source>
         <translation>BPF kompilieren</translation>
+    </message>
+    <message>
+        <source>Output</source>
+        <translation>Ausgabe</translation>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Enter the file name to which captured data will be written. By default, a temporary file will be used.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
@@ -1310,13 +1268,24 @@
         <translation>In eine bleibende Datei aufzeichnen</translation>
     </message>
     <message>
-        <source>gigabytes</source>
-        <oldsource>Gigabytes</oldsource>
-        <translation>Gigabyte</translation>
+        <source>File:</source>
+        <translation>Datei:</translation>
     </message>
     <message>
-        <source>Switch to the next file after the specified number of packets have been captured.</source>
-        <translation>Zur nächsten Datei wechseln wenn die angegebene Anzahl an Paketen aufgezeichnet wurden.</translation>
+        <source>Browse…</source>
+        <translation>Öffnen...</translation>
+    </message>
+    <message>
+        <source>Output format:</source>
+        <translation>Ausgabeformat:</translation>
+    </message>
+    <message>
+        <source>pcapng</source>
+        <translation>pcapng</translation>
+    </message>
+    <message>
+        <source>pcap</source>
+        <translation>pcap</translation>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Instead of using a single capture file, multiple files will be created.&lt;/p&gt;&lt;p&gt;The generated file names will contain an incrementing number and the start time of the capture.&lt;/p&gt;&lt;p&gt;NOTE: If enabled, at least one of the new-file criteria MUST be selected.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
@@ -1331,12 +1300,44 @@
         <translation>nach</translation>
     </message>
     <message>
+        <source>Switch to the next file after the specified number of packets have been captured.</source>
+        <translation>Zur nächsten Datei wechseln wenn die angegebene Anzahl an Paketen aufgezeichnet wurden.</translation>
+    </message>
+    <message>
+        <source>packets</source>
+        <translation>Pakete</translation>
+    </message>
+    <message>
         <source>Switch to the next file after the file size exceeds the specified file size.</source>
         <translation>Zur nächsten Datein wechseln wenn die angegebene Dateigröße erreicht wurde.</translation>
     </message>
     <message>
+        <source>kilobytes</source>
+        <translation>Kilobyte</translation>
+    </message>
+    <message>
+        <source>megabytes</source>
+        <translation>Megabyte</translation>
+    </message>
+    <message>
+        <source>gigabytes</source>
+        <translation>Gigabyte</translation>
+    </message>
+    <message>
         <source>Switch to the next file when the time capturing to the current file exceeds the specified time.</source>
         <translation>Zur nächsten Datei wechseln wenn die angegebene Zeit vergangen ist.</translation>
+    </message>
+    <message>
+        <source>seconds</source>
+        <translation>Sekunden</translation>
+    </message>
+    <message>
+        <source>minutes</source>
+        <translation>Minuten</translation>
+    </message>
+    <message>
+        <source>hours</source>
+        <translation>Stunden</translation>
     </message>
     <message>
         <source>when time is a multiple of</source>
@@ -1389,6 +1390,10 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Mitschnittinformationen während der Aufzeichnung anzeigen.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
+        <source>Show capture information during live capture</source>
+        <translation>Mitschnittinformationen während der Aufzeichnung anzeigen</translation>
+    </message>
+    <message>
         <source>Name Resolution</source>
         <translation>Namensauflösung</translation>
     </message>
@@ -1397,7 +1402,7 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
         <translation>Während des mitschneidens MAC Namensauflösung durchführen.</translation>
     </message>
     <message>
-        <source>Resolve MAC Addresses</source>
+        <source>Resolve MAC addresses</source>
         <translation>MAC-Adressen auflösen</translation>
     </message>
     <message>
@@ -1418,24 +1423,35 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
     </message>
     <message>
         <source>Stop capture automatically after…</source>
-        <oldsource>Stop capture automatically after...</oldsource>
         <translation>Mitschnitt automatisch stoppen nach...</translation>
-    </message>
-    <message>
-        <source>Stop capturing after the specified amount of time has passed.</source>
-        <translation>Mitschneiden beenden, nachdem die angegebene Zeit verstrichen ist.</translation>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Stop capturing after the specified number of packets have been captured.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Mitschneiden beenden, nachdem die angegebene Anzahl an Paketen mitgeschnitten wurde.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
+        <source>Stop capturing after the specified number of packets have been captured.</source>
+        <translation>Mitschneiden beenden, nachdem die angegebene Anzahl an Paketen mitgeschnitten wurde.</translation>
+    </message>
+    <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Stop capturing after the specified number of files have been created.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Mitschneiden beenden, nachdem die angegebene Anzahl an Paketen mitgeschnitten wurde.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <source>Capture Interfaces</source>
-        <translation>Mitschnittschnittstellen</translation>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Stop capturing after the specified amount of data has been captured.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Mitschneiden beenden, nachdem die angegebene Datenmenge mitgeschnitten wurde.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>Stop capturing after the specified amount of data has been captured.</source>
+        <translation>Mitschneiden beenden, nachdem die angegebene Datenmenge mitgeschnitten wurde.</translation>
+    </message>
+    <message>
+        <source>Stop capturing after the specified amount of time has passed.</source>
+        <translation>Mitschneiden beenden, nachdem die angegebene Zeit verstrichen ist.</translation>
+    </message>
+    <message>
+        <source>Capture Options</source>
+        <translation>Aufzeichnungsoptionen</translation>
     </message>
     <message>
         <source>Start</source>
@@ -1471,12 +1487,10 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
     </message>
     <message>
         <source>Multiple files: Requested filesize too large. The filesize cannot be greater than 2 GiB.</source>
-        <oldsource>Multiple files: Requested filesize too large! The filesize cannot be greater than 2 GiB.</oldsource>
         <translation>Dateisatz: Angeforderte Dateigröße zu groß. Die Dateigröße kann nicht größer als 2 GiB sein.</translation>
     </message>
     <message>
         <source>Multiple files: No capture file name given. You must specify a filename if you want to use multiple files.</source>
-        <oldsource>Multiple files: No capture file name given! You must specify a filename if you want to use multiple files.</oldsource>
         <translation>Dateisatz: Keinen Dateinamen angeben. Wenn ein Dateisatz genutzt werden soll, muss ein Dateiname angegeben werden.</translation>
     </message>
     <message>
@@ -1593,16 +1607,8 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
         <translation>Als Filter anwenden</translation>
     </message>
     <message>
-        <source>Import</source>
-        <translation>Importieren</translation>
-    </message>
-    <message>
         <source>Select a file and add its filters to the end of the list.</source>
         <translation>Eine Datei auswählen und die darin enthaltenen Regeln am Ende der Liste einfügen.</translation>
-    </message>
-    <message>
-        <source>Export</source>
-        <translation>Exportieren</translation>
     </message>
     <message>
         <source>Save filters in a file.</source>
@@ -1611,6 +1617,14 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
     <message>
         <source>Coloring Rules %1</source>
         <translation>Einfärbungsregeln %1</translation>
+    </message>
+    <message>
+        <source>Import…</source>
+        <translation>Importieren…</translation>
+    </message>
+    <message>
+        <source>Export…</source>
+        <translation>Exportieren…</translation>
     </message>
     <message>
         <source>Copy coloring rules from another profile.</source>
@@ -1767,18 +1781,16 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
 <context>
     <name>ConversationDialog</name>
     <message>
-        <source>Follow Stream</source>
-        <oldsource>Follow Stream...</oldsource>
-        <translation>Folge Stream</translation>
+        <source>Follow Stream…</source>
+        <translation>Stream folgen…</translation>
     </message>
     <message>
         <source>Follow a TCP or UDP stream.</source>
         <translation>TCP oder UDP Stream folgen.</translation>
     </message>
     <message>
-        <source>Graph</source>
-        <oldsource>Graph...</oldsource>
-        <translation>Graph</translation>
+        <source>Graph…</source>
+        <translation>Graph…</translation>
     </message>
     <message>
         <source>Graph a TCP conversation.</source>
@@ -1864,20 +1876,40 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
         <translation>Paketbytes als Hex und ASCII Dump kopieren</translation>
     </message>
     <message>
+        <source>…as Hex Dump</source>
+        <translation>…als Hex Dump</translation>
+    </message>
+    <message>
         <source>Copy packet bytes as a hex dump.</source>
         <translation>Paketbytes als Hex Dump kopieren</translation>
+    </message>
+    <message>
+        <source>…as Printable Text</source>
+        <translation>…als druckbarer Text</translation>
     </message>
     <message>
         <source>Copy only the printable text in the packet.</source>
         <translation>Nur den druckbaren Text im Paket kopieren.</translation>
     </message>
     <message>
+        <source>…as a Hex Stream</source>
+        <translation>... als Hex Stream</translation>
+    </message>
+    <message>
         <source>Copy packet bytes as a stream of hex.</source>
         <translation>Paketbytes als Hexstream kopieren.</translation>
     </message>
     <message>
+        <source>…as Raw Binary</source>
+        <translation>...als Rohdaten</translation>
+    </message>
+    <message>
         <source>Copy packet bytes as application/octet-stream MIME data.</source>
         <translation>Paketbytes als application/octet-stream MIME Daten kopieren.</translation>
+    </message>
+    <message>
+        <source>…as Escaped String</source>
+        <translation>…als Zeichenkette mit Escape-Sequenzen</translation>
     </message>
     <message>
         <source>Copy packet bytes as an escaped string.</source>
@@ -1903,8 +1935,8 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
         <translation>Alle Dissektoreinstellungen zurücksetzen.</translation>
     </message>
     <message>
-        <source>Decode As</source>
-        <translation>Dekodieren als</translation>
+        <source>Decode As…</source>
+        <translation>Dekodieren als…</translation>
     </message>
     <message>
         <source>Open </source>
@@ -1992,6 +2024,10 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
         <translation>Gespeicherte Lesezeichen verwalten</translation>
     </message>
     <message>
+        <source>Display Filter Expression…</source>
+        <translation>Anzeigefilterausdruck…</translation>
+    </message>
+    <message>
         <source>Apply a display filter %1 &lt;%2/&gt;</source>
         <translation>Anzeigefilter anwenden %1 &lt;%2/&gt;</translation>
     </message>
@@ -2010,10 +2046,6 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
     <message>
         <source>Left align buttons</source>
         <translation>Links ausgerichtete Knöpfe</translation>
-    </message>
-    <message>
-        <source>Display Filter Expression</source>
-        <translation>Anzeigefilterausdruck</translation>
     </message>
     <message>
         <source>Apply a read filter %1</source>
@@ -2266,8 +2298,8 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
         <translation>Im Browser öffnen</translation>
     </message>
     <message>
-        <source>Save As</source>
-        <translation>Speichern als</translation>
+        <source>Save As…</source>
+        <translation>Speichern als…</translation>
     </message>
     <message>
         <source>Map file error</source>
@@ -2500,6 +2532,10 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
         <translation>Dialog</translation>
     </message>
     <message>
+        <source>Content Type:</source>
+        <translation>Content-Typ:</translation>
+    </message>
+    <message>
         <source>Searching for objects</source>
         <translation>Nach Objekt suchen</translation>
     </message>
@@ -2512,6 +2548,14 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
         <translation>Nur Einträge anzeigen, die diese Zeichenkette enthalten</translation>
     </message>
     <message>
+        <source>Preview</source>
+        <translation>Vorschau</translation>
+    </message>
+    <message>
+        <source>All Content-Types</source>
+        <translation>Alle Conten-Typen</translation>
+    </message>
+    <message>
         <source>Export</source>
         <translation>Exportieren</translation>
     </message>
@@ -2520,12 +2564,12 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
         <translation>%1 Objektliste</translation>
     </message>
     <message>
-        <source>Save Object As</source>
-        <translation>Objekt speichern unter</translation>
+        <source>Save Object As…</source>
+        <translation>Objekt speichern unter…</translation>
     </message>
     <message>
-        <source>Save All Objects In</source>
-        <translation>Alle Objekte sichern in</translation>
+        <source>Save All Objects In…</source>
+        <translation>Alle Objekte sichern in…</translation>
     </message>
 </context>
 <context>
@@ -2572,12 +2616,20 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
 <context>
     <name>ExtcapArgumentFileSelection</name>
     <message>
+        <source>Clear</source>
+        <translation>Zurücksetzen</translation>
+    </message>
+    <message>
         <source>All Files (</source>
         <translation>Alle Dateien (</translation>
     </message>
     <message>
         <source>Open File</source>
         <translation>Öffne Datei</translation>
+    </message>
+    <message>
+        <source>Select File</source>
+        <translation>Datei auswählen</translation>
     </message>
 </context>
 <context>
@@ -2682,6 +2734,22 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
     <message>
         <source>Not Selected</source>
         <translation>nicht das Ausgewählte</translation>
+    </message>
+    <message>
+        <source>…and Selected</source>
+        <translation>…und das Ausgewählte</translation>
+    </message>
+    <message>
+        <source>…or Selected</source>
+        <translation>…oder das Ausgewählte</translation>
+    </message>
+    <message>
+        <source>…and not Selected</source>
+        <translation>…und nicht das Ausgewählte</translation>
+    </message>
+    <message>
+        <source>…or not Selected</source>
+        <translation>…oder nicht das Ausgewählte</translation>
     </message>
 </context>
 <context>
@@ -2905,16 +2973,16 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
         <translation>Benutzerspezifische Konfiguration</translation>
     </message>
     <message>
-        <source>dfilters, preferences, ethers, </source>
-        <translation>dfilters, preferences, ethers, </translation>
-    </message>
-    <message>
         <source>Global configuration</source>
         <translation>Globale Konfiguration</translation>
     </message>
     <message>
-        <source>dfilters, preferences, manuf, </source>
-        <translation>dfilters, preferences, manuf, </translation>
+        <source>dfilters, preferences, ethers, …</source>
+        <translation>dfilters, preferences, ethers, …</translation>
+    </message>
+    <message>
+        <source>dfilters, preferences, manuf, …</source>
+        <translation>dfilters, preferences, manuf, …</translation>
     </message>
     <message>
         <source>System</source>
@@ -3016,11 +3084,6 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
         <source>Print</source>
         <translation>Drucken</translation>
     </message>
-    <message>
-        <source>Save as</source>
-        <oldsource>Save as...</oldsource>
-        <translation>Speichern als</translation>
-    </message>
     <message numerus="yes">
         <source>%Ln client pkt(s), </source>
         <translation type="vanished">
@@ -3056,16 +3119,16 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
         <translation>UTF-8</translation>
     </message>
     <message>
-        <source>UTF-16</source>
-        <translation>UTF-16</translation>
-    </message>
-    <message>
         <source>YAML</source>
         <translation>YAML</translation>
     </message>
     <message>
         <source>Raw</source>
         <translation>Roh</translation>
+    </message>
+    <message>
+        <source>Save as…</source>
+        <translation>Speichern als…</translation>
     </message>
     <message>
         <source>Back</source>
@@ -3103,10 +3166,6 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
     <message>
         <source>Regex Find:</source>
         <translation>Regex Suchen:</translation>
-    </message>
-    <message>
-        <source>Save Stream Content As</source>
-        <translation>Stream Inhalt speichern als</translation>
     </message>
     <message>
         <source>No capture file.</source>
@@ -3148,6 +3207,10 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
         <translation>Fehler beim Erstellen eines Filters für diesen Stream.</translation>
     </message>
     <message>
+        <source>Save Stream Content As…</source>
+        <translation>Stream Inhalt speichern als…</translation>
+    </message>
+    <message>
         <source>[Stream output truncated]</source>
         <translation>[Streamausgabe gekürzt]</translation>
     </message>
@@ -3175,9 +3238,9 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
         <translation>Hinweis.</translation>
     </message>
     <message>
-        <source>Show and save data as</source>
-        <oldsource>Show data as</oldsource>
-        <translation>Daten anzeigen und speichern als</translation>
+        <source>Show data as</source>
+        <oldsource>Show and save data as</oldsource>
+        <translation>Daten anzeigen als</translation>
     </message>
     <message>
         <source>Stream</source>
@@ -3730,11 +3793,6 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
         <translation>Shift+Y</translation>
     </message>
     <message>
-        <source>Save As</source>
-        <oldsource>Save As...</oldsource>
-        <translation>Speichern als</translation>
-    </message>
-    <message>
         <source>1 sec</source>
         <translation>1 Sek.</translation>
     </message>
@@ -3757,6 +3815,10 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
     <message>
         <source>I/O Graphs</source>
         <translation>I/O Graph</translation>
+    </message>
+    <message>
+        <source>Save As…</source>
+        <translation>Speichern als…</translation>
     </message>
     <message>
         <source>Copy</source>
@@ -3851,8 +3913,8 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
         <translation>Komma getrennte Werte (*.csv)</translation>
     </message>
     <message>
-        <source>Save Graph As</source>
-        <translation>Graph speichern als</translation>
+        <source>Save Graph As…</source>
+        <translation>Graph speichern als…</translation>
     </message>
 </context>
 <context>
@@ -4050,8 +4112,8 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
         <translation>JPEG File Interchange Format (*.jpeg *.jpg)</translation>
     </message>
     <message>
-        <source>Save Graph As</source>
-        <translation>Graph speichern als</translation>
+        <source>Save Graph As…</source>
+        <translation>Graph speichern als…</translation>
     </message>
     <message>
         <source>Can&apos;t save in a file: Wrong length of captured packets.</source>
@@ -4094,8 +4156,12 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
         <translation>Kann %1 nicht sichern</translation>
     </message>
     <message>
-        <source>Saving %1</source>
-        <translation>Speichere %1</translation>
+        <source>Saving %1…</source>
+        <translation>Speichere %1…</translation>
+    </message>
+    <message>
+        <source>Analyzing IAX2</source>
+        <translation>Analysiere IAX2</translation>
     </message>
     <message>
         <source>Save forward stream CSV</source>
@@ -4353,10 +4419,6 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
         <translation>Frame</translation>
     </message>
     <message>
-        <source>No interfaces found</source>
-        <translation>Keine Schnittstellen gefunden</translation>
-    </message>
-    <message>
         <source>Wired</source>
         <translation>Kabelgebunden</translation>
     </message>
@@ -4409,12 +4471,28 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
         <translation>Externe Mitschnittschnittstellen deaktiviert.</translation>
     </message>
     <message>
-        <source>Interfaces not loaded (due to preference). Go to Capture </source>
-        <translation>Schnittstellen (aufgrund der Einstellungen) nicht geladen. Gehe zu Mitschnitt</translation>
+        <source>&lt;p&gt;Local interfaces are unavailable because no packet capture driver is installed.&lt;/p&gt;&lt;p&gt;You can fix this by installing &lt;a href=&quot;https://nmap.org/npcap/&quot;&gt;Npcap&lt;/a&gt; or &lt;a href=&quot;https://www.winpcap.org/install/default.htm&quot;&gt;WinPcap&lt;/a&gt;.&lt;/p&gt;</source>
+        <translation>&lt;p&gt;Lokale Schnittstellen sind nicht verfügbar, da kein Mitschnitt Treiber installiert ist.&lt;/p&gt;&lt;p&gt;Dies kann durch die Installation von &lt;a href=&quot;https://nmap.org/npcap/&quot;&gt;Npcap&lt;/a&gt; oder &lt;a href=&quot;https://www.winpcap.org/install/default.htm&quot;&gt;WinPcap&lt;/a&gt; behoben werden.&lt;/p&gt;</translation>
     </message>
     <message>
-        <source>You don&apos;t have permission to capture. You can &lt;a href=&quot;file://%1&quot;&gt;install ChmodBPF to fix this&lt;/a&gt;.</source>
-        <translation>Sie haben keine Berechtigung zum mitschneiden. Sie können &lt;a href=&quot;file://%1&quot;&gt;ChmodBPF installieren&lt;/a&gt; um dies zu beheben.</translation>
+        <source>&lt;p&gt;Local interfaces are unavailable because the packet capture driver isn&apos;t loaded.&lt;/p&gt;&lt;p&gt;You can fix this by running &lt;pre&gt;net start npcap&lt;/pre&gt; if you have Npcap installed or &lt;pre&gt;net start npf&lt;/pre&gt; if you have WinPcap installed. Both commands must be run as Administrator.&lt;/p&gt;</source>
+        <translation>&lt;p&gt;Lokale Schnittstellen sind nicht verfügbar, da kein Mitschnitt Treiber geladen wurde.&lt;/p&gt;&lt;p&gt;Dies kann durch das Ausführen von &lt;pre&gt;net start npcap&lt;/pre&gt; (wenn Npcap installiert ist) oder &lt;pre&gt;net start npf&lt;/pre&gt; (wenn WinPcap installiert ist) behoben werden. Beide Kommandos müssen als Administrator aufgerufen werden.&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;p&gt;You don&apos;t have permission to capture on local interfaces.&lt;/p&gt;&lt;p&gt;You can fix this by &lt;a href=&quot;file://%1&quot;&gt;installing ChmodBPF&lt;/a&gt;.&lt;/p&gt;</source>
+        <translation>&lt;p&gt;Sie haben keine Berechtigung zum mitschneiden auf der lokalen Schnittstelle.&lt;/p&gt;&lt;p&gt; Sie können &lt;a href=&quot;file://%1&quot;&gt;ChmodBPF installieren&lt;/a&gt; um dies zu beheben.&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>You don&apos;t have permission to capture on local interfaces.</source>
+        <translation>Sie haben keine Berechtigung zum mitschneide auf der lokalen Schnittstelle.</translation>
+    </message>
+    <message>
+        <source>No interfaces found.</source>
+        <translation>Keine Schnittstellen gefunden.</translation>
+    </message>
+    <message>
+        <source>Interfaces not loaded (due to preference). Go to Capture </source>
+        <translation>Schnittstellen (aufgrund der Einstellungen) nicht geladen. Gehe zu Mitschnitt</translation>
     </message>
     <message>
         <source>Start capture</source>
@@ -4453,10 +4531,6 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
 <context>
     <name>InterfaceTreeModel</name>
     <message>
-        <source>No Interfaces found.</source>
-        <translation>Keine Schnittstellen gefunden.</translation>
-    </message>
-    <message>
         <source>Show</source>
         <translation>Zeige</translation>
     </message>
@@ -4467,6 +4541,14 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
     <message>
         <source>Interface Name</source>
         <translation>Schnittstellenname</translation>
+    </message>
+    <message>
+        <source>No interfaces found.</source>
+        <translation>Keine Schnittstellen gefunden.</translation>
+    </message>
+    <message>
+        <source>This version of Wireshark was built without packet capture support.</source>
+        <translation>Diese Version von Wireshark wurde ohne Unterstützung von Paketaufzeichnung kompiliert.</translation>
     </message>
     <message>
         <source>Local Pipe Path</source>
@@ -5364,6 +5446,10 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
         <translation>Paket Bytes</translation>
     </message>
     <message>
+        <source>Packet Diagram</source>
+        <translation>Paketdiagramm</translation>
+    </message>
+    <message>
         <source>None</source>
         <translation>Kein</translation>
     </message>
@@ -5712,8 +5798,8 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
         <translation>LTE RLC Graph - Kein Kanal ausgewählt</translation>
     </message>
     <message>
-        <source>Save As</source>
-        <translation>Speichern als</translation>
+        <source>Save As…</source>
+        <translation>Speichern als…</translation>
     </message>
     <message>
         <source>%1 %2 (%3s seq %4 len %5)</source>
@@ -5756,8 +5842,8 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
         <translation>JPEG File Interchange Format (*.jpeg *.jpg)</translation>
     </message>
     <message>
-        <source>Save Graph As</source>
-        <translation>Graph speichern als</translation>
+        <source>Save Graph As…</source>
+        <translation>Graph speichern als…</translation>
     </message>
 </context>
 <context>
@@ -5844,6 +5930,18 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
     <message>
         <source>Profile: %1</source>
         <translation>Profil: %1</translation>
+    </message>
+    <message>
+        <source>Manage Profiles…</source>
+        <translation>Profile verwalten…</translation>
+    </message>
+    <message>
+        <source>New…</source>
+        <translation>Neu…</translation>
+    </message>
+    <message>
+        <source>Edit…</source>
+        <translation>Editieren…</translation>
     </message>
     <message>
         <source>Import</source>
@@ -5950,18 +6048,6 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
         <translation>Keine Pakete</translation>
     </message>
     <message>
-        <source>Manage Profiles</source>
-        <translation>Profile verwalten</translation>
-    </message>
-    <message>
-        <source>New</source>
-        <translation>Neu</translation>
-    </message>
-    <message>
-        <source>Edit</source>
-        <translation>Editieren</translation>
-    </message>
-    <message>
         <source>selected personal profile</source>
         <translation>Ausgewähltes persönliches Profil</translation>
     </message>
@@ -6032,8 +6118,8 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
         <translation>Als Filter anwenden</translation>
     </message>
     <message>
-        <source>Prepare a Filter</source>
-        <translation>Filter vorbereiten</translation>
+        <source>Prepare as Filter</source>
+        <translation>Als Filter vorbereiten</translation>
     </message>
     <message>
         <source>SCTP</source>
@@ -6955,6 +7041,10 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
         <translation>Diese Verknüpfung filtern</translation>
     </message>
     <message>
+        <source>&amp;I/O Graphs</source>
+        <translation>&amp;I/O Graph</translation>
+    </message>
+    <message>
         <source>&amp;Conversations</source>
         <translation>Verbindungen (&amp;C)</translation>
     </message>
@@ -6977,6 +7067,14 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
     <message>
         <source>Reset appearance layout to default size</source>
         <translation>Anzeige auf Ausgangsgröße zurücksetzen</translation>
+    </message>
+    <message>
+        <source>Packet &amp;Diagram</source>
+        <translation>Paket&amp;diagramm</translation>
+    </message>
+    <message>
+        <source>Show or hide the packet diagram</source>
+        <translation>Paketdiagramm anzeigen oder verstecken</translation>
     </message>
     <message>
         <source>Show each conversation hash table</source>
@@ -7205,10 +7303,6 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
     <message>
         <source>Export PDUs to File…</source>
         <translation>PDUs in Datei exportieren...</translation>
-    </message>
-    <message>
-        <source>&amp;I/O Graph</source>
-        <translation>&amp;I/O Graph</translation>
     </message>
     <message>
         <source>Create graphs based on display filter fields</source>
@@ -7725,11 +7819,6 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
         <translation>Einzelne Protokolle aktivieren/deaktivieren</translation>
     </message>
     <message>
-        <source>Check for Updates</source>
-        <oldsource>Check for Updates...</oldsource>
-        <translation>Nach Aktualisierungen suchen</translation>
-    </message>
-    <message>
         <source> before quitting</source>
         <translation> vor dem Schließen</translation>
     </message>
@@ -7792,6 +7881,10 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
         <translation>Änderungen gehen verloren, wenn sie nicht gesichert werden.</translation>
     </message>
     <message>
+        <source>Check for Updates…</source>
+        <translation>Nach Aktualisierungen suchen…</translation>
+    </message>
+    <message>
         <source>Unable to drop files during capture.</source>
         <translation>Dateien können während dem Mitschnitt nicht verworfen werden.</translation>
     </message>
@@ -7848,28 +7941,16 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
         <translation> vor dem Öffnen einer anderen Datei</translation>
     </message>
     <message>
+        <source>Merging files.</source>
+        <translation>Dateien zusammenfügen</translation>
+    </message>
+    <message>
         <source>%1: %2</source>
         <translation>%1: %2</translation>
     </message>
     <message>
-        <source>Saving %1</source>
-        <translation>Speichere %1</translation>
-    </message>
-    <message>
-        <source>No interface selected</source>
-        <translation>Keine Schnittstelle ausgewählt</translation>
-    </message>
-    <message>
-        <source>Invalid capture filter</source>
-        <translation>Ungültiger Mitschnittfilter</translation>
-    </message>
-    <message>
         <source>Clear Menu</source>
         <translation>Menüeinträge löschen</translation>
-    </message>
-    <message>
-        <source>Please wait while Wireshark is initializing</source>
-        <translation>Bitte Warten während Wireshark initialisiert wird</translation>
     </message>
     <message>
         <source> before closing the file</source>
@@ -7896,10 +7977,6 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
         <translation>Rohdaten (*.bin *.dat *.raw);; Alle Dateien (</translation>
     </message>
     <message>
-        <source>Merging files</source>
-        <translation>Dateien zusammenfügen</translation>
-    </message>
-    <message>
         <source>Couldn&apos;t copy text. Try another item.</source>
         <translation>Text konnte nicht kopiert werden. Probieren sie einen anderen Eintrag.</translation>
     </message>
@@ -7916,10 +7993,6 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
         <translation> vor dem Neuladen der Datei</translation>
     </message>
     <message>
-        <source>No filter available. Try another </source>
-        <translation>Kein Filter verfügbar. Probieren Sie einen anderen.</translation>
-    </message>
-    <message>
         <source>Error compiling filter for this conversation.</source>
         <translation>Fehler beim Erstellen eines Filters für diese Verbindung.</translation>
     </message>
@@ -7928,12 +8001,24 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
         <translation>Kein vorheriges/nächstes Paket in dieser Verbindung.</translation>
     </message>
     <message>
-        <source>No Interface Selected</source>
+        <source>No interface selected.</source>
         <translation>Keine Schnittstelle ausgewählt</translation>
+    </message>
+    <message>
+        <source>Saving %1…</source>
+        <translation>Speichere %1…</translation>
+    </message>
+    <message>
+        <source>Invalid capture filter.</source>
+        <translation>Ungültiger Mitschnittfilter</translation>
     </message>
     <message>
         <source> before starting a new capture</source>
         <translation> vor dem Starten einer neuen Aufzeichnung</translation>
+    </message>
+    <message>
+        <source>Please wait while Wireshark is initializing…</source>
+        <translation>Bitte Warten während Wireshark initialisiert wird…</translation>
     </message>
     <message>
         <source>There are no TLS Session Keys to save.</source>
@@ -7949,6 +8034,30 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
     <message>
         <source>TLS Session Keys (*.keys *.txt);;All Files (</source>
         <translation>TLS Sitzungsschlüssel (*.keys *.txt);; Alle Dateien (</translation>
+    </message>
+    <message>
+        <source>No filter available. Try another %1.</source>
+        <translation>Kein Filter verfügbar. Probieren Sie einen anderen %1.</translation>
+    </message>
+    <message>
+        <source>column</source>
+        <translation>Spalte</translation>
+    </message>
+    <message>
+        <source>item</source>
+        <translation>Element</translation>
+    </message>
+    <message>
+        <source>The &quot;%1&quot; column already exists.</source>
+        <translation>Die Spalte &quot;%1&quot; existiert bereits.</translation>
+    </message>
+    <message>
+        <source>The &quot;%1&quot; column already exists as &quot;%2&quot;.</source>
+        <translation>Die Spalte &quot;%1&quot; existiert bereits als &quot;%2&quot;.</translation>
+    </message>
+    <message>
+        <source>No Interface Selected.</source>
+        <translation>Keine Schnittstelle ausgewählt.</translation>
     </message>
     <message>
         <source> before restarting the capture</source>
@@ -8041,6 +8150,22 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
     <message>
         <source>Icons &amp; Text</source>
         <translation>Icons &amp; Text</translation>
+    </message>
+    <message>
+        <source>Window title</source>
+        <translation>Fenstertitel</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Custom window title to be appended to the existing title&lt;br/&gt;%F = file path of the capture file&lt;br/&gt;%P = profile name&lt;br/&gt;%S = a conditional separator (&amp;quot; - &amp;quot;) that only shows when surrounded by variables with values or static text&lt;br/&gt;%V = version info&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Angepasster Fenstertitel der dem bestehenden Titel angehängt wird&lt;br/&gt;%F = Dateipfad der Mitschnittdatei&lt;br/&gt;%P = Profilname&lt;br/&gt;%S = ein bedingtes Trennzeichen (&amp;quot; - &amp;quot;) dass nur angezeigt wird wenn es von Variablen mit Werten oder statische Text umgeben ist&lt;br/&gt;%V = Versionsinformation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>Prepend window title</source>
+        <translation>Fenstertitel anhängen</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Custom window title to be prepended to the existing title&lt;br/&gt;%F = file path of the capture file&lt;br/&gt;%P = profile name&lt;br/&gt;%S = a conditional separator (&amp;quot; - &amp;quot;) that only shows when surrounded by variables with values or static text&lt;br/&gt;%V = version info&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Angepasster Fenstertitel der dem bestehenden Titel angehängt wird&lt;br/&gt;%F = Dateipfad der Mitschnittdatei&lt;br/&gt;%P = Profilname&lt;br/&gt;%S = ein bedingtes Trennzeichen (&amp;quot; - &amp;quot;) dass nur angezeigt wird wenn es von Variablen mit Werten oder statische Text umgeben ist&lt;br/&gt;%V = Versionsinformation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <source>Language: </source>
@@ -8345,6 +8470,49 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
     </message>
 </context>
 <context>
+    <name>PacketDiagram</name>
+    <message>
+        <source>Packet diagram</source>
+        <translation>Paketdiagramm</translation>
+    </message>
+    <message>
+        <source>Show Field Values</source>
+        <translation>Zeige Feldwerte</translation>
+    </message>
+    <message>
+        <source>Save Diagram As…</source>
+        <translation>Diagramm speichern als…</translation>
+    </message>
+    <message>
+        <source>Copy as Raster Image</source>
+        <translation>Als Rasterbild kopieren</translation>
+    </message>
+    <message>
+        <source>…as SVG</source>
+        <translation>…als SVG</translation>
+    </message>
+    <message>
+        <source>Portable Network Graphics (*.png)</source>
+        <translation>Portable Network Graphics (*.png)</translation>
+    </message>
+    <message>
+        <source>Windows Bitmap (*.bmp)</source>
+        <translation>Windows Bitmap (*.bmp)</translation>
+    </message>
+    <message>
+        <source>JPEG File Interchange Format (*.jpeg *.jpg)</source>
+        <translation>JPEG File Interchange Format (*.jpeg *.jpg)</translation>
+    </message>
+    <message>
+        <source>Scalable Vector Graphics (*.svg)</source>
+        <translation>Scalable Vector Graphics (*.svg)</translation>
+    </message>
+    <message>
+        <source>Save Graph As…</source>
+        <translation>Graph speichern als…</translation>
+    </message>
+</context>
+<context>
     <name>PacketDialog</name>
     <message>
         <source>Dialog</source>
@@ -8437,12 +8605,24 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
 <context>
     <name>PacketList</name>
     <message>
+        <source>Protocol Preferences</source>
+        <translation>Protokolleinstellungen</translation>
+    </message>
+    <message>
         <source>Summary as Text</source>
         <translation>Zusammenfassung als Text</translation>
     </message>
     <message>
-        <source>Decode As</source>
-        <translation>Dekodieren als</translation>
+        <source>…as CSV</source>
+        <translation>…als CSV</translation>
+    </message>
+    <message>
+        <source>…as YAML</source>
+        <translation>…als YAML</translation>
+    </message>
+    <message>
+        <source>Decode As…</source>
+        <translation>Dekodieren als…</translation>
     </message>
     <message>
         <source>Frame %1: %2
@@ -8472,10 +8652,6 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
         <translation>Rechts ausrichten</translation>
     </message>
     <message>
-        <source>Column Preferences</source>
-        <translation>Spalteneigenschaft</translation>
-    </message>
-    <message>
         <source>Edit Column</source>
         <translation>Spalte editieren</translation>
     </message>
@@ -8484,8 +8660,12 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
         <translation>Größe an Inhalt anpassen</translation>
     </message>
     <message>
-        <source>Resize Column to Width</source>
-        <translation>Spaltenbreite an Inhalt anpassen</translation>
+        <source>Column Preferences…</source>
+        <translation>Spalteneigenschaft…</translation>
+    </message>
+    <message>
+        <source>Resize Column to Width…</source>
+        <translation>Spaltenbreite an Inhalt anpassen…</translation>
     </message>
     <message>
         <source>Resolve Names</source>
@@ -8507,8 +8687,8 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
 <context>
     <name>PacketListModel</name>
     <message>
-        <source>Sorting &quot;%1&quot;</source>
-        <translation>&quot;%1&quot; wird sortiert</translation>
+        <source>Sorting &quot;%1&quot;…</source>
+        <translation>&quot;%1&quot; wird sortiert…</translation>
     </message>
 </context>
 <context>
@@ -8638,8 +8818,12 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
         <translation>eine Einstellung</translation>
     </message>
     <message>
-        <source>Open %1 preferences</source>
-        <translation>%1 Einstellungen öffnen</translation>
+        <source>Browse…</source>
+        <translation>Öffnen...</translation>
+    </message>
+    <message>
+        <source>Open %1 preferences…</source>
+        <translation>%1 Einstellungen öffnen…</translation>
     </message>
     <message>
         <source>Invalid value.</source>
@@ -8723,12 +8907,12 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
         <translation>Drucken</translation>
     </message>
     <message>
-        <source>&amp;Print</source>
-        <translation>Drucken</translation>
+        <source>&amp;Print…</source>
+        <translation>Drucken… (&amp;P)</translation>
     </message>
     <message>
-        <source>Page &amp;Setup</source>
-        <translation>&amp;Seite einrichten</translation>
+        <source>Page &amp;Setup…</source>
+        <translation>&amp;Seite einrichten…</translation>
     </message>
     <message>
         <source>%1 %2 total packets, %3 shown</source>
@@ -9023,6 +9207,10 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
         <source>Frame</source>
         <translation>Frame</translation>
     </message>
+    <message>
+        <source>TextLabel</source>
+        <translation>Textbeschriftung</translation>
+    </message>
 </context>
 <context>
     <name>ProtoTree</name>
@@ -9201,8 +9389,8 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
         <translation>%1 hat keine Einstellungen</translation>
     </message>
     <message>
-        <source>Open %1 preferences</source>
-        <translation>%1 Einstellungen öffnen</translation>
+        <source>Open %1 preferences…</source>
+        <translation>%1 Einstellungen öffnen…</translation>
     </message>
 </context>
 <context>
@@ -9252,7 +9440,7 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
         <translation>Als Filter anwenden</translation>
     </message>
     <message>
-        <source>Prepare a Filter</source>
+        <source>Prepare as Filter</source>
         <translation>Als Filter vorbereiten</translation>
     </message>
     <message>
@@ -9284,6 +9472,22 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
         <translation>nicht das Ausgewählte</translation>
     </message>
     <message>
+        <source>…and Selected</source>
+        <translation>…und das Ausgewählte</translation>
+    </message>
+    <message>
+        <source>…or Selected</source>
+        <translation>…oder das Ausgewählte</translation>
+    </message>
+    <message>
+        <source>…and not Selected</source>
+        <translation>…und nicht das Ausgewählte</translation>
+    </message>
+    <message>
+        <source>…or not Selected</source>
+        <translation>…oder nicht das Ausgewählte</translation>
+    </message>
+    <message>
         <source>A </source>
         <translation>A</translation>
     </message>
@@ -9294,10 +9498,6 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
     <message>
         <source>Any </source>
         <translation>Alle</translation>
-    </message>
-    <message>
-        <source>Prepare as Filter</source>
-        <translation>Als Filter vorbereiten</translation>
     </message>
     <message>
         <source>Don&apos;t show this message again.</source>
@@ -9318,14 +9518,6 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
     <message>
         <source>%1 entries.</source>
         <translation>%1 Einträge.</translation>
-    </message>
-    <message>
-        <source>Edit</source>
-        <translation>Editieren</translation>
-    </message>
-    <message>
-        <source>Browse</source>
-        <translation>Öffnen</translation>
     </message>
     <message>
         <source>Base station</source>
@@ -9492,6 +9684,34 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
         <translation>LCID 10</translation>
     </message>
     <message>
+        <source>LCID 32</source>
+        <translation>LCID 32</translation>
+    </message>
+    <message>
+        <source>LCID 33</source>
+        <translation>LCID 33</translation>
+    </message>
+    <message>
+        <source>LCID 34</source>
+        <translation>LCID 34</translation>
+    </message>
+    <message>
+        <source>LCID 35</source>
+        <translation>LCID 35</translation>
+    </message>
+    <message>
+        <source>LCID 36</source>
+        <translation>LCID 36</translation>
+    </message>
+    <message>
+        <source>LCID 37</source>
+        <translation>LCID 37</translation>
+    </message>
+    <message>
+        <source>LCID 38</source>
+        <translation>LCID 38</translation>
+    </message>
+    <message>
         <source>TM</source>
         <translation>TM</translation>
     </message>
@@ -9590,6 +9810,18 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
     <message>
         <source>Default value is empty</source>
         <translation>Standardwert ist leer</translation>
+    </message>
+    <message>
+        <source>Gap in dissection</source>
+        <translation>Lücke bei der Dissection</translation>
+    </message>
+    <message>
+        <source>Edit…</source>
+        <translation>Editieren…</translation>
+    </message>
+    <message>
+        <source>Browse…</source>
+        <translation>Öffnen…</translation>
     </message>
 </context>
 <context>
@@ -10235,6 +10467,10 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
         <translation>RTP Daten können nicht gesichert werden.</translation>
     </message>
     <message>
+        <source>Save Graph As…</source>
+        <translation>Graph speichern als…</translation>
+    </message>
+    <message>
         <source>Can&apos;t synchronize when only one channel is selected</source>
         <translation>Wenn nur ein Kanal ausgewählt ist, kann nicht synchronisiert werden</translation>
     </message>
@@ -10251,6 +10487,14 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
         <translation>Raw (*.raw)</translation>
     </message>
     <message>
+        <source>Saving %1…</source>
+        <translation>Speichere %1…</translation>
+    </message>
+    <message>
+        <source>Analyzing RTP</source>
+        <translation>Analysiere RTP</translation>
+    </message>
+    <message>
         <source>Information</source>
         <translation>Information</translation>
     </message>
@@ -10260,7 +10504,7 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
     </message>
     <message>
         <source>Save or read of file was failed during saving</source>
-        <translation>Speichern oder Lesen der Datei war Fehlerhaft</translation>
+        <translation>Speichern oder Lesen der Datei war fehlerhaft</translation>
     </message>
     <message>
         <source>Codec is not supported, file is incomplete</source>
@@ -10311,10 +10555,6 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
         <translation>JPEG File Interchange Format (*.jpeg *.jpg)</translation>
     </message>
     <message>
-        <source>Save Graph As</source>
-        <translation>Graph speichern als</translation>
-    </message>
-    <message>
         <source>Can&apos;t save in a file: Wrong length of captured packets.</source>
         <translation>Speichern in eine Datei fehlgeschlagen: Falsche Länge des aufgezeichneten Pakets.</translation>
     </message>
@@ -10353,10 +10593,6 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
     <message>
         <source>Unable to save %1</source>
         <translation>Kann %1 nicht sichern</translation>
-    </message>
-    <message>
-        <source>Saving %1</source>
-        <translation>Speichere %1</translation>
     </message>
     <message>
         <source>Error</source>
@@ -10403,6 +10639,10 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
     <message>
         <source>RTP Player</source>
         <translation>RTP Player</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>Abspielen</translation>
     </message>
     <message>
         <source>Source Address</source>
@@ -10680,8 +10920,16 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
         <translation>Eingefügte Stille</translation>
     </message>
     <message>
-        <source>%1. Press &quot;G&quot; to go to packet %2</source>
-        <translation>%1. &quot;G&quot; um zu Paket %2 zu gehen</translation>
+        <source>Double click to change audio routing</source>
+        <translation>Doppelklicken um das Audiorouting zu ändern</translation>
+    </message>
+    <message>
+        <source>Start: %1. Double click to set start of playback.</source>
+        <translation>Start: %1. Doppelklicken um den Startpunkt zum Abspielen zu setzen.</translation>
+    </message>
+    <message>
+        <source>Start: %1, cursor: %2. Press &quot;G&quot; to go to packet %3. Double click to set start of playback.</source>
+        <translation>Start %1, Cursor: %2. &quot;G&quot; drücken um zu Paket %3 zu gehen. Doppelklicken um den Startpunkt zum Abspielen zu setzen.</translation>
     </message>
     <message>
         <source>Unknown</source>
@@ -10792,7 +11040,7 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
     </message>
     <message>
         <source>Prepare Filter</source>
-        <translation>Filter vorbereiten</translation>
+        <translation>Als Filter vorbereiten</translation>
     </message>
     <message>
         <source>Prepare a filter matching the selected stream(s).</source>
@@ -10843,9 +11091,8 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
         <translation>RTP Stream</translation>
     </message>
     <message>
-        <source>Export</source>
-        <oldsource>Export...</oldsource>
-        <translation>Exportieren</translation>
+        <source>Export…</source>
+        <translation>Exportieren…</translation>
     </message>
     <message>
         <source>Copy</source>
@@ -10868,8 +11115,8 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
         <translation>, %1 ausgewählt, %2 Pakete insgesamt</translation>
     </message>
     <message>
-        <source>Save RTPDump As</source>
-        <translation>RTPDump speichern als</translation>
+        <source>Save RTPDump As…</source>
+        <translation>RTPDump speichern als…</translation>
     </message>
 </context>
 <context>
@@ -11550,8 +11797,8 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
         <translation>JPEG File Interchange Format (*.jpeg *.jpg)</translation>
     </message>
     <message>
-        <source>Save Graph As</source>
-        <translation>Graph speichern als</translation>
+        <source>Save Graph As…</source>
+        <translation>Graph speichern als…</translation>
     </message>
 </context>
 <context>
@@ -11669,6 +11916,10 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
         <translation>Keinen gültigen Suchbereich ausgewählt. Bitte melden Sie dies dem Entwickler-Team.</translation>
     </message>
     <message>
+        <source>Searching for %1…</source>
+        <translation>Suche nach %1…</translation>
+    </message>
+    <message>
         <source>No packet contained those bytes.</source>
         <translation>Keine Pakete mit dieser Bytefolge gefunden.</translation>
     </message>
@@ -11704,9 +11955,8 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
         <translation>Kommentar</translation>
     </message>
     <message>
-        <source>Save As</source>
-        <oldsource>Save As...</oldsource>
-        <translation>Speichern als</translation>
+        <source>Save As…</source>
+        <translation>Speichern als…</translation>
     </message>
     <message>
         <source>No data</source>
@@ -11747,9 +11997,8 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
         <translation>ASCII (*.txt)</translation>
     </message>
     <message>
-        <source>Save Graph As</source>
-        <oldsource>Wireshark: Save Graph As...</oldsource>
-        <translation>Graph speichern als</translation>
+        <source>Save Graph As…</source>
+        <translation>Graph speichern als…</translation>
     </message>
     <message>
         <source>Flow</source>
@@ -12109,20 +12358,12 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
         <translation>Abbild</translation>
     </message>
     <message>
-        <source>ISO 8859-1</source>
-        <translation>ISO 8859-1</translation>
-    </message>
-    <message>
         <source>Raw</source>
         <translation>Roh</translation>
     </message>
     <message>
         <source>UTF-8</source>
         <translation>UTF-8</translation>
-    </message>
-    <message>
-        <source>UTF-16</source>
-        <translation>UTF-16</translation>
     </message>
     <message>
         <source>YAML</source>
@@ -12137,8 +12378,12 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
         <translation>Kopieren</translation>
     </message>
     <message>
-        <source>Save as</source>
-        <translation>Speichern als</translation>
+        <source>Save as…</source>
+        <translation>Speichern als…</translation>
+    </message>
+    <message>
+        <source>Save Selected Packet Bytes As…</source>
+        <translation>Ausgewählte Paketbytes speichern als…</translation>
     </message>
     <message numerus="yes">
         <source>Displaying %Ln byte(s).</source>
@@ -12150,10 +12395,6 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
     <message>
         <source>Regex Find:</source>
         <translation>Regex Suchen:</translation>
-    </message>
-    <message>
-        <source>Save Selected Packet Bytes As</source>
-        <translation>Ausgewählte Paketbytes speichern als</translation>
     </message>
 </context>
 <context>
@@ -12279,8 +12520,12 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
 <context>
     <name>SyntaxLineEdit</name>
     <message>
-        <source>&quot;%1&quot; is deprecated or may have unexpected results. See the User&apos;s Guide.</source>
-        <translation>&quot;%1&quot; ist veraltet und kann zu einem unerwarteten Ergebnis führen. Siehe Benutzerhandbuch.</translation>
+        <source>&quot;%1&quot; is deprecated in favour of &quot;%2&quot;. See the User&apos;s Guide.</source>
+        <translation>&quot;%1&quot; wurde durch &quot;%2&quot; abgelöst. Siehe Benutzerhandbuch.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; may have unexpected results. See the User&apos;s Guide.</source>
+        <translation>&quot;%1&quot; kann zu einem unerwarteten Ergebnis führen. Siehe Benutzerhandbuch.</translation>
     </message>
 </context>
 <context>
@@ -12789,9 +13034,8 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
         <translation>Shift+Y</translation>
     </message>
     <message>
-        <source>Save As</source>
-        <oldsource>Save As...</oldsource>
-        <translation>Speichern als</translation>
+        <source>Save As…</source>
+        <translation>Speichern als…</translation>
     </message>
     <message>
         <source>No Capture Data</source>
@@ -12866,8 +13110,8 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
         <translation>JPEG File Interchange Format (*.jpeg *.jpg)</translation>
     </message>
     <message>
-        <source>Save Graph As</source>
-        <translation>Graph speichern als</translation>
+        <source>Save Graph As…</source>
+        <translation>Graph speichern als…</translation>
     </message>
 </context>
 <context>
@@ -12914,12 +13158,8 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
         <translation>Die angezeigten Daten in verschiedenen Formaten speichern</translation>
     </message>
     <message>
-        <source>Save as</source>
-        <translation>Speichern als</translation>
-    </message>
-    <message>
-        <source>Save Statistics As</source>
-        <translation>Statistik speichern als</translation>
+        <source>Save Statistics As…</source>
+        <translation>Statistik speichern als…</translation>
     </message>
     <message>
         <source>Plain text file (*.txt);;Comma separated values (*.csv);;XML document (*.xml);;YAML document (*.yaml)</source>
@@ -13177,7 +13417,7 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
     </message>
     <message>
         <source>Prepare Filter</source>
-        <translation>Filter vorbereiten</translation>
+        <translation>Als Filter vorbereiten</translation>
     </message>
     <message>
         <source>Flow Sequence</source>
@@ -13325,7 +13565,7 @@ a:hover {
 
 &lt;td style=&quot;padding-left: 8px; padding-right: 8px;&quot;&gt;·&lt;/td&gt;
 
-&lt;th&gt;&lt;a href=&quot;https://wiki.wireshark.org/&quot;&gt;Wiki&lt;/a&gt;&lt;/th&gt;
+&lt;th&gt;&lt;a href=&quot;https://gitlab.com/wireshark/wireshark/-/wikis/&quot;&gt;Wiki&lt;/a&gt;&lt;/th&gt;
 
 &lt;td style=&quot;padding-left: 8px; padding-right: 8px;&quot;&gt;·&lt;/td&gt;
 
@@ -13356,7 +13596,7 @@ text-decoration: underline;
 
 &lt;td style=&quot;padding-left: 8px; padding-right: 8px;&quot;&gt;·&lt;/td&gt;
 
-&lt;th&gt;&lt;a href=&quot;https://wiki.wireshark.org/&quot;&gt;Wiki&lt;/a&gt;&lt;/th&gt;
+&lt;th&gt;&lt;a href=&quot;https://gitlab.com/wireshark/wireshark/-/wikis/&quot;&gt;Wiki (en)&lt;/a&gt;&lt;/th&gt;
 
 &lt;td style=&quot;padding-left: 8px; padding-right: 8px;&quot;&gt;·&lt;/td&gt;
 
@@ -13489,22 +13729,14 @@ text-decoration: underline;
     </message>
 </context>
 <context>
-    <name>WiresharkApplication</name>
+    <name>WirelessTimeline</name>
     <message>
-        <source>Dell Backup and Recovery Found</source>
-        <translation>Dell Backup and Recovery gefunden</translation>
+        <source>Packet number %1 does not include TSF timestamp, not showing timeline.</source>
+        <translation>Paketnummer %1 enthält keinen TSF Zeitstempel. Zeitschiene wird nicht angezeigt.</translation>
     </message>
     <message>
-        <source>You appear to be running Dell Backup and Recovery 1.8.</source>
-        <translation>Offensichtlich wurde Dell Backup and Recovery 1.8 gestartet.</translation>
-    </message>
-    <message>
-        <source>DBAR can make many applications crash &lt;a href=&quot;https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=12036&quot;&gt;including Wireshark&lt;/a&gt;.</source>
-        <translation>DBAR kann zum Absturz von vielen Applikationen führen (&lt;a href=&quot;https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=12036&quot;&gt;inklusive Wireshark)&lt;/a&gt;.</translation>
-    </message>
-    <message>
-        <source>Offending DLL: %1</source>
-        <translation>Problematische DLL: %1</translation>
+        <source>Packet number %u has large negative jump in TSF, not showing timeline. Perhaps TSF reference point is set wrong?</source>
+        <translation>Paketnummer %u hat einen großen, negativen Sprung bei TSF. Zeitschiene wird nicht angezeigt. Eventuell wurde der TSF Referenzpunkt falsch gesetzt.</translation>
     </message>
 </context>
 <context>

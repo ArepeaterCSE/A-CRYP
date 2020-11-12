@@ -483,7 +483,7 @@ static expert_field ei_giop_message_size_too_big = EI_INIT;
 static expert_field ei_giop_invalid_v_minor = EI_INIT;
 
 
-static const int *giop_message_flags[] = {
+static int * const giop_message_flags[] = {
   &hf_giop_message_flags_ziop_enabled,
   &hf_giop_message_flags_ziop_supported,
   &hf_giop_message_flags_fragment,
@@ -522,7 +522,7 @@ static const value_string target_address_discriminant_vals[] = {
   { 0, NULL}
   };
 Bug fix:
-https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=2800
+https://gitlab.com/wireshark/wireshark/-/issues/2800
 http://ethereal.netmirror.org/lists/ethereal-users/200303/msg00135.html
 */
 static const value_string response_flags_vals[] = {

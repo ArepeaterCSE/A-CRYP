@@ -51,6 +51,7 @@
 #include "k12.h"
 #include "ber.h"
 #include "catapult_dct2000.h"
+#include "mp4.h"
 #include "mp2t.h"
 #include "mpeg.h"
 #include "netscreen.h"
@@ -152,6 +153,7 @@ static const struct file_extension_info file_type_extensions_base[] = {
 	{ "Transport-Neutral Encapsulation Format", FALSE, "tnef" },
 	{ "JPEG/JFIF files", FALSE, "jpg;jpeg;jfif" },
 	{ "JavaScript Object Notation file", FALSE, "json" },
+	{ "MP4 file", FALSE, "mp4" },
 };
 
 #define	N_FILE_TYPE_EXTENSIONS	(sizeof file_type_extensions_base / sizeof file_type_extensions_base[0])
@@ -323,7 +325,7 @@ wtap_get_all_capture_file_extensions_list(void)
  *
  * Note that the routine does not have to free the private data pointer on
  * error. The caller takes care of that by calling wtap_close on error.
- * (See https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=8518)
+ * (See https://gitlab.com/wireshark/wireshark/-/issues/8518)
  *
  * However, the caller does have to free the private data pointer when
  * returning 0, since the next file type will be called and will likely
@@ -430,6 +432,7 @@ static const struct open_info open_info_base[] = {
 	{ "Ruby Marshal Object",                    OPEN_INFO_HEURISTIC, ruby_marshal_open,        "",         NULL, NULL },
 	{ "Systemd Journal",                        OPEN_INFO_HEURISTIC, systemd_journal_open,     "log;jnl;journal",      NULL, NULL },
 	{ "3gpp phone log",                         OPEN_INFO_MAGIC,     log3gpp_open,             "log",      NULL, NULL },
+	{ "MP4 media file",                         OPEN_INFO_MAGIC,     mp4_open,                 "mp4",      NULL, NULL },
 
 };
 
@@ -882,6 +885,11 @@ wtap_open_offline(const char *filename, unsigned int type, int *err, char **err_
 	 * erf_open needs this (and libpcap_open for ERF encapsulation types).
 	 * Always initing it here saves checking for a NULL ptr later. */
 	wth->interface_data = g_array_new(FALSE, FALSE, sizeof(wtap_block_t));
+	/*
+	 * Next interface data that wtap_get_next_interface_description()
+	 * will return.
+	 */
+	wth->next_interface_data = 0;
 
 	if (wth->random_fh) {
 		wth->fast_seek = g_ptr_array_new();
@@ -1136,29 +1144,6 @@ fail:
 	return NULL;
 
 success:
-	if ((wth->file_type_subtype == WTAP_FILE_TYPE_SUBTYPE_PCAP) ||
-		(wth->file_type_subtype == WTAP_FILE_TYPE_SUBTYPE_PCAP_NSEC)) {
-
-		wtap_block_t descr = wtap_block_create(WTAP_BLOCK_IF_DESCR);
-		wtapng_if_descr_mandatory_t* descr_mand = (wtapng_if_descr_mandatory_t*)wtap_block_get_mandatory_data(descr);
-
-		descr_mand->wtap_encap = wth->file_encap;
-		if (wth->file_type_subtype == WTAP_FILE_TYPE_SUBTYPE_PCAP_NSEC) {
-			descr_mand->time_units_per_second = 1000000000; /* nanosecond resolution */
-			wtap_block_add_uint8_option(descr, OPT_IDB_TSRESOL, 9);
-			descr_mand->tsprecision = WTAP_TSPREC_NSEC;
-		} else {
-			descr_mand->time_units_per_second = 1000000; /* default microsecond resolution */
-			/* No need to add an option, this is the default */
-			descr_mand->tsprecision = WTAP_TSPREC_USEC;
-		}
-		descr_mand->snap_len = wth->snapshot_length;
-
-		descr_mand->num_stat_entries = 0;          /* Number of ISB:s */
-		descr_mand->interface_statistics = NULL;
-		g_array_append_val(wth->interface_data, descr);
-
-	}
 	return wth;
 }
 
@@ -1665,6 +1650,11 @@ static const struct file_type_subtype_info dump_open_table_base[] = {
 	/* WTAP_FILE_TYPE_SUBTYPE_LOG_3GPP */
 	{ "3GPP Log", "3gpp_log", "*.log", NULL,
 	  TRUE, FALSE, 0,
+	  NULL, NULL, NULL },
+
+	/* WTAP_FILE_TYPE_SUBTYPE_MP4 */
+	{ "MP4 media", "mp4", "mp4", NULL,
+	  FALSE, FALSE, 0,
 	  NULL, NULL, NULL }
 };
 
@@ -2011,6 +2001,24 @@ wtap_get_savable_file_types_subtypes(int file_type_subtype,
 	return savable_file_types_subtypes;
 }
 
+/**
+ * Return TRUE if files of this file type/subtype use interface IDs
+ * to associate records with an interface.
+ */
+gboolean
+wtap_uses_interface_ids(int file_type)
+{
+	/*
+	 * XXX - for now, pcapng and iptrace are the only such file types.
+	 * We don't write iptrace files, so this doesn't currently
+	 * matter, but we provide this API to make it clearer what's
+	 * being checked.
+	 */
+	return file_type == WTAP_FILE_TYPE_SUBTYPE_PCAPNG ||
+	       file_type == WTAP_FILE_TYPE_SUBTYPE_IPTRACE_1_0 ||
+	       file_type == WTAP_FILE_TYPE_SUBTYPE_IPTRACE_2_0;
+}
+
 /* Name that should be somewhat descriptive. */
 const char *
 wtap_file_type_subtype_string(int file_type_subtype)
@@ -2286,7 +2294,7 @@ static wtap_dumper* wtap_dump_alloc_wdh(int file_type_subtype, int encap, int sn
 					wtap_compression_type compression_type,
 					int *err);
 static gboolean wtap_dump_open_finish(wtap_dumper *wdh, int file_type_subtype,
-				      int *err);
+				      int *err, gchar **err_info);
 
 static WFILE_T wtap_dump_file_open(wtap_dumper *wdh, const char *filename);
 static WFILE_T wtap_dump_file_fdopen(wtap_dumper *wdh, int fd);
@@ -2321,20 +2329,21 @@ wtap_dump_init_dumper(int file_type_subtype, wtap_compression_type compression_t
 	wdh->nrb_hdrs = params->nrb_hdrs;
 	/* Set Interface Description Block data */
 	if (interfaces && interfaces->len) {
-		guint itf_count;
+		if (!params->dont_copy_idbs) {	/* XXX */
+			guint itf_count;
 
-		/* Note: this memory is owned by wtap_dumper and will become
-		 * invalid after wtap_dump_close. */
-		for (itf_count = 0; itf_count < interfaces->len; itf_count++) {
-			file_int_data = g_array_index(interfaces, wtap_block_t, itf_count);
-			file_int_data_mand = (wtapng_if_descr_mandatory_t*)wtap_block_get_mandatory_data(file_int_data);
-			descr = wtap_block_create(WTAP_BLOCK_IF_DESCR);
-			wtap_block_copy(descr, file_int_data);
-			if ((params->encap != WTAP_ENCAP_PER_PACKET) && (params->encap != file_int_data_mand->wtap_encap)) {
-				descr_mand = (wtapng_if_descr_mandatory_t*)wtap_block_get_mandatory_data(descr);
-				descr_mand->wtap_encap = params->encap;
+			/* Note: this memory is owned by wtap_dumper and will become
+			 * invalid after wtap_dump_close. */
+			for (itf_count = 0; itf_count < interfaces->len; itf_count++) {
+				file_int_data = g_array_index(interfaces, wtap_block_t, itf_count);
+				file_int_data_mand = (wtapng_if_descr_mandatory_t*)wtap_block_get_mandatory_data(file_int_data);
+				descr = wtap_block_make_copy(file_int_data);
+				if ((params->encap != WTAP_ENCAP_PER_PACKET) && (params->encap != file_int_data_mand->wtap_encap)) {
+					descr_mand = (wtapng_if_descr_mandatory_t*)wtap_block_get_mandatory_data(descr);
+					descr_mand->wtap_encap = params->encap;
+				}
+				g_array_append_val(wdh->interface_data, descr);
 			}
-			g_array_append_val(wdh->interface_data, descr);
 		}
 	} else {
 		int snaplen;
@@ -2343,7 +2352,37 @@ wtap_dump_init_dumper(int file_type_subtype, wtap_compression_type compression_t
 		descr = wtap_block_create(WTAP_BLOCK_IF_DESCR);
 		descr_mand = (wtapng_if_descr_mandatory_t*)wtap_block_get_mandatory_data(descr);
 		descr_mand->wtap_encap = params->encap;
-		descr_mand->time_units_per_second = 1000000; /* default microsecond resolution */
+		descr_mand->tsprecision = params->tsprec;
+		switch (params->tsprec) {
+
+		case WTAP_TSPREC_SEC:
+			descr_mand->time_units_per_second = 1;
+			break;
+
+		case WTAP_TSPREC_DSEC:
+			descr_mand->time_units_per_second = 10;
+			break;
+
+		case WTAP_TSPREC_CSEC:
+			descr_mand->time_units_per_second = 100;
+			break;
+
+		case WTAP_TSPREC_MSEC:
+			descr_mand->time_units_per_second = 1000;
+			break;
+
+		case WTAP_TSPREC_USEC:
+			descr_mand->time_units_per_second = 1000000;
+			break;
+
+		case WTAP_TSPREC_NSEC:
+			descr_mand->time_units_per_second = 1000000000;
+			break;
+
+		default:
+			descr_mand->time_units_per_second = 1000000; /* default microsecond resolution */
+			break;
+		}
 		snaplen = params->snaplen;
 		if (snaplen == 0) {
 			/*
@@ -2381,10 +2420,13 @@ wtap_dump_init_dumper(int file_type_subtype, wtap_compression_type compression_t
 wtap_dumper *
 wtap_dump_open(const char *filename, int file_type_subtype,
     wtap_compression_type compression_type, const wtap_dump_params *params,
-    int *err)
+    int *err, gchar **err_info)
 {
 	wtap_dumper *wdh;
 	WFILE_T fh;
+
+	*err = 0;
+	*err_info = NULL;
 
 	/* Allocate and initialize a data structure for the output stream. */
 	wdh = wtap_dump_init_dumper(file_type_subtype, compression_type, params,
@@ -2403,7 +2445,7 @@ wtap_dump_open(const char *filename, int file_type_subtype,
 	}
 	wdh->fh = fh;
 
-	if (!wtap_dump_open_finish(wdh, file_type_subtype, err)) {
+	if (!wtap_dump_open_finish(wdh, file_type_subtype, err, err_info)) {
 		/* Get rid of the file we created; we couldn't finish
 		   opening it. */
 		wtap_dump_file_close(wdh);
@@ -2417,17 +2459,19 @@ wtap_dump_open(const char *filename, int file_type_subtype,
 wtap_dumper *
 wtap_dump_open_tempfile(char **filenamep, const char *pfx,
     int file_type_subtype, wtap_compression_type compression_type,
-    const wtap_dump_params *params, int *err)
+    const wtap_dump_params *params, int *err, gchar **err_info)
 {
 	int fd;
 	const char *ext;
 	char sfx[16];
-	char *tmpname;
 	wtap_dumper *wdh;
 	WFILE_T fh;
 
 	/* No path name for the temporary file yet. */
 	*filenamep = NULL;
+
+	*err = 0;
+	*err_info = NULL;
 
 	/* Allocate and initialize a data structure for the output stream. */
 	wdh = wtap_dump_init_dumper(file_type_subtype, compression_type, params,
@@ -2444,13 +2488,12 @@ wtap_dump_open_tempfile(char **filenamep, const char *pfx,
 	g_strlcat(sfx, ext, 16);
 
 	/* Choose a random name for the file */
-	fd = create_tempfile(&tmpname, pfx, sfx);
+	fd = create_tempfile(filenamep, pfx, sfx, NULL);
 	if (fd == -1) {
-		*err = errno;
+		*err = WTAP_ERR_CANT_OPEN;
 		g_free(wdh);
 		return NULL;	/* can't create file */
 	}
-	*filenamep = g_strdup(tmpname);
 
 	/* In case "fopen()" fails but doesn't set "errno", set "errno"
 	   to a generic "the open failed" error. */
@@ -2464,11 +2507,11 @@ wtap_dump_open_tempfile(char **filenamep, const char *pfx,
 	}
 	wdh->fh = fh;
 
-	if (!wtap_dump_open_finish(wdh, file_type_subtype, err)) {
+	if (!wtap_dump_open_finish(wdh, file_type_subtype, err, err_info)) {
 		/* Get rid of the file we created; we couldn't finish
 		   opening it. */
 		wtap_dump_file_close(wdh);
-		ws_unlink(tmpname);
+		ws_unlink(*filenamep);
 		g_free(wdh);
 		return NULL;
 	}
@@ -2477,10 +2520,13 @@ wtap_dump_open_tempfile(char **filenamep, const char *pfx,
 
 wtap_dumper *
 wtap_dump_fdopen(int fd, int file_type_subtype, wtap_compression_type compression_type,
-    const wtap_dump_params *params, int *err)
+    const wtap_dump_params *params, int *err, gchar **err_info)
 {
 	wtap_dumper *wdh;
 	WFILE_T fh;
+
+	*err = 0;
+	*err_info = NULL;
 
 	/* Allocate and initialize a data structure for the output stream. */
 	wdh = wtap_dump_init_dumper(file_type_subtype, compression_type, params,
@@ -2499,7 +2545,7 @@ wtap_dump_fdopen(int fd, int file_type_subtype, wtap_compression_type compressio
 	}
 	wdh->fh = fh;
 
-	if (!wtap_dump_open_finish(wdh, file_type_subtype, err)) {
+	if (!wtap_dump_open_finish(wdh, file_type_subtype, err, err_info)) {
 		wtap_dump_file_close(wdh);
 		g_free(wdh);
 		return NULL;
@@ -2509,7 +2555,7 @@ wtap_dump_fdopen(int fd, int file_type_subtype, wtap_compression_type compressio
 
 wtap_dumper *
 wtap_dump_open_stdout(int file_type_subtype, wtap_compression_type compression_type,
-    const wtap_dump_params *params, int *err)
+    const wtap_dump_params *params, int *err, gchar **err_info)
 {
 	int new_fd;
 	wtap_dumper *wdh;
@@ -2541,7 +2587,7 @@ wtap_dump_open_stdout(int file_type_subtype, wtap_compression_type compression_t
 #endif
 
 	wdh = wtap_dump_fdopen(new_fd, file_type_subtype, compression_type,
-	    params, err);
+	    params, err, err_info);
 	if (wdh == NULL) {
 		/* Failed; close the new FD */
 		ws_close(new_fd);
@@ -2606,7 +2652,8 @@ wtap_dump_alloc_wdh(int file_type_subtype, int encap, int snaplen,
 }
 
 static gboolean
-wtap_dump_open_finish(wtap_dumper *wdh, int file_type_subtype, int *err)
+wtap_dump_open_finish(wtap_dumper *wdh, int file_type_subtype, int *err,
+    gchar **err_info)
 {
 	int fd;
 	gboolean cant_seek;
@@ -2639,11 +2686,27 @@ wtap_dump_open_finish(wtap_dumper *wdh, int file_type_subtype, int *err)
 		wdh->wslua_data = dump_open_table[file_type_subtype].wslua_info->wslua_data;
 
 	/* Now try to open the file for writing. */
-	if (!(*dump_open_table[file_type_subtype].dump_open)(wdh, err)) {
+	if (!(*dump_open_table[file_type_subtype].dump_open)(wdh, err,
+	    err_info)) {
 		return FALSE;
 	}
 
 	return TRUE;	/* success! */
+}
+
+gboolean
+wtap_dump_add_idb(wtap_dumper *wdh, wtap_block_t idb, int *err,
+                  gchar **err_info)
+{
+	if (wdh->subtype_add_idb == NULL) {
+		/* Not supported. */
+		*err = WTAP_ERR_UNWRITABLE_REC_TYPE;
+		*err_info = g_strdup("Adding IDBs isn't supported by this file type");
+		return FALSE;
+	}
+	*err = 0;
+	*err_info = NULL;
+	return (wdh->subtype_add_idb)(wdh, idb, err, err_info);
 }
 
 gboolean
@@ -2655,27 +2718,36 @@ wtap_dump(wtap_dumper *wdh, const wtap_rec *rec,
 	return (wdh->subtype_write)(wdh, rec, pd, err, err_info);
 }
 
-void
-wtap_dump_flush(wtap_dumper *wdh)
+gboolean
+wtap_dump_flush(wtap_dumper *wdh, int *err)
 {
 #ifdef HAVE_ZLIB
 	if (wdh->compression_type == WTAP_GZIP_COMPRESSED) {
-		gzwfile_flush((GZWFILE_T)wdh->fh);
+		if (gzwfile_flush((GZWFILE_T)wdh->fh) == -1) {
+			*err = gzwfile_geterr((GZWFILE_T)wdh->fh);
+			return FALSE;
+		}
 	} else
 #endif
 	{
-		fflush((FILE *)wdh->fh);
+		if (fflush((FILE *)wdh->fh) == EOF) {
+			*err = errno;
+			return FALSE;
+		}
 	}
+	return TRUE;
 }
 
 gboolean
-wtap_dump_close(wtap_dumper *wdh, int *err)
+wtap_dump_close(wtap_dumper *wdh, int *err, gchar **err_info)
 {
 	gboolean ret = TRUE;
 
+	*err = 0;
+	*err_info = NULL;
 	if (wdh->subtype_finish != NULL) {
 		/* There's a finish routine for this dump stream. */
-		if (!(wdh->subtype_finish)(wdh, err))
+		if (!(wdh->subtype_finish)(wdh, err, err_info))
 			ret = FALSE;
 	}
 	errno = WTAP_ERR_CANT_CLOSE;
@@ -2694,6 +2766,12 @@ wtap_dump_close(wtap_dumper *wdh, int *err)
 	wtap_block_array_free(wdh->dsbs_initial);
 	g_free(wdh);
 	return ret;
+}
+
+int
+wtap_dump_file_type_subtype(wtap_dumper *wdh)
+{
+	return wdh->file_type_subtype;
 }
 
 gint64

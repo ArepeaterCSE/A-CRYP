@@ -329,7 +329,7 @@ dissect_usb_hub_get_port_status(packet_info *pinfo, proto_tree *tree, tvbuff_t *
 		/* length shall always contain 4 */
 		/*offset += 2;*/
 	} else {
-		static const int *status_fields[] = {
+		static int * const status_fields[] = {
 			&hf_usb_hub_port_status_connection,
 			&hf_usb_hub_port_status_enable,
 			&hf_usb_hub_port_status_suspend,
@@ -343,7 +343,7 @@ dissect_usb_hub_get_port_status(packet_info *pinfo, proto_tree *tree, tvbuff_t *
 			NULL
 		};
 
-		static const int *change_fields[] = {
+		static int * const change_fields[] = {
 			&hf_usb_hub_port_change_connection,
 			&hf_usb_hub_port_change_enable,
 			&hf_usb_hub_port_change_suspend,
@@ -712,11 +712,11 @@ proto_register_usb_hub(void)
 		  NULL, HFILL }},
 
 		{ &hf_usb_hub_descriptor_length,
-		{ "DescriptorLength", "usbhub.setup.DescriptorLength", FT_UINT8, BASE_DEC, NULL, 0x0,
+		{ "DescriptorLength", "usbhub.setup.DescriptorLength", FT_UINT16, BASE_DEC, NULL, 0x0,
 		  NULL, HFILL }},
 
 		{ &hf_usb_hub_zero,
-		{ "(zero)", "usbhub.setup.zero", FT_UINT8, BASE_DEC, NULL, 0x0,
+		{ "(zero)", "usbhub.setup.zero", FT_UINT16, BASE_DEC, NULL, 0x0,
 		  NULL, HFILL }},
 
 		{ &hf_usb_hub_tt_flags,

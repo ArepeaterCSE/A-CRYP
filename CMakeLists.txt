@@ -13,6 +13,9 @@ if(WIN32)
 else()
 	cmake_minimum_required(VERSION 3.5)
 endif()
+if(POLICY CMP0069)
+	cmake_policy(SET CMP0069 NEW)
+endif()
 if(POLICY CMP0074)
 	cmake_policy(SET CMP0074 NEW)
 endif()
@@ -31,8 +34,8 @@ project(${_project_name} C CXX)
 # Updated by tools/make-version.pl
 set(GIT_REVISION 0)
 set(PROJECT_MAJOR_VERSION 3)
-set(PROJECT_MINOR_VERSION 2)
-set(PROJECT_PATCH_VERSION 7)
+set(PROJECT_MINOR_VERSION 4)
+set(PROJECT_PATCH_VERSION 0)
 set(PROJECT_BUILD_VERSION ${GIT_REVISION})
 set(PROJECT_VERSION_EXTENSION "")
 
@@ -55,6 +58,21 @@ message(STATUS "Generating build using CMake ${CMAKE_VERSION}")
 
 #Where to find local cmake scripts
 set(CMAKE_MODULE_PATH ${CMAKE_SOURCE_DIR}/cmake/modules)
+
+# CMake >= 3.9.0 enables LTO/IPO
+# Policy CMP0069 enables this behavior when we set the minimum CMake version < 3.9.0
+if (ENABLE_LTO)
+	include(CheckIPOSupported)
+	check_ipo_supported(RESULT lto_supported)
+	if(lto_supported)
+		set(CMAKE_INTERPROCEDURAL_OPTIMIZATION TRUE)
+	endif()
+endif()
+if (CMAKE_INTERPROCEDURAL_OPTIMIZATION)
+	message(STATUS "LTO/IPO is enabled")
+else()
+	message(STATUS "LTO/LPO is not enabled")
+endif()
 
 # If our target platform is enforced by our generator, set
 # WIRESHARK_TARGET_PLATFORM accordingly. Otherwise use
@@ -99,7 +117,7 @@ if(WIN32)
 		file( TO_CMAKE_PATH "$ENV{WIRESHARK_LIB_DIR}" _PROJECT_LIB_DIR )
 	elseif( DEFINED ENV{WIRESHARK_BASE_DIR} )
 		file( TO_CMAKE_PATH "$ENV{WIRESHARK_BASE_DIR}" _WS_BASE_DIR )
-		set( _PROJECT_LIB_DIR "${_WS_BASE_DIR}/wireshark-${WIRESHARK_TARGET_PLATFORM}-libs-3.2" )
+		set( _PROJECT_LIB_DIR "${_WS_BASE_DIR}/wireshark-${WIRESHARK_TARGET_PLATFORM}-libs-3.4" )
 	else()
 		# Don't know what to do
 		message(FATAL_ERROR "Neither WIRESHARK_BASE_DIR or WIRESHARK_LIB_DIR are defined")
@@ -1028,6 +1046,9 @@ reset_find_package(GTHREAD2)
 find_package(GTHREAD2 REQUIRED)
 reset_find_package(GCRYPT GCRYPT_ERROR_LIBRARY)
 find_package(GCRYPT "1.4.2" REQUIRED)
+# C Asynchronous resolver
+reset_find_package(CARES)
+find_package(CARES "1.5.0" REQUIRED)
 find_package(LEX REQUIRED)
 find_package(YACC REQUIRED)
 find_package(Perl REQUIRED)
@@ -1084,7 +1105,6 @@ if(BUILD_wireshark)
 		Qt5LinguistTools
 		Qt5Multimedia
 		Qt5PrintSupport
-		Qt5Svg
 		Qt5Widgets
 	)
 	if(APPLE)
@@ -1119,9 +1139,6 @@ ws_find_package(GNUTLS ENABLE_GNUTLS HAVE_LIBGNUTLS "3.2.0")
 # Kerberos
 ws_find_package(KERBEROS ENABLE_KERBEROS HAVE_KERBEROS)
 
-# C Asynchronous resolver
-ws_find_package(CARES ENABLE_CARES HAVE_C_ARES "1.5.0")
-
 # Zlib compression
 ws_find_package(ZLIB ENABLE_ZLIB HAVE_ZLIB)
 
@@ -1154,6 +1171,10 @@ ws_find_package(SPANDSP ENABLE_SPANDSP HAVE_SPANDSP)
 
 ws_find_package(BCG729 ENABLE_BCG729 HAVE_BCG729)
 
+ws_find_package(ILBC ENABLE_ILBC HAVE_ILBC)
+
+ws_find_package(OPUS ENABLE_OPUS HAVE_OPUS)
+
 # CMake 3.9 and below used 'LIBXML2_LIBRARIES' as the name of the cache entry
 # storing the find_library result. Transfer it to the new cache variable such
 # that reset_find_package can detect and clear outdated cache variables.
@@ -1172,9 +1193,9 @@ if(NOT LIBXML2_FOUND)
 	set(LIBXML2_INCLUDE_DIRS "")
 endif()
 
-# Capabilities
-ws_find_package(CAP ENABLE_CAP HAVE_LIBCAP)
-if(NOT WIN32)
+# Capabilities to run dumpcap as non-root user.
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+	ws_find_package(CAP ENABLE_CAP HAVE_LIBCAP)
 	find_package(SETCAP)
 endif()
 
@@ -1233,8 +1254,8 @@ if(GNUTLS_FOUND AND NOT GNUTLS_VERSION VERSION_LESS "3.4.0")
 endif()
 
 if (QT_FOUND)
-	if (Qt5Widgets_VERSION VERSION_LESS 5.2)
-		message(FATAL_ERROR "Qt 5.2 or later is required.")
+	if (Qt5Widgets_VERSION VERSION_LESS 5.3)
+		message(FATAL_ERROR "Qt 5.3 or later is required.")
 	endif()
 	if (Qt5Widgets_VERSION VERSION_GREATER 5.6
 	    AND (CMAKE_COMPILER_IS_GNUCC OR CMAKE_C_COMPILER_ID MATCHES "Clang"))
@@ -1275,9 +1296,12 @@ if (QT_FOUND)
 		find_program(DMGBUILD_EXECUTABLE dmgbuild
 			DOC "Path to the dmgbuild utility"
 		)
+		# https://doc.qt.io/qt-5/supported-platforms.html
 		# https://doc.qt.io/qt-5.11/supported-platforms-and-configurations.html
 		# CMake < 3.7 doesn't support VERSION_GREATER_EQUAL.
-		if(Qt5Widgets_VERSION VERSION_GREATER "5.11.999")
+		if(Qt5Widgets_VERSION VERSION_GREATER "5.14.999")
+			set(MIN_MACOS_VERSION 10.13)
+		elseif(Qt5Widgets_VERSION VERSION_GREATER "5.11.999")
 			set(MIN_MACOS_VERSION 10.12)
 		elseif(Qt5Widgets_VERSION VERSION_GREATER "5.9.999")
 			set(MIN_MACOS_VERSION 10.11)
@@ -1467,6 +1491,16 @@ if(ENABLE_PLUGINS)
 			plugins/codecs/G729
 		)
 	endif()
+	if(ILBC_FOUND)
+		list(APPEND PLUGIN_SRC_DIRS
+			plugins/codecs/iLBC
+		)
+	endif()
+	if(OPUS_FOUND)
+		list(APPEND PLUGIN_SRC_DIRS
+			plugins/codecs/opus_dec
+		)
+	endif()
 	if(SBC_FOUND)
 		list(APPEND PLUGIN_SRC_DIRS
 			plugins/codecs/sbc
@@ -1502,10 +1536,6 @@ set (PLUGIN_DIR ${_plugin_dir} CACHE INTERNAL "Build time plugin location.")
 foreach(_plugin_src_dir ${PLUGIN_SRC_DIRS})
 	add_subdirectory( ${_plugin_src_dir} )
 endforeach()
-
-if(ENABLE_PCAP_NG_DEFAULT)
-	set(PCAP_NG_DEFAULT 1)
-endif()
 
 # Large file support (e.g. make off_t 64 bit if supported)
 include(gmxTestLargeFiles)
@@ -1565,6 +1595,11 @@ foreach( _cfg_file ${CFG_OUT_FILES} )
 endforeach()
 
 include(FeatureSummary)
+set_package_properties(CAP PROPERTIES
+	DESCRIPTION "The Libcap package implements the user-space interfaces to the POSIX 1003.1e capabilities available in Linux kernels"
+	URL "https://sites.google.com/site/fullycapable/"
+	PURPOSE "Allow packet captures without running as root"
+)
 set_package_properties(SBC PROPERTIES
 	DESCRIPTION "Bluetooth low-complexity, subband codec (SBC) decoder"
 	URL "https://git.kernel.org/pub/scm/bluetooth/sbc.git"
@@ -1579,6 +1614,16 @@ set_package_properties(BCG729 PROPERTIES
 	DESCRIPTION "G.729 decoder"
 	URL "https://www.linphone.org/technical-corner/bcg729/overview"
 	PURPOSE "Support for G.729 codec in RTP player"
+)
+set_package_properties(ILBC PROPERTIES
+	DESCRIPTION "iLBC decoder"
+	URL "https://github.com/TimothyGu/libilbc"
+	PURPOSE "Support for iLBC codec in RTP player"
+)
+set_package_properties(OPUS PROPERTIES
+	DESCRIPTION "opus decoder"
+	URL "https://opus-codec.org/"
+	PURPOSE "Support for opus codec in RTP player"
 )
 set_package_properties(LIBXML2 PROPERTIES
 	DESCRIPTION "XML parsing library"
@@ -1651,6 +1696,31 @@ else()
 endif()
 
 feature_summary(WHAT ALL)
+
+# Newer Libgcrypt versions may be required for certain functionality:
+# 1.6
+# - IEEE 802.11 TDLS, AES-GCMP-128 and AES-GCMP-256 decryption
+# - IEEE 802.11 WPA3-Personal / SAE decryption
+# - BT Mesh decryption
+# - Distributed Object Framework (DOF) decryption
+# - IKEv2 integrity check
+# - LoRaWAN integrity check
+# - LTE PDCP EIA2 integrity check
+# - QUIC decryption support
+# - SMB3 AES-128-CCM/GCM decryption
+# - TLS 1.3 0-RTT decryption
+# - TLS GCM/CCM ciphers integrity check
+# 1.7
+# - QUIC ChaCha20-Poly1305 decryption
+# - TLS 1.3 ChaCha20-Poly1305 decryption
+# 1.8
+# - dcerpc-netlogon NETLOGON_FLAG_AES decryption
+# - WireGuard decryption
+if(GCRYPT_VERSION VERSION_LESS 1.6.0)
+	message(WARNING "Libgcrypt version 1.6.0 or newer is strongly recommended for improved decryption support, found ${GCRYPT_VERSION}")
+elseif(GCRYPT_VERSION VERSION_LESS 1.8.0)
+	message(WARNING "Libgcrypt version 1.8.0 or newer is recommended for full decryption functionality, found ${GCRYPT_VERSION}")
+endif()
 
 # Should this be part of libui?
 if(WIN32)
@@ -1765,15 +1835,9 @@ if (BUILD_xxx2deb)
 	)
 endif()
 
-if(WIN32)
-	set(TEXTIFY_FILES COPYING NEWS README.windows)
-	set(TEXTIFY_MD_FILES README.md)
-	foreach(_text_file ${TEXTIFY_FILES} ${TEXTIFY_MD_FILES})
-		string(REGEX REPLACE ".md$" "" _out_file ${_text_file})
-		set(INSTALL_FILES ${CMAKE_BINARY_DIR}/${_out_file}.txt ${INSTALL_FILES})
-	endforeach()
-else()
-	set(INSTALL_FILES COPYING ${INSTALL_FILES})
+if(NOT WIN32)
+	# We do this for Windows further down in the copy_data_files target.
+	list(APPEND INSTALL_FILES COPYING)
 endif()
 
 set(VERSION_INFO_LIBS
@@ -1852,6 +1916,12 @@ if(WIN32)
 	if (BCG729_FOUND)
 		list (APPEND OPTIONAL_DLLS "${BCG729_DLL_DIR}/${BCG729_DLL}")
 	endif(BCG729_FOUND)
+	if (ILBC_FOUND)
+		list (APPEND OPTIONAL_DLLS "${ILBC_DLL_DIR}/${ILBC_DLL}")
+	endif(ILBC_FOUND)
+	if (OPUS_FOUND)
+		list (APPEND OPTIONAL_DLLS "${OPUS_DLL_DIR}/${OPUS_DLL}")
+	endif(OPUS_FOUND)
 	if (LIBXML2_FOUND)
 		foreach( _dll ${LIBXML2_DLLS} )
 			list (APPEND OPTIONAL_DLLS "${LIBXML2_DLL_DIR}/${_dll}")
@@ -1971,27 +2041,19 @@ endif(WIN32)
 set(copy_data_files_depends)
 
 if(WIN32)
-	foreach(_text_file ${TEXTIFY_FILES})
-		add_custom_command(OUTPUT ${CMAKE_BINARY_DIR}/${_text_file}.txt
-			COMMAND ${POWERSHELL_COMMAND} "${CMAKE_SOURCE_DIR}/tools/textify.ps1"
-				-Destination ${CMAKE_BINARY_DIR}
-				${CMAKE_SOURCE_DIR}/${_text_file}
+	foreach(_install_as_txt_file COPYING NEWS README.md README.windows)
+		# On Windows, install some files with a .txt extension so that they're
+		# double-clickable.
+		string(REGEX REPLACE ".md$" "" _no_md_file ${_install_as_txt_file})
+		set(_output_file "${DATAFILE_DIR}/${_no_md_file}.txt")
+		add_custom_command(OUTPUT ${_output_file}
+			COMMAND ${CMAKE_COMMAND} -E copy_if_different
+				${CMAKE_SOURCE_DIR}/${_install_as_txt_file}
+				${_output_file}
 			DEPENDS
-				${CMAKE_SOURCE_DIR}/${_text_file}
+				${CMAKE_SOURCE_DIR}/${_install_as_txt_file}
 		)
-	endforeach()
-	foreach(_md_file ${TEXTIFY_MD_FILES})
-		string(REGEX REPLACE ".md$" ".txt" _text_file ${_md_file})
-		add_custom_command(OUTPUT ${CMAKE_BINARY_DIR}/${_text_file}
-			COMMAND ${POWERSHELL_COMMAND} "${CMAKE_SOURCE_DIR}/tools/textify.ps1"
-				-Destination ${CMAKE_BINARY_DIR}
-				${CMAKE_SOURCE_DIR}/${_md_file}
-			COMMAND ${CMAKE_COMMAND} -E rename
-				${CMAKE_BINARY_DIR}/${_md_file}.txt
-				${CMAKE_BINARY_DIR}/${_text_file}
-			DEPENDS
-				${CMAKE_SOURCE_DIR}/${_md_file}
-		)
+		list(APPEND copy_data_files_depends "${_output_file}")
 	endforeach()
 endif()
 
@@ -2419,6 +2481,7 @@ endif()
 
 if(BUILD_tfshark)
 	set(tfshark_LIBS
+		m
 		ui
 		wiretap
 		epan
@@ -2778,6 +2841,8 @@ if (MAXMINDDB_FOUND)
 endif()
 
 if(ENABLE_APPLICATION_BUNDLE)
+	file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/run/${CMAKE_CFG_INTDIR}/Wireshark.app/Contents/Resources/Extras")
+
 	# --preserve-xattr is undocumented but ensures that we install
 	# a signed ChmodBPF script.
 	set (install_chmodbpf_component_pkg "${CMAKE_BINARY_DIR}/install.ChmodBPF.pkg")
@@ -2910,34 +2975,32 @@ if(ENABLE_APPLICATION_BUNDLE)
 	)
 	add_dependencies(app_bundle ${PROGLIST} chmodbpf path_helper)
 
-	if( DMGBUILD_EXECUTABLE AND ASCIIDOCTOR_FOUND)
-		add_custom_target(dmg_package_prep DEPENDS app_bundle)
+	add_custom_target(dmg_package_prep DEPENDS app_bundle)
 
-		set(_read_me_first "packaging/macosx/Read me first.html")
-		ADD_CUSTOM_COMMAND(
-		OUTPUT
-			${_read_me_first}
-		COMMAND ${ASCIIDOCTOR_EXECUTABLE}
-			--backend html
-			--out-file ${_read_me_first}
-			--attribute include-dir=${CMAKE_SOURCE_DIR}/docbook
-			--attribute min-macos-version=${MIN_MACOS_VERSION}
-			${CMAKE_CURRENT_SOURCE_DIR}/packaging/macosx/Read_me_first.adoc
-		DEPENDS
-			${CMAKE_CURRENT_SOURCE_DIR}/packaging/macosx/Read_me_first.adoc
-		)
-		add_custom_target(read_me_first_html DEPENDS ${_read_me_first} )
-		add_dependencies(dmg_package_prep read_me_first_html)
+	set(_read_me_first "packaging/macosx/Read me first.html")
+	ADD_CUSTOM_COMMAND(
+	OUTPUT
+		${_read_me_first}
+	COMMAND ${ASCIIDOCTOR_EXECUTABLE}
+		--backend html
+		--out-file ${_read_me_first}
+		--attribute include-dir=${CMAKE_SOURCE_DIR}/docbook
+		--attribute min-macos-version=${MIN_MACOS_VERSION}
+		${CMAKE_CURRENT_SOURCE_DIR}/packaging/macosx/Read_me_first.adoc
+	DEPENDS
+		${CMAKE_CURRENT_SOURCE_DIR}/packaging/macosx/Read_me_first.adoc
+	)
+	add_custom_target(read_me_first_html DEPENDS ${_read_me_first} )
+	add_dependencies(dmg_package_prep read_me_first_html)
 
-		ADD_CUSTOM_TARGET( dmg_package
-			COMMAND bash -x ${CMAKE_BINARY_DIR}/packaging/macosx/osx-dmg.sh
-			# Unlike nsis_package_prep + nsis_package, we can add a direct
-			# dependency here.
-			DEPENDS dmg_package_prep
-			# We create Wireshark.app in "run". Do our work there.
-			WORKING_DIRECTORY ${CMAKE_BINARY_DIR}/run
-		)
-	endif()
+	ADD_CUSTOM_TARGET( dmg_package
+		COMMAND bash -x ${CMAKE_BINARY_DIR}/packaging/macosx/osx-dmg.sh
+		# Unlike nsis_package_prep + nsis_package, we can add a direct
+		# dependency here.
+		DEPENDS dmg_package_prep
+		# We create Wireshark.app in "run". Do our work there.
+		WORKING_DIRECTORY ${CMAKE_BINARY_DIR}/run
+	)
 
 endif()
 
@@ -2987,6 +3050,12 @@ if(RPMBUILD_EXECUTABLE)
 	endif()
 	if (BCG729_FOUND)
 		list(APPEND _rpmbuild_with_args --with bcg729)
+	endif()
+	if (ILBC_FOUND)
+		list(APPEND _rpmbuild_with_args --with ilbc)
+	endif()
+	if (OPUS_FOUND)
+		list(APPEND _rpmbuild_with_args --with opus)
 	endif()
 	if (LIBXML2_FOUND)
 		list(APPEND _rpmbuild_with_args --with libxml2)
@@ -3323,6 +3392,7 @@ set(_test_group_list
 	suite_dfilter.group_uint64
 	suite_dissection
 	suite_dissectors.group_asterix
+	suite_extcaps
 	suite_fileformats
 	suite_follow
 	suite_io
@@ -3408,7 +3478,6 @@ CHECKAPI(
 	NAME
 	  main
 	SWITCHES
-	  -build
 	SOURCES
 	  ${WIRESHARK_SRC}
 	  ${TSHARK_TAP_SRC}
@@ -3421,10 +3490,13 @@ if(SHELLCHECK_EXECUTABLE)
 	add_custom_target(shellcheck)
 	set_target_properties(shellcheck PROPERTIES FOLDER "Tests")
 	# --external-sources requires 0.4.0 or later.
+	# ChmodBPF uses "shellcheck shell=bash". Not sure which version
+	# added support for that.
 	add_custom_command(TARGET shellcheck POST_BUILD
 		COMMAND shellcheck --external-sources
 			image/stock_icons/svg-to-png.sh
 			packaging/appimage/AppRun
+			"packaging/macosx/ChmodBPF/root/Library/Application Support/Wireshark/ChmodBPF/ChmodBPF"
 			packaging/macosx/osx-app.sh.in
 			packaging/macosx/osx-dmg.sh.in
 			packaging/source/git-export-release.sh.in

@@ -1,7 +1,7 @@
 /* packet-nas_eps.c
  * Routines for Non-Access-Stratum (NAS) protocol for Evolved Packet System (EPS) dissection
  *
- * Copyright 2008 - 2017, Anders Broman <anders.broman@ericsson.com>
+ * Copyright 2008 - 2020, Anders Broman <anders.broman@ericsson.com>
  *
  * Wireshark - Network traffic analyzer
  * By Gerald Combs <gerald@wireshark.org>
@@ -44,6 +44,7 @@ static dissector_handle_t lpp_handle;
 static dissector_handle_t nbifom_handle;
 static dissector_handle_t ipv4_handle;
 static dissector_handle_t ipv6_handle;
+static dissector_handle_t non_ip_data_handle;
 
 /* Forward declaration */
 static void disect_nas_eps_esm_msg(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, int offset);
@@ -411,7 +412,19 @@ static expert_field ei_nas_eps_missing_mandatory_elemen = EI_INIT;
 /* Global variables */
 static gboolean g_nas_eps_dissect_plain = FALSE;
 static gboolean g_nas_eps_null_decipher = TRUE;
-static gboolean g_nas_eps_user_data_container_as_ip = TRUE;
+enum {
+    DECODE_USER_DATA_AS_NONE,
+    DECODE_USER_DATA_AS_IP,
+    DECODE_USER_DATA_AS_NON_IP
+};
+static const enum_val_t nas_eps_user_data_container_as_vals[] = {
+    {"none", "None", DECODE_USER_DATA_AS_NONE},
+    {"ip", "IP", DECODE_USER_DATA_AS_IP},
+    {"non_ip","Non IP", DECODE_USER_DATA_AS_NON_IP},
+    {NULL, NULL, -1}
+};
+static gint g_nas_eps_decode_user_data_container_as = DECODE_USER_DATA_AS_NONE;
+static const gchar *g_nas_eps_non_ip_data_dissector = "";
 
 /* Table 9.8.1: Message types for EPS mobility management
  *  0   1   -   -   -   -   -   -       EPS mobility management messages
@@ -515,23 +528,25 @@ static const value_string security_header_type_vals[] = {
 };
 static value_string_ext security_header_type_vals_ext = VALUE_STRING_EXT_INIT(security_header_type_vals);
 
+/*
 typedef enum
 {
-    DE_EPS_CMN_ADD_INFO,                        /* 9.9.2.0  Additional information */
-    DE_EPS_CMN_DEVICE_PROPERTIES,               /* 9.9.2.0A Device properties */
-    DE_EPS_CMN_EPS_BE_CTX_STATUS,               /* 9.9.2.1  EPS bearer context status */
-    DE_EPS_CMN_LOC_AREA_ID,                     /* 9.9.2.2  Location area identification */
-    DE_EPS_CMN_MOB_ID,                          /* 9.9.2.3  Mobile identity */
-    DE_EPS_MS_CM_2,                             /* 9.9.2.4  Mobile station classmark 2 */
-    DE_EPS_MS_CM_3,                             /* 9.9.2.5  Mobile station classmark 3 */
-    DE_EPS_NAS_SEC_PAR_FROM_EUTRA,              /* 9.9.2.6  NAS security parameters from E-UTRA */
-    DE_EPS_NAS_SEC_PAR_TO_EUTRA,                /* 9.9.2.7  NAS security parameters to E-UTRA */
+    DE_EPS_CMN_ADD_INFO,                          9.9.2.0  Additional information
+    DE_EPS_CMN_DEVICE_PROPERTIES,                 9.9.2.0A Device properties
+    DE_EPS_CMN_EPS_BE_CTX_STATUS,                 9.9.2.1  EPS bearer context status
+    DE_EPS_CMN_LOC_AREA_ID,                       9.9.2.2  Location area identification
+    DE_EPS_CMN_MOB_ID,                            9.9.2.3  Mobile identity
+    DE_EPS_MS_CM_2,                               9.9.2.4  Mobile station classmark 2
+    DE_EPS_MS_CM_3,                               9.9.2.5  Mobile station classmark 3
+    DE_EPS_NAS_SEC_PAR_FROM_EUTRA,                9.9.2.6  NAS security parameters from E-UTRA
+    DE_EPS_NAS_SEC_PAR_TO_EUTRA,                  9.9.2.7  NAS security parameters to E-UTRA
 
-    DE_EPS_CMN_PLM_LST,                         /* 9.9.2.8  PLMN list */
-    DE_EPS_CMN_SUP_CODEC_LST,                   /* 9.9.2.6  9.9.2.10    Supported codec list */
-    DE_EPS_COMMON_NONE                          /* NONE */
+    DE_EPS_CMN_PLM_LST,                           9.9.2.8  PLMN list
+    DE_EPS_CMN_SUP_CODEC_LST,                     9.9.2.6  9.9.2.10    Supported codec list
+    DE_EPS_COMMON_NONE                            NONE
 }
 nas_eps_common_elem_idx_t;
+*/
 
 static const value_string nas_eps_common_elem_strings[] = {
     { DE_EPS_CMN_ADD_INFO, "Additional information" },                       /* 9.9.2.0  Additional information */
@@ -869,6 +884,14 @@ static const value_string nas_emm_elem_strings[] = {
     { DE_EMM_ADD_INFO_REQ, "Additional information requested" },               /* 9.9.3.55 Additional information requested */
     { DE_EMM_CIPH_KEY_DATA, "Ciphering key data" },                            /* 9.9.3.56 Ciphering key data */
     { DE_EMM_N1_UE_NETWORK_CAP, "N1 UE network capability" },                  /* 9.9.3.57 N1 UE network capability */
+/*
+ * 9.9.3.58    UE radio capability ID availability
+ * 9.9.3.59    UE radio capability ID request
+ * 9.9.3.60    UE radio capability ID
+ * 9.9.3.61    UE radio capability ID deletion indication
+ * 9.9.3.62    WUS assistance information
+ */
+
     { 0, NULL }
 };
 value_string_ext nas_emm_elem_strings_ext = VALUE_STRING_EXT_INIT(nas_emm_elem_strings);
@@ -1306,6 +1329,7 @@ de_emm_eps_mid(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo,
     guint8    octet;
     const char     *digit_str;
     tvbuff_t *new_tvb;
+    proto_item* ti;
 
     curr_offset = offset;
 
@@ -1337,6 +1361,8 @@ de_emm_eps_mid(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo,
             curr_offset++;
             /* M-TMSI Octet 10 - 13 */
             proto_tree_add_item(tree, hf_nas_eps_emm_m_tmsi, tvb, curr_offset, 4, ENC_BIG_ENDIAN);
+            ti = proto_tree_add_item(tree, hf_3gpp_tmsi, tvb, curr_offset, 4, ENC_BIG_ENDIAN);
+            proto_item_set_hidden(ti);
             /*curr_offset+=4;*/
             break;
         default:
@@ -1365,7 +1391,7 @@ de_emm_eps_net_feature_sup(tvbuff_t* tvb, proto_tree* tree, packet_info* pinfo _
 {
     guint32 curr_offset;
 
-    static const int* oct3_flags[] = {
+    static int* const oct3_flags[] = {
         &hf_nas_eps_emm_cp_ciot,
         &hf_nas_eps_emm_er_wo_pdn,
         &hf_nas_eps_emm_esr_ps,
@@ -1376,7 +1402,7 @@ de_emm_eps_net_feature_sup(tvbuff_t* tvb, proto_tree* tree, packet_info* pinfo _
         NULL
     };
 
-    static const int* oct4_flags[] = {
+    static int* const oct4_flags[] = {
         &hf_nas_eps_emm_15_bearers,
         &hf_nas_eps_emm_iwkn26,
         &hf_nas_eps_emm_restrict_dcnr,
@@ -2009,7 +2035,7 @@ de_emm_ue_net_cap(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo _U_,
 {
     guint32 curr_offset;
 
-    static const int * oct3_flags[] = {
+    static int * const oct3_flags[] = {
         &hf_nas_eps_emm_eea0,
         &hf_nas_eps_emm_128eea1,
         &hf_nas_eps_emm_128eea2,
@@ -2021,7 +2047,7 @@ de_emm_ue_net_cap(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo _U_,
         NULL
     };
 
-    static const int * oct4_flags[] = {
+    static int * const oct4_flags[] = {
         &hf_nas_eps_emm_eia0,
         &hf_nas_eps_emm_128eia1,
         &hf_nas_eps_emm_128eia2,
@@ -2033,7 +2059,7 @@ de_emm_ue_net_cap(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo _U_,
         NULL
     };
 
-    static const int * oct5_flags[] = {
+    static int * const oct5_flags[] = {
         &hf_nas_eps_emm_uea0,
         &hf_nas_eps_emm_uea1,
         &hf_nas_eps_emm_uea2,
@@ -2045,7 +2071,7 @@ de_emm_ue_net_cap(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo _U_,
         NULL
     };
 
-    static const int * oct6_flags[] = {
+    static int * const oct6_flags[] = {
         &hf_nas_eps_emm_ucs2_supp,
         &hf_nas_eps_emm_uia1,
         &hf_nas_eps_emm_uia2,
@@ -2057,7 +2083,7 @@ de_emm_ue_net_cap(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo _U_,
         NULL
     };
 
-    static const int * oct7_flags[] = {
+    static int * const oct7_flags[] = {
         &hf_nas_eps_emm_prose_dd_cap,
         &hf_nas_eps_emm_prose_cap,
         &hf_nas_eps_emm_h245_ash_cap,
@@ -2069,7 +2095,7 @@ de_emm_ue_net_cap(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo _U_,
         NULL
     };
 
-    static const int * oct8_flags[] = {
+    static int * const oct8_flags[] = {
         &hf_nas_eps_emm_epco_cap,
         &hf_nas_eps_emm_hc_cp_ciot_cap,
         &hf_nas_eps_emm_er_wo_pdn_cap,
@@ -2081,7 +2107,7 @@ de_emm_ue_net_cap(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo _U_,
         NULL
     };
 
-    static const int * oct9_flags[] = {
+    static int * const oct9_flags[] = {
         &hf_nas_eps_15_bearers_cap,
         &hf_nas_eps_sgc_cap,
         &hf_nas_eps_n1mode_cap,
@@ -2194,7 +2220,7 @@ de_emm_ue_sec_cap(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo _U_,
 {
     guint32 curr_offset;
 
-    static const int * oct3_flags[] = {
+    static int * const oct3_flags[] = {
         &hf_nas_eps_emm_eea0,
         &hf_nas_eps_emm_128eea1,
         &hf_nas_eps_emm_128eea2,
@@ -2206,7 +2232,7 @@ de_emm_ue_sec_cap(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo _U_,
         NULL
     };
 
-    static const int * oct4_flags[] = {
+    static int * const oct4_flags[] = {
         &hf_nas_eps_emm_eia0,
         &hf_nas_eps_emm_128eia1,
         &hf_nas_eps_emm_128eia2,
@@ -2218,7 +2244,7 @@ de_emm_ue_sec_cap(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo _U_,
         NULL
     };
 
-    static const int * oct5_flags[] = {
+    static int * const oct5_flags[] = {
         &hf_nas_eps_emm_uea0,
         &hf_nas_eps_emm_uea1,
         &hf_nas_eps_emm_uea2,
@@ -2230,7 +2256,7 @@ de_emm_ue_sec_cap(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo _U_,
         NULL
     };
 
-    static const int * oct6_flags[] = {
+    static int * const oct6_flags[] = {
         &hf_nas_eps_spare_b7,
         &hf_nas_eps_emm_uia1,
         &hf_nas_eps_emm_uia2,
@@ -2242,7 +2268,7 @@ de_emm_ue_sec_cap(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo _U_,
         NULL
     };
 
-    static const int * oct7_flags[] = {
+    static int * const oct7_flags[] = {
         &hf_nas_eps_spare_b7,
         &hf_nas_eps_emm_gea1,
         &hf_nas_eps_emm_gea2,
@@ -2326,15 +2352,14 @@ de_emm_ext_emerg_num_list(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo _U
                                      tvb, curr_offset, 1, ENC_NA, &length);
         curr_offset++;
         if (length > 0) {
-            const char *digit_str = tvb_bcd_dig_to_wmem_packet_str(tvb, curr_offset, length, NULL, FALSE);
-            proto_tree_add_string(sub_tree, hf_eps_emm_ext_emerg_num_list_emerg_num, tvb, curr_offset, length, digit_str);
+            proto_tree_add_item(sub_tree, hf_eps_emm_ext_emerg_num_list_emerg_num, tvb, curr_offset, length, ENC_BCD_DIGITS_0_9);
             curr_offset += length;
         }
         proto_tree_add_item_ret_uint(sub_tree, hf_eps_emm_ext_emerg_num_list_sub_serv_field_len,
                                      tvb, curr_offset, 1, ENC_NA, &length);
         curr_offset++;
         if (length > 0) {
-            proto_tree_add_ts_23_038_7bits_item(sub_tree, hf_eps_emm_ext_emerg_num_list_sub_serv_field,
+            proto_tree_add_ts_23_038_7bits_packed_item(sub_tree, hf_eps_emm_ext_emerg_num_list_sub_serv_field,
                                                 tvb, curr_offset<<3, (length<<3)/7);
             curr_offset += length;
         }
@@ -2596,7 +2621,7 @@ de_emm_ue_add_sec_cap(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo _U_, g
 {
     guint32 curr_offset;
 
-    static const int * oct3_flags[] = {
+    static int * const oct3_flags[] = {
         &hf_nas_eps_emm_5g_ea0,
         &hf_nas_eps_emm_128_5g_ea1,
         &hf_nas_eps_emm_128_5g_ea2,
@@ -2608,7 +2633,7 @@ de_emm_ue_add_sec_cap(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo _U_, g
         NULL
     };
 
-    static const int * oct4_flags[] = {
+    static int * const oct4_flags[] = {
         &hf_nas_eps_emm_5g_ea8,
         &hf_nas_eps_emm_5g_ea9,
         &hf_nas_eps_emm_5g_ea10,
@@ -2620,7 +2645,7 @@ de_emm_ue_add_sec_cap(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo _U_, g
         NULL
     };
 
-    static const int * oct5_flags[] = {
+    static int * const oct5_flags[] = {
         &hf_nas_eps_emm_5g_ia0,
         &hf_nas_eps_emm_128_5g_ia1,
         &hf_nas_eps_emm_128_5g_ia2,
@@ -2632,7 +2657,7 @@ de_emm_ue_add_sec_cap(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo _U_, g
         NULL
     };
 
-    static const int * oct6_flags[] = {
+    static int * const oct6_flags[] = {
         &hf_nas_eps_emm_5g_ia8,
         &hf_nas_eps_emm_5g_ia9,
         &hf_nas_eps_emm_5g_ia10,
@@ -2703,7 +2728,7 @@ de_emm_ciph_key_data(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo, guint3
     proto_tree *sub_tree;
 
     while ((curr_offset - offset) < len) {
-        static const int * flags1[] = {
+        static int * const flags1[] = {
             &hf_emm_ciph_key_data_pos_sib_type_1_1,
             &hf_emm_ciph_key_data_pos_sib_type_1_2,
             &hf_emm_ciph_key_data_pos_sib_type_1_3,
@@ -2714,7 +2739,7 @@ de_emm_ciph_key_data(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo, guint3
             &hf_emm_ciph_key_data_pos_sib_type_2_1,
             NULL
         };
-        static const int * flags2[] = {
+        static int * const flags2[] = {
             &hf_emm_ciph_key_data_pos_sib_type_2_2,
             &hf_emm_ciph_key_data_pos_sib_type_2_3,
             &hf_emm_ciph_key_data_pos_sib_type_2_4,
@@ -2725,7 +2750,7 @@ de_emm_ciph_key_data(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo, guint3
             &hf_emm_ciph_key_data_pos_sib_type_2_9,
             NULL
         };
-        static const int * flags3[] = {
+        static int * const flags3[] = {
             &hf_emm_ciph_key_data_pos_sib_type_2_10,
             &hf_emm_ciph_key_data_pos_sib_type_2_11,
             &hf_emm_ciph_key_data_pos_sib_type_2_12,
@@ -2736,7 +2761,7 @@ de_emm_ciph_key_data(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo, guint3
             &hf_emm_ciph_key_data_pos_sib_type_2_17,
             NULL
         };
-        static const int * flags4[] = {
+        static int * const flags4[] = {
             &hf_emm_ciph_key_data_pos_sib_type_2_18,
             &hf_emm_ciph_key_data_pos_sib_type_2_19,
             &hf_emm_ciph_key_data_pos_sib_type_3_1,
@@ -2804,7 +2829,7 @@ static guint16
 de_emm_n1_ue_network_cap(tvbuff_t* tvb, proto_tree* tree, packet_info* pinfo _U_,
     guint32 offset, guint len _U_, gchar* add_string _U_, int string_len _U_)
 {
-    static const int* flags_oct1[] = {
+    static int* const flags_oct1[] = {
         &hf_nas_eps_spare_b7_b4,
         &hf_emm_5g_up_ciot_b3,
         &hf_emm_5g_hc_cp_ciot,
@@ -2817,6 +2842,18 @@ de_emm_n1_ue_network_cap(tvbuff_t* tvb, proto_tree* tree, packet_info* pinfo _U_
 
     return 1;
 }
+
+/*
+ * 9.9.3.58    UE radio capability ID availability
+ * 9.9.3.59    UE radio capability ID request
+ * 9.9.3.60    UE radio capability ID
+ * See subclause 9.11.3.65 in 3GPP TS 24.501
+ * 9.9.3.61    UE radio capability ID deletion indication
+ * See subclause 9.11.3.zz in 3GPP TS 24.501
+ * 9.9.3.62    WUS assistance information
+ */
+
+
 /*
  * 9.9.4    EPS Session Management (ESM) information elements
  */
@@ -3311,9 +3348,10 @@ de_esm_pdn_addr(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo _U_,
 {
     guint32 curr_offset;
     guint8  pdn_type;
+    ws_in6_addr   interface_id;
 
+    memset(&interface_id, 0, sizeof(interface_id));
     curr_offset = offset;
-
 
     pdn_type  = tvb_get_guint8(tvb, offset) & 0x7;
     proto_tree_add_bits_item(tree, hf_nas_eps_spare_bits, tvb, curr_offset<<3, 5, ENC_BIG_ENDIAN);
@@ -3332,7 +3370,8 @@ de_esm_pdn_addr(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo _U_,
              * contains an IPv6 interface identifier. Bit 8 of octet 4 represents the most significant bit
              * of the IPv6 interface identifier and bit 1 of octet 11 the least significant bit.
              */
-            proto_tree_add_item(tree, hf_nas_eps_esm_pdn_ipv6_if_id, tvb, curr_offset, 8, ENC_NA);
+            tvb_memcpy(tvb, (guint8*)&interface_id.bytes[8], curr_offset, 8);
+            proto_tree_add_ipv6(tree, hf_nas_eps_esm_pdn_ipv6_if_id, tvb, curr_offset, 8, &interface_id);
             curr_offset+=8;
             break;
         case 3:
@@ -3343,7 +3382,8 @@ de_esm_pdn_addr(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo _U_,
              * significant bit. Bit 8 of octet 12 represents the most significant bit of the IPv4 address
              * and bit 1 of octet 15 the least significant bit.
              */
-            proto_tree_add_item(tree, hf_nas_eps_esm_pdn_ipv6_if_id, tvb, curr_offset, 8, ENC_NA);
+            tvb_memcpy(tvb, (guint8*)&interface_id.bytes[8], curr_offset, 8);
+            proto_tree_add_ipv6(tree, hf_nas_eps_esm_pdn_ipv6_if_id, tvb, curr_offset, 8, &interface_id);
             curr_offset+=8;
             proto_tree_add_item(tree, hf_nas_eps_esm_pdn_ipv4, tvb, curr_offset, 4, ENC_BIG_ENDIAN);
             curr_offset+=4;
@@ -3556,8 +3596,13 @@ de_esm_remote_ue_context_list(tvbuff_t *tvb, proto_tree *tree, packet_info *pinf
                 curr_offset += 2;
                 break;
             case 2:
-                proto_tree_add_item(subtree, hf_nas_eps_esm_remote_ue_context_list_ue_context_ipv6_prefix, tvb, curr_offset, 8, ENC_NA);
-                curr_offset += 8;
+                {
+                    ws_in6_addr prefix;
+                    memset(&prefix, 0, sizeof(prefix));
+                    tvb_memcpy(tvb, (guint8*)&prefix.bytes[0], curr_offset, 8);
+                    proto_tree_add_ipv6(subtree, hf_nas_eps_esm_remote_ue_context_list_ue_context_ipv6_prefix, tvb, curr_offset, 8, &prefix);
+                    curr_offset += 8;
+                }
                 break;
             case 0:
             default:
@@ -3622,7 +3667,7 @@ de_esm_hdr_compr_config(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo _U_,
 {
     guint32 curr_offset = offset;
 
-    static const int * flags[] = {
+    static int * const flags[] = {
         &hf_nas_eps_spare_b7,
         &hf_nas_eps_esm_hdr_comp_config_prof_0104,
         &hf_nas_eps_esm_hdr_comp_config_prof_0103,
@@ -3676,21 +3721,24 @@ de_esm_user_data_cont(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo _U_,
     proto_item *it;
 
     it = proto_tree_add_item(tree, hf_nas_eps_esm_user_data_cont, tvb, offset, len, ENC_NA);
-    if (g_nas_eps_user_data_container_as_ip) {
+    if (g_nas_eps_decode_user_data_container_as != DECODE_USER_DATA_AS_NONE) {
         proto_tree *subtree;
         tvbuff_t *user_data_cont_tvb;
         volatile dissector_handle_t handle;
-        guint8 first_byte;
 
         subtree = proto_item_add_subtree(it, ett_nas_eps_esm_user_data_cont);
         user_data_cont_tvb = tvb_new_subset_length_caplen(tvb, offset, len, len);
-        first_byte = tvb_get_guint8(user_data_cont_tvb, 0);
-        if (first_byte >= 0x45 && first_byte <= 0x4f && len > 20)
-            handle = ipv4_handle;
-        else if ((first_byte & 0xf0) == 0x60 && len > 40)
-            handle = ipv6_handle;
-        else
-            handle = NULL;
+        if (g_nas_eps_decode_user_data_container_as == DECODE_USER_DATA_AS_IP) {
+            guint8 first_byte = tvb_get_guint8(user_data_cont_tvb, 0);
+            if (first_byte >= 0x45 && first_byte <= 0x4f && len > 20)
+                handle = ipv4_handle;
+            else if ((first_byte & 0xf0) == 0x60 && len > 40)
+                handle = ipv6_handle;
+            else
+                handle = NULL;
+        } else {
+            handle = non_ip_data_handle;
+        }
         if (handle) {
             col_append_str(pinfo->cinfo, COL_PROTOCOL, "/");
             col_set_fence(pinfo->cinfo, COL_PROTOCOL);
@@ -3749,7 +3797,7 @@ static guint16
 de_esm_hdr_compr_config_status(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo _U_,
                                guint32 offset, guint len, gchar *add_string _U_, int string_len _U_)
 {
-    static const int * flags[] = {
+    static int * const flags[] = {
         &hf_nas_eps_esm_hdr_compr_config_status_ebi7,
         &hf_nas_eps_esm_hdr_compr_config_status_ebi6,
         &hf_nas_eps_esm_hdr_compr_config_status_ebi5,
@@ -4029,6 +4077,14 @@ guint16 (*emm_elem_fcn[])(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo, g
     de_emm_add_info_req,        /* 9.9.3.55 Additional information requested */
     de_emm_ciph_key_data,       /* 9.9.3.56 Ciphering key data */
     de_emm_n1_ue_network_cap,   /* 9.9.3.57 N1 UE network capability */
+/*
+ * 9.9.3.58    UE radio capability ID availability
+ * 9.9.3.59    UE radio capability ID request
+ * 9.9.3.60    UE radio capability ID
+ * 9.9.3.61    UE radio capability ID deletion indication
+ * 9.9.3.62    WUS assistance information
+ */
+
     NULL,   /* NONE */
 };
 
@@ -6893,8 +6949,8 @@ proto_register_nas_eps(void)
     },
     { &hf_nas_eps_emm_m_tmsi,
         { "M-TMSI","nas_eps.emm.m_tmsi",
-        FT_UINT32, BASE_HEX, NULL, 0x0,
-        NULL, HFILL }
+        FT_UINT32, BASE_DEC_HEX, NULL, 0x0,
+        "Global flt 3gpp.tmsi", HFILL }
     },
     { &hf_nas_eps_esm_msg_cont,
         { "ESM message container contents","nas_eps.emm.esm_msg_cont",
@@ -7840,7 +7896,7 @@ proto_register_nas_eps(void)
     },
     { &hf_nas_eps_esm_pdn_ipv6_if_id,
         {"PDN IPv6 if id", "nas_eps.esm.pdn_ipv6_if_id",
-        FT_BYTES, BASE_NONE, NULL, 0x0,
+        FT_IPv6, BASE_NONE, NULL, 0x0,
         NULL, HFILL}
     },
     { &hf_nas_eps_esm_eplmnc,
@@ -7930,7 +7986,7 @@ proto_register_nas_eps(void)
     },
     { &hf_nas_eps_esm_remote_ue_context_list_ue_context_ipv6_prefix,
         { "IPv6 prefix","nas_eps.esm.remote_ue_context_list.ue_context.ipv6_prefix",
-        FT_BYTES, BASE_NONE, NULL, 0x0,
+        FT_IPv6, BASE_NONE, NULL, 0x0,
         NULL, HFILL }
     },
     { &hf_nas_eps_esm_pkmf_address_type,
@@ -8321,7 +8377,7 @@ proto_register_nas_eps(void)
     register_dissector("nas-eps_plain", dissect_nas_eps_plain, proto_nas_eps);
 
     /* Register configuration options to always dissect as plain messages */
-    nas_eps_module = prefs_register_protocol(proto_nas_eps, NULL);
+    nas_eps_module = prefs_register_protocol(proto_nas_eps, proto_reg_handoff_nas_eps);
 
     prefs_register_bool_preference(nas_eps_module,
                                    "dissect_plain",
@@ -8335,11 +8391,17 @@ proto_register_nas_eps(void)
                                    "This should work when the NAS ciphering algorithm is NULL (128-EEA0)",
                                    &g_nas_eps_null_decipher);
 
-    prefs_register_bool_preference(nas_eps_module,
-                                   "user_data_container_as_ip",
-                                   "Try to decode User Data Container content as IP",
+    prefs_register_enum_preference(nas_eps_module, "decode_user_data_container_as",
+                                   "Try to decode User Data Container content as",
                                    NULL,
-                                   &g_nas_eps_user_data_container_as_ip);
+                                   &g_nas_eps_decode_user_data_container_as,
+                                   nas_eps_user_data_container_as_vals, FALSE);
+
+    prefs_register_string_preference(nas_eps_module, "non_ip_data_dissector",
+                                     "Dissector name for non IP data", NULL,
+                                     &g_nas_eps_non_ip_data_dissector);
+
+    prefs_register_obsolete_preference(nas_eps_module, "user_data_container_as_ip");
 }
 
 /* Heuristic dissector looks for "nas-eps" string at packet start  */
@@ -8378,13 +8440,22 @@ static gboolean dissect_nas_eps_heur(tvbuff_t *tvb, packet_info *pinfo,
 void
 proto_reg_handoff_nas_eps(void)
 {
-    heur_dissector_add("udp", dissect_nas_eps_heur, "NAS-EPS over UDP", "nas_eps_udp", proto_nas_eps, HEURISTIC_DISABLE);
+    static gint initialized = FALSE;
 
-    gsm_a_dtap_handle = find_dissector_add_dependency("gsm_a_dtap", proto_nas_eps);
-    lpp_handle = find_dissector_add_dependency("lpp", proto_nas_eps);
-    nbifom_handle = find_dissector_add_dependency("nbifom", proto_nas_eps);
-    ipv4_handle = find_dissector_add_dependency("ip", proto_nas_eps);
-    ipv6_handle = find_dissector_add_dependency("ipv6", proto_nas_eps);
+    if (!initialized) {
+        heur_dissector_add("udp", dissect_nas_eps_heur, "NAS-EPS over UDP", "nas_eps_udp", proto_nas_eps, HEURISTIC_DISABLE);
+        gsm_a_dtap_handle = find_dissector_add_dependency("gsm_a_dtap", proto_nas_eps);
+        lpp_handle = find_dissector_add_dependency("lpp", proto_nas_eps);
+        nbifom_handle = find_dissector_add_dependency("nbifom", proto_nas_eps);
+        ipv4_handle = find_dissector_add_dependency("ip", proto_nas_eps);
+        ipv6_handle = find_dissector_add_dependency("ipv6", proto_nas_eps);
+        initialized = TRUE;
+    }
+    if (g_nas_eps_non_ip_data_dissector[0] != '\0') {
+        non_ip_data_handle = find_dissector(g_nas_eps_non_ip_data_dissector);
+    } else {
+        non_ip_data_handle = NULL;
+    }
 }
 
 /*

@@ -37,6 +37,7 @@
 #include "packet-http.h"
 #include "packet-tcp.h"
 #include "packet-tls.h"
+#include "packet-acdr.h"
 
 #include <ui/tap-credentials.h>
 
@@ -320,6 +321,7 @@ static gboolean check_auth_ntlmssp(proto_item *hdr_item, tvbuff_t *tvb,
 				   packet_info *pinfo, gchar *value);
 static gboolean check_auth_basic(proto_item *hdr_item, tvbuff_t *tvb,
 				 packet_info *pinfo, gchar *value);
+static gboolean check_auth_digest(proto_item* hdr_item, tvbuff_t* tvb, packet_info* pinfo _U_, gchar* value, int offset, int len);
 static gboolean check_auth_citrixbasic(proto_item *hdr_item, tvbuff_t *tvb,
 				 gchar *value, int offset);
 static gboolean check_auth_kerberos(proto_item *hdr_item, tvbuff_t *tvb,
@@ -421,6 +423,7 @@ const value_string vals_http_status_code[] = {
 	{ 422, "Unprocessable Entity"},            /* RFC 4918 */
 	{ 423, "Locked"},                          /* RFC 4918 */
 	{ 424, "Failed Dependency"},               /* RFC 4918 */
+	{ 425, "Too Early"},                       /* RFC 8470 */
 	{ 426, "Upgrade Required"},                /* RFC 2817 */
 	{ 428, "Precondition Required"},           /* RFC 6585 */
 	{ 429, "Too Many Requests"},               /* RFC 6585 */
@@ -961,7 +964,7 @@ get_http_conversation_data(packet_info *pinfo, conversation_t **conversation)
 	conv_data = (http_conv_t *)conversation_get_proto_data(*conversation, proto_http);
 	if(!conv_data) {
 		/* Setup the conversation structure itself */
-		conv_data = (http_conv_t *)wmem_alloc0(wmem_file_scope(), sizeof(http_conv_t));
+		conv_data = wmem_new0(wmem_file_scope(), http_conv_t);
 
 		conversation_add_proto_data(*conversation, proto_http,
 					    conv_data);
@@ -976,7 +979,7 @@ get_http_conversation_data(packet_info *pinfo, conversation_t **conversation)
  */
 static http_req_res_t* push_req_res(http_conv_t *conv_data)
 {
-	http_req_res_t *req_res = (http_req_res_t *)wmem_alloc0(wmem_file_scope(), sizeof(http_req_res_t));
+	http_req_res_t *req_res = wmem_new0(wmem_file_scope(), http_req_res_t);
 	nstime_set_unset(&(req_res->req_ts));
 	req_res->number = ++conv_data->req_res_num;
 
@@ -1808,6 +1811,9 @@ dissect_http_message(tvbuff_t *tvb, int offset, packet_info *pinfo,
 		file_data = tvb_get_string_enc(wmem_packet_scope(), next_tvb, 0, tvb_captured_length(next_tvb), ENC_ASCII);
 		proto_tree_add_string_format_value(http_tree, hf_http_file_data,
 			next_tvb, 0, tvb_captured_length(next_tvb), file_data, "%u bytes", tvb_captured_length(next_tvb));
+
+		if (tvb_captured_length(next_tvb) == 0)
+			goto body_dissected;
 
 		/*
 		 * Do subdissector checks.
@@ -3166,6 +3172,8 @@ process_header(tvbuff_t *tvb, int offset, int next_offset,
 				break; /* dissected citrix basic auth */
 			if (check_auth_kerberos(hdr_item, tvb, pinfo, value))
 				break;
+			if (check_auth_digest(hdr_item, tvb, pinfo, value, offset, value_len))
+				break;/* dissected digest basic auth */
 			auth = wmem_new0(wmem_packet_scope(), tap_credential_t);
 			auth->num = pinfo->num;
 			auth->password_hf_id = *headers[hf_index].hf;
@@ -3447,6 +3455,39 @@ check_auth_basic(proto_item *hdr_item, tvbuff_t *tvb, packet_info *pinfo, gchar 
 	return FALSE;
 }
 
+/*
+ * Dissect HTTP Digest authorization.
+ */
+static gboolean
+check_auth_digest(proto_item* hdr_item, tvbuff_t* tvb, packet_info* pinfo _U_, gchar* value, int offset, int len)
+{
+	proto_tree* hdr_tree;
+	int queried_offset;
+
+	if (strncmp(value, "Digest", 6) == 0) {
+		if (hdr_item != NULL) {
+			hdr_tree = proto_item_add_subtree(hdr_item, ett_http_ntlmssp);
+		} else {
+			hdr_tree = NULL;
+		}
+		offset += 21;
+		len -= 21;
+		while (len > 0) {
+			/* Find comma/end of line */
+			queried_offset = tvb_find_guint8(tvb, offset, len, ',');
+			if (queried_offset > 0) {
+				proto_tree_add_format_text(hdr_tree, tvb, offset, queried_offset - offset);
+				len -= (queried_offset - offset);
+				offset = queried_offset + 1;
+			} else {
+				len = 0;
+			}
+		}
+		return TRUE;
+	} else {
+		return FALSE;
+	}
+}
 /*
  * Dissect HTTP CitrixAGBasic authorization.
  */
@@ -4282,6 +4323,11 @@ proto_reg_handoff_http(void)
 	stats_tree_register("http", "http_req", "HTTP/Requests",         0, http_req_stats_tree_packet,  http_req_stats_tree_init, NULL );
 	stats_tree_register("http", "http_srv", "HTTP/Load Distribution",0, http_reqs_stats_tree_packet, http_reqs_stats_tree_init, NULL );
 	stats_tree_register("http", "http_seq", "HTTP/Request Sequences",0, http_seq_stats_tree_packet,  http_seq_stats_tree_init, NULL );
+
+	dissector_add_uint("acdr.tls_application_port", 443, http_handle);
+	dissector_add_uint("acdr.tls_application", TLS_APP_HTTP, http_handle);
+	dissector_add_uint("acdr.tls_application", TLS_APP_TR069, http_handle);
+	dissector_add_uint("ippusb", 0, http_tcp_handle);
 }
 
 /*

@@ -26,11 +26,8 @@
  *
  */
 
-#ifdef HAVE_CONFIG_H
-# include "config.h"
-#endif
+#include "config.h"
 
-#include <glib.h>
 #include <epan/packet.h>
 #include <epan/conversation.h>
 #include <epan/exceptions.h>
@@ -39,7 +36,6 @@
 #include <epan/proto_data.h>
 #include <wsutil/str_util.h>
 
-#include <stdio.h>
 #include <string.h>
 
 #include "packet-ber.h"
@@ -223,7 +219,7 @@ static const value_string z3950_bib1_at_use[] = {
     { 1034, "Content-type" },
     { 1035, "Anywhere" },
     { 1036, "Author-Title-Subject" },
-    { 1037, "Serial Item and Contribution Identifer (SICI)" },
+    { 1037, "Serial Item and Contribution Identifier (SICI)" },
     { 1038, "Abstract-language" },
     { 1039, "Application-kind" },
     { 1040, "Classification" },
@@ -723,7 +719,7 @@ static const value_string marc_tag_names[] = {
     { 1, "Control Number" },
     { 3, "Control Number Identifier" },
     { 5, "Date and Time of Latest Transaction" },
-    { 6, "Fixed-length Data Elements - Addiional Matieral Characteristics" },
+    { 6, "Fixed-length Data Elements - Additional Material Characteristics" },
     { 8, "Fixed-length Data Elements" },
     { 7, "Physical Description Fixed Field" },
     { 10, "Library of Congress Control Number" },
@@ -879,7 +875,7 @@ static const value_string marc_tag_names[] = {
     { 955, "Local LoC Functional Identifying Information" },
     { 984, "Local LoC Shelflist Compare Status" },
     { 985, "Local LoC Record History" },
-    { 987, "Local LoC Converstion History" },
+    { 987, "Local LoC Conversation History" },
     { 991, "Local LoC Location Information" },
     { 992, "Local LoC Location Information" },
     { 0, NULL}

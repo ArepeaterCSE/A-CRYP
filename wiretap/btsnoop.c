@@ -133,6 +133,15 @@ wtap_open_return_val btsnoop_open(wtap *wth, int *err, gchar **err_info)
     wth->snapshot_length = 0;   /* not available in header */
     wth->file_tsprec = WTAP_TSPREC_USEC;
     wth->file_type_subtype = WTAP_FILE_TYPE_SUBTYPE_BTSNOOP;
+
+    /*
+     * Add an IDB; we don't know how many interfaces were
+     * involved, so we just say one interface, about which
+     * we only know the link-layer type, snapshot length,
+     * and time stamp resolution.
+     */
+    wtap_add_generated_idb(wth);
+
     return WTAP_OPEN_MINE;
 }
 
@@ -400,7 +409,7 @@ static gboolean btsnoop_dump_h4(wtap_dumper *wdh,
 }
 
 /* FIXME: How do we support multiple backends?*/
-gboolean btsnoop_dump_open_h1(wtap_dumper *wdh, int *err)
+gboolean btsnoop_dump_open_h1(wtap_dumper *wdh, int *err, gchar **err_info _U_)
 {
     struct btsnoop_hdr file_hdr;
 
@@ -428,7 +437,7 @@ gboolean btsnoop_dump_open_h1(wtap_dumper *wdh, int *err)
 
 /* Returns TRUE on success, FALSE on failure; sets "*err" to an error code on
    failure */
-gboolean btsnoop_dump_open_h4(wtap_dumper *wdh, int *err)
+gboolean btsnoop_dump_open_h4(wtap_dumper *wdh, int *err, gchar **err_info _U_)
 {
     struct btsnoop_hdr file_hdr;
 

@@ -201,6 +201,8 @@ static int hf_tcp_option_wscale_multiplier = -1;
 static int hf_tcp_option_sack_sle = -1;
 static int hf_tcp_option_sack_sre = -1;
 static int hf_tcp_option_sack_range_count = -1;
+static int hf_tcp_option_sack_dsack_le = -1;
+static int hf_tcp_option_sack_dsack_re = -1;
 static int hf_tcp_option_echo = -1;
 static int hf_tcp_option_timestamp_tsval = -1;
 static int hf_tcp_option_timestamp_tsecr = -1;
@@ -271,6 +273,7 @@ static int hf_tcp_option_mptcp_subflow_seq_no = -1;
 static int hf_tcp_option_mptcp_data_lvl_len = -1;
 static int hf_tcp_option_mptcp_checksum = -1;
 static int hf_tcp_option_mptcp_ipver = -1;
+static int hf_tcp_option_mptcp_echo = -1;
 static int hf_tcp_option_mptcp_ipv4 = -1;
 static int hf_tcp_option_mptcp_ipv6 = -1;
 static int hf_tcp_option_mptcp_port = -1;
@@ -382,14 +385,17 @@ static expert_field ei_tcp_analysis_zero_window_probe = EI_INIT;
 static expert_field ei_tcp_analysis_zero_window = EI_INIT;
 static expert_field ei_tcp_analysis_zero_window_probe_ack = EI_INIT;
 static expert_field ei_tcp_analysis_tfo_syn = EI_INIT;
+static expert_field ei_tcp_analysis_tfo_ack = EI_INIT;
+static expert_field ei_tcp_analysis_tfo_ignored = EI_INIT;
 static expert_field ei_tcp_scps_capable = EI_INIT;
+static expert_field ei_tcp_option_sack_dsack = EI_INIT;
 static expert_field ei_tcp_option_snack_sequence = EI_INIT;
 static expert_field ei_tcp_option_wscale_shift_invalid = EI_INIT;
 static expert_field ei_tcp_option_mss_absent = EI_INIT;
 static expert_field ei_tcp_option_mss_present = EI_INIT;
 static expert_field ei_tcp_short_segment = EI_INIT;
 static expert_field ei_tcp_ack_nonzero = EI_INIT;
-static expert_field ei_tcp_connection_sack = EI_INIT;
+static expert_field ei_tcp_connection_synack = EI_INIT;
 static expert_field ei_tcp_connection_syn = EI_INIT;
 static expert_field ei_tcp_connection_fin = EI_INIT;
 static expert_field ei_tcp_connection_rst = EI_INIT;
@@ -594,7 +600,7 @@ static guint32 mptcp_stream_count;
  */
 static wmem_tree_t *mptcp_tokens = NULL;
 
-static const int *tcp_option_mptcp_capable_v0_flags[] = {
+static int * const tcp_option_mptcp_capable_v0_flags[] = {
   &hf_tcp_option_mptcp_checksum_flag,
   &hf_tcp_option_mptcp_B_flag,
   &hf_tcp_option_mptcp_H_v0_flag,
@@ -602,7 +608,7 @@ static const int *tcp_option_mptcp_capable_v0_flags[] = {
   NULL
 };
 
-static const int *tcp_option_mptcp_capable_v1_flags[] = {
+static int * const tcp_option_mptcp_capable_v1_flags[] = {
   &hf_tcp_option_mptcp_checksum_flag,
   &hf_tcp_option_mptcp_B_flag,
   &hf_tcp_option_mptcp_H_v1_flag,
@@ -610,12 +616,12 @@ static const int *tcp_option_mptcp_capable_v1_flags[] = {
   NULL
 };
 
-static const int *tcp_option_mptcp_join_flags[] = {
+static int * const tcp_option_mptcp_join_flags[] = {
   &hf_tcp_option_mptcp_backup_flag,
   NULL
 };
 
-static const int *tcp_option_mptcp_dss_flags[] = {
+static int * const tcp_option_mptcp_dss_flags[] = {
   &hf_tcp_option_mptcp_F_flag,
   &hf_tcp_option_mptcp_m_flag,
   &hf_tcp_option_mptcp_M_flag,
@@ -3217,12 +3223,16 @@ again:
         }
     }
 
-    if (reassemble_ooo && tcpd && !PINFO_FD_VISITED(pinfo)) {
+    if (reassemble_ooo && tcpd && !(tcpd->fwd->flags & TCP_FLOW_REASSEMBLE_UNTIL_FIN) && !PINFO_FD_VISITED(pinfo)) {
         /* If there is a gap between this segment and any previous ones (that
          * is, seqno is larger than the maximum expected seqno), then it is
          * possibly an out-of-order segment. The very first segment is expected
          * to be in-order though (otherwise captures starting in midst of a
          * connection would never be reassembled).
+         *
+         * Do not bother checking for OoO segments for streams that are
+         * reassembled at FIN, the order of segments before FIN does not matter
+         * as reordering and reassembly occurs at FIN.
          */
         if (tcpd->fwd->maxnextseq) {
             /* Segments may be missing due to packet loss (assume later
@@ -3290,7 +3300,7 @@ again:
         last_fragment_len = len;
 
 
-        if (reassemble_ooo) {
+        if (reassemble_ooo && tcpd && !(tcpd->fwd->flags & TCP_FLOW_REASSEMBLE_UNTIL_FIN)) {
             /*
              * If the previous segment requested more data (setting
              * FD_PARTIAL_REASSEMBLY as the next segment length is unknown), but
@@ -3298,6 +3308,12 @@ again:
              * then "fragment_add" would truncate the reassembled PDU to the end
              * of this OoO segment. To prevent that, explicitly specify the MSP
              * length before calling "fragment_add".
+             *
+             * When a subdissector requests reassembly at the end of the
+             * connection (DESEGMENT_UNTIL_FIN), then it is not
+             * possible for an earlier segment to complete reassembly
+             * (more_frags for fragment_add is always TRUE). Thus we do not
+             * have to worry about increasing the fragment length here.
              */
             fragment_reset_tot_len(&tcp_reassembly_table, pinfo,
                                    msp->first_frame, NULL,
@@ -3599,6 +3615,21 @@ again:
                 msp = pdu_store_sequencenumber_of_next_pdu(pinfo, deseg_seq,
                     nxtseq+1, tcpd->fwd->multisegment_pdus);
                 msp->flags |= MSP_FLAGS_REASSEMBLE_ENTIRE_SEGMENT;
+            } else if (pinfo->desegment_len == DESEGMENT_UNTIL_FIN) {
+                /*
+                 * The subdissector asked to reassemble at the end of the
+                 * connection. That will be done in dissect_tcp, but here we
+                 * have to ask reassembly to collect all future segments.
+                 * Note that TCP_FLOW_REASSEMBLE_UNTIL_FIN was set before, this
+                 * ensures that OoO detection is skipped.
+                 * The exact nxtpdu offset does not matter, but it should be
+                 * smaller than half of the maximum 32-bit unsigned integer to
+                 * allow detection of sequence number wraparound, and larger
+                 * than the largest possible stream size. Hopefully 1GiB
+                 * (0x40000000 bytes) should be enough.
+                 */
+                msp = pdu_store_sequencenumber_of_next_pdu(pinfo, deseg_seq,
+                    nxtseq+0x40000000, tcpd->fwd->multisegment_pdus);
             } else {
                 msp = pdu_store_sequencenumber_of_next_pdu(pinfo,
                     deseg_seq, nxtseq+pinfo->desegment_len, tcpd->fwd->multisegment_pdus);
@@ -3954,6 +3985,7 @@ dissect_tcpopt_tfo_payload(tvbuff_t *tvb, int offset, guint optlen,
 {
     proto_item *ti;
     struct tcpheader *tcph = (struct tcpheader*)data;
+    struct tcp_analysis *tcpd;
 
     if (optlen == 2) {
         /* Fast Open Cookie Request */
@@ -3965,9 +3997,15 @@ dissect_tcpopt_tfo_payload(tvbuff_t *tvb, int offset, guint optlen,
         ti = proto_tree_add_item(exp_tree, hf_tcp_option_fast_open_cookie,
                             tvb, offset + 2, optlen - 2, ENC_NA);
         col_append_str(pinfo->cinfo, COL_INFO, " TFO=C");
-        if(tcph->th_flags & TH_SYN) {
-            if((tcph->th_flags & TH_ACK) == 0) {
-                expert_add_info(pinfo, ti, &ei_tcp_analysis_tfo_syn);
+        if ((tcph->th_flags & (TH_SYN|TH_ACK)) == TH_SYN) {
+            expert_add_info(pinfo, ti, &ei_tcp_analysis_tfo_syn);
+
+            /* Is this a SYN with data and the cookie? */
+            if (tcph->th_have_seglen && tcph->th_seglen) {
+                tcpd = get_tcp_conversation_data(NULL, pinfo);
+                if (tcpd) {
+                    tcpd->tfo_syn_data = 1;
+                }
             }
         }
     }
@@ -4137,6 +4175,7 @@ dissect_tcpopt_sack(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* d
     guint32 base_ack=0;
     guint  num_sack_ranges = 0;
     int offset = 0;
+    int sackoffset;
     int optlen = tvb_reported_length(tvb);
 
     if(tcp_analyze_seq && tcp_relative_seq) {
@@ -4159,6 +4198,7 @@ dissect_tcpopt_sack(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* d
     offset += 2;    /* skip past type and length */
     optlen -= 2;    /* subtract size of type and length */
 
+    sackoffset = offset;
     while (optlen > 0) {
         if (optlen < 4) {
             proto_tree_add_expert(field_tree, pinfo, &ei_tcp_suboption_malformed, tvb, offset, optlen);
@@ -4169,7 +4209,6 @@ dissect_tcpopt_sack(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* d
                                    offset, 4, leftedge,
                                    "left edge = %u%s", leftedge,
                                    (tcp_analyze_seq && tcp_relative_seq) ? " (relative)" : "");
-
         optlen -= 4;
         if (optlen < 4) {
             proto_tree_add_expert(field_tree, pinfo, &ei_tcp_suboption_malformed, tvb, offset, optlen);
@@ -4201,6 +4240,31 @@ dissect_tcpopt_sack(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* d
     tf = proto_tree_add_uint(field_tree, hf_tcp_option_sack_range_count,
                              tvb, 0, 0, num_sack_ranges);
     proto_item_set_generated(tf);
+
+    /* RFC 2883 "An Extension to the Selective Acknowledgement (SACK) Option for TCP" aka "D-SACK"
+     * Section 4
+     *   Conditions: Either the first sack-block is inside the already acknowledged range or
+     *               the first sack block is inside the second sack block.
+     *
+     * Maybe add later:
+     * (1) A D-SACK block is only used to report a duplicate contiguous sequence of data received by
+     *     the receiver in the most recent packet.
+     */
+    if (GE_SEQ(tcph->sack_right_edge[0], tcph->th_ack) ||
+         (tcph->num_sack_ranges > 1 &&
+          LT_SEQ(tcph->sack_left_edge[1], tcph->sack_right_edge[0]) &&
+          GE_SEQ(tcph->sack_right_edge[1], tcph->sack_right_edge[0]))
+    ) {
+        leftedge = tvb_get_ntohl(tvb, sackoffset)-base_ack;
+        tf = proto_tree_add_uint_format(field_tree, hf_tcp_option_sack_dsack_le, tvb, sackoffset, 4, leftedge,
+            "D-SACK Left Edge = %u%s", leftedge, (tcp_analyze_seq && tcp_relative_seq) ? " (relative)" : "");
+        proto_item_set_generated(tf);
+        rightedge = tvb_get_ntohl(tvb, sackoffset+4)-base_ack;
+        tf = proto_tree_add_uint_format(field_tree, hf_tcp_option_sack_dsack_re, tvb, sackoffset+4, 4, rightedge,
+            "D-SACK Right Edge = %u%s", rightedge, (tcp_analyze_seq && tcp_relative_seq) ? " (relative)" : "");
+        proto_item_set_generated(tf);
+        proto_tree_add_expert(field_tree, pinfo, &ei_tcp_option_sack_dsack, tvb, sackoffset, 8);
+    }
 
     return tvb_captured_length(tvb);
 }
@@ -4751,33 +4815,32 @@ dissect_tcpopt_mptcp(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* 
             break;
 
         case TCPOPT_MPTCP_ADD_ADDR:
-            proto_tree_add_item(mptcp_tree,
-                            hf_tcp_option_mptcp_ipver, tvb, offset, 1, ENC_BIG_ENDIAN);
             ipver = tvb_get_guint8(tvb, offset) & 0x0F;
+            if (ipver == 4 || ipver == 6)
+                proto_tree_add_item(mptcp_tree,
+                            hf_tcp_option_mptcp_ipver, tvb, offset, 1, ENC_BIG_ENDIAN);
+            else
+                proto_tree_add_item(mptcp_tree,
+                            hf_tcp_option_mptcp_echo, tvb, offset, 1, ENC_BIG_ENDIAN);
             offset += 1;
 
             proto_tree_add_item(mptcp_tree,
                     hf_tcp_option_mptcp_address_id, tvb, offset, 1, ENC_BIG_ENDIAN);
             offset += 1;
 
-            switch (ipver) {
-                case 4:
-                    proto_tree_add_item(mptcp_tree,
+            if (optlen == 8 || optlen == 10 || optlen == 16 || optlen == 18) {
+                proto_tree_add_item(mptcp_tree,
                             hf_tcp_option_mptcp_ipv4, tvb, offset, 4, ENC_BIG_ENDIAN);
-                    offset += 4;
-                    break;
-
-                case 6:
-                    proto_tree_add_item(mptcp_tree,
-                            hf_tcp_option_mptcp_ipv6, tvb, offset, 16, ENC_NA);
-                    offset += 16;
-                    break;
-
-                default:
-                    break;
+                offset += 4;
             }
 
-            if (optlen % 4 == 2) {
+            if (optlen == 20 || optlen == 22 || optlen == 28 || optlen == 30) {
+                proto_tree_add_item(mptcp_tree,
+                            hf_tcp_option_mptcp_ipv6, tvb, offset, 16, ENC_NA);
+                offset += 16;
+            }
+
+            if (optlen == 10 || optlen == 18 || optlen == 22 || optlen == 30) {
                 proto_tree_add_item(mptcp_tree,
                             hf_tcp_option_mptcp_port, tvb, offset, 2, ENC_BIG_ENDIAN);
                 offset += 2;
@@ -5573,7 +5636,7 @@ dissect_tcpopt_rvbd_trpy(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, vo
     guint16 sport, dport, flags;
     int offset = 0,
         optlen = tvb_reported_length(tvb);
-    static const int * rvbd_trpy_flags[] = {
+    static int * const rvbd_trpy_flags[] = {
         &hf_tcp_option_rvbd_trpy_flag_fw_rst_probe,
         &hf_tcp_option_rvbd_trpy_flag_fw_rst_inner,
         &hf_tcp_option_rvbd_trpy_flag_fw_rst,
@@ -6294,8 +6357,8 @@ dissect_tcp(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U_)
                 if (tcpd && (tcpd->fwd->win_scale>=0)) {
                     (tcph->th_win)<<=tcpd->fwd->win_scale;
                 }
-                else {
-                    /* Don't have it stored, so use preference setting instead! */
+                else if (tcpd && (tcpd->fwd->win_scale == -1)) {
+                    /* i.e. Unknown, but wasn't signalled with no scaling, so use preference setting instead! */
                     if (tcp_default_window_scaling>=0) {
                         (tcph->th_win)<<=tcp_default_window_scaling;
                     }
@@ -6384,6 +6447,14 @@ dissect_tcp(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U_)
         } else {
             proto_item_set_hidden(hide_seqack_abs_item);
         }
+        if ((tcph->th_flags & TH_SYN) && tcp_analyze_seq) {
+            if ((tcp_relative_seq && tcph->th_ack > 1) ||
+               (!tcp_relative_seq && tcpd && (tcph->th_ack - tcpd->rev->base_seq) > 1)) {
+                expert_add_info(pinfo, tf, &ei_tcp_analysis_tfo_ack);
+            } else if (tcpd && tcpd->tfo_syn_data) {
+                expert_add_info(pinfo, tf, &ei_tcp_analysis_tfo_ignored);
+            }
+        }
     } else {
         /* Note if the ACK field is non-zero */
         if (tvb_get_ntohl(tvb, offset+8) != 0) {
@@ -6397,6 +6468,7 @@ dissect_tcp(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U_)
             "%u bytes (%u)", tcph->th_hlen, tcph->th_hlen>>2);
         tf = proto_tree_add_uint_format(tcp_tree, hf_tcp_flags, tvb, offset + 12, 2,
                                         tcph->th_flags, "Flags: 0x%03x (%s)", tcph->th_flags, flags_str);
+        proto_item_set_bits_offset_len(tf, 4, 12);
         field_tree = proto_item_add_subtree(tf, ett_tcp_flags);
         proto_tree_add_boolean(field_tree, hf_tcp_flags_res, tvb, offset + 12, 1, tcph->th_flags);
         proto_tree_add_boolean(field_tree, hf_tcp_flags_ns, tvb, offset + 12, 1, tcph->th_flags);
@@ -6422,13 +6494,14 @@ dissect_tcp(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U_)
             switch (tcpd->fwd->win_scale) {
 
             case -1:
+                /* Unknown */
                 {
                     gint16 win_scale = tcpd->fwd->win_scale;
                     gboolean override_with_pref = FALSE;
 
                     /* Use preference setting (if set) */
                     if (tcp_default_window_scaling != WindowScaling_NotKnown) {
-                        win_scale = tcp_default_window_scaling;
+                        win_scale = (1 << tcp_default_window_scaling);
                         override_with_pref = TRUE;
                     }
 
@@ -6441,11 +6514,13 @@ dissect_tcp(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U_)
                 break;
 
             case -2:
+                /* No window scaling used */
                 scaled_pi = proto_tree_add_int_format_value(tcp_tree, hf_tcp_window_size_scalefactor, tvb, offset + 14, 2, tcpd->fwd->win_scale, "%d (no window scaling used)", tcpd->fwd->win_scale);
                 proto_item_set_generated(scaled_pi);
                 break;
 
             default:
+                /* Scaling from signalled value */
                 scaled_pi = proto_tree_add_int_format_value(tcp_tree, hf_tcp_window_size_scalefactor, tvb, offset + 14, 2, 1<<tcpd->fwd->win_scale, "%d", 1<<tcpd->fwd->win_scale);
                 proto_item_set_generated(scaled_pi);
             }
@@ -6454,7 +6529,7 @@ dissect_tcp(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U_)
 
     if(tcph->th_flags & TH_SYN) {
         if(tcph->th_flags & TH_ACK) {
-           expert_add_info_format(pinfo, tf_syn, &ei_tcp_connection_sack,
+           expert_add_info_format(pinfo, tf_syn, &ei_tcp_connection_synack,
                                   "Connection establish acknowledge (SYN+ACK): server port %u", tcph->th_sport);
            /* Save the server port to help determine dissector used */
            tcpd->server_port = tcph->th_sport;
@@ -6902,28 +6977,30 @@ proto_register_tcp(void)
             NULL, HFILL }},
 
         { &hf_tcp_seq,
-        { "Sequence number",        "tcp.seq", FT_UINT32, BASE_DEC, NULL, 0x0,
+        { "Sequence Number",        "tcp.seq", FT_UINT32, BASE_DEC, NULL, 0x0,
             NULL, HFILL }},
 
         { &hf_tcp_seq_abs,
-        { "Sequence number (raw)",        "tcp.seq_raw", FT_UINT32, BASE_DEC, NULL, 0x0,
+        { "Sequence Number (raw)",        "tcp.seq_raw", FT_UINT32, BASE_DEC, NULL, 0x0,
             "This shows the raw value of the sequence number", HFILL }},
 
         { &hf_tcp_nxtseq,
-        { "Next sequence number",   "tcp.nxtseq", FT_UINT32, BASE_DEC, NULL, 0x0,
+        { "Next Sequence Number",   "tcp.nxtseq", FT_UINT32, BASE_DEC, NULL, 0x0,
             NULL, HFILL }},
 
         { &hf_tcp_ack,
-        { "Acknowledgment number", "tcp.ack", FT_UINT32, BASE_DEC, NULL, 0x0,
+        { "Acknowledgment Number", "tcp.ack", FT_UINT32, BASE_DEC, NULL, 0x0,
             NULL, HFILL }},
 
         { &hf_tcp_ack_abs,
         { "Acknowledgment number (raw)", "tcp.ack_raw", FT_UINT32, BASE_DEC, NULL, 0x0,
             "This shows the raw value of the acknowledgment number", HFILL } },
 
+        // "Data Offset" in https://tools.ietf.org/html/rfc793#section-3.1 and
+        // "Data offset" in https://en.wikipedia.org/wiki/Transmission_Control_Protocol#TCP_segment_structure
         { &hf_tcp_hdr_len,
-        { "Header Length",      "tcp.hdr_len", FT_UINT8, BASE_DEC, NULL, 0x0,
-            NULL, HFILL }},
+        { "Header Length",    "tcp.hdr_len", FT_UINT8, BASE_DEC, NULL, 0x0,
+            "Data offset in 32-bit words", HFILL }},
 
         { &hf_tcp_flags,
         { "Flags",          "tcp.flags", FT_UINT16, BASE_HEX, NULL, TH_MASK,
@@ -6974,7 +7051,7 @@ proto_register_tcp(void)
             NULL, HFILL }},
 
         { &hf_tcp_window_size_value,
-        { "Window size value",        "tcp.window_size_value", FT_UINT16, BASE_DEC, NULL, 0x0,
+        { "Window",        "tcp.window_size_value", FT_UINT16, BASE_DEC, NULL, 0x0,
             "The window size value from the TCP header", HFILL }},
 
         /* 32 bits so we can present some values adjusted to window scaling */
@@ -7055,7 +7132,7 @@ proto_register_tcp(void)
             "This is the frame we measure the RTO from", HFILL }},
 
         { &hf_tcp_urgent_pointer,
-        { "Urgent pointer",     "tcp.urgent_pointer", FT_UINT16, BASE_DEC, NULL, 0x0,
+        { "Urgent Pointer",     "tcp.urgent_pointer", FT_UINT16, BASE_DEC, NULL, 0x0,
             NULL, HFILL }},
 
         { &hf_tcp_segment_overlap,
@@ -7149,6 +7226,14 @@ proto_register_tcp(void)
         { &hf_tcp_option_sack_range_count,
           { "TCP SACK Count", "tcp.options.sack.count", FT_UINT8,
             BASE_DEC, NULL, 0x0, NULL, HFILL}},
+
+        { &hf_tcp_option_sack_dsack_le,
+          {"TCP D-SACK Left Edge", "tcp.options.sack.dsack_le", FT_UINT32,
+           BASE_DEC, NULL, 0x0, "Duplicate SACK Left Edge", HFILL}},
+
+        { &hf_tcp_option_sack_dsack_re,
+          {"TCP D-SACK Right Edge", "tcp.options.sack.dsack_re", FT_UINT32,
+           BASE_DEC, NULL, 0x0, "Duplicate SACK Right Edge", HFILL}},
 
         { &hf_tcp_option_echo,
           { "TCP Echo Option", "tcp.options.echo_value", FT_UINT32,
@@ -7277,6 +7362,10 @@ proto_register_tcp(void)
         { &hf_tcp_option_mptcp_ipver,
           { "IP version", "tcp.options.mptcp.ipver", FT_UINT8,
             BASE_DEC, NULL, 0x0F, NULL, HFILL}},
+
+        { &hf_tcp_option_mptcp_echo,
+          { "Echo", "tcp.options.mptcp.echo", FT_UINT8,
+            BASE_DEC, NULL, 0x01, NULL, HFILL}},
 
         { &hf_tcp_option_mptcp_ipv4,
           { "Advertised IPv4 Address", "tcp.options.mptcp.ipv4", FT_IPv4,
@@ -7682,14 +7771,17 @@ proto_register_tcp(void)
         { &ei_tcp_analysis_zero_window, { "tcp.analysis.zero_window", PI_SEQUENCE, PI_WARN, "TCP Zero Window segment", EXPFILL }},
         { &ei_tcp_analysis_zero_window_probe_ack, { "tcp.analysis.zero_window_probe_ack", PI_SEQUENCE, PI_NOTE, "ACK to a TCP Zero Window Probe", EXPFILL }},
         { &ei_tcp_analysis_tfo_syn, { "tcp.analysis.tfo_syn", PI_SEQUENCE, PI_NOTE, "TCP SYN with TFO Cookie", EXPFILL }},
+        { &ei_tcp_analysis_tfo_ack, { "tcp.analysis.tfo_ack", PI_SEQUENCE, PI_NOTE, "TCP SYN-ACK accepting TFO data", EXPFILL }},
+        { &ei_tcp_analysis_tfo_ignored, { "tcp.analysis.tfo_ignored", PI_SEQUENCE, PI_NOTE, "TCP SYN-ACK ignoring TFO data", EXPFILL }},
         { &ei_tcp_scps_capable, { "tcp.analysis.zero_window_probe_ack", PI_SEQUENCE, PI_NOTE, "Connection establish request (SYN-ACK): SCPS Capabilities Negotiated", EXPFILL }},
+        { &ei_tcp_option_sack_dsack, { "tcp.options.sack.dsack", PI_SEQUENCE, PI_WARN, "D-SACK Sequence", EXPFILL }},
         { &ei_tcp_option_snack_sequence, { "tcp.options.snack.sequence", PI_SEQUENCE, PI_NOTE, "SNACK Sequence", EXPFILL }},
         { &ei_tcp_option_wscale_shift_invalid, { "tcp.options.wscale.shift.invalid", PI_PROTOCOL, PI_WARN, "Window scale shift exceeds 14", EXPFILL }},
         { &ei_tcp_option_mss_absent, { "tcp.options.mss.absent", PI_PROTOCOL, PI_NOTE, "The SYN packet does not contain a MSS option", EXPFILL }},
         { &ei_tcp_option_mss_present, { "tcp.options.mss.present", PI_PROTOCOL, PI_WARN, "The non-SYN packet does contain a MSS option", EXPFILL }},
         { &ei_tcp_short_segment, { "tcp.short_segment", PI_MALFORMED, PI_WARN, "Short segment", EXPFILL }},
         { &ei_tcp_ack_nonzero, { "tcp.ack.nonzero", PI_PROTOCOL, PI_NOTE, "The acknowledgment number field is nonzero while the ACK flag is not set", EXPFILL }},
-        { &ei_tcp_connection_sack, { "tcp.connection.sack", PI_SEQUENCE, PI_CHAT, "Connection establish acknowledge (SYN+ACK)", EXPFILL }},
+        { &ei_tcp_connection_synack, { "tcp.connection.synack", PI_SEQUENCE, PI_CHAT, "Connection establish acknowledge (SYN+ACK)", EXPFILL }},
         { &ei_tcp_connection_syn, { "tcp.connection.syn", PI_SEQUENCE, PI_CHAT, "Connection establish request (SYN)", EXPFILL }},
         { &ei_tcp_connection_fin, { "tcp.connection.fin", PI_SEQUENCE, PI_CHAT, "Connection finish (FIN)", EXPFILL }},
         /* According to RFCs, RST is an indication of an error. Some applications use it

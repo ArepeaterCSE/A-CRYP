@@ -401,7 +401,7 @@ const value_string gsm_rr_rest_octets_elem_strings[] = {
 };
 
 
-/* RR cause value (octet 2) TS 44.018 6.11.0*/
+/* RR cause value (octet 2) 3GPP TS 24.018, section 10.5.2.31 */
 /* public symbol for packet-gsm_gsup.c */
 const value_string gsm_a_rr_RR_cause_vals[] = {
     {    0, "Normal event"},
@@ -414,7 +414,7 @@ const value_string gsm_a_rr_RR_cause_vals[] = {
     {    8, "Handover impossible, timing advance out of range"},
     {    9, "Channel mode unacceptable"},
     {   10, "Frequency not implemented"},
-    {   13, "Originator or talker leaving group call area"},
+    {   11, "Originator or talker leaving group call area"},
     {   12, "Lower layer failure"},
     { 0x41, "Call already cleared"},
     { 0x5f, "Semantically incorrect message"},
@@ -4039,10 +4039,14 @@ de_rr_ia_rest_oct(tvbuff_t *tvb, proto_tree *subtree, packet_info *pinfo _U_, gu
                 if (0 == gsm_rr_csn_flag(tvb, subtree, bit_offset++, hf_gsm_a_rr_downlink_uplink))
                 {
                     bit_offset += de_rr_ia_rest_oct_egprs_packet_uplink_assignment(tvb, subtree, bit_offset, bit_len);
+                    if (bit_offset == bit_len) /* This IE may be the last one */
+                        return tvb_len - offset;
                 }
                 else
                 {
                     bit_offset += de_rr_ia_rest_oct_multiple_blocks_packet_downlink_assignment(tvb, subtree, bit_offset);
+                    if (bit_offset == bit_len) /* This IE may be the last one */
+                        return tvb_len - offset;
                 }
             }
             else
@@ -4103,15 +4107,21 @@ de_rr_ia_rest_oct(tvbuff_t *tvb, proto_tree *subtree, packet_info *pinfo _U_, gu
                 {
                       /* 00  < Packet Uplink Assignment > */
                     bit_offset += de_rr_ia_rest_oct_packet_uplink_assignment(tvb, subtree, bit_offset, bit_len);
+                    if (bit_offset == bit_len) /* This IE may be the last one */
+                        return tvb_len - offset;
                 }
                 else  /*  01     < Packet Downlink Assignment >  */
                 {
                     bit_offset += de_rr_ia_rest_oct_packet_downlink_assignment(tvb, subtree, bit_offset, bit_len);
+                    if (bit_offset == bit_len) /* This IE may be the last one */
+                        return tvb_len - offset;
                 }
             }
             else  /*  1       < Second Part Packet Assignment >   */
             {
                 bit_offset += de_rr_ia_rest_oct_second_part_packet_assignment(tvb, subtree, bit_offset, bit_len);
+                if (bit_offset == bit_len) /* This IE may be the last one */
+                    return tvb_len - offset;
             }
             if (gsm_rr_csn_HL_flag(tvb, subtree, 0, bit_offset++, hf_gsm_a_rr_additions_in_rel_10))
             {
@@ -4335,7 +4345,7 @@ de_rr_meas_res(tvbuff_t *tvb, proto_tree *subtree, packet_info *pinfo _U_, guint
 /*
  * [3] 10.5.2.21 Mobile Allocation
  */
-static guint16
+guint16
 de_rr_mob_all(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo _U_, guint32 offset, guint len, gchar *add_string _U_, int string_len _U_)
 {
     guint32     curr_offset;

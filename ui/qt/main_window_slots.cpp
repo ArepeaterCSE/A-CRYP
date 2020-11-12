@@ -37,6 +37,8 @@ DIAG_ON(frame-larger-than=)
 
 #include "ui/commandline.h"
 
+#include "ui/urls.h"
+
 #include "epan/color_filters.h"
 #include "epan/export_object.h"
 
@@ -90,7 +92,7 @@ DIAG_ON(frame-larger-than=)
 #include "capture_file_dialog.h"
 #include "capture_file_properties_dialog.h"
 #ifdef HAVE_LIBPCAP
-#include "capture_interfaces_dialog.h"
+#include "capture_options_dialog.h"
 #endif
 #include <ui/qt/utils/color_utils.h>
 #include "coloring_rules_dialog.h"
@@ -127,6 +129,7 @@ DIAG_ON(frame-larger-than=)
 #include "mtp3_summary_dialog.h"
 #include "multicast_statistics_dialog.h"
 #include "packet_comment_dialog.h"
+#include "packet_diagram.h"
 #include "packet_dialog.h"
 #include "packet_list.h"
 #include "credentials_dialog.h"
@@ -360,6 +363,7 @@ void MainWindow::updatePreferenceActions()
     main_ui_->actionViewPacketList->setEnabled(prefs_has_layout_pane_content(layout_pane_content_plist));
     main_ui_->actionViewPacketDetails->setEnabled(prefs_has_layout_pane_content(layout_pane_content_pdetails));
     main_ui_->actionViewPacketBytes->setEnabled(prefs_has_layout_pane_content(layout_pane_content_pbytes));
+    main_ui_->actionViewPacketDiagram->setEnabled(prefs_has_layout_pane_content(layout_pane_content_pdiagram));
 
     main_ui_->actionViewNameResolutionPhysical->setChecked(gbl_resolv_flags.mac_name);
     main_ui_->actionViewNameResolutionNetwork->setChecked(gbl_resolv_flags.network_name);
@@ -378,6 +382,7 @@ void MainWindow::updateRecentActions()
     main_ui_->actionViewPacketList->setChecked(recent.packet_list_show && prefs_has_layout_pane_content(layout_pane_content_plist));
     main_ui_->actionViewPacketDetails->setChecked(recent.tree_view_show && prefs_has_layout_pane_content(layout_pane_content_pdetails));
     main_ui_->actionViewPacketBytes->setChecked(recent.byte_view_show && prefs_has_layout_pane_content(layout_pane_content_pbytes));
+    main_ui_->actionViewPacketDiagram->setChecked(recent.packet_diagram_show && prefs_has_layout_pane_content(layout_pane_content_pdiagram));
 
     foreach(QAction *action, main_ui_->menuInterfaceToolbars->actions()) {
         if (g_list_find_custom(recent.interface_toolbars, action->text().toUtf8(), (GCompareFunc)strcmp)) {
@@ -663,7 +668,7 @@ void MainWindow::captureEventHandler(CaptureEvent ev)
         switch (ev.eventType()) {
         case CaptureEvent::Started:
             wsApp->popStatus(WiresharkApplication::FileStatus);
-            wsApp->pushStatus(WiresharkApplication::FileStatus, tr("Merging files"), QString());
+            wsApp->pushStatus(WiresharkApplication::FileStatus, tr("Merging files."), QString());
             break;
         case CaptureEvent::Finished:
             wsApp->popStatus(WiresharkApplication::FileStatus);
@@ -679,7 +684,7 @@ void MainWindow::captureEventHandler(CaptureEvent ev)
         {
             QFileInfo file_info(ev.filePath());
             wsApp->popStatus(WiresharkApplication::FileStatus);
-            wsApp->pushStatus(WiresharkApplication::FileStatus, tr("Saving %1" UTF8_HORIZONTAL_ELLIPSIS).arg(file_info.fileName()));
+            wsApp->pushStatus(WiresharkApplication::FileStatus, tr("Saving %1…").arg(file_info.fileName()));
             break;
         }
         default:
@@ -751,8 +756,6 @@ void MainWindow::captureFileReadStarted(const QString &action) {
     showCapture();
     main_ui_->actionAnalyzeReloadLuaPlugins->setEnabled(false);
     main_ui_->wirelessTimelineWidget->captureFileReadStarted(capture_file_.capFile());
-
-    WiresharkApplication::processEvents();
 }
 
 void MainWindow::captureFileReadFinished() {
@@ -834,7 +837,7 @@ void MainWindow::startCapture() {
 
     /* did the user ever select a capture interface before? */
     if (global_capture_opts.num_selected == 0) {
-        QString msg = QString(tr("No interface selected"));
+        QString msg = QString(tr("No interface selected."));
         wsApp->pushStatus(WiresharkApplication::TemporaryStatus, msg);
         main_ui_->actionCaptureStart->setChecked(false);
         return;
@@ -844,7 +847,7 @@ void MainWindow::startCapture() {
     // toolbar buttons and menu items. This may not be the
     // case, e.g. with QtMacExtras.
     if (!capture_filter_valid_) {
-        QString msg = QString(tr("Invalid capture filter"));
+        QString msg = QString(tr("Invalid capture filter."));
         wsApp->pushStatus(WiresharkApplication::TemporaryStatus, msg);
         main_ui_->actionCaptureStart->setChecked(false);
         return;
@@ -1162,7 +1165,6 @@ void MainWindow::setMenusForSelectedPacket()
             << main_ui_->actionViewColorizeConversation9 << main_ui_->actionViewColorizeConversation10;
 
     if (capture_file_.capFile()) {
-
         QList<int> rows = selectedRows();
         frame_data * current_frame = 0;
         if (rows.count() > 0)
@@ -1211,8 +1213,12 @@ void MainWindow::setMenusForSelectedPacket()
     main_ui_->actionEditNextMark->setEnabled(another_is_marked);
     main_ui_->actionEditPreviousMark->setEnabled(another_is_marked);
 
-    main_ui_->actionEditPacketComment->setEnabled(frame_selected && wtap_dump_can_write(capture_file_.capFile()->linktypes, WTAP_COMMENT_PER_PACKET));
-    main_ui_->actionDeleteAllPacketComments->setEnabled((capture_file_.capFile() != NULL) && wtap_dump_can_write(capture_file_.capFile()->linktypes, WTAP_COMMENT_PER_PACKET));
+    GArray * linkTypes = Q_NULLPTR;
+    if (capture_file_.capFile() && capture_file_.capFile()->linktypes)
+        linkTypes = capture_file_.capFile()->linktypes;
+
+    main_ui_->actionEditPacketComment->setEnabled(frame_selected && linkTypes && wtap_dump_can_write(capture_file_.capFile()->linktypes, WTAP_COMMENT_PER_PACKET));
+    main_ui_->actionDeleteAllPacketComments->setEnabled(linkTypes && wtap_dump_can_write(capture_file_.capFile()->linktypes, WTAP_COMMENT_PER_PACKET));
 
     main_ui_->actionEditIgnorePacket->setEnabled(frame_selected || multi_selection);
     main_ui_->actionEditIgnoreAllDisplayed->setEnabled(have_filtered);
@@ -1598,7 +1604,7 @@ void MainWindow::setFeaturesEnabled(bool enabled)
     }
     else
     {
-        main_ui_->statusBar->showMessage(tr("Please wait while Wireshark is initializing" UTF8_HORIZONTAL_ELLIPSIS));
+        main_ui_->statusBar->showMessage(tr("Please wait while Wireshark is initializing…"));
     }
 }
 
@@ -1811,6 +1817,7 @@ void MainWindow::on_actionFileExportPacketBytes_triggered()
 void MainWindow::on_actionAnalyzeShowPacketBytes_triggered()
 {
     ShowPacketBytesDialog *spbd = new ShowPacketBytesDialog(*this, capture_file_);
+    spbd->addCodecs(text_codec_map_);
     spbd->show();
 }
 
@@ -2297,6 +2304,9 @@ void MainWindow::showHideMainWidgets(QAction *action)
     } else if (widget == byte_view_tab_) {
         recent.byte_view_show = show;
         main_ui_->actionViewPacketBytes->setChecked(show);
+    } else if (widget == packet_diagram_) {
+        recent.packet_diagram_show = show;
+        main_ui_->actionViewPacketDiagram->setChecked(show);
     } else {
         foreach(QAction *action, main_ui_->menuInterfaceToolbars->actions()) {
             QToolBar *toolbar = action->data().value<QToolBar *>();
@@ -2722,9 +2732,7 @@ void MainWindow::matchFieldFilter(FilterAction::Action action, FilterAction::Act
     }
 
     if (field_filter.isEmpty()) {
-        QString err = tr("No filter available. Try another ");
-        err.append(packet_list_->contextMenuActive() ? "column" : "item");
-        err.append(".");
+        QString err = tr("No filter available. Try another %1.").arg(packet_list_->contextMenuActive() ? tr("column") : tr("item"));
         wsApp->pushStatus(WiresharkApplication::TemporaryStatus, err);
         return;
     }
@@ -2763,8 +2771,25 @@ void MainWindow::on_actionAnalyzeDisplayFilterMacros_triggered()
 void MainWindow::on_actionAnalyzeCreateAColumn_triggered()
 {
     if (capture_file_.capFile() != 0 && capture_file_.capFile()->finfo_selected != 0) {
-        insertColumn(QString(capture_file_.capFile()->finfo_selected->hfinfo->name),
-                     QString(capture_file_.capFile()->finfo_selected->hfinfo->abbrev));
+        header_field_info *hfinfo = capture_file_.capFile()->finfo_selected->hfinfo;
+        int col = column_prefs_has_custom(hfinfo->abbrev);
+        if (col == -1) {
+            insertColumn(hfinfo->name, hfinfo->abbrev);
+        } else {
+            QString status;
+            if (QString(hfinfo->name) == get_column_title(col)) {
+                status = tr("The \"%1\" column already exists.").arg(hfinfo->name);
+            } else {
+                status = tr("The \"%1\" column already exists as \"%2\".").arg(hfinfo->name).arg(get_column_title(col));
+            }
+            wsApp->pushStatus(WiresharkApplication::TemporaryStatus, status);
+
+            if (!get_column_visible(col)) {
+                packet_list_->setColumnHidden(col, false);
+                set_column_visible(col, TRUE);
+                prefs_main_write();
+            }
+        }
     }
 }
 
@@ -2793,10 +2818,9 @@ void MainWindow::applyExportObject()
         return;
 
     ExportObjectDialog* export_dialog = new ExportObjectDialog(*this, capture_file_, export_action->exportObject());
-
-    connect(export_dialog->getExportObjectView(), SIGNAL(goToPacket(int)),
-            packet_list_, SLOT(goToPacket(int)));
-
+    export_dialog->setWindowModality(Qt::ApplicationModal);
+    export_dialog->setAttribute(Qt::WA_DeleteOnClose);
+    export_dialog->show();
 }
 
 void MainWindow::on_actionAnalyzeEnabledProtocols_triggered()
@@ -2831,7 +2855,7 @@ void MainWindow::openFollowStreamDialog(follow_type_t type, guint stream_num, gu
     FollowStreamDialog *fsd = new FollowStreamDialog(*this, capture_file_, type);
     connect(fsd, SIGNAL(updateFilter(QString, bool)), this, SLOT(filterPackets(QString, bool)));
     connect(fsd, SIGNAL(goToPacket(int)), packet_list_, SLOT(goToPacket(int)));
-
+    fsd->addCodecs(text_codec_map_);
     fsd->show();
     if (use_stream_index) {
         // If a specific conversation was requested, then ignore any previous
@@ -3686,7 +3710,7 @@ void MainWindow::on_actionCaptureStart_triggered()
 
 #ifdef HAVE_LIBPCAP
     if (global_capture_opts.num_selected == 0) {
-        QString err_msg = tr("No Interface Selected");
+        QString err_msg = tr("No Interface Selected.");
         wsApp->pushStatus(WiresharkApplication::TemporaryStatus, err_msg);
         main_ui_->actionCaptureStart->setChecked(false);
         return;
@@ -3764,40 +3788,40 @@ void MainWindow::on_actionStatisticsProtocolHierarchy_triggered()
 void MainWindow::on_actionCaptureOptions_triggered()
 {
 #ifdef HAVE_LIBPCAP
-    if (!capture_interfaces_dialog_) {
-        capture_interfaces_dialog_ = new CaptureInterfacesDialog(this);
+    if (!capture_options_dialog_) {
+        capture_options_dialog_ = new CaptureOptionsDialog(this);
 
-        connect(capture_interfaces_dialog_, SIGNAL(startCapture()), this, SLOT(startCapture()));
-        connect(capture_interfaces_dialog_, SIGNAL(stopCapture()), this, SLOT(stopCapture()));
+        connect(capture_options_dialog_, SIGNAL(startCapture()), this, SLOT(startCapture()));
+        connect(capture_options_dialog_, SIGNAL(stopCapture()), this, SLOT(stopCapture()));
 
-        connect(capture_interfaces_dialog_, SIGNAL(getPoints(int, PointList*)),
+        connect(capture_options_dialog_, SIGNAL(getPoints(int, PointList*)),
                 this->welcome_page_->getInterfaceFrame(), SLOT(getPoints(int, PointList*)));
-        connect(capture_interfaces_dialog_, SIGNAL(interfacesChanged()),
+        connect(capture_options_dialog_, SIGNAL(interfacesChanged()),
                 this->welcome_page_, SLOT(interfaceSelected()));
-        connect(capture_interfaces_dialog_, SIGNAL(interfacesChanged()),
+        connect(capture_options_dialog_, SIGNAL(interfacesChanged()),
                 this->welcome_page_->getInterfaceFrame(), SLOT(updateSelectedInterfaces()));
-        connect(capture_interfaces_dialog_, SIGNAL(interfaceListChanged()),
+        connect(capture_options_dialog_, SIGNAL(interfaceListChanged()),
                 this->welcome_page_->getInterfaceFrame(), SLOT(interfaceListChanged()));
-        connect(capture_interfaces_dialog_, SIGNAL(captureFilterTextEdited(QString)),
+        connect(capture_options_dialog_, SIGNAL(captureFilterTextEdited(QString)),
                 this->welcome_page_, SLOT(setCaptureFilterText(QString)));
         // Propagate selection changes from main UI to dialog.
         connect(this->welcome_page_, SIGNAL(interfacesChanged()),
-                capture_interfaces_dialog_, SLOT(interfaceSelected()));
+                capture_options_dialog_, SLOT(interfaceSelected()));
 
-        connect(capture_interfaces_dialog_, SIGNAL(setFilterValid(bool, const QString)),
+        connect(capture_options_dialog_, SIGNAL(setFilterValid(bool, const QString)),
                 this, SLOT(startInterfaceCapture(bool, const QString)));
     }
-    capture_interfaces_dialog_->setTab(0);
-    capture_interfaces_dialog_->updateInterfaces();
+    capture_options_dialog_->setTab(0);
+    capture_options_dialog_->updateInterfaces();
 
-    if (capture_interfaces_dialog_->isMinimized()) {
-        capture_interfaces_dialog_->showNormal();
+    if (capture_options_dialog_->isMinimized()) {
+        capture_options_dialog_->showNormal();
     } else {
-        capture_interfaces_dialog_->show();
+        capture_options_dialog_->show();
     }
 
-    capture_interfaces_dialog_->raise();
-    capture_interfaces_dialog_->activateWindow();
+    capture_options_dialog_->raise();
+    capture_options_dialog_->activateWindow();
 #endif
 }
 
@@ -3895,7 +3919,7 @@ void MainWindow::on_actionContextWikiProtocolPage_triggered()
 
     if (ret != QMessageBox::Yes) return;
 
-    QUrl wiki_url = QString("https://wiki.wireshark.org/Protocols/%1").arg(proto_abbrev);
+    QUrl wiki_url = QString(WS_WIKI_URL("Protocols/%1")).arg(proto_abbrev);
     QDesktopServices::openUrl(wiki_url);
 }
 
@@ -3910,7 +3934,7 @@ void MainWindow::on_actionContextFilterFieldReference_triggered()
 
     const QString proto_abbrev = proto_registrar_get_abbrev(field_id);
 
-    QUrl dfref_url = QString("https://www.wireshark.org/docs/dfref/%1/%2")
+    QUrl dfref_url = QString(WS_DOCS_URL "/dfref/%1/%2")
             .arg(proto_abbrev[0])
             .arg(proto_abbrev);
     QDesktopServices::openUrl(dfref_url);
@@ -3952,11 +3976,6 @@ void MainWindow::activatePluginIFToolbar(bool)
             }
         }
     }
-}
-
-void MainWindow::framesSelected(QList<int> /* frames */)
-{
-    setMenusForSelectedPacket();
 }
 
 #ifdef _MSC_VER

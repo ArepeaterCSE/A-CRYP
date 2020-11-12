@@ -514,7 +514,7 @@ static void spdy_save_stream_info(spdy_conv_t *conv_data,
     conv_data->streams = wmem_tree_new(wmem_file_scope());
   }
 
-  si = (spdy_stream_info_t *)wmem_alloc(wmem_file_scope(), sizeof(spdy_stream_info_t));
+  si = wmem_new(wmem_file_scope(), spdy_stream_info_t);
   si->message_type = message_type;
   si->content_type = content_type;
   si->content_type_parameters = content_type_params;
@@ -1816,7 +1816,7 @@ void proto_register_spdy(void)
     { &hf_spdy_slot,
       { "Slot",       "spdy.slot",
           FT_UINT16, BASE_DEC, NULL, 0x00FF,
-          "Specifying the index in the server's CREDENTIAL vector of the client certificate to be used for this reques", HFILL
+          "Specifying the index in the server's CREDENTIAL vector of the client certificate to be used for this request", HFILL
       }
     },
     { &hf_spdy_num_headers,

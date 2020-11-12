@@ -94,7 +94,7 @@
 The only difference between the utilities is the Packet header line, primarily
 the utility identifier and the packet sequence formats.
 
-There appear to be 2 formats for packet seqencing
+There appear to be 2 formats for packet sequencing
 
 Format 1:
 
@@ -237,6 +237,14 @@ wtap_open_return_val vms_open(wtap *wth, int *err, gchar **err_info)
     wth->subtype_read = vms_read;
     wth->subtype_seek_read = vms_seek_read;
     wth->file_tsprec = WTAP_TSPREC_CSEC;
+
+    /*
+     * Add an IDB; we don't know how many interfaces were
+     * involved, so we just say one interface, about which
+     * we only know the link-layer type, snapshot length,
+     * and time stamp resolution.
+     */
+    wtap_add_generated_idb(wth);
 
     return WTAP_OPEN_MINE;
 }

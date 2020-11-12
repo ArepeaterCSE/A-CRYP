@@ -53,6 +53,7 @@ set(WIRETAP_NONGENERATED_FILES
 	logcat.c
 	logcat_text.c
 	merge.c
+	mp4.c
 	mpeg.c
 	mplog.c
 	mime_file.c
@@ -122,7 +123,7 @@ set_target_properties(wiretap PROPERTIES
 	PREFIX "lib"
 	COMPILE_DEFINITIONS "WS_BUILD_DLL"
 	LINK_FLAGS "${WS_LINK_FLAGS}"
-	VERSION "10.0.7" SOVERSION 10
+	VERSION "11.0.0" SOVERSION 11
 	FOLDER "DLLs"
 	INSTALL_RPATH "${LIBRARY_INSTALL_RPATH}"
 )
@@ -157,7 +158,6 @@ CHECKAPI(
 	SWITCHES
 	  --group abort:11 --summary-group abort
 	  --group termoutput:1 --summary-group termoutput
-	  --build
 	SOURCES
 	  ${WIRETAP_NONGENERATED_FILES}
 # LEX files commented out due to use of malloc, free etc.

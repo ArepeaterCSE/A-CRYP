@@ -203,6 +203,15 @@ packet_list_recent_write_all(FILE *rf) {
     gbl_cur_packet_list->writeRecent(rf);
 }
 
+gboolean
+packet_list_multi_select_active(void)
+{
+    if (gbl_cur_packet_list) {
+        return gbl_cur_packet_list->multiSelectActive();
+    }
+    return FALSE;
+}
+
 #define MIN_COL_WIDTH_STR "MMMMMM"
 
 PacketList::PacketList(QWidget *parent) :
@@ -216,10 +225,11 @@ PacketList::PacketList(QWidget *parent) :
     mouse_pressed_at_(QModelIndex()),
     capture_in_progress_(false),
     tail_timer_id_(0),
+    tail_at_end_(0),
     rows_inserted_(false),
     columns_changed_(false),
     set_column_visibility_(false),
-    frozen_row_(-1),
+    frozen_rows_(QModelIndexList()),
     cur_history_(-1),
     in_history_(false)
 {
@@ -228,6 +238,8 @@ PacketList::PacketList(QWidget *parent) :
     setSortingEnabled(true);
     setUniformRowHeights(true);
     setAccessibleName("Packet list");
+
+    proto_prefs_menus_.setTitle(tr("Protocol Preferences"));
 
     packet_list_header_ = new PacketListHeader(header()->orientation(), cap_file_);
     connect(packet_list_header_, &PacketListHeader::resetColumnWidth, this, &PacketList::setRecentColumnWidth);
@@ -269,11 +281,6 @@ PacketList::PacketList(QWidget *parent) :
             this, SLOT(sectionMoved(int,int,int)));
 
     connect(verticalScrollBar(), SIGNAL(actionTriggered(int)), this, SLOT(vScrollBarActionTriggered(int)));
-
-    connect(&proto_prefs_menu_, SIGNAL(showProtocolPreferences(QString)),
-            this, SIGNAL(showProtocolPreferences(QString)));
-    connect(&proto_prefs_menu_, SIGNAL(editProtocolPreference(preference*,pref_module*)),
-            this, SIGNAL(editProtocolPreference(preference*,pref_module*)));
 }
 
 void PacketList::colorsChanged()
@@ -475,7 +482,6 @@ void PacketList::selectionChanged (const QItemSelection & selected, const QItemS
                     rows << idx.row();
             }
 
-            emit frameSelected(-1);
             emit framesSelected(rows);
             emit fieldSelected(0);
             cf_unselect_packet(cap_file_);
@@ -531,9 +537,9 @@ void PacketList::selectionChanged (const QItemSelection & selected, const QItemS
     in_history_ = false;
 
     related_packet_delegate_.clear();
-    if (proto_tree_) proto_tree_->clear();
 
-    emit frameSelected(row);
+    // The previous dissection state has been invalidated by cf_select_packet
+    // above, receivers must clear the previous state and apply the updated one.
     emit framesSelected(QList<int>() << row);
 
     if (!cap_file_->edt) {
@@ -542,10 +548,9 @@ void PacketList::selectionChanged (const QItemSelection & selected, const QItemS
         return;
     }
 
-    if (proto_tree_ && cap_file_->edt->tree) {
+    if (cap_file_->edt->tree) {
         packet_info *pi = &cap_file_->edt->pi;
         related_packet_delegate_.setCurrentFrame(pi->num);
-        proto_tree_->setRootNode(cap_file_->edt->tree);
         conversation_t *conv = find_conversation_pinfo(pi, 0);
         if (conv) {
             related_packet_delegate_.setConversation(conv);
@@ -583,29 +588,41 @@ void PacketList::selectionChanged (const QItemSelection & selected, const QItemS
 void PacketList::contextMenuEvent(QContextMenuEvent *event)
 {
     const char *module_name = NULL;
-    if (cap_file_ && cap_file_->edt && cap_file_->edt->tree) {
-        GPtrArray          *finfo_array = proto_all_finfos(cap_file_->edt->tree);
 
-        for (guint i = finfo_array->len - 1; i > 0 ; i --) {
+    proto_prefs_menus_.clear();
+
+    if (cap_file_ && cap_file_->edt && cap_file_->edt->tree) {
+        GPtrArray *finfo_array = proto_all_finfos(cap_file_->edt->tree);
+        QList<QString> added_proto_prefs;
+
+        for (guint i = 0; i < finfo_array->len; i++) {
             field_info *fi = (field_info *)g_ptr_array_index (finfo_array, i);
             header_field_info *hfinfo =  fi->hfinfo;
 
-            if (!g_str_has_prefix(hfinfo->abbrev, "text") &&
-                !g_str_has_prefix(hfinfo->abbrev, "_ws.expert") &&
-                !g_str_has_prefix(hfinfo->abbrev, "_ws.lua") &&
-                !g_str_has_prefix(hfinfo->abbrev, "_ws.malformed")) {
-
+            if (prefs_is_registered_protocol(hfinfo->abbrev)) {
                 if (hfinfo->parent == -1) {
                     module_name = hfinfo->abbrev;
                 } else {
                     module_name = proto_registrar_get_abbrev(hfinfo->parent);
                 }
-                break;
+
+                if (added_proto_prefs.contains(module_name)) {
+                    continue;
+                }
+
+                ProtocolPreferencesMenu *proto_prefs_menu = new ProtocolPreferencesMenu(hfinfo->name, module_name, &proto_prefs_menus_);
+
+                connect(proto_prefs_menu, SIGNAL(showProtocolPreferences(QString)),
+                        this, SIGNAL(showProtocolPreferences(QString)));
+                connect(proto_prefs_menu, SIGNAL(editProtocolPreference(preference*,pref_module*)),
+                        this, SIGNAL(editProtocolPreference(preference*,pref_module*)));
+
+                proto_prefs_menus_.addMenu(proto_prefs_menu);
+                added_proto_prefs << module_name;
             }
         }
         g_ptr_array_free(finfo_array, TRUE);
     }
-    proto_prefs_menu_.setModule(module_name);
 
     QModelIndex ctxIndex = indexAt(event->pos());
 
@@ -680,10 +697,10 @@ void PacketList::contextMenuEvent(QContextMenuEvent *event)
     QAction * action = submenu->addAction(tr("Summary as Text"));
     action->setData(CopyAsText);
     connect(action, SIGNAL(triggered()), this, SLOT(copySummary()));
-    action = submenu->addAction(tr(UTF8_HORIZONTAL_ELLIPSIS "as CSV"));
+    action = submenu->addAction(tr("…as CSV"));
     action->setData(CopyAsCSV);
     connect(action, SIGNAL(triggered()), this, SLOT(copySummary()));
-    action = submenu->addAction(tr(UTF8_HORIZONTAL_ELLIPSIS "as YAML"));
+    action = submenu->addAction(tr("…as YAML"));
     action->setData(CopyAsYAML);
     connect(action, SIGNAL(triggered()), this, SLOT(copySummary()));
     submenu->addSeparator();
@@ -697,8 +714,8 @@ void PacketList::contextMenuEvent(QContextMenuEvent *event)
     frameData->setParent(submenu);
 
     ctx_menu->addSeparator();
-    ctx_menu->addMenu(&proto_prefs_menu_);
-    action = ctx_menu->addAction(tr("Decode As" UTF8_HORIZONTAL_ELLIPSIS));
+    ctx_menu->addMenu(&proto_prefs_menus_);
+    action = ctx_menu->addAction(tr("Decode As…"));
     action->setProperty("create_new", QVariant(true));
     connect(action, &QAction::triggered, this, &PacketList::ctxDecodeAsDialog);
     // "Print" not ported intentionally
@@ -1163,17 +1180,15 @@ void PacketList::freeze()
 {
     column_state_ = header()->saveState();
     setHeaderHidden(true);
-    if (currentIndex().isValid()) {
-        frozen_row_ = currentIndex().row();
-    } else {
-        frozen_row_ = -1;
-    }
+    frozen_rows_ = selectedIndexes();
     selectionModel()->clear();
     setModel(Q_NULLPTR);
     // It looks like GTK+ sends a cursor-changed signal at this point but Qt doesn't
     // call selectionChanged.
     related_packet_delegate_.clear();
-    proto_tree_->clear();
+
+    /* Clears packet list as well as byteview */
+    emit framesSelected(QList<int>());
 }
 
 void PacketList::thaw(bool restore_selection)
@@ -1186,12 +1201,16 @@ void PacketList::thaw(bool restore_selection)
     // resized the columns manually since they were initially loaded.
     header()->restoreState(column_state_);
 
-    if (restore_selection && frozen_row_ > -1) {
-        // This updates our selection, which redissects the current packet,
-        // which is needed when we're called from MainWindow::layoutPanes.
-        setCurrentIndex(packet_list_model_->index(frozen_row_, 0));
+    if (restore_selection && frozen_rows_.length() > 0 && selectionModel()) {
+        /* This updates our selection, which redissects the current packet,
+         * which is needed when we're called from MainWindow::layoutPanes.
+         * Also, this resets all ProtoTree and ByteView data */
+        clearSelection();
+        foreach (QModelIndex idx, frozen_rows_) {
+            selectionModel()->select(idx, QItemSelectionModel::Select | QItemSelectionModel::Rows);
+        }
     }
-    frozen_row_ = -1;
+    frozen_rows_ = QModelIndexList();
 }
 
 void PacketList::clear() {
@@ -1549,14 +1568,12 @@ void PacketList::markFrame()
 
     if (selectionModel() && selectionModel()->hasSelection())
     {
-        QList<int> rows;
         QModelIndexList selRows = selectionModel()->selectedRows(0);
         foreach (QModelIndex idx, selRows)
         {
             if (idx.isValid())
             {
                 frames << idx;
-                rows << idx.row();
             }
         }
     }
@@ -1585,13 +1602,11 @@ void PacketList::ignoreFrame()
 
     if (selectionModel() && selectionModel()->hasSelection())
     {
-        QList<int> rows;
         foreach (QModelIndex idx, selectionModel()->selectedRows(0))
         {
             if (idx.isValid())
             {
                 frames << idx;
-                rows << idx.row();
             }
         }
     }

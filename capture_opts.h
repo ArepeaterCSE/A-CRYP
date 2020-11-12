@@ -35,14 +35,6 @@ extern "C" {
  * We do not currently have long options corresponding to all short
  * options; we should probably pick appropriate option names for them.
  *
- * For long options with no corresponding short options, we define values
- * outside the range of ASCII graphic characters, make that the last
- * component of the entry for the long option, and have a case for that
- * option in the switch statement.
- *
- * We also pick values < 4096, so as to leave values >= 4096 for
- * other long options.
- *
  * NOTE:
  * for tshark, we're using a leading - in the optstring to prevent getopt()
  * from permuting the argv[] entries, in this case, unknown argv[] entries
@@ -50,9 +42,9 @@ extern "C" {
  * In short: we must not use 1 here, which is another reason to use
  * values outside the range of ASCII graphic characters.
  */
-#define LONGOPT_NUM_CAP_COMMENT   128
-#define LONGOPT_LIST_TSTAMP_TYPES 129
-#define LONGOPT_SET_TSTAMP_TYPE   130
+#define LONGOPT_NUM_CAP_COMMENT   LONGOPT_BASE_CAPTURE+1
+#define LONGOPT_LIST_TSTAMP_TYPES LONGOPT_BASE_CAPTURE+2
+#define LONGOPT_SET_TSTAMP_TYPE   LONGOPT_BASE_CAPTURE+3
 
 /*
  * Options for capturing common to all capturing programs.
@@ -161,6 +153,7 @@ typedef struct interface_tag {
     gchar          *name;
     gchar          *display_name;
     gchar          *friendly_name;
+    gchar          *vendor_description;
     guint           type;
     gchar          *addresses;
     gint            no_addresses;
@@ -199,6 +192,7 @@ typedef struct link_row_tag {
 typedef struct interface_options_tag {
     gchar            *name;                 /* the name of the interface supplied to libpcap/WinPcap/Npcap to specify the interface */
     gchar            *descr;                /* a more user-friendly description of the interface; may be NULL if none */
+    gchar            *hardware;             /* description of the hardware */
     gchar            *display_name;         /* the name displayed in the console and title bar */
     gchar            *cfilter;
     gboolean          has_snaplen;
@@ -316,6 +310,9 @@ typedef struct capture_options_tag {
 
     gchar             *capture_comment;       /** capture comment to write to the
                                                   output file */
+    gboolean           print_file_names;      /**< TRUE if printing names of completed
+                                                   files as we close them */
+    gchar             *print_name_to;         /**< output file name */
 
     /* internally used (don't touch from outside) */
     gboolean           output_to_pipe;        /**< save_file is a pipe (named or stdout) */

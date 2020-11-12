@@ -501,6 +501,10 @@ dissect_record(epan_dissect_t *edt, int file_type_subtype,
 		record_type = "System Call";
 		break;
 
+	case REC_TYPE_SYSTEMD_JOURNAL:
+		record_type = "Systemd Journal Entry";
+		break;
+
 	default:
 		/*
 		 * XXX - if we add record types that shouldn't be
@@ -520,6 +524,12 @@ dissect_record(epan_dissect_t *edt, int file_type_subtype,
 	edt->pi.cinfo = cinfo;
 	edt->pi.presence_flags = 0;
 	edt->pi.num = fd->num;
+	/*
+	 * XXX - this doesn't check the wtap_rec because, for
+	 * some capture files, time stamps are supplied only
+	 * when reading sequentially, so we keep the time stamp
+	 * in the frame_data structure.
+	 */
 	if (fd->has_ts) {
 		edt->pi.presence_flags |= PINFO_HAS_TS;
 		edt->pi.abs_ts = fd->abs_ts;
@@ -536,6 +546,10 @@ dissect_record(epan_dissect_t *edt, int file_type_subtype,
 		break;
 
 	case REC_TYPE_SYSCALL:
+		edt->pi.pseudo_header = NULL;
+		break;
+
+	case REC_TYPE_SYSTEMD_JOURNAL:
 		edt->pi.pseudo_header = NULL;
 		break;
 	}
@@ -1462,6 +1476,7 @@ find_string_dtbl_entry(dissector_table_t const sub_dissectors, const gchar *patt
 	case FT_STRING:
 	case FT_STRINGZ:
 	case FT_STRINGZPAD:
+	case FT_STRINGZTRUNC:
 		/*
 		 * You can do a string lookup in these tables.
 		 */
@@ -1525,6 +1540,7 @@ dissector_add_string(const char *name, const gchar *pattern,
 	case FT_STRING:
 	case FT_STRINGZ:
 	case FT_STRINGZPAD:
+	case FT_STRINGZTRUNC:
 		/*
 		 * You can do a string lookup in these tables.
 		 */
@@ -2454,6 +2470,7 @@ register_dissector_table(const char *name, const char *ui_name, const int proto,
 	case FT_STRING:
 	case FT_STRINGZ:
 	case FT_STRINGZPAD:
+	case FT_STRINGZTRUNC:
 		sub_dissectors->hash_func = g_str_hash;
 		sub_dissectors->hash_table = g_hash_table_new_full(g_str_hash,
 							       g_str_equal,
@@ -2584,6 +2601,28 @@ get_dissector_table_param(const char *name)
 	return sub_dissectors->param;
 }
 
+static void
+check_valid_heur_name_or_fail(const char *heur_name)
+{
+	gboolean found_invalid = proto_check_field_name(heur_name);
+
+	/* Additionally forbid upper case characters. */
+	if (!found_invalid) {
+		for (guint i = 0; heur_name[i]; i++) {
+			if (g_ascii_isupper(heur_name[i])) {
+				found_invalid = TRUE;
+				break;
+			}
+		}
+	}
+
+	if (found_invalid) {
+		g_error("Hueristic Protocol internal name \"%s\" has one or more invalid characters."
+			" Allowed are lowercase, digits, '-', '_' and non-repeating '.'."
+			" This might be caused by an inappropriate plugin or a development error.", heur_name);
+	}
+}
+
 /* Finds a heuristic dissector table by table name. */
 heur_dissector_list_t
 find_heur_dissector_list(const char *name)
@@ -2602,7 +2641,7 @@ heur_dtbl_entry_t* find_heur_dissector_by_unique_short_name(const char *short_na
 }
 
 void
-heur_dissector_add(const char *name, heur_dissector_t dissector, const char *display_name, const char *short_name, const int proto, heuristic_enable_e enable)
+heur_dissector_add(const char *name, heur_dissector_t dissector, const char *display_name, const char *internal_name, const int proto, heuristic_enable_e enable)
 {
 	heur_dissector_list_t  sub_dissectors = find_heur_dissector_list(name);
 	const char            *proto_name;
@@ -2646,17 +2685,20 @@ heur_dissector_add(const char *name, heur_dissector_t dissector, const char *dis
 		}
 	}
 
+	/* Make sure short_name is "parsing friendly" since it should only be used internally */
+	check_valid_heur_name_or_fail(internal_name);
+
 	/* Ensure short_name is unique */
-	if (g_hash_table_lookup(heuristic_short_names, short_name) != NULL) {
+	if (g_hash_table_lookup(heuristic_short_names, internal_name) != NULL) {
 		g_error("Duplicate heuristic short_name \"%s\"!"
-			" This might be caused by an inappropriate plugin or a development error.", short_name);
+			" This might be caused by an inappropriate plugin or a development error.", internal_name);
 	}
 
 	hdtbl_entry = g_slice_new(heur_dtbl_entry_t);
 	hdtbl_entry->dissector = dissector;
 	hdtbl_entry->protocol  = find_protocol_by_id(proto);
 	hdtbl_entry->display_name = display_name;
-	hdtbl_entry->short_name = g_strdup(short_name);
+	hdtbl_entry->short_name = g_strdup(internal_name);
 	hdtbl_entry->list_name = g_strdup(name);
 	hdtbl_entry->enabled   = (enable == HEURISTIC_ENABLE);
 
@@ -2721,6 +2763,7 @@ dissector_try_heuristic(heur_dissector_list_t sub_dissectors, tvbuff_t *tvb,
 	const char        *saved_curr_proto;
 	const char        *saved_heur_list_name;
 	GSList            *entry;
+	GSList            *prev_entry = NULL;
 	guint16            saved_can_desegment;
 	guint              saved_layers_len = 0;
 	heur_dtbl_entry_t *hdtbl_entry;
@@ -2804,9 +2847,16 @@ dissector_try_heuristic(heur_dissector_list_t sub_dissectors, tvbuff_t *tvb,
 		}
 		if (len) {
 			*heur_dtbl_entry = hdtbl_entry;
+
+			/* Bubble the matched entry to the top for faster search next time. */
+			if (prev_entry != NULL) {
+				sub_dissectors->dissectors = g_slist_remove_link(sub_dissectors->dissectors, entry);
+				sub_dissectors->dissectors = g_slist_concat(entry, sub_dissectors->dissectors);
+			}
 			status = TRUE;
 			break;
 		}
+		prev_entry = entry;
 	}
 
 	pinfo->current_proto = saved_curr_proto;

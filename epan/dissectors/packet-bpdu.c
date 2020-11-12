@@ -19,6 +19,7 @@
 #include <epan/addr_resolv.h>
 #include <epan/prefs.h>
 #include <epan/expert.h>
+#include <epan/cisco_pid.h>
 
 /* Offsets of fields within a BPDU */
 
@@ -340,13 +341,13 @@ dissect_bpdu(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, gboolean is_bp
   proto_tree *cist_bridge_id_tree;
   const char *sep;
 
-  static const int * bpdu_flags[] = {
+  static int * const bpdu_flags[] = {
     &hf_bpdu_flags_tcack,
     &hf_bpdu_flags_tc,
     NULL
   };
 
-  static const int * rst_flags[] = {
+  static int * const rst_flags[] = {
     &hf_bpdu_flags_tcack,
     &hf_bpdu_flags_agreement,
     &hf_bpdu_flags_forwarding,
@@ -923,7 +924,7 @@ dissect_bpdu(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, gboolean is_bp
         /* version 4 length is 55 or more.
          */
         if (version_4_length >= 53) {
-          static const int * agreements[] = {
+          static int * const agreements[] = {
               &hf_bpdu_flags_agree_num,
               &hf_bpdu_flags_dagree_num,
               &hf_bpdu_flags_agree_valid,
@@ -1140,7 +1141,7 @@ proto_register_bpdu(void)
         NULL, HFILL }},
     { &hf_bpdu_mst_config_name,
       { "MST Config name",              "mstp.config_name",
-        FT_STRINGZ,     BASE_NONE,      NULL,   0x0,
+        FT_STRINGZPAD,  BASE_NONE,      NULL,   0x0,
         NULL, HFILL }},
     { &hf_bpdu_mst_config_revision_level,
       { "MST Config revision",          "mstp.config_revision_level",
@@ -1236,7 +1237,7 @@ proto_register_bpdu(void)
                 NULL, HFILL }},
         { &hf_bpdu_spt_config_name,
           {"SPT Config name",   "mstp.config_name",
-        FT_STRINGZ, BASE_NONE, NULL, 0x0,
+        FT_STRINGZPAD, BASE_NONE, NULL, 0x0,
             NULL, HFILL } },
         { &hf_bpdu_spt_config_revision_level,
           { "SPT Config revision",    "mstp.config_revision_level",
@@ -1363,11 +1364,10 @@ proto_reg_handoff_bpdu(void)
   dissector_add_uint("llc.dsap", SAP_BPDU, bpdu_handle);
   dissector_add_uint("chdlc.protocol", CHDLCTYPE_BPDU, bpdu_handle);
   dissector_add_uint("ethertype", ETHERTYPE_STP, bpdu_handle);
-  dissector_add_uint("llc.cisco_pid", 0x0108, bpdu_handle); /* Cisco's RLQ is just plain STP */
-  dissector_add_uint("llc.cisco_pid", 0x0109, bpdu_handle); /* Cisco's RLQ is just plain STP */
-  dissector_add_uint("llc.cisco_pid", 0x010c, bpdu_handle); /* Cisco's VLAN-bridge STP is just plain STP */
-
-  dissector_add_uint("llc.cisco_pid", 0x010b, bpdu_cisco_handle); /* Handle Cisco's (R)PVST+ TLV extensions */
+  dissector_add_uint("llc.cisco_pid", CISCO_PID_RLQ_REQ, bpdu_handle); /* Cisco's RLQ is just plain STP */
+  dissector_add_uint("llc.cisco_pid", CISCO_PID_RLQ_RESP, bpdu_handle); /* Cisco's RLQ is just plain STP */
+  dissector_add_uint("llc.cisco_pid", CISCO_PID_VLAN_BRIDGE, bpdu_handle); /* Cisco's VLAN-bridge STP is just plain STP */
+  dissector_add_uint("llc.cisco_pid", CISCO_PID_PVSTPP, bpdu_cisco_handle); /* Handle Cisco's (R)PVST+ TLV extensions */
 }
 
 /*

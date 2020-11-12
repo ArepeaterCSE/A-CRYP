@@ -292,7 +292,7 @@ ulistproc	372/tcp/udp	# ListProcessor
 legent-1	373/tcp/udp	# Legent Corporation
 legent-2	374/tcp/udp	# Legent Corporation
 hassle		375/tcp/udp	# Hassle
-nip		376/tcp/udp	# Amiga Envoy Network Inquiry Proto
+nip		376/tcp/udp	# Amiga Envoy Network Inquiry Protocol
 tnETOS		377/tcp/udp	# NEC Corporation
 dsETOS		378/tcp/udp	# NEC Corporation
 is99c		379/tcp/udp	# TIA/EIA/IS-99 modem client
@@ -5354,6 +5354,7 @@ ddi-udp-7	8894/udp	# Desktop Data UDP 6: COAL application
 ospf-lite	8899/tcp/udp
 jmb-cds1	8900/tcp/udp	# JMB-CDS 1
 jmb-cds2	8901/tcp/udp	# JMB-CDS 2
+dpp		8908/tcp	# WFA Device Provisioning Protocol
 manyone-http	8910/tcp/udp
 manyone-xml	8911/tcp/udp
 wcbackup	8912/tcp/udp	# Windows Client Backup
@@ -5490,6 +5491,7 @@ sma-spw		9522/udp	# SMA Speedwire
 mngsuite	9535/tcp/udp	# Management Suite Remote Control
 laes-bf		9536/tcp/udp	# Surveillance buffering function
 trispen-sra	9555/tcp/udp	# Trispen Secure Remote Access
+p4runtime	9559/tcp	# P4Runtime gRPC Service
 ldgateway	9592/tcp/udp	# LANDesk Gateway
 cba8		9593/tcp/udp	# LANDesk Management Agent (cba8)
 msgsys		9594/tcp/udp	# Message System
@@ -5655,6 +5657,7 @@ smsqp		11201/tcp/udp
 dcsl-backup	11202/tcp	# DCSL Network Backup Services
 wifree		11208/tcp/udp	# WiFree Service
 memcache	11211/tcp/udp	# Memory cache service
+xcompute	11235/tcp/sctp	# numerical systems messaging
 imip		11319/tcp/udp	# IMIP
 imip-channels	11320/tcp/udp	# IMIP Channels Port
 arena-server	11321/tcp/udp	# Arena Server Listen

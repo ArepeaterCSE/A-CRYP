@@ -362,6 +362,7 @@
     <addaction name="actionViewPacketList"/>
     <addaction name="actionViewPacketDetails"/>
     <addaction name="actionViewPacketBytes"/>
+    <addaction name="actionViewPacketDiagram"/>
     <addaction name="separator"/>
     <addaction name="menuTime_Display_Format"/>
     <addaction name="menuName_Resolution"/>
@@ -397,7 +398,7 @@
     </widget>
     <widget class="QMenu" name="menuPrepareAFilter">
      <property name="title">
-      <string>Prepare a Filter</string>
+      <string>Prepare as Filter</string>
      </property>
     </widget>
     <widget class="QMenu" name="menuSCTP">
@@ -1948,6 +1949,9 @@
    <property name="toolTip">
     <string>Change the way packets are dissected</string>
    </property>
+   <property name="shortcut">
+    <string notr="true">Ctrl+Shift+U</string>
+   </property>
   </action>
   <action name="actionAnalyzeReloadLuaPlugins">
    <property name="text">
@@ -2050,7 +2054,7 @@
   </action>
   <action name="actionStatisticsIOGraph">
    <property name="text">
-    <string>&amp;I/O Graph</string>
+    <string>&amp;I/O Graphs</string>
    </property>
    <property name="toolTip">
     <string>Create graphs based on display filter fields</string>
@@ -2468,6 +2472,20 @@
    </property>
    <property name="toolTip">
     <string>Show or hide the packet bytes</string>
+   </property>
+  </action>
+  <action name="actionViewPacketDiagram">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="checked">
+    <bool>true</bool>
+   </property>
+   <property name="text">
+    <string>Packet &amp;Diagram</string>
+   </property>
+   <property name="toolTip">
+    <string>Show or hide the packet diagram</string>
    </property>
   </action>
   <action name="actionViewInternalsConversationHashTables">

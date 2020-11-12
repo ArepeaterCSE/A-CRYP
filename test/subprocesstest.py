@@ -50,8 +50,9 @@ def cat_cap_file_command(cap_files):
 class LoggingPopen(subprocess.Popen):
     '''Run a process using subprocess.Popen. Capture and log its output.
 
-    Stdout and stderr are captured to memory and decoded as UTF-8. The
-    program command and output is written to log_fd.
+    Stdout and stderr are captured to memory and decoded as UTF-8. On
+    Windows, CRLF line endings are normalized to LF. The program command
+    and output is written to log_fd.
     '''
     def __init__(self, proc_args, *args, **kwargs):
         self.log_fd = kwargs.pop('log_fd', None)
@@ -77,9 +78,10 @@ class LoggingPopen(subprocess.Popen):
         self.log_fd.write(err_log)
         self.log_fd.write('-- End stderr for {} --\n'.format(self.cmd_str))
         self.log_fd.flush()
+        # Make sure our output is the same everywhere.
         # Throwing a UnicodeDecodeError exception here is arguably a good thing.
-        self.stdout_str = out_data.decode('UTF-8', 'strict')
-        self.stderr_str = err_data.decode('UTF-8', 'strict')
+        self.stdout_str = out_data.decode('UTF-8', 'strict').replace('\r\n', '\n')
+        self.stderr_str = err_data.decode('UTF-8', 'strict').replace('\r\n', '\n')
 
     def stop_process(self, kill=False):
         '''Stop the process immediately.'''
@@ -127,7 +129,7 @@ class SubprocessTestCase(unittest.TestCase):
         for proc in self.processes:
             try:
                 proc.kill()
-            except:
+            except Exception:
                 pass
 
     def setUp(self):
@@ -248,7 +250,7 @@ class SubprocessTestCase(unittest.TestCase):
             return False
         return True
 
-    def startProcess(self, proc_args, stdin=None, env=None, shell=False):
+    def startProcess(self, proc_args, stdin=None, env=None, shell=False, cwd=None):
         '''Start a process in the background. Returns a subprocess.Popen object.
 
         You typically wait for it using waitProcess() or assertWaitProcess().'''
@@ -260,7 +262,7 @@ class SubprocessTestCase(unittest.TestCase):
             # fixture (via a test method parameter or class decorator).
             assert not (env is None and hasattr(self, '_fixture_request')), \
                 "Decorate class with @fixtures.mark_usefixtures('test_env')"
-        proc = LoggingPopen(proc_args, stdin=stdin, env=env, shell=shell, log_fd=self.log_fd)
+        proc = LoggingPopen(proc_args, stdin=stdin, env=env, shell=shell, log_fd=self.log_fd, cwd=cwd)
         self.processes.append(proc)
         return proc
 
@@ -277,14 +279,14 @@ class SubprocessTestCase(unittest.TestCase):
         process.wait_and_log()
         self.assertEqual(process.returncode, expected_return)
 
-    def runProcess(self, args, env=None, shell=False):
+    def runProcess(self, args, env=None, shell=False, cwd=None):
         '''Start a process and wait for it to finish.'''
-        process = self.startProcess(args, env=env, shell=shell)
+        process = self.startProcess(args, env=env, shell=shell, cwd=cwd)
         process.wait_and_log()
         return process
 
-    def assertRun(self, args, env=None, shell=False, expected_return=0):
+    def assertRun(self, args, env=None, shell=False, expected_return=0, cwd=None):
         '''Start a process and wait for it to finish. Check its return code.'''
-        process = self.runProcess(args, env=env, shell=shell)
+        process = self.runProcess(args, env=env, shell=shell, cwd=cwd)
         self.assertEqual(process.returncode, expected_return)
         return process

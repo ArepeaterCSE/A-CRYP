@@ -1,7 +1,7 @@
 /* packet-cbor.c
  * Routines for Concise Binary Object Representation (CBOR) (RFC 7049) dissection
  * References:
- *     RFC 7049: http://tools.ietf.org/html/rfc7049
+ *     RFC 7049: https://tools.ietf.org/html/rfc7049
  *
  * Copyright 2015, Hauke Mehrtens <hauke@hauke-m.de>
  *
@@ -646,7 +646,7 @@ dissect_cbor_float_simple_data(tvbuff_t *tvb, packet_info *pinfo, proto_tree *cb
 			return item;
 		}
 		expert_add_info_format(pinfo, cbor_tree, &ei_cbor_invalid_minor_type,
-				"invalid minor type %i in fimple data and float", type_minor);
+				"invalid minor type %i in simple data and float", type_minor);
 		return NULL;
 	}
 }

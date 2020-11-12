@@ -1,7 +1,8 @@
 /* expert.h
  * Collecting of Expert information.
  *
- * For further info, see: https://wiki.wireshark.org/Development/ExpertInfo
+ * For further info, see:
+ *    https://gitlab.com/wireshark/wireshark/-/wikis/Development/ExpertInfo
  *
  * Wireshark - Network traffic analyzer
  * By Gerald Combs <gerald@wireshark.org>
@@ -13,8 +14,8 @@
 #ifndef __EXPERT_H__
 #define __EXPERT_H__
 
-#include <epan/packet_info.h>
 #include <epan/proto.h>
+#include <epan/packet_info.h>
 #include "value_string.h"
 #include "ws_symbol_export.h"
 

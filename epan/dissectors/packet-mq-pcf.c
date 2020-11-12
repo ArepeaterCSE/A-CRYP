@@ -16,6 +16,11 @@
   *   The MQ Programmable Command Formats API allows remotely configuring a queue manager.
   *
   *   MQ PCF documentation is called "WebSphere MQ Programmable Command Formats and Administration Interface"
+  *   Formats and Administration Interface"
+  *
+  *   See:
+  *
+  *       ftp://public.dhe.ibm.com/software/integration/wmq/docs/V7.0/PDFs/V7.0_2008/csqzak11.pdf
  */
 
 #include "config.h"
@@ -77,6 +82,7 @@ static expert_field ei_mq_pcf_MaxPrm = EI_INIT;
 static expert_field ei_mq_pcf_PrmCnt = EI_INIT;
 
 static gint ett_mqpcf_prm = -1;
+static gint ett_mqpcf_grp = -1;
 static gint ett_mqpcf = -1;
 static gint ett_mqpcf_cfh = -1;
 
@@ -143,9 +149,28 @@ static void dissect_mqpcf_parm_int(tvbuff_t *tvb, proto_tree *tree, guint offset
         }
     }
 }
+int dissect_mqpcf_parm_grp(tvbuff_t* tvb, packet_info* pinfo, proto_tree* mq_tree,
+    guint offset, guint bLittleEndian, gboolean bParse)
+{
+    guint32 uLen = 0;
+    guint32 uCnt = 0;
 
-void dissect_mqpcf_parm(tvbuff_t *tvb, packet_info *pinfo, proto_tree *mq_tree,
-                        guint offset, guint32 uCount, guint bLittleEndian, gboolean bParse)
+    uLen = tvb_get_guint32(tvb, offset + 4, bLittleEndian);
+    uCnt = tvb_get_guint32(tvb, offset + 12, bLittleEndian);
+
+    dissect_mqpcf_parm(tvb, pinfo, mq_tree, offset + uLen, uCnt, bLittleEndian, bParse);
+    offset += uLen;
+    for (guint32 u = 0; u < uCnt; u++)
+    {
+        offset += tvb_get_guint32(tvb, offset + 4, bLittleEndian);
+    }
+    offset -= uLen;
+
+    return offset;
+}
+
+guint32 dissect_mqpcf_parm(tvbuff_t *tvb, packet_info *pinfo, proto_tree *mq_tree,
+    guint offset, guint32 uCount, guint bLittleEndian, gboolean bParse)
 {
     guint32 u = 0;
     guint32 tOfs = 0;
@@ -161,6 +186,7 @@ void dissect_mqpcf_parm(tvbuff_t *tvb, packet_info *pinfo, proto_tree *mq_tree,
     guint32 uVal;
     guint64 uVal64;
     guint32 uDig;
+    guint32 _offset = offset;
 
     const char sMaxLst[] = " Max # of List reached. DECODE interrupted   (actual %u of %u)";
     const char sPrmLn0[] = " MQPrm[%3u] has a zero length. DECODE Failed (MQPrm Count: %u)";
@@ -356,6 +382,20 @@ void dissect_mqpcf_parm(tvbuff_t *tvb, packet_info *pinfo, proto_tree *mq_tree,
                 }
             }
             break;
+            case MQ_MQCFT_GROUP:
+            {
+                uCnt = tvb_get_guint32(tvb, offset + 12, bLittleEndian);
+
+                tree = proto_tree_add_subtree_format(mq_tree, tvb, offset, uLen, ett_mqpcf_prm, &ti, "%s Cnt(%d)", strPrm, uCnt);
+
+                proto_tree_add_item(tree, hf_mq_pcf_prmtyp, tvb, offset, 4, bLittleEndian);
+                proto_tree_add_item(tree, hf_mq_pcf_prmlen, tvb, offset + 4, 4, bLittleEndian);
+                proto_tree_add_item(tree, (bParse) ? hf_mq_pcf_prmid : hf_mq_pcf_prmidnovals, tvb, offset + 8, 4, bLittleEndian);
+                proto_tree_add_item(tree, hf_mq_pcf_prmcount, tvb, offset + 12, 4, bLittleEndian);
+
+                tOfs = dissect_mqpcf_parm_grp(tvb, pinfo, tree, offset, bLittleEndian, bParse);
+            }
+            break;
             case MQ_MQCFT_EVENT:
                 break;
             case MQ_MQCFT_USER:
@@ -364,7 +404,6 @@ void dissect_mqpcf_parm(tvbuff_t *tvb, packet_info *pinfo, proto_tree *mq_tree,
 
                 proto_tree_add_item(tree, hf_mq_pcf_prmtyp, tvb, offset, 4, bLittleEndian);
                 proto_tree_add_item(tree, hf_mq_pcf_prmlen, tvb, offset + 4, 4, bLittleEndian);
-
                 proto_tree_add_item(tree, hf_mq_pcf_bytestring, tvb, offset + 8, uLen - 8, bLittleEndian);
             }
             break;
@@ -482,8 +521,6 @@ void dissect_mqpcf_parm(tvbuff_t *tvb, packet_info *pinfo, proto_tree *mq_tree,
                 break;
             case MQ_MQCFT_XR_SUMMARY:
                 break;
-            case MQ_MQCFT_GROUP:
-                break;
             case MQ_MQCFT_STATISTICS:
                 break;
             case MQ_MQCFT_ACCOUNTING:
@@ -541,6 +578,7 @@ void dissect_mqpcf_parm(tvbuff_t *tvb, packet_info *pinfo, proto_tree *mq_tree,
     {
         proto_tree_add_expert_format(mq_tree, pinfo, &ei_mq_pcf_MaxPrm, tvb, offset, tvb_reported_length_remaining(tvb, offset), sMaxPrm, u, uCount);
     }
+    return offset - _offset;
 }
 
 static void dissect_mqpcf(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, mq_parm_t* p_mq_parm)
@@ -662,8 +700,8 @@ void proto_register_mqpcf(void)
         { &hf_mq_pcf_prmstrlen   , { "ParmStrLn", "mqpcf.parm.strlen"    , FT_UINT32 , BASE_DEC, NULL, 0x0, "MQPCF parameter strlen", HFILL }},
         { &hf_mq_pcf_prmcount    , { "ParmCount", "mqpcf.parm.count"     , FT_UINT32 , BASE_DEC, NULL, 0x0, "MQPCF parameter count", HFILL }},
         { &hf_mq_pcf_prmunused   , { "ParmUnuse", "mqpcf.parm.unused"    , FT_UINT32 , BASE_DEC, NULL, 0x0, "MQPCF parameter unused", HFILL }},
-        { &hf_mq_pcf_string      , { "String...", "mqpcf.parm.string"    , FT_STRINGZ, BASE_NONE, NULL, 0x0, "MQPCF parameter string", HFILL }},
-        { &hf_mq_pcf_stringlist  , { "StrList..", "mqpcf.parm.stringlist", FT_STRINGZ, BASE_NONE, NULL, 0x0, "MQPCF parameter string list", HFILL }},
+        { &hf_mq_pcf_string      , { "String...", "mqpcf.parm.string"    , FT_STRING, BASE_NONE, NULL, 0x0, "MQPCF parameter string", HFILL }},
+        { &hf_mq_pcf_stringlist  , { "StrList..", "mqpcf.parm.stringlist", FT_STRING, BASE_NONE, NULL, 0x0, "MQPCF parameter string list", HFILL }},
         { &hf_mq_pcf_int         , { "Integer..", "mqpcf.parm.int"       , FT_INT32  , BASE_DEC, NULL, 0x0, "MQPCF parameter int", HFILL }},
         { &hf_mq_pcf_intlist     , { "IntList..", "mqpcf.parm.intlist"   , FT_INT32  , BASE_DEC, NULL, 0x0, "MQPCF parameter int list", HFILL }},
         { &hf_mq_pcf_bytestring  , { "ByteStr..", "mqpcf.parm.bytestring", FT_BYTES  , BASE_NONE, NULL, 0x0, "MQPCF parameter byte string", HFILL }},
@@ -674,6 +712,7 @@ void proto_register_mqpcf(void)
     {
         &ett_mqpcf,
         &ett_mqpcf_prm,
+        &ett_mqpcf_grp,
         &ett_mqpcf_cfh,
     };
     static ei_register_info ei[] =

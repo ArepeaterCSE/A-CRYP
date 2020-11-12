@@ -560,7 +560,7 @@ static gint ett_drbd_uuid_flags = -1;
 static gint ett_drbd_history_uuids = -1;
 static gint ett_drbd_data_flags = -1;
 
-static const int *state_fields[] = {
+static int * const state_fields[] = {
     &hf_drbd_state_role,
     &hf_drbd_state_peer,
     &hf_drbd_state_conn,
@@ -576,7 +576,7 @@ static const int *state_fields[] = {
     NULL
 };
 
-static const int *uuid_flag_fields[] = {
+static int * const uuid_flag_fields[] = {
     &hf_drbd_uuid_flag_discard_my_data,
     &hf_drbd_uuid_flag_crashed_primary,
     &hf_drbd_uuid_flag_inconsistent,
@@ -591,7 +591,7 @@ static const int *uuid_flag_fields[] = {
     NULL
 };
 
-static const int *data_flag_fields[] = {
+static int * const data_flag_fields[] = {
     &hf_drbd_dp_hardbarrier,
     &hf_drbd_dp_rw_sync,
     &hf_drbd_dp_may_set_in_sync,
@@ -1136,7 +1136,7 @@ void proto_register_drbd(void)
         { &hf_drbd_current_uuid, { "Current UUID", "drbd.current_uuid", FT_UINT64, BASE_HEX, NULL, 0x0, NULL, HFILL }},
         { &hf_drbd_bitmap_uuid, { "Bitmap UUID", "drbd.bitmap_uuid", FT_UINT64, BASE_HEX, NULL, 0x0, NULL, HFILL }},
         { &hf_drbd_history_uuid_list, { "History UUIDs", "drbd.history_uuids", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL }},
-        { &hf_drbd_history_uuid, { "History UUID", "drbd.history_uuids", FT_UINT64, BASE_HEX, NULL, 0x0, NULL, HFILL }},
+        { &hf_drbd_history_uuid, { "History UUID", "drbd.history_uuid", FT_UINT64, BASE_HEX, NULL, 0x0, NULL, HFILL }},
         { &hf_drbd_dirty_bits, { "Dirty bits", "drbd.dirty_bits", FT_UINT64, BASE_HEX, NULL, 0x0, NULL, HFILL }},
         { &hf_drbd_uuid_flags, { "UUID flags", "drbd.uuid_flags", FT_UINT64, BASE_HEX, NULL, 0x0, NULL, HFILL }},
         { &hf_drbd_node_mask, { "Nodes", "drbd.node_mask", FT_UINT64, BASE_CUSTOM, format_node_mask, 0x0, NULL, HFILL }},

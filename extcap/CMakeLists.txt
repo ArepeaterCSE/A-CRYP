@@ -18,9 +18,6 @@ if(LIBSSH_FOUND)
 	set(CMAKE_REQUIRED_LIBRARIES ${LIBSSH_LIBRARIES})
 	check_function_exists(ssh_userauth_agent LIBSSH_USERAUTH_AGENT_FOUND)
 	cmake_pop_check_state()
-	if(LIBSSH_USERAUTH_AGENT_FOUND)
-		set(HAVE_SSH_USERAUTH_AGENT 1)
-	endif()
 endif()
 
 # Ensure "run/extcap" exists
@@ -91,6 +88,8 @@ if(BUILD_androiddump)
 		if(HAVE_LIBPCAP)
 			set(androiddump_LIBS
 				ui
+				wiretap
+				wsutil
 				${GLIB2_LIBRARIES}
 				${WIN_WS2_32_LIBRARY}
 				$<$<BOOL:${PCAP_FOUND}>:pcap::pcap>
@@ -102,6 +101,7 @@ if(BUILD_androiddump)
 		set(androiddump_LIBS
 			ui
 			wiretap
+			wsutil
 			${GLIB2_LIBRARIES}
 			${ZLIB_LIBRARIES}
 			${CMAKE_DL_LIBS}

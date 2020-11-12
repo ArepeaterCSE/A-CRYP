@@ -140,7 +140,7 @@ Allows you to enter a name to resolve for the selected address.
 Immediately replace or append the current display filter based on the most recent packet list or packet details item selected.
 The first submenu item shows the filter and subsequent items show the different ways that the filter can be applied.
 
-|menu:Prepare a Filter[]|menu:Analyze[]|
+|menu:Prepare as Filter[]|menu:Analyze[]|
 Change the current display filter based on the most recent packet list or packet details item selected, but don't apply it.
 The first submenu item shows the filter and subsequent items show the different ways that the filter can be changed.
 
@@ -247,7 +247,7 @@ description of each item.
 Immediately replace or append the current display filter based on the most recent packet list or packet details item selected.
 The first submenu item shows the filter and subsequent items show the different ways that the filter can be applied.
 
-|menu:Prepare a Filter[]|menu:Analyze[]|
+|menu:Prepare as Filter[]|menu:Analyze[]|
 Change the current display filter based on the most recent packet list or packet details item selected, but don't apply it.
 The first submenu item shows the filter and subsequent items show the different ways that the filter can be changed.
 
@@ -748,8 +748,7 @@ string(ip.dst) matches "^172\.(1[6-9]|2[0-9]|3[0-1])\..{1,3}\.255"
 
 Using the != operator on combined expressions like `eth.addr`, `ip.addr`,
 `tcp.port`, and `udp.port` will probably not work as expected. Wireshark
-will show the warning “"!=" is deprecated or may have unexpected
-results” when you use it.
+will show the warning “"!=" may have unexpected results” when you use it.
 
 People often use a filter string like `ip.addr == 1.2.3.4`
 to display all packets containing the IP address 1.2.3.4.
@@ -787,9 +786,8 @@ For example, the DHCP dissector was originally developed for the BOOTP
 protocol but as of Wireshark 3.0 all of the “bootp” display filter
 fields have been renamed to their “dhcp” equivalents. You can still use
 the old filter names for the time being, e.g. “bootp.type” is equivalent
-to “dhcp.type” but Wireshark will show the warning “"bootp.type" is
-deprecated or may have unexpected results” when you use it. Support for
-the deprecated fields may be removed in the future.
+to “dhcp.type” but Wireshark will show the warning “"bootp" is deprecated”
+when you use it. Support for the deprecated fields may be removed in the future.
 
 [[ChWorkFilterAddExpressionSection]]
 
@@ -903,18 +901,33 @@ This will be greyed out if no filter is selected.
 btn:[OK]::
 Saves the filter settings and closes the dialog.
 
-btn:[Close]::
+btn:[Cancel]::
 Closes the dialog without saving any changes.
 
 [[ChWorkDefineFilterMacrosSection]]
 
 === Defining And Saving Filter Macros
 
-You can define filter macros with Wireshark and give them labels for later use.
+You can define a filter macro with Wireshark and label it for later use.
 This can save time in remembering and retyping some of the more complex filters
 you use.
 
-{missing}
+To define and save your own filter macros, follow the steps below:
+
+. In the main menu select menu:Analyze[Display Filter Macros...]. Wireshark will open a corresponding dialog <<FilterMacrosDialog>>.
++
+[[FilterMacrosDialog]]
++
+.Display Filter Macros window
+image::wsug_graphics/ws-filter-macros.png[{screenshot-attrs}]
+
+. To add a new filter macro, click the btn:[{plus}] button in the bottom-left corner. A new row will appear in the Display Filter Macros table above.
+
+. Enter the name of your macro in the `Name` column. Enter your filter macro in the `Text` column.
++
+NOTE: To learn more about the filter macros syntax, see the link:https://www.wireshark.org/docs/man-pages/wireshark-filter.html[wireshark-filter man page].
+
+. To save your modifications, click the btn:[OK] button in the bottom-right corner of the <<FilterMacrosDialog>>.
 
 [[ChWorkFindPacketSection]]
 

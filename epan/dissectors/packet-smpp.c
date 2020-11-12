@@ -43,6 +43,7 @@
 #include <epan/exceptions.h>
 #include <epan/stats_tree.h>
 #include <epan/prefs.h>
+#include <epan/exported_pdu.h>
 #include <wsutil/time_util.h>
 #include "packet-tcp.h"
 #include "packet-smpp.h"
@@ -54,6 +55,8 @@
 /* Forward declarations         */
 void proto_register_smpp(void);
 void proto_reg_handoff_smpp(void);
+
+static gint exported_pdu_tap = -1;
 
 /*
  * Initialize the protocol and registered fields
@@ -1105,14 +1108,14 @@ static const value_string vals_msc_addr_npi    [] = {
     { 0x00, NULL }
 };
 
-static const gint *regdel_fields[] = {
+static int * const regdel_fields[] = {
     &hf_smpp_regdel_receipt,
     &hf_smpp_regdel_acks,
     &hf_smpp_regdel_notif,
     NULL
 };
 
-static const gint *submit_msg_fields[] = {
+static int * const submit_msg_fields[] = {
     &hf_smpp_esm_submit_msg_mode,
     &hf_smpp_esm_submit_msg_type,
     &hf_smpp_esm_submit_features,
@@ -1470,7 +1473,7 @@ smpp_handle_tlv(proto_tree *tree, tvbuff_t *tvb, int *offset)
                 (*offset) += length;
                 break;
             case  0x0030: {       /* ms_msg_wait_facilities       */
-                const gint *fields[] = {
+                static int * const fields[] = {
                     &hf_smpp_msg_wait_ind,
                     &hf_smpp_msg_wait_type,
                     NULL
@@ -1537,7 +1540,7 @@ smpp_handle_tlv(proto_tree *tree, tvbuff_t *tvb, int *offset)
                 break;
             case  0x0302: {      /* callback_num_pres_ind        */
 
-                const gint *fields[] = {
+                static int * const fields[] = {
                     &hf_smpp_callback_num_pres,
                     &hf_smpp_callback_num_scrn,
                     NULL
@@ -1738,7 +1741,7 @@ smpp_handle_tlv(proto_tree *tree, tvbuff_t *tvb, int *offset)
                 break;
             case  0x1383: {      /* its_session_info     */
 
-                const gint *fields[] = {
+                static int * const fields[] = {
                     &hf_smpp_its_session_sequence,
                     &hf_smpp_its_session_ind,
                     NULL
@@ -1794,7 +1797,7 @@ smpp_handle_dcs(proto_tree *tree, tvbuff_t *tvb, int *offset, guint8 *dataCoding
         if ((val & 0x80) == 0x80) {
             /* Reserved */
         } else if ((val & 0xF0) == 0xF0) {
-            const gint *gsm_msg_control_fields[] = {
+            static int * const gsm_msg_control_fields[] = {
                 &hf_smpp_dcs_reserved,
                 &hf_smpp_dcs_charset,
                 &hf_smpp_dcs_class,
@@ -1803,7 +1806,7 @@ smpp_handle_dcs(proto_tree *tree, tvbuff_t *tvb, int *offset, guint8 *dataCoding
 
             proto_tree_add_bitmask_list_value(code_tree, tvb, off, 1, gsm_msg_control_fields, val);
         } else if (val & 0x10) {
-            const gint *gsm_mwi_control_class_fields[] = {
+            static int * const gsm_mwi_control_class_fields[] = {
                 &hf_smpp_dcs_text_compression,
                 &hf_smpp_dcs_class_present,
                 &hf_smpp_dcs_charset,
@@ -1813,7 +1816,7 @@ smpp_handle_dcs(proto_tree *tree, tvbuff_t *tvb, int *offset, guint8 *dataCoding
 
             proto_tree_add_bitmask_list_value(code_tree, tvb, off, 1, gsm_mwi_control_class_fields, val);
         } else {
-            const gint *gsm_mwi_control_fields[] = {
+            static int * const gsm_mwi_control_fields[] = {
                 &hf_smpp_dcs_text_compression,
                 &hf_smpp_dcs_class_present,
                 &hf_smpp_dcs_charset,
@@ -1830,7 +1833,7 @@ smpp_handle_dcs(proto_tree *tree, tvbuff_t *tvb, int *offset, guint8 *dataCoding
             proto_tree_add_uint(code_tree, hf_smpp_dcs_cbs_language, tvb, off, 1, val);
         } else if ((val & 0x40) == 0x40) { /* General Data Coding indication */
             if (val & 0x10) {
-                const gint *gsm_cbs_gen_class_fields[] = {
+                static int * const gsm_cbs_gen_class_fields[] = {
                     &hf_smpp_dcs_text_compression,
                     &hf_smpp_dcs_class_present,
                     &hf_smpp_dcs_charset,
@@ -1840,7 +1843,7 @@ smpp_handle_dcs(proto_tree *tree, tvbuff_t *tvb, int *offset, guint8 *dataCoding
                 proto_tree_add_bitmask_list_value(code_tree, tvb, off, 1, gsm_cbs_gen_class_fields, val);
 
             } else {
-                const gint *gsm_cbs_gen_fields[] = {
+                static int * const gsm_cbs_gen_fields[] = {
                     &hf_smpp_dcs_text_compression,
                     &hf_smpp_dcs_class_present,
                     &hf_smpp_dcs_charset,
@@ -1850,7 +1853,7 @@ smpp_handle_dcs(proto_tree *tree, tvbuff_t *tvb, int *offset, guint8 *dataCoding
                 proto_tree_add_bitmask_list_value(code_tree, tvb, off, 1, gsm_cbs_gen_fields, val);
             }
         } else if ((val & 0x20) == 0x20) { /* Message with UDH structure */
-            const gint *gsm_cbs_udh_fields[] = {
+            static int * const gsm_cbs_udh_fields[] = {
                 &hf_smpp_dcs_charset,
                 &hf_smpp_dcs_class,
                 NULL
@@ -1858,7 +1861,7 @@ smpp_handle_dcs(proto_tree *tree, tvbuff_t *tvb, int *offset, guint8 *dataCoding
 
             proto_tree_add_bitmask_list_value(code_tree, tvb, off, 1, gsm_cbs_udh_fields, val);
         } else if ((val & 0xF0) == 0xE0) { /* WAP Forum */
-            const gint *gsm_cbs_wap_fields[] = {
+            static int * const gsm_cbs_wap_fields[] = {
                 &hf_smpp_dcs_wap_charset,
                 &hf_smpp_dcs_wap_class,
                 NULL
@@ -1866,7 +1869,7 @@ smpp_handle_dcs(proto_tree *tree, tvbuff_t *tvb, int *offset, guint8 *dataCoding
 
             proto_tree_add_bitmask_list_value(code_tree, tvb, off, 1, gsm_cbs_wap_fields, val);
         } else if ((val & 0xF0) == 0xF0) { /* Data coding / message handling */
-            const gint *gsm_cbs_dcs_fields[] = {
+            static int * const gsm_cbs_dcs_fields[] = {
                 &hf_smpp_dcs_reserved,
                 &hf_smpp_dcs_charset,
                 &hf_smpp_dcs_cbs_class,
@@ -2368,6 +2371,18 @@ get_smpp_pdu_len(packet_info *pinfo _U_, tvbuff_t *tvb, int offset, void *data _
     return tvb_get_ntohl(tvb, offset);
 }
 
+static void
+export_smpp_pdu(packet_info *pinfo, tvbuff_t *tvb)
+{
+    exp_pdu_data_t *exp_pdu_data = export_pdu_create_common_tags(pinfo, "smpp", EXP_PDU_TAG_PROTO_NAME);
+
+    exp_pdu_data->tvb_captured_length = tvb_captured_length(tvb);
+    exp_pdu_data->tvb_reported_length = tvb_reported_length(tvb);
+    exp_pdu_data->pdu_tvb = tvb;
+
+    tap_queue_packet(exported_pdu_tap, pinfo, exp_pdu_data);
+}
+
 /* Dissect a single SMPP PDU contained within "tvb". */
 static int
 dissect_smpp_pdu(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U_)
@@ -2404,6 +2419,10 @@ dissect_smpp_pdu(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data
     offset += 4;
     sequence_number = tvb_get_ntohl(tvb, offset);
 
+    if (have_tap_listener(exported_pdu_tap)){
+        export_smpp_pdu(pinfo,tvb);
+    }
+
     /*
      * Update the protocol column.
      */
@@ -2427,6 +2446,13 @@ dissect_smpp_pdu(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data
     if (command_id & SMPP_COMMAND_ID_RESPONSE_MASK) {
         col_append_fstr(pinfo->cinfo, COL_INFO, ": \"%s\"", command_status_str);
     }
+
+    /*
+     * Set the fence before dissecting the PDU because if the PDU is invalid it
+     * may throw an exception and the next PDU will clear the info about the
+     * current PDU
+     */
+    col_set_fence(pinfo->cinfo, COL_INFO);
 
     /*
      * Dissect the PDU
@@ -2573,8 +2599,6 @@ dissect_smpp_pdu(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data
     tap_rec->command_id = command_id;
     tap_rec->command_status = command_status;
     tap_queue_packet(smpp_tap, pinfo, tap_rec);
-
-    col_set_fence(pinfo->cinfo, COL_INFO);
 
     return tvb_captured_length(tvb);
 }
@@ -3781,6 +3805,8 @@ proto_reg_handoff_smpp(void)
     stats_tree_register_with_group("smpp","smpp_commands", "SM_PP Operations", 0,
                                    smpp_stats_tree_per_packet, smpp_stats_tree_init,
                                    NULL, REGISTER_STAT_GROUP_TELEPHONY);
+
+    exported_pdu_tap = find_tap_id(EXPORT_PDU_TAP_NAME_LAYER_7);
 }
 
 /*

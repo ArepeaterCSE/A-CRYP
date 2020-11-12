@@ -102,6 +102,15 @@ wtap_open_return_val systemd_journal_open(wtap *wth, int *err _U_, gchar **err_i
     wth->subtype_seek_read = systemd_journal_seek_read;
     wth->file_encap = WTAP_ENCAP_SYSTEMD_JOURNAL;
     wth->file_tsprec = WTAP_TSPREC_USEC;
+
+    /*
+     * Add an IDB; we don't know how many interfaces were
+     * involved, so we just say one interface, about which
+     * we only know the link-layer type, snapshot length,
+     * and time stamp resolution.
+     */
+    wtap_add_generated_idb(wth);
+
     return WTAP_OPEN_MINE;
 }
 
@@ -216,10 +225,9 @@ systemd_journal_read_export_entry(FILE_T fh, wtap_rec *rec, Buffer *buf, int *er
         return FALSE;
     }
 
-    rec->rec_type = REC_TYPE_FT_SPECIFIC_EVENT;
+    rec->rec_type = REC_TYPE_SYSTEMD_JOURNAL;
     rec->presence_flags = WTAP_HAS_TS|WTAP_HAS_CAP_LEN;
-    rec->rec_header.ft_specific_header.record_type = WTAP_FILE_TYPE_SUBTYPE_SYSTEMD_JOURNAL;
-    rec->rec_header.ft_specific_header.record_len = (guint32) fld_end;
+    rec->rec_header.systemd_journal_header.record_len = (guint32) fld_end;
 
     return TRUE;
 }

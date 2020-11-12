@@ -11,7 +11,6 @@
  */
 
 #include "config.h"
-#include <glib.h>
 #include <stdlib.h>
 #include <math.h>
 #include <epan/packet.h>
@@ -2010,7 +2009,7 @@ dissect_thread_nwd(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *da
 
             case THREAD_NWD_TLV_6LOWPAN_ID:
                 {
-                    static const int * nwd_6lowpan_flags[] = {
+                    static int * const nwd_6lowpan_flags[] = {
                         &hf_thread_nwd_tlv_6lowpan_id_6co_flag_reserved,
                         &hf_thread_nwd_tlv_6lowpan_id_6co_flag_c,
                         &hf_thread_nwd_tlv_6lowpan_id_6co_flag_cid,
@@ -2106,6 +2105,10 @@ dissect_thread_coap(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *d
 
     /* Obtain the CoAP info */
     coinfo = (coap_info *)p_get_proto_data(wmem_file_scope(), pinfo, proto_coap, 0);
+
+    /* Reject the packet if not CoAP */
+    if (!coinfo) return 0;
+
     uri = wmem_strbuf_get_str(coinfo->uri_str_strbuf);
 
     tokens = wmem_strsplit(wmem_packet_scope(), uri, "/", 3);

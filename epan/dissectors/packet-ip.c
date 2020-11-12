@@ -37,7 +37,7 @@
 #include <epan/decode_as.h>
 #include <epan/proto_data.h>
 
-#include <wiretap/erf.h>
+#include <wiretap/erf_record.h>
 #include <wsutil/str_util.h>
 
 #include "packet-ip.h"
@@ -225,7 +225,7 @@ static int hf_geoip_dst_longitude = -1;
 static gint ett_ip = -1;
 static gint ett_ip_dsfield = -1;
 static gint ett_ip_tos = -1;
-static gint ett_ip_off = -1;
+static gint ett_ip_flags = -1;
 static gint ett_ip_options = -1;
 static gint ett_ip_option_eool = -1;
 static gint ett_ip_option_nop = -1;
@@ -320,12 +320,6 @@ const value_string ip_version_vals[] = {
 
 /* Minimum IP header length. */
 #define IPH_MIN_LEN             20
-
-/* Width (in bits) of the fragment offset IP header field */
-#define IP_OFFSET_WIDTH         13
-
-/* Width (in bits) of the flags IP header field */
-#define IP_FLAGS_WIDTH          3
 
 /* IP flags. */
 #define IP_RF                   0x8000      /* Flag: "Reserved bit"     */
@@ -805,7 +799,7 @@ static const true_false_string ip_opt_sec_prot_auth_fti_tfs = {
   "Final octet"
 };
 
-static const int *ip_opt_sec_prot_auth_fields_byte_1[] = {
+static int * const ip_opt_sec_prot_auth_fields_byte_1[] = {
   &hf_ip_opt_sec_prot_auth_genser,
   &hf_ip_opt_sec_prot_auth_siop_esi,
   &hf_ip_opt_sec_prot_auth_sci,
@@ -816,7 +810,7 @@ static const int *ip_opt_sec_prot_auth_fields_byte_1[] = {
   NULL
 };
 
-static const int *ip_opt_sec_prot_auth_fields_byte_n[] = {
+static int * const ip_opt_sec_prot_auth_fields_byte_n[] = {
   &hf_ip_opt_sec_prot_auth_unassigned2,
   &hf_ip_opt_sec_prot_auth_fti,
   NULL
@@ -913,7 +907,7 @@ dissect_ipopt_ext_security(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, 
 /* The Commercial IP Security Option (CIPSO) is defined in IETF draft
  * draft-ietf-cipso-ipsecurity-01.txt and FIPS 188, a copy of both documents
  * can be found at the NetLabel project page, http://netlabel.sf.net or at
- * http://tools.ietf.org/html/draft-ietf-cipso-ipsecurity-01 */
+ * https://tools.ietf.org/html/draft-ietf-cipso-ipsecurity-01 */
 static const value_string cipso_tag_type_vals[] = {
    {0,   "Padding"},
    {1,   "Restrictive Category Bitmap"},
@@ -1559,7 +1553,8 @@ dissect_ip_options(tvbuff_t *tvb, int offset, guint length,
       if (opt == IPOPT_EOOL)
       {
         local_proto = proto_ip_option_eol;
-      } else if (opt == IPOPT_NOP) {
+      } else {
+        /* i.e. opt is IPOPT_NOP */
         local_proto = proto_ip_option_nop;
 
         if (opt_item && (nop_count == 0 || offset % 4)) {
@@ -1572,10 +1567,7 @@ dissect_ip_options(tvbuff_t *tvb, int offset, guint length,
         } else {
           nop_count = 0;
         }
-      } else {
-        g_assert_not_reached();
       }
-
 
       field_item = proto_tree_add_item(opt_tree, local_proto, tvb, offset, 1, ENC_NA);
       field_tree = proto_item_add_subtree(field_item, ett_ip_option_other);
@@ -1806,16 +1798,6 @@ static const value_string iptos_vals[] = {
   { 0,                 NULL }
 };
 
-static const true_false_string tos_set_low = {
-  "Low",
-  "Normal"
-};
-
-static const true_false_string tos_set_high = {
-  "High",
-  "Normal"
-};
-
 static const true_false_string flags_sf_set_evil = {
   "Evil",
   "Not evil"
@@ -1865,20 +1847,6 @@ dissect_ip_v4(tvbuff_t *tvb, packet_info *pinfo, proto_tree *parent_tree, void* 
   proto_item *item = NULL, *ttl_item;
   guint16 ttl_valid;
 
-  static const int * ip_flags[] = {
-      &hf_ip_flags_rf,
-      &hf_ip_flags_df,
-      &hf_ip_flags_mf,
-      NULL
-  };
-  /* XXX do we realy want decoding of an april fools joke? */
-  static const int * ip_flags_evil[] = {
-      &hf_ip_flags_sf,
-      &hf_ip_flags_df,
-      &hf_ip_flags_mf,
-      NULL
-  };
-
   tree = parent_tree;
   iph = wmem_new0(wmem_packet_scope(), ws_ip4);
 
@@ -1892,7 +1860,7 @@ dissect_ip_v4(tvbuff_t *tvb, packet_info *pinfo, proto_tree *parent_tree, void* 
   ti = proto_tree_add_item(tree, proto_ip, tvb, offset, hlen, ENC_NA);
   ip_tree = proto_item_add_subtree(ti, ett_ip);
 
-  tf = proto_tree_add_item(ip_tree, hf_ip_version, tvb, offset, 1, ENC_NA);
+  tf = proto_tree_add_bits_item(ip_tree, hf_ip_version, tvb, 0, 4, ENC_NA);
   if (iph->ip_ver != 4) {
     col_add_fstr(pinfo->cinfo, COL_INFO,
                  "Bogus IPv4 version (%u, must be 4)", iph->ip_ver);
@@ -2028,20 +1996,33 @@ dissect_ip_v4(tvbuff_t *tvb, packet_info *pinfo, proto_tree *parent_tree, void* 
   iph->ip_off = tvb_get_ntohs(tvb, offset + 6);
 
   if (ip_security_flag) {
-    proto_item *sf;
+    /* RFC 3514 - The Security Flag in the IPv4 Header (April Fool's joke) */
+    static int * const ip_flags_evil[] = {
+        &hf_ip_flags_sf,
+        &hf_ip_flags_df,
+        &hf_ip_flags_mf,
+        NULL
+    };
 
-    sf = proto_tree_add_bitmask_with_flags(ip_tree, tvb, offset + 6, hf_ip_flags,
-        ett_ip_off, ip_flags_evil, ENC_BIG_ENDIAN, BMT_NO_FALSE | BMT_NO_TFS | BMT_NO_INT);
+    tf = proto_tree_add_bitmask_with_flags(ip_tree, tvb, offset + 6, hf_ip_flags,
+        ett_ip_flags, ip_flags_evil, ENC_BIG_ENDIAN, BMT_NO_FALSE | BMT_NO_TFS | BMT_NO_INT);
     if (iph->ip_off & IP_RF) {
-        expert_add_info(pinfo, sf, &ei_ip_evil_packet);
+        expert_add_info(pinfo, tf, &ei_ip_evil_packet);
     }
   } else {
-    proto_tree_add_bitmask_with_flags(ip_tree, tvb, offset + 6, hf_ip_flags,
-        ett_ip_off, ip_flags, ENC_BIG_ENDIAN, BMT_NO_FALSE | BMT_NO_TFS | BMT_NO_INT);
+    static int * const ip_flags[] = {
+        &hf_ip_flags_rf,
+        &hf_ip_flags_df,
+        &hf_ip_flags_mf,
+        NULL
+    };
+    tf = proto_tree_add_bitmask_with_flags(ip_tree, tvb, offset + 6, hf_ip_flags,
+        ett_ip_flags, ip_flags, ENC_BIG_ENDIAN, BMT_NO_FALSE | BMT_NO_TFS | BMT_NO_INT);
   }
+  proto_item_set_bits_offset_len(tf, 0, 3);
 
-  proto_tree_add_uint(ip_tree, hf_ip_frag_offset, tvb, offset + 6, 2, (iph->ip_off & IP_OFFSET)*8);
-
+  tf = proto_tree_add_uint(ip_tree, hf_ip_frag_offset, tvb, offset + 6, 2, (iph->ip_off & IP_OFFSET)*8);
+  proto_item_set_bits_offset_len(tf, 3, 13);
 
   iph->ip_ttl = tvb_get_guint8(tvb, offset + 8);
   if (tree) {
@@ -2065,6 +2046,31 @@ dissect_ip_v4(tvbuff_t *tvb, packet_info *pinfo, proto_tree *parent_tree, void* 
     ipsum = ip_checksum_tvb(tvb, offset, hlen);
     item = proto_tree_add_checksum(ip_tree, tvb, offset + 10, hf_ip_checksum, hf_ip_checksum_status, &ei_ip_checksum_bad, pinfo, ipsum,
                                 ENC_BIG_ENDIAN, PROTO_CHECKSUM_VERIFY|PROTO_CHECKSUM_IN_CKSUM);
+    /*
+     * ip_checksum_tvb() should never return 0xFFFF here, because, to
+     * quote RFC 1624 section 3 "Discussion":
+     *
+     *     In one's complement, there are two representations of
+     *     zero: the all zero and the all one bit values, often
+     *     referred to as +0 and -0.  One's complement addition
+     *     of non-zero inputs can produce -0 as a result, but
+     *     never +0.  Since there is guaranteed to be at least
+     *     one non-zero field in the IP header, and the checksum
+     *     field in the protocol header is the complement of the
+     *     sum, the checksum field can never contain ~(+0), which
+     *     is -0 (0xFFFF).  It can, however, contain ~(-0), which
+     *     is +0 (0x0000).
+     *
+     * ip_checksum_tvb() checksums the IPv4 header, where the "version"
+     * field is 4, ensuring that, in a valid IPv4 header, there is at
+     * least one non-zero field.  We've already verified that the
+     * version is 4.
+     *
+     * ip_checksum_tvb() returns the negation of the one's-complement
+     * sum of all the data handed to it, and that data won't be
+     * all zero, so the sum won't be 0 (+0), and thus the negation
+     * won't be -0, i.e. won't be 0xFFFF.
+     */
     if (ipsum == 0) {
       /* XXX - Keeping hf_ip_checksum_calculated field for now.  Doesn't fit into the
         proto_tree_add_checksum design, but IP is a popular enough dissector that somebody
@@ -2121,7 +2127,7 @@ dissect_ip_v4(tvbuff_t *tvb, packet_info *pinfo, proto_tree *parent_tree, void* 
    * L3 IP destination address will be the last entry in the routing header
    * EXCEPT when the table is exhausted (pointer is greater than the length).
    * In this case, the final L3 IP destination address is the one in the L3
-   * header. (REF: http://tools.ietf.org/html/rfc791#section-3.1)
+   * header. (REF: https://tools.ietf.org/html/rfc791#section-3.1)
    */
   if (hlen > IPH_MIN_LEN) {
     /* There's more than just the fixed-length header.  See if we've got
@@ -2144,7 +2150,7 @@ dissect_ip_v4(tvbuff_t *tvb, packet_info *pinfo, proto_tree *parent_tree, void* 
    *
    * Flag a low TTL if the packet is not destined for a multicast address
    * (e.g. 224.0.0.0/4) ... and the payload isn't protocol 103 (PIM).
-   * (see http://tools.ietf.org/html/rfc3973#section-4.7).
+   * (see https://tools.ietf.org/html/rfc3973#section-4.7).
    */
   if (in4_addr_is_local_network_control_block(dst32)) {
     if (iph->ip_proto == IP_PROTO_IGMP)
@@ -2156,9 +2162,8 @@ dissect_ip_v4(tvbuff_t *tvb, packet_info *pinfo, proto_tree *parent_tree, void* 
                              "Local Network Control Block (see RFC 3171)",
                              ttl_valid);
     }
-  } else if (!in4_addr_is_multicast(dst32) &&
-	/* At least BGP should appear here as well */
-	iph->ip_ttl < 5 &&
+  } else if (iph->ip_ttl < 5 && !in4_addr_is_multicast(dst32) &&
+        /* At least BGP should appear here as well */
         iph->ip_proto != IP_PROTO_PIM &&
         iph->ip_proto != IP_PROTO_OSPF) {
     expert_add_info_format(pinfo, ttl_item, &ei_ip_ttl_too_small, "\"Time To Live\" only %u", iph->ip_ttl);
@@ -2317,12 +2322,10 @@ dissect_ip(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U_)
   version = tvb_get_guint8(tvb, 0) >> 4;
 
   if(version == 4){
-    dissect_ip_v4(tvb, pinfo, tree, data);
-    return tvb_captured_length(tvb);
+    return dissect_ip_v4(tvb, pinfo, tree, data);
   }
   if(version == 6){
-    call_dissector(ipv6_handle, tvb, pinfo, tree);
-    return tvb_captured_length(tvb);
+    return call_dissector(ipv6_handle, tvb, pinfo, tree);
   }
 
   /* Bogus IP version */
@@ -2331,7 +2334,7 @@ dissect_ip(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U_)
   col_clear(pinfo->cinfo, COL_INFO);
   col_add_fstr(pinfo->cinfo, COL_INFO, "Bogus IP version (%u)", version);
   ip_tree = proto_item_add_subtree(ti, ett_ip);
-  tf = proto_tree_add_item(ip_tree, hf_ip_version, tvb, 0, 1, ENC_NA);
+  tf = proto_tree_add_bits_item(ip_tree, hf_ip_version, tvb, 0, 4, ENC_NA);
   expert_add_info(pinfo, tf, &ei_ip_bogus_ip_version);
   return 1;
 }
@@ -2432,20 +2435,16 @@ dissect_ip_heur(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *data 
 void
 proto_register_ip(void)
 {
-#define ARG_TO_STR(ARG) #ARG
-#define FLAGS_OFFSET_WIDTH_MSG(WIDTH) \
-  "Flags (" ARG_TO_STR(WIDTH) " bits)"
-#define FRAG_OFFSET_WIDTH_MSG(WIDTH) \
-  "Fragment offset (" ARG_TO_STR(WIDTH) " bits)"
-
   static hf_register_info hf[] = {
     { &hf_ip_version,
       { "Version", "ip.version", FT_UINT8, BASE_DEC,
-        NULL, 0xF0, NULL, HFILL }},
+        NULL, 0x00, NULL, HFILL }},
 
+    // "IHL" in https://tools.ietf.org/html/rfc791#section-3.1 and
+    // https://en.wikipedia.org/wiki/IPv4#Header
     { &hf_ip_hdr_len,
       { "Header Length", "ip.hdr_len", FT_UINT8, BASE_DEC,
-        NULL, 0x0, NULL, HFILL }},
+        NULL, 0x0, "Header length in 32-bit words", HFILL }},
 
     { &hf_ip_dsfield,
       { "Differentiated Services Field", "ip.dsfield", FT_UINT8, BASE_HEX,
@@ -2469,19 +2468,19 @@ proto_register_ip(void)
 
     { &hf_ip_tos_delay,
       { "Delay", "ip.tos.delay", FT_BOOLEAN, 8,
-        TFS(&tos_set_low), IPTOS_LOWDELAY, NULL, HFILL }},
+        TFS(&tfs_low_normal), IPTOS_LOWDELAY, NULL, HFILL }},
 
     { &hf_ip_tos_throughput,
       { "Throughput", "ip.tos.throughput", FT_BOOLEAN, 8,
-        TFS(&tos_set_high), IPTOS_THROUGHPUT, NULL, HFILL }},
+        TFS(&tfs_high_normal), IPTOS_THROUGHPUT, NULL, HFILL }},
 
     { &hf_ip_tos_reliability,
       { "Reliability", "ip.tos.reliability", FT_BOOLEAN, 8,
-        TFS(&tos_set_high), IPTOS_RELIABILITY, NULL, HFILL }},
+        TFS(&tfs_high_normal), IPTOS_RELIABILITY, NULL, HFILL }},
 
     { &hf_ip_tos_cost,
       { "Cost", "ip.tos.cost", FT_BOOLEAN, 8,
-        TFS(&tos_set_low), IPTOS_LOWCOST, NULL, HFILL }},
+        TFS(&tfs_low_normal), IPTOS_LOWCOST, NULL, HFILL }},
 
     { &hf_ip_len,
       { "Total Length", "ip.len", FT_UINT16, BASE_DEC,
@@ -2492,7 +2491,7 @@ proto_register_ip(void)
         NULL, 0x0, NULL, HFILL }},
 
     { &hf_ip_dst,
-      { "Destination", "ip.dst", FT_IPv4, BASE_NONE,
+      { "Destination Address", "ip.dst", FT_IPv4, BASE_NONE,
         NULL, 0x0, NULL, HFILL }},
 
     { &hf_ip_dst_host,
@@ -2500,7 +2499,7 @@ proto_register_ip(void)
         NULL, 0x0, NULL, HFILL }},
 
     { &hf_ip_src,
-      { "Source", "ip.src", FT_IPv4, BASE_NONE,
+      { "Source Address", "ip.src", FT_IPv4, BASE_NONE,
         NULL, 0x0, NULL, HFILL }},
 
     { &hf_ip_src_host,
@@ -2586,31 +2585,31 @@ proto_register_ip(void)
         FT_DOUBLE, BASE_NONE, NULL, 0x0, NULL, HFILL }},
 
     { &hf_ip_flags,
-      { "Flags", "ip.flags", FT_UINT16, BASE_HEX,
-        NULL, 0x0, FLAGS_OFFSET_WIDTH_MSG(IP_FLAGS_WIDTH), HFILL }},
+      { "Flags", "ip.flags", FT_UINT8, BASE_HEX,
+        NULL, 0x0, "Flags (3 bits)", HFILL }},
 
     { &hf_ip_flags_sf,
-      { "Security flag", "ip.flags.sf", FT_BOOLEAN, 16,
-        TFS(&flags_sf_set_evil), 0x8000, "Security flag (RFC 3514)", HFILL }},
+      { "Security flag", "ip.flags.sf", FT_BOOLEAN, 8,
+        TFS(&flags_sf_set_evil), 0x80, "Security flag (RFC 3514)", HFILL }},
 
     { &hf_ip_flags_rf,
-      { "Reserved bit", "ip.flags.rb", FT_BOOLEAN, 16,
-        TFS(&tfs_set_notset), 0x8000, NULL, HFILL }},
+      { "Reserved bit", "ip.flags.rb", FT_BOOLEAN, 8,
+        TFS(&tfs_set_notset), 0x80, NULL, HFILL }},
 
     { &hf_ip_flags_df,
-      { "Don't fragment", "ip.flags.df", FT_BOOLEAN, 16,
-        TFS(&tfs_set_notset), 0x4000, NULL, HFILL }},
+      { "Don't fragment", "ip.flags.df", FT_BOOLEAN, 8,
+        TFS(&tfs_set_notset), 0x40, NULL, HFILL }},
 
     { &hf_ip_flags_mf,
-      { "More fragments", "ip.flags.mf", FT_BOOLEAN, 16,
-        TFS(&tfs_set_notset), 0x2000, NULL, HFILL }},
+      { "More fragments", "ip.flags.mf", FT_BOOLEAN, 8,
+        TFS(&tfs_set_notset), 0x20, NULL, HFILL }},
 
     { &hf_ip_frag_offset,
-      { "Fragment offset", "ip.frag_offset", FT_UINT16, BASE_DEC,
-        NULL, 0x0, FRAG_OFFSET_WIDTH_MSG(IP_OFFSET_WIDTH), HFILL }},
+      { "Fragment Offset", "ip.frag_offset", FT_UINT16, BASE_DEC,
+        NULL, 0x0, "Fragment offset (13 bits)", HFILL }},
 
     { &hf_ip_ttl,
-      { "Time to live", "ip.ttl", FT_UINT8, BASE_DEC,
+      { "Time to Live", "ip.ttl", FT_UINT8, BASE_DEC,
         NULL, 0x0, NULL, HFILL }},
 
     { &hf_ip_proto,
@@ -2618,7 +2617,7 @@ proto_register_ip(void)
         &ipproto_val_ext, 0x0, NULL, HFILL }},
 
     { &hf_ip_checksum,
-      { "Header checksum", "ip.checksum", FT_UINT16, BASE_HEX,
+      { "Header Checksum", "ip.checksum", FT_UINT16, BASE_HEX,
         NULL, 0x0, NULL, HFILL }},
 
     { &hf_ip_checksum_calculated,
@@ -2882,7 +2881,7 @@ proto_register_ip(void)
     &ett_ip,
     &ett_ip_dsfield,
     &ett_ip_tos,
-    &ett_ip_off,
+    &ett_ip_flags,
     &ett_ip_options,
     &ett_ip_option_eool,
     &ett_ip_option_nop,
