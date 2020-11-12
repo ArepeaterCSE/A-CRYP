@@ -233,7 +233,7 @@ so that it can read traces from various network types, as captured by
 other applications or equipment, even if it cannot itself capture on
 those network types.
 
-=== Does Wireshark work on Windows Vista or Windows Server 2008?
+=== Does Wireshark work on older versions of Windows such as Windows 7?
 
 Each major release branch of Wireshark supports the versions of Windows that are within their product lifecycle at the time of the “.0” release for that branch.
 For example, Wireshark 3.2.0 was released in December 2019, shortly before Windows 7 reached the end of its extended support in January 2020. As a result, each of the Wireshark 3.2._x_ releases supports Windows 7, even after January 2020.
@@ -519,7 +519,7 @@ any, to support capturing the FCS of a frame.
 
 Most OSes do *not* support capturing the FCS of a frame on Ethernet,
 and probably do not support it on most other link-layer types. Some
-drivres on some OSes do support it, such as some (all?) Ethernet drivers
+drivers on some OSes do support it, such as some (all?) Ethernet drivers
 on NetBSD and possibly the driver for Apple's gigabit Ethernet interface
 in macOS; in those OSes, you might always get the FCS, or you might only
 get the FCS if you capture in promiscuous mode (you'd have to determine
@@ -585,7 +585,7 @@ address won't be done, which may speed up the process of reading the
 capture file after the capture is stopped. You can make that setting the
 default by selecting "Preferences" from the "Edit" menu, turning off the
 "Enable network name resolution" option in the "Name resolution" options
-in the preferences disalog box, and using the "Save" button in that
+in the preferences dialog box, and using the "Save" button in that
 dialog box; note that this will save _all_ your current preference
 settings.
 
@@ -622,7 +622,7 @@ caused the problem. When capturing packets, Wireshark normally writes
 captured packets to a temporary file, which will probably be in `/tmp`
 or `/var/tmp` on UNIX-flavored OSes, `\TEMP` on the main system disk
 (normally `\Documents and Settings\`your login name
-`\Local Settings\Temp` on the main system disk on Windows Windows XP and
+`\Local Settings\Temp` on the main system disk on Windows XP and
 Server 2003, and `\Users\your login name\AppData\Local\Temp` on the main
 system disk on Windows Vista and later, so the capture file will
 probably be there. If you are capturing on a single interface, it will
@@ -643,8 +643,8 @@ information (e.g., passwords), then please do not send it.
 [[capprobwin]]
 === I'm running Wireshark on Windows; why does some network interface on my machine not show up in the list of interfaces in the "Interface:" field in the dialog box popped up by "Capture->Start", and/or why does Wireshark give me an error if I try to capture on that interface?
 
-Wireshark relies on the Npcap library, on the Npcap device driver,
-and and on the facilities that come with the OS on which it's running in
+Wireshark relies on the Npcap library, the Npcap device driver,
+and the facilities that come with the OS on which it's running in
 order to do captures.
 
 Therefore, if the OS, the Npcap library, or the Npcap driver don't

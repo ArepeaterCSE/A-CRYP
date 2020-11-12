@@ -66,13 +66,14 @@ other GUI programs.
 . The _packet bytes pane_ (see <<ChUsePacketBytesPaneSection>>) displays the
   data from the packet selected in the packet list pane, and highlights the field
   selected in the packet details pane.
+// . The _packet diagram pane_ (see <<ChUsePacketDiagramPaneSection>>) displays the packet selected in the packet list as a textbook-style diagram.
 . The _statusbar_ (see <<ChUseStatusbarSection>>) shows some detailed
   information about the current program state and the captured data.
 
 [TIP]
 ====
 The layout of the main window can be customized by changing preference settings.
-See <<ChCustPreferencesSection>> for details!
+See <<ChCustPreferencesSection>> for details.
 ====
 
 [[ChUseMainWindowNavSection]]
@@ -192,7 +193,7 @@ press the Control (or Strg in German) and the K keys together to open the
 
 [[ChUseFileMenuSection]]
 
-=== The “File” menu
+=== The “File” Menu
 
 The Wireshark file menu contains the fields shown in <<ChUseTabFile>>.
 
@@ -406,6 +407,7 @@ image::wsug_graphics/ws-view-menu.png[{screenshot-attrs}]
 |menu:Packet List[]     ||This menu item hides or shows the packet list pane, see <<ChUsePacketListPaneSection>>.
 |menu:Packet Details[]  ||This menu item hides or shows the packet details pane, see <<ChUsePacketDetailsPaneSection>>.
 |menu:Packet Bytes[]    ||This menu item hides or shows the packet bytes pane, see <<ChUsePacketBytesPaneSection>>.
+// |menu:Packet Diagram[]    ||This menu item hides or shows the packet diagram pane. See <<ChUsePacketDiagramPaneSection>>.
 |menu:Time Display Format[Date and Time of Day: 1970-01-01 01:02:03.123456]|| Selecting this tells Wireshark to display the time stamps in date and time of day format, see <<ChWorkTimeFormatsSection>>.
 
 The fields “Time of Day”, “Date and Time of Day”, “Seconds Since Beginning of
@@ -501,7 +503,7 @@ image::wsug_graphics/ws-go-menu.png[{screenshot-attrs}]
 
 [[ChUseCaptureMenuSection]]
 
-=== The “Capture” menu
+=== The “Capture” Menu
 
 The Wireshark Capture menu contains the fields shown in <<ChUseTabCap>>.
 
@@ -577,7 +579,7 @@ the chosen menu item, the current display filter string will be replaced
 or appended to by the selected protocol field in the packet details
 pane.
 
-|menu:Prepare a Filter[]            ||
+|menu:Prepare as Filter[]            ||
 Change the current display filter but won’t apply it. Depending on the
 chosen menu item, the current display filter string will be replaced or
 appended to by the selected protocol field in the packet details pane.
@@ -627,7 +629,7 @@ The Wireshark Statistics menu contains the fields shown in <<ChUseStatistics>>.
 .The “Statistics” Menu
 image::wsug_graphics/ws-statistics-menu.png[{screenshot-attrs}]
 
-All menu items will bring up a new window showing specific statistical information.
+Each menu item brings up a new window showing specific statistics.
 
 [[ChUseStatistics]]
 .Statistics menu items
@@ -675,7 +677,7 @@ The Wireshark Telephony menu contains the fields shown in <<ChUseTelephony>>.
 .The “Telephony” Menu
 image::wsug_graphics/ws-telephony-menu.png[{screenshot-attrs}]
 
-All menu items will bring up a new window showing specific telephony related statistical information.
+Each menu item shows specific telephony related statistics.
 
 [[ChUseTelephony]]
 .Telephony menu items
@@ -702,6 +704,31 @@ All menu items will bring up a new window showing specific telephony related sta
 
 |===
 
+[[ChUseWirelessMenuSection]]
+
+=== The “Wireless” Menu
+
+The Wireless menu lets you analyze Bluetooth and IEEE 802.11 wireless LAN activity as shown in <<ChUseWiresharkWirelessMenu>>.
+
+[[ChUseWiresharkWirelessMenu]]
+.The “Wireless” Menu
+image::wsug_graphics/ws-wireless-menu.png[{screenshot-attrs}]
+
+Each menu item shows specific Bluetooth and IEEE 802.11 statistics.
+
+[[ChUseWireless]]
+.Wireless menu items
+[options="header",cols="3,2,5"]
+|===
+|Menu Item|Accelerator|Description
+
+|menu:Bluetooth ATT Server Attributes[]||See <<ChWirelessBluetoothATTServerAttributes>>
+|menu:Bluetooth Devices[]||See <<ChWirelessBluetoothDevices>>
+|menu:Bluetooth HCI Summary[]||See <<ChWirelessBluetoothHCISummary>>
+|menu:WLAN Traffic[]||See <<ChWirelessWLANTraffic>>
+
+|===
+
 [[ChUseToolsMenuSection]]
 
 === The “Tools” Menu
@@ -722,7 +749,7 @@ image::wsug_graphics/ws-tools-menu.png[{screenshot-attrs}]
 It is assumed that the rules will be applied to an outside interface.
 
 |menu:Lua[]|| These options allow you to work with the Lua interpreter optionally build into Wireshark. See the “Lua Support in Wireshark” in the Wireshark Developer’s Guide.
-|menu:Credentials[]|| This allows you to extract credentials from the current capture file. Some of the dissectors have been instrumented to provide the module with usernames and passwords and more will be instrumented in te future. The window dialog provides you the packet number where the credentials have been found, the protocol that provided them, the username and the password.
+|menu:Credentials[]|| This allows you to extract credentials from the current capture file. Some of the dissectors have been instrumented to provide the module with usernames and passwords and more will be instrumented in the future. The window dialog provides you the packet number where the credentials have been found, the protocol that provided them, the username and the password.
 |===
 
 [[ChUseHelpMenuSection]]
@@ -850,10 +877,16 @@ This field is also where the current applied filter is displayed.
 Applying a display filter on large capture files might take quite a long time.
 
 |image:wsug_graphics/toolbar/filter-toolbar-recent.png[{filter-icon-attrs}]|Recent|Select from a list of recently applied filters.
-|btn:[Expression...]|Filter Expression|Open a dialog box that lets you edit a display filter from a list of protocol fields as described in <<ChWorkFilterAddExpressionSection>>
-|image:wsug_graphics/toolbar/filter-toolbar-add.png[{filter-icon-attrs}]|Add Button|Add a new filter expression button.
-|btn:[Squirrels]|Expression Button|Example filter expression button named “Squirrels”.
+|image:wsug_graphics/toolbar/filter-toolbar-add.png[{filter-icon-attrs}]|Add Button|Add a new filter button.
+|btn:[Squirrels]|Filter Button|
+Filter buttons are handy shortcuts that apply a display filter as soon as you press them.
+You can create filter buttons by pressing the btn:[{plus}] button, right-clicking in the filter button area, or opening the Filter Button section of the <<ChCustPreferencesSection,Preferences Dialog>>.
+The example shows a filter button with the label “Squirrels”.
+If you have lots of buttons you can arrange them into groups by using “//” as a label separator.
+For example if you create buttons named “Not Squirrels // Rabbits” and “Not Squirrels // Capybaras” they will show up in the toolbar under a single button named “Not Squirrels”.
+
 |===
+
 
 [[ChUsePacketListPaneSection]]
 
@@ -880,7 +913,7 @@ addresses), the IP dissector will overwrite this by its own (such as the IP
 addresses), the TCP dissector will overwrite the IP information, and so on.
 
 There are a lot of different columns available. Which columns are displayed can
-be selected by preference settings, see <<ChCustPreferencesSection>>.
+be selected by preference settings. See <<ChCustPreferencesSection>>.
 
 The default columns will show:
 
@@ -1018,6 +1051,25 @@ The context menu (right mouse click) of the tab labels will show a list of all
 available pages. This can be helpful if the size in the pane is too small for
 all the tab labels.
 
+[[ChUsePacketDiagramPaneSection]]
+
+////
+=== The “Packet Diagram” Pane
+
+The packet diagram pane shows the current packet (selected in the “Packet List”
+pane) as a diagram, similar to ones used in textbooks and IETF RFCs.
+
+[[ChUseWiresharkDiagramPane]]
+
+.The “Packet Diagram” pane
+image::wsug_graphics/ws-diagram-pane.png[{screenshot-attrs}]
+
+This pane shows the protocols and top-level protocol fields of the packet selected in the “Packet List” pane as a series of diagrams.
+
+There is a context menu (right mouse click) available.
+For details see <<ChWorkPacketDiagramPanePopUpMenu>>.
+////
+
 [[ChUseStatusbarSection]]
 
 === The Statusbar
@@ -1039,37 +1091,32 @@ This statusbar is shown while no capture file is loaded, e.g. when Wireshark is 
 .The Statusbar with a loaded capture file
 image::wsug_graphics/ws-statusbar-loaded.png[{statusbar-attrs}]
 
-* *The colorized bullet* on the left shows the highest expert info level found
-  in the currently loaded capture file. Hovering the mouse over this icon will
-  show a textual description of the expert info level, and clicking the icon
-  will bring up the Expert Infos dialog box. For a detailed description of
-  expert info, see <<ChAdvExpert>>.
+The colorized bullet...:: on the left shows the highest expert information level found in the currently loaded capture file.
+Hovering the mouse over this icon will show a description of the expert info level, and clicking the icon will bring up the Expert Information dialog box.
+For a detailed description of this dialog and each expert level, see <<ChAdvExpert>>.
 
-* *The left side* shows information about the capture file, its name, its size
-  and the elapsed time while it was being captured. Hovering over a file name
-  will show its full path and size.
+The edit icon...:: on the left side lets you add a comment to the capture file using the <<ChStatSummary,Capture File Properties>> dialog.
 
-* *The middle part* shows the current number of packets in the capture file. The
-  following values are displayed:
+The left side...:: shows the capture file name by default.
+It also shows field information when hovering over and selecting items in the packet detail and packet bytes panes, as well as general notifications.
 
-  - _Packets:_ The number of captured packets.
+The middle...:: shows the current number of packets in the capture file.
+The following values are displayed:
 
-  - _Displayed:_ The number of packets currently being displayed.
+Packets::: The number of captured packets.
 
-  - _Marked:_ The number of marked packets (only displayed if packets are
-  marked).
+Displayed::: The number of packets currently being displayed.
 
-  - _Dropped:_ The number of dropped packets (only displayed if Wireshark was
-  unable to capture all packets).
+Marked::: The number of marked packets. Only displayed if you marked any packets.
 
-  - _Ignored:_ The number of ignored packets (only displayed if packets are
-  ignored).
+Dropped::: The number of dropped packets Only displayed if Wireshark was unable to capture all packets.
 
-  - _Load time:_ The time it took to load the capture (wall clock time).
+Ignored::: The number of ignored packets Only displayed if you ignored any packets.
 
-* *The right side* shows the selected configuration profile. Clicking in this
-  part of the statusbar will bring up a menu with all available configuration
-  profiles, and selecting from this list will change the configuration profile.
+//Load time::: The time it took to load the capture (wall clock time).
+
+The right side...:: shows the selected configuration profile.
+Clicking on this part of the statusbar will bring up a menu with all available configuration profiles, and selecting from this list will change the configuration profile.
 
 [[ChUseWiresharkStatusbarProfile]]
 .The Statusbar with a configuration profile menu
@@ -1081,14 +1128,12 @@ For a detailed description of configuration profiles, see <<ChCustConfigProfiles
 .The Statusbar with a selected protocol field
 image::wsug_graphics/ws-statusbar-selected.png[{statusbar-attrs}]
 
-This is displayed if you have selected a protocol field from the “Packet
-Details” pane.
-
+This is displayed if you have selected a protocol field in the “Packet Details” pane.
 
 [TIP]
 ====
-The value between the parentheses (in this example “ipv6.src”) can be used as a
-display filter, representing the selected protocol field.
+The value between the parentheses (in this example “ipv6.src”) is the display filter field for the selected item.
+You can become more familiar with display filter fields by selecting different packet detail items.
 ====
 
 [[ChUseWiresharkStatusbarFilter]]
@@ -1096,8 +1141,7 @@ display filter, representing the selected protocol field.
 .The Statusbar with a display filter message
 image::wsug_graphics/ws-statusbar-filter.png[{statusbar-attrs}]
 
-This is displayed if you are trying to use a display filter which may have
-unexpected results. For a detailed description, see
-<<ChWorkBuildDisplayFilterMistake>>.
+This is displayed if you are trying to use a display filter which may have unexpected results.
+For a detailed description see <<ChWorkBuildDisplayFilterMistake>>.
 
 // End of WSUG Chapter 3

@@ -650,7 +650,7 @@ dissect_PNDCP_Suboption_Device(tvbuff_t *tvb, int offset, packet_info *pinfo,
         proto_item_append_text(block_item, ", DeviceVendorValue: \"%s\"", typeofstation);
 
 
-        if (pinfo->fd->visited == FALSE) {
+        if (PINFO_FD_VISITED(pinfo) == FALSE) {
             /* Create a conversation between the MAC addresses */
             conversation = find_conversation(pinfo->num, &pinfo->dl_src, &pinfo->dl_dst, ENDPOINT_NONE, 0, 0, 0);
             if (conversation == NULL) {
@@ -707,7 +707,7 @@ dissect_PNDCP_Suboption_Device(tvbuff_t *tvb, int offset, packet_info *pinfo,
         proto_item_append_text(block_item, ", \"%s\"", nameofstation);
 
 
-        if (pinfo->fd->visited == FALSE) {
+        if (PINFO_FD_VISITED(pinfo) == FALSE) {
             /* Create a conversation between the MAC addresses */
             conversation = find_conversation(pinfo->num, &pinfo->dl_src, &pinfo->dl_dst, ENDPOINT_NONE, 0, 0, 0);
             if (conversation == NULL) {
@@ -738,7 +738,7 @@ dissect_PNDCP_Suboption_Device(tvbuff_t *tvb, int offset, packet_info *pinfo,
         offset = dissect_pn_uint16(tvb, offset, pinfo, tree, hf_pn_dcp_suboption_vendor_id, &vendor_id);
         offset = dissect_pn_uint16(tvb, offset, pinfo, tree, hf_pn_dcp_suboption_device_id, &device_id);
 
-        if (pinfo->fd->visited == FALSE) {
+        if (PINFO_FD_VISITED(pinfo) == FALSE) {
             /* Create a conversation between the MAC addresses */
             conversation = find_conversation(pinfo->num, &pinfo->dl_src, &pinfo->dl_dst, ENDPOINT_NONE, 0, 0, 0);
             if (conversation == NULL) {
@@ -971,7 +971,7 @@ dissect_PNDCP_Suboption_DHCP(tvbuff_t *tvb, int offset, packet_info *pinfo,
                  * use its heuristics?
                  */
                 proto_tree_add_item(tree, hf_pn_dcp_suboption_dhcp_arbitrary_client_id, tvb, offset, dhcpparameterlength - 1, ENC_ASCII|ENC_NA);
-                offset += dhcpparameterlength;
+                offset += (dhcpparameterlength-1);
             }
         }
         break;
@@ -1167,12 +1167,15 @@ dissect_PNDCP_Suboption_Manuf(tvbuff_t *tvb, int offset, packet_info *pinfo,
     guint16 block_length;
 
     offset = dissect_pn_uint8( tvb, offset, pinfo, tree, hf_pn_dcp_suboption_manuf, NULL);
-    offset = dissect_pn_uint16(tvb, offset, pinfo, tree, hf_pn_dcp_block_length,    &block_length);
 
     pn_append_info(pinfo, dcp_item, ", Manufacturer Specific");
     proto_item_append_text(block_item, "Manufacturer Specific");
-    offset = dissect_pn_undecoded(tvb, offset, pinfo, tree, block_length);
 
+    if (tvb_reported_length_remaining(tvb, offset)>0)
+    {
+        offset = dissect_pn_uint16(tvb, offset, pinfo, tree, hf_pn_dcp_block_length, &block_length);
+        offset = dissect_pn_undecoded(tvb, offset, pinfo, tree, block_length);
+    }
     return offset;
 }
 
@@ -1232,7 +1235,7 @@ dissect_PNDCP_Block(tvbuff_t *tvb, int offset, packet_info *pinfo,
 
     proto_item_set_len(block_item, offset-ori_offset);
 
-    if ((offset-ori_offset) & 1) {
+    if (((offset-ori_offset) & 1) && (tvb_reported_length_remaining(tvb, offset) > 0)) {
         /* we have an odd number of bytes in this block, add a padding byte */
         offset = dissect_pn_padding(tvb, offset, pinfo, tree, 1);
     }
@@ -1463,12 +1466,12 @@ proto_register_pn_dcp (void)
              NULL, HFILL }},
 
         { &hf_pn_dcp_suboption_ip_ip,
-          { "IPaddress", "pn_dcp.subobtion_ip_ip",
+          { "IPaddress", "pn_dcp.suboption_ip_ip",
             FT_IPv4, BASE_NONE, NULL, 0x0,
             NULL, HFILL }},
 
         { &hf_pn_dcp_suboption_ip_subnetmask,
-          { "Subnetmask", "pn_dcp.subobtion_ip_subnetmask",
+          { "Subnetmask", "pn_dcp.suboption_ip_subnetmask",
             FT_IPv4, BASE_NONE, NULL, 0x0,
             NULL, HFILL }},
 

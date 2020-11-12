@@ -177,6 +177,7 @@ this safely].
 Tapping usually involves declaring static methods for callbacks, passing `this`
 as the tap data.
 
+[[ChUII18N]]
 ===== Internationalization and Translation
 
 Qt provides a convenient method for translating text: `Qobject::tr()`,
@@ -203,7 +204,7 @@ translation, do the following:
 - Add ui/qt/wireshark_XX.ts to `.tx/config`.
 - Translate with Qt Linguist: `linguist ui/qt/wireshark_XX.ts`.
 - Do a test build and make sure the generated _wireshark_XX.qm_ binary file is included.
-- Push your translation to Gerrit for review. See <<ChSrcContribute>> for details.
+- Push your translation to GitLab for review. See <<ChSrcContribute>> for details.
 
 Alternatively you can put your QM and flag files in the _languages_
 directory in the Wireshark user configuration directory
@@ -214,15 +215,29 @@ For more information about Qt Linguist see
 https://doc.qt.io/qt-5/qtlinguist-index.html[its manual].
 
 You can also manage translations online with
-https://www.transifex.com/projects/p/wireshark/[Transifex].
+https://www.transifex.com/wireshark/wireshark/[Transifex].
+Translation resources are organized by type of translation and development branch:
 
-Each week translations are automatically synchronized with the source
-code through the following steps:
+master::
+Qt Linguist resources in the _ui/qt_ in the master branch.
 
-- pull ts from Transifex
-- lupdate ts file
-- push and commit on Gerrit
-- push ts on Transifex
+debian::
+GNU gettext resources in the _debian_ directory in the master branch.
+
+master-_XY_::
+Qt Linguist resources in the _ui/qt_ in the _X.Y_ release branch.
+For example, master-32 matches the Wireshark 3.2 release branch.
+
+debian-_XY_::
+GNU gettext resources in the _debian_ directory in the _X.Y_ release branch.
+For example, debian-32 matches the Wireshark 3.2 release branch.
+
+Each week translations are automatically synchronized with the source code through the following steps:
+
+- Pull changes from Transifex by running `tx pull -f`.
+- Run `lupdate` on the ts files.
+- Push and commit on Gerrit.
+- Push changes to Transifex by running `tx push`.
 
 ===== Colors And Themes
 
@@ -231,7 +246,7 @@ class. Use this class when you need a standard color provided by the
 underlying operating system.
 
 Wireshark uses an extended version of the
-http://tango.freedesktop.org/Tango_Icon_Theme_Guidelines[Tango Color Palette]
+https://en.wikipedia.org/wiki/Tango_Desktop_Project[Tango Color Palette]
 for many interface elements that require custom colors. This includes the
 I/O graphs, sequence diagrams, and RTP streams. Please use this palette
 (defined in `tango_colors.h` and the *ColorUtils* class) if *QPalette*

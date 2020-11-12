@@ -22,6 +22,7 @@
 #include "packet-tls-utils.h"
 #include "packet-tn3270.h"
 #include "packet-tn5250.h"
+#include "packet-acdr.h"
 
 void proto_reg_handoff_telnet(void);
 void proto_register_telnet(void);
@@ -1006,7 +1007,7 @@ static const value_string auth_krb5_types[] = {
 static void
 dissect_authentication_type_pair(packet_info *pinfo _U_, tvbuff_t *tvb, int offset, proto_tree *tree)
 {
-  static const int * auth_mods[] = {
+  static int * const auth_mods[] = {
     &hf_telnet_auth_mod_enc,
     &hf_telnet_auth_mod_cred_fwd,
     &hf_telnet_auth_mod_how,
@@ -2179,6 +2180,9 @@ void
 proto_reg_handoff_telnet(void)
 {
   dissector_add_uint_with_preference("tcp.port", TCP_PORT_TELNET, telnet_handle);
+
+  dissector_add_uint("acdr.tls_application", TLS_APP_TELNET, telnet_handle);
+
   tn3270_handle = find_dissector_add_dependency("tn3270", proto_telnet);
   tn5250_handle = find_dissector_add_dependency("tn5250", proto_telnet);
   tls_handle = find_dissector("tls");

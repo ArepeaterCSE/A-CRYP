@@ -570,12 +570,20 @@ extern "C" {
 #define ETHERTYPE_ECP			0x8940	/* Edge Control Protocol */
 #endif
 
+#ifndef ETHERTYPE_ONOS
+#define ETHERTYPE_ONOS			0x8942	/* Open Network OS */
+#endif
+
 #ifndef ETHERTYPE_GEONETWORKING
 #define ETHERTYPE_GEONETWORKING		0x8947	/* GeoNetworking as defined in ETSI EN 302 636-4-1. */
 #endif
 
 #ifndef ETHERTYPE_NSH
 #define ETHERTYPE_NSH			0x894F	/* Network Service Header (draft-ietf-sfc-nsh-01.txt) */
+#endif
+
+#ifndef ETHERTYPE_PA_HBBACKUP
+#define ETHERTYPE_PA_HBBACKUP		0x8988	/* Paloalto Networks Cluster heartbeat backup via mgmt interfaces */
 #endif
 
 #ifndef ETHERTYPE_LOOP
@@ -598,6 +606,10 @@ extern "C" {
 #define ETHERTYPE_EERO			0x9104	/* EERO: broadcast packets sent by EERO MESH AP's (not officially registered) */
 #endif
 
+#ifndef ETHERTYPE_TECMP
+#define ETHERTYPE_TECMP			0x99FE	/* Technically Enhanced Capture Module Protocol (TECMP) */
+#endif
+
 #ifndef ETHERTYPE_6LOWPAN
 #define ETHERTYPE_6LOWPAN		0xA0ED	/* RFC 4944: Transmission of IPv6 Packets over IEEE 802.15.4 Networks */
 #endif
@@ -606,8 +618,8 @@ extern "C" {
 #define ETHERTYPE_ECPRI			0xAEFE /* Ethernet type of eCPRI */
 #endif
 
-#ifndef ETHERTYPE_LLT
-#define ETHERTYPE_LLT			0xCAFE	/* Veritas Low Latency Transport (not officially registered) */
+#ifndef ETHERTYPE_CABLELABS
+#define ETHERTYPE_CABLELABS		0xB4E3 /* Ethernet type for CableLabs layer-3 protocol */
 #endif
 
 #ifndef ETHERTYPE_XIP
@@ -618,20 +630,28 @@ extern "C" {
 #define ETHERTYPE_NWP			0xC0DF	/* Neighborhood Watch Protocol (not officially registered) */
 #endif
 
-#ifndef ETHERTYPE_TDMOE
-#define ETHERTYPE_TDMOE			0xD00D	/* Digium TDMoE packets (not officially registered) */
+#ifndef ETHERTYPE_LLT
+#define ETHERTYPE_LLT			0xCAFE	/* Veritas Low Latency Transport (not officially registered) */
 #endif
 
-#ifndef ETHERTYPE_FCFT
-#define ETHERTYPE_FCFT			0xFCFC	/* used to transport FC frames+MDS hdr internal to Cisco's MDS switch */
+#ifndef ETHERTYPE_TDMOE
+#define ETHERTYPE_TDMOE			0xD00D	/* Digium TDMoE packets (not officially registered) */
 #endif
 
 #ifndef ETHERTYPE_AVSP
 #define ETHERTYPE_AVSP			0xD28B /* Ethernet type for Arista vendor specific packet frames */
 #endif
 
-#ifndef ETHERTYPE_CABLELABS
-#define ETHERTYPE_CABLELABS		0xB4E3 /* Ethernet type for CableLabs layer-3 protocol */
+#ifndef ETHERTYPE_FCFT
+#define ETHERTYPE_FCFT			0xFCFC	/* used to transport FC frames+MDS hdr internal to Cisco's MDS switch */
+#endif
+
+#ifndef ETHERTYPE_ACIGLEAN
+#define ETHERTYPE_ACIGLEAN		0xFFF2	/* Used to transport Cisco ACI internal frames for ARP gleaning (not registered) */
+#endif
+
+#ifndef ETHERTYPE_IEEE_802_1CB
+#define ETHERTYPE_IEEE_802_1CB		0xF1C1	/* IEEE 802.1CB Frame Replication and Elimination for Reliability */
 #endif
 
 WS_DLL_PUBLIC const value_string etype_vals[];

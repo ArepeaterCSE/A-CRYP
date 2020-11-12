@@ -14,6 +14,7 @@
 
 
 #include <epan/packet.h>
+#include <epan/expert.h>
 #include <wsutil/wsgcrypt.h>
 
 /* for dissect_mscldap_string */
@@ -23,6 +24,7 @@
 #include "packet-dcerpc-netlogon.h"
 #include "packet-windows-common.h"
 #include "packet-dcerpc-lsa.h"
+#include "packet-ntlmssp.h"
 /* for keytab format */
 #include <epan/asn1.h>
 #include "packet-kerberos.h"
@@ -32,8 +34,6 @@
 
 void proto_register_dcerpc_netlogon(void);
 void proto_reg_handoff_dcerpc_netlogon(void);
-
-extern const char *gbl_nt_password;
 
 #ifdef DEBUG_NETLOGON
 #include <stdio.h>
@@ -60,9 +60,9 @@ static void printnbyte(const guint8* tab _U_,int nb _U_,const char* txt _U_,cons
 #define NETLOGON_FLAG_8000000   0x8000000
 #define NETLOGON_FLAG_4000000   0x4000000
 #define NETLOGON_FLAG_2000000   0x2000000
-#define NETLOGON_FLAG_1000000   0x1000000
+#define NETLOGON_FLAG_AES       0x1000000
 #define NETLOGON_FLAG_800000     0x800000
-#define NETLOGON_FLAG_USEAES     0x400000
+#define NETLOGON_FLAG_400000     0x400000
 #define NETLOGON_FLAG_200000     0x200000
 #define NETLOGON_FLAG_100000     0x100000
 #define NETLOGON_FLAG_80000       0x80000
@@ -136,7 +136,7 @@ static int hf_netlogon_neg_flags_20000000 = -1;
 /* static int hf_netlogon_neg_flags_2000000 = -1; */
 static int hf_netlogon_neg_flags_1000000 = -1;
 /* static int hf_netlogon_neg_flags_800000 = -1; */
-static int hf_netlogon_neg_flags_400000 = -1;
+/* static int hf_netlogon_neg_flags_400000 = -1; */
 static int hf_netlogon_neg_flags_200000 = -1;
 static int hf_netlogon_neg_flags_100000 = -1;
 static int hf_netlogon_neg_flags_80000 = -1;
@@ -204,7 +204,7 @@ static int hf_netlogon_auditing_mode = -1;
 static int hf_netlogon_max_audit_event_count = -1;
 static int hf_netlogon_event_audit_option = -1;
 static int hf_netlogon_unknown_string = -1;
-static int hf_netlogon_trust_extention = -1;
+static int hf_netlogon_trust_extension = -1;
 static int hf_netlogon_trust_max = -1;
 static int hf_netlogon_trust_offset = -1;
 static int hf_netlogon_trust_len = -1;
@@ -239,7 +239,7 @@ static int hf_netlogon_pwd_age = -1;
 static int hf_netlogon_pwd_last_set_time = -1;
 static int hf_netlogon_pwd_can_change_time = -1;
 static int hf_netlogon_pwd_must_change_time = -1;
-/* static int hf_netlogon_nt_chal_resp = -1; */
+static int hf_netlogon_nt_chal_resp = -1;
 static int hf_netlogon_lm_chal_resp = -1;
 static int hf_netlogon_credential = -1;
 static int hf_netlogon_acct_name = -1;
@@ -263,6 +263,9 @@ static int hf_netlogon_logon_srv = -1;
 /* static int hf_netlogon_principal = -1; */
 static int hf_netlogon_logon_dom = -1;
 static int hf_netlogon_resourcegroupcount = -1;
+static int hf_netlogon_accountdomaingroupcount = -1;
+static int hf_netlogon_domaingroupcount = -1;
+static int hf_netlogon_membership_domains_count = -1;
 static int hf_netlogon_downlevel_domain_name = -1;
 static int hf_netlogon_dns_domain_name = -1;
 static int hf_netlogon_ad_client_dns_name = -1;
@@ -432,10 +435,18 @@ static gint ett_trust_flags = -1;
 static gint ett_trust_attribs = -1;
 static gint ett_get_dcname_request_flags = -1;
 static gint ett_dc_flags = -1;
+static gint ett_wstr_LOGON_IDENTITY_INFO_string = -1;
+static gint ett_domain_group_memberships = -1;
+static gint ett_domains_group_memberships = -1;
+
+static expert_field ei_netlogon_auth_nthash = EI_INIT;
+static expert_field ei_netlogon_session_key = EI_INIT;
 
 typedef struct _netlogon_auth_vars {
     guint64 client_challenge;
     guint64 server_challenge;
+    md4_pass nthash;
+    int auth_fd_num;
     guint8  session_key[16];
     guint8  encryption_key[16];
     guint8  sequence[16];
@@ -449,10 +460,6 @@ typedef struct _netlogon_auth_vars {
     int next_start;
     struct _netlogon_auth_vars *next;
 } netlogon_auth_vars;
-
-typedef struct _md4_pass {
-    guint8 md4[16];
-} md4_pass;
 
 typedef struct _seen_packet {
     gboolean isseen;
@@ -557,11 +564,23 @@ static const true_false_string user_account_control_account_disabled= {
 };
 
 typedef struct _netlogon_auth_key {
-    address src;
-    address dst;
-    guint32 srcport;
-    guint32 dstport;
-    char * name;
+    /*
+     * For now we only match the client and server ip
+     * addresses, as keys can be used across tcp connections.
+     *
+     * Also note that ServerChallenge and ServerAuthenticate
+     * can be on different tcp connections!
+     *
+     * TODO:
+     * * We could have a challenge table indexed by client, server
+     *   and computer name
+     * * A good ServerAuthenticate could fill a session key table
+     *   indexed by computer name.
+     * * A DCERPC bind/alter context could lookup the session key table
+     *   and copy the session key to the DCERPC connection/auth_context.
+     */
+    address client;
+    address server;
 } netlogon_auth_key;
 
 static gint
@@ -569,33 +588,18 @@ netlogon_auth_equal (gconstpointer k1, gconstpointer k2)
 {
     const netlogon_auth_key *key1 = (const netlogon_auth_key *)k1;
     const netlogon_auth_key *key2 = (const netlogon_auth_key *)k2;
-    if(key1->name == NULL || key2->name ==NULL)
-        return ((key1->srcport == key2->srcport) && (key1->dstport == key2->dstport) && addresses_equal(&key1->src,&key2->src) &&
-                addresses_equal(&key1->dst,&key2->dst));
-    else
-        return ((strcmp(key1->name,key2->name)==0) && addresses_equal(&key1->src,&key2->src) &&
-                addresses_equal(&key1->dst,&key2->dst));
+
+    return (addresses_equal(&key1->client,&key2->client) && addresses_equal(&key1->server,&key2->server));
 }
 
 static guint
 netlogon_auth_hash (gconstpointer k)
 {
     const netlogon_auth_key *key1 = (const netlogon_auth_key *)k;
-    guint hash_val1;
-    if(key1->name == NULL) {
-        hash_val1 = key1->dstport;
-        hash_val1 += key1->srcport;
-    }
-    else {
-        unsigned int i = 0;
-        hash_val1 = 0;
-        for(i=0; key1->name[i]; i++) {
-            hash_val1 += key1->name[i];
-        }
-    }
+    guint hash_val1 = 0;
 
-    hash_val1 = add_address_to_hash(hash_val1, &key1->src);
-    hash_val1 = add_address_to_hash(hash_val1, &key1->dst);
+    hash_val1 = add_address_to_hash(hash_val1, &key1->client);
+    hash_val1 = add_address_to_hash(hash_val1, &key1->server);
     return hash_val1;
 }
 static int
@@ -603,7 +607,7 @@ netlogon_dissect_EXTRA_FLAGS(tvbuff_t *tvb, int offset,
                              packet_info *pinfo, proto_tree *parent_tree, dcerpc_info *di, guint8 *drep)
 {
     guint32 mask;
-    static const int * extraflags[] = {
+    static int * const extraflags[] = {
         &hf_netlogon_extra_flags_root_forest,
         &hf_netlogon_trust_flags_dc_firsthop,
         &hf_netlogon_trust_flags_rodc_to_dc,
@@ -622,6 +626,97 @@ netlogon_dissect_EXTRA_FLAGS(tvbuff_t *tvb, int offset,
     proto_tree_add_bitmask_value_with_flags(parent_tree, tvb, offset-4, hf_netlogon_extraflags, ett_trust_flags, extraflags, mask, BMT_NO_APPEND);
     return offset;
 }
+
+struct LOGON_INFO_STATE;
+
+struct LOGON_INFO_STATE_CB {
+    struct LOGON_INFO_STATE *state;
+    ntlmssp_blob     *response;
+    const guint8     **name_ptr;
+    int              name_levels;
+};
+
+struct LOGON_INFO_STATE {
+    packet_info      *pinfo;
+    proto_tree       *tree;
+    guint8           server_challenge[8];
+    ntlmssp_blob     nt_response;
+    ntlmssp_blob     lm_response;
+    ntlmssp_header_t ntlmssph;
+    struct LOGON_INFO_STATE_CB domain_cb, acct_cb, host_cb, nt_cb, lm_cb;
+};
+
+static void dissect_LOGON_INFO_STATE_finish(struct LOGON_INFO_STATE *state)
+{
+    if (state->ntlmssph.acct_name != NULL &&
+        state->nt_response.length >= 24 &&
+        state->lm_response.length >= 24)
+    {
+        if (state->ntlmssph.domain_name == NULL) {
+                state->ntlmssph.domain_name = "";
+        }
+        if (state->ntlmssph.host_name == NULL) {
+                state->ntlmssph.host_name = "";
+        }
+
+        ntlmssp_create_session_key(state->pinfo,
+                                   state->tree,
+                                   &state->ntlmssph,
+                                   0, /* NTLMSSP_ flags */
+                                   state->server_challenge,
+                                   NULL, /* encryptedsessionkey */
+                                   &state->nt_response,
+                                   &state->lm_response);
+    }
+}
+
+static void dissect_ndr_lm_nt_byte_array(packet_info *pinfo,
+                                         proto_tree *tree,
+                                         proto_item *item _U_,
+                                         dcerpc_info *di,
+                                         tvbuff_t *tvb,
+                                         int start_offset,
+                                         int end_offset,
+                                         void *callback_args)
+{
+    struct LOGON_INFO_STATE_CB *cb_ref = (struct LOGON_INFO_STATE_CB *)callback_args;
+    struct LOGON_INFO_STATE *state = NULL;
+    int offset = start_offset;
+    guint64 tmp;
+    guint16 len;
+
+    if (cb_ref == NULL) {
+        return;
+    }
+    state = cb_ref->state;
+
+    if (di->conformant_run) {
+        /* just a run to handle conformant arrays, no scalars to dissect */
+        return;
+    }
+
+    /* NDR array header */
+    ALIGN_TO_5_BYTES
+    if (di->call_data->flags & DCERPC_IS_NDR64) {
+        offset += 3 * 8;
+    } else {
+        offset += 3 * 4;
+    }
+
+    tmp = end_offset - offset;
+    if (tmp > NTLMSSP_BLOB_MAX_SIZE) {
+        tmp = NTLMSSP_BLOB_MAX_SIZE;
+    }
+    len = (guint16)tmp;
+    cb_ref->response->length = len;
+    cb_ref->response->contents = (guint8 *)tvb_memdup(wmem_packet_scope(), tvb, offset, len);
+    if (len > 24) {
+        dissect_ntlmv2_response(tvb, pinfo, tree, offset, len);
+    }
+
+    dissect_LOGON_INFO_STATE_finish(state);
+}
+
 static int
 dissect_ndr_lm_nt_hash_cb(tvbuff_t *tvb, int offset,
                           packet_info *pinfo, proto_tree *tree,
@@ -659,32 +754,30 @@ dissect_ndr_lm_nt_hash_cb(tvbuff_t *tvb, int offset,
 
     return offset;
 }
+
 static int
 dissect_ndr_lm_nt_hash_helper(tvbuff_t *tvb, int offset,
                               packet_info *pinfo, proto_tree *tree,
-                              dcerpc_info *di, guint8 *drep, int hf_index, int levels _U_,
-                              gboolean add_subtree)
+                              dcerpc_info *di, guint8 *drep, int hf_index,
+                              struct LOGON_INFO_STATE_CB *cb_ref)
 {
-    proto_tree *subtree = tree;
+    proto_tree *subtree;
 
-    if (add_subtree) {
-
-        subtree = proto_tree_add_subtree(
+    subtree = proto_tree_add_subtree(
             tree, tvb, offset, 0, ett_LM_OWF_PASSWORD, NULL,
             proto_registrar_get_name(hf_index));
-    }
 
     return dissect_ndr_lm_nt_hash_cb(
         tvb, offset, pinfo, subtree, di, drep, hf_index,
-        NULL, NULL);
-    /*cb_wstr_postprocess, GINT_TO_POINTER(2 + levels));*/
+        dissect_ndr_lm_nt_byte_array, cb_ref);
 }
+
 static int
 netlogon_dissect_USER_ACCOUNT_CONTROL(tvbuff_t *tvb, int offset,
                                       packet_info *pinfo, proto_tree *parent_tree, dcerpc_info *di, guint8 *drep)
 {
     guint32 mask;
-    static const int * uac[] = {
+    static int * const uac[] = {
         &hf_netlogon_user_account_control_dont_require_preauth,
         &hf_netlogon_user_account_control_use_des_key_only,
         &hf_netlogon_user_account_control_not_delegated,
@@ -935,7 +1028,56 @@ netlogon_dissect_BYTE_array(tvbuff_t *tvb, int offset,
 }
 
 
+static void cb_wstr_LOGON_IDENTITY_INFO(packet_info *pinfo, proto_tree *tree,
+                                        proto_item *item, dcerpc_info *di,
+                                        tvbuff_t *tvb,
+                                        int start_offset, int end_offset,
+                                        void *callback_args)
+{
+    dcerpc_call_value *dcv = (dcerpc_call_value *)di->call_data;
+    struct LOGON_INFO_STATE_CB *cb_ref =
+       (struct LOGON_INFO_STATE_CB *)callback_args;
+    struct LOGON_INFO_STATE *state = cb_ref->state;
 
+    cb_wstr_postprocess(pinfo, tree, item, di, tvb, start_offset, end_offset,
+                        GINT_TO_POINTER(cb_ref->name_levels));
+
+    if (*cb_ref->name_ptr == NULL) {
+        *cb_ref->name_ptr = (const guint8 *)dcv->private_data;
+    }
+
+    dissect_LOGON_INFO_STATE_finish(state);
+}
+
+static int
+dissect_ndr_wstr_LOGON_IDENTITY_INFO(tvbuff_t *tvb, int offset,
+                                     packet_info *pinfo, proto_tree *tree,
+                                     dcerpc_info *di, guint8 *drep,
+                                     int hf_index, int levels,
+                                     struct LOGON_INFO_STATE_CB *cb_ref)
+{
+    proto_item *item = NULL;
+    proto_tree *subtree = NULL;
+
+    if (cb_ref == NULL) {
+          return dissect_ndr_counted_string(tvb, offset, pinfo, tree, di, drep,
+                                            hf_index, levels);
+    }
+
+    subtree = proto_tree_add_subtree(tree, tvb, offset, 0,
+                                     ett_wstr_LOGON_IDENTITY_INFO_string, &item,
+                                     proto_registrar_get_name(hf_index));
+
+    /*
+     * Add 2 levels, so that the string gets attached to the
+     * "Character Array" top-level item and to the top-level item
+     * added above.
+     */
+    cb_ref->name_levels = 2 + levels;
+    cb_ref->name_levels |= CB_STR_SAVE;
+    return dissect_ndr_counted_string_cb(tvb, offset, pinfo, subtree, di, drep,
+                                         hf_index, cb_wstr_LOGON_IDENTITY_INFO, cb_ref);
+}
 
 /*
  * IDL typedef struct {
@@ -949,11 +1091,21 @@ netlogon_dissect_BYTE_array(tvbuff_t *tvb, int offset,
 static int
 netlogon_dissect_LOGON_IDENTITY_INFO(tvbuff_t *tvb, int offset,
                                      packet_info *pinfo, proto_tree *parent_tree,
-                                     dcerpc_info *di, guint8 *drep)
+                                     dcerpc_info *di, guint8 *drep,
+                                     struct LOGON_INFO_STATE *state)
 {
+    struct LOGON_INFO_STATE_CB *domain_cb = NULL;
+    struct LOGON_INFO_STATE_CB *acct_cb = NULL;
+    struct LOGON_INFO_STATE_CB *host_cb = NULL;
     proto_item *item=NULL;
     proto_tree *tree=NULL;
     int old_offset=offset;
+
+    if (state != NULL) {
+        domain_cb = &state->domain_cb;
+        acct_cb = &state->acct_cb;
+        host_cb = &state->host_cb;
+    }
 
     if(parent_tree){
         tree = proto_tree_add_subtree(parent_tree, tvb, offset, 0,
@@ -963,8 +1115,8 @@ netlogon_dissect_LOGON_IDENTITY_INFO(tvbuff_t *tvb, int offset,
     /* XXX: It would be nice to get the domain and account name
        displayed in COL_INFO. */
 
-    offset = dissect_ndr_counted_string(tvb, offset, pinfo, tree, di, drep,
-                                        hf_netlogon_logon_dom, 0);
+    offset = dissect_ndr_wstr_LOGON_IDENTITY_INFO(tvb, offset, pinfo, tree, di, drep,
+                                                  hf_netlogon_logon_dom, 0, domain_cb);
 
     offset = dissect_ndr_uint32(tvb, offset, pinfo, tree, di, drep,
                                 hf_netlogon_param_ctrl, NULL);
@@ -972,11 +1124,11 @@ netlogon_dissect_LOGON_IDENTITY_INFO(tvbuff_t *tvb, int offset,
     offset = dissect_ndr_duint32(tvb, offset, pinfo, tree, di, drep,
                                  hf_netlogon_logon_id, NULL);
 
-    offset = dissect_ndr_counted_string(tvb, offset, pinfo, tree, di, drep,
-                                        hf_netlogon_acct_name, 1);
+    offset = dissect_ndr_wstr_LOGON_IDENTITY_INFO(tvb, offset, pinfo, tree, di, drep,
+                                                  hf_netlogon_acct_name, 1, acct_cb);
 
-    offset = dissect_ndr_counted_string(tvb, offset, pinfo, tree, di, drep,
-                                        hf_netlogon_workstation, 0);
+    offset = dissect_ndr_wstr_LOGON_IDENTITY_INFO(tvb, offset, pinfo, tree, di, drep,
+                                                  hf_netlogon_workstation, 0, host_cb);
 
 #ifdef REMOVED
     /* NetMon does not recognize these bytes. I'll comment them out until someone complains */
@@ -1067,7 +1219,8 @@ netlogon_dissect_INTERACTIVE_INFO(tvbuff_t *tvb, int offset,
                                   dcerpc_info *di, guint8 *drep)
 {
     offset = netlogon_dissect_LOGON_IDENTITY_INFO(tvb, offset,
-                                                  pinfo, tree, di, drep);
+                                                  pinfo, tree, di, drep,
+                                                  NULL);
 
     offset = netlogon_dissect_LM_OWF_PASSWORD(tvb, offset,
                                               pinfo, tree, di, drep);
@@ -1100,98 +1253,53 @@ netlogon_dissect_CHALLENGE(tvbuff_t *tvb, int offset,
     return offset;
 }
 
-#if 0
-/*
- * IDL typedef struct {
- * IDL   LOGON_IDENTITY_INFO logon_info;
- * IDL   CHALLENGE chal;
- * IDL   STRING ntchallengeresponse;
- * IDL   STRING lmchallengeresponse;
- * IDL } NETWORK_INFO;
- */
-static void dissect_nt_chal_resp_cb(packet_info *pinfo _U_, proto_tree *tree,
-                                    proto_item *item _U_, tvbuff_t *tvb,
-                                    int start_offset, int end_offset,
-                                    void *callback_args )
-{
-    int len;
-    gint options = GPOINTER_TO_INT(callback_args);
-    gint levels = CB_STR_ITEM_LEVELS(options);
-    char *s;
-
-
-    /* Skip over 3 guint32's in NDR format */
-
-    if (start_offset % 4)
-        start_offset += 4 - (start_offset % 4);
-
-    start_offset += 12;
-    len = end_offset - start_offset;
-
-    s = tvb_bytes_to_str(wmem_packet_scope(), tvb, start_offset, len);
-
-    /* Append string to upper-level proto_items */
-
-    if (levels > 0 && item && s && s[0]) {
-        proto_item_append_text(item, ": %s", s);
-        item = item->parent;
-        levels--;
-        if (levels > 0) {
-            proto_item_append_text(item, ": %s", s);
-            item = item->parent;
-            levels--;
-            while (levels > 0) {
-                proto_item_append_text(item, " %s", s);
-                item = item->parent;
-                levels--;
-            }
-        }
-    }
-    /* Call ntlmv2 response dissector */
-
-    if (len > 24)
-        dissect_ntlmv2_response(tvb, tree, start_offset, len);
-}
-#endif
-
 static int
 netlogon_dissect_NETWORK_INFO(tvbuff_t *tvb, int offset,
                               packet_info *pinfo, proto_tree *tree,
                               dcerpc_info *di, guint8 *drep)
 {
+    struct LOGON_INFO_STATE *state =
+        (struct LOGON_INFO_STATE *)di->private_data;
+    int              last_offset;
+    struct LOGON_INFO_STATE_CB *nt_cb = NULL;
+    struct LOGON_INFO_STATE_CB *lm_cb = NULL;
+
+    if (state == NULL) {
+        state = wmem_new0(wmem_packet_scope(), struct LOGON_INFO_STATE);
+        state->ntlmssph = (ntlmssp_header_t) { .type = NTLMSSP_AUTH, };
+        state->domain_cb.state = state;
+        state->domain_cb.name_ptr = &state->ntlmssph.domain_name;
+        state->acct_cb.state = state;
+        state->acct_cb.name_ptr = &state->ntlmssph.acct_name;
+        state->host_cb.state = state;
+        state->host_cb.name_ptr = &state->ntlmssph.host_name;
+        state->nt_cb.state = state;
+        state->nt_cb.response = &state->nt_response;
+        state->lm_cb.state = state;
+        state->lm_cb.response = &state->lm_response;
+        di->private_data = state;
+    }
+    state->pinfo = pinfo;
+    state->tree = tree;
 
     offset = netlogon_dissect_LOGON_IDENTITY_INFO(tvb, offset,
-                                                  pinfo, tree, di, drep);
+                                                  pinfo, tree, di, drep,
+                                                  state);
+    last_offset = offset;
     offset = netlogon_dissect_CHALLENGE(tvb, offset,
                                         pinfo, tree, di, drep);
-#if 0
-    offset = dissect_ndr_str_pointer_item(tvb, offset, pinfo, tree, di, drep,
-                                          NDR_POINTER_UNIQUE, "NT ",
-                                          hf_netlogon_nt_owf_password, 0);
-    offset = dissect_ndr_uint32(tvb, offset, pinfo, tree, di, drep,
-                                hf_netlogon_data_length, NULL);
-#endif
-    offset = dissect_ndr_lm_nt_hash_helper(tvb,offset,pinfo, tree, di, drep, hf_netlogon_lm_chal_resp, 0,TRUE);
-    offset = dissect_ndr_lm_nt_hash_helper(tvb,offset,pinfo, tree, di, drep, hf_netlogon_lm_chal_resp, 0,TRUE);
-    /* Not really sure that it really works with NTLM v2 ....*/
-#if 0
-    offset = netlogon_dissect_LM_OWF_PASSWORD(tvb, offset,
-                                              pinfo, tree, di, drep);
-
-    offset = netlogon_dissect_NT_OWF_PASSWORD(tvb, offset,
-                                              pinfo, tree, di, drep);
-#endif
+    if (offset == (last_offset + 8)) {
+        tvb_memcpy(tvb, state->server_challenge, last_offset, 8);
+        nt_cb = &state->nt_cb;
+        lm_cb = &state->lm_cb;
+    }
+    offset = dissect_ndr_lm_nt_hash_helper(tvb,offset,pinfo, tree, di, drep,
+                                           hf_netlogon_nt_chal_resp,
+                                           nt_cb);
+    offset = dissect_ndr_lm_nt_hash_helper(tvb,offset,pinfo, tree, di, drep,
+                                           hf_netlogon_lm_chal_resp,
+                                           lm_cb);
     return offset;
-#if 0
-    offset = dissect_ndr_counted_byte_array_cb(
-        tvb, offset, pinfo, tree, di, drep, hf_netlogon_nt_chal_resp,
-        dissect_nt_chal_resp_cb,GINT_TO_POINTER(2));
-
-    offset = dissect_ndr_counted_byte_array(tvb, offset, pinfo, tree, di, drep,
-                                            hf_netlogon_lm_chal_resp, 0);
-
-    return offset;
-#endif
 }
 
 
@@ -1208,7 +1316,8 @@ netlogon_dissect_SERVICE_INFO(tvbuff_t *tvb, int offset,
                               dcerpc_info *di, guint8 *drep)
 {
     offset = netlogon_dissect_LOGON_IDENTITY_INFO(tvb, offset,
-                                                  pinfo, tree, di, drep);
+                                                  pinfo, tree, di, drep,
+                                                  NULL);
 
     offset = netlogon_dissect_LM_OWF_PASSWORD(tvb, offset,
                                               pinfo, tree, di, drep);
@@ -1225,7 +1334,8 @@ netlogon_dissect_GENERIC_INFO(tvbuff_t *tvb, int offset,
                               dcerpc_info *di, guint8 *drep)
 {
     offset = netlogon_dissect_LOGON_IDENTITY_INFO(tvb, offset,
-                                                  pinfo, tree, di, drep);
+                                                  pinfo, tree, di, drep,
+                                                  NULL);
 
     offset = dissect_ndr_counted_string(tvb, offset, pinfo, tree, di, drep,
                                         hf_netlogon_package_name, 0|CB_STR_SAVE);
@@ -1369,7 +1479,7 @@ netlogon_dissect_GROUP_MEMBERSHIP_ATTRIBUTES(tvbuff_t *tvb, int offset,
                                              packet_info *pinfo, proto_tree *parent_tree, dcerpc_info *di, guint8 *drep)
 {
     guint32 mask;
-    static const int * attr[] = {
+    static int * const attr[] = {
         &hf_netlogon_group_attrs_enabled,
         &hf_netlogon_group_attrs_enabled_by_default,
         &hf_netlogon_group_attrs_mandatory,
@@ -1464,7 +1574,7 @@ netlogon_dissect_USER_FLAGS(tvbuff_t *tvb, int offset,
                             packet_info *pinfo, proto_tree *parent_tree, dcerpc_info *di, guint8 *drep)
 {
     guint32 mask;
-    static const int * flags[] = {
+    static int * const flags[] = {
         &hf_netlogon_user_flags_resource_groups,
         &hf_netlogon_user_flags_extra_sids,
         NULL
@@ -1480,6 +1590,104 @@ netlogon_dissect_USER_FLAGS(tvbuff_t *tvb, int offset,
 
     proto_tree_add_bitmask_value_with_flags(parent_tree, tvb, offset-4, hf_netlogon_user_flags, ett_user_flags, flags, mask, BMT_NO_APPEND);
     return offset;
+}
+
+static int
+netlogon_dissect_GROUP_MEMBERSHIPS(tvbuff_t *tvb, int offset,
+                                   packet_info *pinfo, proto_tree *tree,
+                                   dcerpc_info *di, guint8 *drep,
+                                   int hf_count, const char *array_name)
+{
+    guint32 rgc;
+
+    offset = dissect_ndr_uint32(tvb, offset, pinfo, tree, di, drep,
+                                hf_count, &rgc);
+
+    offset = dissect_ndr_pointer(tvb, offset, pinfo, tree, di, drep,
+                                 netlogon_dissect_GROUP_MEMBERSHIP_ARRAY, NDR_POINTER_UNIQUE,
+                                 array_name, -1);
+
+    return offset;
+}
+
+static int
+netlogon_dissect_DOMAIN_GROUP_MEMBERSHIPS(tvbuff_t *tvb, int offset,
+                        packet_info *pinfo, proto_tree *parent_tree,
+                        dcerpc_info *di, guint8 *drep,
+                        int hf_count, const char *name)
+{
+        proto_item *item=NULL;
+        proto_tree *tree=NULL;
+        int old_offset=offset;
+
+        if(parent_tree){
+                tree = proto_tree_add_subtree(parent_tree, tvb, offset, 0,
+                                              ett_domain_group_memberships,
+                                              &item, name);
+        }
+
+        offset = dissect_ndr_nt_PSID(tvb, offset, pinfo, tree, di, drep);
+
+        offset = netlogon_dissect_GROUP_MEMBERSHIPS(tvb, offset,
+                                                    pinfo, tree,
+                                                    di, drep,
+                                                    hf_count,
+                                                    "GroupIDs");
+
+        proto_item_set_len(item, offset-old_offset);
+        return offset;
+}
+
+static int
+netlogon_dissect_DOMAIN_GROUP_MEMBERSHIPS_WRAPPER(tvbuff_t *tvb, int offset,
+                        packet_info *pinfo, proto_tree *tree,
+                        dcerpc_info *di, guint8 *drep)
+{
+        return netlogon_dissect_DOMAIN_GROUP_MEMBERSHIPS(tvb, offset,
+                                                         pinfo, tree,
+                                                         di, drep,
+                                                         hf_netlogon_domaingroupcount,
+                                                         "DomainGroupIDs");
+}
+
+static int
+netlogon_dissect_DOMAIN_GROUP_MEMBERSHIP_ARRAY(tvbuff_t *tvb, int offset,
+                                        packet_info *pinfo, proto_tree *tree,
+                                        dcerpc_info *di, guint8 *drep)
+{
+    offset = dissect_ndr_ucarray(tvb, offset, pinfo, tree, di, drep,
+                                 netlogon_dissect_DOMAIN_GROUP_MEMBERSHIPS_WRAPPER);
+
+    return offset;
+}
+
+static int
+netlogon_dissect_DOMAINS_GROUP_MEMBERSHIPS(tvbuff_t *tvb, int offset,
+                        packet_info *pinfo, proto_tree *parent_tree,
+                        dcerpc_info *di, guint8 *drep,
+                        int hf_count, const char *name)
+{
+        proto_item *item=NULL;
+        proto_tree *tree=NULL;
+        int old_offset=offset;
+        guint32 rgc;
+
+        if(parent_tree){
+                tree = proto_tree_add_subtree(parent_tree, tvb, offset, 0,
+                                              ett_domains_group_memberships,
+                                              &item, name);
+        }
+
+        offset = dissect_ndr_uint32(tvb, offset, pinfo, tree, di, drep,
+                                    hf_count, &rgc);
+
+        offset = dissect_ndr_pointer(tvb, offset, pinfo, tree, di, drep,
+                                     netlogon_dissect_DOMAIN_GROUP_MEMBERSHIP_ARRAY,
+                                     NDR_POINTER_UNIQUE,
+                                     name, -1);
+
+        proto_item_set_len(item, offset-old_offset);
+        return offset;
 }
 
 /*
@@ -1566,12 +1774,10 @@ netlogon_dissect_VALIDATION_SAM_INFO(tvbuff_t *tvb, int offset,
     offset = dissect_ndr_uint32(tvb, offset, pinfo, tree, di, drep,
                                 hf_netlogon_group_rid, NULL);
 
-    offset = dissect_ndr_uint32(tvb, offset, pinfo, tree, di, drep,
-                                hf_netlogon_num_rids, NULL);
-
-    offset = dissect_ndr_pointer(tvb, offset, pinfo, tree, di, drep,
-                                 netlogon_dissect_GROUP_MEMBERSHIP_ARRAY, NDR_POINTER_UNIQUE,
-                                 "GROUP_MEMBERSHIP_ARRAY", -1);
+    offset = netlogon_dissect_GROUP_MEMBERSHIPS(tvb, offset,
+                              pinfo, tree, di, drep,
+                              hf_netlogon_num_rids,
+                              "GroupIDs");
 
     offset = netlogon_dissect_USER_FLAGS(tvb, offset,
                                          pinfo, tree, di, drep);
@@ -1799,6 +2005,7 @@ netlogon_dissect_VALIDATION_SAM_INFO4(tvbuff_t *tvb, int offset,
                                         hf_netlogon_dummy_string10, 0);
     return offset;
 }
+
 /*
  * IDL typedef struct {
  * IDL   uint64 LogonTime;
@@ -1839,7 +2046,6 @@ netlogon_dissect_PAC_LOGON_INFO(tvbuff_t *tvb, int offset,
                                 packet_info *pinfo, proto_tree *tree,
                                 dcerpc_info *di, guint8 *drep)
 {
-    guint32 rgc;
     offset = netlogon_dissect_VALIDATION_SAM_INFO(tvb,offset,pinfo,tree,di, drep);
 #if 0
     int i;
@@ -1933,15 +2139,10 @@ netlogon_dissect_PAC_LOGON_INFO(tvbuff_t *tvb, int offset,
                                  dissect_ndr_nt_SID_AND_ATTRIBUTES_ARRAY, NDR_POINTER_UNIQUE,
                                  "SID_AND_ATTRIBUTES_ARRAY:", -1);
 
-
-    offset = dissect_ndr_nt_PSID(tvb, offset, pinfo, tree, di, drep);
-
-    offset = dissect_ndr_uint32(tvb, offset, pinfo, tree, di, drep,
-                                hf_netlogon_resourcegroupcount, &rgc);
-
-    offset = dissect_ndr_pointer(tvb, offset, pinfo, tree, di, drep,
-                                 netlogon_dissect_GROUP_MEMBERSHIP_ARRAY, NDR_POINTER_UNIQUE,
-                                 "ResourceGroupIDs", -1);
+    offset = netlogon_dissect_DOMAIN_GROUP_MEMBERSHIPS(tvb, offset,
+                              pinfo, tree, di, drep,
+                              hf_netlogon_resourcegroupcount,
+                              "ResourceGroupIDs");
 
     return offset;
 }
@@ -1982,6 +2183,52 @@ netlogon_dissect_PAC_S4U_DELEGATION_INFO(tvbuff_t *tvb, int offset,
     offset = dissect_ndr_pointer(tvb, offset, pinfo, tree, di, drep,
                                  netlogon_dissect_S4U_Transited_Services_array, NDR_POINTER_UNIQUE,
                                  "S4UTransitedServices", -1);
+
+    return offset;
+}
+
+/*
+ * IDL typedef struct {
+ * IDL   long UserId;
+ * IDL   long PrimaryGroupId;
+ * IDL   SID AccountDomainId;
+ * IDL   long AccountGroupCount;
+ * IDL   [size_is(AccountGroupCount)] PGROUP_MEMBERSHIP AccountGroupIds;
+ * IDL   ULONG SidCount;
+ * IDL   [size_is(SidCount)] PKERB_SID_AND_ATTRIBUTES ExtraSids;
+ * IDL   ULONG DomainGroupCount;
+ * IDL   [size_is(DomainGroupCount)] PDOMAIN_GROUP_MEMBERSHIP DomainGroup;
+ * IDL } PAC_DEVICE_INFO;
+ */
+int
+netlogon_dissect_PAC_DEVICE_INFO(tvbuff_t *tvb, int offset,
+                                 packet_info *pinfo, proto_tree *tree,
+                                 dcerpc_info *di, guint8 *drep)
+{
+    offset = dissect_ndr_uint32(tvb, offset, pinfo, tree, di, drep,
+                                hf_netlogon_user_rid, NULL);
+
+    offset = dissect_ndr_uint32(tvb, offset, pinfo, tree, di, drep,
+                                hf_netlogon_group_rid, NULL);
+
+    offset = dissect_ndr_nt_PSID(tvb, offset, pinfo, tree, di, drep);
+
+    offset = netlogon_dissect_GROUP_MEMBERSHIPS(tvb, offset,
+                              pinfo, tree, di, drep,
+                              hf_netlogon_accountdomaingroupcount,
+                              "AccountDomainGroupIds");
+
+    offset = dissect_ndr_uint32(tvb, offset, pinfo, tree, di, drep,
+                                hf_netlogon_num_sid, NULL);
+
+    offset = dissect_ndr_pointer(tvb, offset, pinfo, tree, di, drep,
+                                 dissect_ndr_nt_SID_AND_ATTRIBUTES_ARRAY, NDR_POINTER_UNIQUE,
+                                 "ExtraSids:SID_AND_ATTRIBUTES_ARRAY:", -1);
+
+    offset = netlogon_dissect_DOMAINS_GROUP_MEMBERSHIPS(tvb, offset,
+                              pinfo, tree, di, drep,
+                              hf_netlogon_membership_domains_count,
+                              "ExtraDomain Membership Array");
 
     return offset;
 }
@@ -2372,23 +2619,15 @@ netlogon_dissect_netrlogonsamlogoff_reply(tvbuff_t *tvb, int offset,
     return offset;
 }
 
-static void generate_hash_key(packet_info *pinfo,unsigned char is_server,netlogon_auth_key *key,char* name)
+static void generate_hash_key(packet_info *pinfo,unsigned char is_server,netlogon_auth_key *key)
 {
     if(is_server) {
-        key->dstport = pinfo->srcport;
-        key->srcport = pinfo->destport;
-        copy_address_shallow(&key->dst,&pinfo->src);
-        copy_address_shallow(&key->src,&pinfo->dst);
-        /* name has been durably allocated */
-        key->name = name;
+        copy_address_shallow(&key->server,&pinfo->src);
+        copy_address_shallow(&key->client,&pinfo->dst);
     }
     else {
-        copy_address_shallow(&key->dst,&pinfo->dst);
-        copy_address_shallow(&key->src,&pinfo->src);
-        key->dstport = pinfo->destport;
-        key->srcport = pinfo->srcport;
-        /* name has been durably allocated */
-        key->name = name;
+        copy_address_shallow(&key->server,&pinfo->dst);
+        copy_address_shallow(&key->client,&pinfo->src);
     }
 
 }
@@ -2420,10 +2659,10 @@ netlogon_dissect_netrserverreqchallenge_rqst(tvbuff_t *tvb, int offset,
         cb_wstr_postprocess,
         GINT_TO_POINTER(CB_STR_COL_INFO |CB_STR_SAVE | 1));
 
-    debugprintf("1)Len %d offset %d txt %s\n",(int) strlen(dcv->private_data),offset,(char*)dcv->private_data);
+    debugprintf("1)Len %d offset %d txt %s\n",(int) strlen((char *)dcv->private_data),offset,(char*)dcv->private_data);
     vars = wmem_new0(wmem_file_scope(), netlogon_auth_vars);
     vars->client_name = wmem_strdup(wmem_file_scope(), (const guint8 *)dcv->private_data);
-    debugprintf("2)Len %d offset %d txt %s\n",(int) strlen(dcv->private_data),offset,vars->client_name);
+    debugprintf("2)Len %d offset %d txt %s\n",(int) strlen((char *)dcv->private_data),offset,vars->client_name);
 
     offset = dissect_dcerpc_8bytes(tvb, offset, pinfo, tree, drep,
                                    hf_client_challenge,&vars->client_challenge);
@@ -2433,12 +2672,12 @@ netlogon_dissect_netrserverreqchallenge_rqst(tvbuff_t *tvb, int offset,
     vars->next_start = -1;
     vars->next = NULL;
 
-    generate_hash_key(pinfo,0,&key,NULL);
+    generate_hash_key(pinfo,0,&key);
     existing_vars = (netlogon_auth_vars *)wmem_map_lookup(netlogon_auths, &key);
     if (!existing_vars) {
         netlogon_auth_key *k = (netlogon_auth_key *)wmem_memdup(wmem_file_scope(), &key, sizeof(netlogon_auth_key));
-        copy_address_wmem(wmem_file_scope(), &k->src, &key.src);
-        copy_address_wmem(wmem_file_scope(), &k->dst, &key.dst);
+        copy_address_wmem(wmem_file_scope(), &k->client, &key.client);
+        copy_address_wmem(wmem_file_scope(), &k->server, &key.server);
         debugprintf("Adding initial vars with this start packet = %d\n",vars->start);
         wmem_map_insert(netlogon_auths, k, vars);
     }
@@ -2457,31 +2696,6 @@ netlogon_dissect_netrserverreqchallenge_rqst(tvbuff_t *tvb, int offset,
             existing_vars->next = vars;
         }
     }
-    /* used by other rpc that use schannel ie lsa */
-#if 0
-    generate_hash_key(pinfo,0,&key,vars->client_name);
-    existing_vars = NULL;
-    existing_vars = wmem_map_lookup(schannel_auths, key);
-    if (!existing_vars)
-    {
-        netlogon_auth_key *k = (netlogon_auth_key *)wmem_memdup(wmem_file_scope(), &key, sizeof(netlogon_auth_key));
-        copy_address_wmem(wmem_file_scope(), &k->src, &key.src);
-        copy_address_wmem(wmem_file_scope(), &k->dst, &key.dst);
-        wmem_map_insert(schannel_auths, k, vars);
-    }
-    else
-    {
-        while(existing_vars->next != NULL && existing_vars->start <= vars->start) {
-            existing_vars = existing_vars->next;
-        }
-        if(existing_vars->next != NULL || existing_vars == vars) {
-            debugprintf("It seems that I already record this vars (schannel hash)%d\n",vars->start);
-        }
-        else {
-            existing_vars->next_start = pinfo->num;
-            existing_vars->next = vars;
-        }
-#endif
     return offset;
 }
 
@@ -2493,7 +2707,7 @@ netlogon_dissect_netrserverreqchallenge_reply(tvbuff_t *tvb, int offset,
     netlogon_auth_key key;
     guint64 server_challenge;
 
-    generate_hash_key(pinfo,1,&key,NULL);
+    generate_hash_key(pinfo,1,&key);
     vars = (netlogon_auth_vars *)wmem_map_lookup(netlogon_auths,(gconstpointer*) &key);
 
     offset = dissect_dcerpc_8bytes(tvb, offset, pinfo, tree, drep,
@@ -2574,17 +2788,17 @@ netlogon_dissect_netrserverauthenticate_rqst(tvbuff_t *tvb, int offset,
     return offset;
 }
 static int
+netlogon_dissect_netrserverauthenticate023_reply(tvbuff_t *tvb, int offset,
+                                                 packet_info *pinfo,
+                                                 proto_tree *tree,
+                                                 dcerpc_info *di,
+                                                 guint8 *drep,
+                                                 int version);
+static int
 netlogon_dissect_netrserverauthenticate_reply(tvbuff_t *tvb, int offset,
                                               packet_info *pinfo, proto_tree *tree, dcerpc_info *di, guint8 *drep)
 {
-    offset = dissect_ndr_pointer(tvb, offset, pinfo, tree, di, drep,
-                                 netlogon_dissect_CREDENTIAL, NDR_POINTER_REF,
-                                 "CREDENTIAL: server challenge", -1);
-
-    offset = dissect_ntstatus(tvb, offset, pinfo, tree, di, drep,
-                              hf_netlogon_rc, NULL);
-
-    return offset;
+    return netlogon_dissect_netrserverauthenticate023_reply(tvb,offset,pinfo,tree,di,drep,0);
 }
 
 
@@ -5096,7 +5310,7 @@ netlogon_dissect_DOMAIN_TRUST_FLAGS(tvbuff_t *tvb, int offset,
                                     packet_info *pinfo, proto_tree *parent_tree, dcerpc_info *di, guint8 *drep)
 {
     guint32 mask;
-    static const int * flags[] = {
+    static int * const flags[] = {
         &hf_netlogon_trust_flags_inbound,
         &hf_netlogon_trust_flags_native_mode,
         &hf_netlogon_trust_flags_primary,
@@ -5154,7 +5368,7 @@ netlogon_dissect_DOMAIN_TRUST_ATTRIBS(tvbuff_t *tvb, int offset,
                                       packet_info *pinfo, proto_tree *parent_tree, dcerpc_info *di, guint8 *drep)
 {
     guint32 mask;
-    static const int * attr[] = {
+    static int * const attr[] = {
         &hf_netlogon_trust_attribs_treat_as_external,
         &hf_netlogon_trust_attribs_within_forest,
         &hf_netlogon_trust_attribs_cross_organization,
@@ -5269,7 +5483,7 @@ netlogon_dissect_GET_DCNAME_REQUEST_FLAGS(tvbuff_t *tvb, int offset,
                                           packet_info *pinfo, proto_tree *parent_tree, dcerpc_info *di, guint8 *drep)
 {
     guint32 mask;
-    static const int * flags[] = {
+    static int * const flags[] = {
         &hf_netlogon_get_dcname_request_flags_return_flat_name,
         &hf_netlogon_get_dcname_request_flags_return_dns_name,
         &hf_netlogon_get_dcname_request_flags_is_flat_name,
@@ -5375,7 +5589,7 @@ netlogon_dissect_DC_FLAGS(tvbuff_t *tvb, int offset,
 {
     guint32 mask;
     proto_item *item;
-    static const int * flags[] = {
+    static int * const flags[] = {
         &hf_netlogon_dc_flags_dns_forest_flag,
         &hf_netlogon_dc_flags_dns_domain_flag,
         &hf_netlogon_dc_flags_dns_controller_flag,
@@ -5681,7 +5895,7 @@ netlogon_dissect_ONE_DOMAIN_INFO(tvbuff_t *tvb, int offset,
 
     /* It is structed as a string but it's not ... it's 4 ulong */
     offset = dissect_ndr_ulongs_as_counted_string(tvb, offset, pinfo, tree, di, drep,
-                                                  hf_netlogon_trust_extention);
+                                                  hf_netlogon_trust_extension);
 
     offset = dissect_ndr_counted_string(tvb, offset, pinfo, tree, di, drep,
                                         hf_netlogon_dummy_string2, 0);
@@ -6428,7 +6642,7 @@ netlogon_dissect_netrlogoncomputeclientdigest_reply(tvbuff_t *tvb, int offset,
 }
 static int netlogon_dissect_neg_options(tvbuff_t *tvb,proto_tree *tree,guint32 flags,int offset)
 {
-    static const int * hf_flags[] = {
+    static int * const hf_flags[] = {
 #if 0
         &hf_netlogon_neg_flags_80000000,
 #endif
@@ -6440,9 +6654,9 @@ static int netlogon_dissect_neg_options(tvbuff_t *tvb,proto_tree *tree,guint32 f
         &hf_netlogon_neg_flags_4000000,
         &hf_netlogon_neg_flags_2000000,
         &hf_netlogon_neg_flags_800000,
+        &hf_netlogon_neg_flags_400000,
 #endif
         &hf_netlogon_neg_flags_1000000,
-        &hf_netlogon_neg_flags_400000,
         &hf_netlogon_neg_flags_200000,
         &hf_netlogon_neg_flags_100000,
         &hf_netlogon_neg_flags_80000,
@@ -6529,80 +6743,15 @@ netlogon_dissect_netrserverauthenticate2_rqst(tvbuff_t *tvb, int offset,
     return netlogon_dissect_netrserverauthenticate3_rqst(tvb,offset,pinfo,tree,di,drep);
 }
 
-#ifdef HAVE_KERBEROS
-static void str_to_unicode(const char *nt_password, char *nt_password_unicode)
-{
-    size_t password_len = 0;
-    size_t i;
-
-    password_len = strlen(nt_password);
-    if(nt_password_unicode != NULL)
-    {
-        for(i=0;i<(password_len);i++)
-        {
-            nt_password_unicode[i*2]=nt_password[i];
-            nt_password_unicode[i*2+1]=0;
-        }
-        nt_password_unicode[2*password_len]='\0';
-    }
-}
-
-static guint32 get_keytab_as_list(md4_pass **p_pass_list, const char* ntlm_pass)
-{
-    enc_key_t *ek;
-    md4_pass* pass_list;
-    md4_pass ntlm_pass_hash;
-    int i = 0;
-    guint32 nb_pass = 0;
-    char ntlm_pass_unicode[258];
-    int add_ntlm = 0;
-    int password_len;
-
-    if(!krb_decrypt){
-        *p_pass_list=NULL;
-        return 0;
-    }
-    read_keytab_file_from_preferences();
-    memset(ntlm_pass_hash.md4,0,sizeof(md4_pass));
-
-    for(ek=enc_key_list;ek;ek=ek->next){
-        if( ek->keylength == 16 ) {
-            nb_pass++;
-        }
-    }
-
-    if (ntlm_pass[0] != '\0' && ( strlen(ntlm_pass) < 129 )) {
-        nb_pass++;
-        debugprintf("Password: %s\n",ntlm_pass);
-        password_len = (int)strlen(ntlm_pass);
-        str_to_unicode(ntlm_pass,ntlm_pass_unicode);
-        gcry_md_hash_buffer(GCRY_MD_MD4, ntlm_pass_hash.md4, ntlm_pass_unicode, password_len*2);
-        printnbyte(ntlm_pass_hash.md4,16,"Hash of the NT pass: ","\n");
-        add_ntlm = 1;
-    }
-
-    *p_pass_list = (md4_pass *)wmem_alloc(wmem_packet_scope(), nb_pass*sizeof(md4_pass));
-    pass_list=*p_pass_list;
-    if(add_ntlm) {
-        memcpy(pass_list[0].md4,&(ntlm_pass_hash.md4),sizeof(md4_pass));
-        i++;
-    }
-
-    for(ek=enc_key_list;ek;ek=ek->next){
-        if( ek->keylength == 16 ) {
-            memcpy(pass_list[i].md4,ek->keyvalue,16);
-            i++;
-        }
-    }
-    return nb_pass;
-}
-#endif
-
 static int
-netlogon_dissect_netrserverauthenticate23_reply(tvbuff_t *tvb, int offset,
-                                                packet_info *pinfo, proto_tree *tree, dcerpc_info *di, guint8 *drep, int version3)
+netlogon_dissect_netrserverauthenticate023_reply(tvbuff_t *tvb, int offset,
+                                                 packet_info *pinfo,
+                                                 proto_tree *tree,
+                                                 dcerpc_info *di,
+                                                 guint8 *drep,
+                                                 int version)
 {
-    guint32 flags;
+    guint32 flags = 0;
     netlogon_auth_vars *vars;
     netlogon_auth_key key;
     guint64 server_cred;
@@ -6610,19 +6759,20 @@ netlogon_dissect_netrserverauthenticate23_reply(tvbuff_t *tvb, int offset,
     offset = dissect_dcerpc_8bytes(tvb, offset, pinfo, tree, drep,
                                    hf_server_credential, &server_cred);
 
-    flags = tvb_get_letohl (tvb, offset);
-    netlogon_dissect_neg_options(tvb,tree,flags,offset);
-    offset +=4;
-
+    if (version >= 2) {
+        flags = tvb_get_letohl (tvb, offset);
+        netlogon_dissect_neg_options(tvb,tree,flags,offset);
+        offset +=4;
+    }
     ALIGN_TO_4_BYTES;
-    if(version3) {
+    if (version >= 3) {
         offset = dissect_dcerpc_uint32(tvb, offset, pinfo, tree, drep,
                                        hf_server_rid, NULL);
     }
     offset = dissect_ntstatus(tvb, offset, pinfo, tree, di, drep,
                               hf_netlogon_rc, NULL);
 
-    generate_hash_key(pinfo, 1 , &key, NULL);
+    generate_hash_key(pinfo, 1 , &key);
 
     vars = (netlogon_auth_vars *)wmem_map_lookup(netlogon_auths, &key);
     if(vars != NULL) {
@@ -6635,29 +6785,100 @@ netlogon_dissect_netrserverauthenticate23_reply(tvbuff_t *tvb, int offset,
             debugprintf("Something strange happened while searching for authenticate_reply\n");
         }
         else {
-#ifdef HAVE_KERBEROS
             md4_pass *pass_list=NULL;
+            const md4_pass *used_md4 = NULL;
+            const char *used_method = NULL;
             guint32 list_size = 0;
             unsigned int i = 0;
             md4_pass password;
-#endif
             guint8 session_key[16];
             int found = 0;
 
             vars->flags = flags;
             vars->can_decrypt = FALSE;
-#ifdef HAVE_KERBEROS
-            list_size = get_keytab_as_list(&pass_list,gbl_nt_password);
+            list_size = get_md4pass_list(&pass_list);
             debugprintf("Found %d passwords \n",list_size);
+            if( flags & NETLOGON_FLAG_AES )
+            {
+#if GCRYPT_VERSION_NUMBER >= 0x010800 /* 1.8.0 */
+                guint8 salt_buf[16] = { 0 };
+                guint8 sha256[HASH_SHA2_256_LENGTH];
+                guint64 calculated_cred;
+
+                memcpy(&salt_buf[0], (guint8*)&vars->client_challenge, 8);
+                memcpy(&salt_buf[8], (guint8*)&vars->server_challenge, 8);
+
+                used_method = "AES";
+                printnbyte((guint8*)&vars->client_challenge,8,"Client challenge:","\n");
+                printnbyte((guint8*)&vars->server_challenge,8,"Server challenge:","\n");
+                printnbyte((guint8*)&server_cred,8,"Server creds:","\n");
+                for(i=0;i<list_size;i++)
+                {
+                    used_md4 = &pass_list[i];
+                    password = pass_list[i];
+                    printnbyte((guint8*)&password, 16,"NTHASH:","\n");
+                    if (!ws_hmac_buffer(GCRY_MD_SHA256, sha256, salt_buf, sizeof(salt_buf), (guint8*) &password, 16)) {
+                        gcry_error_t err;
+                        gcry_cipher_hd_t cipher_hd = NULL;
+                        guint8 iv[16] = { 0 };
+
+                        /* truncate the session key to 16 bytes */
+                        memcpy(session_key, sha256, 16);
+                        printnbyte((guint8*)session_key, 16,"Session Key","\n");
+
+                        /* Open the cipher */
+                        err = gcry_cipher_open(&cipher_hd, GCRY_CIPHER_AES128, GCRY_CIPHER_MODE_CFB8, 0);
+                        if (err != 0) {
+                            g_warning("GCRY: cipher open %s/%s\n", gcry_strsource(err), gcry_strerror(err));
+                            break;
+                        }
+
+                        /* Set the initial value */
+                        err = gcry_cipher_setiv(cipher_hd, iv, sizeof(iv));
+                        if (err != 0) {
+                            g_warning("GCRY: setiv %s/%s\n", gcry_strsource(err), gcry_strerror(err));
+                            gcry_cipher_close(cipher_hd);
+                            break;
+                        }
+
+                        /* Set the key */
+                        err = gcry_cipher_setkey(cipher_hd, session_key, 16);
+                        if (err != 0) {
+                            g_warning("GCRY: setkey %s/%s\n", gcry_strsource(err), gcry_strerror(err));
+                            gcry_cipher_close(cipher_hd);
+                            break;
+                        }
+
+                        calculated_cred = 0x1234567812345678;
+                        err = gcry_cipher_encrypt(cipher_hd,
+                                                  (guint8 *)&calculated_cred, 8,
+                                                  (const guint8 *)&vars->server_challenge, 8);
+                        if (err != 0) {
+                            g_warning("GCRY: encrypt %s/%s\n", gcry_strsource(err), gcry_strerror(err));
+                            gcry_cipher_close(cipher_hd);
+                            break;
+                        }
+
+                        /* Done with the cipher */
+                        gcry_cipher_close(cipher_hd);
+
+                        printnbyte((guint8*)&calculated_cred,8,"Calculated creds:","\n");
+
+                        if(calculated_cred==server_cred) {
+                            found = 1;
+                            break;
+                        }
+                    }
+                }
 #endif
-            if( flags & NETLOGON_FLAG_STRONGKEY ) {
-#ifdef HAVE_KERBEROS
+            } else if ( flags & NETLOGON_FLAG_STRONGKEY ) {
                 guint8 zeros[4] = { 0 };
                 guint8 md5[HASH_MD5_LENGTH];
                 gcry_md_hd_t md5_handle;
                 guint8 buf[8] = { 0 };
                 guint64 calculated_cred;
 
+                used_method = "MD5";
                 if (!gcry_md_open(&md5_handle, GCRY_MD_MD5, 0)) {
                     gcry_md_write(md5_handle, zeros, 4);
                     gcry_md_write(md5_handle, (guint8*)&vars->client_challenge, 8);
@@ -6671,29 +6892,19 @@ netlogon_dissect_netrserverauthenticate23_reply(tvbuff_t *tvb, int offset,
                 printnbyte((guint8*)&server_cred,8,"Server creds:","\n");
                 for(i=0;i<list_size;i++)
                 {
+                    used_md4 = &pass_list[i];
                     password = pass_list[i];
                     if (!ws_hmac_buffer(GCRY_MD_MD5, session_key, md5, HASH_MD5_LENGTH, (guint8*) &password, 16)) {
                         crypt_des_ecb(buf,(unsigned char*)&vars->server_challenge,session_key);
                         crypt_des_ecb((unsigned char*)&calculated_cred,buf,session_key+7);
-#if 0
                         printnbyte((guint8*)&calculated_cred,8,"Calculated creds:","\n");
-#endif
                         if(calculated_cred==server_cred) {
                             found = 1;
                             break;
                         }
                     }
                 }
-#endif
             }
-#if 0 /* Fix -Wduplicated-branches */
-            else if( flags&NETLOGON_FLAG_USEAES)
-            {
-                /* Not implemented */
-                debugprintf("AES not supported yet\n");
-                memset(session_key,0,16);
-            }
-#endif
             else
             {
                 /*Not implemented*/
@@ -6701,16 +6912,38 @@ netlogon_dissect_netrserverauthenticate23_reply(tvbuff_t *tvb, int offset,
                 memset(session_key,0,16);
             }
             if(found) {
+                vars->nthash = *used_md4;
+                vars->auth_fd_num = pinfo->num;
                 memcpy(&vars->session_key,session_key,16);
                 debugprintf("Found the good session key !\n");
+                expert_add_info_format(pinfo, proto_tree_get_parent(tree),
+                         &ei_netlogon_auth_nthash,
+                         "%s authenticated using %s (%02x%02x%02x%02x...)",
+                         used_method, used_md4->key_origin,
+                         used_md4->md4[0] & 0xFF, used_md4->md4[1] & 0xFF,
+                         used_md4->md4[2] & 0xFF, used_md4->md4[3] & 0xFF);
+                expert_add_info_format(pinfo, proto_tree_get_parent(tree),
+                         &ei_netlogon_session_key,
+                         "session key ("
+                         "%02x%02x%02x%02x"
+                         "%02x%02x%02x%02x"
+                         "%02x%02x%02x%02x"
+                         "%02x%02x%02x%02x"
+                         ")",
+                         session_key[0] & 0xFF,  session_key[1] & 0xFF,
+                         session_key[2] & 0xFF,  session_key[3] & 0xFF,
+                         session_key[4] & 0xFF,  session_key[5] & 0xFF,
+                         session_key[6] & 0xFF,  session_key[7] & 0xFF,
+                         session_key[8] & 0xFF,  session_key[9] & 0xFF,
+                         session_key[10] & 0xFF, session_key[11] & 0xFF,
+                         session_key[12] & 0xFF, session_key[13] & 0xFF,
+                         session_key[14] & 0xFF, session_key[15] & 0xFF);
             }
             else {
                 debugprintf("Session key not found !\n");
                 memset(&vars->session_key,0,16);
             }
         }
-    } else {
-        printnbyte((guint8*)&vars->session_key, 16, "Session key:","\n");
     }
 
     return offset;
@@ -6720,14 +6953,14 @@ static int
 netlogon_dissect_netrserverauthenticate3_reply(tvbuff_t *tvb, int offset,
                                                packet_info *pinfo, proto_tree *tree, dcerpc_info *di, guint8 *drep)
 {
-    return netlogon_dissect_netrserverauthenticate23_reply(tvb,offset,pinfo,tree,di,drep,1);
+    return netlogon_dissect_netrserverauthenticate023_reply(tvb,offset,pinfo,tree,di,drep,3);
 }
 
 static int
 netlogon_dissect_netrserverauthenticate2_reply(tvbuff_t *tvb, int offset,
                                                packet_info *pinfo, proto_tree *tree, dcerpc_info *di, guint8 *drep)
 {
-    return netlogon_dissect_netrserverauthenticate23_reply(tvb,offset,pinfo,tree,di,drep,0);
+    return netlogon_dissect_netrserverauthenticate023_reply(tvb,offset,pinfo,tree,di,drep,2);
 }
 
 
@@ -7379,7 +7612,7 @@ static int dissect_secchan_nl_auth_message(tvbuff_t *tvb, int offset,
     proto_tree *subtree = NULL;
     guint32 messagetype;
     guint64 messageflags;
-    static const int *flag_fields[] = {
+    static int * const flag_fields[] = {
         &hf_netlogon_secchan_nl_message_flags_nb_domain,
         &hf_netlogon_secchan_nl_message_flags_nb_host,
         &hf_netlogon_secchan_nl_message_flags_dns_domain,
@@ -7625,24 +7858,15 @@ static const value_string seal_algs[] = {
     { 0, NULL}
 };
 
-static int get_seal_key(const guint8 *session_key,int key_len,guint64 sequence,guint8* seal_key)
+static int get_seal_key(const guint8 *session_key,int key_len,guint8* seal_key)
 {
-    guint8 zeros[4] = { 0 };
-    guint8 *buf = (guint8 *)wmem_alloc(wmem_packet_scope(), key_len);
-    guint8 buf2[HASH_MD5_LENGTH];
-    guint8 zero_sk[16];
+    guint8 zero_sk[16] = { 0 };
     int i = 0;
-    memset(zero_sk,0,16);
+
     memset(seal_key,0,16);
     if(memcmp(session_key,zero_sk,16)) {
         for(i=0;i<key_len;i++) {
-            buf[i] = session_key[i] ^ 0xF0;
-        }
-        if (ws_hmac_buffer(GCRY_MD_MD5, buf2, zeros, 4, buf, key_len)) {
-            return 0;
-        }
-        if (ws_hmac_buffer(GCRY_MD_MD5, seal_key, (guint8*)&sequence, 8, buf2, HASH_MD5_LENGTH)) {
-            return 0;
+            seal_key[i] = session_key[i] ^ 0xF0;
         }
         return 1;
     } else {
@@ -7651,7 +7875,52 @@ static int get_seal_key(const guint8 *session_key,int key_len,guint64 sequence,g
 
 }
 
-static guint64 uncrypt_sequence(guint8* session_key,guint64 checksum,guint64 enc_seq,unsigned char is_server _U_)
+#if GCRYPT_VERSION_NUMBER >= 0x010800 /* 1.8.0 */
+static guint64 uncrypt_sequence_aes(guint8* session_key,guint64 checksum,guint64 enc_seq,unsigned char is_server _U_)
+{
+    gcry_error_t err;
+    gcry_cipher_hd_t cipher_hd = NULL;
+    guint8 iv[16] = { 0 };
+
+    memcpy(&iv[0], (guint8*)&checksum, 8);
+    memcpy(&iv[8], (guint8*)&checksum, 8);
+
+    /* Open the cipher */
+    err = gcry_cipher_open(&cipher_hd, GCRY_CIPHER_AES128, GCRY_CIPHER_MODE_CFB8, 0);
+    if (err != 0) {
+        g_warning("GCRY: cipher open %s/%s\n", gcry_strsource(err), gcry_strerror(err));
+        return 0;
+    }
+
+    /* Set the initial value */
+    err = gcry_cipher_setiv(cipher_hd, iv, sizeof(iv));
+    if (err != 0) {
+        g_warning("GCRY: setiv %s/%s\n", gcry_strsource(err), gcry_strerror(err));
+        gcry_cipher_close(cipher_hd);
+        return 0;
+    }
+
+    /* Set the key */
+    err = gcry_cipher_setkey(cipher_hd, session_key, 16);
+    if (err != 0) {
+        g_warning("GCRY: setkey %s/%s\n", gcry_strsource(err), gcry_strerror(err));
+        gcry_cipher_close(cipher_hd);
+        return 0;
+    }
+
+    err = gcry_cipher_decrypt(cipher_hd, (guint8*) &enc_seq, 8, NULL, 0);
+    if (err != 0) {
+        g_warning("GCRY: encrypt %s/%s\n", gcry_strsource(err), gcry_strerror(err));
+        gcry_cipher_close(cipher_hd);
+        return 0;
+    }
+    /* Done with the cipher */
+    gcry_cipher_close(cipher_hd);
+    return enc_seq;
+}
+#endif
+
+static guint64 uncrypt_sequence_strong(guint8* session_key,guint64 checksum,guint64 enc_seq,unsigned char is_server _U_)
 {
     guint8 zeros[4] = { 0 };
     guint8 buf[HASH_MD5_LENGTH];
@@ -7685,6 +7954,120 @@ static guint64 uncrypt_sequence(guint8* session_key,guint64 checksum,guint64 enc
     return enc_seq;
 }
 
+static guint64 uncrypt_sequence(guint32 flags, guint8* session_key,guint64 checksum,guint64 enc_seq,unsigned char is_server _U_)
+{
+#if GCRYPT_VERSION_NUMBER >= 0x010800 /* 1.8.0 */
+    if (flags & NETLOGON_FLAG_AES) {
+        return uncrypt_sequence_aes(session_key, checksum, enc_seq, is_server);
+    }
+#endif
+
+    if (flags & NETLOGON_FLAG_STRONGKEY) {
+        return uncrypt_sequence_strong(session_key, checksum, enc_seq, is_server);
+    }
+
+    return 0;
+}
+
+#if GCRYPT_VERSION_NUMBER >= 0x010800 /* 1.8.0 */
+static gcry_error_t prepare_decryption_cipher_aes(netlogon_auth_vars *vars,
+                                                  gcry_cipher_hd_t *_cipher_hd)
+{
+    gcry_error_t err;
+    gcry_cipher_hd_t cipher_hd = NULL;
+    guint64 sequence = vars->seq;
+
+    guint8 iv[16] = { 0 };
+
+    memcpy(&iv[0], (guint8*)&sequence, 8);
+    memcpy(&iv[8], (guint8*)&sequence, 8);
+
+    /* Open the cipher */
+    err = gcry_cipher_open(&cipher_hd, GCRY_CIPHER_AES128, GCRY_CIPHER_MODE_CFB8, 0);
+    if (err != 0) {
+        g_warning("GCRY: cipher open %s/%s\n", gcry_strsource(err), gcry_strerror(err));
+        return 0;
+    }
+
+    /* Set the initial value */
+    err = gcry_cipher_setiv(cipher_hd, iv, sizeof(iv));
+    if (err != 0) {
+        g_warning("GCRY: setiv %s/%s\n", gcry_strsource(err), gcry_strerror(err));
+        gcry_cipher_close(cipher_hd);
+        return 0;
+    }
+
+    /* Set the key */
+    err = gcry_cipher_setkey(cipher_hd, vars->encryption_key, 16);
+    if (err != 0) {
+        g_warning("GCRY: setkey %s/%s\n", gcry_strsource(err), gcry_strerror(err));
+        gcry_cipher_close(cipher_hd);
+        return 0;
+    }
+
+    *_cipher_hd = cipher_hd;
+    return 0;
+}
+#endif
+
+static gcry_error_t prepare_decryption_cipher_strong(netlogon_auth_vars *vars,
+                                                     gcry_cipher_hd_t *_cipher_hd)
+{
+    gcry_error_t err;
+    gcry_cipher_hd_t cipher_hd = NULL;
+    guint8 zeros[4] = { 0 };
+    guint64 sequence = vars->seq;
+    guint8 tmp[HASH_MD5_LENGTH] = { 0 };
+    guint8 seal_key[16] = { 0 };
+
+    err = ws_hmac_buffer(GCRY_MD_MD5, tmp, zeros, 4, vars->encryption_key, 16);
+    if (err != 0) {
+        g_warning("GCRY: GCRY_MD_MD5 %s/%s\n", gcry_strsource(err), gcry_strerror(err));
+        return err;
+    }
+    err = ws_hmac_buffer(GCRY_MD_MD5, seal_key, (guint8*)&sequence, 8, tmp, HASH_MD5_LENGTH);
+    if (err != 0) {
+        g_warning("GCRY: GCRY_MD_MD5 %s/%s\n", gcry_strsource(err), gcry_strerror(err));
+        return err;
+    }
+
+    /* Open the cipher */
+    err = gcry_cipher_open(&cipher_hd, GCRY_CIPHER_ARCFOUR, GCRY_CIPHER_MODE_STREAM, 0);
+    if (err != 0) {
+        g_warning("GCRY: cipher open %s/%s\n", gcry_strsource(err), gcry_strerror(err));
+        return err;
+    }
+
+    /* Set the key */
+    err = gcry_cipher_setkey(cipher_hd, seal_key, 16);
+    if (err != 0) {
+        g_warning("GCRY: setkey %s/%s\n", gcry_strsource(err), gcry_strerror(err));
+        gcry_cipher_close(cipher_hd);
+        return err;
+    }
+
+    *_cipher_hd = cipher_hd;
+    return 0;
+}
+
+static gcry_error_t prepare_decryption_cipher(netlogon_auth_vars *vars,
+                                              gcry_cipher_hd_t *_cipher_hd)
+{
+    *_cipher_hd = NULL;
+
+#if GCRYPT_VERSION_NUMBER >= 0x010800 /* 1.8.0 */
+    if (vars->flags & NETLOGON_FLAG_AES) {
+        return prepare_decryption_cipher_aes(vars, _cipher_hd);
+    }
+#endif
+
+    if (vars->flags & NETLOGON_FLAG_STRONGKEY) {
+        return prepare_decryption_cipher_strong(vars, _cipher_hd);
+    }
+
+    return GPG_ERR_UNSUPPORTED_ALGORITHM;
+}
+
 static tvbuff_t *
 dissect_packet_data(tvbuff_t *tvb ,tvbuff_t *auth_tvb _U_,
                     int offset , packet_info *pinfo ,dcerpc_auth_info *auth_info _U_,unsigned char is_server)
@@ -7696,7 +8079,7 @@ dissect_packet_data(tvbuff_t *tvb ,tvbuff_t *auth_tvb _U_,
     netlogon_auth_key key;
     /*debugprintf("Dissection of request data offset %d len=%d on packet %d\n",offset,tvb_length_remaining(tvb,offset),pinfo->num);*/
 
-    generate_hash_key(pinfo,is_server,&key,NULL);
+    generate_hash_key(pinfo,is_server,&key);
     vars = (netlogon_auth_vars *)wmem_map_lookup(netlogon_auths, &key);
 
     if(vars != NULL  ) {
@@ -7709,7 +8092,8 @@ dissect_packet_data(tvbuff_t *tvb ,tvbuff_t *auth_tvb _U_,
         }
         else {
             if(vars->can_decrypt == TRUE) {
-                gcry_cipher_hd_t rc4_handle;
+                gcry_error_t err;
+                gcry_cipher_hd_t cipher_hd = NULL;
                 int data_len;
                 guint64 copyconfounder = vars->confounder;
 
@@ -7717,18 +8101,19 @@ dissect_packet_data(tvbuff_t *tvb ,tvbuff_t *auth_tvb _U_,
                 if (data_len < 0) {
                     return NULL;
                 }
-                if (gcry_cipher_open (&rc4_handle, GCRY_CIPHER_ARCFOUR, GCRY_CIPHER_MODE_STREAM, 0)) {
-                  return NULL;
+                err = prepare_decryption_cipher(vars, &cipher_hd);
+                if (err != 0) {
+                    g_warning("GCRY: prepare_decryption_cipher %s/%s\n",
+                              gcry_strsource(err), gcry_strerror(err));
+                    return NULL;
                 }
-                if (gcry_cipher_setkey(rc4_handle, vars->encryption_key, 16)) {
-                  gcry_cipher_close(rc4_handle);
-                  return NULL;
-                }
-                gcry_cipher_decrypt(rc4_handle, (guint8*)&copyconfounder, 8, NULL, 0);
+                gcry_cipher_decrypt(cipher_hd, (guint8*)&copyconfounder, 8, NULL, 0);
                 decrypted = (guint8*)tvb_memdup(pinfo->pool, tvb, offset,data_len);
-                gcry_cipher_reset(rc4_handle);
-                gcry_cipher_decrypt(rc4_handle, decrypted, data_len, NULL, 0);
-                gcry_cipher_close(rc4_handle);
+                if (!(vars->flags & NETLOGON_FLAG_AES)) {
+                    gcry_cipher_reset(cipher_hd);
+                }
+                gcry_cipher_decrypt(cipher_hd, decrypted, data_len, NULL, 0);
+                gcry_cipher_close(cipher_hd);
                 buf = tvb_new_child_real_data(tvb, decrypted, data_len, data_len);
                 /* Note: caller does add_new_data_source(...) */
             }
@@ -7744,15 +8129,24 @@ dissect_packet_data(tvbuff_t *tvb ,tvbuff_t *auth_tvb _U_,
     return(buf);
 }
 
-static tvbuff_t* dissect_request_data( tvbuff_t *tvb ,tvbuff_t *auth_tvb ,
-                                       int offset , packet_info *pinfo ,dcerpc_auth_info *auth_info )
+static tvbuff_t* dissect_request_data(tvbuff_t *header_tvb _U_,
+                                      tvbuff_t *payload_tvb,
+                                      tvbuff_t *trailer_tvb _U_,
+                                      tvbuff_t *auth_tvb,
+                                      packet_info *pinfo,
+                                      dcerpc_auth_info *auth_info)
 {
-    return dissect_packet_data(tvb,auth_tvb,offset,pinfo,auth_info,0);
+    return dissect_packet_data(payload_tvb,auth_tvb,0,pinfo,auth_info,0);
 }
-static tvbuff_t* dissect_response_data( tvbuff_t *tvb ,tvbuff_t *auth_tvb ,
-                                        int offset , packet_info *pinfo ,dcerpc_auth_info *auth_info )
+
+static tvbuff_t* dissect_response_data(tvbuff_t *header_tvb _U_,
+                                       tvbuff_t *payload_tvb,
+                                       tvbuff_t *trailer_tvb _U_,
+                                       tvbuff_t *auth_tvb,
+                                       packet_info *pinfo,
+                                       dcerpc_auth_info *auth_info)
 {
-    return dissect_packet_data(tvb,auth_tvb,offset,pinfo,auth_info,1);
+    return dissect_packet_data(payload_tvb,auth_tvb,0,pinfo,auth_info,1);
 }
 
 /* MS-NRPC 2.2.1.3.2 */
@@ -7769,7 +8163,7 @@ dissect_secchan_verf(tvbuff_t *tvb, int offset, packet_info *pinfo,
     guint64 confounder = 0;
     int update_vars = 0;
 
-    generate_hash_key(pinfo,is_server,&key,NULL);
+    generate_hash_key(pinfo,is_server,&key);
     vars = (netlogon_auth_vars *)wmem_map_lookup(netlogon_auths,(gconstpointer*) &key);
     if(  ! (seen.isseen && seen.num == pinfo->num) ) {
         /*
@@ -7813,16 +8207,28 @@ dissect_secchan_verf(tvbuff_t *tvb, int offset, packet_info *pinfo,
         else {
             if(update_vars) {
                 vars->confounder = confounder;
-                vars->seq = uncrypt_sequence(vars->session_key,digest,encrypted_seq,is_server);
+                vars->seq = uncrypt_sequence(vars->flags,vars->session_key,digest,encrypted_seq,is_server);
             }
 
-            if(get_seal_key(vars->session_key,16,vars->seq,vars->encryption_key))
+            if(get_seal_key(vars->session_key,16,vars->encryption_key))
             {
                 vars->can_decrypt = TRUE;
             }
             else
             {
                 debugprintf("get seal key returned 0\n");
+            }
+
+            if (vars->can_decrypt) {
+                expert_add_info_format(pinfo, proto_tree_get_parent(subtree),
+                         &ei_netlogon_session_key,
+                         "Using session key learned in frame %d ("
+                         "%02x%02x%02x%02x"
+                         ") from %s",
+                         vars->auth_fd_num,
+                         vars->session_key[0] & 0xFF,  vars->session_key[1] & 0xFF,
+                         vars->session_key[2] & 0xFF,  vars->session_key[3] & 0xFF,
+                         vars->nthash.key_origin);
             }
         }
     }
@@ -7995,20 +8401,20 @@ proto_register_dcerpc_netlogon(void)
           { "Dummy String", "netlogon.dummy_string", FT_STRING, BASE_NONE,
             NULL, 0, "Dummy String. Used is reserved for next evolutions.", HFILL }},
 
-        { &hf_netlogon_trust_extention,
-          { "Trust extension", "netlogon.trust.extention", FT_STRING, BASE_NONE,
+        { &hf_netlogon_trust_extension,
+          { "Trust extension", "netlogon.trust.extension", FT_STRING, BASE_NONE,
             NULL, 0, "Trusts extension.", HFILL }},
 
         { &hf_netlogon_trust_offset,
-          { "Offset", "netlogon.trust.extention_offset", FT_UINT32, BASE_DEC,
+          { "Offset", "netlogon.trust.extension_offset", FT_UINT32, BASE_DEC,
             NULL, 0, "Trusts extension.", HFILL }},
 
         { &hf_netlogon_trust_len,
-          { "Length", "netlogon.trust.extention_length", FT_UINT32, BASE_DEC,
+          { "Length", "netlogon.trust.extension_length", FT_UINT32, BASE_DEC,
             NULL, 0, NULL, HFILL }},
 
         { &hf_netlogon_trust_max,
-          { "Max Count", "netlogon.trust.extention.maxcount", FT_UINT32, BASE_DEC,
+          { "Max Count", "netlogon.trust.extension.maxcount", FT_UINT32, BASE_DEC,
             NULL, 0, NULL, HFILL }},
 
         { &hf_netlogon_dummy_string2,
@@ -8151,11 +8557,9 @@ proto_register_dcerpc_netlogon(void)
           { "Length", "netlogon.sensitive_data_len", FT_UINT32, BASE_DEC,
             NULL, 0x0, "Length of sensitive data", HFILL }},
 
-#if 0
         { &hf_netlogon_nt_chal_resp,
           { "NT Chal resp", "netlogon.nt_chal_resp", FT_BYTES, BASE_NONE,
             NULL, 0, "Challenge response for NT authentication", HFILL }},
-#endif
 
         { &hf_netlogon_lm_chal_resp,
           { "LM Chal resp", "netlogon.lm_chal_resp", FT_BYTES, BASE_NONE,
@@ -8250,6 +8654,18 @@ proto_register_dcerpc_netlogon(void)
         { &hf_netlogon_resourcegroupcount,
           { "ResourceGroup count", "netlogon.resourcegroupcount", FT_UINT32, BASE_DEC,
             NULL, 0, "Number of Resource Groups", HFILL }},
+
+        { &hf_netlogon_accountdomaingroupcount,
+          { "AccountDomainGroup count", "netlogon.accountdomaingroupcount", FT_UINT32, BASE_DEC,
+            NULL, 0, "Number of Account Domain Groups", HFILL }},
+
+        { &hf_netlogon_domaingroupcount,
+          { "DomainGroup count", "netlogon.domaingroupcount", FT_UINT32, BASE_DEC,
+            NULL, 0, "Number of Domain Groups", HFILL }},
+
+        { &hf_netlogon_membership_domains_count,
+          { "Membership Domains count", "netlogon.membershipsdomainscount", FT_UINT32, BASE_DEC,
+            NULL, 0, "Number of ExtraDomain Membership Arrays", HFILL }},
 
         { &hf_netlogon_computer_name,
           { "Computer Name", "netlogon.computer_name", FT_STRING, BASE_NONE,
@@ -8579,15 +8995,17 @@ proto_register_dcerpc_netlogon(void)
 #endif
 
         { &hf_netlogon_neg_flags_1000000,
-          { "AES supported", "ntlmssp.neg_flags.na100000", FT_BOOLEAN, 32, TFS(&tfs_set_notset), NETLOGON_FLAG_1000000, "AES", HFILL }},
+          { "AES supported", "ntlmssp.neg_flags.na100000", FT_BOOLEAN, 32, TFS(&tfs_set_notset), NETLOGON_FLAG_AES, "AES", HFILL }},
 
 #if 0
         { &hf_netlogon_neg_flags_800000,
-          { "Not used 800000", "ntlmssp.neg_flags.na8000000", FT_BOOLEAN, 32, TFS(&tfs_set_notset), NETLOGON_FLAG_800000, "Not used", HFILL }},
+          { "Not used 800000", "ntlmssp.neg_flags.na800000", FT_BOOLEAN, 32, TFS(&tfs_set_notset), NETLOGON_FLAG_800000, "Not used", HFILL }},
 #endif
 
+#if 0
         { &hf_netlogon_neg_flags_400000,
-          { "AES & SHA2 supported", "ntlmssp.neg_flags.na400000", FT_BOOLEAN, 32, TFS(&tfs_set_notset), NETLOGON_FLAG_USEAES, "AES&SHA2", HFILL }},
+          { "Not used 400000", "ntlmssp.neg_flags.na400000", FT_BOOLEAN, 32, TFS(&tfs_set_notset), NETLOGON_FLAG_400000, "AES&SHA2", HFILL }},
+#endif
 
         { &hf_netlogon_neg_flags_200000,
           { "RODC pass-through", "ntlmssp.neg_flags.na200000", FT_BOOLEAN, 32, TFS(&tfs_set_notset), NETLOGON_FLAG_200000, "rodc pt", HFILL }},
@@ -9257,13 +9675,29 @@ proto_register_dcerpc_netlogon(void)
         &ett_group_attrs,
         &ett_user_flags,
         &ett_nt_counted_longs_as_string,
-        &ett_user_account_control
+        &ett_user_account_control,
+        &ett_wstr_LOGON_IDENTITY_INFO_string,
+        &ett_domain_group_memberships,
+        &ett_domains_group_memberships,
     };
+    static ei_register_info ei[] = {
+     { &ei_netlogon_auth_nthash, {
+       "netlogon.authenticated", PI_SECURITY, PI_CHAT,
+       "Authenticated NTHASH", EXPFILL
+     }},
+     { &ei_netlogon_session_key, {
+       "netlogon.sessionkey", PI_SECURITY, PI_CHAT,
+       "SessionKey", EXPFILL
+     }},
+    };
+    expert_module_t* expert_netlogon;
 
     proto_dcerpc_netlogon = proto_register_protocol("Microsoft Network Logon", "RPC_NETLOGON", "rpc_netlogon");
 
     proto_register_field_array(proto_dcerpc_netlogon, hf, array_length(hf));
     proto_register_subtree_array(ett, array_length(ett));
+    expert_netlogon = expert_register_protocol(proto_dcerpc_netlogon);
+    expert_register_field_array(expert_netlogon, ei, array_length(ei));
 
     netlogon_auths = wmem_map_new_autoreset(wmem_epan_scope(), wmem_file_scope(), netlogon_auth_hash, netlogon_auth_equal);
 #if 0

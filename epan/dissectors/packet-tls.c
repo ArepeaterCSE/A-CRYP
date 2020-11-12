@@ -71,14 +71,6 @@
 #include "packet-tls.h"
 #include "packet-tls-utils.h"
 #include "packet-ber.h"
-#if GCRYPT_VERSION_NUMBER >= 0x010600 /* 1.6.0 */
-/* Whether to provide support for authentication in addition to decryption. */
-#define HAVE_LIBGCRYPT_AEAD
-#endif
-#if GCRYPT_VERSION_NUMBER >= 0x010700 /* 1.7.0 */
-/* Whether AEAD_CHACHA20_POLY1305 can be supported. */
-#define HAVE_LIBGCRYPT_CHACHA20_POLY1305
-#endif
 
 void proto_register_tls(void);
 
@@ -108,6 +100,7 @@ static gint hf_tls_record_opaque_type         = -1;
 static gint hf_tls_record_version             = -1;
 static gint hf_tls_record_length              = -1;
 static gint hf_tls_record_appdata             = -1;
+static gint hf_tls_record_appdata_proto       = -1;
 static gint hf_ssl2_record                    = -1;
 static gint hf_ssl2_record_is_escape          = -1;
 static gint hf_ssl2_record_padding_length     = -1;
@@ -1080,7 +1073,7 @@ decrypt_ssl3_record(tvbuff_t *tvb, packet_info *pinfo, guint32 offset, SslDecryp
      * is successful*/
     ssl_decrypted_data_avail = ssl_decrypted_data.data_len;
     success = ssl_decrypt_record(ssl, decoder, content_type, record_version, tls_ignore_mac_failed,
-                           tvb_get_ptr(tvb, offset, record_length), record_length,
+                           tvb_get_ptr(tvb, offset, record_length), record_length, NULL, 0,
                            &ssl_compressed_data, &ssl_decrypted_data, &ssl_decrypted_data_avail) == 0;
     /*  */
     if (!success) {
@@ -1119,7 +1112,7 @@ decrypt_tls13_early_data(tvbuff_t *tvb, packet_info *pinfo, guint32 offset,
 
         ssl_decrypted_data_avail = ssl_decrypted_data.data_len;
         success = ssl_decrypt_record(ssl, ssl->client, SSL_ID_APP_DATA, 0x303, FALSE,
-                                     tvb_get_ptr(tvb, offset, record_length), record_length,
+                                     tvb_get_ptr(tvb, offset, record_length), record_length, NULL, 0,
                                      &ssl_compressed_data, &ssl_decrypted_data, &ssl_decrypted_data_avail) == 0;
         if (success) {
             tls_save_decrypted_record(pinfo, tvb_raw_offset(tvb)+offset, ssl, SSL_ID_APP_DATA, ssl->client, TRUE, curr_layer_num_ssl);
@@ -1157,7 +1150,7 @@ decrypt_tls13_early_data(tvbuff_t *tvb, packet_info *pinfo, guint32 offset,
         }
 
         ssl_decrypted_data_avail = ssl_decrypted_data.data_len;
-        success = ssl_decrypt_record(ssl, ssl->client, SSL_ID_APP_DATA, 0x303, FALSE, record, record_length,
+        success = ssl_decrypt_record(ssl, ssl->client, SSL_ID_APP_DATA, 0x303, FALSE, record, record_length, NULL, 0,
                                      &ssl_compressed_data, &ssl_decrypted_data, &ssl_decrypted_data_avail) == 0;
         if (success) {
             ssl_debug_printf("Early data decryption succeeded, cipher = %#x\n", cipher);
@@ -2042,6 +2035,11 @@ dissect_ssl3_record(tvbuff_t *tvb, packet_info *pinfo,
         proto_tree_add_item(ssl_record_tree, hf_tls_record_appdata, tvb,
                        offset, record_length, ENC_NA);
 
+        if (app_handle) {
+            ti = proto_tree_add_string(ssl_record_tree, hf_tls_record_appdata_proto, tvb, 0, 0, dissector_handle_get_dissector_name(app_handle));
+            proto_item_set_generated(ti);
+        }
+
         if (decrypted) {
             dissect_ssl_payload(decrypted, pinfo, tree, session, record, app_handle);
         }
@@ -2076,6 +2074,8 @@ dissect_ssl3_record(tvbuff_t *tvb, packet_info *pinfo,
             }
             dissect_ssl3_heartbeat(tvb, pinfo, ssl_record_tree, offset, session, record_length, plaintext);
         }
+        break;
+    case SSL_ID_TLS12_CID:
         break;
     }
     offset += record_length; /* skip to end of record */
@@ -4174,7 +4174,11 @@ proto_register_tls(void)
             FT_BYTES, BASE_NONE, NULL, 0x0,
             "Payload is encrypted application data", HFILL }
         },
-
+        { &hf_tls_record_appdata_proto,
+          { "Application Data Protocol", "tls.app_data_proto",
+            FT_STRING, BASE_NONE, NULL, 0x0,
+            NULL, HFILL }
+        },
         { &hf_ssl2_record,
           { "SSLv2 Record Header", "tls.record",
             FT_NONE, BASE_NONE, NULL, 0x0,

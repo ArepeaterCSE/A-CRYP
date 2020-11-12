@@ -61,6 +61,8 @@
 #include "packet-rtcp.h"
 #include "packet-rtp.h"
 #include "packet-e212.h"
+#include "packet-gsm_a_common.h"
+
 #include <epan/conversation.h>
 
 #include <epan/prefs.h>
@@ -429,6 +431,13 @@ static const value_string rtcp_mcpt_subtype_vals[] = {
     { 0,  NULL }
 };
 
+static const value_string rtcp_mccp_subtype_vals[] = {
+    { 0x00,  "Map Group To Bearer" },
+    { 0x01,  "Unmap Group To Bearer" },
+    { 0,  NULL }
+};
+
+
 /* TS 24.380 */
 static const value_string rtcp_mcpt_field_id_vals[] = {
     { 0,  "Floor Priority" },
@@ -471,6 +480,15 @@ static const value_string rtcp_mcpt_field_id_vals[] = {
     { 0,  NULL }
 };
 
+/* TS 24.380 */
+static const value_string rtcp_mccp_field_id_vals[] = {
+    { 0,  "Subchannel" },
+    { 1,  "TMGI" },
+    { 3,  "MCPTT Group ID" },
+    { 0,  NULL }
+};
+
+
 /* RTCP header fields                   */
 static int proto_rtcp = -1;
 static int hf_rtcp_version = -1;
@@ -484,6 +502,10 @@ static int hf_rtcp_ssrc_media_source = -1;
 static int hf_rtcp_ntp = -1;
 static int hf_rtcp_ntp_msw = -1;
 static int hf_rtcp_ntp_lsw = -1;
+static int hf_rtcp_timebase_indicator = -1;
+static int hf_rtcp_identity = -1;
+static int hf_rtcp_stream_id = -1;
+static int hf_rtcp_as_timestamp = -1;
 static int hf_rtcp_rtp_timestamp = -1;
 static int hf_rtcp_sender_pkt_cnt = -1;
 static int hf_rtcp_sender_oct_cnt = -1;
@@ -509,6 +531,7 @@ static int hf_rtcp_sdes_prefix_string = -1;
 static int hf_rtcp_subtype = -1;
 static int hf_rtcp_name_ascii = -1;
 static int hf_rtcp_app_data = -1;
+static int hf_rtcp_app_data_str = -1;
 static int hf_rtcp_fsn = -1;
 static int hf_rtcp_blp = -1;
 static int hf_rtcp_padding_count = -1;
@@ -763,6 +786,18 @@ static int hf_rtcp_mcptt_lat = -1;
 static int hf_rtcp_mcptt_long = -1;
 static int hf_rtcp_mcptt_msg_type = -1;
 static int hf_rtcp_mcptt_num_loc = -1;
+static int hf_rtcp_mcptt_str = -1;
+static int hf_rtcp_mccp_len = -1;
+static int hf_rtcp_mccp_field_id = -1;
+static int hf_rtcp_mcptt_group_id = -1;
+static int hf_rtcp_mccp_audio_m_line_no = -1;
+static int hf_rtcp_mccp_floor_m_line_no = -1;
+static int hf_rtcp_mccp_ip_version = -1;
+static int hf_rtcp_mccp_floor_port_no = -1;
+static int hf_rtcp_mccp_media_port_no = -1;
+static int hf_rtcp_mccp_ipv4 = -1;
+static int hf_rtcp_mccp_ipv6 = -1;
+static int hf_rtcp_mccp_tmgi = -1;
 
 /* RTCP fields defining a sub tree */
 static gint ett_rtcp                    = -1;
@@ -798,6 +833,7 @@ static gint ett_ms_ds                   = -1;
 static gint ett_rtcp_mcpt = -1;
 static gint ett_rtcp_mcptt_participant_ref = -1;
 static gint ett_rtcp_mcptt_eci = -1;
+static gint ett_rtcp_mccp_tmgi = -1;
 
 static expert_field ei_rtcp_bye_reason_not_padded = EI_INIT;
 static expert_field ei_rtcp_xr_block_length_bad = EI_INIT;
@@ -810,7 +846,11 @@ static expert_field ei_rtcp_missing_block_header = EI_INIT;
 static expert_field ei_rtcp_block_length = EI_INIT;
 static expert_field ei_srtcp_encrypted_payload = EI_INIT;
 static expert_field ei_rtcp_rtpfb_transportcc_bad = EI_INIT;
+static expert_field ei_rtcp_mcptt_unknown_fld = EI_INIT;
 static expert_field ei_rtcp_mcptt_location_type = EI_INIT;
+static expert_field ei_rtcp_appl_extra_bytes = EI_INIT;
+static expert_field ei_rtcp_appl_not_ascii = EI_INIT;
+static expert_field ei_rtcp_appl_non_conformant = EI_INIT;
 
 /* Main dissection function */
 static int dissect_rtcp( tvbuff_t *tvb, packet_info *pinfo,
@@ -947,18 +987,6 @@ dissect_rtcp_heur( tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *da
     /* OK, dissect as RTCP */
     dissect_rtcp(tvb, pinfo, tree, data);
     return TRUE;
-}
-
-static gboolean
-dissect_rtcp_heur_udp(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *data)
-{
-    /* Was it sent to an odd-numbered port? */
-    if ((pinfo->destport % 2) == 0)
-    {
-        return FALSE;   /* no */
-    }
-
-    return dissect_rtcp_heur(tvb, pinfo, tree, data);
 }
 
 /* Dissect the length field. Append to this field text indicating the number of
@@ -1761,7 +1789,7 @@ dissect_rtcp_fir( tvbuff_t *tvb, int offset, proto_tree *tree )
 }
 static int
 dissect_rtcp_app_poc1(tvbuff_t* tvb, packet_info* pinfo, int offset, proto_tree* tree,
-   unsigned int packet_len, proto_item* subtype_item, guint rtcp_subtype)
+   int packet_len, proto_item* subtype_item, guint rtcp_subtype)
 {
     /* PoC1 Application */
     guint         item_len;
@@ -2309,10 +2337,11 @@ static const value_string rtcp_mcptt_loc_type_vals[] = {
 };
 
 static int
-dissect_rtcp_mcptt_location_ie(tvbuff_t* tvb, packet_info* pinfo, int offset, proto_tree* tree)
+dissect_rtcp_mcptt_location_ie(tvbuff_t* tvb, packet_info* pinfo, int offset, proto_tree* tree, guint32 mcptt_fld_len)
 {
     guint32 loc_type;
-    const int* ECGI_flags[] = {
+    int start_offset = offset;
+    static int * const ECGI_flags[] = {
         &hf_rtcp_mcptt_enodebid,
         &hf_rtcp_mcptt_cellid,
         NULL
@@ -2370,6 +2399,10 @@ dissect_rtcp_mcptt_location_ie(tvbuff_t* tvb, packet_info* pinfo, int offset, pr
         proto_tree_add_expert(tree, pinfo, &ei_rtcp_mcptt_location_type, tvb, offset-1, 1);
         break;
     }
+    if ((guint)(offset - start_offset) != mcptt_fld_len) {
+        proto_tree_add_item(tree, hf_rtcp_app_data_padding, tvb, offset, offset - start_offset, ENC_BIG_ENDIAN);
+        offset += (offset - start_offset);
+    }
 
     return offset;
 }
@@ -2377,7 +2410,7 @@ dissect_rtcp_mcptt_location_ie(tvbuff_t* tvb, packet_info* pinfo, int offset, pr
 /* TS 24.380 */
 static int
 dissect_rtcp_app_mcpt(tvbuff_t* tvb, packet_info* pinfo, int offset, proto_tree* tree,
-    unsigned int packet_len, proto_item* subtype_item, guint rtcp_subtype)
+    int packet_len, proto_item* subtype_item, guint rtcp_subtype)
 {
 
     proto_tree* sub_tree;
@@ -2396,10 +2429,19 @@ dissect_rtcp_app_mcpt(tvbuff_t* tvb, packet_info* pinfo, int offset, proto_tree*
     if (packet_len == 0) {
         return offset;
     }
+
+    if (tvb_ascii_isprint(tvb, offset, packet_len - 3)) {
+        proto_tree_add_item(tree, hf_rtcp_mcptt_str, tvb, offset, packet_len, ENC_ASCII | ENC_NA);
+        proto_tree_add_expert(sub_tree, pinfo, &ei_rtcp_appl_non_conformant, tvb, offset, packet_len);
+        return offset + packet_len;
+    }
+
     while (packet_len > 0) {
+        proto_item* ti;
         int len_len, padding = 0;
+        int start_offset = offset;
         /* Field ID 8 bits*/
-        proto_tree_add_item_ret_uint(sub_tree, hf_rtcp_mcptt_fld_id, tvb, offset, 1, ENC_BIG_ENDIAN, &mcptt_fld_id);
+        ti = proto_tree_add_item_ret_uint(sub_tree, hf_rtcp_mcptt_fld_id, tvb, offset, 1, ENC_BIG_ENDIAN, &mcptt_fld_id);
         offset++;
         /* Length value
          * a length value which is:
@@ -2618,7 +2660,7 @@ dissect_rtcp_app_mcpt(tvbuff_t* tvb, packet_info* pinfo, int offset, proto_tree*
 
         case 19:
             /* Location */
-            offset = dissect_rtcp_mcptt_location_ie(tvb, pinfo, offset, sub_tree);
+            offset = dissect_rtcp_mcptt_location_ie(tvb, pinfo, offset, sub_tree, mcptt_fld_len);
             break;
         case 20:
             /* List of Locations */
@@ -2629,13 +2671,14 @@ dissect_rtcp_app_mcpt(tvbuff_t* tvb, packet_info* pinfo, int offset, proto_tree*
             offset += 1;
 
             while (num_loc > 0) {
-                offset = dissect_rtcp_mcptt_location_ie(tvb, pinfo, offset, sub_tree);
+                offset = dissect_rtcp_mcptt_location_ie(tvb, pinfo, offset, sub_tree, mcptt_fld_len);
                 num_loc--;
             }
             break;
         }
 
         default:
+            expert_add_info(pinfo, ti, &ei_rtcp_mcptt_unknown_fld);
             proto_tree_add_item(sub_tree, hf_rtcp_mcptt_fld_val, tvb, offset, mcptt_fld_len, ENC_NA);
             offset += mcptt_fld_len;
             break;
@@ -2644,18 +2687,158 @@ dissect_rtcp_app_mcpt(tvbuff_t* tvb, packet_info* pinfo, int offset, proto_tree*
             proto_tree_add_item(sub_tree, hf_rtcp_app_data_padding, tvb, offset, padding, ENC_BIG_ENDIAN);
             offset += padding;
         }
+        packet_len -= offset - start_offset;
+        if (packet_len >= 4) {
+            guint32 dword = tvb_get_ntohl(tvb, offset);
+            if (dword == 0) {
+                /* Extra 4 zero bytes */
+                proto_tree_add_expert(sub_tree, pinfo, &ei_rtcp_appl_extra_bytes, tvb, offset, 4);
+                packet_len -= 4;
+                offset += 4;
+            }
+        }
     }
 
     return offset;
 }
 
+/* TS 24.380 V 13.2.0*/
+static int
+dissect_rtcp_app_mccp(tvbuff_t* tvb, packet_info* pinfo, int offset, proto_tree* tree,
+    int packet_len, proto_item* subtype_item, guint rtcp_subtype)
+{
+
+    proto_tree* sub_tree;
+    guint32 mccp_fld_id, mccp_fld_len;
+    int total_packet_length;
+
+    col_add_fstr(pinfo->cinfo, COL_INFO, "(MCCP) %s",
+        val_to_str(rtcp_subtype, rtcp_mccp_subtype_vals, "unknown (%u)"));
+
+    proto_item_append_text(subtype_item, " %s", val_to_str(rtcp_subtype, rtcp_mccp_subtype_vals, "unknown (%u)"));
+
+    if (packet_len <= 0) {
+        total_packet_length = tvb_reported_length_remaining(tvb, offset);
+        proto_tree_add_expert_format(tree, pinfo, &ei_rtcp_length_check, tvb, offset, total_packet_length,
+            "Incorrect RTCP packet length information (expected 0 bytes, found %d)",
+            total_packet_length);
+        packet_len = total_packet_length;
+    }
+
+    sub_tree = proto_tree_add_subtree(tree, tvb, offset, packet_len, ett_rtcp_mcpt, NULL,
+        "MBMS subchannel control");
+
+    offset += 4;
+    packet_len -= 4;
+
+    if (packet_len == 0) {
+        return offset;
+    }
+
+    while (packet_len > 0) {
+        proto_item* ti;
+        int padding = 0;
+        int start_offset = offset;
+
+        /* Each MBMS subchannel control specific field consists of an 8-bit <Field ID> item,
+         * an 8-bit octet <Length> value item containing the length of the field value not
+         * including <Field ID> or the <Length> value items.
+         */
+        ti = proto_tree_add_item_ret_uint(sub_tree, hf_rtcp_mccp_field_id, tvb, offset, 1, ENC_BIG_ENDIAN, &mccp_fld_id);
+        offset += 1;
+        packet_len -= 1;
+        proto_tree_add_item_ret_uint(sub_tree, hf_rtcp_mccp_len, tvb, offset, 1, ENC_BIG_ENDIAN, &mccp_fld_len);
+        offset += 1;
+        packet_len -= 1;
+        if ((2 + mccp_fld_len) % 4) {
+            padding = (4 - ((2 + mccp_fld_len) % 4));
+        }
+        switch (mccp_fld_id) {
+        case 0:
+        {
+            /* Subchannel */
+            /*The <Audio m-line Number> value shall consist of 4 bit parameter giving the
+             * number of the" m=audio" m-line in the SIP MESSAGE request announcing
+             * the MBMS bearer described in 3GPP TS 24.379
+             */
+            guint32 ip_ver;
+            proto_tree_add_item(sub_tree, hf_rtcp_mccp_audio_m_line_no, tvb, offset, 1, ENC_BIG_ENDIAN);
+            /* The <Floor m-line Number> value shall consist of 4 bit parameter giving the
+             * number of the "m=application" m-line in the SIP MESSAGE request announcing
+             * the MBMS bearer described in 3GPP TS 24.379 */
+            proto_tree_add_item(sub_tree, hf_rtcp_mccp_floor_m_line_no, tvb, offset, 1, ENC_BIG_ENDIAN);
+            offset += 1;
+            /* IP version */
+            proto_tree_add_item_ret_uint(sub_tree, hf_rtcp_mccp_ip_version, tvb, offset, 1, ENC_BIG_ENDIAN, &ip_ver);
+            offset += 1;
+            /* Floor Port Number */
+            proto_tree_add_item(sub_tree, hf_rtcp_mccp_floor_port_no, tvb, offset, 4, ENC_BIG_ENDIAN);
+            offset += 4;
+            /* Medis Port Number */
+            proto_tree_add_item(sub_tree, hf_rtcp_mccp_media_port_no, tvb, offset, 4, ENC_BIG_ENDIAN);
+            offset += 4;
+            /* IP Address*/
+            if (ip_ver == 0) {
+                proto_tree_add_item(sub_tree, hf_rtcp_mccp_ipv4, tvb, offset, 4, ENC_BIG_ENDIAN);
+                offset += 4;
+            } else {
+                proto_tree_add_item(sub_tree, hf_rtcp_mccp_ipv6, tvb, offset, 16, ENC_NA);
+                offset += 16;
+            }
+        }
+            break;
+        case 1:
+            /* TMGI */
+        {
+            proto_tree* tmgi_tree;
+            ti = proto_tree_add_item(sub_tree, hf_rtcp_mccp_tmgi, tvb, offset, mccp_fld_len, ENC_NA);
+            tmgi_tree = proto_item_add_subtree(ti, ett_rtcp_mccp_tmgi);
+            de_sm_tmgi(tvb, tmgi_tree, pinfo, offset, mccp_fld_len, NULL, 0);
+            offset += mccp_fld_len;
+        }
+            break;
+        case 3:
+            /* MCPTT Group ID */
+            proto_tree_add_item(sub_tree, hf_rtcp_mcptt_group_id, tvb, offset, mccp_fld_len, ENC_UTF_8 | ENC_NA);
+            offset += mccp_fld_len;
+            break;
+        default:
+            expert_add_info(pinfo, ti, &ei_rtcp_mcptt_unknown_fld);
+            proto_tree_add_item(sub_tree, hf_rtcp_mcptt_fld_val, tvb, offset, mccp_fld_len, ENC_NA);
+            offset += mccp_fld_len;
+            break;
+        }
+        if (padding) {
+            proto_tree_add_item(sub_tree, hf_rtcp_app_data_padding, tvb, offset, padding, ENC_BIG_ENDIAN);
+            offset += padding;
+        }
+        packet_len -= offset - start_offset;
+        if (packet_len >= 4) {
+            guint32 dword;
+            if (mccp_fld_len % 4) {
+                dword = tvb_get_ntohl(tvb, offset);
+                padding = (4 - (mccp_fld_len % 4));
+                dword = dword >> (padding * 8);
+                if (dword == 0) {
+                    /* Extra 4 zero bytes */
+                    proto_tree_add_expert(sub_tree, pinfo, &ei_rtcp_appl_extra_bytes, tvb, offset, padding);
+                    packet_len -= padding;
+                    offset += padding;
+                }
+            }
+        }
+
+    }
+    return offset;
+}
 static int
 dissect_rtcp_app( tvbuff_t *tvb,packet_info *pinfo, int offset, proto_tree *tree,
-                  unsigned int padding, unsigned int packet_len, proto_item *subtype_item, guint rtcp_subtype,
+                  unsigned int padding, int packet_len, proto_item *subtype_item, guint rtcp_subtype,
                   guint32 app_length )
 {
 
     const guint8* ascii_name;
+    gboolean is_ascii;
 
     /* XXX If more application types are to be dissected it may be useful to use a table like in packet-sip.c */
     static const char poc1_app_name_str[] = "PoC1";
@@ -2668,7 +2851,12 @@ dissect_rtcp_app( tvbuff_t *tvb,packet_info *pinfo, int offset, proto_tree *tree
     packet_len -= 4;
 
     /* Application Name (ASCII) */
-    proto_tree_add_item_ret_string(tree, hf_rtcp_name_ascii, tvb, offset, 4, ENC_ASCII | ENC_NA, wmem_packet_scope(), &ascii_name);
+    is_ascii = tvb_ascii_isprint(tvb, offset, 4);
+    if (is_ascii) {
+        proto_tree_add_item_ret_string(tree, hf_rtcp_name_ascii, tvb, offset, 4, ENC_ASCII | ENC_NA, wmem_packet_scope(), &ascii_name);
+    } else {
+        proto_tree_add_expert(tree, pinfo, &ei_rtcp_appl_not_ascii, tvb, offset, 4);
+    }
 
     /* Applications specific data */
     if (padding) {
@@ -2678,86 +2866,108 @@ dissect_rtcp_app( tvbuff_t *tvb,packet_info *pinfo, int offset, proto_tree *tree
         packet_len -= tvb_get_guint8(tvb, offset + packet_len - 1);
     }
 
-    /* See if we can handle this application type */
-    if ( g_ascii_strncasecmp(ascii_name, poc1_app_name_str,4 ) == 0 )
-    {
-        offset = dissect_rtcp_app_poc1(tvb, pinfo, offset, tree, packet_len, subtype_item, rtcp_subtype);
-    }
-    else if ( g_ascii_strncasecmp(ascii_name, mux_app_name_str,4 ) == 0 )
-    {
-        /* 3GPP Nb protocol extension (3GPP 29.414) for RTP Multiplexing */
-        col_append_fstr(pinfo->cinfo, COL_INFO,"( %s ) subtype=%u",ascii_name, rtcp_subtype);
-        offset     += 4;
-        packet_len -= 4;
-        /* Applications specific data */
-        if ( padding ) {
-            /* If there's padding present, we have to remove that from the data part
-            * The last octet of the packet contains the length of the padding
-            */
-            packet_len -= tvb_get_guint8( tvb, offset + packet_len - 1 );
-        }
-        if (packet_len == 4)
+    if (is_ascii) {
+        /* See if we can handle this application type */
+        if (g_ascii_strncasecmp(ascii_name, poc1_app_name_str, 4) == 0)
         {
-            guint16 local_port = 0;
-
-            proto_item *mux_item = proto_tree_add_item(tree, hf_rtcp_app_mux, tvb, offset, packet_len, ENC_NA);
-            proto_tree *mux_tree = proto_item_add_subtree( mux_item, ett_mux );
-            proto_tree_add_item( mux_tree, hf_rtcp_app_mux_mux, tvb, offset, 1, ENC_BIG_ENDIAN );
-            proto_tree_add_item( mux_tree, hf_rtcp_app_mux_cp, tvb, offset, 1, ENC_BIG_ENDIAN );
-            proto_tree_add_item( mux_tree, hf_rtcp_app_mux_selection, tvb, offset, 1, ENC_BIG_ENDIAN );
-            local_port = tvb_get_ntohs( tvb, offset+2 );
-            proto_tree_add_uint( mux_tree, hf_rtcp_app_mux_localmuxport, tvb, offset+2, 2, local_port*2 );
-        }
-        else
+            offset = dissect_rtcp_app_poc1(tvb, pinfo, offset, tree, packet_len, subtype_item, rtcp_subtype);
+        } else if (g_ascii_strncasecmp(ascii_name, mux_app_name_str, 4) == 0)
         {
-            /* fall back to just showing the data if it's the wrong length */
-            proto_tree_add_item( tree, hf_rtcp_app_data, tvb, offset, packet_len, ENC_NA );
-        }
-        if ((int)(offset + packet_len) >= offset)
-            offset += packet_len;
-        return offset;
-    } else if (g_ascii_strncasecmp(ascii_name, "MCPT", 4) == 0) {
-        offset = dissect_rtcp_app_mcpt(tvb, pinfo, offset, tree, packet_len, subtype_item, rtcp_subtype);
-    }
-    else
-    {
-        tvbuff_t *next_tvb;     /* tvb to pass to subdissector */
-        /* tvb         == Pass the entire APP payload so the subdissector can have access to the
-         * entire data set
-         */
-        next_tvb        = tvb_new_subset_length(tvb, offset-8, app_length+4);
-        /* look for registered sub-dissectors */
-        if (dissector_try_string(rtcp_dissector_table, ascii_name, next_tvb, pinfo, tree, NULL)) {
-            /* found subdissector - return tvb_reported_length */
-            offset     += 4;
+            /* 3GPP Nb protocol extension (3GPP 29.414) for RTP Multiplexing */
+            col_append_fstr(pinfo->cinfo, COL_INFO, "( %s ) subtype=%u", ascii_name, rtcp_subtype);
+            offset += 4;
             packet_len -= 4;
-            if ( padding ) {
+            /* Applications specific data */
+            if (padding) {
                 /* If there's padding present, we have to remove that from the data part
                 * The last octet of the packet contains the length of the padding
                 */
-                packet_len -= tvb_get_guint8( tvb, offset + packet_len - 1 );
+                packet_len -= tvb_get_guint8(tvb, offset + packet_len - 1);
+            }
+            if (packet_len == 4)
+            {
+                guint16 local_port = 0;
+
+                proto_item* mux_item = proto_tree_add_item(tree, hf_rtcp_app_mux, tvb, offset, packet_len, ENC_NA);
+                proto_tree* mux_tree = proto_item_add_subtree(mux_item, ett_mux);
+                proto_tree_add_item(mux_tree, hf_rtcp_app_mux_mux, tvb, offset, 1, ENC_BIG_ENDIAN);
+                proto_tree_add_item(mux_tree, hf_rtcp_app_mux_cp, tvb, offset, 1, ENC_BIG_ENDIAN);
+                proto_tree_add_item(mux_tree, hf_rtcp_app_mux_selection, tvb, offset, 1, ENC_BIG_ENDIAN);
+                local_port = tvb_get_ntohs(tvb, offset + 2);
+                proto_tree_add_uint(mux_tree, hf_rtcp_app_mux_localmuxport, tvb, offset + 2, 2, local_port * 2);
+            } else
+            {
+                /* fall back to just showing the data if it's the wrong length */
+                proto_tree_add_item(tree, hf_rtcp_app_data, tvb, offset, packet_len, ENC_NA);
             }
             if ((int)(offset + packet_len) >= offset)
                 offset += packet_len;
             return offset;
-        }
-        else
-        {
-            /* Unhandled application type, just show app name and raw data */
-            col_append_fstr(pinfo->cinfo, COL_INFO,"( %s ) subtype=%u",ascii_name, rtcp_subtype);
-            offset     += 4;
-            packet_len -= 4;
-            /* Applications specific data */
-            if ( padding ) {
-                /* If there's padding present, we have to remove that from the data part
-                * The last octet of the packet contains the length of the padding
-                */
-                packet_len -= tvb_get_guint8( tvb, offset + packet_len - 1 );
+        } else if (g_ascii_strncasecmp(ascii_name, "MCPT", 4) == 0) {
+            offset = dissect_rtcp_app_mcpt(tvb, pinfo, offset, tree, packet_len, subtype_item, rtcp_subtype);
+        } else if (g_ascii_strncasecmp(ascii_name, "MCCP", 4) == 0) {
+            offset = dissect_rtcp_app_mccp(tvb, pinfo, offset, tree, packet_len, subtype_item, rtcp_subtype);
+        } else {
+            tvbuff_t* next_tvb;     /* tvb to pass to subdissector */
+            /* tvb         == Pass the entire APP payload so the subdissector can have access to the
+             * entire data set
+             */
+            next_tvb = tvb_new_subset_length(tvb, offset - 8, app_length + 4);
+            /* look for registered sub-dissectors */
+            if (dissector_try_string(rtcp_dissector_table, ascii_name, next_tvb, pinfo, tree, NULL)) {
+                /* found subdissector - return tvb_reported_length */
+                offset += 4;
+                packet_len -= 4;
+                if (padding) {
+                    /* If there's padding present, we have to remove that from the data part
+                    * The last octet of the packet contains the length of the padding
+                    */
+                    packet_len -= tvb_get_guint8(tvb, offset + packet_len - 1);
+                }
+                if ((int)(offset + packet_len) >= offset)
+                    offset += packet_len;
+                return offset;
+            } else
+            {
+                /* Unhandled application type, just show app name and raw data */
+                col_append_fstr(pinfo->cinfo, COL_INFO, "( %s ) subtype=%u", ascii_name, rtcp_subtype);
+                offset += 4;
+                packet_len -= 4;
+                /* Applications specific data */
+                if (padding) {
+                    /* If there's padding present, we have to remove that from the data part
+                    * The last octet of the packet contains the length of the padding
+                    */
+                    packet_len -= tvb_get_guint8(tvb, offset + packet_len - 1);
+                }
+                if (tvb_ascii_isprint(tvb, offset, packet_len)) {
+                    proto_tree_add_item(tree, hf_rtcp_app_data_str, tvb, offset, packet_len, ENC_ASCII | ENC_NA);
+                } else {
+                    proto_tree_add_item(tree, hf_rtcp_app_data, tvb, offset, packet_len, ENC_NA);
+                }
+                if ((int)(offset + packet_len) >= offset)
+                    offset += packet_len;
             }
-            proto_tree_add_item( tree, hf_rtcp_app_data, tvb, offset, packet_len, ENC_NA );
-            if ((int)(offset + packet_len) >= offset)
-                offset += packet_len;
         }
+    } else {
+        /* Unhandled application type, just show subtype and raw data */
+        col_append_fstr(pinfo->cinfo, COL_INFO, "subtype=%u", rtcp_subtype);
+        offset += 4;
+        packet_len -= 4;
+        /* Applications specific data */
+        if (padding) {
+            /* If there's padding present, we have to remove that from the data part
+            * The last octet of the packet contains the length of the padding
+            */
+            packet_len -= tvb_get_guint8(tvb, offset + packet_len - 1);
+        }
+        if (tvb_ascii_isprint(tvb, offset, packet_len)) {
+            proto_tree_add_item(tree, hf_rtcp_app_data_str, tvb, offset, packet_len, ENC_ASCII | ENC_NA);
+        } else {
+            proto_tree_add_item(tree, hf_rtcp_app_data, tvb, offset, packet_len, ENC_NA);
+        }
+        if ((int)(offset + packet_len) >= offset)
+            offset += packet_len;
     }
     return offset;
 }
@@ -2765,9 +2975,9 @@ dissect_rtcp_app( tvbuff_t *tvb,packet_info *pinfo, int offset, proto_tree *tree
 
 static int
 dissect_rtcp_bye( tvbuff_t *tvb, packet_info *pinfo, int offset, proto_tree *tree,
-    unsigned int count, unsigned int packet_length )
+    int count, int packet_length )
 {
-    unsigned int chunk;
+    int chunk;
     unsigned int reason_length = 0;
     gint         reason_offset = 0;
 
@@ -2813,10 +3023,9 @@ dissect_rtcp_bye( tvbuff_t *tvb, packet_info *pinfo, int offset, proto_tree *tre
 }
 
 static int
-dissect_rtcp_sdes( tvbuff_t *tvb, int offset, proto_tree *tree,
-    unsigned int count )
+dissect_rtcp_sdes( tvbuff_t *tvb, int offset, proto_tree *tree, int count )
 {
-    unsigned int  chunk;
+    int           chunk;
     proto_item   *sdes_item;
     proto_tree   *sdes_tree;
     proto_tree   *sdes_item_tree;
@@ -2921,7 +3130,7 @@ dissect_rtcp_sdes( tvbuff_t *tvb, int offset, proto_tree *tree,
 static void parse_xr_type_specific_field(tvbuff_t *tvb, gint offset, guint block_type,
                                          proto_tree *tree, guint8 *thinning)
 {
-    static const int * flags[] = {
+    static int * const flags[] = {
         &hf_rtcp_xr_stats_loss_flag,
         &hf_rtcp_xr_stats_dup_flag,
         &hf_rtcp_xr_stats_jitter_flag,
@@ -3399,7 +3608,7 @@ dissect_rtcp_xr(tvbuff_t *tvb, packet_info *pinfo, int offset, proto_tree *tree,
 
 static int
 dissect_rtcp_avb( tvbuff_t *tvb, packet_info *pinfo _U_, int offset, proto_tree *tree,
-    unsigned int packet_length _U_ )
+    int packet_length _U_ )
 {
     /* SSRC / CSRC */
     proto_tree_add_item( tree, hf_rtcp_ssrc_source, tvb, offset, 4, ENC_BIG_ENDIAN );
@@ -3409,15 +3618,21 @@ dissect_rtcp_avb( tvbuff_t *tvb, packet_info *pinfo _U_, int offset, proto_tree 
     proto_tree_add_item( tree, hf_rtcp_name_ascii, tvb, offset, 4, ENC_ASCII|ENC_NA );
     offset += 4;
 
-/*    32 bit wide
-gmTimeBaseIndicator | gmIdentity - low 16 bit
-gmIdentity - mid 32 bit
-gmIdentity - high 32 bit
-stream_id - lower 32 bit
-stream_id - higher 32 bit
-as_timestamp
-*/
-    offset += 6 * 4;
+    /* TimeBase Indicator */
+    proto_tree_add_item( tree, hf_rtcp_timebase_indicator, tvb, offset, 2, ENC_BIG_ENDIAN );
+    offset += 2;
+
+    /* Identity */
+    proto_tree_add_item( tree, hf_rtcp_identity, tvb, offset, 10, ENC_NA );
+    offset += 10;
+
+    /* Stream id, 64 bits */
+    proto_tree_add_item( tree, hf_rtcp_stream_id, tvb, offset, 8, ENC_BIG_ENDIAN );
+    offset += 8;
+
+    /* AS timestamp, 32 bits */
+    proto_tree_add_item( tree, hf_rtcp_as_timestamp, tvb, offset, 4, ENC_BIG_ENDIAN );
+    offset += 4;
 
     /* RTP timestamp, 32 bits */
     proto_tree_add_item( tree, hf_rtcp_rtp_timestamp, tvb, offset, 4, ENC_BIG_ENDIAN );
@@ -3428,7 +3643,7 @@ as_timestamp
 
 static int
 dissect_rtcp_rsi( tvbuff_t *tvb, packet_info *pinfo _U_, int offset, proto_tree *tree,
-    unsigned int packet_length )
+    int packet_length )
 {
     proto_item *item;
 
@@ -3456,7 +3671,7 @@ dissect_rtcp_rsi( tvbuff_t *tvb, packet_info *pinfo _U_, int offset, proto_tree 
 
 static int
 dissect_rtcp_token( tvbuff_t *tvb, packet_info *pinfo _U_, int offset, proto_tree *tree,
-                    unsigned int packet_len, guint rtcp_subtype _U_ )
+                    int packet_len, guint rtcp_subtype _U_ )
 {
     /* SSRC / CSRC */
     proto_tree_add_item( tree, hf_rtcp_ssrc_source, tvb, offset, 4, ENC_BIG_ENDIAN );
@@ -3600,9 +3815,9 @@ dissect_rtcp_profile_specific_extensions (packet_info *pinfo, tvbuff_t *tvb, pro
 
 static int
 dissect_rtcp_rr( packet_info *pinfo, tvbuff_t *tvb, int offset, proto_tree *tree,
-    unsigned int count, unsigned int packet_length )
+    int count, int packet_length )
 {
-    unsigned int  counter;
+    int           counter;
     proto_tree   *ssrc_tree;
     proto_tree   *ssrc_sub_tree;
     proto_tree   *high_sec_tree;
@@ -3682,7 +3897,7 @@ dissect_rtcp_rr( packet_info *pinfo, tvbuff_t *tvb, int offset, proto_tree *tree
     }
 
     /* If length remaining, assume profile-specific extension bytes */
-    if ((offset-rr_offset) < (int)packet_length)
+    if ((offset-rr_offset) < packet_length)
     {
         dissect_rtcp_profile_specific_extensions (pinfo, tvb, tree, offset, packet_length - (offset - rr_offset));
         offset = rr_offset + packet_length;
@@ -3693,7 +3908,7 @@ dissect_rtcp_rr( packet_info *pinfo, tvbuff_t *tvb, int offset, proto_tree *tree
 
 static int
 dissect_rtcp_sr( packet_info *pinfo, tvbuff_t *tvb, int offset, proto_tree *tree,
-    unsigned int count, unsigned int packet_length )
+    int count,  int packet_length )
 {
     proto_item *item;
     guint32     ts_msw, ts_lsw;
@@ -3736,7 +3951,7 @@ dissect_rtcp_sr( packet_info *pinfo, tvbuff_t *tvb, int offset, proto_tree *tree
     else
     {
         /* If length remaining, assume profile-specific extension bytes */
-        if ((offset-sr_offset) < (int)packet_length)
+        if ((offset-sr_offset) < packet_length)
         {
             dissect_rtcp_profile_specific_extensions (pinfo, tvb,  tree, offset, packet_length - (offset - sr_offset));
             offset = sr_offset + packet_length;
@@ -4072,8 +4287,8 @@ dissect_rtcp( tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U
     proto_item       *ti;
     proto_tree       *rtcp_tree           = NULL;
     guint             padding_set         = 0;
-    guint             offset              = 0;
-    guint             total_packet_length = 0;
+    gint              offset              = 0;
+    gint              total_packet_length = 0;
     guint             padding_offset      = 0;
     gboolean          srtcp_encrypted     = FALSE;
     gboolean          srtcp_now_encrypted = FALSE;
@@ -4120,9 +4335,9 @@ dissect_rtcp( tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U
      */
     while ( !srtcp_now_encrypted && tvb_bytes_exist( tvb, offset, 4) ) {
         guint temp_byte;
-        guint elem_count;
+        gint elem_count;
         guint packet_type;
-        guint packet_length;
+        gint packet_length;
         /*
          * First retrieve the packet_type
          */
@@ -4500,6 +4715,54 @@ proto_register_rtcp(void)
             }
         },
         {
+            &hf_rtcp_timebase_indicator,
+            {
+                "Timebase Indicator",
+                "rtcp.timebase_indicator",
+                FT_UINT16,
+                BASE_DEC_HEX,
+                NULL,
+                0x0,
+                NULL, HFILL
+            }
+        },
+        {
+            &hf_rtcp_identity,
+            {
+                "Identity",
+                "rtcp.identity",
+                FT_BYTES,
+                BASE_NONE,
+                NULL,
+                0x0,
+                NULL, HFILL
+            }
+        },
+        {
+            &hf_rtcp_stream_id,
+            {
+                "Stream id",
+                "rtcp.stream_id",
+                FT_UINT64,
+                BASE_HEX,
+                NULL,
+                0x0,
+                NULL, HFILL
+            }
+        },
+        {
+            &hf_rtcp_as_timestamp,
+            {
+                "AS timestamp",
+                "rtcp.timestamp.as",
+                FT_UINT32,
+                BASE_DEC,
+                NULL,
+                0x0,
+                NULL, HFILL
+            }
+        },
+        {
             &hf_rtcp_rtp_timestamp,
             {
                 "RTP timestamp",
@@ -4747,6 +5010,18 @@ proto_register_rtcp(void)
                 "Application specific data",
                 "rtcp.app.data",
                 FT_BYTES,
+                BASE_NONE,
+                NULL,
+                0x0,
+                NULL, HFILL
+            }
+        },
+        {
+            &hf_rtcp_app_data_str,
+            {
+                "Application specific data",
+                "rtcp.app.data_str",
+                FT_STRING,
                 BASE_NONE,
                 NULL,
                 0x0,
@@ -7411,7 +7686,7 @@ proto_register_rtcp(void)
         },
         { &hf_rtcp_mcptt_participant_ref,
             { "Floor Participant Reference", "rtcp.app_data.mcptt.floor_participant_ref",
-            FT_UINT8, BASE_DEC, NULL, 0x0,
+            FT_UINT32, BASE_DEC, NULL, 0x0,
             NULL, HFILL }
         },
         { &hf_rtcp_mcptt_ssrc,
@@ -7509,6 +7784,66 @@ proto_register_rtcp(void)
             FT_UINT8, BASE_DEC, NULL, 0x0,
             NULL, HFILL }
         },
+        { &hf_rtcp_mcptt_str,
+            { "String", "rtcp.app_data.mcptt.str",
+            FT_STRING, BASE_NONE, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_rtcp_mccp_len,
+            { "Length", "rtcp.app_data.mccp.len",
+            FT_UINT8, BASE_DEC, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_rtcp_mccp_field_id,
+            { "Field id", "rtcp.app_data.mccp.field_id",
+            FT_UINT8, BASE_DEC, VALS(rtcp_mccp_field_id_vals), 0x0,
+            NULL, HFILL }
+        },
+        { &hf_rtcp_mcptt_group_id,
+            { "MCPTT Group Identity", "rtcp.app_data.mccp.mcptt_grp_id",
+            FT_STRING, BASE_NONE, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_rtcp_mccp_audio_m_line_no,
+            { "Audio m-line Number", "rtcp.app_data.mccp.audio_m_line_no",
+            FT_UINT8, BASE_DEC, NULL, 0xf0,
+            NULL, HFILL }
+        },
+        { &hf_rtcp_mccp_floor_m_line_no,
+            { "Floor m-line Number", "rtcp.app_data.mccp.floor_m_line_no",
+            FT_UINT8, BASE_DEC, NULL, 0x0f,
+            NULL, HFILL }
+        },
+        { &hf_rtcp_mccp_ip_version,
+            { "IP version", "rtcp.app_data.mccp.ip_version",
+            FT_UINT8, BASE_DEC, NULL, 0xf0,
+            NULL, HFILL }
+        },
+        { &hf_rtcp_mccp_floor_port_no,
+            { "Floor Port Number", "rtcp.app_data.mccp.floor_port_no",
+            FT_UINT32, BASE_DEC, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_rtcp_mccp_media_port_no,
+            { "Media Port Number", "rtcp.app_data.mccp.media_port_no",
+            FT_UINT32, BASE_DEC, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_rtcp_mccp_ipv4,
+            { "IP Address", "rtcp.app_data.mccp.ipv4",
+            FT_IPv4, BASE_NONE, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_rtcp_mccp_ipv6,
+            { "IP Address", "rtcp.app_data.mccp.ipv4",
+            FT_IPv6, BASE_NONE, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_rtcp_mccp_tmgi,
+            { "TMGI", "rtcp.app_data.mccp.tmgi",
+            FT_BYTES, BASE_NONE, NULL, 0x0,
+            NULL, HFILL }
+        },
     };
 
     static gint *ett[] =
@@ -7545,7 +7880,8 @@ proto_register_rtcp(void)
         &ett_ms_ds,
         &ett_rtcp_mcpt,
         &ett_rtcp_mcptt_participant_ref,
-        &ett_rtcp_mcptt_eci
+        &ett_rtcp_mcptt_eci,
+        &ett_rtcp_mccp_tmgi
     };
 
     static ei_register_info ei[] = {
@@ -7560,7 +7896,11 @@ proto_register_rtcp(void)
         { &ei_rtcp_block_length, { "rtcp.block_length.invalid", PI_PROTOCOL, PI_WARN, "Block length is greater than packet length", EXPFILL }},
         { &ei_srtcp_encrypted_payload, { "srtcp.encrypted_payload", PI_UNDECODED, PI_WARN, "Encrypted RTCP Payload - not dissected", EXPFILL }},
         { &ei_rtcp_rtpfb_transportcc_bad, { "rtcp.rtpfb.transportcc_bad", PI_MALFORMED, PI_WARN, "Too many packet chunks (more than packet status count)", EXPFILL }},
-        { &ei_rtcp_mcptt_location_type, { "rtcp.mcpttb.location_type_uk", PI_PROTOCOL, PI_WARN, "Unknown location type", EXPFILL }},
+        { &ei_rtcp_mcptt_unknown_fld, { "rtcp.mcptt.unknown_fld", PI_PROTOCOL, PI_WARN, "Unknown field", EXPFILL }},
+        { &ei_rtcp_mcptt_location_type, { "rtcp.mcptt.location_type_uk", PI_PROTOCOL, PI_WARN, "Unknown location type", EXPFILL }},
+        { &ei_rtcp_appl_extra_bytes, { "rtcp.appl.extra_bytes", PI_PROTOCOL, PI_ERROR, "Extra bytes detected", EXPFILL }},
+        { &ei_rtcp_appl_not_ascii, { "rtcp.appl.not_ascii", PI_PROTOCOL, PI_ERROR, "Application name is not a string", EXPFILL }},
+        { &ei_rtcp_appl_non_conformant, { "rtcp.appl.non_conformant", PI_PROTOCOL, PI_ERROR, "Data not according to standards", EXPFILL }},
     };
 
     module_t *rtcp_module;
@@ -7613,7 +7953,7 @@ proto_reg_handoff_rtcp(void)
     dissector_add_for_decode_as_with_preference("udp.port", rtcp_handle);
     dissector_add_for_decode_as("flip.payload", rtcp_handle );
 
-    heur_dissector_add( "udp", dissect_rtcp_heur_udp, "RTCP over UDP", "rtcp_udp", proto_rtcp, HEURISTIC_ENABLE);
+    heur_dissector_add( "udp", dissect_rtcp_heur, "RTCP over UDP", "rtcp_udp", proto_rtcp, HEURISTIC_ENABLE);
     heur_dissector_add("stun", dissect_rtcp_heur, "RTCP over TURN", "rtcp_stun", proto_rtcp, HEURISTIC_ENABLE);
 }
 

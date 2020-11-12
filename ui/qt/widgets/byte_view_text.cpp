@@ -7,6 +7,9 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
+// Some code based on QHexView by Evan Teran
+// https://github.com/eteran/qhexview/
+
 #include "byte_view_text.h"
 
 #include <epan/charsets.h>
@@ -85,7 +88,7 @@ void ByteViewText::createContextMenu()
     action_bytes_hex_->setData(QVariant::fromValue(BYTES_HEX));
     action_bytes_hex_->setCheckable(true);
 
-    action_bytes_bits_ = format_actions->addAction(tr(UTF8_HORIZONTAL_ELLIPSIS "as bits"));
+    action_bytes_bits_ = format_actions->addAction(tr("…as bits"));
     action_bytes_bits_->setData(QVariant::fromValue(BYTES_BITS));
     action_bytes_bits_->setCheckable(true);
 
@@ -99,11 +102,11 @@ void ByteViewText::createContextMenu()
     action_bytes_enc_from_packet_->setData(QVariant::fromValue(BYTES_ENC_FROM_PACKET));
     action_bytes_enc_from_packet_->setCheckable(true);
 
-    action_bytes_enc_ascii_ = encoding_actions->addAction(tr(UTF8_HORIZONTAL_ELLIPSIS "as ASCII"));
+    action_bytes_enc_ascii_ = encoding_actions->addAction(tr("…as ASCII"));
     action_bytes_enc_ascii_->setData(QVariant::fromValue(BYTES_ENC_ASCII));
     action_bytes_enc_ascii_->setCheckable(true);
 
-    action_bytes_enc_ebcdic_ = encoding_actions->addAction(tr(UTF8_HORIZONTAL_ELLIPSIS "as EBCDIC"));
+    action_bytes_enc_ebcdic_ = encoding_actions->addAction(tr("…as EBCDIC"));
     action_bytes_enc_ebcdic_->setData(QVariant::fromValue(BYTES_ENC_EBCDIC));
     action_bytes_enc_ebcdic_->setCheckable(true);
 
@@ -177,15 +180,15 @@ void ByteViewText::markAppendix(int start, int length)
 
 void ByteViewText::setMonospaceFont(const QFont &mono_font)
 {
-    mono_font_ = QFont(mono_font);
-    mono_font_.setStyleStrategy(QFont::ForceIntegerMetrics);
+    QFont int_font(mono_font);
+    int_font.setStyleStrategy(QFont::ForceIntegerMetrics);
 
-    const QFontMetricsF fm(mono_font_);
+    const QFontMetricsF fm(int_font);
     font_width_  = fm.width('M');
 
-    setFont(mono_font_);
-    viewport()->setFont(mono_font_);
-    layout_->setFont(mono_font_);
+    setFont(int_font);
+    viewport()->setFont(int_font);
+    layout_->setFont(int_font);
 
     // We should probably use ProtoTree::rowHeight.
     line_height_ = fontMetrics().height();

@@ -438,29 +438,33 @@ static struct extcap_dumper extcap_dumper_open(char *fifo, int encap) {
     pcap = pcap_open_dead_with_tstamp_precision(encap, PACKET_LENGTH, PCAP_TSTAMP_PRECISION_NANO);
     extcap_dumper.dumper.pcap = pcap_dump_open(pcap, fifo);
     if (!extcap_dumper.dumper.pcap) {
-        g_warning("Can't open %s for saving packets: %s", pcap_geterr(pcap));
+        g_warning("Can't open %s for saving packets: %s", fifo, pcap_geterr(pcap));
         pcap_close(pcap);
         exit(EXIT_CODE_CANNOT_SAVE_LIBPCAP_DUMP);
     }
     extcap_dumper.encap = encap;
     if (pcap_dump_flush(extcap_dumper.dumper.pcap) == -1) {
-        g_warning("Write to %s failed: %s", g_strerror(errno));
+        g_warning("Write to %s failed: %s", fifo, g_strerror(errno));
     }
 #else
     wtap_dump_params params = WTAP_DUMP_PARAMS_INIT;
     int err = 0;
+    gchar *err_info = NULL;
 
     wtap_init(FALSE);
 
     params.encap = encap;
     params.snaplen = PACKET_LENGTH;
-    extcap_dumper.dumper.wtap = wtap_dump_open(fifo, WTAP_FILE_TYPE_SUBTYPE_PCAP_NSEC, WTAP_UNCOMPRESSED, &params, &err);
+    extcap_dumper.dumper.wtap = wtap_dump_open(fifo, WTAP_FILE_TYPE_SUBTYPE_PCAP_NSEC, WTAP_UNCOMPRESSED, &params, &err, &err_info);
     if (!extcap_dumper.dumper.wtap) {
-        cfile_dump_open_failure_message("androiddump", fifo, err, WTAP_FILE_TYPE_SUBTYPE_PCAP_NSEC);
+        cfile_dump_open_failure_message("androiddump", fifo, err, err_info, WTAP_FILE_TYPE_SUBTYPE_PCAP_NSEC);
         exit(EXIT_CODE_CANNOT_SAVE_WIRETAP_DUMP);
     }
     extcap_dumper.encap = encap;
-    wtap_dump_flush(extcap_dumper.dumper.wtap);
+    if (!wtap_dump_flush(extcap_dumper.dumper.wtap, &err)) {
+        cfile_dump_open_failure_message("androiddump", fifo, err, NULL, WTAP_FILE_TYPE_SUBTYPE_PCAP_NSEC);
+        exit(EXIT_CODE_CANNOT_SAVE_WIRETAP_DUMP);
+    }
 #endif
 
     return extcap_dumper;
@@ -480,7 +484,7 @@ static gboolean extcap_dumper_dump(struct extcap_dumper extcap_dumper,
 
     pcap_dump((u_char *) extcap_dumper.dumper.pcap, &pcap_header, buffer);
     if (pcap_dump_flush(extcap_dumper.dumper.pcap) == -1) {
-        g_warning("Write to %s failed: %s", g_strerror(errno));
+        g_warning("Write to %s failed: %s", fifo, g_strerror(errno));
     }
 #else
     int                 err = 0;
@@ -521,7 +525,11 @@ static gboolean extcap_dumper_dump(struct extcap_dumper extcap_dumper,
         return FALSE;
     }
 
-    wtap_dump_flush(extcap_dumper.dumper.wtap);
+    if (!wtap_dump_flush(extcap_dumper.dumper.wtap, &err)) {
+        cfile_write_failure_message("androiddump", NULL, fifo, err, NULL,
+                                    0, WTAP_FILE_TYPE_SUBTYPE_PCAP_NSEC);
+        return FALSE;
+    }
 #endif
 
     return TRUE;
@@ -2583,7 +2591,7 @@ int main(int argc, char *argv[]) {
         switch (result) {
 
         case OPT_VERSION:
-            printf("%s\n", extcap_conf->version);
+            extcap_version_print(extcap_conf);
             ret = EXIT_CODE_SUCCESS;
             goto end;
         case OPT_HELP:

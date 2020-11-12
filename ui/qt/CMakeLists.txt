@@ -9,6 +9,10 @@
 
 ADD_CUSTOM_CMAKE_INCLUDE()
 
+include_directories(
+		${GCRYPT_INCLUDE_DIRS}
+)
+
 set(WIRESHARK_WIDGET_HEADERS
 	widgets/additional_toolbar.h
 	widgets/apply_line_edit.h
@@ -36,7 +40,6 @@ set(WIRESHARK_WIDGET_HEADERS
 	widgets/pref_module_view.h
 	widgets/packet_list_header.h
 	widgets/profile_tree_view.h
-	widgets/qcustomplot.h
 	widgets/range_syntax_lineedit.h
 	widgets/splash_overlay.h
 	widgets/stock_icon_tool_button.h
@@ -44,6 +47,10 @@ set(WIRESHARK_WIDGET_HEADERS
 	widgets/tabnav_tree_view.h
 	widgets/wireshark_file_dialog.h
 	widgets/wireless_timeline.h
+)
+
+set(WIRESHARK_3RD_PARTY_WIDGET_HEADERS
+	widgets/qcustomplot.h
 )
 
 set(WIRESHARK_MANAGER_HEADERS
@@ -123,8 +130,7 @@ set(WIRESHARK_QT_HEADERS
 	capture_file_dialog.h
 	capture_file_properties_dialog.h
 	capture_filter_syntax_worker.h
-	capture_info_dialog.h
-	capture_interfaces_dialog.h
+	capture_options_dialog.h
 	capture_preferences_frame.h
 	coloring_rules_dialog.h
 	column_preferences_frame.h
@@ -182,6 +188,7 @@ set(WIRESHARK_QT_HEADERS
 	mtp3_summary_dialog.h
 	multicast_statistics_dialog.h
 	packet_comment_dialog.h
+	packet_diagram.h
 	packet_dialog.h
 	packet_format_group_box.h
 	packet_list.h
@@ -234,11 +241,16 @@ set(WIRESHARK_QT_HEADERS
 	${WIRESHARK_CUSTOM_QT_HEADERS}
 )
 
-if(HAVE_PCAP_REMOTE)
+if(ENABLE_PCAP)
 	list(APPEND WIRESHARK_QT_HEADERS
-		remote_capture_dialog.h
-		remote_settings_dialog.h
+		capture_info_dialog.h
 	)
+	if(HAVE_PCAP_REMOTE)
+		list(APPEND WIRESHARK_QT_HEADERS
+			remote_capture_dialog.h
+			remote_settings_dialog.h
+		)
+	endif()
 endif()
 
 set(WIRESHARK_WIDGET_SRCS
@@ -268,7 +280,6 @@ set(WIRESHARK_WIDGET_SRCS
 	widgets/packet_list_header.cpp
 	widgets/pref_module_view.cpp
 	widgets/profile_tree_view.cpp
-	widgets/qcustomplot.cpp
 	widgets/range_syntax_lineedit.cpp
 	widgets/splash_overlay.cpp
 	widgets/stock_icon_tool_button.cpp
@@ -276,6 +287,10 @@ set(WIRESHARK_WIDGET_SRCS
 	widgets/tabnav_tree_view.cpp
 	widgets/wireless_timeline.cpp
 	widgets/wireshark_file_dialog.cpp
+)
+
+set(WIRESHARK_3RD_PARTY_WIDGET_SRCS
+	widgets/qcustomplot.cpp
 )
 
 set(WIRESHARK_MANAGER_SRCS
@@ -348,8 +363,7 @@ set(WIRESHARK_QT_SRC
 	capture_file_dialog.cpp
 	capture_file_properties_dialog.cpp
 	capture_filter_syntax_worker.cpp
-	capture_info_dialog.cpp
-	capture_interfaces_dialog.cpp
+	capture_options_dialog.cpp
 	capture_preferences_frame.cpp
 	coloring_rules_dialog.cpp
 	column_preferences_frame.cpp
@@ -403,6 +417,7 @@ set(WIRESHARK_QT_SRC
 	manage_interfaces_dialog.cpp
 	module_preferences_scroll_area.cpp
 	packet_comment_dialog.cpp
+	packet_diagram.cpp
 	packet_dialog.cpp
 	packet_format_group_box.cpp
 	packet_list.cpp
@@ -454,11 +469,16 @@ set(WIRESHARK_QT_SRC
 	${WIRESHARK_CUSTOM_QT_SRCS}
 )
 
-if(HAVE_PCAP_REMOTE)
+if(ENABLE_PCAP)
 	list(APPEND WIRESHARK_QT_SRC
-		remote_capture_dialog.cpp
-		remote_settings_dialog.cpp
+		capture_info_dialog.cpp
 	)
+	if(HAVE_PCAP_REMOTE)
+		list(APPEND WIRESHARK_QT_SRC
+			remote_capture_dialog.cpp
+			remote_settings_dialog.cpp
+		)
+	endif()
 endif()
 
 set(WIRESHARK_QT_TAP_SRC
@@ -492,7 +512,7 @@ set(WIRESHARK_QT_UI
 	bluetooth_hci_summary_dialog.ui
 	capture_file_properties_dialog.ui
 	capture_info_dialog.ui
-	capture_interfaces_dialog.ui
+	capture_options_dialog.ui
 	capture_preferences_frame.ui
 	coloring_rules_dialog.ui
 	column_preferences_frame.ui
@@ -667,12 +687,14 @@ add_library(qtui OBJECT
 	#Included so that Visual Studio can properly put header files in solution
 	${WIRESHARK_QT_HEADERS}
 	${WIRESHARK_WIDGET_HEADERS}
+	${WIRESHARK_3RD_PARTY_WIDGET_HEADERS}
 	${WIRESHARK_MANAGER_HEADERS}
 	${WIRESHARK_UTILS_HEADERS}
 	${WIRESHARK_MODEL_HEADERS}
 
 	${WIRESHARK_QT_SRC}
 	${WIRESHARK_WIDGET_SRCS}
+	${WIRESHARK_3RD_PARTY_WIDGET_SRCS}
 	${WIRESHARK_MANAGER_SRCS}
 	${WIRESHARK_UTILS_SRCS}
 	${WIRESHARK_MODEL_SRCS}
@@ -706,6 +728,28 @@ set_target_properties(qtui PROPERTIES
 	FOLDER "UI"
 	# Ensure .qm files are generated before autogenerating i18n.qrc
 	AUTOGEN_TARGET_DEPENDS "${WIRESHARK_QT_QM}"
+)
+
+CHECKAPI(
+	NAME
+		ui-qt
+	SWITCHES
+		--nocheck-shadow
+	SOURCES
+		# QCustomPlot (WIRESHARK_3RD_PARTY_WIDGET_{HEADERS,SRCS}) uses
+		# prohibited APIs.
+		${WIRESHARK_QT_HEADERS}
+		${WIRESHARK_WIDGET_HEADERS}
+		${WIRESHARK_MANAGER_HEADERS}
+		${WIRESHARK_UTILS_HEADERS}
+		${WIRESHARK_MODEL_HEADERS}
+
+		${WIRESHARK_QT_SRC}
+		${WIRESHARK_WIDGET_SRCS}
+		${WIRESHARK_MANAGER_SRCS}
+		${WIRESHARK_UTILS_SRCS}
+		${WIRESHARK_MODEL_SRCS}
+		${WIRESHARK_QT_TAP_SRC}
 )
 
 #

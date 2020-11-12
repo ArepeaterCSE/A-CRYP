@@ -708,7 +708,7 @@ dissect_timestamp_mb(tvbuff_t * tvb, proto_tree* tree) {
   proto_item* timestamp_it;
   proto_tree* timestamp_tree;
 
-  static const int * timestamp_parts[] = {
+  static int * const timestamp_parts[] = {
     &hf_plc_mb_ts_timestamp_epoch,
     &hf_plc_mb_ts_timestamp_d30timestamp,
     &hf_plc_mb_ts_timestamp_extra_204_8,
@@ -1199,7 +1199,7 @@ proto_register_xra (void)
         NULL, HFILL}
     },
     {&hf_ncp_mb_c,
-      {"NCP MB Data Profile Update", "docsis_ncp.mb.z",
+      {"NCP MB Data Profile Update", "docsis_ncp.mb.c",
         FT_BOOLEAN, 8, TFS(&data_profile_update) , 0x04,
         NULL, HFILL}
     },

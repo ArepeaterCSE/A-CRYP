@@ -3,7 +3,6 @@ include::attributes.adoc[]
 :linkcss:
 
 = Wireshark {wireshark-version} Release Notes
-// AsciiDoc quick reference: https://powerman.name/doc/asciidoc
 // Asciidoctor Syntax Quick Reference:
 // https://asciidoctor.org/docs/asciidoc-syntax-quick-reference/
 
@@ -14,93 +13,52 @@ It is used for troubleshooting, analysis, development and education.
 
 == What’s New
 
-The Windows installers now ship with Npcap 0.9997.
-They previously shipped with Npcap 0.9994.
+Many improvements have been made.
+See the “New and Updated Features” section below for more details.
 
-// The Windows installers now ship with USBPcap 1.5.X.0.
-// They previously shipped with USBPcap 1.5.4.0.
+// === Bug Fixes
 
-The Windows installers now ship with Qt 5.12.9.
-They previously shipped with Qt 5.12.8.
-
-=== Bug Fixes
-
-The following vulnerabilities have been fixed:
-
-// * Buildbot crash output: fuzz-2020-07-28-5905.pcap wsbuglink:16741[].
-* wssalink:2020-11[]
-MIME Multipart dissector crash.
-wsbuglink:16741[].
-// cveidlink:2020-xxxx[].
-Fixed in master: 2411eae9ed
-Fixed in master-3.2: 21f082cb6e
-Fixed in master-3.0: 14e274f3be
-Fixed in master-2.6: 5803c7b87b
-
-// * ERROR:epan/proto.c:9868:hfinfo_number_value_format_display: code should not be reached wsbuglink:16816[].
-* wssalink:2020-12[]
-TCP dissector crash.
-wsbuglink:16816[].
-// cveidlink:2020-xxxx[].
-Fixed in master: c4634b1e99
-Fixed in master-3.2: e9b727595b
-Fixed in master-3.0: 7f3fe6164a
-Fixed in master-2.6: 9d7ab8b46f
-
-// * BLIP: Static decompression buffer is of insufficient size wsbuglink:16866[].
-* wssalink:2020-13[]
-BLIP dissector crash.
-wsbuglink:16866[].
-// cveidlink:2020-xxxx[].
-Fixed in master: 4a94842710
-Fixed in master-3.2: 594d312b12
-Fixed in master-3.0: 2fb6002559
-Fixed in master-2.6: n/a
-
-
-The following bugs have been fixed:
+// The following bugs have been fixed:
 
 //* wsbuglink:5000[]
 //* wsbuglink:6000[Wireshark bug]
 //* cveidlink:2014-2486[]
-//* Wireshark is solely responsible for the decline of shopping malls in your area.
-// cp /dev/null /tmp/buglist.txt ; for bugnumber in `git log v3.2.8rc0.. | gsed -e 's/\(close\|fix\|resolv\)[^ ]* #/\nclose #/gI' | grep ^close | sed -e 's/close.*#\([1-9][0-9]*\).*/\1/' | sort -V -u` ; do "$(git rev-parse --show-toplevel)/tools/gen-bugnote" $bugnumber; pbpaste >> /tmp/buglist.txt; done
-
-* HTTP dissector fails to display correct UTF-16 XML wsbuglink:9069[].
-
-* TFTP dissector does not track conversations correctly. Source file and Destination File redundant or disagree. wsbuglink:10305[].
-
-* Dissector skips DICOM command wsbuglink:13110[].
-
-* Editcap time adjustment doesn't work when both infile and outfile are ERF wsbuglink:16578[].
-
-* dissect_tds7_colmetadata_token() has wrong return value if count is 0 wsbuglink:16682[].
-
-* "total block length ... is too small" for Systemd Journal Export Block wsbuglink:16734[].
-
-* MNC 11 is showing Mobile Network Code (MNC): NTT DoCoMo Tokai Inc. (11) But its belonging to Rakuten Network wsbuglink:16755[].
-
-* DICOM object extraction: discrepancy between tshark and wireshark wsbuglink:16771[].
-
-* S1-U data forwarding info and S103 PDN data forwarding info IE's showing improper value wsbuglink:16777[].
-* Wireshark crashes while opening a capture wsbuglink:16780[].
-
-* Changing preferences via Decode As does not call callback wsbuglink:16787[].
-
-* Decoding of PFCP IE 'Remote GTP-U Peer' is incorrect wsbuglink:16805[].
-
-* Ng-enb not decoded correctly for Target Identification IE for  GTPV2 wsbuglink:16822[].
-
-* The client timestamp is parsed error for Google QUIC (version Q039) wsbuglink:16839[].
-
-* NAS-5G : PDU session reactivation result wsbuglink:16842[].
-
-* Wireshark fails to detect libssh >= 0.9.5 wsbuglink:16845[].
-
+//* Wireshark exposed details your sordid redneck past, which were subsequently widely disseminated on social media.
 
 === New and Updated Features
 
-There are no new features in this release.
+The following features are new (or have been significantly updated) since version 3.4.0rc1:
+
+* Nothing of note.
+
+The following features are new (or have been significantly updated) since version 3.3.1:
+
+* The Protobuf fields defined as google.protobuf.Timestamp type of Protobuf standard library
+  can now be dissected as Wireshark fields of absolute time type.
+
+The following features are new (or have been significantly updated) since version 3.3.0:
+
+* The Windows installers now ship with Npcap 1.00.
+  They previously shipped with Npcap 0.9997.
+* The Windows installers now ship with Qt 5.15.1.
+  They previously shipped with Qt 5.12.8.
+
+The following features are new (or have been significantly updated) since version 3.2.0:
+
+* Windows executables and installers are now https://support.microsoft.com/en-us/help/4472027/2019-sha-2-code-signing-support-requirement-for-windows-and-wsus[signed using SHA-2 only].
+* Save RTP stream to .au supports any codec with 8000 Hz rate supported by Wireshark (shown in RTP player). If save of audio is not possible (unsupported codec or rate), silence of same length is saved and warning is shown.
+* Asynchronous DNS resolution is always enabled. As a result, the c-ares library is now a required dependency.
+* Protobuf fields can be dissected as Wireshark (header) fields that allows user input
+  the full names of Protobuf fields or messages in Filter toolbar for searching.
+* Dissectors based on Protobuf can register themselves to a new 'protobuf_field' dissector table,
+  which is keyed with the full names of fields, for further parsing fields of BYTES or STRING type.
+* Wireshark is able to decode, play, and save iLBC payload on platforms where the https://github.com/TimothyGu/libilbc[iLBC library] is available.
+* Wireshark is able to decode, play, and save opus payload on platforms where the https://opus-codec.org/[opus library] is available.
+* “Decode As” entries can now be copied from other profiles using a button in the dialog.
+* sshdump can now be copied to multiple instances. Each instance will show up a different interface and will have its own profile.
+* The main window now supports a packet diagram view, which shows each packet as a textbook-style diagram.
+* Filter buttons (“Preferences -> Filter Buttons”) can be grouped by using “//” as a path separator in the filter button label.
+* IPP Over USB packets can now be dissected and displayed
 
 // === Removed Features and Support
 
@@ -114,43 +72,40 @@ There are no new features in this release.
 
 === New Protocol Support
 
-There are no new protocols in this release.
-
-=== Updated Protocol Support
-
 // Add one protocol per line between the -- delimiters.
 [commaize]
 --
-Aeron
-AFP
-BLIP
-BSSMAP
-C12.22
-DICOM
-E.212
-GQUIC
-GSM A RR
-GTPv2
-GVSP
-IPX SAP
-MIME Multipart
-MMS
-NAS-5GS
-NCP
-NDS
-PFCP
-PROFINET
-Q.708
-Q.933
-RTCP
-S1AP
-TACACS+
-TCP
-TDS
-TDS7
-X2AP
-XML
+Arinc 615A (A615A)
+Asphodel Protocol
+AudioCodes Debug Recording (ACDR)
+Bluetooth HCI ISO (BT HCI ISO)
+Cisco MisCabling Protocol (MCP)
+Community ID Flow Hashing (CommunityID)
+DCE/RPC IRemoteWinspool SubSystem, (IREMOTEWINSPOOL)
+Dynamic Link Exchange Protocol (DLEP)
+EAP Generalized Pre-Shared Key (EAP-GPSK)
+EAP Password Authenticated Exchange (EAP-PAX)
+EAP Pre-Shared Key (EAP-PSK)
+EAP Shared-secret Authentication and Key Establishment (EAP-SAKE)
+Fortinet Single Sign-on (FSSO)
+FTDI Multi-Protocol Synchronous Serial Engine (FTDI MPSSE)
+Hypertext Transfer Protocol Version 3 (HTTP3)
+ILDA Digital Network (IDN)
+Java Debug Wire Protocol (JDWP)
+LBM Stateful Resolution Service (LBMSRS)
+Lithionics Battery Management
+OBSAI UDP-based Communication Protocol (UDPCP)
+Palo Alto Heartbeat Backup (PA-HB-Bak)
+ScyllaDB RPC
+Technically Enhanced Capture Module Protocol (TECMP)
+Tunnel Extensible Authentication Protocol (TEAP)
+UDP based FTP w/ multicast V5 (UFTP5)
+USB Printer (USBPRINTER)
 --
+
+=== Updated Protocol Support
+
+Too many protocols have been updated to list here.
 
 === New and Updated Capture File Support
 
@@ -158,7 +113,7 @@ XML
 // Add one file type per line between the -- delimiters.
 [commaize]
 --
-pcapng
+MP4 (ISO/IEC 14496-12)
 --
 
 // === New and Updated Capture Interfaces support
@@ -174,31 +129,31 @@ https://www.wireshark.org/download.html.
 
 === Vendor-supplied Packages
 
-Most Linux and Unix vendors supply their own Wireshark packages. You can
-usually install or upgrade Wireshark using the package management system
-specific to that platform. A list of third-party packages can be found
-on the https://www.wireshark.org/download.html#thirdparty[download page]
+Most Linux and Unix vendors supply their own Wireshark packages.
+You can usually install or upgrade Wireshark using the package management system specific to that platform.
+A list of third-party packages can be found on the
+https://www.wireshark.org/download.html#thirdparty[download page]
 on the Wireshark web site.
 
 == File Locations
 
-Wireshark and TShark look in several different locations for preference
-files, plugins, SNMP MIBS, and RADIUS dictionaries. These locations vary
-from platform to platform. You can use About→Folders to find the default
-locations on your system.
+Wireshark and TShark look in several different locations for preference files, plugins, SNMP MIBS, and RADIUS dictionaries.
+These locations vary from platform to platform.
+You can use About → Folders to find the default locations on your system.
 
 == Getting Help
 
-The User’s Guide, manual pages and various other documentation can be
-found at https://www.wireshark.org/docs/
+The User’s Guide, manual pages and various other documentation can be found at
+https://www.wireshark.org/docs/
 
-Community support is available on https://ask.wireshark.org/[Wireshark’s
-Q&A site] and on the wireshark-users mailing list. Subscription
-information and archives for all of Wireshark’s mailing lists can be
-found on https://www.wireshark.org/lists/[the web site].
+Community support is available on
+https://ask.wireshark.org/[Wireshark’sQ&A site]
+and on the wireshark-users mailing list.
+Subscription information and archives for all of Wireshark’s mailing lists can be found on
+https://www.wireshark.org/lists/[the web site].
 
-Bugs and feature requests can be reported on
-https://bugs.wireshark.org/[the bug tracker].
+Issues and feature requests can be reported on
+https://gitlab.com/wireshark/wireshark/-/issues[the issue tracker].
 
 // Official Wireshark training and certification are available from
 // https://www.wiresharktraining.com/[Wireshark University].

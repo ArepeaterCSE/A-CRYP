@@ -4235,7 +4235,7 @@ elem_xmode(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, guint32 offset, 
     proto_tree_add_item(tree, hf_ansi_a_xmode_tfo_mode, tvb, curr_offset, 1, ENC_BIG_ENDIAN);
 
     proto_item_append_text(data_p->elem_item, " - (%s)",
-        (oct & 0x01) ? tfs_ansi_a_xmode_tfo_mode.true_string : tfs_ansi_a_xmode_tfo_mode.false_string);
+        tfs_get_string(oct & 0x01, &tfs_ansi_a_xmode_tfo_mode));
 
     curr_offset++;
 
@@ -11288,12 +11288,12 @@ proto_register_ansi_a(void)
             NULL, HFILL }
         },
         { &hf_ansi_a_scm_band_class_entry_opmode5_2,
-            { "Air Interface OP_MODE5:  DS-41", "ansi_a_bsmap.cm2.scm.bc_entry.opmode4",
+            { "Air Interface OP_MODE5:  DS-41", "ansi_a_bsmap.cm2.scm.bc_entry.opmode5",
             FT_BOOLEAN, 8, TFS(&tfs_yes_no), 0x04,
             NULL, HFILL }
         },
         { &hf_ansi_a_scm_band_class_entry_opmode6_2,
-            { "Air Interface OP_MODE6:  MC-MAP", "ansi_a_bsmap.cm2.scm.bc_entry.opmode4",
+            { "Air Interface OP_MODE6:  MC-MAP", "ansi_a_bsmap.cm2.scm.bc_entry.opmode6",
             FT_BOOLEAN, 8, TFS(&tfs_yes_no), 0x02,
             NULL, HFILL }
         },
@@ -11601,12 +11601,12 @@ proto_register_ansi_a(void)
         },
         { &hf_ansi_a_lai_mcc,
             { "Mobile Country Code (MCC)", "ansi_a_bsmap.lai.mcc",
-            FT_UINT8, BASE_DEC, NULL, 0,
+            FT_STRING, BASE_NONE, NULL, 0,
             NULL, HFILL }
         },
         { &hf_ansi_a_lai_mnc,
             { "Mobile Network Code (MNC)", "ansi_a_bsmap.lai.mnc",
-            FT_UINT8, BASE_DEC, NULL, 0,
+            FT_STRING, BASE_NONE, NULL, 0,
             NULL, HFILL }
         },
         { &hf_ansi_a_lai_lac,

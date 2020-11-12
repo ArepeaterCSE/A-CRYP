@@ -375,7 +375,7 @@ int commview_dump_can_write_encap(int encap)
 
 /* Returns TRUE on success, FALSE on failure;
    sets "*err" to an error code on failure */
-gboolean commview_dump_open(wtap_dumper *wdh, int *err _U_)
+gboolean commview_dump_open(wtap_dumper *wdh, int *err _U_, gchar **err_info _U_)
 {
 	wdh->subtype_write = commview_dump;
 
@@ -391,7 +391,7 @@ static gboolean commview_dump(wtap_dumper *wdh,
 			      const wtap_rec *rec,
 			      const guint8 *pd, int *err, gchar **err_info _U_)
 {
-	commview_header_t cv_hdr;
+	commview_header_t cv_hdr = {0};
 	struct tm *tm;
 
 	/* We can only write packet records. */
@@ -407,8 +407,6 @@ static gboolean commview_dump(wtap_dumper *wdh,
 		*err = WTAP_ERR_PACKET_TOO_LARGE;
 		return FALSE;
 	}
-
-	memset(&cv_hdr, 0, sizeof(cv_hdr));
 
 	cv_hdr.data_len = GUINT16_TO_LE((guint16)rec->rec_header.packet_header.caplen);
 	cv_hdr.source_data_len = GUINT16_TO_LE((guint16)rec->rec_header.packet_header.caplen);

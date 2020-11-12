@@ -43,9 +43,7 @@
 #include "packet-tcp.h"
 #include "packet-tls.h"
 
-#include <glib.h>
 #include <math.h>
-#include <stdio.h>
 
 #define PNAME  "Couchbase Protocol"
 #define PSNAME "Couchbase"
@@ -86,6 +84,11 @@
 #define PROTOCOL_BINARY_RESPONSE_ETMPFAIL           0x86
 #define PROTOCOL_BINARY_RESPONSE_XATTR_EINVAL       0x87
 #define PROTOCOL_BINARY_RESPONSE_UNKNOWN_COLLECTION         0x88
+#define PROTOCOL_BINARY_RESPONSE_NO_COLLECTIONS_MANIFEST    0x89
+#define PROTOCOL_BINARY_RESPONSE_CANNOT_APPLY_MANIFEST      0x8a
+#define PROTOCOL_BINARY_RESPONSE_MANIFEST_IS_AHEAD          0x8b
+#define PROTOCOL_BINARY_RESPONSE_UNKNOWN_SCOPE              0x8c
+#define PROTOCOL_BINARY_RESPONSE_DCP_STREAMID_INVALID       0x8d
 #define PROTOCOL_BINARY_RESPONSE_DURABILITY_INVALID_LEVEL         0xa0
 #define PROTOCOL_BINARY_RESPONSE_DURABILITY_IMPOSSIBLE            0xa1
 #define PROTOCOL_BINARY_RESPONSE_SYNC_WRITE_IN_PROGRESS           0xa2
@@ -292,6 +295,8 @@
 #define PROTOCOL_BINARY_DCP_SEQNO_ACK               0x61
 #define PROTOCOL_BINARY_DCP_COMMIT                  0x62
 #define PROTOCOL_BINARY_DCP_ABORT                   0x63
+#define PROTOCOL_BINARY_DCP_SEQNO_ADVANCED          0x64
+#define PROTOCOL_BINARY_DCP_OSO_SNAPSHOT            0x65
 
 #define PROTOCOL_BINARY_CMD_GET_RANDOM_KEY          0xb6
 #define PROTOCOL_BINARY_CMD_SEQNO_PERSISTENCE       0xb7
@@ -370,10 +375,13 @@ static int hf_extras_flags_dcp_include_xattrs = -1;
 static int hf_extras_flags_dcp_no_value = -1;
 static int hf_extras_flags_dcp_include_delete_times = -1;
 static int hf_extras_flags_dcp_collections = -1;
+static int hf_extras_flags_dcp_oso_snapshot_begin = -1;
+static int hf_extras_flags_dcp_oso_snapshot_end = -1;
 static int hf_subdoc_doc_flags = -1;
 static int hf_subdoc_doc_flags_mkdoc = -1;
 static int hf_subdoc_doc_flags_add = -1;
 static int hf_subdoc_doc_flags_accessdeleted = -1;
+static int hf_subdoc_doc_flags_createasdeleted = -1;
 static int hf_subdoc_doc_flags_reserved = -1;
 static int hf_subdoc_flags = -1;
 static int hf_subdoc_flags_mkdirp = -1;
@@ -411,6 +419,7 @@ static int hf_extras_delete_unused = -1;
 static int hf_extras_system_event_id = -1;
 static int hf_extras_system_event_version = -1;
 static int hf_extras_pathlen = -1;
+static int hf_extras_dcp_oso_snapshot_flags = -1;
 static int hf_key = -1;
 static int hf_path = -1;
 static int hf_value = -1;
@@ -490,6 +499,7 @@ static int hf_flex_frame_len_esc = -1;
 static int hf_flex_frame_tracing_duration = -1;
 static int hf_flex_frame_durability_req = -1;
 static int hf_flex_frame_dcp_stream_id = -1;
+static int hf_flex_frame_impersonated_user = -1;
 
 static expert_field ef_warn_shall_not_have_value = EI_INIT;
 static expert_field ef_warn_shall_not_have_extras = EI_INIT;
@@ -547,6 +557,9 @@ static const value_string magic_vals[] = {
 #define FLEX_REQUEST_ID_REORDER 0
 #define FLEX_REQUEST_ID_DURABILITY 1
 #define FLEX_REQUEST_ID_DCP_STREAM_ID 2
+#define FLEX_REQUEST_ID_OPEN_TRACING 3
+#define FLEX_REQUEST_ID_IMPERSONATE 4
+#define FLEX_REQUEST_ID_PRESERVE_TTL 5
 
 static const value_string flex_frame_response_ids[] = {
   { FLEX_RESPONSE_ID_RX_TX_DURATION, "Server Recv->Send duration"},
@@ -557,6 +570,9 @@ static const value_string flex_frame_request_ids[] = {
   { FLEX_REQUEST_ID_REORDER, "Out of order Execution"},
   { FLEX_REQUEST_ID_DURABILITY, "Durability Requirements"},
   { FLEX_REQUEST_ID_DCP_STREAM_ID, "DCP Stream Identifier"},
+  { FLEX_REQUEST_ID_OPEN_TRACING, "Open Tracing"},
+  { FLEX_REQUEST_ID_IMPERSONATE, "Impersonate User"},
+  { FLEX_REQUEST_ID_PRESERVE_TTL, "Preserve TTL"},
   { 0, NULL }
 };
 
@@ -597,6 +613,16 @@ static const value_string status_vals[] = {
     "There is something wrong with the syntax of the provided XATTR."},
   { PROTOCOL_BINARY_RESPONSE_UNKNOWN_COLLECTION,
     "Operation attempted with an unknown collection."},
+  { PROTOCOL_BINARY_RESPONSE_NO_COLLECTIONS_MANIFEST,
+    "No collections manifest has been set"},
+  { PROTOCOL_BINARY_RESPONSE_CANNOT_APPLY_MANIFEST,
+    "Cannot apply the given manifest"},
+  { PROTOCOL_BINARY_RESPONSE_MANIFEST_IS_AHEAD,
+    "Operation attempted with a manifest ahead of the server"},
+  { PROTOCOL_BINARY_RESPONSE_UNKNOWN_SCOPE,
+    "Operation attempted with an unknown scope."},
+  { PROTOCOL_BINARY_RESPONSE_DCP_STREAMID_INVALID,
+    "DCP Stream ID is invalid"},
   { PROTOCOL_BINARY_RESPONSE_DURABILITY_INVALID_LEVEL,
     "The specified durability level is invalid" },
   { PROTOCOL_BINARY_RESPONSE_DURABILITY_IMPOSSIBLE,
@@ -742,6 +768,8 @@ static const value_string opcode_vals[] = {
   { PROTOCOL_BINARY_DCP_SEQNO_ACK,                  "DCP Seqno Acknowledgement"},
   { PROTOCOL_BINARY_DCP_COMMIT,                     "DCP Commit"               },
   { PROTOCOL_BINARY_DCP_ABORT,                      "DCP Abort"                },
+  { PROTOCOL_BINARY_DCP_SEQNO_ADVANCED,             "DCP Seqno Advanced"       },
+  { PROTOCOL_BINARY_DCP_OSO_SNAPSHOT,               "DCP Out of Sequence Order Snapshot"},
   { PROTOCOL_BINARY_CMD_STOP_PERSISTENCE,           "Stop Persistence"         },
   { PROTOCOL_BINARY_CMD_START_PERSISTENCE,          "Start Persistence"        },
   { PROTOCOL_BINARY_CMD_SET_PARAM,                  "Set Parameter"            },
@@ -845,14 +873,14 @@ const value_string vbucket_states_vals[] = {
   {0, NULL}
 };
 
-static const int * datatype_vals[] = {
+static int * const datatype_vals[] = {
   &hf_datatype_json,
   &hf_datatype_snappy,
   &hf_datatype_xattr,
   NULL
 };
 
-static const int * subdoc_flags[] = {
+static int * const subdoc_flags[] = {
   &hf_subdoc_flags_mkdirp,
   &hf_subdoc_flags_xattrpath,
   &hf_subdoc_flags_expandmacros,
@@ -860,15 +888,16 @@ static const int * subdoc_flags[] = {
   NULL
 };
 
-static const int * subdoc_doc_flags[] = {
+static int * const subdoc_doc_flags[] = {
   &hf_subdoc_doc_flags_mkdoc,
   &hf_subdoc_doc_flags_add,
   &hf_subdoc_doc_flags_accessdeleted,
+  &hf_subdoc_doc_flags_createasdeleted,
   &hf_subdoc_doc_flags_reserved,
   NULL
 };
 
-static const int *set_with_meta_extra_flags[] = {
+static int * const set_with_meta_extra_flags[] = {
         &hf_force_meta,
         &hf_force_accept,
         &hf_regenerate_cas,
@@ -876,7 +905,7 @@ static const int *set_with_meta_extra_flags[] = {
         NULL
 };
 
-static const int *del_with_meta_extra_flags[] = {
+static int * const del_with_meta_extra_flags[] = {
         &hf_force_meta,
         &hf_force_accept,
         &hf_regenerate_cas,
@@ -904,6 +933,11 @@ static const value_string feature_vals[] = {
   {0x10, "AltRequestSupport"},
   {0x11, "SyncReplication"},
   {0x12, "Collections"},
+  {0x13, "OpenTracing"},
+  {0x14, "PreserveTtl"},
+  {0x15, "VAttr"},
+  {0x16, "Point in Time Recovery"},
+  {0x17, "SubdocCreateAsDeleted"},
   {0, NULL}
 };
 
@@ -916,7 +950,7 @@ static const value_string dcp_system_event_id_vals [] = {
     {0, NULL}
 };
 
-static const int * snapshot_marker_flags [] = {
+static int * const snapshot_marker_flags [] = {
     &hf_extras_flags_dcp_snapshot_marker_memory,
     &hf_extras_flags_dcp_snapshot_marker_disk,
     &hf_extras_flags_dcp_snapshot_marker_chk,
@@ -1202,7 +1236,7 @@ dissect_extras(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree,
 
   case PROTOCOL_BINARY_CMD_TAP_CONNECT:
     {
-    static const int * extra_flags[] = {
+    static int * const extra_flags[] = {
         &hf_extras_flags_backfill,
         &hf_extras_flags_dump,
         &hf_extras_flags_list_vbuckets,
@@ -1251,7 +1285,7 @@ dissect_extras(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree,
   case PROTOCOL_BINARY_DCP_OPEN_CONNECTION:
     if (extlen) {
       if (request) {
-        static const int * extra_flags[] = {
+        static int * const extra_flags[] = {
           &hf_extras_flags_dcp_connection_type,
           &hf_extras_flags_dcp_include_xattrs,
           &hf_extras_flags_dcp_no_value,
@@ -1277,7 +1311,7 @@ dissect_extras(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree,
   case PROTOCOL_BINARY_DCP_ADD_STREAM:
     if (extlen) {
       if (request) {
-        static const int * extra_flags[] = {
+        static int * const extra_flags[] = {
           &hf_extras_flags_dcp_add_stream_takeover,
           &hf_extras_flags_dcp_add_stream_diskonly,
           &hf_extras_flags_dcp_add_stream_latest,
@@ -1298,7 +1332,7 @@ dissect_extras(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree,
   case PROTOCOL_BINARY_DCP_STREAM_REQUEST:
     if (extlen) {
       if (request) {
-        static const int * extra_flags[] = {
+        static int * const extra_flags[] = {
           NULL
         };
 
@@ -1352,7 +1386,7 @@ dissect_extras(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree,
   case PROTOCOL_BINARY_DCP_MUTATION:
     if (extlen) {
       if (request) {
-        static const int * extra_flags[] = {
+        static int * const extra_flags[] = {
           NULL
         };
 
@@ -1472,7 +1506,7 @@ dissect_extras(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree,
   case PROTOCOL_BINARY_DCP_PREPARE: {
     if (extlen) {
       if (request) {
-        static const int * extra_flags[] = {
+        static int * const extra_flags[] = {
           NULL
         };
         proto_tree_add_item(extras_tree, hf_extras_by_seqno, tvb, offset, 8, ENC_BIG_ENDIAN);
@@ -1537,6 +1571,45 @@ dissect_extras(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree,
         offset += 8;
         proto_tree_add_item(extras_tree, hf_extras_abort_seqno, tvb, offset, 8, ENC_BIG_ENDIAN);
         offset += 8;
+      } else {
+        illegal = TRUE;
+      }
+    } else if (request) {
+      /* Request must have extras */
+      missing = TRUE;
+    }
+    break;
+  }
+  case PROTOCOL_BINARY_DCP_SEQNO_ADVANCED: {
+    if (extlen) {
+      if (request) {
+        proto_tree_add_item(extras_tree, hf_extras_by_seqno, tvb, offset, 8, ENC_BIG_ENDIAN);
+        offset += 8;
+      } else {
+        illegal = TRUE;
+      }
+    } else if (request) {
+      /* Request must have extras */
+      missing = TRUE;
+    }
+    break;
+  }
+  case PROTOCOL_BINARY_DCP_OSO_SNAPSHOT: {
+    if (extlen) {
+      if (request) {
+        static int * const extra_flags[] = {
+          &hf_extras_flags_dcp_oso_snapshot_begin,
+          &hf_extras_flags_dcp_oso_snapshot_end,
+          NULL
+        };
+        proto_tree_add_bitmask(extras_tree,
+                               tvb,
+                               offset,
+                               hf_extras_dcp_oso_snapshot_flags,
+                               ett_extras_flags,
+                               extra_flags,
+                               ENC_BIG_ENDIAN);
+        offset += 4;
       } else {
         illegal = TRUE;
       }
@@ -2248,6 +2321,7 @@ dissect_value(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree,
       }
     } else if ((datatype & DT_XATTR) && (opcode == PROTOCOL_BINARY_CMD_SET_WITH_META ||
       opcode == PROTOCOL_BINARY_DCP_MUTATION || opcode == PROTOCOL_BINARY_DCP_DELETION ||
+      opcode == PROTOCOL_BINARY_DCP_EXPIRATION || opcode == PROTOCOL_BINARY_DCP_PREPARE ||
       opcode == PROTOCOL_BINARY_CMD_DEL_WITH_META || opcode == PROTOCOL_BINARY_CMD_ADD_WITH_META ||
       opcode == PROTOCOL_BINARY_CMD_SETQ_WITH_META || opcode == PROTOCOL_BINARY_CMD_DELQ_WITH_META ||
       opcode == PROTOCOL_BINARY_CMD_ADDQ_WITH_META )) {
@@ -2459,6 +2533,34 @@ static void flex_frame_dcp_stream_id_dissect(tvbuff_t* tvb,
   }
 }
 
+static void flex_frame_impersonate_dissect(tvbuff_t* tvb,
+                                           proto_tree* frame_tree,
+                                           gint offset,
+                                           gint length) {
+  proto_tree_add_item(frame_tree,
+                      hf_flex_frame_impersonated_user,
+                      tvb,
+                      offset,
+                      length,
+                      ENC_UTF_8|ENC_STR_HEX);
+}
+
+static void flex_frame_preserve_ttl(tvbuff_t* tvb,
+                                    proto_tree* frame_tree,
+                                    gint offset,
+                                    gint length) {
+  /* Expects no data, so just check len */
+  if (length != 0) {
+    proto_tree_add_expert_format(frame_tree,
+                                 NULL,
+                                 &ef_warn_unknown_flex_len,
+                                 tvb,
+                                 offset,
+                                 length,
+                                 "FlexFrame: Preserve TTL with illegal length %d", length);
+  }
+}
+
 typedef void (*flex_frame_by_id_dissect_fn)(tvbuff_t*,
                                             proto_tree*,
                                             gint,
@@ -2478,6 +2580,8 @@ static const struct flex_frame_by_id_dissect flex_frame_request_dissect[] = {
   { FLEX_REQUEST_ID_REORDER, &flex_frame_reorder_dissect},
   { FLEX_REQUEST_ID_DURABILITY, &flex_frame_durability_dissect},
   { FLEX_REQUEST_ID_DCP_STREAM_ID, &flex_frame_dcp_stream_id_dissect},
+  { FLEX_REQUEST_ID_IMPERSONATE, &flex_frame_impersonate_dissect},
+  { FLEX_REQUEST_ID_PRESERVE_TTL, &flex_frame_preserve_ttl},
   { 0, NULL }
 };
 
@@ -2749,12 +2853,12 @@ dissect_couchbase(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* dat
 
     dissect_value(tvb, pinfo, couchbase_tree, offset, value_len, path_len,
                   opcode, request, datatype);
-  } else if (bodylen) {
-    proto_tree_add_item(couchbase_tree, hf_value, tvb, offset, bodylen,
+  } else if (value_len) {
+    proto_tree_add_item(couchbase_tree, hf_value, tvb, offset, value_len,
                         ENC_ASCII | ENC_NA);
     if (status == PROTOCOL_BINARY_RESPONSE_NOT_MY_VBUCKET || is_xerror(datatype, status)) {
       tvbuff_t *json_tvb;
-      json_tvb = tvb_new_subset_length_caplen(tvb, offset, bodylen, bodylen);
+      json_tvb = tvb_new_subset_length_caplen(tvb, offset, value_len, value_len);
       call_dissector(json_handle, json_tvb, pinfo, couchbase_tree);
 
     } else if (opcode == PROTOCOL_BINARY_CMD_SUBDOC_MULTI_LOOKUP) {
@@ -2847,7 +2951,7 @@ proto_register_couchbase(void)
     { &hf_flex_keylength, { "Key Length", "couchbase.key.length", FT_UINT8, BASE_DEC, NULL, 0x0, "Length in bytes of the text key that follows the command extras", HFILL } },
     { &hf_flex_extras_length, { "Flexible Framing Extras Length", "couchbase.flex_extras", FT_UINT8, BASE_DEC, NULL, 0x0, "Length in bytes of the flexible framing extras that follows the response header", HFILL } },
     { &hf_flex_extras, {"Flexible Framing Extras", "couchbase.flex_frame_extras", FT_UINT8, BASE_DEC, NULL, 0x0, NULL, HFILL } },
-    { &hf_flex_extras_n, {"Flexible Framing Extras", "couchbase.flex_frame_extras", FT_STRING, BASE_NONE, NULL, 0x0, NULL, HFILL } },
+    { &hf_flex_extras_n, {"Flexible Framing Extras", "couchbase.flex_frame_extras.string", FT_STRING, BASE_NONE, NULL, 0x0, NULL, HFILL } },
 
     { &hf_flex_frame_id_byte0, {"Flexible Frame Byte0", "couchbase.flex_frame.byte0", FT_UINT8, BASE_DEC, NULL, 0x0, NULL, HFILL } },
 
@@ -2863,6 +2967,7 @@ proto_register_couchbase(void)
     { &hf_flex_frame_tracing_duration, {"Server Recv->Send duration", "couchbase.flex_frame.frame.duration", FT_DOUBLE, BASE_NONE|BASE_UNIT_STRING, &units_microseconds, 0, NULL, HFILL } },
     { &hf_flex_frame_durability_req, {"Durability Requirement", "couchbase.flex_frame.frame.durability_req", FT_UINT8, BASE_DEC, VALS(flex_frame_durability_req), 0, NULL, HFILL } },
     { &hf_flex_frame_dcp_stream_id, {"DCP Stream Identifier", "couchbase.flex_frame.frame.dcp_stream_id", FT_UINT16, BASE_DEC, NULL, 0, NULL, HFILL } },
+    { &hf_flex_frame_impersonated_user, {"Impersonated User", "couchbase.flex_frame.frame.impersonated_user", FT_STRING, BASE_NONE, NULL, 0, NULL, HFILL } },
 
     { &hf_extras, { "Extras", "couchbase.extras", FT_NONE, BASE_NONE, NULL, 0x0, NULL, HFILL } },
     { &hf_extras_flags, { "Flags", "couchbase.extras.flags", FT_UINT32, BASE_HEX, NULL, 0x0, NULL, HFILL } },
@@ -2884,7 +2989,8 @@ proto_register_couchbase(void)
     { &hf_subdoc_doc_flags_mkdoc, { "MKDOC", "couchbase.extras.subdoc.doc_flags.mkdoc", FT_BOOLEAN, 8, TFS(&tfs_set_notset), 0x01, "Create document if it does not exist, implies mkdir_p", HFILL} },
     { &hf_subdoc_doc_flags_add, { "ADD", "couchbase.extras.subdoc.doc_flags.add", FT_BOOLEAN, 8, TFS(&tfs_set_notset), 0x02, "Fail if doc already exists", HFILL} },
     { &hf_subdoc_doc_flags_accessdeleted, { "ACCESS_DELETED", "couchbase.extras.subdoc.doc_flags.access_deleted", FT_BOOLEAN, 8, TFS(&tfs_set_notset), 0x04, "Allow access to XATTRs for deleted documents", HFILL} },
-    { &hf_subdoc_doc_flags_reserved, {"Reserved fields", "couchbase.extras.subdoc.doc_flags.reserved", FT_UINT8, BASE_HEX, NULL, 0xF8, "A reserved field", HFILL} },
+    { &hf_subdoc_doc_flags_createasdeleted, { "CREATE_AS_DELETED", "couchbase.extras.subdoc.doc_flags.create_as_deleted", FT_BOOLEAN, 8, TFS(&tfs_set_notset), 0x08, "If the document does not exist then create it in the Deleted state, instead of the normal Alive state", HFILL} },
+    { &hf_subdoc_doc_flags_reserved, {"Reserved fields", "couchbase.extras.subdoc.doc_flags.reserved", FT_UINT8, BASE_HEX, NULL, 0xF0, "A reserved field", HFILL} },
     { &hf_extras_pathlen, { "Path Length", "couchbase.extras.pathlen", FT_UINT16, BASE_DEC, NULL, 0x0, NULL, HFILL } },
 
     /* DCP flags */
@@ -2900,6 +3006,9 @@ proto_register_couchbase(void)
     { &hf_extras_flags_dcp_no_value, {"No Value", "couchbase.extras.flags.dcp_no_value", FT_BOOLEAN, 16, TFS(&tfs_set_notset), 0x08, "Indicates the server should strip off values", HFILL} },
     { &hf_extras_flags_dcp_collections, {"Enable Collections", "couchbase.extras.flags.dcp_collections", FT_BOOLEAN, 16, TFS(&tfs_set_notset), 0x10, "Indicates the server should stream collections", HFILL} },
     { &hf_extras_flags_dcp_include_delete_times, {"Include Delete Times", "couchbase.extras.flags.dcp_include_delete_times", FT_BOOLEAN, 16, TFS(&tfs_set_notset), 0x20, "Indicates the server should include delete timestamps", HFILL} },
+    { &hf_extras_flags_dcp_oso_snapshot_begin, {"OSO Begin", "couchbase.extras.flags.dcp_oso_snapshot_begin", FT_BOOLEAN, 16, TFS(&tfs_set_notset), 0x1, "The start of an OSO snapshot", HFILL} },
+    { &hf_extras_flags_dcp_oso_snapshot_end, {"OSO End", "couchbase.extras.flags.dcp_oso_snapshot_end", FT_BOOLEAN, 16, TFS(&tfs_set_notset), 0x2, "The end of an OSO snapshot", HFILL} },
+
     { &hf_extras_seqno, { "Sequence number", "couchbase.extras.seqno", FT_UINT32, BASE_DEC, NULL, 0x0, NULL, HFILL } },
     { &hf_extras_mutation_seqno, { "Mutation Sequence Number", "couchbase.extras.mutation_seqno", FT_UINT64, BASE_DEC, NULL, 0x0, NULL, HFILL } },
     { &hf_extras_opaque, { "Opaque (vBucket identifier)", "couchbase.extras.opaque", FT_UINT32, BASE_HEX, NULL, 0x0, NULL, HFILL } },
@@ -2911,7 +3020,7 @@ proto_register_couchbase(void)
     { &hf_extras_marker_version, { "Snapshot Marker Version", "couchbase.extras.marker_version", FT_UINT8, BASE_DEC, NULL, 0x0, NULL, HFILL } },
     { &hf_extras_vbucket_uuid, { "VBucket UUID", "couchbase.extras.vbucket_uuid", FT_UINT64, BASE_HEX, NULL, 0x0, NULL, HFILL } },
     { &hf_extras_snap_start_seqno, { "Snapshot Start Sequence Number", "couchbase.extras.snap_start_seqno", FT_UINT64, BASE_DEC, NULL, 0x0, NULL, HFILL } },
-    { &hf_extras_snap_end_seqno, { "Snapshot End Sequence Number", "couchbase.extras.snap_start_seqno", FT_UINT64, BASE_DEC, NULL, 0x0, NULL, HFILL } },
+    { &hf_extras_snap_end_seqno, { "Snapshot End Sequence Number", "couchbase.extras.snap_end_seqno", FT_UINT64, BASE_DEC, NULL, 0x0, NULL, HFILL } },
     { &hf_extras_by_seqno, { "by_seqno", "couchbase.extras.by_seqno", FT_UINT64, BASE_DEC, NULL, 0x0, NULL, HFILL } },
     { &hf_extras_prepared_seqno, { "by_seqno (prepared)", "couchbase.extras.by_seqno_prepared", FT_UINT64, BASE_DEC, NULL, 0x0, NULL, HFILL } },
     { &hf_extras_commit_seqno, { "by_seqno (commit)", "couchbase.extras.by_seqno_commit", FT_UINT64, BASE_DEC, NULL, 0x0, NULL, HFILL } },
@@ -2926,6 +3035,7 @@ proto_register_couchbase(void)
     { &hf_extras_delete_unused, { "unused", "couchbase.extras.delete_unused", FT_UINT8, BASE_DEC, NULL, 0x0, NULL, HFILL } },
     { &hf_extras_system_event_id, { "system_event_id", "couchbase.extras.system_event_id", FT_UINT32, BASE_DEC, VALS(dcp_system_event_id_vals), 0x0, NULL, HFILL } },
     { &hf_extras_system_event_version, { "system_event_version", "couchbase.extras.system_event_version", FT_UINT8, BASE_DEC, NULL, 0x0, NULL, HFILL } },
+    { &hf_extras_dcp_oso_snapshot_flags, { "OSO snapshot flags", "couchbase.extras.dcp_oso_snapshot_flags", FT_UINT32, BASE_DEC, NULL, 0x0, NULL, HFILL } },
 
     { &hf_failover_log, { "Failover Log", "couchbase.dcp.failover_log", FT_STRING, BASE_NONE, NULL, 0x0, NULL, HFILL } },
     { &hf_failover_log_size, { "Size", "couchbase.dcp.failover_log.size", FT_UINT32, BASE_DEC, NULL, 0x0, NULL, HFILL } },

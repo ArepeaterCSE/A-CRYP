@@ -30,6 +30,8 @@ S<[ B<-T> E<lt>encapsulation typeE<gt> ]>
 S<[ B<-v> ]>
 S<[ B<--inject-secrets> E<lt>secrets typeE<gt>,E<lt>fileE<gt> ]>
 S<[ B<--discard-all-secrets> ]>
+S<[ B<--capture-comment> E<lt>commentE<gt> ]>
+S<[ B<--discard-capture-comment> ]>
 I<infile>
 I<outfile>
 S<[ I<packet#>[-I<packet#>] ... ]>
@@ -89,19 +91,21 @@ file; B<editcap -F> provides a list of the available output formats.
 
 =item -a  E<lt>framenum:commentE<gt>
 
-For the specificed frame number, assign the given comment string.
+For the specifiqed frame number, assign the given comment string.
 Can be repeated for multiple frames.  Quotes should be used with comment
 strings that include spaces.
 
 =item -A  E<lt>start timeE<gt>
 
 Saves only the packets whose timestamp is on or after start time.
-The time is given in the following format YYYY-MM-DD HH:MM:SS
+The time is given in the following format YYYY-MM-DD HH:MM:SS[.nnnnnnnnn]
+(the decimal and fractional seconds are optional).
 
 =item -B  E<lt>stop timeE<gt>
 
 Saves only the packets whose timestamp is before stop time.
-The time is given in the following format YYYY-MM-DD HH:MM:SS
+The time is given in the following format YYYY-MM-DD HH:MM:SS[.nnnnnnnnn]
+(the decimal and fractional seconds are optional).
 
 =item -c  E<lt>packets per fileE<gt>
 
@@ -234,8 +238,8 @@ This is useful for recreating a particular sequence of errors.
 
 =item --skip-radiotap-header
 
-Skip the readiotap header of each frame when checking for packet duplicates. This is useful
-when processing a caputure created by combining outputs of multiple capture devices on the same
+Skip the radiotap header of each frame when checking for packet duplicates. This is useful
+when processing a capture created by combining outputs of multiple capture devices on the same
 channel in the vicinity of each other.
 
 =item -S  E<lt>strict time adjustmentE<gt>
@@ -358,6 +362,21 @@ Discard all decryption secrets from the input file when writing the
 output file.  Does not discard secrets added by B<--inject-secrets> in
 the same command line.
 
+=item --capture-comment E<lt>commentE<gt>
+
+Adds the given comment to the Section Header Block (SHB) of the pcapng
+output file. New comments will be added I<after> any comments present in the
+input file unless B<--discard-capture-comment> is also specified.
+
+This option may be specified multiple times. Note that Wireshark currently only
+recognizes the first comment of a capture file.
+
+=item --discard-capture-comment
+
+Discard all capture file comments from the input file when writing the output
+file. Does not discard comments added by B<--capture-comment> in the same
+command line.
+
 =back
 
 =head1 EXAMPLES
@@ -461,7 +480,7 @@ To add comment strings to the first 2 input frames, use:
 =head1 SEE ALSO
 
 pcap(3), wireshark(1), tshark(1), mergecap(1), dumpcap(1), capinfos(1),
-text2pcap(1), od(1), pcap-filter(7) or tcpdump(8)
+text2pcap(1), reordercap(1), od(1), pcap-filter(7) or tcpdump(8)
 
 =head1 NOTES
 

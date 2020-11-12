@@ -197,7 +197,7 @@ static gint hf_pnrp_message_inquire_flags_reserved2 = -1;
 
 static gint hf_pnrp_padding = -1;
 
-static const int *inquire_flags[] = {
+static int * const inquire_flags[] = {
     &hf_pnrp_message_inquire_flags_reserved1,
     &hf_pnrp_message_inquire_flags_Abit,
     &hf_pnrp_message_inquire_flags_Xbit,
@@ -229,7 +229,7 @@ static gint hf_pnrp_message_authority_flags_Bbit = -1;
 static gint hf_pnrp_message_authority_flags_reserved3= -1;
 static gint hf_pnrp_message_authority_flags_Nbit = -1;
 
-static const int *authority_flags[] = {
+static int * const authority_flags[] = {
     &hf_pnrp_message_authority_flags_reserved1,
     &hf_pnrp_message_authority_flags_Lbit,
     &hf_pnrp_message_authority_flags_reserved2,
@@ -268,7 +268,7 @@ static gint hf_pnrp_encodedCPA_flags_Cbit = -1;
 static gint hf_pnrp_encodedCPA_flags_Abit = -1;
 static gint hf_pnrp_encodedCPA_flags_Ubit = -1;
 static gint hf_pnrp_encodedCPA_flags_Rbit = -1;
-static const int *encodedCPA_flags[] = {
+static int * const encodedCPA_flags[] = {
     &hf_pnrp_encodedCPA_flags_reserved,
     &hf_pnrp_encodedCPA_flags_Xbit,
     &hf_pnrp_encodedCPA_flags_Fbit,
@@ -281,7 +281,7 @@ static const int *encodedCPA_flags[] = {
 static gint hf_pnrp_encodedCPA_notAfter = -1;
 static gint hf_pnrp_encodedCPA_serviceLocation = -1;
 static gint hf_pnrp_encodedCPA_binaryAuthority = -1;
-static gint hf_pnrp_encodedCPA_classifiertHash = -1;
+static gint hf_pnrp_encodedCPA_classifierHash = -1;
 static gint hf_pnrp_encodedCPA_friendlyName = -1;
 
 /* Lookup Controls */
@@ -289,7 +289,7 @@ static gint hf_pnrp_message_lookupControls_flags = -1;
 static gint hf_pnrp_message_lookupControls_flags_reserved = -1;
 static gint hf_pnrp_message_lookupControls_flags_Abit = -1;
 static gint hf_pnrp_message_lookupControls_flags_0bit = -1;
-static const int *lookupControls_flags[] = {
+static int * const lookupControls_flags[] = {
     &hf_pnrp_message_lookupControls_flags_reserved,
     &hf_pnrp_message_lookupControls_flags_Abit,
     &hf_pnrp_message_lookupControls_flags_0bit,
@@ -987,8 +987,8 @@ static void dissect_encodedCPA_structure(tvbuff_t *tvb, gint offset, gint length
         }
         /* Check if C Flag is set */
         if (flagsField & FLAGS_ENCODED_CPA_C) {
-            /* Classifiert Hash */
-            proto_tree_add_item(pnrp_encodedCPA_tree, hf_pnrp_encodedCPA_classifiertHash, tvb, offset, 20, ENC_NA);
+            /* Classifier Hash */
+            proto_tree_add_item(pnrp_encodedCPA_tree, hf_pnrp_encodedCPA_classifierHash, tvb, offset, 20, ENC_NA);
             offset +=20;
         }
         /* Check if F Flag is set */
@@ -1291,8 +1291,8 @@ void proto_register_pnrp(void)
         { &hf_pnrp_encodedCPA_binaryAuthority,
             { "Binary Authority", "pnrp.encodedCPA.binaryAuthority", FT_BYTES,BASE_NONE, NULL, 0x0,
                 "SHA-1 Hash of PublicKey Data field", HFILL }},
-        { &hf_pnrp_encodedCPA_classifiertHash,
-            { "Classifiert Hash", "pnrp.encodedCPA.classifierHash", FT_BYTES,BASE_NONE, NULL, 0x0,
+        { &hf_pnrp_encodedCPA_classifierHash,
+            { "Classifier Hash", "pnrp.encodedCPA.classifierHash", FT_BYTES,BASE_NONE, NULL, 0x0,
                 "SHA-1 Hash of the classifier text", HFILL }},
         { &hf_pnrp_encodedCPA_friendlyName,
             { "Friendly Name of PNRP ID", "pnrp.encodedCPA.friendlyName", FT_STRING,BASE_NONE, NULL, 0x0,
@@ -1348,7 +1348,7 @@ void proto_register_pnrp(void)
             { "Hashed Nonce", "pnrp.segment.hashednonce", FT_BYTES, BASE_NONE, NULL, 0x0,
                 NULL, HFILL }},
         { &hf_pnrp_message_idArray_NumEntries,
-            { "Number of Entries", "pnrp.segment.idArray.NumEnries", FT_UINT16, BASE_DEC, NULL, 0x0,
+            { "Number of Entries", "pnrp.segment.idArray.NumEntries", FT_UINT16, BASE_DEC, NULL, 0x0,
                 NULL, HFILL }},
         { &hf_pnrp_message_idArray_Length,
             { "Length of Array", "pnrp.segment.idArray.Length", FT_UINT16, BASE_DEC, NULL, 0x0,

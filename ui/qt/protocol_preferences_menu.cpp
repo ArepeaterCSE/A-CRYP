@@ -27,7 +27,6 @@
 
 // To do:
 // - Elide really long items?
-// - Handle PREF_SAVE_FILENAME, PREF_OPEN_FILENAME and PREF_DIRNAME.
 // - Handle color prefs.
 
 class BoolPreferenceAction : public QAction
@@ -136,6 +135,12 @@ ProtocolPreferencesMenu::ProtocolPreferencesMenu()
     setModule(NULL);
 }
 
+ProtocolPreferencesMenu::ProtocolPreferencesMenu(const QString &title, const QString &module_name, QWidget *parent) :
+    QMenu(title, parent)
+{
+    setModule(module_name);
+}
+
 void ProtocolPreferencesMenu::setModule(const QString module_name)
 {
     QAction *action;
@@ -173,7 +178,7 @@ void ProtocolPreferencesMenu::setModule(const QString module_name)
 
     module_name_ = module_name;
 
-    action = addAction(tr("Open %1 preferences" UTF8_HORIZONTAL_ELLIPSIS).arg(long_name));
+    action = addAction(tr("Open %1 preferences…").arg(long_name));
     action->setData(QString(module_name));
     connect(action, SIGNAL(triggered(bool)), this, SLOT(modulePreferencesTriggered()));
     addSeparator();
@@ -216,6 +221,9 @@ void ProtocolPreferencesMenu::addMenuItem(preference *pref)
     }
     case PREF_UINT:
     case PREF_STRING:
+    case PREF_SAVE_FILENAME:
+    case PREF_OPEN_FILENAME:
+    case PREF_DIRNAME:
     case PREF_RANGE:
     case PREF_DECODE_AS_UINT:
     case PREF_DECODE_AS_RANGE:
@@ -237,8 +245,7 @@ void ProtocolPreferencesMenu::addMenuItem(preference *pref)
     case PREF_OBSOLETE:
         break;
     default:
-        // A type we currently don't handle (e.g. PREF_SAVE_FILENAME). Just open
-        // the prefs dialog.
+        // A type we currently don't handle. Just open the prefs dialog.
         QString title = QString("%1" UTF8_HORIZONTAL_ELLIPSIS).arg(prefs_get_title(pref));
         QAction *mpa = addAction(title);
         connect(mpa, SIGNAL(triggered(bool)), this, SLOT(modulePreferencesTriggered()));
@@ -274,10 +281,14 @@ void ProtocolPreferencesMenu::boolPreferenceTriggered()
     if (!bpa) return;
 
     module_->prefs_changed_flags |= bpa->setBoolValue();
+    unsigned int changed_flags = module_->prefs_changed_flags;
 
     prefs_apply(module_);
     prefs_main_write();
 
+    if (changed_flags & PREF_EFFECT_FIELDS) {
+        wsApp->emitAppSignal(WiresharkApplication::FieldsChanged);
+    }
     /* Protocol preference changes almost always affect dissection,
        so don't bother checking flags */
     wsApp->emitAppSignal(WiresharkApplication::PacketDissectionChanged);
@@ -294,6 +305,9 @@ void ProtocolPreferencesMenu::enumPreferenceTriggered()
         prefs_apply(module_);
         prefs_main_write();
 
+        if (changed_flags & PREF_EFFECT_FIELDS) {
+            wsApp->emitAppSignal(WiresharkApplication::FieldsChanged);
+        }
         /* Protocol preference changes almost always affect dissection,
            so don't bother checking flags */
         wsApp->emitAppSignal(WiresharkApplication::PacketDissectionChanged);

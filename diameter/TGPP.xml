@@ -13,7 +13,7 @@
 		<type type-name="UTF8String"/>
 	</avp>
 	<avp name="3GPP-Charging-Id" code="2" mandatory="must" may-encrypt="yes" protected="may" vendor-bit="must" vendor-id="TGPP">
-		<type type-name="OctetString"/>
+		<type type-name="OctetStringOrUTF8"/>
 	</avp>
 	<avp name="3GPP-PDP-Type" code="3" mandatory="must" may-encrypt="yes" protected="may" vendor-bit="must" vendor-id="TGPP">
 		<type type-name="Enumerated"/>
@@ -71,7 +71,7 @@
 		<type type-name="OctetString"/>
 	</avp>
 	<avp name="3GPP-IMEISV" code="20" mandatory="must" may-encrypt="yes" protected="may" vendor-bit="must" vendor-id="TGPP">
-		<type type-name="OctetString"/>
+		<type type-name="OctetStringOrUTF8"/>
 	</avp>
 	<avp name="3GPP-RAT-Type" code="21" mandatory="must" may-encrypt="yes" protected="may" vendor-bit="must" vendor-id="TGPP">
 		<type type-name="OctetString"/>
@@ -363,11 +363,11 @@
 	</avp>
 
 	<avp name="AF-Application-Identifier" code="504" mandatory="must" vendor-bit="must" vendor-id="TGPP" may-encrypt="yes">
-		<type type-name="OctetString"/>
+		<type type-name="OctetStringOrUTF8"/>
 	</avp>
 
 	<avp name="AF-Charging-Identifier" code="505" mandatory="must" vendor-bit="must" vendor-id="TGPP" may-encrypt="yes">
-		<type type-name="OctetString"/>
+		<type type-name="OctetStringOrUTF8"/>
 	</avp>
 
 	<avp name="Authorization-Token" code="506" mandatory="must" vendor-bit="must" vendor-id="TGPP" may-encrypt="yes">
@@ -520,7 +520,7 @@
 	</avp>
 
 	<avp name="Service-URN" code="525" mandatory="must" vendor-bit="must" vendor-id="TGPP" may-encrypt="yes">
-		<type type-name="OctetString" />
+		<type type-name="OctetStringOrUTF8" />
 	</avp>
 
 	<avp name="Acceptable-Service-Info" code="526" mandatory="must" vendor-bit="must" vendor-id="TGPP" may-encrypt="yes">
@@ -678,7 +678,7 @@
 
 	<!-- ************************** IMS Cx Dx AVPS 3GPP TS 29.229 version 6.7.0 Release 6 ********************* -->
 	<avp name="Visited-Network-Identifier" code="600" mandatory="must" vendor-bit="must" vendor-id="TGPP" may-encrypt="no">
-		<type type-name="OctetString"/>
+		<type type-name="OctetStringOrUTF8"/>
 	</avp>
 	<avp name="Public-Identity" code="601" mandatory="must" vendor-bit="must" vendor-id="TGPP" may-encrypt="yes">
 		<type type-name="UTF8String"/>
@@ -1019,7 +1019,7 @@
 		<enum name="ReferenceLocationInformation" code="31"/>
 	</avp>
 	<avp name="Service-Indication" code="704" mandatory="must" vendor-bit="mustnot" vendor-id="TGPP" may-encrypt="no">
-		<type type-name="OctetString"/>
+		<type type-name="OctetStringOrUTF8"/>
 	</avp>
 	<avp name="Subs-Req-Type" code="705" mandatory="must" vendor-bit="must" vendor-id="TGPP" may-encrypt="no">
 		<type type-name="Enumerated"/>
@@ -1059,12 +1059,9 @@
 		<enum name="ONE_TIME_NOTIFICATION_REQUESTED" code="0"/>
 	</avp>
 	<avp name="Requested-Nodes" code="713" mandatory="must" vendor-bit="must" vendor-id="TGPP" may-encrypt="no">
-		<type type-name="Enumerated"/>
-		<enum name="MME" code="1"/>
-		<enum name="SGSN" code="2"/>
-		<enum name="MME,SGSN" code="3"/>
+		<type type-name="Unsigned32"/>
 	</avp>
-	<avp name="Serving-Node-Indication" code="714" mandatory="must" vendor-bit="must" vendor-id="TGPP" may-encrypt="no">
+  <avp name="Serving-Node-Indication" code="714" mandatory="must" vendor-bit="must" vendor-id="TGPP" may-encrypt="no">
 		<type type-name="Enumerated"/>
 		<enum name="ONLY_SERVING_NODES_REQUIRED" code="0"/>
 	</avp>
@@ -1657,6 +1654,9 @@
 	<avp name="RRC-Counter-Timestamp" code="4320" mandatory="must" vendor-bit="must" may-encrypt="no" protected="may" vendor-id="TGPP">
 		<type type-name="Time"/>
 	</avp>
+	<avp name="TDA-Flags" code="4321" mandatory="must" vendor-bit="must" may-encrypt="no" protected="may" vendor-id="TGPP">
+		<type type-name="Unsigned32"/>
+	</avp>
 	<avp name="Idle-Status-Indication" code="4322" mandatory="mustnot" vendor-bit="must" may-encrypt="no" protected="may" vendor-id="TGPP">
 		<grouped>
 			<gavp name="Idle-Status-Timestamp"/>
@@ -1668,6 +1668,9 @@
 		<type type-name="Time"/>
 	</avp>
 	<avp name="Active-Time" code="4324" mandatory="mustnot" vendor-bit="must" may-encrypt="no" protected="may" vendor-id="TGPP">
+		<type type-name="Unsigned32"/>
+	</avp>
+	<avp name="Reachability-Cause" code="4325" mandatory="must" vendor-bit="must" may-encrypt="no" protected="may" vendor-id="TGPP">
 		<type type-name="Unsigned32"/>
 	</avp>
 	<!--

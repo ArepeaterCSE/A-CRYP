@@ -51,6 +51,7 @@ dissector_table_t        bluetooth_uuid_table;
 static wmem_tree_t *chandle_sessions        = NULL;
 static wmem_tree_t *chandle_to_bdaddr       = NULL;
 static wmem_tree_t *chandle_to_mode         = NULL;
+static wmem_tree_t *shandle_to_chandle      = NULL;
 static wmem_tree_t *bdaddr_to_name          = NULL;
 static wmem_tree_t *bdaddr_to_role          = NULL;
 static wmem_tree_t *localhost_name          = NULL;
@@ -64,7 +65,7 @@ int bluetooth_device_tap = -1;
 int bluetooth_hci_summary_tap = -1;
 
 const value_string bluetooth_uuid_vals[] = {
-    /* Protocol Identifiers - https://www.bluetooth.org/en-us/specification/assigned-numbers/service-discovery */
+    /* Protocol Identifiers - https://www.bluetooth.com/specifications/assigned-numbers/service-discovery/ */
     { 0x0001,   "SDP" },
     { 0x0002,   "UDP" },
     { 0x0003,   "RFCOMM" },
@@ -90,7 +91,7 @@ const value_string bluetooth_uuid_vals[] = {
     { 0x001E,   "MCAP Control Channel" },
     { 0x001F,   "MCAP Data Channel" },
     { 0x0100,   "L2CAP" },
-    /* Traditional Services - https://www.bluetooth.org/en-us/specification/assigned-numbers/service-discovery */
+    /* Traditional Services - https://www.bluetooth.com/specifications/assigned-numbers/service-discovery/ */
     { 0x1000,   "Service Discovery Server Service Class ID" },
     { 0x1001,   "Browse Group Descriptor Service Class ID" },
     { 0x1002,   "Public Browse Group" },
@@ -663,6 +664,7 @@ const value_string bluetooth_uuid_vals[] = {
     { 0x2B37,   "Registered User Characteristic" },
     { 0x2B3A,   "Server Supported Features" },
     /*  16-bit UUID for Members - https://www.bluetooth.com/specifications/assigned-numbers/16-bit-uuids-for-members */
+    { 0xFD6F,   "Google/Apple Exposure Notification Service" },
     { 0xFD71,   "GN Hearing A/S" },
     { 0xFD72,   "Logitech International SA" },
     { 0xFD73,   "BRControls Products BV" },
@@ -3226,7 +3228,7 @@ static const value_string bluetooth_company_id_vals[] = {
     { 0x0864,   "Rafaelmicro" },
     { 0x0865,   "Emergency Lighting Products Limited" },
     { 0x0866,   "LAONZ Co.,Ltd" },
-    { 0x0867,   "Western Digital Techologies, Inc." },
+    { 0x0867,   "Western Digital Technologies, Inc." },
     { 0x0868,   "WIOsense GmbH & Co. KG" },
     { 0x0869,   "EVVA Sicherheitstechnologie GmbH" },
     { 0x086A,   "Odic Incorporated" },
@@ -3697,6 +3699,7 @@ dissect_bluetooth_common(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree)
     bluetooth_data->chandle_sessions             = chandle_sessions;
     bluetooth_data->chandle_to_bdaddr            = chandle_to_bdaddr;
     bluetooth_data->chandle_to_mode              = chandle_to_mode;
+    bluetooth_data->shandle_to_chandle           = shandle_to_chandle;
     bluetooth_data->bdaddr_to_name               = bdaddr_to_name;
     bluetooth_data->bdaddr_to_role               = bdaddr_to_role;
     bluetooth_data->localhost_bdaddr             = localhost_bdaddr;
@@ -3943,6 +3946,7 @@ proto_register_bluetooth(void)
     chandle_sessions         = wmem_tree_new_autoreset(wmem_epan_scope(), wmem_file_scope());
     chandle_to_bdaddr        = wmem_tree_new_autoreset(wmem_epan_scope(), wmem_file_scope());
     chandle_to_mode          = wmem_tree_new_autoreset(wmem_epan_scope(), wmem_file_scope());
+    shandle_to_chandle       = wmem_tree_new_autoreset(wmem_epan_scope(), wmem_file_scope());
     bdaddr_to_name           = wmem_tree_new_autoreset(wmem_epan_scope(), wmem_file_scope());
     bdaddr_to_role           = wmem_tree_new_autoreset(wmem_epan_scope(), wmem_file_scope());
     localhost_bdaddr         = wmem_tree_new_autoreset(wmem_epan_scope(), wmem_file_scope());
@@ -4168,6 +4172,82 @@ void
 proto_reg_handoff_btad_alt_beacon(void)
 {
     dissector_add_for_decode_as("btcommon.eir_ad.manufacturer_company_id", btad_alt_beacon);
+}
+
+static int proto_btad_gaen = -1;
+
+static int hf_btad_gaen_rpi128 = -1;
+static int hf_btad_gaen_aemd32 = -1;
+
+static gint ett_btad_gaen = -1;
+
+static dissector_handle_t btad_gaen;
+
+void proto_register_btad_gaen(void);
+void proto_reg_handoff_btad_gaen(void);
+
+static gint
+dissect_btad_gaen(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, void *data _U_)
+{
+    proto_tree       *main_tree;
+    proto_item       *main_item;
+    gint             offset = 0;
+
+    /* The "Service Data" blob of data has the following format for GAEN:
+    1 byte: length (0x17)
+    1 byte: Type (0x16)
+    2 bytes: Identifier (should be 0xFD6F again)
+    16 bytes: Rolling Proximity Identifier
+    4 bytes: Associated Encrypted Metadata (Encrypted in AES-CTR mode)
+    1 byte: Version
+    1 byte: Power level
+    2 bytes: Reserved for future use.
+
+    We want to skip everything before the last 20 bytes, because it'll be handled by other parts of the BTLE dissector. */
+    offset = tvb_captured_length(tvb) - 20;
+
+    main_item = proto_tree_add_item(tree, proto_btad_gaen, tvb, offset, -1, ENC_NA);
+    main_tree = proto_item_add_subtree(main_item, ett_btad_gaen);
+
+    proto_tree_add_item(main_tree, hf_btad_gaen_rpi128, tvb, offset, 16, ENC_NA);
+    offset += 16;
+
+    proto_tree_add_item(main_tree, hf_btad_gaen_aemd32, tvb, offset, 4, ENC_NA);
+    offset += 4;
+
+    return offset;
+}
+
+void
+proto_register_btad_gaen(void)
+{
+    static hf_register_info hf[] = {
+        { &hf_btad_gaen_rpi128,
+    { "Rolling Proximity Identifier",    "bluetooth.gaen.rpi",
+    FT_BYTES, BASE_NONE, NULL, 0x0,
+    NULL, HFILL }
+        },
+    { &hf_btad_gaen_aemd32,
+    { "Associated Encrypted Metadata",   "bluetooth.gaen.aemd",
+        FT_BYTES, BASE_NONE, NULL, 0x0,
+        NULL, HFILL }
+    }
+    };
+
+    static gint *ett[] = {
+        &ett_btad_gaen,
+    };
+
+    proto_btad_gaen = proto_register_protocol("Google/Apple Exposure Notification", "Google/Apple Exposure Notification", "bluetooth.gaen");
+    proto_register_field_array(proto_btad_gaen, hf, array_length(hf));
+    proto_register_subtree_array(ett, array_length(ett));
+    btad_gaen = register_dissector("bluetooth.gaen", dissect_btad_gaen, proto_btad_gaen);
+}
+
+void
+proto_reg_handoff_btad_gaen(void)
+{
+    dissector_add_for_decode_as("btcommon.eir_ad.manufacturer_company_id", btad_gaen);
 }
 
 /*

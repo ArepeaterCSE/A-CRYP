@@ -141,6 +141,8 @@ public:
     void pushStatus(StatusInfo sinfo, const QString &message, const QString &messagetip = QString());
     void popStatus(StatusInfo sinfo);
 
+    void gotoFrame(int frameNum);
+
 private:
     bool initialized_;
     bool is_reloading_lua_;
@@ -161,10 +163,6 @@ private:
 #endif
 
     void storeCustomColorsInRecent();
-#ifdef _WIN32
-    unsigned int fileVersion(QString file_path);
-    void checkForDbar();
-#endif
     void clearDynamicMenuGroupItems();
     void initializeIcons();
 
@@ -207,6 +205,7 @@ signals:
     /* Signals activation and stop of a capture. The value provides the number of active captures */
     void captureActive(int);
 
+    void zoomRegularFont(const QFont & font);
     void zoomMonospaceFont(const QFont & font);
 
 public slots:

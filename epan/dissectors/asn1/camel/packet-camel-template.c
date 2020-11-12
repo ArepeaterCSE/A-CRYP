@@ -195,12 +195,6 @@ const value_string  camelSRTtype_naming[]= {
   { 0,NULL}
 };
 
-#if 0
-static const true_false_string camel_extension_value = {
-  "No Extension",
-  "Extension"
-};
-#endif
 #define EUROPEAN_DATE 1
 #define AMERICAN_DATE 2
 #define CAMEL_DATE_AND_TIME_LEN 20 /* 2*5 + 4 + 5 + 1 (HH:MM:SS;mm/dd/yyyy) */
@@ -1431,7 +1425,7 @@ void proto_register_camel(void) {
       { "Service Response Time",
         "camel.srt.deltatime35",
         FT_RELATIVE_TIME, BASE_NONE, NULL, 0x0,
-        "DeltaTime between ApplyCharginReport and ApplyCharging", HFILL }
+        "DeltaTime between ApplyChargingReport and ApplyCharging", HFILL }
     },
     { &hf_camelsrt_DeltaTime22,
       { "Service Response Time",

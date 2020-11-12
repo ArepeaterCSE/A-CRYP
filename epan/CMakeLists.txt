@@ -77,6 +77,7 @@ set(LIBWIRESHARK_PUBLIC_HEADERS
 	capture_dissectors.h
 	charsets.h
 	chdlctypes.h
+	cisco_pid.h
 	color_filters.h
 	column.h
 	column-info.h
@@ -329,7 +330,7 @@ endif()
 set_target_properties(epan PROPERTIES
 	COMPILE_DEFINITIONS "WS_BUILD_DLL"
 	LINK_FLAGS "${WS_LINK_FLAGS}"
-	VERSION "13.0.7" SOVERSION 13
+	VERSION "14.0.0" SOVERSION 14
 	INSTALL_RPATH "${LIBRARY_INSTALL_RPATH}"
 	# By default the name for a library with target name epan will be libepan,
 	# but Ethereal is now named Wireshark
@@ -419,7 +420,7 @@ CHECKAPI(
 	NAME
 	  epan
 	SWITCHES
-	  --group termoutput:10 --summary-group termoutput --build
+	  --group termoutput:10 --summary-group termoutput
 	SOURCES
 	  ${LIBWIRESHARK_NONGENERATED_FILES}
 )

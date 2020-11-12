@@ -3,7 +3,7 @@
  * CIP Motion Home: www.odva.org
  *
  * This dissector includes items from:
- *    CIP Volume 9: CIP Motion, Edition 1.3
+ *    CIP Volume 9: CIP Motion, Edition 1.5
  *
  * Copyright 2006-2007
  * Benjamin M. Stocks <bmstocks@ra.rockwell.com>
@@ -39,6 +39,8 @@ static int proto_cipmotion3 = -1;
 static int hf_cip_format                    = -1;
 static int hf_cip_revision                  = -1;
 static int hf_cip_class1_seqnum             = -1;
+static int hf_configuration_block_format_rev = -1;
+static int hf_configuration_block_drive_power_struct_id = -1;
 static int hf_cip_updateid                  = -1;
 static int hf_cip_instance_cnt              = -1;
 static int hf_cip_last_update               = -1;
@@ -67,6 +69,12 @@ static int hf_cip_motor_cntrl               = -1;
 static int hf_cip_feedback                  = -1;
 static int hf_cip_feedback_mode             = -1;
 static int hf_cip_feedback_data_type        = -1;
+
+static int hf_connection_configuration_bits = -1;
+static int hf_connection_configuration_bits_power = -1;
+static int hf_connection_configuration_bits_safety_bit_valid = -1;
+static int hf_connection_configuration_bits_allow_network_safety = -1;
+
 static int hf_cip_axis_control              = -1;
 static int hf_cip_control_status            = -1;
 static int hf_cip_control_status_complete   = -1;
@@ -177,6 +185,17 @@ static int hf_cip_axis_sts2_ac_phase_loss   = -1;
 static int hf_cip_axis_sts2_ac_freq_change  = -1;
 static int hf_cip_axis_sts2_ac_sync_loss    = -1;
 static int hf_cip_axis_sts2_single_phase    = -1;
+static int hf_cip_axis_sts2_bus_volt_limit  = -1;
+static int hf_cip_axis_sts2_bus_volt_rate_limit = -1;
+static int hf_cip_axis_sts2_active_current_rate_limit = -1;
+static int hf_cip_axis_sts2_reactive_current_rate_limit = -1;
+static int hf_cip_axis_sts2_reactive_pwr_limit = -1;
+static int hf_cip_axis_sts2_reactive_pwr_rate_limit = -1;
+static int hf_cip_axis_sts2_active_current_limit = -1;
+static int hf_cip_axis_sts2_reactive_current_limit = -1;
+static int hf_cip_axis_sts2_motor_pwr_limit = -1;
+static int hf_cip_axis_sts2_regen_pwr_limit = -1;
+static int hf_cip_axis_sts2_convert_therm_limit = -1;
 
 static int hf_cip_cyclic_wrt_data           = -1;
 static int hf_cip_cyclic_rd_data            = -1;
@@ -237,6 +256,10 @@ static int hf_set_axis_attr_list_dimension         = -1;
 static int hf_set_axis_attr_list_element_size      = -1;
 static int hf_set_axis_attr_list_start_index       = -1;
 static int hf_set_axis_attr_list_data_elements     = -1;
+static int hf_set_cyclic_list_attribute_cnt        = -1;
+static int hf_set_cyclic_list_attribute_id         = -1;
+static int hf_set_cyclic_list_read_block_id        = -1;
+static int hf_set_cyclic_list_attr_sts             = -1;
 static int hf_var_devce_instance                   = -1;
 static int hf_var_devce_instance_block_size        = -1;
 static int hf_var_devce_cyclic_block_size          = -1;
@@ -256,6 +279,7 @@ static gint ett_time_data_set       = -1;
 static gint ett_inst_data_header    = -1;
 static gint ett_cyclic_data_block   = -1;
 static gint ett_feedback_mode       = -1;
+static gint ett_connection_configuration_bits = -1;
 static gint ett_control_mode        = -1;
 static gint ett_feedback_config     = -1;
 static gint ett_command_data_set    = -1;
@@ -271,14 +295,18 @@ static gint ett_get_axis_attribute  = -1;
 static gint ett_set_axis_attribute  = -1;
 static gint ett_get_axis_attr_list  = -1;
 static gint ett_set_axis_attr_list  = -1;
+static gint ett_set_cyclic_list     = -1;
 static gint ett_group_sync          = -1;
 static gint ett_axis_status_set     = -1;
 static gint ett_command_control     = -1;
+static gint ett_configuration_block = -1;
 
 static expert_field ei_format_rev_conn_pt = EI_INIT;
 
 static dissector_handle_t cipmotion_handle;
 static dissector_handle_t cipmotion3_handle;
+
+static gboolean display_full_attribute_data = FALSE;
 
 /* These are the BITMASKS for the Time Data Set header field */
 #define TIME_DATA_SET_TIME_STAMP                0x1
@@ -478,7 +506,7 @@ static const value_string cip_sc_vals[] = {
 static int dissect_axis_status(packet_info *pinfo _U_, proto_tree *tree, proto_item *item _U_, tvbuff_t *tvb,
    int offset, int total_len _U_)
 {
-   static const int* bits[] = {
+   static int* const bits[] = {
       &hf_cip_axis_sts_local_ctrl,
       &hf_cip_axis_sts_alarm,
       &hf_cip_axis_sts_dc_bus,
@@ -515,7 +543,7 @@ static int dissect_axis_status(packet_info *pinfo _U_, proto_tree *tree, proto_i
 static int dissect_axis_status2(packet_info *pinfo _U_, proto_tree *tree, proto_item *item _U_, tvbuff_t *tvb,
    int offset, int total_len _U_)
 {
-   static const int* bits[] = {
+   static int* const bits[] = {
       &hf_cip_axis_sts2_motor,
       &hf_cip_axis_sts2_regenerate,
       &hf_cip_axis_sts2_ride_thru,
@@ -529,6 +557,17 @@ static int dissect_axis_status2(packet_info *pinfo _U_, proto_tree *tree, proto_
       &hf_cip_axis_sts2_ac_freq_change,
       &hf_cip_axis_sts2_ac_sync_loss,
       &hf_cip_axis_sts2_single_phase,
+      &hf_cip_axis_sts2_bus_volt_limit,
+      &hf_cip_axis_sts2_bus_volt_rate_limit,
+      &hf_cip_axis_sts2_active_current_rate_limit,
+      &hf_cip_axis_sts2_reactive_current_rate_limit,
+      &hf_cip_axis_sts2_reactive_pwr_limit,
+      &hf_cip_axis_sts2_reactive_pwr_rate_limit,
+      &hf_cip_axis_sts2_active_current_limit,
+      &hf_cip_axis_sts2_reactive_current_limit,
+      &hf_cip_axis_sts2_motor_pwr_limit,
+      &hf_cip_axis_sts2_regen_pwr_limit,
+      &hf_cip_axis_sts2_convert_therm_limit,
       NULL
    };
 
@@ -540,7 +579,7 @@ static int dissect_axis_status2(packet_info *pinfo _U_, proto_tree *tree, proto_
 static int dissect_event_checking_control(packet_info *pinfo _U_, proto_tree *tree, proto_item *item _U_, tvbuff_t *tvb,
    int offset, int total_len _U_)
 {
-   static const int* bits[] = {
+   static int* const bits[] = {
       &hf_cip_evnt_ctrl_reg1_pos,
       &hf_cip_evnt_ctrl_reg1_neg,
       &hf_cip_evnt_ctrl_reg2_pos,
@@ -571,7 +610,7 @@ static int dissect_event_checking_control(packet_info *pinfo _U_, proto_tree *tr
 static int dissect_event_checking_status(packet_info *pinfo _U_, proto_tree *tree, proto_item *item _U_, tvbuff_t *tvb,
    int offset, int total_len _U_)
 {
-   static const int* bits[] = {
+   static int* const bits[] = {
       &hf_cip_evnt_sts_reg1_pos,
       &hf_cip_evnt_sts_reg1_neg,
       &hf_cip_evnt_sts_reg2_pos,
@@ -602,7 +641,7 @@ static int dissect_event_checking_status(packet_info *pinfo _U_, proto_tree *tre
 static int dissect_actual_data_set_bits(packet_info *pinfo _U_, proto_tree *tree, proto_item *item _U_, tvbuff_t *tvb,
    int offset, int total_len _U_)
 {
-   static const int* bits[] = {
+   static int* const bits[] = {
       &hf_cip_act_data_pos,
       &hf_cip_act_data_vel,
       &hf_cip_act_data_acc,
@@ -617,7 +656,7 @@ static int dissect_actual_data_set_bits(packet_info *pinfo _U_, proto_tree *tree
 static int dissect_command_data_set_bits(packet_info *pinfo _U_, proto_tree *tree, proto_item *item _U_, tvbuff_t *tvb,
    int offset, int total_len _U_)
 {
-   static const int* bits[] = {
+   static int* const bits[] = {
       &hf_cip_cmd_data_pos_cmd,
       &hf_cip_cmd_data_vel_cmd,
       &hf_cip_cmd_data_acc_cmd,
@@ -633,7 +672,7 @@ static int dissect_command_data_set_bits(packet_info *pinfo _U_, proto_tree *tre
 static int dissect_command_control(packet_info *pinfo _U_, proto_tree *tree, proto_item *item _U_, tvbuff_t *tvb,
    int offset, int total_len _U_)
 {
-   static const int* bits[] = {
+   static int* const bits[] = {
       &hf_cip_intrp,
       &hf_cip_position_data_type,
       NULL
@@ -647,7 +686,7 @@ static int dissect_command_control(packet_info *pinfo _U_, proto_tree *tree, pro
 static int dissect_status_data_set_bits(packet_info *pinfo _U_, proto_tree *tree, proto_item *item _U_, tvbuff_t *tvb,
    int offset, int total_len _U_)
 {
-   static const int* bits[] = {
+   static int* const bits[] = {
       &hf_cip_sts_flt,
       &hf_cip_sts_alrm,
       &hf_cip_sts_sts,
@@ -664,7 +703,7 @@ static int dissect_status_data_set_bits(packet_info *pinfo _U_, proto_tree *tree
 static int dissect_node_control(packet_info *pinfo _U_, proto_tree *tree, proto_item *item _U_, tvbuff_t *tvb,
    int offset, int total_len _U_)
 {
-   static const int* bits[] = {
+   static int* const bits[] = {
       &hf_cip_node_control_remote,
       &hf_cip_node_control_sync,
       &hf_cip_node_data_valid,
@@ -680,7 +719,7 @@ static int dissect_node_control(packet_info *pinfo _U_, proto_tree *tree, proto_
 static int dissect_node_status(packet_info *pinfo _U_, proto_tree *tree, proto_item *item _U_, tvbuff_t *tvb,
    int offset, int total_len _U_)
 {
-   static const int* bits[] = {
+   static int* const bits[] = {
       &hf_cip_node_control_remote,
       &hf_cip_node_control_sync,
       &hf_cip_node_data_valid,
@@ -696,7 +735,7 @@ static int dissect_node_status(packet_info *pinfo _U_, proto_tree *tree, proto_i
 static int dissect_time_data_set(packet_info *pinfo _U_, proto_tree *tree, proto_item *item _U_, tvbuff_t *tvb,
    int offset, int total_len _U_)
 {
-   static const int* bits[] = {
+   static int* const bits[] = {
       &hf_cip_time_data_stamp,
       &hf_cip_time_data_offset,
       &hf_cip_time_data_diag,
@@ -712,7 +751,7 @@ static int dissect_time_data_set(packet_info *pinfo _U_, proto_tree *tree, proto
 static int dissect_control_status(packet_info *pinfo _U_, proto_tree *tree, proto_item *item _U_, tvbuff_t *tvb,
    int offset, int total_len _U_)
 {
-   static const int* bits[] = {
+   static int* const bits[] = {
       &hf_cip_control_status_complete,
       &hf_cip_control_status_bus_up,
       &hf_cip_control_status_bus_unload,
@@ -728,7 +767,7 @@ static int dissect_control_status(packet_info *pinfo _U_, proto_tree *tree, prot
 static int dissect_feedback_mode(packet_info *pinfo _U_, proto_tree *tree, proto_item *item _U_, tvbuff_t *tvb,
    int offset, int total_len _U_)
 {
-   static const int* bits[] = {
+   static int* const bits[] = {
       &hf_cip_feedback_mode,
       &hf_cip_feedback_data_type,
       NULL
@@ -739,10 +778,27 @@ static int dissect_feedback_mode(packet_info *pinfo _U_, proto_tree *tree, proto
    return 1;
 }
 
+static int dissect_connection_configuration_bits(packet_info* pinfo _U_, proto_tree* tree, proto_item* item _U_, tvbuff_t* tvb,
+   int offset, int total_len _U_)
+{
+   static int* const bits[] = {
+      &hf_connection_configuration_bits_power,
+      &hf_connection_configuration_bits_safety_bit_valid,
+      &hf_connection_configuration_bits_allow_network_safety,
+      NULL
+   };
+
+   proto_tree_add_bitmask(tree, tvb, offset, hf_connection_configuration_bits, ett_connection_configuration_bits, bits, ENC_LITTLE_ENDIAN);
+
+   return 1;
+}
+
 attribute_info_t cip_motion_attribute_vals[] = {
    { CI_CLS_MOTION, CIP_ATTR_CLASS, 14, -1, "Node Control", cip_dissector_func, NULL, dissect_node_control },
    { CI_CLS_MOTION, CIP_ATTR_CLASS, 15, -1, "Node Status", cip_dissector_func, NULL, dissect_node_status },
    { CI_CLS_MOTION, CIP_ATTR_CLASS, 31, -1, "Time Data Set", cip_dissector_func, NULL, dissect_time_data_set },
+   { CI_CLS_MOTION, CIP_ATTR_CLASS, 34, -1, "Drive Power Structure Class ID", cip_udint, &hf_configuration_block_drive_power_struct_id, NULL },
+   { CI_CLS_MOTION, CIP_ATTR_CLASS, 36, -1, "Connection Configuration Bits", cip_dissector_func, NULL, dissect_connection_configuration_bits },
    { CI_CLS_MOTION, CIP_ATTR_INSTANCE, 40, -1, "Control Mode", cip_usint, &hf_cip_motor_cntrl, NULL },
    { CI_CLS_MOTION, CIP_ATTR_INSTANCE, 42, -1, "Feedback Mode", cip_dissector_func, NULL, dissect_feedback_mode },
    { CI_CLS_MOTION, CIP_ATTR_INSTANCE, 60, -1, "Event Checking Control", cip_dissector_func, NULL, dissect_event_checking_control },
@@ -1373,8 +1429,12 @@ dissect_set_axis_attr_list_request(packet_info *pinfo, tvbuff_t* tvb, proto_tree
       int parsed_len = dissect_motion_attribute(pinfo, tvb, local_offset + attribute_start, attribute_id,
          instance_id, attr_item, attr_tree, dimension, attribute_size);
 
-      // Display any remaining unparsed attribute data.
-      if ((attribute_size - parsed_len) > 0)
+      // Display the raw attribute data if configured. Otherwise, just show the remaining unparsed data.
+      if (display_full_attribute_data)
+      {
+         proto_tree_add_item(attr_tree, hf_cip_attribute_data, tvb, local_offset + attribute_start, attribute_size, ENC_NA);
+      }
+      else if ((attribute_size - parsed_len) > 0)
       {
          proto_tree_add_item(attr_tree, hf_cip_attribute_data, tvb, local_offset + attribute_start + parsed_len, attribute_size - parsed_len, ENC_NA);
       }
@@ -1409,6 +1469,62 @@ dissect_group_sync_request (tvbuff_t* tvb, proto_tree* tree, guint32 offset, gui
    proto_tree_add_item(header_tree, hf_cip_ptp_grandmaster, tvb, offset, 8, ENC_LITTLE_ENDIAN);
 }
 
+static void dissect_set_cyclic_list_request(tvbuff_t* tvb, proto_tree* tree, guint32 offset, guint32 size, guint32 instance_id, const char* service_name)
+{
+   proto_tree* header_tree = proto_tree_add_subtree(tree, tvb, offset, size, ett_set_cyclic_list, NULL, service_name);
+
+   guint32 attribute_cnt;
+   proto_tree_add_item_ret_uint(header_tree, hf_set_cyclic_list_attribute_cnt, tvb, offset, 2, ENC_LITTLE_ENDIAN, &attribute_cnt);
+
+   // Skip Number of Attributes and Reserved field.
+   offset += 4;
+
+   for (guint32 attribute = 0; attribute < attribute_cnt; attribute++)
+   {
+      guint32 attribute_id;
+      proto_item* attr_item = proto_tree_add_item_ret_uint(header_tree, hf_set_cyclic_list_attribute_id, tvb, offset, 2, ENC_LITTLE_ENDIAN, &attribute_id);
+
+      attribute_info_t* pattribute = cip_get_attribute(CI_CLS_MOTION, instance_id, attribute_id);
+      if (pattribute != NULL)
+      {
+         proto_item_append_text(attr_item, " (%s)", pattribute->text);
+      }
+
+      offset += 2;
+   }
+}
+
+static void dissect_set_cyclic_list_respone(tvbuff_t* tvb, proto_tree* tree, guint32 offset, guint32 size, guint32 instance_id, const char* service_name)
+{
+   proto_tree* header_tree = proto_tree_add_subtree(tree, tvb, offset, size, ett_set_cyclic_list, NULL, service_name);
+
+   guint32 attribute_cnt;
+   proto_tree_add_item_ret_uint(header_tree, hf_set_cyclic_list_attribute_cnt, tvb, offset, 2, ENC_LITTLE_ENDIAN, &attribute_cnt);
+
+   proto_tree_add_item(header_tree, hf_set_cyclic_list_read_block_id, tvb, offset + 2, 2, ENC_LITTLE_ENDIAN);
+
+   // Skip Number of Attributes and Cyclic Read Block ID field.
+   offset += 4;
+
+   for (guint32 attribute = 0; attribute < attribute_cnt; attribute++)
+   {
+      guint32 attribute_id;
+      proto_item* attr_item = proto_tree_add_item_ret_uint(header_tree, hf_set_cyclic_list_attribute_id, tvb, offset, 2, ENC_LITTLE_ENDIAN, &attribute_id);
+
+      attribute_info_t* pattribute = cip_get_attribute(CI_CLS_MOTION, instance_id, attribute_id);
+      if (pattribute != NULL)
+      {
+         proto_item_append_text(attr_item, " (%s)", pattribute->text);
+      }
+
+      offset += 2;
+
+      proto_tree_add_item(header_tree, hf_set_cyclic_list_attr_sts, tvb, offset, 1, ENC_LITTLE_ENDIAN);
+
+      // Skip over Attribute Status and Reserved field.
+      offset += 2;
+   }
+}
 
 /*
  * Function name: dissect_cntr_service
@@ -1425,7 +1541,8 @@ dissect_cntr_service(tvbuff_t* tvb, packet_info* pinfo, proto_tree* tree, guint3
    guint32      service;
 
    /* Create the tree for the entire service data block */
-   header_tree = proto_tree_add_subtree(tree, tvb, offset, size, ett_service, NULL, "Service Data Block");
+   proto_item *item;
+   header_tree = proto_tree_add_subtree(tree, tvb, offset, size, ett_service, &item, "Service Data Block");
 
    /* Display the transaction id value */
    proto_tree_add_item(header_tree, hf_cip_svc_transction, tvb, offset, 1, ENC_LITTLE_ENDIAN);
@@ -1447,6 +1564,30 @@ dissect_cntr_service(tvbuff_t* tvb, packet_info* pinfo, proto_tree* tree, guint3
        case SC_GROUP_SYNC:
            dissect_group_sync_request(tvb, header_tree, offset + 4, size - 4);
            break;
+       case SC_SET_CYCLIC_WRITE_LIST:
+           dissect_set_cyclic_list_request(tvb, header_tree, offset + 4, size - 4, instance_id, "Set Cyclic Write List Request");
+           break;
+       case SC_SET_CYCLIC_READ_LIST:
+           dissect_set_cyclic_list_request(tvb, header_tree, offset + 4, size - 4, instance_id, "Set Cyclic Read List Request");
+           break;
+       case SC_SET_ATT_LIST:
+       {
+           cip_simple_request_info_t motion_path;
+           motion_path.iClass = CI_CLS_MOTION;
+           motion_path.iInstance = instance_id;
+
+           tvbuff_t* tvb_set_attr = tvb_new_subset_length(tvb, offset + 4, size - 4);
+           int parsed_len = dissect_cip_set_attribute_list_req(tvb_set_attr, pinfo, header_tree, item, 0, &motion_path);
+
+           // Display any remaining unparsed data.
+           int remain_len = tvb_reported_length_remaining(tvb, offset + 4 + parsed_len);
+           if (remain_len > 0)
+           {
+              proto_tree_add_item(header_tree, hf_cip_attribute_data, tvb, offset + 4 + parsed_len, size - 4 - parsed_len, ENC_NA);
+           }
+
+           break;
+       }
        default:
            /* Display the remainder of the service channel data */
            proto_tree_add_item(header_tree, hf_cip_svc_data, tvb, offset + 4, size - 4, ENC_NA);
@@ -1578,8 +1719,12 @@ dissect_get_axis_attr_list_response(packet_info* pinfo, tvbuff_t* tvb, proto_tre
          int parsed_len = dissect_motion_attribute(pinfo, tvb, local_offset + attribute_start, attribute_id,
             instance_id, attr_item, attr_tree, dimension, attribute_size);
 
-         /* Display the remainder of the service channel data */
-         if ((attribute_size - parsed_len) > 0)
+         // Display the raw attribute data if configured. Otherwise, just show the remaining unparsed data
+         if (display_full_attribute_data)
+         {
+            proto_tree_add_item(attr_tree, hf_cip_attribute_data, tvb, local_offset + attribute_start, attribute_size, ENC_NA);
+         }
+         else if ((attribute_size - parsed_len) > 0)
          {
             proto_tree_add_item(attr_tree, hf_cip_attribute_data, tvb, local_offset + attribute_start + parsed_len, attribute_size - parsed_len, ENC_NA);
          }
@@ -1623,7 +1768,8 @@ dissect_devce_service(tvbuff_t* tvb, packet_info* pinfo, proto_tree* tree, guint
    proto_tree *header_tree;
 
    /* Create the tree for the entire service data block */
-   header_tree = proto_tree_add_subtree(tree, tvb, offset, size, ett_service, NULL, "Service Data Block");
+   proto_item* item;
+   header_tree = proto_tree_add_subtree(tree, tvb, offset, size, ett_service, &item, "Service Data Block");
 
    /* Display the transaction id value */
    proto_tree_add_item(header_tree, hf_cip_svc_transction, tvb, offset, 1, ENC_LITTLE_ENDIAN);
@@ -1652,6 +1798,22 @@ dissect_devce_service(tvbuff_t* tvb, packet_info* pinfo, proto_tree* tree, guint
        case SC_GROUP_SYNC:
            dissect_group_sync_response(tvb, header_tree, offset + 4);
            break;
+       case SC_SET_CYCLIC_WRITE_LIST:
+          dissect_set_cyclic_list_respone(tvb, header_tree, offset + 4, size - 4, instance_id, "Set Cyclic Write List Response");
+          break;
+       case SC_SET_CYCLIC_READ_LIST:
+          dissect_set_cyclic_list_respone(tvb, header_tree, offset + 4, size - 4, instance_id, "Set Cyclic Read List Response");
+          break;
+       case SC_SET_ATT_LIST:
+       {
+          cip_simple_request_info_t motion_path;
+          motion_path.iClass = CI_CLS_MOTION;
+          motion_path.iInstance = instance_id;
+
+          tvbuff_t* tvb_set_attr = tvb_new_subset_length(tvb, offset + 4, size - 4);
+          dissect_cip_set_attribute_list_rsp(tvb_set_attr, pinfo, header_tree, item, 0, &motion_path);
+          break;
+       }
        default:
            /* Display the remainder of the service channel data */
            proto_tree_add_item(header_tree, hf_cip_svc_data, tvb, offset + 4, size - 4, ENC_NA);
@@ -2008,13 +2170,35 @@ dissect_cipmotion(tvbuff_t* tvb, packet_info* pinfo, proto_tree* tree, void* dat
 
 static int dissect_cipmotion3(tvbuff_t* tvb, packet_info* pinfo, proto_tree* tree, void* data _U_)
 {
-   enip_conn_val_t conn_info = {0};
+   cip_conn_info_t conn_info;
+   memset(&conn_info, 0, sizeof(conn_info));
    conn_info.ConnPoint = 3;
 
    cip_io_data_input io_data_input;
    io_data_input.conn_info = &conn_info;
 
    return dissect_cipmotion(tvb, pinfo, tree, &io_data_input);
+}
+
+int dissect_motion_configuration_block(tvbuff_t* tvb, packet_info* pinfo, proto_tree* tree, proto_item* item, int offset)
+{
+   proto_item* config_item;
+   proto_tree* config_tree = proto_tree_add_subtree(tree, tvb, offset, 0, ett_configuration_block, &config_item, "Motion Configuration Block");
+
+   proto_tree_add_item(config_tree, hf_configuration_block_format_rev, tvb, offset, 1, ENC_LITTLE_ENDIAN);
+   int parsed_len = 1;
+
+   parsed_len += dissect_connection_configuration_bits(pinfo, config_tree, item, tvb, offset + parsed_len, 1);
+
+   // 2 reserved bytes
+   parsed_len += 2;
+
+   proto_tree_add_item(config_tree, hf_configuration_block_drive_power_struct_id, tvb, offset + parsed_len, 4, ENC_LITTLE_ENDIAN);
+   parsed_len += 4;
+
+   proto_item_set_len(config_item, parsed_len);
+
+   return parsed_len;
 }
 
 /*
@@ -2054,6 +2238,19 @@ proto_register_cipmotion(void)
           FT_UINT16, BASE_DEC, NULL, 0,
           NULL, HFILL }
       },
+
+      { &hf_configuration_block_format_rev,
+        { "Format Revision", "cipm.config.format_rev",
+          FT_UINT8, BASE_DEC, NULL, 0,
+          NULL, HFILL }
+      },
+
+      { &hf_configuration_block_drive_power_struct_id,
+        { "Drive Power Structure Class ID", "cipm.config.drive_class_id",
+          FT_UINT32, BASE_DEC, NULL, 0,
+          NULL, HFILL }
+      },
+
       { &hf_cip_updateid,
         { "Update Id", "cipm.updateid",
           FT_UINT8, BASE_DEC, NULL, 0,
@@ -2181,6 +2378,7 @@ proto_register_cipmotion(void)
           FT_UINT8, BASE_DEC, VALS(cip_motor_control_vals), 0,
           "Cyclic Data Block: Motor Control Mode", HFILL }
       },
+
       { &hf_cip_feedback,
         { "Feedback Information", "cipm.feedback",
           FT_UINT8, BASE_HEX, NULL, 0,
@@ -2196,6 +2394,25 @@ proto_register_cipmotion(void)
           FT_UINT8, BASE_DEC, VALS(cip_feedback_type_vals), FEEDBACK_DATA_TYPE_BITS,
           NULL, HFILL }
       },
+
+      { &hf_connection_configuration_bits,
+        { "Connection Configuration Bits", "cipm.ccb",
+          FT_UINT8, BASE_DEC, NULL, 0,
+          NULL, HFILL }
+      },
+      { &hf_connection_configuration_bits_power,
+        { "Verify Power Ratings", "cipm.ccb.verify_power_ratings",
+          FT_BOOLEAN, 8, TFS(&tfs_true_false), 0x01,
+          NULL, HFILL } },
+      { &hf_connection_configuration_bits_safety_bit_valid,
+        { "Networked Safety Bit Valid", "cipm.ccb.networked_safety_bit_valid",
+          FT_BOOLEAN, 8, TFS(&tfs_true_false), 0x02,
+          NULL, HFILL } },
+      { &hf_connection_configuration_bits_allow_network_safety,
+        { "Allow Networked Safety", "cipm.ccb.allow_networked_safety",
+          FT_BOOLEAN, 8, TFS(&tfs_true_false), 0x04,
+          NULL, HFILL } },
+
       { &hf_cip_axis_control,
         { "Axis Control", "cipm.axisctrl",
           FT_UINT8, BASE_DEC, VALS(cip_axis_control_vals), 0,
@@ -2768,6 +2985,27 @@ proto_register_cipmotion(void)
           "Service Channel: Set Axis Attribute List Data elements", HFILL}
       },
 
+      { &hf_set_cyclic_list_attribute_cnt,
+        { "Number of attributes", "cipm.set_cyclic.cnt",
+          FT_UINT16, BASE_DEC, NULL, 0,
+          NULL, HFILL}
+      },
+      { &hf_set_cyclic_list_attribute_id,
+        { "Attribute ID", "cipm.set_cyclic.id",
+          FT_UINT16, BASE_DEC, NULL, 0,
+          NULL, HFILL}
+      },
+      { &hf_set_cyclic_list_read_block_id,
+        { "Cyclic Read Block ID", "cipm.set_cyclic.read_block_id",
+          FT_UINT16, BASE_DEC, NULL, 0,
+          NULL, HFILL}
+      },
+      { &hf_set_cyclic_list_attr_sts,
+        { "Attribute Status", "cipm.set_cyclic.sts",
+          FT_UINT8, BASE_DEC | BASE_EXT_STRING, &cip_gs_vals_ext, 0,
+          NULL, HFILL }
+      },
+
       { &hf_var_devce_instance,
         { "Instance Number", "cipm.var_devce.header.instance",
           FT_UINT8, BASE_DEC, NULL, 0,
@@ -3007,6 +3245,62 @@ proto_register_cipmotion(void)
          NULL, HFILL }
       },
 
+      { &hf_cip_axis_sts2_bus_volt_limit,
+        { "Bus Voltage Limit", "cipm.axis2.bus_volt_limit",
+          FT_BOOLEAN, 32, TFS(&tfs_true_false), 0x00002000,
+          NULL, HFILL }
+      },
+      { &hf_cip_axis_sts2_bus_volt_rate_limit,
+        { "Bus Voltage Rate Limit", "cipm.axis2.bus_volt_rate_limit",
+          FT_BOOLEAN, 32, TFS(&tfs_true_false), 0x00004000,
+          NULL, HFILL }
+      },
+      { &hf_cip_axis_sts2_active_current_rate_limit,
+        { "Active Current Rate Limit", "cipm.axis2.active_current_rate_limit",
+          FT_BOOLEAN, 32, TFS(&tfs_true_false), 0x00008000,
+          NULL, HFILL }
+      },
+      { &hf_cip_axis_sts2_reactive_current_rate_limit,
+        { "Reactive Current Rate Limit", "cipm.axis2.reactive_current_rate_limit",
+          FT_BOOLEAN, 32, TFS(&tfs_true_false), 0x00010000,
+          NULL, HFILL }
+      },
+      { &hf_cip_axis_sts2_reactive_pwr_limit,
+        { "Reactive Power Limit", "cipm.axis2.reactive_pwr_limit",
+          FT_BOOLEAN, 32, TFS(&tfs_true_false), 0x00020000,
+          NULL, HFILL }
+      },
+      { &hf_cip_axis_sts2_reactive_pwr_rate_limit,
+        { "Reactive Power Rate Limit", "cipm.axis2.reactive_pwr_rate_limit",
+          FT_BOOLEAN, 32, TFS(&tfs_true_false), 0x00040000,
+          NULL, HFILL }
+      },
+      { &hf_cip_axis_sts2_active_current_limit,
+        { "Active Current Limit", "cipm.axis2.active_current_limit",
+          FT_BOOLEAN, 32, TFS(&tfs_true_false), 0x00080000,
+          NULL, HFILL }
+      },
+      { &hf_cip_axis_sts2_reactive_current_limit,
+        { "Reactive Current Limit", "cipm.axis2.reactive_current_limit",
+          FT_BOOLEAN, 32, TFS(&tfs_true_false), 0x00100000,
+          NULL, HFILL }
+      },
+      { &hf_cip_axis_sts2_motor_pwr_limit,
+        { "Motoring Power Limit", "cipm.axis2.motor_pwr_limit",
+          FT_BOOLEAN, 32, TFS(&tfs_true_false), 0x00200000,
+          NULL, HFILL }
+      },
+      { &hf_cip_axis_sts2_regen_pwr_limit,
+        { "Regenerative Power Limit", "cipm.axis2.regen_pwr_limit",
+          FT_BOOLEAN, 32, TFS(&tfs_true_false), 0x00400000,
+          NULL, HFILL }
+      },
+      { &hf_cip_axis_sts2_convert_therm_limit,
+        { "Converter Thermal Limit", "cipm.axis2.convert_therm_limit",
+          FT_BOOLEAN, 32, TFS(&tfs_true_false), 0x00800000,
+          NULL, HFILL }
+      },
+
       { &hf_cip_act_pos,
         { "Actual Position", "cipm.actpos",
           FT_INT32, BASE_DEC, NULL, 0,
@@ -3091,6 +3385,7 @@ proto_register_cipmotion(void)
       &ett_inst_data_header,
       &ett_cyclic_data_block,
       &ett_feedback_mode,
+      &ett_connection_configuration_bits,
       &ett_control_mode,
       &ett_feedback_config,
       &ett_command_data_set,
@@ -3106,9 +3401,11 @@ proto_register_cipmotion(void)
       &ett_set_axis_attribute,
       &ett_get_axis_attr_list,
       &ett_set_axis_attr_list,
+      &ett_set_cyclic_list,
       &ett_group_sync,
       &ett_axis_status_set,
-      &ett_command_control
+      &ett_command_control,
+      &ett_configuration_block
    };
 
    static ei_register_info ei[] = {
@@ -3136,6 +3433,12 @@ proto_register_cipmotion(void)
 
    expert_module_t* expert_cipm = expert_register_protocol(proto_cipmotion);
    expert_register_field_array(expert_cipm, ei, array_length(ei));
+
+   module_t* cipm_module = prefs_register_protocol(proto_cipmotion, NULL);
+   prefs_register_bool_preference(cipm_module, "display_full_attribute_data",
+      "Display full attribute data in the Service Data Block",
+      "Whether the CIP Motion dissector always display the full raw attribute data bytes",
+      &display_full_attribute_data);
 
    cipmotion_handle = register_dissector("cipmotion", dissect_cipmotion, proto_cipmotion);
    cipmotion3_handle = register_dissector("cipmotion3", dissect_cipmotion3, proto_cipmotion3);

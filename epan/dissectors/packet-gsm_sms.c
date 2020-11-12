@@ -379,6 +379,9 @@ sm_fragment_hash(gconstpointer k)
     const sm_fragment_key* key = (const sm_fragment_key*) k;
     guint hash_val;
 
+    if (!key || !key->addr_info)
+       return 0;
+
     hash_val = (wmem_str_hash(key->addr_info) ^ key->id) + key->p2p_dir;
 
     return hash_val;
@@ -389,6 +392,9 @@ sm_fragment_equal(gconstpointer k1, gconstpointer k2)
 {
     const sm_fragment_key* key1 = (const sm_fragment_key*) k1;
     const sm_fragment_key* key2 = (const sm_fragment_key*) k2;
+
+    if (!key1 || !key2)
+        return FALSE;
 
     return (key1->id == key2->id) &&
            (key1->p2p_dir == key2->p2p_dir) &&
@@ -402,8 +408,12 @@ sm_fragment_temporary_key(const packet_info *pinfo,
                           const guint32 id, const void *data)
 {
     const gchar* addr = (const char*)data;
-    sm_fragment_key *key = g_slice_new(sm_fragment_key);
+    sm_fragment_key *key;
 
+    if (addr == NULL || pinfo->src.data == NULL || pinfo->dst.data == NULL)
+        return NULL;
+
+    key = g_slice_new(sm_fragment_key);
     key->addr_info = addr;
     key->p2p_dir = pinfo->p2p_dir;
     copy_address_shallow(&key->src, &pinfo->src);
@@ -419,6 +429,9 @@ sm_fragment_persistent_key(const packet_info *pinfo,
 {
     const gchar* addr = (const char*)data;
     sm_fragment_key *key = g_slice_new(sm_fragment_key);
+
+    if (addr == NULL || pinfo->src.data == NULL || pinfo->dst.data == NULL)
+        return NULL;
 
     key->addr_info = wmem_strdup(NULL, addr);
     key->p2p_dir = pinfo->p2p_dir;
@@ -632,7 +645,7 @@ dis_field_addr(tvbuff_t *tvb, packet_info* pinfo, proto_tree *tree, guint32 *off
     {
     case 0x05: /* "Alphanumeric (coded according to 3GPP TS 23.038 GSM 7-bit default alphabet)" */
         addrlength = (addrlength << 2) / 7;
-        addrstr = tvb_get_ts_23_038_7bits_string(wmem_packet_scope(), tvb, offset << 3,
+        addrstr = tvb_get_ts_23_038_7bits_string_packed(wmem_packet_scope(), tvb, offset << 3,
                                                  (addrlength > MAX_ADDR_SIZE) ? MAX_ADDR_SIZE : addrlength);
         break;
     default:
@@ -1505,7 +1518,7 @@ static const true_false_string tfs_status_report_active = { "A Status Report gen
 static void
 dis_iei_scp(tvbuff_t *tvb, packet_info* pinfo, proto_tree *tree, guint32 offset, guint8 length, gsm_sms_udh_fields_t *p_udh_fields _U_)
 {
-    static const int * status_flags[] = {
+    static int * const status_flags[] = {
         &hf_gsm_sms_status_report_short_msg,
         &hf_gsm_sms_status_report_permanent_error,
         &hf_gsm_sms_status_report_temp_error_no_attempt,
@@ -1607,7 +1620,7 @@ dis_iei_tf(tvbuff_t *tvb, packet_info* pinfo, proto_tree *tree, guint32 offset, 
 {
     proto_tree* subtree_colour;
 
-    static const int * format_flags[] = {
+    static int * const format_flags[] = {
         &hf_gsm_sms_formatting_mode_alignment,
         &hf_gsm_sms_formatting_mode_font_size,
         &hf_gsm_sms_formatting_mode_style_bold,
@@ -2118,29 +2131,23 @@ dis_field_ud(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, guint32 offset
     {
         if (data && data->stk_packing_required)
         {
-            /* STK requires SMS packing by the terminal */
-            /* Per 3GPP 31.111 chapter 6.4.10: */
-            /* It shall use the SMS default 7-bit coded alphabet */
-            /* as defined in TS 23.038 with bit 8 set to 0 */
+            /*
+             * STK requires SMS packing by the terminal; this means
+             * that the string here is *not* packet 7 bits per
+             * character, but is unpacked, with each character in
+             * an octet, with the expectation that the recipient
+             * will pack it before sending it on the network.
+             *
+             * Per 3GPP 31.111 chapter 6.4.10:
+             * It shall use the SMS default 7-bit coded alphabet
+             * as defined in TS 23.038 with bit 8 set to 0
+             *
+             * I.e., bit 8 of each octet should be 0.
+             */
             if(!(reassembled && pinfo->num == reassembled_in))
             {
-                wmem_strbuf_t *strbuf = wmem_strbuf_sized_new(wmem_packet_scope(), length+1, 0);
-                for (i = 0; i < length; i++) {
-                    guint8 gsm_chars[2];
-                    gsm_chars[0] = tvb_get_guint8(tvb, offset+i);
-                    if (gsm_chars[0] == 0x1b) {
-                            /* Escape character */
-                            guint8 second_byte;
-                            i++;
-                            second_byte = tvb_get_guint8(tvb, offset+i);
-                            gsm_chars[0] |= second_byte << 7;
-                            gsm_chars[1] = second_byte >> 1;
-                            wmem_strbuf_append(strbuf, get_ts_23_038_7bits_string(wmem_packet_scope(), gsm_chars, 0, 2));
-                    } else {
-                            wmem_strbuf_append(strbuf, get_ts_23_038_7bits_string(wmem_packet_scope(), gsm_chars, 0, 1));
-                    }
-                }
-                proto_tree_add_string(subtree, hf_gsm_sms_text, tvb, offset, length, wmem_strbuf_finalize(strbuf));
+                proto_tree_add_item(subtree, hf_gsm_sms_text, tvb, offset,
+                                    length, ENC_3GPP_TS_23_038_7BITS_UNPACKED);
             }
             else
             {
@@ -2168,7 +2175,7 @@ dis_field_ud(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, guint32 offset
             if(!(reassembled && pinfo->num == reassembled_in))
             {
                 /* Show unassembled SMS */
-                proto_tree_add_ts_23_038_7bits_item(subtree, hf_gsm_sms_text, tvb, (offset<<3)+fill_bits,
+                proto_tree_add_ts_23_038_7bits_packed_item(subtree, hf_gsm_sms_text, tvb, (offset<<3)+fill_bits,
                                                     (udl > SMS_MAX_MESSAGE_SIZE ? SMS_MAX_MESSAGE_SIZE : udl));
             }
             else
@@ -2189,7 +2196,7 @@ dis_field_ud(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, guint32 offset
                                                                          &frag_params_key);
 
                     if (p_frag_params) {
-                        proto_tree_add_ts_23_038_7bits_item(subtree, hf_gsm_sms_text, sm_tvb,
+                        proto_tree_add_ts_23_038_7bits_packed_item(subtree, hf_gsm_sms_text, sm_tvb,
                             (total_sms_len<<3)+p_frag_params->fill_bits,
                             (p_frag_params->udl > SMS_MAX_MESSAGE_SIZE ? SMS_MAX_MESSAGE_SIZE : p_frag_params->udl));
 
@@ -2267,7 +2274,7 @@ dis_field_ud(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, guint32 offset
 static void
 dis_field_pi(tvbuff_t *tvb, proto_tree *tree, guint32 offset)
 {
-    static const int * pi_flags[] = {
+    static int * const pi_flags[] = {
         &hf_gsm_sms_tp_extension,
         &hf_gsm_sms_tp_reserved,
         &hf_gsm_sms_tp_udl_present,

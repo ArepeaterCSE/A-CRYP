@@ -7,10 +7,13 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
+#include "file.h"
+
 #include <wiretap/wtap.h>
 
 #include "packet_range_group_box.h"
 #include "capture_file_dialog.h"
+
 
 #ifdef Q_OS_WIN
 #include <windows.h>
@@ -19,7 +22,6 @@
 #else // Q_OS_WIN
 
 #include <errno.h>
-#include "file.h"
 #include "wsutil/filesystem.h"
 #include "wsutil/nstime.h"
 #include "wsutil/str_util.h"
@@ -33,19 +35,20 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
-#include <QMessageBox>
 #include <QSortFilterProxyModel>
 #include <QSpacerItem>
 #include <QVBoxLayout>
 #endif // ! Q_OS_WIN
 
 #include <QPushButton>
+#include <QMessageBox>
+
 #include "epan/prefs.h"
 #include <ui/qt/utils/qt_ui_utils.h>
 #include <wireshark_application.h>
 
 CaptureFileDialog::CaptureFileDialog(QWidget *parent, capture_file *cf, QString &display_filter) :
-    QFileDialog(parent),
+    WiresharkFileDialog(parent),
     cap_file_(cf),
     display_filter_(display_filter),
 #if !defined(Q_OS_WIN)
@@ -101,16 +104,7 @@ CaptureFileDialog::CaptureFileDialog(QWidget *parent, capture_file *cf, QString 
 #endif // Q_OS_WIN
 }
 
-check_savability_t CaptureFileDialog::checkSaveAsWithComments(QWidget *
-#if defined(Q_OS_WIN)
-        parent
-#endif
-        , capture_file *cf, int file_type) {
-#if defined(Q_OS_WIN)
-    if (!parent || !cf)
-        return CANCELLED;
-    return win32_check_save_as_with_comments((HWND)parent->effectiveWinId(), cf, file_type);
-#else // Q_OS_WIN
+check_savability_t CaptureFileDialog::checkSaveAsWithComments(QWidget *parent, capture_file *cf, int file_type) {
     guint32 comment_types;
 
     /* What types of comments do we have? */
@@ -127,6 +121,7 @@ check_savability_t CaptureFileDialog::checkSaveAsWithComments(QWidget *
     QPushButton *save_button;
     QPushButton *discard_button;
 
+    msg_dialog.setParent(parent);
     msg_dialog.setIcon(QMessageBox::Question);
     msg_dialog.setText(tr("This capture file contains comments."));
     msg_dialog.setStandardButtons(QMessageBox::Cancel);
@@ -213,7 +208,6 @@ check_savability_t CaptureFileDialog::checkSaveAsWithComments(QWidget *
 
     /* Just give up. */
     return CANCELLED;
-#endif // Q_OS_WIN
 }
 
 
@@ -236,7 +230,7 @@ void CaptureFileDialog::accept()
         setFocus();
         fixFilenameExtension();
     }
-    QFileDialog::accept();
+    WiresharkFileDialog::accept();
 }
 #endif // ! Q_OS_WIN
 
@@ -288,7 +282,7 @@ check_savability_t CaptureFileDialog::saveAs(QString &file_name, bool must_suppo
     g_string_free(fname, TRUE);
 
     if (wsf_status) {
-        return win32_check_save_as_with_comments((HWND)parentWidget()->effectiveWinId(), cap_file_, file_type_);
+        return checkSaveAsWithComments(parentWidget(), cap_file_, file_type_);
     }
 
     return CANCELLED;
@@ -310,7 +304,7 @@ check_savability_t CaptureFileDialog::exportSelectedPackets(QString &file_name, 
     g_string_free(fname, TRUE);
 
     if (wespf_status) {
-        return win32_check_save_as_with_comments((HWND)parentWidget()->effectiveWinId(), cap_file_, file_type_);
+        return checkSaveAsWithComments(parentWidget(), cap_file_, file_type_);
     }
 
     return CANCELLED;
@@ -632,9 +626,21 @@ void CaptureFileDialog::addDisplayFilterEdit() {
 }
 
 void CaptureFileDialog::addFormatTypeSelector(QVBoxLayout &v_box) {
+    int i;
+    /* Put Auto, as well as pcap and pcapng (which are the first two entries in
+       open_routines), at the top of the file type list. */
     format_type_.addItem(tr("Automatically detect file type"));
-    for (int i = 0; open_routines[i].name != NULL; i += 1) {
+    for (i = 0; i < 2; i += 1) {
         format_type_.addItem(open_routines[i].name);
+    }
+    /* Generate a sorted list of the remaining file types. */
+    QStringList routine_names;
+    for ( /* keep using i */ ; open_routines[i].name != NULL; i += 1) {
+        routine_names += QString(open_routines[i].name);
+    }
+    routine_names.sort(Qt::CaseInsensitive);
+    for (i = 0; i < routine_names.size(); i += 1) {
+        format_type_.addItem(routine_names.at(i));
     }
 
     v_box.addWidget(&format_type_, 0, Qt::AlignTop);
@@ -692,9 +698,9 @@ int CaptureFileDialog::open(QString &file_name, unsigned int &type) {
         selectFile(file_name);
     }
 
-    if (QFileDialog::exec() && selectedFiles().length() > 0) {
+    if (WiresharkFileDialog::exec() && selectedFiles().length() > 0) {
         file_name = selectedFiles()[0];
-        type = format_type_.currentIndex();
+        type = open_info_name_to_type(qPrintable(format_type_.currentText()));
         display_filter_.append(display_filter_edit_->text());
 
         return QDialog::Accepted;
@@ -723,7 +729,7 @@ check_savability_t CaptureFileDialog::saveAs(QString &file_name, bool must_suppo
     }
     connect(this, &QFileDialog::filterSelected, this, &CaptureFileDialog::fixFilenameExtension);
 
-    if (QFileDialog::exec() && selectedFiles().length() > 0) {
+    if (WiresharkFileDialog::exec() && selectedFiles().length() > 0) {
         file_name = selectedFiles()[0];
         return checkSaveAsWithComments(this, cap_file_, selectedFileType());
     }
@@ -759,7 +765,7 @@ check_savability_t CaptureFileDialog::exportSelectedPackets(QString &file_name, 
     }
     connect(this, &QFileDialog::filterSelected, this, &CaptureFileDialog::fixFilenameExtension);
 
-    if (QFileDialog::exec() && selectedFiles().length() > 0) {
+    if (WiresharkFileDialog::exec() && selectedFiles().length() > 0) {
         file_name = selectedFiles()[0];
         return checkSaveAsWithComments(this, cap_file_, selectedFileType());
     }
@@ -782,7 +788,7 @@ int CaptureFileDialog::merge(QString &file_name) {
     // Grow the dialog to account for the extra widgets.
     resize(width(), height() + right_v_box_.minimumSize().height() + display_filter_edit_->minimumSize().height());
 
-    if (QFileDialog::exec() && selectedFiles().length() > 0) {
+    if (WiresharkFileDialog::exec() && selectedFiles().length() > 0) {
         file_name.append(selectedFiles()[0]);
         display_filter_.append(display_filter_edit_->text());
 

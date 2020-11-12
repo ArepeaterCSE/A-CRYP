@@ -1047,8 +1047,8 @@ static const value_string nck_module_names[] = {
     { 0x3c,                                 "VSYN - Channel-specific user variables for synchronous actions" },
     { 0x3d,                                 "TUS - Tool data: user monitoring data" },
     { 0x3e,                                 "TUM - Tool data: user magazine data" },
-    { 0x3f,                                 "TUP - Tool data: user magatine place data" },
-    { 0x40,                                 "TF - Parametrizing, return parameters of _N_TMGETT, _N_TSEARC" },
+    { 0x3f,                                 "TUP - Tool data: user magazine place data" },
+    { 0x40,                                 "TF - Parameterizing, return parameters of _N_TMGETT, _N_TSEARC" },
     { 0x41,                                 "FB - Channel-specific base frames" },
     { 0x42,                                 "SSP2 - State data: Spindle" },
     { 0x43,                                 "PUD - programmglobale Benutzerdaten" },
@@ -1063,7 +1063,7 @@ static const value_string nck_module_names[] = {
     { 0x4c,                                 "FS - System-Frame" },
     { 0x4d,                                 "SD - Servo data" },
     { 0x4e,                                 "TAD - Application-specific data" },
-    { 0x4f,                                 "TAO - Aplication-specific cutting edge data" },
+    { 0x4f,                                 "TAO - Application-specific cutting edge data" },
     { 0x50,                                 "TAS - Application-specific monitoring data" },
     { 0x51,                                 "TAM - Application-specific magazine data" },
     { 0x52,                                 "TAP - Application-specific magazine location data" },
@@ -1248,7 +1248,7 @@ static gint hf_s7comm_userdata_blockinfo_linked = -1;       /* Some flags in Blo
 static gint hf_s7comm_userdata_blockinfo_standard_block = -1;
 static gint hf_s7comm_userdata_blockinfo_nonretain = -1;    /* Some flags in Block info response */
 static gint ett_s7comm_userdata_blockinfo_flags = -1;
-static const int *s7comm_userdata_blockinfo_flags_fields[] = {
+static int * const s7comm_userdata_blockinfo_flags_fields[] = {
     &hf_s7comm_userdata_blockinfo_linked,
     &hf_s7comm_userdata_blockinfo_standard_block,
     &hf_s7comm_userdata_blockinfo_nonretain,
@@ -1382,27 +1382,27 @@ static gint hf_s7comm_ob_inf_len = -1;
 static gint hf_s7comm_ob_alarm_type = -1;
 static gint hf_s7comm_ob_alarm_slot = -1;
 static gint hf_s7comm_ob_alarm_spec = -1;
-static guint hf_s7comm_ob_error_info = -1;
-static guint hf_s7comm_ob_err_ev_class = -1;
-static guint hf_s7comm_ob_err_ev_num = -1;
-static guint hf_s7comm_ob_err_ob_priority = -1;
-static guint hf_s7comm_ob_err_ob_num = -1;
-static guint hf_s7comm_ob_rack_cpu = -1;
-static guint hf_s7comm_ob_8x_fault_flags = -1;
-static guint hf_s7comm_ob_mdl_type_b = -1;
-static guint hf_s7comm_ob_mdl_type_w = -1;
-static guint hf_s7comm_ob_rack_num = -1;
-static guint hf_s7comm_ob_racks_flt = -1;
-static guint hf_s7comm_ob_strtup = -1;
-static guint hf_s7comm_ob_stop = -1;
-static guint hf_s7comm_ob_strt_info = -1;
-static guint hf_s7comm_ob_sw_flt = -1;
-static guint hf_s7comm_ob_blk_type = -1;
-static guint hf_s7comm_ob_flt_reg = -1;
-static guint hf_s7comm_ob_flt_blk_num = -1;
-static guint hf_s7comm_ob_prg_addr = -1;
-static guint hf_s7comm_ob_mem_area = -1;
-static guint hf_s7comm_ob_mem_addr = -1;
+static gint hf_s7comm_ob_error_info = -1;
+static gint hf_s7comm_ob_err_ev_class = -1;
+static gint hf_s7comm_ob_err_ev_num = -1;
+static gint hf_s7comm_ob_err_ob_priority = -1;
+static gint hf_s7comm_ob_err_ob_num = -1;
+static gint hf_s7comm_ob_rack_cpu = -1;
+static gint hf_s7comm_ob_8x_fault_flags = -1;
+static gint hf_s7comm_ob_mdl_type_b = -1;
+static gint hf_s7comm_ob_mdl_type_w = -1;
+static gint hf_s7comm_ob_rack_num = -1;
+static gint hf_s7comm_ob_racks_flt = -1;
+static gint hf_s7comm_ob_strtup = -1;
+static gint hf_s7comm_ob_stop = -1;
+static gint hf_s7comm_ob_strt_info = -1;
+static gint hf_s7comm_ob_sw_flt = -1;
+static gint hf_s7comm_ob_blk_type = -1;
+static gint hf_s7comm_ob_flt_reg = -1;
+static gint hf_s7comm_ob_flt_blk_num = -1;
+static gint hf_s7comm_ob_prg_addr = -1;
+static gint hf_s7comm_ob_mem_area = -1;
+static gint hf_s7comm_ob_mem_addr = -1;
 
 static gint hf_s7comm_diagdata_req_block_type = -1;
 static gint hf_s7comm_diagdata_req_block_num = -1;
@@ -1419,7 +1419,7 @@ static gint hf_s7comm_diagdata_registerflag_ar2 = -1;       /* Addressregister 2
 static gint hf_s7comm_diagdata_registerflag_db1 = -1;       /* Datablock register 1 */
 static gint hf_s7comm_diagdata_registerflag_db2 = -1;       /* Datablock register 2 */
 static gint ett_s7comm_diagdata_registerflag = -1;
-static const int *s7comm_diagdata_registerflag_fields[] = {
+static int * const s7comm_diagdata_registerflag_fields[] = {
     &hf_s7comm_diagdata_registerflag_stw,
     &hf_s7comm_diagdata_registerflag_accu1,
     &hf_s7comm_diagdata_registerflag_accu2,
@@ -1623,7 +1623,7 @@ static gint hf_s7comm_pi_n_x_newfilename = -1;
 static gint hf_s7comm_pi_n_x_findmode = -1;
 static gint hf_s7comm_pi_n_x_switch = -1;
 static gint hf_s7comm_pi_n_x_functionnumber = -1;
-static gint hf_s7comm_pi_n_x_semaphorvalue = -1;
+static gint hf_s7comm_pi_n_x_semaphorevalue = -1;
 static gint hf_s7comm_pi_n_x_onoff = -1;
 static gint hf_s7comm_pi_n_x_mode = -1;
 static gint hf_s7comm_pi_n_x_factor = -1;
@@ -1683,7 +1683,7 @@ static gint hf_s7comm_data_blockcontrol_functionstatus = -1;
 static gint hf_s7comm_data_blockcontrol_functionstatus_more = -1;
 static gint hf_s7comm_data_blockcontrol_functionstatus_error = -1;
 static gint ett_s7comm_data_blockcontrol_status = -1;
-static const int *s7comm_data_blockcontrol_status_fields[] = {
+static int * const s7comm_data_blockcontrol_status_fields[] = {
     &hf_s7comm_data_blockcontrol_functionstatus_more,
     &hf_s7comm_data_blockcontrol_functionstatus_error,
     NULL
@@ -1756,7 +1756,7 @@ static gint hf_s7comm_cpu_alarm_message_signal_sig6 = -1;
 static gint hf_s7comm_cpu_alarm_message_signal_sig7 = -1;
 static gint hf_s7comm_cpu_alarm_message_signal_sig8 = -1;
 static gint ett_s7comm_cpu_alarm_message_signal = -1;
-static const int *s7comm_cpu_alarm_message_signal_fields[] = {
+static int * const s7comm_cpu_alarm_message_signal_fields[] = {
     &hf_s7comm_cpu_alarm_message_signal_sig1,
     &hf_s7comm_cpu_alarm_message_signal_sig2,
     &hf_s7comm_cpu_alarm_message_signal_sig3,
@@ -1792,7 +1792,7 @@ static gint hf_s7comm_cpu_diag_msg_info1 = -1;
 static gint hf_s7comm_cpu_diag_msg_info2 = -1;
 
 static gint ett_s7comm_cpu_diag_msg_eventid = -1;
-static const int *s7comm_cpu_diag_msg_eventid_fields[] = {
+static int * const s7comm_cpu_diag_msg_eventid_fields[] = {
     &hf_s7comm_cpu_diag_msg_eventid_class,
     &hf_s7comm_cpu_diag_msg_eventid_ident_entleave,
     &hf_s7comm_cpu_diag_msg_eventid_ident_diagbuf,
@@ -2414,7 +2414,7 @@ static gint hf_s7comm_cpu_msgservice_subscribe_events_system = -1;
 static gint hf_s7comm_cpu_msgservice_subscribe_events_userdefined = -1;
 static gint hf_s7comm_cpu_msgservice_subscribe_events_alarms = -1;
 static gint ett_s7comm_cpu_msgservice_subscribe_events = -1;
-static const int *s7comm_cpu_msgservice_subscribe_events_fields[] = {
+static int * const s7comm_cpu_msgservice_subscribe_events_fields[] = {
     &hf_s7comm_cpu_msgservice_subscribe_events_modetrans,
     &hf_s7comm_cpu_msgservice_subscribe_events_system,
     &hf_s7comm_cpu_msgservice_subscribe_events_userdefined,
@@ -3231,7 +3231,7 @@ s7comm_decode_pi_service(tvbuff_t *tvb,
     offset += len;
 
     /* get the index position in pi_service_names, and add infotext with description to the item */
-    pi_servicename_descr = try_str_to_str_idx(servicename, pi_service_names, &pi_servicename_idx);
+    pi_servicename_descr = try_str_to_str_idx((const gchar*)servicename, pi_service_names, &pi_servicename_idx);
     if (pi_servicename_idx < 0) {
         pi_servicename_idx = S7COMM_PI_UNKNOWN;
         pi_servicename_descr = "Unknown PI Service";
@@ -3259,7 +3259,7 @@ s7comm_decode_pi_service(tvbuff_t *tvb,
                 paramoffset += 2;
                 proto_tree_add_item_ret_string(file_tree, hf_s7comm_data_blockcontrol_block_num, tvb, paramoffset, 5, ENC_ASCII|ENC_NA, wmem_packet_scope(), &str);
                 paramoffset += 5;
-                num_valid = ws_strtoi32(str, NULL, &num);
+                num_valid = ws_strtoi32((const char*)str, NULL, &num);
                 proto_item_append_text(file_tree, " [%s ",
                     val_to_str(blocktype, blocktype_names, "Unknown Block type: 0x%04x"));
                 col_append_str(pinfo->cinfo, COL_INFO,
@@ -3445,7 +3445,7 @@ s7comm_decode_pi_service(tvbuff_t *tvb,
         case S7COMM_PI_N_MMCSEM:
             hf[0] = hf_s7comm_pi_n_x_addressident;
             hf[1] = hf_s7comm_pi_n_x_functionnumber;
-            hf[2] = hf_s7comm_pi_n_x_semaphorvalue;
+            hf[2] = hf_s7comm_pi_n_x_semaphorevalue;
             s7comm_decode_pistart_parameters(tvb, pinfo, tree, param_tree, servicename, 3, hf, paramoffset);
             break;
         case S7COMM_PI_N_NCKMOD:
@@ -3621,7 +3621,7 @@ s7comm_decode_plc_controls_filename(tvbuff_t *tvb,
             offset += 2;
             proto_tree_add_item_ret_string(file_tree, hf_s7comm_data_blockcontrol_block_num, tvb, offset, 5, ENC_ASCII|ENC_NA, wmem_packet_scope(), &str);
             offset += 5;
-            num_valid = ws_strtoi32(str, NULL, &num);
+            num_valid = ws_strtoi32((const gchar*)str, NULL, &num);
             proto_item_append_text(file_tree, " [%s",
                 val_to_str(blocktype, blocktype_names, "Unknown Block type: 0x%04x"));
             col_append_fstr(pinfo->cinfo, COL_INFO, " -> Block:[%s",
@@ -5959,7 +5959,7 @@ s7comm_decode_ud_block_subfunc(tvbuff_t *tvb,
                     proto_item_append_text(itemadd, " (%s)", val_to_str(blocktype16, blocktype_names, "Unknown Block type: 0x%04x"));
                     offset += 2;
                     proto_tree_add_item_ret_string(data_tree, hf_s7comm_ud_blockinfo_block_num_ascii, tvb, offset, 5, ENC_ASCII|ENC_NA, wmem_packet_scope(), &pBlocknumber);
-                    num_valid = ws_strtoi32(pBlocknumber, NULL, &num);
+                    num_valid = ws_strtoi32((const gchar*)pBlocknumber, NULL, &num);
                     proto_item_append_text(data_tree, " [%s ",
                         val_to_str(blocktype16, blocktype_names, "Unknown Block type: 0x%04x"));
                     col_append_fstr(pinfo->cinfo, COL_INFO, " -> Block:[%s ",
@@ -7351,7 +7351,7 @@ proto_register_s7comm (void)
         { "OB Start info", "s7comm.ob.strt_info", FT_UINT8, BASE_HEX, NULL, 0x0,
           "OB Start info (OB n has started)", HFILL }},
         { &hf_s7comm_ob_flt_id,
-        { "OB Fault identifcation code", "s7comm.ob.flt_id", FT_UINT8, BASE_HEX, NULL, 0x0,
+        { "OB Fault identification code", "s7comm.ob.flt_id", FT_UINT8, BASE_HEX, NULL, 0x0,
           NULL, HFILL }},
         { &hf_s7comm_ob_priority,
         { "OB Priority", "s7comm.ob.priority", FT_UINT8, BASE_DEC, NULL, 0x0,
@@ -7679,8 +7679,8 @@ proto_register_s7comm (void)
         { &hf_s7comm_pi_n_x_functionnumber,
         { "Function Number", "s7comm.param.pi.n_x.functionnumber", FT_STRING, BASE_NONE, NULL, 0x0,
           NULL , HFILL }},
-        { &hf_s7comm_pi_n_x_semaphorvalue,
-        { "Semaphor Value", "s7comm.param.pi.n_x.semaphorvalue", FT_STRING, BASE_NONE, NULL, 0x0,
+        { &hf_s7comm_pi_n_x_semaphorevalue,
+        { "Semaphore Value", "s7comm.param.pi.n_x.semaphorevalue", FT_STRING, BASE_NONE, NULL, 0x0,
           NULL , HFILL }},
         { &hf_s7comm_pi_n_x_onoff,
         { "OnOff", "s7comm.param.pi.n_x.onoff", FT_STRING, BASE_NONE, NULL, 0x0,
@@ -7704,7 +7704,7 @@ proto_register_s7comm (void)
         { "Tool Status", "s7comm.param.pi.n_x.toolstatus", FT_STRING, BASE_NONE, NULL, 0x0,
           NULL , HFILL }},
         { &hf_s7comm_pi_n_x_wearsearchstrat,
-        { "Search Strategie", "s7comm.param.pi.n_x.wearsearchstrat", FT_STRING, BASE_NONE, NULL, 0x0,
+        { "Search Strategy", "s7comm.param.pi.n_x.wearsearchstrat", FT_STRING, BASE_NONE, NULL, 0x0,
           NULL , HFILL }},
         { &hf_s7comm_pi_n_x_toolid,
         { "Tool ID", "s7comm.param.pi.n_x.toolid", FT_STRING, BASE_NONE, NULL, 0x0,

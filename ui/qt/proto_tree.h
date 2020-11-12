@@ -61,7 +61,6 @@ private:
     QMenu colorize_menu_;
     ProtocolPreferencesMenu proto_prefs_menu_;
     QList<QAction *> copy_actions_;
-    QFont mono_font_;
     int column_resize_timer_;
     QList<QPair<int,int> > selected_hfid_path_; // row, hfinfo
 
@@ -92,9 +91,10 @@ public slots:
     void collapseSubtrees();
     void expandAll();
     void collapseAll();
+    void itemClicked(const QModelIndex & index);
     void itemDoubleClicked(const QModelIndex & index);
     void selectedFieldChanged(FieldInformation *);
-    void selectedFrameChanged(int);
+    void selectedFrameChanged(QList<int>);
 
 protected slots:
     void selectionChanged(const QItemSelection &selected, const QItemSelection &deselected);

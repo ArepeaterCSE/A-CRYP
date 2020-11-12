@@ -34,6 +34,7 @@ set(WSUTIL_PUBLIC_HEADERS
 	crc32.h
 	curve25519.h
 	eax.h
+	epochs.h
 	filesystem.h
 	frequency-utils.h
 	g711.h
@@ -157,16 +158,19 @@ if(CMAKE_C_COMPILER_ID MATCHES "MSVC")
 	set(COMPILER_CAN_HANDLE_SSE4_2 TRUE)
 	set(SSE4_2_FLAG "")
 else()
-	message(STATUS "Checking for c-compiler flag: -msse4.2")
 	check_c_compiler_flag(-msse4.2 COMPILER_CAN_HANDLE_SSE4_2)
 	if(COMPILER_CAN_HANDLE_SSE4_2)
 		set(SSE4_2_FLAG "-msse4.2")
 	else()
-		message(STATUS "Checking for c-compiler flag: -xarch=sse4_2")
 		check_c_compiler_flag(-xarch=sse4_2 COMPILER_CAN_HANDLE_SSE4_2)
 		if(COMPILER_CAN_HANDLE_SSE4_2)
 			set(SSE4_2_FLAG "-xarch=sse4_2")
 		endif()
+	endif()
+	if(SSE4_2_FLAG)
+		message(STATUS "SSE4.2 compiler flag: ${SSE4_2_FLAG}")
+	else()
+		message(STATUS "No SSE4.2 compiler flag enabled")
 	endif()
 endif()
 if(COMPILER_CAN_HANDLE_SSE4_2)
@@ -246,7 +250,7 @@ set_target_properties(wsutil PROPERTIES
 	PREFIX "lib"
 	COMPILE_DEFINITIONS "WS_BUILD_DLL"
 	LINK_FLAGS "${WS_LINK_FLAGS}"
-	VERSION "11.0.0" SOVERSION 11
+	VERSION "12.0.0" SOVERSION 12
 	FOLDER "DLLs"
 	INSTALL_RPATH "${LIBRARY_INSTALL_RPATH}"
 )
@@ -288,7 +292,7 @@ CHECKAPI(
 	NAME
 	  wsutil
 	SWITCHES
-	  --group termoutput:2 --summary-group termoutput --build
+	  --group termoutput:2 --summary-group termoutput
 	SOURCES
 	  ${WSUTIL_COMMON_FILES}
 )

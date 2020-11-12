@@ -233,7 +233,7 @@ static const value_string comp_tlv_tag_vals[] = {
 	{ 0x51, "Item text attribute list" },
 	{ 0x52, "3GPP PDP Context Activation parameter" },
 	{ 0x53, "Contactless state request" },
-	{ 0x54, "Conactless functionality state" },
+	{ 0x54, "Contactless functionality state" },
 	{ 0x55, "3GPP CSG cell selection status" },
 	{ 0x56, "3GPP CSG ID" },
 	{ 0x57, "3GPP HNB name" },
@@ -997,89 +997,25 @@ typedef struct {
 	cat_nmr_type nmr_type;
 } cat_transaction_t;
 
+/*
+ * ETSI TS 102 221 Annex A.
+ */
 static void
 dissect_cat_efadn_coding(tvbuff_t *tvb, proto_tree *tree, guint32 pos, guint32 len, int hf_entry)
 {
 	if (len) {
-		guint32 i;
-
 		guint8 first_byte = tvb_get_guint8(tvb, pos);
+
 		if ((first_byte & 0x80) == 0) {
-			wmem_strbuf_t *strbuf = wmem_strbuf_sized_new(wmem_packet_scope(), len+1, 0);
-			for (i = 0; i < len; i++) {
-				guint8 gsm_chars[2];
-				gsm_chars[0] = tvb_get_guint8(tvb, pos+i);
-				if (gsm_chars[0] == 0x1b) {
-					/* Escape character */
-					guint8 second_byte;
-					i++;
-					second_byte = tvb_get_guint8(tvb, pos+i);
-					gsm_chars[0] |= second_byte << 7;
-					gsm_chars[1] = second_byte >> 1;
-					wmem_strbuf_append(strbuf, get_ts_23_038_7bits_string(wmem_packet_scope(), gsm_chars, 0, 2));
-				} else {
-					wmem_strbuf_append(strbuf, get_ts_23_038_7bits_string(wmem_packet_scope(), gsm_chars, 0, 1));
-				}
-			}
-			proto_tree_add_string(tree, hf_entry, tvb, pos, len, wmem_strbuf_finalize(strbuf));
-		} else if (first_byte == 0x80) {
-			proto_tree_add_item(tree, hf_entry, tvb, pos+1, len-1, ENC_UCS_2|ENC_BIG_ENDIAN);
-		} else if (first_byte == 0x81) {
-			guint8 string_len = tvb_get_guint8(tvb, pos+1);
-			guint16 ucs2_base = tvb_get_guint8(tvb, pos+2) << 7;
-			wmem_strbuf_t *strbuf = wmem_strbuf_sized_new(wmem_packet_scope(), 2*string_len+1, 0);
-			for (i = 0; i < string_len; i++) {
-				guint8 byte = tvb_get_guint8(tvb, pos+3+i);
-				if ((byte & 0x80) == 0) {
-					guint8 gsm_chars[2];
-					gsm_chars[0] = byte;
-					if (gsm_chars[0] == 0x1b) {
-						/* Escape character */
-						guint8 second_byte;
-						i++;
-						second_byte = tvb_get_guint8(tvb, pos+3+i);
-						gsm_chars[0] |= second_byte << 7;
-						gsm_chars[1] = second_byte >> 1;
-						wmem_strbuf_append(strbuf, get_ts_23_038_7bits_string(wmem_packet_scope(), gsm_chars, 0, 2));
-					} else {
-						wmem_strbuf_append(strbuf, get_ts_23_038_7bits_string(wmem_packet_scope(), gsm_chars, 0, 1));
-					}
-				} else {
-					guint8 ucs2_char[2];
-					ucs2_char[0] = ucs2_base >> 8;
-					ucs2_char[1] = (ucs2_base & 0xff) + (byte & 0x7f);
-					wmem_strbuf_append(strbuf, get_ucs_2_string(wmem_packet_scope(), ucs2_char, 2, ENC_BIG_ENDIAN));
-				}
-			}
-			proto_tree_add_string(tree, hf_entry, tvb, pos, len, wmem_strbuf_finalize(strbuf));
-		} else if (first_byte == 0x82) {
-			guint8 string_len = tvb_get_guint8(tvb, pos+1);
-			guint16 ucs2_base = tvb_get_ntohs(tvb, pos+2);
-			wmem_strbuf_t *strbuf = wmem_strbuf_sized_new(wmem_packet_scope(), 2*string_len+1, 0);
-			for (i = 0; i < string_len; i++) {
-				guint8 byte = tvb_get_guint8(tvb, pos+4+i);
-				if ((byte & 0x80) == 0) {
-					guint8 gsm_chars[2];
-					gsm_chars[0] = byte;
-					if (gsm_chars[0] == 0x1b) {
-						/* Escape character */
-						guint8 second_byte;
-						i++;
-						second_byte = tvb_get_guint8(tvb, pos+4+i);
-						gsm_chars[0] |= second_byte << 7;
-						gsm_chars[1] = second_byte >> 1;
-						wmem_strbuf_append(strbuf, get_ts_23_038_7bits_string(wmem_packet_scope(), gsm_chars, 0, 2));
-					} else {
-						wmem_strbuf_append(strbuf, get_ts_23_038_7bits_string(wmem_packet_scope(), gsm_chars, 0, 1));
-					}
-				} else {
-					guint8 ucs2_char[2];
-					ucs2_char[0] = ucs2_base >> 8;
-					ucs2_char[1] = (ucs2_base & 0xff) + (byte & 0x7f);
-					wmem_strbuf_append(strbuf, get_ucs_2_string(wmem_packet_scope(), ucs2_char, 2, ENC_BIG_ENDIAN));
-				}
-			}
-			proto_tree_add_string(tree, hf_entry, tvb, pos, len, wmem_strbuf_finalize(strbuf));
+			/*
+			 * Unpacked GSM alphabet.
+			 */
+			proto_tree_add_item(tree, hf_entry, tvb, pos, len, ENC_3GPP_TS_23_038_7BITS_UNPACKED|ENC_NA);
+		} else {
+			/*
+			 * Annex A.
+			 */
+			proto_tree_add_item(tree, hf_entry, tvb, pos, len, ENC_ETSI_TS_102_221_ANNEX_A);
 		}
 	}
 }
@@ -1113,6 +1049,7 @@ dissect_cat(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *data)
 	while (pos < length) {
 		proto_item *ti;
 		guint32 g8, cmd_nr, cmd_qual;
+		gboolean cmd_qual_flag;
 		guint16 tag;
 		guint32 len, i;
 		guint8 *ptr = NULL;
@@ -1169,8 +1106,9 @@ dissect_cat(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *data)
 				proto_tree_add_item_ret_uint(elem_tree, hf_ctlv_cmd_qual_refresh, tvb, pos+2, 1, ENC_BIG_ENDIAN, &cmd_qual);
 				break;
 			case 0x13:
-				proto_tree_add_item_ret_uint(elem_tree, hf_ctlv_cmd_qual_send_short_msg, tvb, pos+2, 1, ENC_BIG_ENDIAN, &cmd_qual);
-				sms_data.stk_packing_required = cmd_qual & 0x01 ? TRUE : FALSE;
+				proto_tree_add_item_ret_boolean(elem_tree, hf_ctlv_cmd_qual_send_short_msg, tvb, pos+2, 1, ENC_BIG_ENDIAN, &cmd_qual_flag);
+				sms_data.stk_packing_required = cmd_qual_flag;
+				cmd_qual = cmd_qual_flag ? 1 : 0;
 				break;
 			case 0x26:
 				proto_tree_add_item_ret_uint(elem_tree, hf_ctlv_cmd_qual_loci, tvb, pos+2, 1, ENC_BIG_ENDIAN, &cmd_qual);
@@ -1179,7 +1117,8 @@ dissect_cat(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *data)
 				proto_tree_add_item_ret_uint(elem_tree, hf_ctlv_cmd_qual_timer_mgmt, tvb, pos+2, 1, ENC_BIG_ENDIAN, &cmd_qual);
 				break;
 			case 0x43:
-				proto_tree_add_item_ret_uint(elem_tree, hf_ctlv_cmd_qual_send_data, tvb, pos+2, 1, ENC_BIG_ENDIAN, &cmd_qual);
+				proto_tree_add_item_ret_boolean(elem_tree, hf_ctlv_cmd_qual_send_data, tvb, pos+2, 1, ENC_BIG_ENDIAN, &cmd_qual_flag);
+				cmd_qual = cmd_qual_flag ? 1 : 0;
 				break;
 			default:
 				proto_tree_add_item_ret_uint(elem_tree, hf_ctlv_cmd_qual, tvb, pos+2, 1, ENC_BIG_ENDIAN, &cmd_qual);
@@ -2111,7 +2050,7 @@ proto_register_card_app_toolkit(void)
 		&ett_elem,
 	};
 
-	proto_cat = proto_register_protocol("Card Application Tookit ETSI TS 102.223", "ETSI CAT",
+	proto_cat = proto_register_protocol("Card Application Toolkit ETSI TS 102.223", "ETSI CAT",
 						 "etsi_cat");
 
 	proto_register_field_array(proto_cat, hf, array_length(hf));

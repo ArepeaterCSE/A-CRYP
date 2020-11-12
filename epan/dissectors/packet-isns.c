@@ -478,23 +478,15 @@ static value_string_ext isns_attribute_tags_ext = VALUE_STRING_EXT_INIT(isns_att
 #define tfs_isns_scn_bitmap_dd_dds_member_removed               tfs_true_false
 #define tfs_isns_scn_bitmap_dd_dds_member_added                 tfs_true_false
 
-static const true_false_string tfs_isns_preferred = {
-    "Preferred",
-    "No Preference"
-};
 
-#define tfs_isns_psb_tunnel_mode    tfs_isns_preferred
-#define tfs_isns_psb_transport_mode tfs_isns_preferred
+#define tfs_isns_psb_tunnel_mode    tfs_preferred_no_preference
+#define tfs_isns_psb_transport_mode tfs_preferred_no_preference
 
 #define tfs_isns_psb_pfs             tfs_enabled_disabled
 #define tfs_isns_psb_aggressive_mode tfs_enabled_disabled
 #define tfs_isns_psb_main_mode       tfs_enabled_disabled
 #define tfs_isns_psb_ike_ipsec       tfs_enabled_disabled
 
-static const true_false_string tfs_isns_psb_bitmap = {
-    "VALID",
-    "INVALID"
-};
 
 #define tfs_isns_isnt_control   tfs_yes_no
 #define tfs_isns_isnt_initiator tfs_yes_no
@@ -552,7 +544,7 @@ dissect_isns_pdu(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data
     guint16     flags;
     proto_tree *tt = NULL;
     proto_item *tpayload;
-    static const int * isns_flags[] = {
+    static int * const isns_flags[] = {
         &hf_isns_client,
         &hf_isns_server,
         &hf_isns_auth,
@@ -785,7 +777,7 @@ dissect_isns_attr_port(tvbuff_t *tvb, guint offset, proto_tree *tree, int hf_ind
 static void
 dissect_isns_attr_iscsi_node_type(tvbuff_t *tvb, guint offset, proto_tree *tree)
 {
-    static const int * flags[] = {
+    static int * const flags[] = {
         &hf_isns_isnt_control,
         &hf_isns_isnt_initiator,
         &hf_isns_isnt_target,
@@ -801,7 +793,7 @@ dissect_isns_attr_iscsi_node_type(tvbuff_t *tvb, guint offset, proto_tree *tree)
 static void
 dissect_isns_attr_portal_security_bitmap(tvbuff_t *tvb, guint offset, proto_tree *tree)
 {
-    static const int * flags[] = {
+    static int * const flags[] = {
         &hf_isns_psb_tunnel_mode,
         &hf_isns_psb_transport_mode,
         &hf_isns_psb_pfs,
@@ -830,7 +822,7 @@ dissect_isns_attr_scn_bitmap(tvbuff_t *tvb, guint offset, proto_tree *tree)
         30              DD/DDS MEMBER REMOVED (Mgmt Reg/SCN only)
         31 (Lsb)        DD/DDS MEMBER ADDED (Mgmt Reg/SCN only)
     */
-    static const int * flags[] = {
+    static int * const flags[] = {
         &hf_isns_scn_bitmap_initiator_and_self_information_only,
         &hf_isns_scn_bitmap_target_and_self_information_only,
         &hf_isns_scn_bitmap_management_registration_scn,
@@ -1293,7 +1285,7 @@ void proto_register_isns(void)
     },
     { &hf_isns_psb_bitmap,
       { "Bitmap", "isns.psb.bitmap",
-        FT_BOOLEAN, 32, TFS(&tfs_isns_psb_bitmap),     0x0001, /* bit 31 */
+        FT_BOOLEAN, 32, TFS(&tfs_valid_invalid),     0x0001, /* bit 31 */
         NULL, HFILL }
     },
 

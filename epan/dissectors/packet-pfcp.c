@@ -10,7 +10,7 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later
  *
- * Ref 3GPP TS 29.244 V16.0.0 (2019-06-13)
+ * Ref 3GPP TS 29.244 V16.4.0 (2020-04-06)
  */
 #include "config.h"
 
@@ -22,12 +22,14 @@
 #include <epan/addr_resolv.h> /* Needed for BASE_ENTERPRISES */
 #include "packet-e164.h"
 #include "packet-e212.h"
+#include "packet-ip.h"
 
 void proto_register_pfcp(void);
 void proto_reg_handoff_pfcp(void);
 
 static dissector_handle_t pfcp_handle;
 static dissector_handle_t pfcp_3gpp_ies_handle;
+static dissector_handle_t pfcp_travelping_ies_handle;
 
 #define UDP_PORT_PFCP  8805
 static guint g_pfcp_port = UDP_PORT_PFCP;
@@ -38,6 +40,7 @@ static int hf_pfcp_msg_type = -1;
 static int hf_pfcp_msg_length = -1;
 static int hf_pfcp_hdr_flags = -1;
 static int hf_pfcp_version = -1;
+static int hf_pfcp_fo_flag = -1;
 static int hf_pfcp_mp_flag = -1;
 static int hf_pfcp_s_flag = -1;
 static int hf_pfcp_seid = -1;
@@ -100,20 +103,23 @@ static int hf_pfcp_f_teid_ipv6 = -1;
 static int hf_pfcp_network_instance = -1;
 static int hf_pfcp_pdn_type = -1;
 static int hf_pfcp_failed_rule_id_type = -1;
-static int hf_pfcp_time_qouta_mechanism_bti_type = -1;
-static int hf_pfcp_time_qouta_mechanism_bti = -1;
+static int hf_pfcp_time_quota_mechanism_bti_type = -1;
+static int hf_pfcp_time_quota_mechanism_bti = -1;
 static int hf_pfcp_multiplier_value_digits = -1;
 static int hf_pfcp_multiplier_exponent = -1;
-static int hf_pfcp_aggregated_urr_id_ie_urr_id = -1;
 
 static int hf_pfcp_ue_ip_address_flags = -1;
 static int hf_pfcp_ue_ip_address_flag_b0_v6 = -1;
 static int hf_pfcp_ue_ip_address_flag_b1_v4 = -1;
 static int hf_pfcp_ue_ip_address_flag_b2_sd = -1;
 static int hf_pfcp_ue_ip_address_flag_b3_v6d = -1;
+static int hf_pfcp_ue_ip_address_flag_b4_chv4 = -1;
+static int hf_pfcp_ue_ip_address_flag_b5_chv6 = -1;
+static int hf_pfcp_ue_ip_address_flag_b6_v6pl = -1;
 static int hf_pfcp_ue_ip_addr_ipv4 = -1;
 static int hf_pfcp_ue_ip_add_ipv6 = -1;
 static int hf_pfcp_ue_ip_add_ipv6_prefix = -1;
+static int hf_pfcp_ue_ip_add_ipv6_prefix_length = -1;
 static int hf_pfcp_application_id = -1;
 static int hf_pfcp_application_id_str = -1;
 
@@ -128,6 +134,7 @@ static int hf_pfcp_flow_desc_len = -1;
 static int hf_pfcp_flow_desc = -1;
 static int hf_pfcp_traffic_class = -1;
 static int hf_pfcp_traffic_mask = -1;
+static int hf_pfcp_traffic_dscp = -1;
 static int hf_pfcp_spi = -1;
 static int hf_pfcp_flow_label_spare_bit = -1;
 static int hf_pfcp_flow_label = -1;
@@ -142,13 +149,20 @@ static int hf_pfcp_urr_id = -1;
 static int hf_pfcp_qer_id_flg = -1;
 static int hf_pfcp_qer_id = -1;
 static int hf_pfcp_predef_rules_name = -1;
+static int hf_pfcp_predef_rules_name_str = -1;
 
-static int hf_pfcp_apply_action_flags = -1;
-static int hf_pfcp_apply_action_flags_b4_dupl = -1;
-static int hf_pfcp_apply_action_flags_b3_nocp = -1;
-static int hf_pfcp_apply_action_flags_b2_buff = -1;
-static int hf_pfcp_apply_action_flags_b1_forw = -1;
-static int hf_pfcp_apply_action_flags_b0_drop = -1;
+
+static int hf_pfcp_apply_action_flags_o5_b7_dfrt = -1;
+static int hf_pfcp_apply_action_flags_o5_b6_ipmd = -1;
+static int hf_pfcp_apply_action_flags_o5_b5_ipma = -1;
+static int hf_pfcp_apply_action_flags_o5_b4_dupl = -1;
+static int hf_pfcp_apply_action_flags_o5_b3_nocp = -1;
+static int hf_pfcp_apply_action_flags_o5_b2_buff = -1;
+static int hf_pfcp_apply_action_flags_o5_b1_forw = -1;
+static int hf_pfcp_apply_action_flags_o5_b0_drop = -1;
+static int hf_pfcp_apply_action_flags_o6_b2_ddpn = -1;
+static int hf_pfcp_apply_action_flags_o6_b1_bdpn = -1;
+static int hf_pfcp_apply_action_flags_o6_b0_edrt = -1;
 
 static int hf_pfcp_bar_id = -1;
 static int hf_pfcp_fq_csid_node_id_type = -1;
@@ -168,7 +182,6 @@ static int hf_pfcp_redirect_server_addr_len = -1;
 static int hf_pfcp_redirect_server_address = -1;
 static int hf_pfcp_other_redirect_server_addr_len = -1;
 static int hf_pfcp_other_redirect_server_address = -1;
-static int hf_pfcp_linked_urr_id = -1;
 static int hf_pfcp_outer_hdr_desc = -1;
 static int hf_pfcp_outer_hdr_creation_teid = -1;
 static int hf_pfcp_outer_hdr_creation_ipv4 = -1;
@@ -195,12 +208,15 @@ static int hf_pfcp_reporting_triggers_o5_b3_quhti = -1;
 static int hf_pfcp_reporting_triggers_o5_b2_timth = -1;
 static int hf_pfcp_reporting_triggers_o5_b1_volth = -1;
 static int hf_pfcp_reporting_triggers_o5_b0_perio = -1;
+static int hf_pfcp_reporting_triggers_o6_b7_quvti = -1;
+static int hf_pfcp_reporting_triggers_o6_b6_ipmjl = -1;
 static int hf_pfcp_reporting_triggers_o6_b5_evequ = -1;
 static int hf_pfcp_reporting_triggers_o6_b4_eveth = -1;
 static int hf_pfcp_reporting_triggers_o6_b3_macar = -1;
 static int hf_pfcp_reporting_triggers_o6_b2_envcl = -1;
 static int hf_pfcp_reporting_triggers_o6_b1_timqu = -1;
 static int hf_pfcp_reporting_triggers_o6_b0_volqu = -1;
+static int hf_pfcp_reporting_triggers_o7_b0_reemr = -1;
 
 static int hf_pfcp_volume_threshold = -1;
 static int hf_pfcp_volume_threshold_b2_dlvol = -1;
@@ -245,6 +261,9 @@ static int hf_pfcp_ul_gbr = -1;
 static int hf_pfcp_dl_gbr = -1;
 
 static int hf_pfcp_report_type = -1;
+static int hf_pfcp_report_type_b6_uisr = -1;
+static int hf_pfcp_report_type_b5_sesr = -1;
+static int hf_pfcp_report_type_b4_tmir = -1;
 static int hf_pfcp_report_type_b3_upir = -1;
 static int hf_pfcp_report_type_b2_erir = -1;
 static int hf_pfcp_report_type_b1_usar = -1;
@@ -252,6 +271,28 @@ static int hf_pfcp_report_type_b0_dldr = -1;
 
 static int hf_pfcp_offending_ie = -1;
 
+
+static int hf_pfcp_up_function_features_o10_b0_rttwp = -1;
+static int hf_pfcp_up_function_features_o9_b7_rds = -1;
+static int hf_pfcp_up_function_features_o9_b6_ddds = -1;
+static int hf_pfcp_up_function_features_o9_b5_ethar = -1;
+static int hf_pfcp_up_function_features_o9_b4_ciot = -1;
+static int hf_pfcp_up_function_features_o9_b3_mt_edt = -1;
+static int hf_pfcp_up_function_features_o9_b2_gpqm = -1;
+static int hf_pfcp_up_function_features_o9_b1_qfqm = -1;
+static int hf_pfcp_up_function_features_o9_b0_atsss_ll = -1;
+static int hf_pfcp_up_function_features_o8_b7_mptcp = -1;
+static int hf_pfcp_up_function_features_o8_b6_tscu = -1;
+static int hf_pfcp_up_function_features_o8_b5_ip6pl = -1;
+static int hf_pfcp_up_function_features_o8_b4_iptv = -1;
+static int hf_pfcp_up_function_features_o8_b3_norp = -1;
+static int hf_pfcp_up_function_features_o8_b2_vtime = -1;
+static int hf_pfcp_up_function_features_o8_b1_rttl = -1;
+static int hf_pfcp_up_function_features_o8_b0_mpas = -1;
+static int hf_pfcp_up_function_features_o7_b7_gcom = -1;
+static int hf_pfcp_up_function_features_o7_b6_bundl = -1;
+static int hf_pfcp_up_function_features_o7_b5_mte_n4 = -1;
+static int hf_pfcp_up_function_features_o7_b4_mnop = -1;
 static int hf_pfcp_up_function_features_o7_b3_sset = -1;
 static int hf_pfcp_up_function_features_o7_b2_ueip = -1;
 static int hf_pfcp_up_function_features_o7_b1_adpdp = -1;
@@ -294,20 +335,34 @@ static int hf_pfcp_usage_report_trigger_o6_b3_termr = -1;
 static int hf_pfcp_usage_report_trigger_o6_b2_liusa = -1;
 static int hf_pfcp_usage_report_trigger_o6_b1_timqu = -1;
 static int hf_pfcp_usage_report_trigger_o6_b0_volqu = -1;
+static int hf_pfcp_usage_report_trigger_o7_b4_emrre = -1;
+static int hf_pfcp_usage_report_trigger_o7_b3_quvti = -1;
+static int hf_pfcp_usage_report_trigger_o7_b2_ipmjl = -1;
 static int hf_pfcp_usage_report_trigger_o7_b1_tebur = -1;
 static int hf_pfcp_usage_report_trigger_o7_b0_evequ = -1;
 
 static int hf_pfcp_volume_measurement = -1;
+static int hf_pfcp_volume_measurement_b5_dlnop = -1;
+static int hf_pfcp_volume_measurement_b4_ulnop = -1;
+static int hf_pfcp_volume_measurement_b3_tonop = -1;
 static int hf_pfcp_volume_measurement_b2_dlvol = -1;
 static int hf_pfcp_volume_measurement_b1_ulvol = -1;
 static int hf_pfcp_volume_measurement_b0_tovol = -1;
 static int hf_pfcp_vol_meas_tovol = -1;
 static int hf_pfcp_vol_meas_ulvol = -1;
 static int hf_pfcp_vol_meas_dlvol = -1;
+static int hf_pfcp_vol_meas_tonop = -1;
+static int hf_pfcp_vol_meas_ulnop = -1;
+static int hf_pfcp_vol_meas_dlnop = -1;
 
 static int hf_pfcp_cp_function_features = -1;
-static int hf_pfcp_cp_function_features_b0_load = -1;
+static int hf_pfcp_cp_function_features_b6_ardr = -1;
+static int hf_pfcp_cp_function_features_b5_mpas = -1;
+static int hf_pfcp_cp_function_features_b4_bundl = -1;
+static int hf_pfcp_cp_function_features_b3_sset = -1;
+static int hf_pfcp_cp_function_features_b2_epfar = -1;
 static int hf_pfcp_cp_function_features_b1_ovrl = -1;
+static int hf_pfcp_cp_function_features_b0_load = -1;
 
 static int hf_pfcp_usage_information = -1;
 static int hf_pfcp_usage_information_b3_ube = -1;
@@ -321,10 +376,15 @@ static int hf_pfcp_flow_dir = -1;
 static int hf_pfcp_packet_rate = -1;
 static int hf_pfcp_packet_rate_b0_ulpr = -1;
 static int hf_pfcp_packet_rate_b1_dlpr = -1;
+static int hf_pfcp_packet_rate_b2_aprc = -1;
 static int hf_pfcp_ul_time_unit = -1;
 static int hf_pfcp_max_ul_pr = -1;
 static int hf_pfcp_dl_time_unit = -1;
 static int hf_pfcp_max_dl_pr = -1;
+static int hf_pfcp_a_ul_time_unit = -1;
+static int hf_pfcp_a_max_ul_pr = -1;
+static int hf_pfcp_a_dl_time_unit = -1;
+static int hf_pfcp_a_max_dl_pr = -1;
 
 static int hf_pfcp_dl_flow_level_marking = -1;
 static int hf_pfcp_dl_flow_level_marking_b0_ttc = -1;
@@ -380,9 +440,13 @@ static int hf_pfcp_measurement_info_b0_mbqe = -1;
 static int hf_pfcp_measurement_info_b1_inam = -1;
 static int hf_pfcp_measurement_info_b2_radi = -1;
 static int hf_pfcp_measurement_info_b3_istm = -1;
+static int hf_pfcp_measurement_info_b4_mnop = -1;
 
 static int hf_pfcp_node_report_type = -1;
 static int hf_pfcp_node_report_type_b0_upfr = -1;
+static int hf_pfcp_node_report_type_b1_uprr = -1;
+static int hf_pfcp_node_report_type_b2_ckdr = -1;
+static int hf_pfcp_node_report_type_b3_gpqr = -1;
 
 static int hf_pfcp_remote_gtp_u_peer_flags = -1;
 static int hf_pfcp_remote_gtp_u_peer_flags_b0_v6 = -1;
@@ -488,9 +552,13 @@ static int hf_pfcp_ethernet_pdu_session_information_flags_b0_ethi = -1;
 
 static int hf_pfcp_mac_addresses_detected_number_of_mac_addresses = -1;
 static int hf_pfcp_mac_addresses_detected_mac_address = -1;
+static int hf_pfcp_mac_addresses_detected_length_of_ctag = -1;
+static int hf_pfcp_mac_addresses_detected_length_of_stag = -1;
 
 static int hf_pfcp_mac_addresses_removed_number_of_mac_addresses = -1;
 static int hf_pfcp_mac_addresses_removed_mac_address = -1;
+static int hf_pfcp_mac_addresses_removed_length_of_ctag = -1;
+static int hf_pfcp_mac_addresses_removed_length_of_stag = -1;
 
 static int hf_pfcp_ethernet_inactivity_timer = -1;
 
@@ -505,11 +573,12 @@ static int hf_pfcp_trace_information_session_trace_depth = -1;
 static int hf_pfcp_trace_information_length_list_interfaces = -1;
 static int hf_pfcp_trace_information_list_interfaces = -1;
 static int hf_pfcp_trace_information_length_ipaddress = -1;
-static int hf_pfcp_trace_information_ipaddress = -1;
+static int hf_pfcp_trace_information_ipv4 = -1;
+static int hf_pfcp_trace_information_ipv6 = -1;
 
-static int hf_pfcp_frame_route = -1;
-static int hf_pfcp_frame_routing = -1;
-static int hf_pfcp_frame_ipv6_route = -1;
+static int hf_pfcp_framed_route = -1;
+static int hf_pfcp_framed_routing = -1;
+static int hf_pfcp_framed_ipv6_route = -1;
 
 static int hf_pfcp_event_quota = -1;
 
@@ -542,12 +611,212 @@ static int hf_pfcp_steering_mode = -1;
 static int hf_pfcp_weight = -1;
 static int hf_pfcp_priority = -1;
 
+static int hf_pfcp_ue_ip_address_pool_length = -1;
 static int hf_pfcp_ue_ip_address_pool_identity = -1;
 
 static int hf_pfcp_pfcp_alternative_smf_ip_address_flags = -1;
 static int hf_pfcp_alternative_smf_ip_address_ipv4 = -1;
 static int hf_pfcp_alternative_smf_ip_address_ipv6 = -1;
 
+static int hf_pfcp_packet_replication_and_detection_carry_on_information_flags = -1;
+static int hf_pfcp_packet_replication_and_detection_carry_on_information_flags_b3_dcaroni = -1;
+static int hf_pfcp_packet_replication_and_detection_carry_on_information_flags_b2_prin6i = -1;
+static int hf_pfcp_packet_replication_and_detection_carry_on_information_flags_b1_prin19i = -1;
+static int hf_pfcp_packet_replication_and_detection_carry_on_information_flags_b0_priueai = -1;
+
+static int hf_pfcp_validity_time_value = -1;
+
+static int hf_pfcp_number_of_reports = -1;
+
+static int hf_pfcp_pfcpasrsp_flags_flags = -1;
+static int hf_pfcp_pfcpasrsp_flags_flags_b1_uupsi = -1;
+static int hf_pfcp_pfcpasrsp_flags_flags_b0_psrei = -1;
+
+static int hf_pfcp_cp_pfcp_entity_ip_address_flags = -1;
+static int hf_pfcp_cp_pfcp_entity_ip_address_ipv4 = -1;
+static int hf_pfcp_cp_pfcp_entity_ip_address_ipv6 = -1;
+
+static int hf_pfcp_pfcpsereq_flags_flags = -1;
+static int hf_pfcp_pfcpsereq_flags_flags_b0_resti = -1;
+
+static int hf_pfcp_ip_multicast_address_flags = -1;
+static int hf_pfcp_ip_multicast_address_flags_b3_any = -1;
+static int hf_pfcp_ip_multicast_address_flags_b2_range = -1;
+static int hf_pfcp_ip_multicast_address_start_ipv4 = -1;
+static int hf_pfcp_ip_multicast_address_start_ipv6 = -1;
+static int hf_pfcp_ip_multicast_address_end_ipv4 = -1;
+static int hf_pfcp_ip_multicast_address_end_ipv6 = -1;
+
+static int hf_pfcp_source_ip_address_flags = -1;
+static int hf_pfcp_source_ip_address_flags_b2_mpl = -1;
+static int hf_pfcp_source_ip_address_ipv4 = -1;
+static int hf_pfcp_source_ip_address_ipv6 = -1;
+static int hf_pfcp_source_ip_address_mask_prefix_lengt = -1;
+
+static int hf_pfcp_packet_rate_status_flags = -1;
+static int hf_pfcp_packet_rate_status_flags_b2_apr = -1;
+static int hf_pfcp_packet_rate_status_flags_b1_dl = -1;
+static int hf_pfcp_packet_rate_status_flags_b0_ul = -1;
+static int hf_pfcp_packet_rate_status_ul = -1;
+static int hf_pfcp_packet_rate_status_dl = -1;
+static int hf_pfcp_packet_rate_status_apr_ul = -1;
+static int hf_pfcp_packet_rate_status_apr_dl = -1;
+static int hf_pfcp_packet_rate_status_validity_time = -1;
+
+static int hf_pfcp_create_bridge_info_for_tsc_flags = -1;
+static int hf_pfcp_create_bridge_info_for_tsc_flags_b0_bii = -1;
+
+static int hf_pfcp_ds_tt_port_number = -1;
+
+static int hf_pfcp_nw_tt_port_number = -1;
+
+static int hf_pfcp_tsn_bridge_id_flags = -1;
+static int hf_pfcp_tsn_bridge_id_flags_b0_bid = -1;
+static int hf_pfcp_tsn_bridge_id_bridge_id = -1;
+
+static int hf_pfcp_port_management_information = -1;
+
+static int hf_pfcp_requested_clock_drift_control_information_flags = -1;
+static int hf_pfcp_requested_clock_drift_control_information_flags_b1_rrcr = -1;
+static int hf_pfcp_requested_clock_drift_control_information_flags_b0_rrto = -1;
+
+static int hf_pfcp_tsn_time_domain_number_value = -1;
+
+static int hf_pfcp_time_offset_threshold = -1;
+
+static int hf_pfcp_cumulative_rate_ratio_threshold = -1;
+
+static int hf_pfcp_time_offset_measurement = -1;
+
+static int hf_pfcp_cumulative_rate_ratio_measurement = -1;
+
+static int hf_pfcp_srr_id = -1;
+
+static int hf_pfcp_requested_access_availability_control_information_flags = -1;
+static int hf_pfcp_requested_access_availability_control_information_flags_b0_rrca = -1;
+
+static int hf_pfcp_availability_status = -1;
+static int hf_pfcp_availability_type = -1;
+
+static int hf_pfcp_mptcp_control_information_flags = -1;
+static int hf_pfcp_mptcp_control_information_flags_b0_tci = -1;
+
+static int hf_pfcp_atsss_ll_control_information_flags = -1;
+static int hf_pfcp_atsss_ll_control_information_flags_b0_lli = -1;
+
+static int hf_pfcp_pmf_control_information_flags = -1;
+static int hf_pfcp_pmf_control_information_flags_b1_drtti = -1;
+static int hf_pfcp_pmf_control_information_flags_b0_pmfi = -1;
+
+static int hf_pfcp_mptcp_address_information_flags = -1;
+static int hf_pfcp_mptcp_address_information_flags_b1_v6 = -1;
+static int hf_pfcp_mptcp_address_information_flags_b0_v4 = -1;
+static int hf_pfcp_mptcp_proxy_type = -1;
+static int hf_pfcp_mptcp_proxy_port = -1;
+static int hf_pfcp_mptcp_proxy_ip_address_ipv4 = -1;
+static int hf_pfcp_mptcp_proxy_ip_address_ipv6 = -1;
+
+static int hf_pfcp_ue_link_specific_ip_address_flags = -1;
+static int hf_pfcp_ue_link_specific_ip_address_flags_b3_nv6 = -1;
+static int hf_pfcp_ue_link_specific_ip_address_flags_b2_nv4 = -1;
+static int hf_pfcp_ue_link_specific_ip_address_flags_b1_v6 = -1;
+static int hf_pfcp_ue_link_specific_ip_address_flags_b0_v4 = -1;
+static int hf_pfcp_ue_link_specific_ip_address_3gpp_ipv4 = -1;
+static int hf_pfcp_ue_link_specific_ip_address_3gpp_ipv6 = -1;
+static int hf_pfcp_ue_link_specific_ip_address_non3gpp_ipv4 = -1;
+static int hf_pfcp_ue_link_specific_ip_address_non3gpp_ipv6 = -1;
+
+static int hf_pfcp_pmf_address_information_flags = -1;
+static int hf_pfcp_pmf_address_information_flags_b2_mac = -1;
+static int hf_pfcp_pmf_address_information_flags_b1_v6 = -1;
+static int hf_pfcp_pmf_address_information_flags_b0_v4 = -1;
+static int hf_pfcp_pmf_address_ipv4 = -1;
+static int hf_pfcp_pmf_address_ipv6 = -1;
+static int hf_pfcp_pmf_port_3gpp = -1;
+static int hf_pfcp_pmf_port_non3gpp = -1;
+static int hf_pfcp_pmf_mac_address_3gpp = -1;
+static int hf_pfcp_pmf_mac_address_non3gpp = -1;
+
+static int hf_pfcp_atsss_ll_information_flags = -1;
+static int hf_pfcp_atsss_ll_information_flags_b0_lli = -1;
+
+static int hf_pfcp_data_network_access_identifier = -1;
+
+static int hf_pfcp_packet_delay_milliseconds = -1;
+
+static int hf_pfcp_qos_report_trigger_flags = -1;
+static int hf_pfcp_qos_report_trigger_flags_b2_ire = -1;
+static int hf_pfcp_qos_report_trigger_flags_b1_thr = -1;
+static int hf_pfcp_qos_report_trigger_flags_b0_per = -1;
+
+static int hf_pfcp_gtp_u_path_interface_type_flags = -1;
+static int hf_pfcp_gtp_u_path_interface_type_flags_b1_n3 = -1;
+static int hf_pfcp_gtp_u_path_interface_type_flags_b0_n9 = -1;
+
+static int hf_pfcp_requested_qos_monitoring_flags = -1;
+static int hf_pfcp_requested_qos_monitoring_flags_b2_rp = -1;
+static int hf_pfcp_requested_qos_monitoring_flags_b1_ul = -1;
+static int hf_pfcp_requested_qos_monitoring_flags_b0_dl = -1;
+
+static int hf_pfcp_reporting_frequency_flags = -1;
+static int hf_pfcp_reporting_frequency_flags_b2_sesrl = -1;
+static int hf_pfcp_reporting_frequency_flags_b1_perio = -1;
+static int hf_pfcp_reporting_frequency_flags_b0_evett = -1;
+
+static int hf_pfcp_packet_delay_thresholds_flags = -1;
+static int hf_pfcp_packet_delay_thresholds_flags_b2_rp = -1;
+static int hf_pfcp_packet_delay_thresholds_flags_b1_ul = -1;
+static int hf_pfcp_packet_delay_thresholds_flags_b0_dl = -1;
+static int hf_pfcp_packet_delay_thresholds_downlink = -1;
+static int hf_pfcp_packet_delay_thresholds_uplink = -1;
+static int hf_pfcp_packet_delay_thresholds_roundtrip = -1;
+
+static int hf_pfcp_minimum_wait_time_seconds = -1;
+
+
+static int hf_pfcp_qos_monitoring_measurement_flags = -1;
+static int hf_pfcp_qos_monitoring_measurement_flags_b3_plmf = -1;
+static int hf_pfcp_qos_monitoring_measurement_flags_b2_rp = -1;
+static int hf_pfcp_qos_monitoring_measurement_flags_b1_ul = -1;
+static int hf_pfcp_qos_monitoring_measurement_flags_b0_dl = -1;
+static int hf_pfcp_qos_monitoring_measurement_downlink = -1;
+static int hf_pfcp_qos_monitoring_measurement_uplink = -1;
+static int hf_pfcp_qos_monitoring_measurement_roundtrip = -1;
+
+static int hf_pfcp_mt_edt_control_information_flags = -1;
+static int hf_pfcp_mt_edt_control_information_flags_b0_rdsi = -1;
+
+static int hf_pfcp_dl_data_packets_size = -1;
+
+static int hf_pfcp_qer_control_indications_o5_b0_rcsr = -1;
+
+static int hf_pfcp_nf_instance_id = -1;
+
+static int hf_pfcp_s_nssai_sst = -1;
+static int hf_pfcp_s_nssai_sd = -1;
+
+static int hf_pfcp_ip_version_flags = -1;
+static int hf_pfcp_ip_version_flags_b1_v6 = -1;
+static int hf_pfcp_ip_version_flags_b0_v4 = -1;
+
+static int hf_pfcp_pfcpasreq_flags_flags = -1;
+static int hf_pfcp_pfcpasreq_flags_flags_b0_uupsi = -1;
+
+static int hf_pfcp_data_status_flags = -1;
+static int hf_pfcp_data_status_flags_b1_buff = -1;
+static int hf_pfcp_data_status_flags_b0_drop = -1;
+
+static int hf_pfcp_rds_configuration_information_flags = -1;
+static int hf_pfcp_rds_configuration_information_flags_b0_rds = -1;
+
+static int hf_pfcp_mptcp_application_indication_flags = -1;
+static int hf_pfcp_mptcp_application_indication_flags_b0_mai = -1;
+
+static int hf_pfcp_bridge_management_information_container = -1;
+
+static int hf_pfcp_travelping_build_id = -1;
+static int hf_pfcp_travelping_build_id_str = -1;
+static int hf_pfcp_travelping_now = -1;
 
 static int ett_pfcp = -1;
 static int ett_pfcp_flags = -1;
@@ -557,7 +826,6 @@ static int ett_pfcp_f_seid_flags = -1;
 static int ett_f_teid_flags = -1;
 static int ett_pfcp_ue_ip_address_flags = -1;
 static int ett_pfcp_sdf_filter_flags = -1;
-static int ett_pfcp_apply_action_flags = -1;
 static int ett_pfcp_measurement_method_flags = -1;
 static int ett_pfcp_reporting_triggers = -1;
 static int ett_pfcp_volume_threshold = -1;
@@ -602,6 +870,36 @@ static int ett_pfcp_adnp = -1;
 static int ett_pfcp_pfcpsrreq = -1;
 static int ett_pfcp_pfcpaureq = -1;
 static int ett_pfcp_alternative_smf_ip_address_flags = -1;
+static int ett_pfcp_packet_replication_and_detection_carry_on_information = -1;
+static int ett_pfcp_pfcpasrsp_flags = -1;
+static int ett_pfcp_cp_pfcp_entity_ip_address_flags = -1;
+static int ett_pfcp_pfcpsereq_flags = -1;
+static int ett_pfcp_ip_multicast_address_flags = -1;
+static int ett_pfcp_source_ip_address_flags = -1;
+static int ett_pfcp_packet_rate_status = -1;
+static int ett_pfcp_create_bridge_info_for_tsc = -1;
+static int ett_pfcp_tsn_bridge_id = -1;
+static int ett_pfcp_requested_clock_drift_control_information = -1;
+static int ett_pfcp_requested_access_availability_control_information = -1;
+static int ett_pfcp_mptcp_control_information = -1;
+static int ett_pfcp_atsss_ll_control_information = -1;
+static int ett_pfcp_pmf_control_information = -1;
+static int ett_pfcp_mptcp_entity_ip_address_information = -1;
+static int ett_pfcp_ue_link_specific_entity_ip_address = -1;
+static int ett_pfcp_pmf_address_information = -1;
+static int ett_pfcp_atsss_ll_information = -1;
+static int ett_pfcp_qos_report_trigger = -1;
+static int ett_pfcp_gtp_u_path_interface_type = -1;
+static int ett_pfcp_requested_qos_monitoring = -1;
+static int ett_pfcp_reporting_frequency = -1;
+static int ett_pfcp_packet_delay_thresholds = -1;
+static int ett_pfcp_qos_monitoring_measurement = -1;
+static int ett_pfcp_monitoring_measurement = -1;
+static int ett_pfcp_ip_version = -1;
+static int ett_pfcp_pfcpasreq_flags = -1;
+static int ett_pfcp_data_status_flags = -1;
+static int ett_pfcp_rds_configuration_information_flags = -1;
+
 
 
 
@@ -642,7 +940,7 @@ typedef struct pfcp_info {
 
 static dissector_table_t pfcp_enterprise_ies_dissector_table;
 
-static void dissect_pfcp_ies_common(tvbuff_t * tvb, packet_info * pinfo, proto_tree * tree, gint offset, guint8 message_type, pfcp_session_args_t *args _U_);
+static void dissect_pfcp_ies_common(tvbuff_t * tvb, packet_info * pinfo, proto_tree * tree, gint offset, guint16 length, guint8 message_type, pfcp_session_args_t *args _U_);
 static void dissect_pfcp_create_pdr(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args _U_);
 static void dissect_pfcp_pdi(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args _U_);
 static void dissect_pfcp_create_far(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args _U_);
@@ -692,6 +990,42 @@ static void dissect_pfcp_access_forwarding_action_information_1(tvbuff_t *tvb, p
 static void dissect_pfcp_access_forwarding_action_information_2(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args _U_);
 static void dissect_pfcp_update_access_forwarding_action_information_1(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args _U_);
 static void dissect_pfcp_update_access_forwarding_action_information_2(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args _U_);
+static void dissect_pfcp_user_plane_path_recovery_report(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args _U_);
+static void dissect_pfcp_pfcp_session_retention_information_within_pfcp_association_setup_request(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args _U_);
+static void dissect_ip_multicast_addressing_info_within_pfcp_session_establishment_request(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args _U_);
+static void dissect_pfcp_join_ip_multicast_information(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args _U_);
+static void dissect_pfcp_leave_ip_multicast_information(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args _U_);
+static void dissect_pfcp_created_bridge_info_for_tsc(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args _U_);
+static void dissect_pfcp_tsc_management_information_ie_within_pfcp_session_modification_request(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args _U_);
+static void dissect_pfcp_tsc_management_information_ie_within_pfcp_session_modification_response(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args _U_);
+static void dissect_pfcp_tsc_management_information_ie_within_pfcp_session_report_request(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args _U_);
+static void dissect_pfcp_clock_drift_control_information(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args _U_);
+static void dissect_pfcp_clock_drift_report(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args _U_);
+static void dissect_pfcp_remove_srr(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args _U_);
+static void dissect_pfcp_create_srr(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args _U_);
+static void dissect_pfcp_update_srr(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args _U_);
+static void dissect_pfcp_session_report(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args _U_);
+static void dissect_pfcp_access_availability_control_information(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args _U_);
+static void dissect_pfcp_access_availability_report(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args _U_);
+static void dissect_pfcp_provide_atsss_control_information(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args _U_);
+static void dissect_pfcp_atsss_control_parameters(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args _U_);
+static void dissect_pfcp_mptcp_parameters(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args _U_);
+static void dissect_pfcp_atsss_ll_parameters(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args _U_);
+static void dissect_pfcp_pmf_parameters(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args _U_);
+static void dissect_pfcp_ue_ip_address_pool_information(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args _U_);
+static void dissect_pfcp_gtp_u_path_qos_control_information(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args _U_);
+static void dissect_pfcp_gtp_u_path_qos_report(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args _U_);
+static void dissect_pfcp_qos_information_in_gtp_u_path_qos_report(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args _U_);
+static void dissect_pfcp_qos_monitoring_per_qos_flow_control_information(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args _U_);
+static void dissect_pfcp_qos_monitoring_report(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args _U_);
+static void dissect_pfcp_packet_rate_status_report_ie_within_pfcp_session_deletion_response(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args _U_);
+static void dissect_pfcp_ethernet_context_information_within_pfcp_session_modification_request(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args _U_);
+static void dissect_pfcp_redundant_transmission_parameters(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args _U_);
+static void dissect_pfcp_updated_pdr_ie_within_pfcp_session_report_response(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args _U_);
+static void dissect_pfcp_provide_rds_configuration_information_ie_within_pfcp_session_modification_request(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args _U_);
+static void dissect_pfcp_query_packet_rate_status_ie_within_pfcp_session_modification_request(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args _U_);
+static void dissect_pfcp_query_packet_rate_status_report_ie_within_pfcp_session_modification_response(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args _U_);
+
 
 static const true_false_string pfcp_id_predef_dynamic_tfs = {
     "Predefined by UP",
@@ -806,7 +1140,6 @@ static value_string_ext pfcp_message_type_ext = VALUE_STRING_EXT_INIT(pfcp_messa
 #define PFCP_IE_ADDITIONAL_MONITORING_TIME       147
 #define PFCP_IE_EVENT_INFORMATION                148
 #define PFCP_IE_EVENT_REPORTING                  149
-
 #define PFCP_IE_CREATE_MAR                       165
 #define PFCP_IE_ACCESS_FORWARDING_ACTION_INORMATION_1 166
 #define PFCP_IE_ACCESS_FORWARDING_ACTION_INORMATION_2 167
@@ -814,6 +1147,41 @@ static value_string_ext pfcp_message_type_ext = VALUE_STRING_EXT_INIT(pfcp_messa
 #define PFCP_IE_UPDATE_MAR                       169
 #define PFCP_IE_UPDATE_ACCESS_FORWARDING_ACTION_INORMATION_1 175
 #define PFCP_IE_UPDATE_ACCESS_FORWARDING_ACTION_INORMATION_2 176
+#define PFCP_IE_PFCP_SESSION_RETENTION_INFORMATION_WITHIN_ASSOCIATION_SETUP_REQUEST 183
+#define PFCP_IE_USER_PLANE_PATH_RECOVERY_REPORT  187
+#define PFCP_IE_IP_MULTICAST_ADDRESSING_INFO     189
+#define PFCP_IE_JOIN_IP_MULTICAST_INFORMATION    189
+#define PFCP_IE_LEAVE_IP_MULTICAST_INFORMATION   190
+#define PFCP_IE_CREATED_BRIDGE_INFO_FOR_TSC      195
+#define PFCP_IE_TSC_MANAGEMENT_INFORMATION_WITHIN_PCFP_SESSION_MODIFICATION_REQUEST    199
+#define PFCP_IE_TSC_MANAGEMENT_INFORMATION_WITHIN_PCFP_SESSION_MODIFICATION_RESPONSE   200
+#define PFCP_IE_TSC_MANAGEMENT_INFORMATION_WITHIN_PCFP_SESSION_REPORT_REQUEST          201
+#define PFCP_IE_CLOCK_DRIFT_CONTROL_INFORMATION  203
+#define PFCP_IE_CLOCK_DRIFT_REPORT               205
+#define PFCP_IE_REMOVE_SRR                       211
+#define PFCP_IE_CREATE_SRR                       212
+#define PFCP_IE_UPDATE_SRR                       213
+#define PFCP_IE_SESSION_REPORT                   214
+#define PFCP_IE_ACCESS_AVAILABILITY_CONTROL_INFORMATION 216
+#define PFCP_IE_ACCESS_AVAILABILITY_REPORT       218
+#define PFCP_IE_PROVICE_ATSSS_CONTROL_INFORMATION 220
+#define PFCP_IE_ATSSS_CONTROl_PARAMETERS         221
+#define PFCP_IE_MPTCP_PARAMETERS                 225
+#define PFCP_IE_ATSSS_LL_PARAMETERS              226
+#define PFCP_IE_PMF_PARAMETERS                   227
+#define PFCP_IE_UE_IP_ADDRESS_POOL_INFORMATION   233
+#define PFCP_IE_GTP_U_PATH_QOS_CONTROL_INFORMATION 238
+#define PFCP_IE_GTP_U_PATH_QOS_REPORT            239
+#define PFCP_IE_QOS_INFORMATION_IN_GTP_U_PATH_QOS_REPORT 240
+#define PFCP_IE_QOS_MONITORING_PER_QOS_FLOW_CONTROL_INFORMATION 242
+#define PFCP_IE_QOS_MONITORING_REPORT            247
+#define PFCP_IE_PACKET_RATE_STATUS_REPORT_IE_WITHIN_PFCP_SESSION_DELETION_RESPONSE 252
+#define PCFP_IE_ETHERNET_CONTEXT_INFORMATION_WITHIN_PFCP_SESSION_MODIFICATION_REQUEST 254
+#define PFCP_IE_REDUNDANT_TRANSMISSION_PARAMETERS_IE_IN_PDI 255
+#define PFCP_IE_UPDATED_PDR_IE_WITHIN_PFCP_SESSION_REPORT_RESPONSE 256
+#define PFCP_IE_PROVIDE_RDS_CONFIGURATION_INFORMATION_IE_WITHIN_PCFP_SESSION_ESTABLISHMENT_REQUEST 261
+#define PFCP_IE_QUERY_PACKET_RATE_STATUS_IE_WITHIN_PCFP_SESSION_ESTABLISHMENT_REQUEST 263
+#define PFCP_IE_QUERY_PACKET_RATE_STATUS_REPORT_IE_WITHIN_PCFP_SESSION_ESTABLISHMENT_RESPONSE 264
 
 static const value_string pfcp_ie_type[] = {
 
@@ -847,7 +1215,7 @@ static const value_string pfcp_ie_type[] = {
     { 27, "GBR" },                                                  /* Extendable / Subclause 8.2.9 */
     { 28, "QER Correlation ID" },                                   /* Extendable / Subclause 8.2.10 */
     { 29, "Precedence" },                                           /* Extendable / Subclause 8.2.11 */
-    { 30, "DL Transport Level Marking" },                           /* Extendable / Subclause 8.2.12 */
+    { 30, "Transport Level Marking" },                              /* Extendable / Subclause 8.2.12 */
     { 31, "Volume Threshold" },                                     /* Extendable /Subclause 8.2.13 */
     { 32, "Time Threshold" },                                       /* Extendable /Subclause 8.2.14 */
     { 33, "Monitoring Time" },                                      /* Extendable /Subclause 8.2.15 */
@@ -933,7 +1301,7 @@ static const value_string pfcp_ie_type[] = {
     { 113, "PDN Type" },                                            /* Fixed Length / Subclause 8.2.79 */
     { 114, "Failed Rule ID" },                                      /* Extendable / Subclause 8.2.80 */
     { 115, "Time Quota Mechanism" },                                /* Extendable / Subclause 8.2.81 */
-    { 116, "User Plane IP Resource Information" },                  /* Extendable / Subclause 8.2.82 */
+    { 116, "User Plane IP Resource Information (removed in Rel 16.3)" }, /* Extendable / Subclause 8.2.82 */
     { 117, "User Plane Inactivity Timer" },                         /* Extendable / Subclause 8.2.83 */
     { 118, "Aggregated URRs" },                                     /* Extendable / Table 7.5.2.4-2 */
     { 119, "Multiplier" },                                          /* Fixed Length / Subclause 8.2.84 */
@@ -991,7 +1359,94 @@ static const value_string pfcp_ie_type[] = {
     { 176, "Update Access Forwarding Action Information 2"},        /* Extendable / Clause 8.2.127 */
     { 177, "UE IP address Pool Identity"},                          /* Variable Length / Clause 8.2.128 */
     { 178, "Alternative SMF IP Address"},                           /* Extendable / Clause 8.2.129 */
-    //179 to 32767 Spare. For future use.
+    { 179, "Packet Replication and Detection Carry-On Information"},/* Extendable / Clause 8.2.130 */
+    { 180, "SMF Set ID"},                                           /* Extendable / Clause 8.2.131 */
+    { 181, "Quota Validity Time"},                                  /* Extendable / Clause 8.2.132 */
+    { 182, "Number of Reports"},                                    /* Fixed / Clause 8.2.133 */
+    { 183, "PFCP Session Retention Information (within PFCP Association Setup Request)"}, /* Extendable / Table 7.4.4.1-2 */
+    { 184, "PFCPASRsp-Flags"},                                      /* Extendable / Clause 8.2.134 */
+    { 185, "CP PFCP Entity IP Address"},                            /* Extendable / Clause 8.2.135 */
+    { 186, "PFCPSEReq-Flags"},                                      /* Extendable / Clause 8.2.136 */
+    { 187, "User Plane Path Recovery Report"},                      /* Extendable / Table 7.4.5.1.3-1 */
+    { 188, "IP Multicast Addressing Info within PFCP Session Establishment Request"}, /* Extendable / Clause 7.5.2.2-4 */
+    { 189, "Join IP Multicast Information IE within Usage Report"}, /* Extendable / Table 7.5.8.3-4 */
+    { 190, "Leave IP Multicast Information IE within Usage Report"},/* Extendable / Table 7.5.8.3-5 */
+    { 191, "IP Multicast Address"},                                 /* Extendable / Clause 8.2.137 */
+    { 192, "Source IP Address"},                                    /* Extendable / Clause 8.2.138 */
+    { 193, "Packet Rate Status"},                                   /* Extendable / Clause 8.2.139 */
+    { 194, "Create Bridge Info for TSC"},                           /* Extendable / Clause 8.2.140 */
+    { 195, "Created Bridge Info for TSC"},                          /* Extendable / Table 7.5.3.6-1 */
+    { 196, "DS-TT Port Number"},                                    /* Fixed Length / Clause 8.2.141 */
+    { 197, "NW-TT Port Number"},                                    /* Fixed Length / Clause 8.2.142 */
+    { 198, "TSN Bridge ID"},                                        /* Extendable / Clause 8.2.143 */
+    { 199, "TSC Management Information IE within PFCP Session Modification Request"}, /* Extendable / Table 7.5.4.18-1 */
+    { 200, "Port Management Information for TSC IE within PFCP Session Modification Response"}, /* Extendable / Table 7.5.5.3-1 */
+    { 201, "Port Management Information for TSC IE within PFCP Session Report Request"}, /* Extendable / Table 7.5.8.5-1 */
+    { 202, "Port Management Information Container"},                /* Variable Length / Clause 8.2.144 */
+    { 203, "Clock Drift Control Information"},                      /* Extendable / Table 7.4.4.1.2-1 */
+    { 204, "Requested Clock Drift Information"},                    /* Extendable / Clause 8.2.145 */
+    { 205, "Clock Drift Report"},                                   /* Extendable / Table 7.4.5.1.4-1 */
+    { 206, "TSN Domain Number"},                                    /* Extendable / Clause 8.2.146 */
+    { 207, "Time Offset Threshold"},                                /* Extendable / Clause 8.2.147 */
+    { 208, "Cumulative rateRatio Threshold"},                       /* Extendable / Clause 8.2.148 */
+    { 209, "Time Offset Measurement"},                              /* Extendable / Clause 8.2.149 */
+    { 210, "Cumulative rateRatio Measurement"},                     /* Extendable / Clause 8.2.150 */
+    { 211, "Remove SRR"},                                           /* Extendable/ Table 7.5.4.19-1 */
+    { 212, "Create SRR"},                                           /* Extendable/ Table 7.5.2.9-1 */
+    { 213, "Update SRR"},                                           /* Extendable/ Table 7.5.4.21-1 */
+    { 214, "Session Report"},                                       /* Extendable / Table 7.5.8.7-1 */
+    { 215, "SRR ID"},                                               /* Extendable / Clause 8.2.151 */
+    { 216, "Access Availability Control Information"},              /* Extendable / Table 7.5.2.9-2 */
+    { 217, "Requested Access Availability Information"},            /* Extendable / Clause 8.2.152 */
+    { 218, "Access Availability Report"},                           /* Extendable / Table 7.5.8.6-2 */
+    { 219, "Access Availability Information"},                      /* Extendable / Clause 8.2.153 */
+    { 220, "Provide ATSSS Control Information"},                    /* Extendable / Table 7.5.2.10-1 */
+    { 221, "ATSSS Control Parameters"},                             /* Extendable / Table 7.5.3.7-1 */
+    { 222, "MPTCP Control Information"},                            /* Extendable / Clause 8.2.154 */
+    { 223, "ATSSS-LL Control Information"},                         /* Extendable / Clause 8.2.155 */
+    { 224, "PMF Control Information"},                              /* Extendable / Clause 8.2.156 */
+    { 225, "MPTCP Parameters"},                                     /* Extendable / Table 7.5.3.7-2 */
+    { 226, "ATSSS-LL Parameters"},                                  /* Extendable / Table 7.5.3.7-3 */
+    { 227, "PMF Parameters"},                                       /* Extendable / Table 7.5.3.7-4 */
+    { 228, "MPTCP Address Information"},                            /* Extendable / Clause 8.2.157 */
+    { 229, "UE Link-Specific IP Address"},                          /* Extendable / Clause 8.2.158 */
+    { 230, "PMF Address Information"},                              /* Extendable / Clause 8.2.159 */
+    { 231, "ATSSS-LL Information"},                                 /* Extendable / Clause 8.2.160 */
+    { 232, "Data Network Access Identifier"},                       /* Variable Length / Clause 8.2.161 */
+    { 233, "UE IP address Pool Information"},                       /* Extendable / Table 7.4.4.1-3 */
+    { 234, "Average Packet Delay"},                                 /* Extendable / Clause 8.2.162 */
+    { 235, "Minimum Packet Delay"},                                 /* Extendable / Clause 8.2.163 */
+    { 236, "Maximum Packet Delay"},                                 /* Extendable / Clause 8.2.164 */
+    { 237, "QoS Report Trigger"},                                   /* Extendable / Clause 8.2.165 */
+    { 238, "GTP-U Path QoS Control Information"},                   /* Extendable / Table 7.4.4.1.3-1 */
+    { 239, "GTP-U Path QoS Report (PFCP Node Report Request)"},     /* Extendable / Table 7.4.5.1.5-1 */
+    { 240, "QoS Information in GTP-U Path QoS Report"},             /* Extendable / Table 7.4.5.1.6-1 */
+    { 241, "GTP-U Path Interface Type"},                            /* Extendable / Clause 8.2.166 */
+    { 242, "QoS Monitoring per QoS flow Control Information"},      /* Extendable / Table 7.5.2.9-3 */
+    { 243, "Requested QoS Monitoring"},                             /* Extendable / Clause 8.2.167 */
+    { 244, "Reporting Frequency"},                                  /* Extendable / Clause 8.2.168 */
+    { 245, "Packet Delay Thresholds"},                              /* Extendable / Clause 8.2.169 */
+    { 246, "Minimum Wait Time"},                                    /* Extendable / Clause 8.2.170 */
+    { 247, "QoS Monitoring Report"},                                /* Extendable / Table 7.5.8.6-3 */
+    { 248, "QoS Monitoring Measurement"},                           /* Extendable / Clause 8.2.171 */
+    { 249, "MT-EDT Control Information"},                           /* Extendable / Clause 8.2.172 */
+    { 250, "DL Data Packets Size"},                                 /* Extendable / Clause 8.2.173 */
+    { 251, "QER Control Indications"},                              /* Extendable / Clause 8.2.174 */
+    { 252, "Packet Rate Status Report IE within PFCP Session Deletion Response"}, /* Extendable / Table 7.5.7.1-2 */
+    { 253, "NF Instance ID"},                                       /* Extendable / Clause 8.2.175 */
+    { 255, "Redundant Transmission Parameters IE in PDI"},          /* Extendable / Table 7.5.2.2-5 */
+    { 256, "Redundant Transmission Parameters IE in FAR"},          /* Extendable / Table 7.5.2.3-4 */
+    { 257, "S-NSSAI"},                                              /* Fixed Length / Clause 8.2.176 */
+    { 258, "IP version"},                                           /* Extendable / Clause 8.2.177 */
+    { 259, "PFCPASReq-Flags"},                                      /* Extendable / Clause 8.2.178 */
+    { 260, "Data Status"},                                          /* Extendable / Clause 8.2.179 */
+    { 261, "Provide RDS Configuration Information IE within PFCP Session Establishment Request"},   /* Extendable / Table 7.5.2.11-1  */
+    { 262, "RDS Configuration Information"},                        /* Extendable / Clause 8.2.180  */
+    { 263, "Query Packet Rate Status IE within PFCP Session Modification Request"},                 /* Extendable / Table 7.5.4.22-1  */
+    { 264, "Query Packet Rate Status Report IE within PFCP Session Modification Response"},         /* Extendable / Table 7.5.5.4-1  */
+    { 265, "MPTCP Applicable Indication"},                          /* Extendable / Clause 8.2.181 */
+    { 266, "Bridge Management Information Container"},              /* Variable Length / Clause 8.2.182 */
+    //267 to 32767 Spare. For future use.
     //32768 to 65535 Vendor-specific IEs.
     {0, NULL}
 };
@@ -1323,7 +1778,7 @@ static int decode_pfcp_c_tag(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *
         { 0, 0 }
     };
 
-    static const int * pfcp_c_tag_flags[] = {
+    static int * const pfcp_c_tag_flags[] = {
         &hf_pfcp_spare_b7_b3,
         &hf_pfcp_c_tag_flags_b2_vid,
         &hf_pfcp_c_tag_flags_b1_dei,
@@ -1354,7 +1809,7 @@ static int decode_pfcp_s_tag(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *
         { 0, 0 }
     };
 
-    static const int * pfcp_s_tag_flags[] = {
+    static int * const pfcp_s_tag_flags[] = {
         &hf_pfcp_spare_b7_b3,
         &hf_pfcp_s_tag_flags_b2_vid,
         &hf_pfcp_s_tag_flags_b1_dei,
@@ -1384,7 +1839,8 @@ static const value_string pfcp_cause_vals[] = {
 
     {  0, "Reserved" },
     {  1, "Request accepted(success)" },
-    /* 2 - 63 Spare. */
+    {  2, "More Usage Report to send" },
+    /* 3 - 63 Spare. */
     { 64, "Request rejected(reason not specified)" },
     { 65, "Session context not found" },
     { 66, "Mandatory IE missing" },
@@ -1424,6 +1880,7 @@ static const value_string pfcp_source_interface_vals[] = {
     { 1, "Core" },
     { 2, "SGi-LAN/N6-LAN" },
     { 3, "CP-function" },
+    { 4, "5G VN Internal" },
     { 0, NULL }
 };
 static int
@@ -1462,7 +1919,7 @@ dissect_pfcp_f_teid(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_i
     int offset = 0;
     guint64 fteid_flags_val;
 
-    static const int * pfcp_fteid_flags[] = {
+    static int * const pfcp_fteid_flags[] = {
         &hf_pfcp_fteid_flg_spare,
         &hf_pfcp_fteid_flg_b3_ch_id,
         &hf_pfcp_fteid_flg_b2_ch,
@@ -1593,7 +2050,7 @@ dissect_pfcp_sdf_filter(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, pro
     guint32 fd_length;
     proto_tree *flow_desc_tree, *tos_tree, *spi_tree, *flow_label_tree, *sdf_filter_id_tree;
 
-    static const int * pfcp_sdf_filter_flags[] = {
+    static int * const pfcp_sdf_filter_flags[] = {
         &hf_pfcp_spare_h1,
         &hf_pfcp_sdf_filter_flags_b4_bid,
         &hf_pfcp_sdf_filter_flags_b3_fl,
@@ -1705,7 +2162,7 @@ dissect_pfcp_gate_status(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, pr
 {
     int offset = 0;
 
-    static const int * pfcp_gate_status_flags[] = {
+    static int * const pfcp_gate_status_flags[] = {
         &hf_pfcp_gate_status_b3b2_ulgate,
         &hf_pfcp_gate_status_b0b1_dlgate,
         NULL
@@ -1827,14 +2284,23 @@ static void
 dissect_pfcp_transport_level_marking(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, proto_item *item _U_, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
 {
     int offset = 0;
+    proto_item *dscp_it;
+    const gchar *dscp_str;
+    guint32 tos, mask;
+
     /* Octet 5 to 6    ToS/Traffic Class
     * The ToS/Traffic Class shall be encoded on two octets as an OctetString.
     * The first octet shall contain the IPv4 Type-of-Service or the IPv6 Traffic-Class field and the second octet shall contain the ToS/Traffic Class mask field
     */
-    proto_tree_add_item(tree, hf_pfcp_traffic_class, tvb, offset, 1, ENC_BIG_ENDIAN);
+    proto_tree_add_item_ret_uint(tree, hf_pfcp_traffic_class, tvb, offset, 1, ENC_BIG_ENDIAN, &tos);
     offset += 1;
-    proto_tree_add_item(tree, hf_pfcp_traffic_mask, tvb, offset, 1, ENC_BIG_ENDIAN);
+    proto_tree_add_item_ret_uint(tree, hf_pfcp_traffic_mask, tvb, offset, 1, ENC_BIG_ENDIAN, &mask);
     offset += 1;
+
+    /* display DSCP value */
+    dscp_str = val_to_str_ext_const(((tos & mask) >> 2), &dscp_vals_ext, "Unknown");
+    dscp_it = proto_tree_add_string(tree, hf_pfcp_traffic_dscp, tvb, 0, 2, dscp_str);
+    proto_item_set_generated(dscp_it);
 
     if (offset < length) {
         proto_tree_add_expert(tree, pinfo, &ei_pfcp_ie_data_not_decoded, tvb, offset, -1);
@@ -1851,7 +2317,7 @@ dissect_pfcp_volume_threshold(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tre
     int offset = 0;
     guint64 flags_val;
 
-    static const int * pfcp_volume_threshold_flags[] = {
+    static int * const pfcp_volume_threshold_flags[] = {
         &hf_pfcp_spare_b7_b3,
         &hf_pfcp_volume_threshold_b2_dlvol,
         &hf_pfcp_volume_threshold_b1_ulvol,
@@ -1947,7 +2413,7 @@ dissect_pfcp_subseq_volume_threshold(tvbuff_t *tvb, packet_info *pinfo, proto_tr
     int offset = 0;
     guint64 flags_val;
 
-    static const int * pfcp_subseq_volume_threshold_flags[] = {
+    static int * const pfcp_subseq_volume_threshold_flags[] = {
         &hf_pfcp_spare_b7_b3,
         &hf_pfcp_subseq_volume_threshold_b2_dlvol,
         &hf_pfcp_subseq_volume_threshold_b1_ulvol,
@@ -2034,7 +2500,7 @@ dissect_pfcp_reporting_triggers(tvbuff_t *tvb, packet_info *pinfo, proto_tree *t
 {
     int offset = 0;
 
-    static const int * pfcp_reporting_triggers_o5_flags[] = {
+    static int * const pfcp_reporting_triggers_o5_flags[] = {
         &hf_pfcp_reporting_triggers_o5_b7_liusa,
         &hf_pfcp_reporting_triggers_o5_b6_droth,
         &hf_pfcp_reporting_triggers_o5_b5_stopt,
@@ -2045,7 +2511,7 @@ dissect_pfcp_reporting_triggers(tvbuff_t *tvb, packet_info *pinfo, proto_tree *t
         &hf_pfcp_reporting_triggers_o5_b0_perio,
         NULL
     };
-    /* Octet 5 [Bits 15-08] LIUSA   DROTH   STOPT   START   QUHTI   TIMTH   VOLTH   PERIO */
+    /* Octet 5 LIUSA   DROTH   STOPT   START   QUHTI   TIMTH   VOLTH   PERIO */
     proto_tree_add_bitmask_list(tree, tvb, offset, 1, pfcp_reporting_triggers_o5_flags, ENC_BIG_ENDIAN);
     offset++;
 
@@ -2053,8 +2519,9 @@ dissect_pfcp_reporting_triggers(tvbuff_t *tvb, packet_info *pinfo, proto_tree *t
         return;
     }
 
-    static const int * pfcp_reporting_triggers_o6_flags[] = {
-        &hf_pfcp_spare_b7_b5,
+    static int * const pfcp_reporting_triggers_o6_flags[] = {
+        &hf_pfcp_reporting_triggers_o6_b7_quvti,
+        &hf_pfcp_reporting_triggers_o6_b6_ipmjl,
         &hf_pfcp_reporting_triggers_o6_b5_evequ,
         &hf_pfcp_reporting_triggers_o6_b4_eveth,
         &hf_pfcp_reporting_triggers_o6_b3_macar,
@@ -2063,13 +2530,27 @@ dissect_pfcp_reporting_triggers(tvbuff_t *tvb, packet_info *pinfo, proto_tree *t
         &hf_pfcp_reporting_triggers_o6_b0_volqu,
         NULL
     };
-    /* Octet 6 [Bits 07-00] SPARE   SPARE   EVEQU   EVETH   MACAR   ENVCL   TIMQU   VOLQU */
+    /* Octet 6 QUVTI   IPMJL   EVEQU   EVETH   MACAR   ENVCL   TIMQU   VOLQU */
     proto_tree_add_bitmask_list(tree, tvb, offset, 1, pfcp_reporting_triggers_o6_flags, ENC_BIG_ENDIAN);
     offset++;
 
     if (offset == length) {
         return;
     }
+
+    static int * const pfcp_reporting_triggers_o7_flags[] = {
+        &hf_pfcp_spare_b7_b1,
+        &hf_pfcp_reporting_triggers_o7_b0_reemr,
+        NULL
+    };
+    /* Octet 7 Spare   Spare   Spare   Spare   Spare   Spare   Spare   REEMR */
+    proto_tree_add_bitmask_list(tree, tvb, offset, 1, pfcp_reporting_triggers_o7_flags, ENC_BIG_ENDIAN);
+    offset++;
+
+    if (offset == length) {
+        return;
+    }
+
 
     if (offset < length) {
         proto_tree_add_expert(tree, pinfo, &ei_pfcp_ie_data_not_decoded, tvb, offset, -1);
@@ -2114,13 +2595,18 @@ dissect_pfcp_redirect_information(tvbuff_t *tvb, packet_info *pinfo, proto_tree 
      * an IPv6 address in the Redirect Server Address IE and Other Redirect Server Address.
      */
 
-    /* p-(p+1)  Other Redirect Server Address Length=b */
-    proto_tree_add_item_ret_uint(tree, hf_pfcp_other_redirect_server_addr_len, tvb, offset, 2, ENC_BIG_ENDIAN, &addr_len);
-    offset+=2;
+    /* Redirect Information is an extensible IE. It was extended with the Other Redirect Server Address
+     * in version 15.6.0, before that version not including the Other Redirect Server Address was fine
+     */
+    if (offset < length) {
+        /* p-(p+1)  Other Redirect Server Address Length=b */
+        proto_tree_add_item_ret_uint(tree, hf_pfcp_other_redirect_server_addr_len, tvb, offset, 2, ENC_BIG_ENDIAN, &addr_len);
+        offset+=2;
 
-    /* (p+2)-(p+2+b-1)  Other Redirect Server Address */
-    proto_tree_add_item(tree, hf_pfcp_other_redirect_server_address, tvb, offset, addr_len, ENC_UTF_8 | ENC_NA);
-    offset += addr_len;
+        /* (p+2)-(p+2+b-1)  Other Redirect Server Address */
+        proto_tree_add_item(tree, hf_pfcp_other_redirect_server_address, tvb, offset, addr_len, ENC_UTF_8 | ENC_NA);
+        offset += addr_len;
+    }
 
     if (offset < length) {
         proto_tree_add_expert(tree, pinfo, &ei_pfcp_ie_data_not_decoded, tvb, offset, -1);
@@ -2134,15 +2620,18 @@ dissect_pfcp_report_type(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, pr
 {
     int offset = 0;
 
-    static const int * pfcp_report_type_flags[] = {
-        &hf_pfcp_spare_b7_b4,
+    static int * const pfcp_report_type_flags[] = {
+        &hf_pfcp_spare_b7,
+        &hf_pfcp_report_type_b6_uisr,
+        &hf_pfcp_report_type_b5_sesr,
+        &hf_pfcp_report_type_b4_tmir,
         &hf_pfcp_report_type_b3_upir,
         &hf_pfcp_report_type_b2_erir,
         &hf_pfcp_report_type_b1_usar,
         &hf_pfcp_report_type_b0_dldr,
         NULL
     };
-    /* Octet 5  Spare   UPIR   ERIR    USAR    DLDR */
+    /* Octet 5  Spare   UISR   SESR    TMIR   UPIR   ERIR    USAR    DLDR */
     proto_tree_add_bitmask_with_flags(tree, tvb, offset, hf_pfcp_report_type,
         ett_pfcp_report_type, pfcp_report_type_flags, ENC_BIG_ENDIAN, BMT_NO_FALSE | BMT_NO_INT);
     offset += 1;
@@ -2196,6 +2685,7 @@ static const value_string pfcp_dst_interface_vals[] = {
     { 2, "SGi-LAN/N6-LAN" },
     { 3, "CP- Function" },
     { 4, "LI Function" },
+    { 5, "5G VN Internal" },
     { 0, NULL }
 };
 
@@ -2233,7 +2723,7 @@ dissect_pfcp_up_function_features(tvbuff_t *tvb, packet_info *pinfo, proto_tree 
 {
     int offset = 0;
 
-    static const int * pfcp_up_function_features_o5_flags[] = {
+    static int * const pfcp_up_function_features_o5_flags[] = {
         &hf_pfcp_up_function_features_o5_b7_treu,
         &hf_pfcp_up_function_features_o5_b6_heeu,
         &hf_pfcp_up_function_features_o5_b5_pfdm,
@@ -2252,7 +2742,7 @@ dissect_pfcp_up_function_features(tvbuff_t *tvb, packet_info *pinfo, proto_tree 
         return;
     }
 
-    static const int * pfcp_up_function_features_o6_flags[] = {
+    static int * const pfcp_up_function_features_o6_flags[] = {
         &hf_pfcp_up_function_features_o6_b7_epfar,
         &hf_pfcp_up_function_features_o6_b6_pfde,
         &hf_pfcp_up_function_features_o6_b5_frrt,
@@ -2271,21 +2761,75 @@ dissect_pfcp_up_function_features(tvbuff_t *tvb, packet_info *pinfo, proto_tree 
         return;
     }
 
-    static const int * pfcp_up_function_features_o7_flags[] = {
-        &hf_pfcp_spare_b7_b4,
+    static int * const pfcp_up_function_features_o7_flags[] = {
+        &hf_pfcp_up_function_features_o7_b7_gcom,
+        &hf_pfcp_up_function_features_o7_b6_bundl,
+        &hf_pfcp_up_function_features_o7_b5_mte_n4,
+        &hf_pfcp_up_function_features_o7_b4_mnop,
         &hf_pfcp_up_function_features_o7_b3_sset,
         &hf_pfcp_up_function_features_o7_b2_ueip,
         &hf_pfcp_up_function_features_o7_b1_adpdp,
         &hf_pfcp_up_function_features_o7_b0_dpdra,
         NULL
     };
-    /* Octet 7  Spare   Spare   Spare    Spare   SSET   UEIP    ADPDP    DPDRA */
+    /* Octet 7  GCOM   BUNDL   MTE N4    MNOP   SSET   UEIP    ADPDP    DPDRA */
     proto_tree_add_bitmask_list(tree, tvb, offset, 1, pfcp_up_function_features_o7_flags, ENC_BIG_ENDIAN);
     offset++;
 
-    /* Octet 8  Spare */
-    proto_tree_add_item(tree, hf_pfcp_spare, tvb, offset, 1, ENC_BIG_ENDIAN);
+    if (offset == length) {
+        return;
+    }
+
+    static int * const pfcp_up_function_features_o8_flags[] = {
+        &hf_pfcp_up_function_features_o8_b7_mptcp,
+        &hf_pfcp_up_function_features_o8_b6_tscu,
+        &hf_pfcp_up_function_features_o8_b5_ip6pl,
+        &hf_pfcp_up_function_features_o8_b4_iptv,
+        &hf_pfcp_up_function_features_o8_b3_norp,
+        &hf_pfcp_up_function_features_o8_b2_vtime,
+        &hf_pfcp_up_function_features_o8_b1_rttl,
+        &hf_pfcp_up_function_features_o8_b0_mpas,
+        NULL
+    };
+    /* Octet 8  MPTCP   TSCU   IP6PL    IPTV   NORP   VTIME    RTTL    MPAS */
+    proto_tree_add_bitmask_list(tree, tvb, offset, 1, pfcp_up_function_features_o8_flags, ENC_BIG_ENDIAN);
     offset += 1;
+
+    if (offset == length) {
+        return;
+    }
+
+    static int * const pfcp_up_function_features_o9_flags[] = {
+        &hf_pfcp_up_function_features_o9_b7_rds,
+        &hf_pfcp_up_function_features_o9_b6_ddds,
+        &hf_pfcp_up_function_features_o9_b5_ethar,
+        &hf_pfcp_up_function_features_o9_b4_ciot,
+        &hf_pfcp_up_function_features_o9_b3_mt_edt,
+        &hf_pfcp_up_function_features_o9_b2_gpqm,
+        &hf_pfcp_up_function_features_o9_b1_qfqm,
+        &hf_pfcp_up_function_features_o9_b0_atsss_ll,
+        NULL
+    };
+    /* Octet 9  SPARE   ETHAR   CIOT    MT-EDT   GPQM    QFQM    ATSSS-LL */
+    proto_tree_add_bitmask_list(tree, tvb, offset, 1, pfcp_up_function_features_o9_flags, ENC_BIG_ENDIAN);
+    offset += 1;
+
+    if (offset == length) {
+        return;
+    }
+
+    static int * const pfcp_up_function_features_o10_flags[] = {
+        &hf_pfcp_spare_b7_b1,
+        &hf_pfcp_up_function_features_o10_b0_rttwp,
+        NULL
+    };
+    /* Octet 10  Spare   Spare   Spare    Spare   Spare   Spare    Spare    RTTWP */
+    proto_tree_add_bitmask_list(tree, tvb, offset, 1, pfcp_up_function_features_o10_flags, ENC_BIG_ENDIAN);
+    offset += 1;
+
+    if (offset == length) {
+        return;
+    }
 
     if (offset < length) {
         proto_tree_add_expert(tree, pinfo, &ei_pfcp_ie_data_not_decoded, tvb, offset, -1);
@@ -2300,18 +2844,34 @@ dissect_pfcp_apply_action(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tre
 {
     int offset = 0;
 
-    static const int * pfcp_apply_action_flags[] = {
-        &hf_pfcp_spare_b7_b5,
-        &hf_pfcp_apply_action_flags_b4_dupl,
-        &hf_pfcp_apply_action_flags_b3_nocp,
-        &hf_pfcp_apply_action_flags_b2_buff,
-        &hf_pfcp_apply_action_flags_b1_forw,
-        &hf_pfcp_apply_action_flags_b0_drop,
+    static int * const pfcp_apply_action_o5_flags[] = {
+        &hf_pfcp_apply_action_flags_o5_b7_dfrt,
+        &hf_pfcp_apply_action_flags_o5_b6_ipmd,
+        &hf_pfcp_apply_action_flags_o5_b5_ipma,
+        &hf_pfcp_apply_action_flags_o5_b4_dupl,
+        &hf_pfcp_apply_action_flags_o5_b3_nocp,
+        &hf_pfcp_apply_action_flags_o5_b2_buff,
+        &hf_pfcp_apply_action_flags_o5_b1_forw,
+        &hf_pfcp_apply_action_flags_o5_b0_drop,
         NULL
     };
-    /* Octet 5  Spare   Spare   Spare   DUPL    NOCP    BUFF    FORW    DROP */
-    proto_tree_add_bitmask_with_flags(tree, tvb, offset, hf_pfcp_apply_action_flags,
-        ett_pfcp_apply_action_flags, pfcp_apply_action_flags, ENC_BIG_ENDIAN, BMT_NO_FALSE | BMT_NO_INT | BMT_NO_TFS);
+    /* Octet 5  DFRT   IPMD   IPMA   DUPL    NOCP    BUFF    FORW    DROP */
+    proto_tree_add_bitmask_list(tree, tvb, offset, 1, pfcp_apply_action_o5_flags, ENC_BIG_ENDIAN);
+    offset += 1;
+
+    if (offset == length) {
+        return;
+    }
+
+    static int * const pfcp_apply_action_o6_flags[] = {
+        &hf_pfcp_spare_b7_b3,
+        &hf_pfcp_apply_action_flags_o6_b2_ddpn,
+        &hf_pfcp_apply_action_flags_o6_b1_bdpn,
+        &hf_pfcp_apply_action_flags_o6_b0_edrt,
+        NULL
+    };
+    /* Octet 6  Spare    DROP */
+    proto_tree_add_bitmask_list(tree, tvb, offset, 1, pfcp_apply_action_o6_flags, ENC_BIG_ENDIAN);
     offset += 1;
 
     if (offset < length) {
@@ -2328,7 +2888,7 @@ dissect_pfcp_dl_data_service_inf(tvbuff_t *tvb, packet_info *pinfo, proto_tree *
     int offset = 0;
     guint64 flags;
 
-    static const int * pfcp_dl_data_service_inf_flags[] = {
+    static int * const pfcp_dl_data_service_inf_flags[] = {
         &hf_pfcp_spare_b7_b2,
         &hf_pfcp_dl_data_service_inf_b1_qfii,
         &hf_pfcp_dl_data_service_inf_b0_ppi,
@@ -2467,7 +3027,7 @@ dissect_pfcp_pfcpsmreq_flags(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree
 {
     int offset = 0;
 
-    static const int * pfcp_pfcpsmreq_flags[] = {
+    static int * const pfcp_pfcpsmreq_flags[] = {
         &hf_pfcp_spare_b7_b3,
         &hf_pfcp_pfcpsmreq_flags_b2_qaurr,
         &hf_pfcp_pfcpsmreq_flags_b1_sndem,
@@ -2492,7 +3052,7 @@ dissect_pfcp_pfcpsrrsp_flags(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree
 {
     int offset = 0;
 
-    static const int * pfcp_pfcpsrrsp_flags[] = {
+    static int * const pfcp_pfcpsrrsp_flags[] = {
         &hf_pfcp_spare_b7_b1,
         &hf_pfcp_pfcpsrrsp_flags_b0_drobu,
         NULL
@@ -2624,7 +3184,7 @@ dissect_pfcp_f_seid(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_i
     guint64 seid_cp, *seid;
     guint32 *session;
 
-    static const int * pfcp_f_seid_flags[] = {
+    static int * const pfcp_f_seid_flags[] = {
         &hf_pfcp_spare_b7,
         &hf_pfcp_spare_b6,
         &hf_pfcp_spare_b5,
@@ -2704,12 +3264,46 @@ static const value_string pfcp_node_id_type_vals[] = {
     { 0, NULL }
 };
 
+static int
+decode_pfcp_fqdn(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, proto_item *item, gint offset, guint16 length)
+{
+    int name_len, tmp;
+    guint8 *fqdn = NULL;
+
+    /* FQDN, the Node ID value encoding shall be identical to the encoding of a FQDN
+    * within a DNS message of section 3.1 of IETF RFC 1035 [27] but excluding the trailing zero byte.
+    */
+    if (length > 0)
+    {
+        name_len = tvb_get_guint8(tvb, offset);
+        /* NOTE 1: The FQDN field in the IE is not encoded as a dotted string as commonly used in DNS master zone files. */
+        if (name_len < 0x40) {
+            fqdn = tvb_get_string_enc(wmem_packet_scope(), tvb, offset + 1, length - 2, ENC_ASCII);
+            for (;;) {
+                if (name_len >= length - 2)
+                    break;
+                tmp = name_len;
+                name_len = name_len + fqdn[tmp] + 1;
+                fqdn[tmp] = '.';
+            }
+        }
+        /* In case the FQDN field is incorrectly in dotted string form.*/
+        else {
+            fqdn = tvb_get_string_enc(wmem_packet_scope(), tvb, offset, length - 1, ENC_ASCII);
+            proto_tree_add_expert(tree, pinfo, &ei_pfcp_ie_encoding_error, tvb, offset, length - 1);
+        }
+        proto_tree_add_string(tree, hf_pfcp_node_id_fqdn, tvb, offset, length - 1, fqdn);
+        proto_item_append_text(item, "%s", fqdn);
+        offset += length - 1;
+    }
+    return offset;
+}
+
 static void
 dissect_pfcp_node_id(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
 {
-    int offset = 0, name_len, tmp;
+    int offset = 0;
     guint32 node_id_type;
-    guint8 *fqdn = NULL;
 
     /* Octet 5    Spare Node ID Type*/
     proto_tree_add_item(tree, hf_pfcp_spare_h1, tvb, offset, 1, ENC_BIG_ENDIAN);
@@ -2731,31 +3325,8 @@ dissect_pfcp_node_id(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_
             offset += 16;
             break;
         case 2:
-            /* FQDN, the Node ID value encoding shall be identical to the encoding of a FQDN
-             * within a DNS message of section 3.1 of IETF RFC 1035 [27] but excluding the trailing zero byte.
-             */
-            if (length > 1) {
-                name_len = tvb_get_guint8(tvb, offset);
-                /* NOTE 1: The FQDN field in the IE is not encoded as a dotted string as commonly used in DNS master zone files. */
-                if (name_len < 0x40) {
-                    fqdn = tvb_get_string_enc(wmem_packet_scope(), tvb, offset + 1, length - 2, ENC_ASCII);
-                    for (;;) {
-                        if (name_len >= length - 2)
-                            break;
-                        tmp = name_len;
-                        name_len = name_len + fqdn[tmp] + 1;
-                        fqdn[tmp] = '.';
-                    }
-                }
-                /* In case the FQDN field is incorrectly in dotted string form.*/
-                else {
-                    fqdn = tvb_get_string_enc(wmem_packet_scope(), tvb, offset, length - 1, ENC_ASCII);
-                    proto_tree_add_expert(tree, pinfo, &ei_pfcp_ie_encoding_error, tvb, offset, length - 1);
-                }
-                proto_tree_add_string(tree, hf_pfcp_node_id_fqdn, tvb, offset, length - 1, fqdn);
-                proto_item_append_text(item, "%s", fqdn);
-                offset += length - 1;
-            }
+            /* FQDN */
+            offset = decode_pfcp_fqdn(tvb, pinfo, tree, item, offset, length);
             break;
         default:
             break;
@@ -2778,7 +3349,7 @@ dissect_pfcp_pfd_contents(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, p
     guint32 len;
     proto_tree *afd_tree, *aurl_tree, *adnp_tree;
 
-    static const int * pfcp_pfd_contents_flags[] = {
+    static int * const pfcp_pfd_contents_flags[] = {
         &hf_pfcp_pfd_contents_flags_b7_adnp,
         &hf_pfcp_pfd_contents_flags_b6_aurl,
         &hf_pfcp_pfd_contents_flags_b5_afd,
@@ -2973,7 +3544,7 @@ dissect_pfcp_measurement_method(tvbuff_t *tvb, packet_info *pinfo, proto_tree *t
 {
     int offset = 0;
 
-    static const int * pfcp_measurement_method_flags[] = {
+    static int * const pfcp_measurement_method_flags[] = {
         &hf_pfcp_spare_b7_b3,
         &hf_pfcp_measurement_method_flags_b2_event,
         &hf_pfcp_measurement_method_flags_b1_volume,
@@ -2999,7 +3570,7 @@ dissect_pfcp_usage_report_trigger(tvbuff_t *tvb, packet_info *pinfo, proto_tree 
 {
     int offset = 0;
 
-    static const int * pfcp_usage_report_trigger_o5_flags[] = {
+    static int * const pfcp_usage_report_trigger_o5_flags[] = {
         &hf_pfcp_usage_report_trigger_o5_b7_immer,
         &hf_pfcp_usage_report_trigger_o5_b6_droth,
         &hf_pfcp_usage_report_trigger_o5_b5_stopt,
@@ -3018,7 +3589,7 @@ dissect_pfcp_usage_report_trigger(tvbuff_t *tvb, packet_info *pinfo, proto_tree 
         return;
     }
 
-    static const int * pfcp_usage_report_trigger_o6_flags[] = {
+    static int * const pfcp_usage_report_trigger_o6_flags[] = {
         &hf_pfcp_usage_report_trigger_o6_b7_eveth,
         &hf_pfcp_usage_report_trigger_o6_b6_macar,
         &hf_pfcp_usage_report_trigger_o6_b5_envcl,
@@ -3037,13 +3608,16 @@ dissect_pfcp_usage_report_trigger(tvbuff_t *tvb, packet_info *pinfo, proto_tree 
         return;
     }
 
-    static const int * pfcp_usage_report_trigger_o7_flags[] = {
-        &hf_pfcp_spare_b7_b2,
+    static int * const pfcp_usage_report_trigger_o7_flags[] = {
+        &hf_pfcp_spare_b7_b5,
+        &hf_pfcp_usage_report_trigger_o7_b4_emrre,
+        &hf_pfcp_usage_report_trigger_o7_b3_quvti,
+        &hf_pfcp_usage_report_trigger_o7_b2_ipmjl,
         &hf_pfcp_usage_report_trigger_o7_b1_tebur,
         &hf_pfcp_usage_report_trigger_o7_b0_evequ,
         NULL
     };
-    /* Octet 7  Spare   Spare   Spare   Spare   Spare   Spare   Spare   EVEQU */
+    /* Octet 7  Spare   Spare   Spare   EMRRE   QUVTI   IPMJL   TEBUR   EVEQU */
     proto_tree_add_bitmask_list(tree, tvb, offset, 1, pfcp_usage_report_trigger_o7_flags, ENC_BIG_ENDIAN);
     offset++;
 
@@ -3143,34 +3717,55 @@ dissect_pfcp_volume_measurement(tvbuff_t *tvb, packet_info *pinfo, proto_tree *t
     int offset = 0;
     guint64 flags;
 
-    static const int * pfcp_volume_measurement_flags[] = {
-        &hf_pfcp_spare_b7_b3,
+    static int * const pfcp_volume_measurement_flags[] = {
+        &hf_pfcp_spare_b7_b6,
+        &hf_pfcp_volume_measurement_b5_dlnop,
+        &hf_pfcp_volume_measurement_b4_ulnop,
+        &hf_pfcp_volume_measurement_b3_tonop,
         &hf_pfcp_volume_measurement_b2_dlvol,
         &hf_pfcp_volume_measurement_b1_ulvol,
         &hf_pfcp_volume_measurement_b0_tovol,
         NULL
     };
-    /* Octet 5  Spare   DLVOL   ULVOL   TOVOL*/
+    /* Octet 5  Spare   DLNOP   ULNOP   TONOP   DLVOL   ULVOL   TOVOL*/
     proto_tree_add_bitmask_with_flags_ret_uint64(tree, tvb, offset, hf_pfcp_volume_measurement,
         ett_pfcp_volume_measurement, pfcp_volume_measurement_flags, ENC_BIG_ENDIAN, BMT_NO_FALSE | BMT_NO_INT, &flags);
     offset += 1;
 
     /* Bit 1 - TOVOL: If this bit is set to "1", then the Total Volume field shall be present*/
-    if ((flags & 0x1) == 1) {
+    if ((flags & 0x1)) {
         /* m to (m+7)   Total Volume */
         proto_tree_add_item(tree, hf_pfcp_vol_meas_tovol, tvb, offset, 8, ENC_BIG_ENDIAN);
         offset += 8;
     }
     /* Bit 2 - ULVOL: If this bit is set to "1", then the Total Volume field shall be present*/
-    if ((flags & 0x2) == 2) {
+    if ((flags & 0x2)) {
         /* p to (p+7)   Uplink Volume */
         proto_tree_add_item(tree, hf_pfcp_vol_meas_ulvol, tvb, offset, 8, ENC_BIG_ENDIAN);
         offset += 8;
     }
     /* Bit 3 - DLVOL: If this bit is set to "1", then the Total Volume field shall be present*/
-    if ((flags & 0x4) == 4) {
+    if ((flags & 0x4)) {
         /*q to (q+7)    Downlink Volume */
         proto_tree_add_item(tree, hf_pfcp_vol_meas_dlvol, tvb, offset, 8, ENC_BIG_ENDIAN);
+        offset += 8;
+    }
+    /* Bit 4 - TONOP: If this bit is set to "1", then the Total Number of Packets field shall be present*/
+    if ((flags & 0x8)) {
+        /* r to (r+7)   Total Number of Packets */
+        proto_tree_add_item(tree, hf_pfcp_vol_meas_tonop, tvb, offset, 8, ENC_BIG_ENDIAN);
+        offset += 8;
+    }
+    /* Bit 5 - ULNOP: If this bit is set to "1", then the Total Number of Packets field shall be present*/
+    if ((flags & 0x10)) {
+        /* s to (s+7)   Uplink Number of Packets */
+        proto_tree_add_item(tree, hf_pfcp_vol_meas_ulnop, tvb, offset, 8, ENC_BIG_ENDIAN);
+        offset += 8;
+    }
+    /* Bit 6 - DLNOP: If this bit is set to "1", then the Total Number of Packets field shall be present*/
+    if ((flags & 0x20)) {
+        /*t to (t+7)    Downlink Number of Packets */
+        proto_tree_add_item(tree, hf_pfcp_vol_meas_dlnop, tvb, offset, 8, ENC_BIG_ENDIAN);
         offset += 8;
     }
 
@@ -3270,7 +3865,7 @@ dissect_pfcp_dropped_dl_traffic_threshold(tvbuff_t *tvb, packet_info *pinfo, pro
     int offset = 0;
     guint64 flags_val;
 
-    static const int * pfcp_dropped_dl_traffic_threshold_flags[] = {
+    static int * const pfcp_dropped_dl_traffic_threshold_flags[] = {
         &hf_pfcp_dropped_dl_traffic_threshold_b1_dlby,
         &hf_pfcp_dropped_dl_traffic_threshold_b0_dlpa,
         NULL
@@ -3309,7 +3904,7 @@ dissect_pfcp_volume_quota(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, p
     int offset = 0;
     guint64 flags_val;
 
-    static const int * pfcp_volume_quota_flags[] = {
+    static int * const pfcp_volume_quota_flags[] = {
         &hf_pfcp_spare_b7_b3,
         &hf_pfcp_volume_quota_b2_dlvol,
         &hf_pfcp_volume_quota_b1_ulvol,
@@ -3434,7 +4029,7 @@ decode_pfcp_urr_id(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, prot
     offset += 4;
 
     proto_item_append_text(item, "%s %u",
-        ((urr_id_flag)? pfcp_id_predef_dynamic_tfs.true_string : pfcp_id_predef_dynamic_tfs.false_string),
+        tfs_get_string(urr_id_flag, &pfcp_id_predef_dynamic_tfs),
         (urr_id & 0x7fffffff));
 
     return offset;
@@ -3459,14 +4054,11 @@ static void
 dissect_pfcp_linked_urr_id(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
 {
     int offset = 0;
-    guint32 value;
+
     /* Octet 5 to 8 Linked URR ID value
     * The Linked URR ID value shall be encoded as an Unsigned32 binary integer value
     */
-    proto_tree_add_item_ret_uint(tree, hf_pfcp_linked_urr_id, tvb, offset, 4, ENC_BIG_ENDIAN, &value);
-    offset += 4;
-
-    proto_item_append_text(item, "%u", value);
+    offset = decode_pfcp_urr_id(tvb, pinfo, tree, item, offset);
 
     if (offset < length) {
         proto_tree_add_expert(tree, pinfo, &ei_pfcp_ie_data_not_decoded, tvb, offset, -1);
@@ -3479,17 +4071,19 @@ dissect_pfcp_linked_urr_id(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, 
 
 static const value_string pfcp_outer_hdr_desc_vals[] = {
 
-    { 0x0100, "GTP-U/UDP/IPv4 " },
-    { 0x0200, "GTP-U/UDP/IPv6 " },
-    { 0x0300, "GTP-U/UDP/IPv4/IPv6 " },
-    { 0x0400, "UDP/IPv4 " },
-    { 0x0800, "UDP/IPv6 " },
-    { 0x0C00, "UDP/IPv4/IPv6 " },
-    { 0x1000, "IPv4 " },
-    { 0x2000, "IPv6 " },
-    { 0x3000, "IPv4/IPv6 " },
-    { 0x4000, "C-TAG " },
-    { 0x8000, "S-TAG " },
+    { 0x000100, "GTP-U/UDP/IPv4 " },
+    { 0x000200, "GTP-U/UDP/IPv6 " },
+    { 0x000300, "GTP-U/UDP/IPv4/IPv6 " },
+    { 0x000400, "UDP/IPv4 " },
+    { 0x000800, "UDP/IPv6 " },
+    { 0x000C00, "UDP/IPv4/IPv6 " },
+    { 0x001000, "IPv4 " },
+    { 0x002000, "IPv6 " },
+    { 0x003000, "IPv4/IPv6 " },
+    { 0x004000, "C-TAG " },
+    { 0x008000, "S-TAG " },
+    { 0x010000, "N19 Indication " },
+    { 0x020000, "N6 Indication " },
     { 0, NULL }
 };
 
@@ -3507,7 +4101,7 @@ dissect_pfcp_outer_header_creation(tvbuff_t *tvb, packet_info *pinfo, proto_tree
      * The TEID field shall be present if the Outer Header Creation Description requests the creation of a GTP-U header.
      * Otherwise it shall not be present
      */
-    if ((value & 0x0100) || (value & 0x0200)) {
+    if ((value & 0x000100) || (value & 0x000200)) {
         proto_tree_add_item(tree, hf_pfcp_outer_hdr_creation_teid, tvb, offset, 4, ENC_BIG_ENDIAN);
         offset += 4;
     }
@@ -3516,7 +4110,7 @@ dissect_pfcp_outer_header_creation(tvbuff_t *tvb, packet_info *pinfo, proto_tree
     * p to (p+3)   IPv4
     * The IPv4 Address field shall be present if the Outer Header Creation Description requests the creation of a IPv4 header
     */
-    if ((value & 0x0100) || (value & 0x0400) || (value & 0x1000)) {
+    if ((value & 0x000100) || (value & 0x000400) || (value & 0x001000)) {
         proto_tree_add_item(tree, hf_pfcp_outer_hdr_creation_ipv4, tvb, offset, 4, ENC_BIG_ENDIAN);
         offset += 4;
     }
@@ -3525,7 +4119,7 @@ dissect_pfcp_outer_header_creation(tvbuff_t *tvb, packet_info *pinfo, proto_tree
     * q to (q+15)   IPv6
     * The IPv6 Address field shall be present if the Outer Header Creation Description requests the creation of a IPv6 header
     */
-    if ((value & 0x0200) || (value & 0x0800) || (value & 0x2000)) {
+    if ((value & 0x000200) || (value & 0x000800) || (value & 0x002000)) {
         proto_tree_add_item(tree, hf_pfcp_outer_hdr_creation_ipv6, tvb, offset, 16, ENC_NA);
         offset += 16;
     }
@@ -3534,7 +4128,7 @@ dissect_pfcp_outer_header_creation(tvbuff_t *tvb, packet_info *pinfo, proto_tree
     * r to (r+1)   Port Number
     * The Port Number field shall be present if the Outer Header Creation Description requests the creation of a UDP/IP header
     */
-    if ((value & 0x0400) || (value & 0x0800)) {
+    if ((value & 0x000400) || (value & 0x000800)) {
         proto_tree_add_item(tree, hf_pfcp_outer_hdr_creation_port, tvb, offset, 2, ENC_BIG_ENDIAN);
         offset += 2;
     }
@@ -3543,7 +4137,7 @@ dissect_pfcp_outer_header_creation(tvbuff_t *tvb, packet_info *pinfo, proto_tree
     * t to (t+2)   C-TAG
     * The C-TAG field shall be present if the Outer Header Creation Description requests the setting of the C-Tag in Ethernet packet
     */
-    if (value & 0x4000) {
+    if (value & 0x004000) {
         offset = decode_pfcp_c_tag(tvb, pinfo, tree, item, offset);
     }
 
@@ -3551,7 +4145,7 @@ dissect_pfcp_outer_header_creation(tvbuff_t *tvb, packet_info *pinfo, proto_tree
     * u to (u+2)   S-TAG
     * The S-TAG field shall be present if the Outer Header Creation Description requests the setting of the S-Tag in Ethernet packet
     */
-    if (value & 0x8000) {
+    if (value & 0x008000) {
         offset = decode_pfcp_s_tag(tvb, pinfo, tree, item, offset);
     }
 
@@ -3597,7 +4191,13 @@ dissect_pfcp_cp_function_features(tvbuff_t *tvb, packet_info *pinfo, proto_tree 
 {
     int offset = 0;
 
-    static const int * pfcp_cp_function_features_flags[] = {
+    static int * const pfcp_cp_function_features_flags[] = {
+        &hf_pfcp_spare_b7,
+        &hf_pfcp_cp_function_features_b6_ardr,
+        &hf_pfcp_cp_function_features_b5_mpas,
+        &hf_pfcp_cp_function_features_b4_bundl,
+        &hf_pfcp_cp_function_features_b3_sset,
+        &hf_pfcp_cp_function_features_b2_epfar,
         &hf_pfcp_cp_function_features_b1_ovrl,
         &hf_pfcp_cp_function_features_b0_load,
         NULL
@@ -3624,7 +4224,7 @@ dissect_pfcp_usage_information(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tr
 {
     int offset = 0;
 
-    static const int * pfcp_usage_information_flags[] = {
+    static int * const pfcp_usage_information_flags[] = {
         &hf_pfcp_spare_h1,
         &hf_pfcp_usage_information_b3_ube,
         &hf_pfcp_usage_information_b2_uae,
@@ -3717,32 +4317,40 @@ dissect_pfcp_ue_ip_address(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, 
     int offset = 0;
     guint64 ue_ip_address_flags;
 
-    static const int * pfcp_ue_ip_address_flags[] = {
-        &hf_pfcp_spare_b7_b4,
+    static int * const pfcp_ue_ip_address_flags[] = {
+        &hf_pfcp_spare_b7,
+        &hf_pfcp_ue_ip_address_flag_b6_v6pl,
+        &hf_pfcp_ue_ip_address_flag_b5_chv6,
+        &hf_pfcp_ue_ip_address_flag_b4_chv4,
         &hf_pfcp_ue_ip_address_flag_b3_v6d,
         &hf_pfcp_ue_ip_address_flag_b2_sd,
         &hf_pfcp_ue_ip_address_flag_b1_v4,
         &hf_pfcp_ue_ip_address_flag_b0_v6,
         NULL
     };
-    /* Octet 5  Spare   IPv6D   S/D     V4      V6*/
+    /* Octet 5  Spare   IPV6PL  CHV6    CHV4   IPv6D   S/D     V4      V6*/
     proto_tree_add_bitmask_with_flags_ret_uint64(tree, tvb, offset, hf_pfcp_ue_ip_address_flags,
         ett_pfcp_ue_ip_address_flags, pfcp_ue_ip_address_flags, ENC_BIG_ENDIAN, BMT_NO_FALSE | BMT_NO_INT | BMT_NO_TFS, &ue_ip_address_flags);
     offset += 1;
 
     /* IPv4 address (if present)*/
-    if ((ue_ip_address_flags & 0x2) == 2) {
+    if ((ue_ip_address_flags & 0x2)) {
         proto_tree_add_item(tree, hf_pfcp_ue_ip_addr_ipv4, tvb, offset, 4, ENC_BIG_ENDIAN);
         offset += 4;
     }
     /* IPv6 address (if present)*/
-    if ((ue_ip_address_flags & 0x1) == 1) {
+    if ((ue_ip_address_flags & 0x1)) {
         proto_tree_add_item(tree, hf_pfcp_ue_ip_add_ipv6, tvb, offset, 16, ENC_NA);
         offset += 16;
     }
     /* IPv6 Prefix Delegation Bits (if present)*/
-    if ((ue_ip_address_flags & 0x8) == 8) {
+    if ((ue_ip_address_flags & 0x8)) {
         proto_tree_add_item(tree, hf_pfcp_ue_ip_add_ipv6_prefix, tvb, offset, 1, ENC_NA);
+        offset += 1;
+    }
+    /* IPv6 Prefix Lengths (if present)*/
+    if ((ue_ip_address_flags & 0x40)) {
+        proto_tree_add_item(tree, hf_pfcp_ue_ip_add_ipv6_prefix_length, tvb, offset, 1, ENC_NA);
         offset += 1;
     }
 
@@ -3769,8 +4377,9 @@ dissect_pfcp_packet_rate(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, pr
     int offset = 0;
     guint64 flags;
 
-    static const int * pfcp_packet_rate_flags[] = {
-        &hf_pfcp_spare_b7_b2,
+    static int * const pfcp_packet_rate_flags[] = {
+        &hf_pfcp_spare_b7_b4,
+        &hf_pfcp_packet_rate_b2_aprc,
         &hf_pfcp_packet_rate_b1_dlpr,
         &hf_pfcp_packet_rate_b0_ulpr,
         NULL
@@ -3781,7 +4390,7 @@ dissect_pfcp_packet_rate(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, pr
     offset += 1;
 
     /* Bit 1 - ULPR (Uplink Packet Rate): If this bit is set to "1", then octets m to (m+2) shall be present */
-    if ((flags & 0x1) == 1) {
+    if ((flags & 0x1)) {
         /* m */
         proto_tree_add_item(tree, hf_pfcp_spare_b7_b3, tvb, offset, 1, ENC_BIG_ENDIAN);
         proto_tree_add_item(tree, hf_pfcp_ul_time_unit, tvb, offset, 1, ENC_BIG_ENDIAN);
@@ -3791,13 +4400,37 @@ dissect_pfcp_packet_rate(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, pr
         offset += 2;
     }
     /* Bit 2 - DLPR (Downlink Packet Rate): If this bit is set to "1", then octets p to (p+2) shall be present*/
-    if ((flags & 0x2) == 2) {
+    if ((flags & 0x2)) {
+        /* p */
         proto_tree_add_item(tree, hf_pfcp_spare_b7_b3, tvb, offset, 1, ENC_BIG_ENDIAN);
         proto_tree_add_item(tree, hf_pfcp_dl_time_unit, tvb, offset, 1, ENC_BIG_ENDIAN);
         offset += 1;
-        /* (m+1) to (m+2)   Maximum Uplink Packet Rate */
+        /* (p+1) to (p+2)   Maximum Uplink Packet Rate */
         proto_tree_add_item(tree, hf_pfcp_max_dl_pr, tvb, offset, 2, ENC_BIG_ENDIAN);
         offset += 2;
+    }
+    /* Bit 4 - APRC (Additional Packet Rate Control) */
+    if ((flags & 0x8)) {
+        /* If bit 1 (ULPR) is set to "1", then octets q to (q+2), the Additional Maximum Uplink Packet Rate shall be present. */
+        if ((flags & 0x1)) {
+            /* q */
+            proto_tree_add_item(tree, hf_pfcp_spare_b7_b3, tvb, offset, 1, ENC_BIG_ENDIAN);
+            proto_tree_add_item(tree, hf_pfcp_a_ul_time_unit, tvb, offset, 1, ENC_BIG_ENDIAN);
+            offset += 1;
+            /* (q+1) to (q+2)   Additional Maximum Uplink Packet Rate */
+            proto_tree_add_item(tree, hf_pfcp_a_max_ul_pr, tvb, offset, 2, ENC_BIG_ENDIAN);
+            offset += 2;
+        }
+        /* If bit 2 (DLPR) is set to "1", then octets r to (r+2), the Additional Maximum Downlink Packet Rate shall be present. */
+        if ((flags & 0x2)) {
+            /* r */
+            proto_tree_add_item(tree, hf_pfcp_spare_b7_b3, tvb, offset, 1, ENC_BIG_ENDIAN);
+            proto_tree_add_item(tree, hf_pfcp_a_dl_time_unit, tvb, offset, 1, ENC_BIG_ENDIAN);
+            offset += 1;
+            /* (r+1) to (r+2)   Additional Maximum Uplink Packet Rate */
+            proto_tree_add_item(tree, hf_pfcp_a_max_dl_pr, tvb, offset, 2, ENC_BIG_ENDIAN);
+            offset += 2;
+        }
     }
 
     if (offset < length) {
@@ -3828,7 +4461,7 @@ dissect_pfcp_outer_hdr_rem(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tr
     int offset = 0;
     guint32 value;
 
-    static const int * pfcp_gtpu_ext_hdr_del_flags[] = {
+    static int * const pfcp_gtpu_ext_hdr_del_flags[] = {
         &hf_pfcp_gtpu_ext_hdr_del_b0_pdu_sess_cont,
         NULL
     };
@@ -3878,7 +4511,7 @@ dissect_pfcp_dl_flow_level_marking(tvbuff_t *tvb, packet_info *pinfo _U_, proto_
     int offset = 0;
     guint64 flags_val;
 
-    static const int * pfcp_dl_flow_level_marking_flags[] = {
+    static int * const pfcp_dl_flow_level_marking_flags[] = {
         &hf_pfcp_spare_b7_b2,
         &hf_pfcp_dl_flow_level_marking_b1_sci,
         &hf_pfcp_dl_flow_level_marking_b0_ttc,
@@ -3978,15 +4611,16 @@ dissect_pfcp_measurement_info(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tre
 {
     int offset = 0;
 
-    static const int * pfcp_measurement_info_flags[] = {
-        &hf_pfcp_spare_b7_b4,
+    static int * const pfcp_measurement_info_flags[] = {
+        &hf_pfcp_spare_b7_b5,
+        &hf_pfcp_measurement_info_b4_mnop,
         &hf_pfcp_measurement_info_b3_istm,
         &hf_pfcp_measurement_info_b2_radi,
         &hf_pfcp_measurement_info_b1_inam,
         &hf_pfcp_measurement_info_b0_mbqe,
         NULL
     };
-    /* Octet 5  Spare   ISTM    INAM    MBQE */
+    /* Octet 5  Spare   MNOP    ISTM    INAM    MBQE */
     proto_tree_add_bitmask_with_flags(tree, tvb, offset, hf_pfcp_measurement_info,
         ett_pfcp_measurement_info, pfcp_measurement_info_flags, ENC_BIG_ENDIAN, BMT_NO_FALSE | BMT_NO_INT);
     offset += 1;
@@ -4004,12 +4638,15 @@ dissect_pfcp_node_report_type(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tre
 {
     int offset = 0;
 
-    static const int * pfcp_node_report_type_flags[] = {
+    static int * const pfcp_node_report_type_flags[] = {
         &hf_pfcp_spare_b7_b1,
+        &hf_pfcp_node_report_type_b3_gpqr,
+        &hf_pfcp_node_report_type_b2_ckdr,
+        &hf_pfcp_node_report_type_b1_uprr,
         &hf_pfcp_node_report_type_b0_upfr,
         NULL
     };
-    /* Octet 5  Spare   INAM    MBQE */
+    /* Octet 5  Spare   GPQR   CKDR   UPRR    MBQE */
     proto_tree_add_bitmask_with_flags(tree, tvb, offset, hf_pfcp_node_report_type,
         ett_pfcp_node_report_type, pfcp_node_report_type_flags, ENC_BIG_ENDIAN, BMT_NO_FALSE | BMT_NO_INT);
     offset += 1;
@@ -4029,7 +4666,7 @@ dissect_pfcp_remote_gtp_u_peer(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tr
     guint64 flags;
     guint32 length_di, length_ni;
 
-    static const int * pfcp_remote_gtp_u_peer_flags[] = {
+    static int * const pfcp_remote_gtp_u_peer_flags[] = {
         &hf_pfcp_spare_b7_b4,
         &hf_pfcp_remote_gtp_u_peer_flags_b3_ni,
         &hf_pfcp_remote_gtp_u_peer_flags_b2_di,
@@ -4107,7 +4744,10 @@ dissect_pfcp_act_predef_rules(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree 
     /* Octet 5 to (n+4) Predefined Rules Name
     * The Predefined Rules Name field shall be encoded as an OctetString
     */
-    proto_tree_add_item(tree, hf_pfcp_predef_rules_name, tvb, offset, length, ENC_NA);
+    if (tvb_ascii_isprint(tvb, offset, length))
+        proto_tree_add_item(tree, hf_pfcp_predef_rules_name_str, tvb, offset, length, ENC_ASCII | ENC_NA);
+    else
+        proto_tree_add_item(tree, hf_pfcp_predef_rules_name, tvb, offset, length, ENC_NA);
 }
 /*
  * 8.2.73   Deactivate Predefined Rules
@@ -4119,7 +4759,10 @@ dissect_pfcp_deact_predef_rules(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tre
     /* Octet 5 to (n+4) Predefined Rules Name
     * The Predefined Rules Name field shall be encoded as an OctetString
     */
-    proto_tree_add_item(tree, hf_pfcp_predef_rules_name, tvb, offset, length, ENC_NA);
+    if (tvb_ascii_isprint(tvb, offset, length))
+        proto_tree_add_item(tree, hf_pfcp_predef_rules_name_str, tvb, offset, length, ENC_ASCII | ENC_NA);
+    else
+        proto_tree_add_item(tree, hf_pfcp_predef_rules_name, tvb, offset, length, ENC_NA);
 }
 /*
  * 8.2.74   FAR ID
@@ -4142,7 +4785,7 @@ decode_pfcp_far_id(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, prot
     offset += 4;
 
     proto_item_append_text(item, "%s %u",
-        ((far_id_flag)? pfcp_id_predef_dynamic_tfs.true_string : pfcp_id_predef_dynamic_tfs.false_string),
+        tfs_get_string(far_id_flag, &pfcp_id_predef_dynamic_tfs),
         (far_id & 0x7fffffff));
 
     return offset;
@@ -4180,7 +4823,7 @@ decode_pfcp_qer_id(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, prot
     offset += 4;
 
     proto_item_append_text(item, "%s %u",
-        ((qer_id_flag)? pfcp_id_predef_dynamic_tfs.true_string : pfcp_id_predef_dynamic_tfs.false_string),
+        tfs_get_string(qer_id_flag, &pfcp_id_predef_dynamic_tfs),
         (qer_id & 0x7fffffff));
 
     return offset;
@@ -4205,7 +4848,7 @@ dissect_pfcp_oci_flags(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, prot
 {
     int offset = 0;
 
-    static const int * pfcp_oci_flags_flags[] = {
+    static int * const pfcp_oci_flags_flags[] = {
         &hf_pfcp_spare_b7_b1,
         &hf_pfcp_oci_flags_b0_aoci,
         NULL
@@ -4229,7 +4872,7 @@ dissect_pfcp_pfcp_assoc_rel_req(tvbuff_t *tvb, packet_info *pinfo, proto_tree *t
 {
     int offset = 0;
 
-    static const int * pfcp_pfcp_assoc_rel_req_flags[] = {
+    static int * const pfcp_pfcp_assoc_rel_req_flags[] = {
         &hf_pfcp_spare_b7_b1,
         &hf_pfcp_pfcp_assoc_rel_req_b0_sarr,
         NULL
@@ -4383,29 +5026,29 @@ dissect_pfcp_failed_rule_id(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *t
 /*
  * 8.2.81    Time Quota Mechanism
  */
-static const value_string pfcp_time_qouta_mechanism_bti_type_vals[] = {
+static const value_string pfcp_time_quota_mechanism_bti_type_vals[] = {
     { 0, "CTP" },
     { 1, "DTP" },
     { 0, NULL }
 };
 
 static void
-dissect_pfcp_time_qouta_mechanism(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, proto_item *item _U_, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
+dissect_pfcp_time_quota_mechanism(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, proto_item *item _U_, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
 {
     int offset = 0;
     guint32 bti_type;
 
     /* Octet 5  BIT Type */
-    proto_tree_add_item_ret_uint(tree, hf_pfcp_time_qouta_mechanism_bti_type, tvb, offset, 1, ENC_BIG_ENDIAN, &bti_type);
+    proto_tree_add_item_ret_uint(tree, hf_pfcp_time_quota_mechanism_bti_type, tvb, offset, 1, ENC_BIG_ENDIAN, &bti_type);
     offset++;
 
-    proto_item_append_text(item, "%s", val_to_str_const(bti_type, pfcp_time_qouta_mechanism_bti_type_vals, "Unknown"));
+    proto_item_append_text(item, "%s", val_to_str_const(bti_type, pfcp_time_quota_mechanism_bti_type_vals, "Unknown"));
 
     /* Base Time Interval
     * The Base Time Interval, shall be encoded as an Unsigned32
     * as specified in subclause 7.2.29 of 3GPP TS 32.299
     */
-    proto_tree_add_item(tree, hf_pfcp_time_qouta_mechanism_bti, tvb, offset, 4, ENC_BIG_ENDIAN);
+    proto_tree_add_item(tree, hf_pfcp_time_quota_mechanism_bti, tvb, offset, 4, ENC_BIG_ENDIAN);
     offset += 4;
 
     if (offset < length) {
@@ -4413,7 +5056,7 @@ dissect_pfcp_time_qouta_mechanism(tvbuff_t *tvb, packet_info *pinfo _U_, proto_t
     }
 }
 /*
- * 8.2.82    User Plane IP Resource Information
+ * 8.2.82    User Plane IP Resource Information (removed in Rel 16.3)
  */
 static void
 dissect_pfcp_user_plane_ip_resource_infomation(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item _U_, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
@@ -4422,7 +5065,7 @@ dissect_pfcp_user_plane_ip_resource_infomation(tvbuff_t *tvb, packet_info *pinfo
     guint64 upiri_flags_val;
     guint32 upiri_teid_range;
 
-    static const int * pfcp_upiri_flags[] = {
+    static int * const pfcp_upiri_flags[] = {
         &hf_pfcp_spare_b7_b6,
         &hf_pfcp_upiri_flg_b6_assosi,
         &hf_pfcp_upiri_flg_b5_assoni,
@@ -4457,7 +5100,7 @@ dissect_pfcp_user_plane_ip_resource_infomation(tvbuff_t *tvb, packet_info *pinfo
 
     if (upiri_teid_range > 0)
     {
-        /* Octet 6    TEID Range */
+        /* Octet t    TEID Range */
         proto_tree_add_item(tree, hf_pfcp_upiri_teid_range, tvb, offset, 1, ENC_BIG_ENDIAN);
         offset++;
     }
@@ -4538,11 +5181,8 @@ dissect_pfcp_multiplier(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree,
 static void
 dissect_pfcp_aggregated_urr_id_ie(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, proto_item *item, guint16 length _U_, guint8 message_type _U_, pfcp_session_args_t *args _U_)
 {
-    guint32 value;
     /* 5 to 8  URR ID */
-    proto_tree_add_item_ret_uint(tree, hf_pfcp_aggregated_urr_id_ie_urr_id, tvb, 0, 4, ENC_BIG_ENDIAN, &value);
-
-    proto_item_append_text(item, "%u", value);
+    decode_pfcp_urr_id(tvb, pinfo, tree, item, 0);
 }
 
 /*
@@ -4554,7 +5194,7 @@ dissect_pfcp_subsequent_volume_quota(tvbuff_t *tvb, packet_info *pinfo, proto_tr
     int offset = 0;
     guint64 flags_val;
 
-    static const int * pfcp_subsequent_volume_quota_flags[] = {
+    static int * const pfcp_subsequent_volume_quota_flags[] = {
         &hf_pfcp_spare_b7_b3,
         &hf_pfcp_subsequent_volume_quota_b2_dlvol,
         &hf_pfcp_subsequent_volume_quota_b1_ulvol,
@@ -4696,7 +5336,7 @@ dissect_pfcp_additional_usage_reports_information(tvbuff_t *tvb, packet_info *pi
      *  Bit 7 of Octet 5 is the most significant bit and bit 1 of Octet 6 is the least significant bit.
      *  The bit 8 of octet 5 shall encode the AURI (Additional Usage Reports Indication) flag{...}.
     */
-    static const int * pfcp_additional_usage_reports_information_flags[] = {
+    static int * const pfcp_additional_usage_reports_information_flags[] = {
         &hf_pfcp_additional_usage_reports_information_b15_auri,
         &hf_pfcp_additional_usage_reports_information_b14_b0_number_value,
         NULL
@@ -4734,7 +5374,7 @@ static void dissect_pfcp_mac_address(tvbuff_t *tvb, packet_info *pinfo, proto_tr
     int offset = 0;
     guint64 flags_val;
 
-    static const int * pfcp_mac_address_flags[] = {
+    static int * const pfcp_mac_address_flags[] = {
         &hf_pfcp_spare_b7_b4,
         &hf_pfcp_mac_address_flags_b3_udes,
         &hf_pfcp_mac_address_flags_b2_usou,
@@ -4824,8 +5464,8 @@ static void dissect_pfcp_ethertype(tvbuff_t *tvb, packet_info *pinfo, proto_tree
 {
     int offset = 0;
 
-    proto_tree_add_item(tree, hf_pfcp_ethertype, tvb, offset, 1, ENC_NA);
-    offset += 1;
+    proto_tree_add_item(tree, hf_pfcp_ethertype, tvb, offset, 2, ENC_NA);
+    offset += 2;
 
     if (offset < length) {
         proto_tree_add_expert(tree, pinfo, &ei_pfcp_ie_data_not_decoded, tvb, offset, -1);
@@ -4841,7 +5481,7 @@ static void dissect_pfcp_proxying(tvbuff_t *tvb, packet_info *pinfo, proto_tree 
     int offset = 0;
     guint64 flags_val;
 
-    static const int * pfcp_proxying_flags[] = {
+    static int * const pfcp_proxying_flags[] = {
         &hf_pfcp_spare_b7_b2,
         &hf_pfcp_proxying_flags_b1_ins,
         &hf_pfcp_proxying_flags_b0_arp,
@@ -4882,7 +5522,7 @@ static void dissect_pfcp_ethernet_filter_properties(tvbuff_t *tvb, packet_info *
     int offset = 0;
     guint64 flags_val;
 
-    static const int * pfcp_ethernet_filter_properties_flags[] = {
+    static int * const pfcp_ethernet_filter_properties_flags[] = {
         &hf_pfcp_spare_b7_b1,
         &hf_pfcp_ethertype_filter_properties_flags_b0_bide,
         NULL
@@ -4925,9 +5565,8 @@ static void dissect_pfcp_user_id(tvbuff_t *tvb, packet_info *pinfo, proto_tree *
     int offset = 0;
     guint64 flags_val;
     guint32 length_imsi, length_imei, length_msisdn, length_nai;
-    const gchar *mei_str;
 
-    static const int * pfcp_user_id_flags[] = {
+    static int * const pfcp_user_id_flags[] = {
         &hf_pfcp_spare_b7_b3,
         &hf_pfcp_user_id_flags_b3_naif,
         &hf_pfcp_user_id_flags_b2_msisdnf,
@@ -4961,8 +5600,7 @@ static void dissect_pfcp_user_id(tvbuff_t *tvb, packet_info *pinfo, proto_tree *
         * a default digit set of 0-9 returning "?" for overdecadic digits a pointer to the EP
         * allocated string will be returned.
         */
-        mei_str = tvb_bcd_dig_to_wmem_packet_str( tvb, offset, length_imei, NULL, FALSE);
-        proto_tree_add_string(tree, hf_pfcp_user_id_imei, tvb, offset, length_imei, mei_str);
+        proto_tree_add_item(tree, hf_pfcp_user_id_imei, tvb, offset, length_imei, ENC_BCD_DIGITS_0_9);
         offset += length_imei;
     }
 
@@ -4999,12 +5637,12 @@ static void dissect_pfcp_ethernet_pdu_session_information(tvbuff_t *tvb, packet_
 {
     int offset = 0;
 
-    static const int * pfcp_ethernet_pdu_session_information_flags[] = {
+    static int * const pfcp_ethernet_pdu_session_information_flags[] = {
         &hf_pfcp_spare_b7_b1,
         &hf_pfcp_ethernet_pdu_session_information_flags_b0_ethi,
         NULL
     };
-    /* Octet 5  Spare   IMEIF   IMSIF */
+    /* Octet 5  Spare   ETHI */
     proto_tree_add_bitmask_with_flags(tree, tvb, offset, hf_pfcp_ethernet_pdu_session_information_flags,
         ett_pfcp_ethernet_pdu_session_information, pfcp_ethernet_pdu_session_information_flags, ENC_BIG_ENDIAN, BMT_NO_FALSE | BMT_NO_INT | BMT_NO_TFS);
     offset += 1;
@@ -5022,7 +5660,7 @@ static void
 dissect_pfcp_mac_addresses_detected(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item _U_, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
 {
     int offset = 0;
-    guint32 value, i;
+    guint32 value, i, length_ctag, length_stag;
 
     /* 5   Number of MAC addresses  */
     proto_tree_add_item_ret_uint(tree, hf_pfcp_mac_addresses_detected_number_of_mac_addresses, tvb, offset, 1, ENC_BIG_ENDIAN, &value);
@@ -5033,6 +5671,28 @@ dissect_pfcp_mac_addresses_detected(tvbuff_t *tvb, packet_info *pinfo, proto_tre
     {
         proto_tree_add_item(tree, hf_pfcp_mac_addresses_detected_mac_address, tvb, offset, 6, ENC_NA);
         offset += 6;
+    }
+
+    if (offset == length) {
+        return;
+    }
+
+    /* s   Length of C-TAG */
+    proto_tree_add_item_ret_uint(tree, hf_pfcp_mac_addresses_detected_length_of_ctag, tvb, offset, 1, ENC_BIG_ENDIAN, &length_ctag);
+    offset += 1;
+    /* (s+1) to t    C-TAG */
+    if (length_ctag > 0)
+    {
+        offset = decode_pfcp_c_tag(tvb, pinfo, tree, item, offset);
+    }
+
+    /* u   Length of S-TAG */
+    proto_tree_add_item_ret_uint(tree, hf_pfcp_mac_addresses_detected_length_of_stag, tvb, offset, 1, ENC_BIG_ENDIAN, &length_stag);
+    offset += 1;
+    /* (u+1) to v    S-TAG */
+    if (length_stag > 0)
+    {
+        offset = decode_pfcp_s_tag(tvb, pinfo, tree, item, offset);
     }
 
     if (offset < length) {
@@ -5047,7 +5707,7 @@ static void
 dissect_pfcp_mac_addresses_removed(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item _U_, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
 {
     int offset = 0;
-    guint32 value, i;
+    guint32 value, i, length_ctag, length_stag;
 
     /* 5   Number of MAC addresses  */
     proto_tree_add_item_ret_uint(tree, hf_pfcp_mac_addresses_removed_number_of_mac_addresses, tvb, offset, 1, ENC_BIG_ENDIAN, &value);
@@ -5058,6 +5718,28 @@ dissect_pfcp_mac_addresses_removed(tvbuff_t *tvb, packet_info *pinfo, proto_tree
     {
         proto_tree_add_item(tree, hf_pfcp_mac_addresses_removed_mac_address, tvb, offset, 6, ENC_NA);
         offset += 6;
+    }
+
+    if (offset == length) {
+        return;
+    }
+
+    /* s   Length of C-TAG */
+    proto_tree_add_item_ret_uint(tree, hf_pfcp_mac_addresses_removed_length_of_ctag, tvb, offset, 1, ENC_BIG_ENDIAN, &length_ctag);
+    offset += 1;
+    /* (s+1) to t    C-TAG */
+    if (length_ctag > 0)
+    {
+        offset = decode_pfcp_c_tag(tvb, pinfo, tree, item, offset);
+    }
+
+    /* u   Length of S-TAG */
+    proto_tree_add_item_ret_uint(tree, hf_pfcp_mac_addresses_removed_length_of_stag, tvb, offset, 1, ENC_BIG_ENDIAN, &length_stag);
+    offset += 1;
+    /* (u+1) to v    S-TAG */
+    if (length_stag > 0)
+    {
+        offset = decode_pfcp_s_tag(tvb, pinfo, tree, item, offset);
     }
 
     if (offset < length) {
@@ -5158,7 +5840,7 @@ dissect_pfcp_trace_information(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree
     offset += length_trigger_events;
 
     /* m+1   Session Trace Depth */
-    proto_tree_add_item_ret_uint(tree, hf_pfcp_trace_information_session_trace_depth, tvb, offset, 1, ENC_BIG_ENDIAN, &length_trigger_events);
+    proto_tree_add_item(tree, hf_pfcp_trace_information_session_trace_depth, tvb, offset, 1, ENC_BIG_ENDIAN);
     offset += 1;
 
     /* m+2   Length of List of Interfaces */
@@ -5166,15 +5848,19 @@ dissect_pfcp_trace_information(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree
     offset += 1;
 
     /* (m+3) to p   List of Interfaces */
-    proto_tree_add_item(tree, hf_pfcp_trace_information_list_interfaces, tvb, offset, length_trigger_events, ENC_NA);
+    proto_tree_add_item(tree, hf_pfcp_trace_information_list_interfaces, tvb, offset, length_list_interfaces, ENC_NA);
     offset += length_list_interfaces;
 
     /* p+1   Length of IP address of Trace Collection Entity  */
     proto_tree_add_item_ret_uint(tree, hf_pfcp_trace_information_length_ipaddress, tvb, offset, 1, ENC_BIG_ENDIAN, &length_ipaddress);
     offset += 1;
 
-    /* (p+2) to q   IP Address */
-    proto_tree_add_item(tree, hf_pfcp_trace_information_ipaddress, tvb, offset, length_ipaddress, ENC_NA);
+    /* (p+2) to q   IP Address of Trace Collection Entity */
+    if (length_ipaddress == 4) {
+        proto_tree_add_item(tree, hf_pfcp_trace_information_ipv4, tvb, offset, length_ipaddress, ENC_NA);
+    } else if (length_ipaddress == 16) {
+        proto_tree_add_item(tree, hf_pfcp_trace_information_ipv6, tvb, offset, length_ipaddress, ENC_NA);
+    }
     offset += length_ipaddress;
 
     if (offset < length) {
@@ -5183,32 +5869,32 @@ dissect_pfcp_trace_information(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree
 }
 
 /*
- * 8.2.109    Frame-Route
+ * 8.2.109    Framed-Route
  */
 static void
-dissect_pfcp_frame_route(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, proto_item *item _U_, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
+dissect_pfcp_framed_route(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, proto_item *item _U_, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
 {
-    /* Octet 5 to (n+4) Frame-Route
-    * The Frame-Route field shall be encoded as an Octet String as the value part of the Framed-Route AVP specified in IETF RFC 2865
+    /* Octet 5 to (n+4) Framed-Route
+    * The Framed-Route field shall be encoded as an Octet String as the value part of the Framed-Route AVP specified in IETF RFC 2865
     * RFC 2865:
     * The Text field is one or more octets, and its contents are
     *  implementation dependent.  It is intended to be human readable and
     *  MUST NOT affect operation of the protocol.  It is recommended that
     *  the message contain UTF-8 encoded 10646 [7] characters.
     */
-    proto_tree_add_item(tree, hf_pfcp_frame_route, tvb, 0, length, ENC_UTF_8|ENC_NA);
+    proto_tree_add_item(tree, hf_pfcp_framed_route, tvb, 0, length, ENC_UTF_8|ENC_NA);
 }
 
 /*
- * 8.2.110    Frame-Routing
+ * 8.2.110    Framed-Routing
  */
 static void
-dissect_pfcp_frame_routing(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, proto_item *item _U_, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
+dissect_pfcp_framed_routing(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, proto_item *item _U_, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
 {
-    /* Octet 5 to (n+4) Frame-Routing
-    * The Frame-Routing field shall be encoded as an Octet String as the value part of the Framed-Routing AVP specified in IETF RFC 2865
+    /* Octet 5 to (n+4) Framed-Routing
+    * The Framed-Routing field shall be encoded as an Octet String as the value part of the Framed-Routing AVP specified in IETF RFC 2865
     */
-    proto_tree_add_item(tree, hf_pfcp_frame_routing, tvb, 0, length, ENC_NA);
+    proto_tree_add_item(tree, hf_pfcp_framed_routing, tvb, 0, length, ENC_NA);
 }
 
 /*
@@ -5217,12 +5903,12 @@ dissect_pfcp_frame_routing(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tr
 static void
 dissect_pfcp_framed_ipv6_route(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, proto_item *item _U_, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
 {
-    /* Octet 5 to (n+4) Frame-IPv6-Route
-    * The Frame-IPv6-Route field shall be encoded as an Octet String as the value part of the Framed-IPv6-Route AVP specified in RFC 3162
+    /* Octet 5 to (n+4) Framed-IPv6-Route
+    * The Framed-IPv6-Route field shall be encoded as an Octet String as the value part of the Framed-IPv6-Route AVP specified in RFC 3162
     * RFC 3162
     * "...It is intended to be human readable..."
     */
-    proto_tree_add_item(tree, hf_pfcp_frame_ipv6_route, tvb, 0, length, ENC_UTF_8|ENC_NA);
+    proto_tree_add_item(tree, hf_pfcp_framed_ipv6_route, tvb, 0, length, ENC_UTF_8|ENC_NA);
 }
 
 /*
@@ -5348,7 +6034,7 @@ dissect_pfcp_apn_dnn(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, pr
      * The content of the APN/DNN field shall be the full APN/DNN with both the
      * APN/DNN Network Identifier and APN/DNN Operator Identifier
      */
-     /* NOTE:	The APN/DNN field is not encoded as a dotted string as commonly used in documentation. */
+     /* NOTE: The APN/DNN field is not encoded as a dotted string as commonly used in documentation. */
 
     const guint8* string_value;
     proto_tree_add_item_ret_string(tree, hf_pfcp_apn_dnn, tvb, offset, length, ENC_ASCII | ENC_NA, wmem_packet_scope(), &string_value);
@@ -5378,6 +6064,11 @@ static const value_string pfcp_tgpp_interface_type_vals[] = {
     { 13, "N3 Untrusted Non-3GPP Access" },
     { 14, "N3 for data forwarding" },
     { 15, "N9" },
+    { 16, "SGi" },
+    { 17, "N6" },
+    { 18, "N19" },
+    { 19, "S8-U" },
+    { 20, "Gp-U" },
     { 0, NULL }
 };
 
@@ -5407,7 +6098,7 @@ dissect_pfcp_pfcpsrreq_flags(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree
 {
     int offset = 0;
 
-    static const int * pfcp_pfcpsrreq_flags[] = {
+    static int * const pfcp_pfcpsrreq_flags[] = {
         &hf_pfcp_spare_b7_b1,
         &hf_pfcp_pfcpsrreq_flags_b0_psdbu,
         NULL
@@ -5431,7 +6122,7 @@ dissect_pfcp_pfcpaureq_flags(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree
 {
     int offset = 0;
 
-    static const int * pfcp_pfcpaureq_flags[] = {
+    static int * const pfcp_pfcpaureq_flags[] = {
         &hf_pfcp_spare_b7_b1,
         &hf_pfcp_pfcpaureq_flags_b0_parps,
         NULL
@@ -5470,7 +6161,7 @@ dissect_pfcp_activation_time(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree
 }
 
 /*
- * 8.2.122   Dectivation Time
+ * 8.2.122   Deactivation Time
  */
 static void
 dissect_pfcp_deactivation_time(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
@@ -5595,8 +6286,9 @@ dissect_pfcp_weight(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, pro
 static const value_string pfcp_priority_vals[] = {
     { 0, "Active" },
     { 1, "Standby" },
-    { 2, "High" },
-    { 3, "Low" },
+    { 2, "No Standby" },
+    { 3, "High" },
+    { 4, "Low" },
     { 0, NULL }
 };
 
@@ -5625,11 +6317,19 @@ static void
 dissect_pfcp_ue_ip_address_pool_identity(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, proto_item *item _U_, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
 {
     int offset = 0;
-    /* Octet 5 to (n+4) UE IP address Pool Identity
+    guint32 pool_length;
+
+    /* Octet 7 to "k" UE IP address Pool Identity
     * The UE IP address Pool Identity field shall be encoded as an OctetString
     * (see the Framed-Ipv6-Pool and Framed-Pool in clause 12.6.3 of 3GPP TS 29.561).
     */
-    proto_tree_add_item(tree, hf_pfcp_ue_ip_address_pool_identity, tvb, offset, length, ENC_NA);
+    proto_tree_add_item_ret_uint(tree, hf_pfcp_ue_ip_address_pool_length, tvb, 0, 1, ENC_BIG_ENDIAN, &pool_length);
+    proto_tree_add_item(tree, hf_pfcp_ue_ip_address_pool_identity, tvb, offset, pool_length, ENC_NA);
+    offset += pool_length;
+
+    if (offset < length) {
+        proto_tree_add_expert(tree, pinfo, &ei_pfcp_ie_data_not_decoded, tvb, offset, -1);
+    }
 }
 
 /*
@@ -5641,7 +6341,7 @@ dissect_pfcp_alternative_smf_ip_address(tvbuff_t *tvb, packet_info *pinfo, proto
     int offset = 0;
     guint64 alternative_smf_ip_address_flags;
 
-    static const int * pfcp_alternative_smf_ip_address_flags[] = {
+    static int * const pfcp_alternative_smf_ip_address_flags[] = {
         &hf_pfcp_spare_b7_b2,
         &hf_pfcp_b1_v4,
         &hf_pfcp_b0_v6,
@@ -5668,6 +6368,1340 @@ dissect_pfcp_alternative_smf_ip_address(tvbuff_t *tvb, packet_info *pinfo, proto
     if (offset < length) {
         proto_tree_add_expert(tree, pinfo, &ei_pfcp_ie_data_not_decoded, tvb, offset, -1);
     }
+}
+
+/*
+ * 8.2.130   Packet Replication and Detection Carry-On Information
+ */
+static void
+dissect_pfcp_packet_replication_and_detection_carry_on_information(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item _U_, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
+{
+    int offset = 0;
+
+    static int * const pfcp_packet_replication_and_detection_carry_on_information_flags[] = {
+        &hf_pfcp_spare_b7_b4,
+        &hf_pfcp_packet_replication_and_detection_carry_on_information_flags_b3_dcaroni,
+        &hf_pfcp_packet_replication_and_detection_carry_on_information_flags_b2_prin6i,
+        &hf_pfcp_packet_replication_and_detection_carry_on_information_flags_b1_prin19i,
+        &hf_pfcp_packet_replication_and_detection_carry_on_information_flags_b0_priueai,
+        NULL
+    };
+    /* Octet 5  Spare   Spare   Spare   Spare   DCARONI   PRIN6I   PRIN19I   PRIUEAI */
+    proto_tree_add_bitmask_with_flags(tree, tvb, offset, hf_pfcp_packet_replication_and_detection_carry_on_information_flags,
+        ett_pfcp_packet_replication_and_detection_carry_on_information, pfcp_packet_replication_and_detection_carry_on_information_flags, ENC_BIG_ENDIAN, BMT_NO_FALSE | BMT_NO_INT);
+    offset += 1;
+
+    if (offset < length) {
+        proto_tree_add_expert(tree, pinfo, &ei_pfcp_ie_data_not_decoded, tvb, offset, -1);
+    }
+}
+
+/*
+ * 8.2.131   SMF Set ID
+ */
+static void
+dissect_pfcp_smf_set_id(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
+{
+    int offset = 0;
+
+    /* Octet 5  Spare */
+    proto_tree_add_item(tree, hf_pfcp_spare, tvb, offset, 1, ENC_BIG_ENDIAN);
+    offset++;
+
+    /* 6 to m  FQDN */
+    offset = decode_pfcp_fqdn(tvb, pinfo, tree, item, offset, length);
+
+    if (offset < length) {
+        proto_tree_add_expert(tree, pinfo, &ei_pfcp_ie_data_not_decoded, tvb, offset, -1);
+    }
+}
+
+/*
+ * 8.2.132   Quota Validity Time
+ */
+static void
+dissect_pfcp_quota_validity_time(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
+{
+    int offset = 0;
+    guint value;
+
+    /* The Quota Validity Time value shall be encoded as an Unsigned32 binary integer value. */
+    proto_tree_add_item_ret_uint(tree, hf_pfcp_validity_time_value, tvb, offset, 4, ENC_BIG_ENDIAN, &value);
+    offset += 4;
+
+    proto_item_append_text(item, "%u", value);
+
+    if (offset < length) {
+        proto_tree_add_expert(tree, pinfo, &ei_pfcp_ie_data_not_decoded, tvb, offset, -1);
+    }
+}
+
+/*
+ * 8.2.133   Number of Reports
+ */
+static void
+dissect_pfcp_number_of_reports(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
+{
+    guint value;
+
+    /* Number of Reports, an Unigned16 binary integer value excluding the first value "0". */
+    proto_tree_add_item_ret_uint(tree, hf_pfcp_number_of_reports, tvb, 0, length, ENC_BIG_ENDIAN, &value);
+    proto_item_append_text(item, "%u", value);
+}
+
+/*
+ * 8.2.134   PFCPASRsp-Flags
+ */
+static void
+dissect_pfcp_pfcpasrsp_flags(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item _U_, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
+{
+    int offset = 0;
+
+    static int * const pfcp_pfcpasrsp_flags_flags[] = {
+        &hf_pfcp_spare_b7_b2,
+        &hf_pfcp_pfcpasrsp_flags_flags_b1_uupsi,
+        &hf_pfcp_pfcpasrsp_flags_flags_b0_psrei,
+        NULL
+    };
+    /* Octet 5  Spare   UUPSI   PSREI */
+    proto_tree_add_bitmask_with_flags(tree, tvb, offset, hf_pfcp_pfcpasrsp_flags_flags,
+        ett_pfcp_pfcpasrsp_flags, pfcp_pfcpasrsp_flags_flags, ENC_BIG_ENDIAN, BMT_NO_FALSE | BMT_NO_INT);
+    offset += 1;
+
+    if (offset < length) {
+        proto_tree_add_expert(tree, pinfo, &ei_pfcp_ie_data_not_decoded, tvb, offset, -1);
+    }
+}
+
+/*
+ * 8.2.135   CP PFCP Entity IP Address
+ */
+static void
+dissect_pfcp_cp_pfcp_entity_ip_address(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item _U_, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
+{
+    int offset = 0;
+    guint64 cp_pfcp_entity_ip_address_flags;
+
+    static int * const pfcp_cp_pfcp_entity_ip_address_flags[] = {
+        &hf_pfcp_spare_b7_b2,
+        &hf_pfcp_b1_v4,
+        &hf_pfcp_b0_v6,
+        NULL
+    };
+    /* Octet 5  Spare   V4  V6 */
+    proto_tree_add_bitmask_with_flags_ret_uint64(tree, tvb, offset, hf_pfcp_cp_pfcp_entity_ip_address_flags,
+        ett_pfcp_cp_pfcp_entity_ip_address_flags, pfcp_cp_pfcp_entity_ip_address_flags, ENC_BIG_ENDIAN, BMT_NO_FALSE | BMT_NO_INT | BMT_NO_TFS, &cp_pfcp_entity_ip_address_flags);
+    offset += 1;
+
+    /* IPv4 address (if present) */
+    if ((cp_pfcp_entity_ip_address_flags & 0x2)) {
+        proto_tree_add_item(tree, hf_pfcp_cp_pfcp_entity_ip_address_ipv4, tvb, offset, 4, ENC_BIG_ENDIAN);
+        proto_item_append_text(item, ", IPv4 %s", tvb_ip_to_str(tvb, offset));
+        offset += 4;
+    }
+    /* IPv6 address (if present) */
+    if ((cp_pfcp_entity_ip_address_flags & 0x1)) {
+        proto_tree_add_item(tree, hf_pfcp_cp_pfcp_entity_ip_address_ipv6, tvb, offset, 16, ENC_NA);
+        proto_item_append_text(item, ", IPv6 %s", tvb_ip6_to_str(tvb, offset));
+        offset += 16;
+    }
+
+    if (offset < length) {
+        proto_tree_add_expert(tree, pinfo, &ei_pfcp_ie_data_not_decoded, tvb, offset, -1);
+    }
+}
+
+/*
+ * 8.2.136   PFCPSEReq-Flags
+ */
+static void
+dissect_pfcp_pfcpsereq_flags(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item _U_, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
+{
+    int offset = 0;
+
+    static int * const pfcp_pfcpsereq_flags_flags[] = {
+        &hf_pfcp_spare_b7_b1,
+        &hf_pfcp_pfcpsereq_flags_flags_b0_resti,
+        NULL
+    };
+    /* Octet 5  Spare   RESTI */
+    proto_tree_add_bitmask_with_flags(tree, tvb, offset, hf_pfcp_pfcpsereq_flags_flags,
+        ett_pfcp_pfcpsereq_flags, pfcp_pfcpsereq_flags_flags, ENC_BIG_ENDIAN, BMT_NO_FALSE | BMT_NO_INT);
+    offset += 1;
+
+    if (offset < length) {
+        proto_tree_add_expert(tree, pinfo, &ei_pfcp_ie_data_not_decoded, tvb, offset, -1);
+    }
+}
+
+/*
+ * 8.2.137   IP Multicast Address
+ */
+static void
+dissect_pfcp_ip_multicast_address(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item _U_, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
+{
+    int offset = 0;
+    guint64 ip_multicast_address_flags;
+
+    static int * const pfcp_ip_multicast_address_flags[] = {
+        &hf_pfcp_spare_b7_b4,
+        &hf_pfcp_ip_multicast_address_flags_b3_any,
+        &hf_pfcp_ip_multicast_address_flags_b2_range,
+        &hf_pfcp_b1_v4,
+        &hf_pfcp_b0_v6,
+        NULL
+    };
+    /* Octet 5  Spare   A(Any)   R(Range)   V4  V6 */
+    proto_tree_add_bitmask_with_flags_ret_uint64(tree, tvb, offset, hf_pfcp_ip_multicast_address_flags,
+        ett_pfcp_ip_multicast_address_flags, pfcp_ip_multicast_address_flags, ENC_BIG_ENDIAN, BMT_NO_FALSE | BMT_NO_INT | BMT_NO_TFS, &ip_multicast_address_flags);
+    offset += 1;
+
+    /* Any: If this bit is set to "1", this indicates any IP multicast address; in this case, no IP address field shall be included. */
+    if (!(ip_multicast_address_flags & 0x8)) {
+        /* IPv4 address (if present) */
+        if ((ip_multicast_address_flags & 0x2)) {
+            proto_tree_add_item(tree, hf_pfcp_ip_multicast_address_start_ipv4, tvb, offset, 4, ENC_BIG_ENDIAN);
+            offset += 4;
+        }
+        /* IPv6 address (if present) */
+        if ((ip_multicast_address_flags & 0x1)) {
+            proto_tree_add_item(tree, hf_pfcp_ip_multicast_address_start_ipv6, tvb, offset, 16, ENC_NA);
+            offset += 16;
+        }
+        /* Range */
+        if ((ip_multicast_address_flags & 0x4)) {
+            /* IPv4 address (if present) */
+            if ((ip_multicast_address_flags & 0x2)) {
+                proto_tree_add_item(tree, hf_pfcp_ip_multicast_address_end_ipv4, tvb, offset, 4, ENC_BIG_ENDIAN);
+                offset += 4;
+            }
+            /* IPv6 address (if present) */
+            if ((ip_multicast_address_flags & 0x1)) {
+                proto_tree_add_item(tree, hf_pfcp_ip_multicast_address_end_ipv6, tvb, offset, 16, ENC_NA);
+                offset += 16;
+            }
+        }
+    }
+
+    if (offset < length) {
+        proto_tree_add_expert(tree, pinfo, &ei_pfcp_ie_data_not_decoded, tvb, offset, -1);
+    }
+}
+
+/*
+ * 8.2.138   Source IP Address
+ */
+static void
+dissect_pfcp_source_ip_address(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item _U_, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
+{
+    int offset = 0;
+    guint64 source_ip_address_flags;
+
+    static int * const pfcp_source_ip_address_flags[] = {
+        &hf_pfcp_spare_b7_b3,
+        &hf_pfcp_source_ip_address_flags_b2_mpl,
+        &hf_pfcp_b1_v4,
+        &hf_pfcp_b0_v6,
+        NULL
+    };
+    /* Octet 5  Spare   V4  V6 */
+    proto_tree_add_bitmask_with_flags_ret_uint64(tree, tvb, offset, hf_pfcp_source_ip_address_flags,
+        ett_pfcp_source_ip_address_flags, pfcp_source_ip_address_flags, ENC_BIG_ENDIAN, BMT_NO_FALSE | BMT_NO_INT | BMT_NO_TFS, &source_ip_address_flags);
+    offset += 1;
+
+    /* IPv4 address (if present) */
+    if ((source_ip_address_flags & 0x2)) {
+        proto_tree_add_item(tree, hf_pfcp_source_ip_address_ipv4, tvb, offset, 4, ENC_BIG_ENDIAN);
+        proto_item_append_text(item, ", IPv4 %s", tvb_ip_to_str(tvb, offset));
+        offset += 4;
+    }
+    /* IPv6 address (if present) */
+    if ((source_ip_address_flags & 0x1)) {
+        proto_tree_add_item(tree, hf_pfcp_source_ip_address_ipv6, tvb, offset, 16, ENC_NA);
+        proto_item_append_text(item, ", IPv6 %s", tvb_ip6_to_str(tvb, offset));
+        offset += 16;
+    }
+    /* Mask/Prefix Length (if present) */
+    if ((source_ip_address_flags & 0x4)) {
+        proto_tree_add_item(tree, hf_pfcp_source_ip_address_mask_prefix_lengt, tvb, offset, 16, ENC_NA);
+        proto_item_append_text(item, ", IPv6 %s", tvb_ip6_to_str(tvb, offset));
+        offset += 16;
+    }
+
+
+    if (offset < length) {
+        proto_tree_add_expert(tree, pinfo, &ei_pfcp_ie_data_not_decoded, tvb, offset, -1);
+    }
+}
+
+/*
+ * 8.2.139   Packet Rate Status
+ */
+static void
+dissect_pfcp_packet_rate_status(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item _U_, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
+{
+    int offset = 0;
+    guint64 flags_val;
+
+    static int * const pfcp_packet_rate_status_flags[] = {
+        &hf_pfcp_spare_b7_b3,
+        &hf_pfcp_packet_rate_status_flags_b2_apr,
+        &hf_pfcp_packet_rate_status_flags_b1_dl,
+        &hf_pfcp_packet_rate_status_flags_b0_ul,
+        NULL
+    };
+    /* Octet 5  Spare   APR   DL   UL*/
+    proto_tree_add_bitmask_with_flags_ret_uint64(tree, tvb, offset, hf_pfcp_packet_rate_status_flags,
+        ett_pfcp_packet_rate_status, pfcp_packet_rate_status_flags, ENC_BIG_ENDIAN, BMT_NO_FALSE | BMT_NO_INT, &flags_val);
+    offset += 1;
+
+
+    /* Number of Remaining Uplink Packets Allowed */
+    if ((flags_val & 0x1)) {
+        proto_tree_add_item(tree, hf_pfcp_packet_rate_status_ul, tvb, offset, 2, ENC_BIG_ENDIAN);
+        offset += 2;
+
+        if ((flags_val & 0x4)) {
+            proto_tree_add_item(tree, hf_pfcp_packet_rate_status_apr_ul, tvb, offset, 2, ENC_BIG_ENDIAN);
+            offset += 2;
+        }
+    }
+    /* Number of Remaining Downlink Packets Allowed */
+    if ((flags_val & 0x2)) {
+        proto_tree_add_item(tree, hf_pfcp_packet_rate_status_dl, tvb, offset, 2, ENC_BIG_ENDIAN);
+        offset += 2;
+
+        /* Additional number of Remaining Downlink Packets Allowed */
+        if ((flags_val & 0x4)) {
+            proto_tree_add_item(tree, hf_pfcp_packet_rate_status_apr_dl, tvb, offset, 2, ENC_BIG_ENDIAN);
+            offset += 2;
+        }
+    }
+    /* Rate Control Status Validity Time */
+    if (offset < length) {
+        proto_tree_add_item(tree, hf_pfcp_packet_rate_status_validity_time, tvb, offset, 8, ENC_BIG_ENDIAN);
+        offset += 8;
+    }
+
+    if (offset < length) {
+        proto_tree_add_expert(tree, pinfo, &ei_pfcp_ie_data_not_decoded, tvb, offset, -1);
+    }
+}
+
+/*
+ * 8.2.140   Create Bridge Info for TSC
+ */
+static void
+dissect_pfcp_create_bridge_info_for_tsc(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item _U_, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
+{
+    int offset = 0;
+
+    static int * const pfcp_create_bridge_info_for_tsc_flags[] = {
+        &hf_pfcp_spare_b7_b1,
+        &hf_pfcp_create_bridge_info_for_tsc_flags_b0_bii,
+        NULL
+    };
+    /* Octet 5  Spare   BII */
+    proto_tree_add_bitmask_with_flags(tree, tvb, offset, hf_pfcp_create_bridge_info_for_tsc_flags,
+        ett_pfcp_create_bridge_info_for_tsc, pfcp_create_bridge_info_for_tsc_flags, ENC_BIG_ENDIAN, BMT_NO_FALSE | BMT_NO_INT);
+    offset += 1;
+
+    if (offset < length) {
+        proto_tree_add_expert(tree, pinfo, &ei_pfcp_ie_data_not_decoded, tvb, offset, -1);
+    }
+}
+
+/*
+ * 8.2.141   DS-TT Port Number
+ */
+static void
+dissect_pfcp_ds_tt_port_number(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, proto_item *item _U_, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
+{
+    guint value;
+
+    /* The DS-TT Port Number shall contain one Port Number value */
+    proto_tree_add_item_ret_uint(tree, hf_pfcp_ds_tt_port_number, tvb, 0, length, ENC_BIG_ENDIAN, &value);
+    proto_item_append_text(item, "%u", value);
+}
+
+/*
+ * 8.2.142   NW-TT Port Number
+ */
+static void
+dissect_pfcp_nw_tt_port_number(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, proto_item *item _U_, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
+{
+    guint value;
+
+    /* The NW-TT Port Number shall contain one Port Number value */
+    proto_tree_add_item_ret_uint(tree, hf_pfcp_nw_tt_port_number, tvb, 0, length, ENC_BIG_ENDIAN, &value);
+    proto_item_append_text(item, "%u", value);
+}
+
+/*
+ * 8.2.143   TSN Bridge ID
+ */
+static void
+dissect_pfcp_tsn_bridge_id(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item _U_, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
+{
+    int offset = 0;
+    guint64 flags_val;
+
+    static int * const pfcp_tsn_bridge_id_flags[] = {
+        &hf_pfcp_spare_b7_b4,
+        &hf_pfcp_tsn_bridge_id_flags_b0_bid,
+        NULL
+    };
+    /* Octet 5  Spare   BID */
+    proto_tree_add_bitmask_with_flags_ret_uint64(tree, tvb, offset, hf_pfcp_tsn_bridge_id_flags,
+        ett_pfcp_tsn_bridge_id, pfcp_tsn_bridge_id_flags, ENC_BIG_ENDIAN, BMT_NO_FALSE | BMT_NO_INT | BMT_NO_TFS, &flags_val);
+    offset += 1;
+
+    // Bit 1 – BID: If this bit is set to "1", then the Bridge ID value field shall be present,
+    // The Bridge ID value is defined in IEEE.802.1Q clause 14.2.5 and value shall be encoded as an Unisigned64 binary integer.
+    if ((flags_val & 0x1)) {
+        proto_tree_add_item(tree, hf_pfcp_tsn_bridge_id_bridge_id, tvb, offset, 6, ENC_NA);
+        offset += 6;
+    }
+
+    if (offset < length) {
+        proto_tree_add_expert(tree, pinfo, &ei_pfcp_ie_data_not_decoded, tvb, offset, -1);
+    }
+}
+
+/*
+ * 8.2.144   Port Management Information Container
+ */
+static void
+dissect_pfcp_port_management_information_container(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, proto_item *item _U_, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
+{
+    /* Oct 5 The Port Management Information field shall be encoded as an Octet String. */
+    proto_tree_add_item(tree, hf_pfcp_port_management_information, tvb, 0, length, ENC_NA);
+}
+
+/*
+ * 8.2.145   Requested Clock Drift Information
+ */
+static void
+dissect_pfcp_requested_clock_drift_control_information(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item _U_, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
+{
+    int offset = 0;
+
+    static int * const pfcp_requested_clock_drift_control_information_flags[] = {
+        &hf_pfcp_spare_b7_b2,
+        &hf_pfcp_requested_clock_drift_control_information_flags_b1_rrcr,
+        &hf_pfcp_requested_clock_drift_control_information_flags_b0_rrto,
+        NULL
+    };
+    /* Octet 5  Spare   BII */
+    proto_tree_add_bitmask_with_flags(tree, tvb, offset, hf_pfcp_requested_clock_drift_control_information_flags,
+        ett_pfcp_requested_clock_drift_control_information, pfcp_requested_clock_drift_control_information_flags, ENC_BIG_ENDIAN, BMT_NO_FALSE | BMT_NO_INT);
+    offset += 1;
+
+    if (offset < length) {
+        proto_tree_add_expert(tree, pinfo, &ei_pfcp_ie_data_not_decoded, tvb, offset, length);
+    }
+}
+
+/*
+ * 8.2.146   TSN Time Domain Number
+ */
+static void
+dissect_pfcp_tsn_domain_number(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
+{
+    int offset = 0;
+    guint value;
+
+    /* Oct 5 The TSN Time Domain Number value field shall be encoded as a binary integer value. */
+    proto_tree_add_item_ret_uint(tree, hf_pfcp_tsn_time_domain_number_value, tvb, offset, 1, ENC_BIG_ENDIAN, &value);
+    offset++;
+
+    proto_item_append_text(item, "%u", value);
+
+    if (offset < length) {
+        proto_tree_add_expert(tree, pinfo, &ei_pfcp_ie_data_not_decoded, tvb, offset, length);
+    }
+}
+
+/*
+ * 8.2.147   Time Offset Threshold
+ */
+static void
+dissect_pfcp_time_offset_threshold(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item _U_, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
+{
+    int offset = 0;
+
+    /* Oct 5 to 12 The Time Offset Threshold field shall be encoded as a signed64 binary integer value. It shall contain the Time Offset Threshold in nanoseconds. */
+    proto_tree_add_item(tree, hf_pfcp_time_offset_threshold, tvb, offset, 8, ENC_BIG_ENDIAN);
+    offset += 8;
+
+    if (offset < length) {
+        proto_tree_add_expert(tree, pinfo, &ei_pfcp_ie_data_not_decoded, tvb, offset, length);
+    }
+}
+
+/*
+ * 8.2.148   Cumulative rateRatio Threshold
+ */
+static void
+dissect_pfcp_cumulative_rate_ratio_threshold(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item _U_, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
+{
+    int offset = 0;
+
+    /* Oct 5 The Cumulative rateRatio Threshold field shall be encoded as the cumulativeRateRatio (Integer32) specified in clauses 14.4.2 and 15.6 of IEEE Std 802.1AS-Rev/D7.3 [58], i.e. the quantity "(rateRatio- 1.0)(2^41)". */
+    proto_tree_add_item(tree, hf_pfcp_cumulative_rate_ratio_threshold, tvb, offset, 4, ENC_BIG_ENDIAN);
+    offset += 4;
+
+    if (offset < length) {
+        proto_tree_add_expert(tree, pinfo, &ei_pfcp_ie_data_not_decoded, tvb, offset, length);
+    }
+}
+
+/*
+ * 8.2.149   Time Offset Measurement
+ */
+static void
+dissect_pfcp_time_offset_measurement(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item _U_, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
+{
+    int offset = 0;
+
+    /* Oct 5 The Time Offset Measurement field shall be encoded as a signed64 binary integer value. It shall contain the Time Offset Measurement in nanoseconds. */
+    proto_tree_add_item(tree, hf_pfcp_time_offset_measurement, tvb, offset, 8, ENC_BIG_ENDIAN);
+    offset += 8;
+
+    if (offset < length) {
+        proto_tree_add_expert(tree, pinfo, &ei_pfcp_ie_data_not_decoded, tvb, offset, length);
+    }
+}
+
+/*
+ * 8.2.150   Cumulative rateRatio Measurement
+ */
+static void
+dissect_pfcp_cumulative_rate_ratio_measurement(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item _U_, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
+{
+    int offset = 0;
+
+    /* Oct 5 The Cumulative rateRatio Measurement field shall be encoded as the cumulativeRateRatio (Integer32) specified in clauses 14.4.2 and 15.6 of IEEE Std 802.1AS-Rev/D7.3 [58], i.e. the quantity "(rateRatio- 1.0)(2^41)".  */
+    proto_tree_add_item(tree, hf_pfcp_cumulative_rate_ratio_measurement, tvb, offset, 4, ENC_BIG_ENDIAN);
+    offset += 4;
+
+    if (offset < length) {
+        proto_tree_add_expert(tree, pinfo, &ei_pfcp_ie_data_not_decoded, tvb, offset, length);
+    }
+}
+
+/*
+ * 8.2.151   SRR ID
+ */
+static void
+dissect_pfcp_srr_id(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item _U_, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
+{
+    int offset = 0;
+    guint value;
+
+    /* Oct 5 The SRR ID value shall be encoded as a binary integer value. */
+    proto_tree_add_item_ret_uint(tree, hf_pfcp_srr_id, tvb, offset, 1, ENC_BIG_ENDIAN, &value);
+    offset++;
+
+    proto_item_append_text(item, "%u", value);
+
+    if (offset < length) {
+        proto_tree_add_expert(tree, pinfo, &ei_pfcp_ie_data_not_decoded, tvb, offset, length);
+    }
+}
+
+/*
+ * 8.2.152   Requested Access Availability Information
+ */
+static void
+dissect_pfcp_requested_access_availability_control_information(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item _U_, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
+{
+    int offset = 0;
+
+    static int * const pfcp_requested_access_availability_control_information_flags[] = {
+        &hf_pfcp_spare_b7_b1,
+        &hf_pfcp_requested_access_availability_control_information_flags_b0_rrca,
+        NULL
+    };
+    /* Octet 5  Spare   RRCA */
+    proto_tree_add_bitmask_with_flags(tree, tvb, offset, hf_pfcp_requested_access_availability_control_information_flags,
+        ett_pfcp_requested_access_availability_control_information, pfcp_requested_access_availability_control_information_flags, ENC_BIG_ENDIAN, BMT_NO_FALSE | BMT_NO_INT);
+    offset += 1;
+
+    if (offset < length) {
+        proto_tree_add_expert(tree, pinfo, &ei_pfcp_ie_data_not_decoded, tvb, offset, length);
+    }
+}
+
+/*
+ * 8.2.153   Access Availability Information
+ */
+static const value_string pfcp_availability_status_vals[] = {
+    { 0, "Access has become unavailable" },
+    { 1, "Access has become available" },
+    { 0, NULL }
+};
+static const value_string pfcp_availability_type_vals[] = {
+    { 0, "3GPP access type" },
+    { 1, "Non-3GPP access type" },
+    { 0, NULL }
+};
+
+static void
+dissect_pfcp_access_availability_information(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item _U_, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
+{
+    int offset = 0;
+
+    /* Octet 5 */
+    /* Availability Status */
+    proto_tree_add_item(tree, hf_pfcp_availability_status, tvb, offset, 1, ENC_BIG_ENDIAN);
+
+    /* Access Type  */
+    proto_tree_add_item(tree, hf_pfcp_availability_type, tvb, offset, 1, ENC_BIG_ENDIAN);
+    offset++;
+
+    if (offset < length) {
+        proto_tree_add_expert(tree, pinfo, &ei_pfcp_ie_data_not_decoded, tvb, offset, length);
+    }
+}
+
+/*
+ * 8.2.154   MPTCP Control Information
+ */
+static void
+dissect_pfcp_mptcp_control_information(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item _U_, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
+{
+    int offset = 0;
+
+    static int * const pfcp_mptcp_control_information_flags[] = {
+        &hf_pfcp_spare_b7_b1,
+        &hf_pfcp_mptcp_control_information_flags_b0_tci,
+        NULL
+    };
+    /* Octet 5  Spare   RRCA */
+    proto_tree_add_bitmask_with_flags(tree, tvb, offset, hf_pfcp_mptcp_control_information_flags,
+        ett_pfcp_mptcp_control_information, pfcp_mptcp_control_information_flags, ENC_BIG_ENDIAN, BMT_NO_FALSE | BMT_NO_INT);
+    offset += 1;
+
+    if (offset < length) {
+        proto_tree_add_expert(tree, pinfo, &ei_pfcp_ie_data_not_decoded, tvb, offset, length);
+    }
+}
+
+/*
+ * 8.2.155   ATSSS-LL Control Information
+ */
+static void
+dissect_pfcp_atsss_ll_control_information(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item _U_, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
+{
+    int offset = 0;
+
+    static int * const pfcp_atsss_ll_control_information_flags[] = {
+        &hf_pfcp_spare_b7_b1,
+        &hf_pfcp_atsss_ll_control_information_flags_b0_lli,
+        NULL
+    };
+    /* Octet 5  Spare   RRCA */
+    proto_tree_add_bitmask_with_flags(tree, tvb, offset, hf_pfcp_atsss_ll_control_information_flags,
+        ett_pfcp_atsss_ll_control_information, pfcp_atsss_ll_control_information_flags, ENC_BIG_ENDIAN, BMT_NO_FALSE | BMT_NO_INT);
+    offset += 1;
+
+    if (offset < length) {
+        proto_tree_add_expert(tree, pinfo, &ei_pfcp_ie_data_not_decoded, tvb, offset, length);
+    }
+}
+
+/*
+ * 8.2.156   PMF Control Information
+ */
+static void
+dissect_pfcp_pmf_control_information(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item _U_, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
+{
+    int offset = 0;
+
+    static int * const pfcp_pmf_control_information_flags[] = {
+        &hf_pfcp_spare_b7_b2,
+        &hf_pfcp_pmf_control_information_flags_b1_drtti,
+        &hf_pfcp_pmf_control_information_flags_b0_pmfi,
+        NULL
+    };
+    /* Octet 5  Spare   DRTTI   RRCA */
+    proto_tree_add_bitmask_with_flags(tree, tvb, offset, hf_pfcp_pmf_control_information_flags,
+        ett_pfcp_pmf_control_information, pfcp_pmf_control_information_flags, ENC_BIG_ENDIAN, BMT_NO_FALSE | BMT_NO_INT);
+    offset += 1;
+
+    if (offset < length) {
+        proto_tree_add_expert(tree, pinfo, &ei_pfcp_ie_data_not_decoded, tvb, offset, length);
+    }
+}
+
+/*
+ * 8.2.157   MPTCP Address Information
+ */
+static void
+dissect_pfcp_mptcp_address_information(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item _U_, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
+{
+    int offset = 0;
+    guint64 mptcp_address_flags;
+
+    static int * const pfcp_mptcp_ip_address_information_flags[] = {
+        &hf_pfcp_spare_b7_b2,
+        &hf_pfcp_mptcp_address_information_flags_b1_v6,
+        &hf_pfcp_mptcp_address_information_flags_b0_v4,
+        NULL
+    };
+    /* Octet 5  Spare   V6  V4 */
+    proto_tree_add_bitmask_with_flags_ret_uint64(tree, tvb, offset, hf_pfcp_mptcp_address_information_flags,
+        ett_pfcp_mptcp_entity_ip_address_information, pfcp_mptcp_ip_address_information_flags, ENC_BIG_ENDIAN, BMT_NO_FALSE | BMT_NO_INT | BMT_NO_TFS, &mptcp_address_flags);
+    offset += 1;
+
+    /* Octet 6  MPTCP Proxy Type */
+    proto_tree_add_item(tree, hf_pfcp_mptcp_proxy_type, tvb, offset, 1, ENC_NA);
+    offset++;
+
+    /* Octet 7 to 8  MPTCP Proxy Port */
+    proto_tree_add_item(tree, hf_pfcp_mptcp_proxy_port, tvb, offset, 2, ENC_BIG_ENDIAN);
+    offset += 2;
+
+    /* MPTCP Proxy IPv4 address (if present) */
+    if ((mptcp_address_flags & 0x1)) {
+        proto_tree_add_item(tree, hf_pfcp_mptcp_proxy_ip_address_ipv4, tvb, offset, 4, ENC_BIG_ENDIAN);
+        proto_item_append_text(item, ", IPv4 %s", tvb_ip_to_str(tvb, offset));
+        offset += 4;
+    }
+    /* MPTCP Proxy IPv6 address (if present) */
+    if ((mptcp_address_flags & 0x2)) {
+        proto_tree_add_item(tree, hf_pfcp_mptcp_proxy_ip_address_ipv6, tvb, offset, 16, ENC_NA);
+        proto_item_append_text(item, ", IPv6 %s", tvb_ip6_to_str(tvb, offset));
+        offset += 16;
+    }
+
+    if (offset < length) {
+        proto_tree_add_expert(tree, pinfo, &ei_pfcp_ie_data_not_decoded, tvb, offset, -1);
+    }
+}
+
+/*
+ * 8.2.158   UE Link-Specific IP Address
+ */
+static void
+dissect_pfcp_ue_link_specific_ip_address(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item _U_, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
+{
+    int offset = 0;
+    guint64 ue_link_specific_ip_address_flags;
+
+    static int * const pfcp_ue_link_specific_ip_address_flags[] = {
+        &hf_pfcp_spare_b7_b4,
+        &hf_pfcp_ue_link_specific_ip_address_flags_b3_nv6,
+        &hf_pfcp_ue_link_specific_ip_address_flags_b2_nv4,
+        &hf_pfcp_ue_link_specific_ip_address_flags_b1_v6,
+        &hf_pfcp_ue_link_specific_ip_address_flags_b0_v4,
+        NULL
+    };
+    /* Octet 5  Spare  NV6  NV4  V6  V4 */
+    proto_tree_add_bitmask_with_flags_ret_uint64(tree, tvb, offset, hf_pfcp_ue_link_specific_ip_address_flags,
+        ett_pfcp_ue_link_specific_entity_ip_address, pfcp_ue_link_specific_ip_address_flags, ENC_BIG_ENDIAN, BMT_NO_FALSE | BMT_NO_INT | BMT_NO_TFS, &ue_link_specific_ip_address_flags);
+    offset += 1;
+
+    /* UE Link-Specific IPv4 Address for 3GPP Access (if present) */
+    if ((ue_link_specific_ip_address_flags & 0x1)) {
+        proto_tree_add_item(tree, hf_pfcp_ue_link_specific_ip_address_3gpp_ipv4, tvb, offset, 4, ENC_BIG_ENDIAN);
+        offset += 4;
+    }
+    /* UE Link-Specific IPv6 Address for 3GPP Access (if present) */
+    if ((ue_link_specific_ip_address_flags & 0x2)) {
+        proto_tree_add_item(tree, hf_pfcp_ue_link_specific_ip_address_3gpp_ipv6, tvb, offset, 16, ENC_NA);
+        offset += 16;
+    }
+
+    /* UE Link-Specific IPv4 Address for Non-3GPP Access (if present) */
+    if ((ue_link_specific_ip_address_flags & 0x1)) {
+        proto_tree_add_item(tree, hf_pfcp_ue_link_specific_ip_address_non3gpp_ipv4, tvb, offset, 4, ENC_BIG_ENDIAN);
+        offset += 4;
+    }
+    /* UE Link-Specific IPv6 Address for Non-3GPP Access (if present) */
+    if ((ue_link_specific_ip_address_flags & 0x2)) {
+        proto_tree_add_item(tree, hf_pfcp_ue_link_specific_ip_address_non3gpp_ipv6, tvb, offset, 16, ENC_NA);
+        offset += 16;
+    }
+    if (offset < length) {
+        proto_tree_add_expert(tree, pinfo, &ei_pfcp_ie_data_not_decoded, tvb, offset, -1);
+    }
+}
+
+/*
+ * 8.2.159   PMF Address Information
+ */
+static void
+dissect_pfcp_pmf_address_information(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item _U_, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
+{
+    int offset = 0;
+    guint64 pmf_address_information_flags;
+
+    static int * const pfcp_pmf_address_information_flags[] = {
+        &hf_pfcp_spare_b7_b3,
+        &hf_pfcp_pmf_address_information_flags_b2_mac,
+        &hf_pfcp_pmf_address_information_flags_b1_v6,
+        &hf_pfcp_pmf_address_information_flags_b0_v4,
+        NULL
+    };
+    /* Octet 5  Spare   MAC V6  V4 */
+    proto_tree_add_bitmask_with_flags_ret_uint64(tree, tvb, offset, hf_pfcp_pmf_address_information_flags,
+        ett_pfcp_pmf_address_information, pfcp_pmf_address_information_flags, ENC_BIG_ENDIAN, BMT_NO_FALSE | BMT_NO_INT | BMT_NO_TFS, &pmf_address_information_flags);
+    offset += 1;
+
+    /* p to (p+3) PMF IPv4 address (if present) */
+    if ((pmf_address_information_flags & 0x1)) {
+        proto_tree_add_item(tree, hf_pfcp_pmf_address_ipv4, tvb, offset, 4, ENC_BIG_ENDIAN);
+        offset += 4;
+    }
+    /* q to (q+15) PMF IPv6 address (if present) */
+    if ((pmf_address_information_flags & 0x2)) {
+        proto_tree_add_item(tree, hf_pfcp_pmf_address_ipv6, tvb, offset, 16, ENC_NA);
+        offset += 16;
+    }
+    /* r to (r+1) PMF Port for 3GPP */
+    proto_tree_add_item(tree, hf_pfcp_pmf_port_3gpp, tvb, offset, 2, ENC_BIG_ENDIAN);
+    offset += 2;
+
+    /* s to (s+1) PMF Port for Non-3GPP */
+    proto_tree_add_item(tree, hf_pfcp_pmf_port_non3gpp, tvb, offset, 2, ENC_BIG_ENDIAN);
+    offset += 2;
+
+    /* t to (t+5) PMF MAC address for 3GPP access (if present)*/
+    if ((pmf_address_information_flags & 0x4)) {
+        proto_tree_add_item(tree, hf_pfcp_pmf_mac_address_3gpp, tvb, offset, 6, ENC_NA);
+        offset += 6;
+    }
+
+    /* u to (u+5) PMF MAC address for Non-3GPP access (if present)*/
+    if ((pmf_address_information_flags & 0x4)) {
+        proto_tree_add_item(tree, hf_pfcp_pmf_mac_address_non3gpp, tvb, offset, 6, ENC_NA);
+        offset += 6;
+    }
+
+    if (offset < length) {
+        proto_tree_add_expert(tree, pinfo, &ei_pfcp_ie_data_not_decoded, tvb, offset, -1);
+    }
+}
+
+/*
+ * 8.2.160   ATSSS-LL Information
+ */
+static void
+dissect_pfcp_atsss_ll_information(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item _U_, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
+{
+    int offset = 0;
+
+    static int * const pfcp_atsss_ll_information_flags[] = {
+        &hf_pfcp_spare_b7_b1,
+        &hf_pfcp_atsss_ll_information_flags_b0_lli,
+        NULL
+    };
+    /* Octet 5  Spare   LLI */
+    proto_tree_add_bitmask_with_flags(tree, tvb, offset, hf_pfcp_atsss_ll_information_flags,
+        ett_pfcp_atsss_ll_information, pfcp_atsss_ll_information_flags, ENC_BIG_ENDIAN, BMT_NO_FALSE | BMT_NO_INT);
+    offset += 1;
+
+    if (offset < length) {
+        proto_tree_add_expert(tree, pinfo, &ei_pfcp_ie_data_not_decoded, tvb, offset, length);
+    }
+}
+
+/*
+ * 8.2.161   Data Network Access Identifier
+ */
+static void
+dissect_pfcp_data_network_access_identifier(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, proto_item *item _U_, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
+{
+    int offset = 0;
+
+    /* Octet 5 to (n+4) Data Network Access Identifier
+    * The Data Network Access Identifier field shall be encoded as an OctetString
+    */
+    proto_tree_add_item(tree, hf_pfcp_data_network_access_identifier, tvb, offset, length, ENC_NA);
+}
+
+/*
+ * 8.2.162   Average Packet Delay
+ */
+static void
+dissect_pfcp_average_packet_delay(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item _U_, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
+{
+    int offset = 0;
+
+    /* Octet 5 to 8 Delay Value in milliseconds */
+    proto_tree_add_item(tree, hf_pfcp_packet_delay_milliseconds, tvb, offset, 4, ENC_BIG_ENDIAN);
+    offset += 4;
+
+    if (offset < length) {
+        proto_tree_add_expert(tree, pinfo, &ei_pfcp_ie_data_not_decoded, tvb, offset, length);
+    }
+}
+
+/*
+ * 8.2.163   Minimum Packet Delay
+ */
+static void
+dissect_pfcp_minimum_packet_delay(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item _U_, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
+{
+    int offset = 0;
+
+    /* Octet 5 to 8 Delay Value in milliseconds */
+    proto_tree_add_item(tree, hf_pfcp_packet_delay_milliseconds, tvb, offset, 4, ENC_BIG_ENDIAN);
+    offset += 4;
+
+    if (offset < length) {
+        proto_tree_add_expert(tree, pinfo, &ei_pfcp_ie_data_not_decoded, tvb, offset, length);
+    }
+}
+
+/*
+ * 8.2.164   Maximum Packet Delay
+ */
+static void
+dissect_pfcp_maximum_packet_delay(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item _U_, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
+{
+    int offset = 0;
+
+    /* Octet 5 to 8 Delay Value in milliseconds */
+    proto_tree_add_item(tree, hf_pfcp_packet_delay_milliseconds, tvb, offset, 4, ENC_BIG_ENDIAN);
+    offset += 4;
+
+    if (offset < length) {
+        proto_tree_add_expert(tree, pinfo, &ei_pfcp_ie_data_not_decoded, tvb, offset, length);
+    }
+}
+
+/*
+ * 8.2.165   QoS Report Trigger
+ */
+static void
+dissect_pfcp_qos_report_trigger(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item _U_, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
+{
+    int offset = 0;
+
+    static int * const pfcp_qos_report_trigger_flags[] = {
+        &hf_pfcp_spare_b7_b3,
+        &hf_pfcp_qos_report_trigger_flags_b2_ire,
+        &hf_pfcp_qos_report_trigger_flags_b1_thr,
+        &hf_pfcp_qos_report_trigger_flags_b0_per,
+        NULL
+    };
+    /* Octet 5  Spare   IRE THR PER */
+    proto_tree_add_bitmask_with_flags(tree, tvb, offset, hf_pfcp_qos_report_trigger_flags,
+        ett_pfcp_qos_report_trigger, pfcp_qos_report_trigger_flags, ENC_BIG_ENDIAN, BMT_NO_FALSE | BMT_NO_INT);
+    offset += 1;
+
+    if (offset < length) {
+        proto_tree_add_expert(tree, pinfo, &ei_pfcp_ie_data_not_decoded, tvb, offset, length);
+    }
+}
+
+/*
+ * 8.2.166   GTP-U Path Interface Type
+ */
+static void
+dissect_pfcp_gtp_u_path_interface_type(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item _U_, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
+{
+    int offset = 0;
+
+    static int * const pfcp_gtp_u_path_interface_type_flags[] = {
+        &hf_pfcp_spare_b7_b2,
+        &hf_pfcp_gtp_u_path_interface_type_flags_b1_n3,
+        &hf_pfcp_gtp_u_path_interface_type_flags_b0_n9,
+        NULL
+    };
+    /* Octet 5  Spare   N3  N9 */
+    proto_tree_add_bitmask_with_flags(tree, tvb, offset, hf_pfcp_gtp_u_path_interface_type_flags,
+        ett_pfcp_gtp_u_path_interface_type, pfcp_gtp_u_path_interface_type_flags, ENC_BIG_ENDIAN, BMT_NO_FALSE | BMT_NO_INT);
+    offset += 1;
+
+    if (offset < length) {
+        proto_tree_add_expert(tree, pinfo, &ei_pfcp_ie_data_not_decoded, tvb, offset, length);
+    }
+}
+
+/*
+ * 8.2.167   Requested QoS Monitoring
+ */
+static void
+dissect_pfcp_requested_qos_monitoring(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item _U_, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
+{
+    int offset = 0;
+
+    static int * const pfcp_requested_qos_monitoring_flags[] = {
+        &hf_pfcp_spare_b7_b3,
+        &hf_pfcp_requested_qos_monitoring_flags_b2_rp,
+        &hf_pfcp_requested_qos_monitoring_flags_b1_ul,
+        &hf_pfcp_requested_qos_monitoring_flags_b0_dl,
+        NULL
+    };
+    /* Octet 5  Spare   RP  Ul  DL */
+    proto_tree_add_bitmask_with_flags(tree, tvb, offset, hf_pfcp_requested_qos_monitoring_flags,
+        ett_pfcp_requested_qos_monitoring, pfcp_requested_qos_monitoring_flags, ENC_BIG_ENDIAN, BMT_NO_FALSE | BMT_NO_INT);
+    offset += 1;
+
+    if (offset < length) {
+        proto_tree_add_expert(tree, pinfo, &ei_pfcp_ie_data_not_decoded, tvb, offset, length);
+    }
+}
+
+/*
+ * 8.2.168   Reporting Frequency
+ */
+static void
+dissect_pfcp_reporting_frequency(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item _U_, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
+{
+    int offset = 0;
+
+    static int * const pfcp_reporting_frequency_flags[] = {
+        &hf_pfcp_spare_b7_b3,
+        &hf_pfcp_reporting_frequency_flags_b2_sesrl,
+        &hf_pfcp_reporting_frequency_flags_b1_perio,
+        &hf_pfcp_reporting_frequency_flags_b0_evett,
+        NULL
+    };
+    /* Octet 5  Spare   RP  Ul  DL */
+    proto_tree_add_bitmask_with_flags(tree, tvb, offset, hf_pfcp_reporting_frequency_flags,
+        ett_pfcp_reporting_frequency, pfcp_reporting_frequency_flags, ENC_BIG_ENDIAN, BMT_NO_FALSE | BMT_NO_INT);
+    offset += 1;
+
+    if (offset < length) {
+        proto_tree_add_expert(tree, pinfo, &ei_pfcp_ie_data_not_decoded, tvb, offset, length);
+    }
+}
+
+/*
+ * 8.2.169   Packet Delay Thresholds
+ */
+static void
+dissect_pfcp_packet_delay_thresholds(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item _U_, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
+{
+    int offset = 0;
+    guint64 packet_delay_thresholds_flags;
+
+    static int * const pfcp_packet_delay_thresholds_flags[] = {
+        &hf_pfcp_spare_b7_b3,
+        &hf_pfcp_packet_delay_thresholds_flags_b2_rp,
+        &hf_pfcp_packet_delay_thresholds_flags_b1_ul,
+        &hf_pfcp_packet_delay_thresholds_flags_b0_dl,
+        NULL
+    };
+    /* Octet 5  Spare   RP  Ul  DL */
+    proto_tree_add_bitmask_with_flags_ret_uint64(tree, tvb, offset, hf_pfcp_packet_delay_thresholds_flags,
+        ett_pfcp_packet_delay_thresholds, pfcp_packet_delay_thresholds_flags, ENC_BIG_ENDIAN, BMT_NO_FALSE | BMT_NO_INT | BMT_NO_TFS, &packet_delay_thresholds_flags);
+    offset += 1;
+
+    /* m to (m+3) Downlink packet delay threshold */
+    if ((packet_delay_thresholds_flags & 0x1)) {
+        proto_tree_add_item(tree, hf_pfcp_packet_delay_thresholds_downlink, tvb, offset, 4, ENC_BIG_ENDIAN);
+        offset += 4;
+    }
+
+    /* p to (p+3) Uplink packet delay threshold */
+    if ((packet_delay_thresholds_flags & 0x2)) {
+        proto_tree_add_item(tree, hf_pfcp_packet_delay_thresholds_uplink, tvb, offset, 4, ENC_BIG_ENDIAN);
+        offset += 4;
+    }
+
+    /* q to (q+3) Round trip packet delay threshold */
+    if ((packet_delay_thresholds_flags & 0x4)) {
+        proto_tree_add_item(tree, hf_pfcp_packet_delay_thresholds_roundtrip, tvb, offset, 4, ENC_BIG_ENDIAN);
+        offset += 4;
+    }
+
+    if (offset < length) {
+        proto_tree_add_expert(tree, pinfo, &ei_pfcp_ie_data_not_decoded, tvb, offset, length);
+    }
+}
+
+/*
+ * 8.2.170   Minimum Wait Time
+ */
+static void
+dissect_pfcp_minimum_wait_time(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item _U_, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
+{
+    int offset = 0;
+
+    /* Octet 5 to 8     Minimum Wait Time */
+    proto_tree_add_item(tree, hf_pfcp_minimum_wait_time_seconds, tvb, offset, 4, ENC_BIG_ENDIAN);
+    offset += 4;
+
+    if (offset < length) {
+        proto_tree_add_expert(tree, pinfo, &ei_pfcp_ie_data_not_decoded, tvb, offset, length);
+    }
+}
+
+/*
+ * 8.2.171   QoS Monitoring Measurement
+ */
+static void
+dissect_pfcp_qos_monitoring_measurement(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item _U_, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
+{
+    int offset = 0;
+    guint64 qos_monitoring_measurement_flags;
+
+    static int * const pfcp_qos_monitoring_measurement_flags[] = {
+        &hf_pfcp_spare_b7_b4,
+        &hf_pfcp_qos_monitoring_measurement_flags_b3_plmf,
+        &hf_pfcp_qos_monitoring_measurement_flags_b2_rp,
+        &hf_pfcp_qos_monitoring_measurement_flags_b1_ul,
+        &hf_pfcp_qos_monitoring_measurement_flags_b0_dl,
+        NULL
+    };
+    /* Octet 5  Spare   RP  Ul  DL */
+    proto_tree_add_bitmask_with_flags_ret_uint64(tree, tvb, offset, hf_pfcp_qos_monitoring_measurement_flags,
+        ett_pfcp_qos_monitoring_measurement, pfcp_qos_monitoring_measurement_flags, ENC_BIG_ENDIAN, BMT_NO_FALSE | BMT_NO_INT | BMT_NO_TFS, &qos_monitoring_measurement_flags);
+    offset += 1;
+
+    /* m to (m+3) Downlink packet delay threshold */
+    if ((qos_monitoring_measurement_flags & 0x1)) {
+        proto_tree_add_item(tree, hf_pfcp_qos_monitoring_measurement_downlink, tvb, offset, 4, ENC_BIG_ENDIAN);
+        offset += 4;
+    }
+
+    /* p to (p+3) Uplink packet delay threshold */
+    if ((qos_monitoring_measurement_flags & 0x2)) {
+        proto_tree_add_item(tree, hf_pfcp_qos_monitoring_measurement_uplink, tvb, offset, 4, ENC_BIG_ENDIAN);
+        offset += 4;
+    }
+
+    /* q to (q+3) Round trip packet delay threshold */
+    if ((qos_monitoring_measurement_flags & 0x4)) {
+        proto_tree_add_item(tree, hf_pfcp_qos_monitoring_measurement_roundtrip, tvb, offset, 4, ENC_BIG_ENDIAN);
+        offset += 4;
+    }
+
+    if (offset < length) {
+        proto_tree_add_expert(tree, pinfo, &ei_pfcp_ie_data_not_decoded, tvb, offset, length);
+    }
+}
+
+/*
+ * 8.2.172   MT-EDT Control Information
+ */
+static void
+dissect_pfcp_mt_edt_control_information(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item _U_, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
+{
+    int offset = 0;
+
+    static int * const pfcp_mt_edt_control_information_flags[] = {
+        &hf_pfcp_spare_b7_b1,
+        &hf_pfcp_mt_edt_control_information_flags_b0_rdsi,
+        NULL
+    };
+    /* Octet 5  Spare   RDSI */
+    proto_tree_add_bitmask_with_flags(tree, tvb, offset, hf_pfcp_mt_edt_control_information_flags,
+        ett_pfcp_monitoring_measurement, pfcp_mt_edt_control_information_flags, ENC_BIG_ENDIAN, BMT_NO_FALSE | BMT_NO_INT);
+    offset += 1;
+
+    if (offset < length) {
+        proto_tree_add_expert(tree, pinfo, &ei_pfcp_ie_data_not_decoded, tvb, offset, length);
+    }
+}
+
+/*
+ * 8.2.173   DL Data Packets Size
+ */
+static void
+dissect_pfcp_dl_data_packets_size(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item _U_, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
+{
+    int offset = 0;
+
+    /* Oct 5 to 6 DL Data Packets Size  */
+    proto_tree_add_item(tree, hf_pfcp_dl_data_packets_size, tvb, offset, 2, ENC_BIG_ENDIAN);
+    offset += 2;
+
+    if (offset < length) {
+        proto_tree_add_expert(tree, pinfo, &ei_pfcp_ie_data_not_decoded, tvb, offset, length);
+    }
+}
+
+/*
+ * 8.2.174   QER Control Indications
+ */
+static void
+dissect_pfcp_qer_control_indications(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item _U_, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
+{
+    int offset = 0;
+
+    static int * const pfcp_qer_control_indications_o5_flags[] = {
+        &hf_pfcp_spare_b7_b1,
+        &hf_pfcp_qer_control_indications_o5_b0_rcsr,
+        NULL
+    };
+    /* Octet 5  Spare    RCSR */
+    proto_tree_add_bitmask_list(tree, tvb, offset, 1, pfcp_qer_control_indications_o5_flags, ENC_BIG_ENDIAN);
+    offset++;
+
+    if (offset < length) {
+        proto_tree_add_expert(tree, pinfo, &ei_pfcp_ie_data_not_decoded, tvb, offset, -1);
+    }
+
+}
+
+/*
+ * 8.2.175   NF Instance ID
+ */
+static void
+dissect_pfcp_nf_instance_id(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, proto_item *item _U_, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
+{
+    int offset = 0;
+
+    /* Octet 5 to 20    NF Instance ID */
+    proto_tree_add_item(tree, hf_pfcp_nf_instance_id, tvb, offset, length, ENC_NA);
+}
+
+/*
+ * 8.2.176   S-NSSAI
+ */
+static void
+dissect_pfcp_s_nssai(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item _U_, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
+{
+    int offset = 0;
+
+    /* Octet 5    SST */
+    proto_tree_add_item(tree, hf_pfcp_s_nssai_sst, tvb, offset, 1, ENC_NA);
+    offset++;
+
+    /* Octet 6 to 8    SD */
+    proto_tree_add_item(tree, hf_pfcp_s_nssai_sd, tvb, offset, 3, ENC_NA);
+    offset += 3;
+
+    if (offset < length) {
+        proto_tree_add_expert(tree, pinfo, &ei_pfcp_ie_data_not_decoded, tvb, offset, -1);
+    }
+}
+
+/*
+ * 8.2.177    IP version
+ */
+static void
+dissect_pfcp_ip_version(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item _U_, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
+{
+    int offset = 0;
+
+    static int * const pfcp_ip_version_flags[] = {
+        &hf_pfcp_spare_b7_b2,
+        &hf_pfcp_ip_version_flags_b1_v6,
+        &hf_pfcp_ip_version_flags_b0_v4,
+        NULL
+    };
+    /* Octet 5  Spare  V6  V4 */
+    proto_tree_add_bitmask_with_flags(tree, tvb, offset, hf_pfcp_ip_version_flags,
+        ett_pfcp_ip_version, pfcp_ip_version_flags, ENC_BIG_ENDIAN, BMT_NO_FALSE | BMT_NO_INT | BMT_NO_TFS);
+    offset += 1;
+
+    if (offset < length) {
+        proto_tree_add_expert(tree, pinfo, &ei_pfcp_ie_data_not_decoded, tvb, offset, -1);
+    }
+}
+
+/*
+ * 8.2.178   PFCPASReq-Flags
+ */
+static void
+dissect_pfcp_pfcpasreq_flags(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item _U_, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
+{
+    int offset = 0;
+
+    static int * const pfcp_pfcpasreq_flags_flags[] = {
+        &hf_pfcp_spare_b7_b1,
+        &hf_pfcp_pfcpasreq_flags_flags_b0_uupsi,
+        NULL
+    };
+    /* Octet 5  Spare   UUPSI */
+    proto_tree_add_bitmask_with_flags(tree, tvb, offset, hf_pfcp_pfcpasreq_flags_flags,
+        ett_pfcp_pfcpasreq_flags, pfcp_pfcpasreq_flags_flags, ENC_BIG_ENDIAN, BMT_NO_FALSE | BMT_NO_INT);
+    offset += 1;
+
+    if (offset < length) {
+        proto_tree_add_expert(tree, pinfo, &ei_pfcp_ie_data_not_decoded, tvb, offset, -1);
+    }
+}
+
+/*
+ * 8.2.179   Data Status
+ */
+static void
+dissect_pfcp_data_status(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item _U_, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
+{
+    int offset = 0;
+
+    static int * const pfcp_data_status_flags[] = {
+        &hf_pfcp_spare_b7_b2,
+        &hf_pfcp_data_status_flags_b1_buff,
+        &hf_pfcp_data_status_flags_b0_drop,
+        NULL
+    };
+    /* Octet 5  Spare   BUFF    DROP */
+    proto_tree_add_bitmask_with_flags(tree, tvb, offset, hf_pfcp_data_status_flags,
+        ett_pfcp_data_status_flags, pfcp_data_status_flags, ENC_BIG_ENDIAN, BMT_NO_FALSE | BMT_NO_INT);
+    offset += 1;
+
+    if (offset < length) {
+        proto_tree_add_expert(tree, pinfo, &ei_pfcp_ie_data_not_decoded, tvb, offset, -1);
+    }
+}
+
+/*
+ * 8.2.180   RDS Configuration Information
+ */
+static void
+dissect_pfcp_rds_configuration_information(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item _U_, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
+{
+    int offset = 0;
+
+    static int * const pfcp_rds_configuration_information_flags[] = {
+        &hf_pfcp_spare_b7_b1,
+        &hf_pfcp_rds_configuration_information_flags_b0_rds,
+        NULL
+    };
+    /* Octet 5  Spare   RDS */
+    proto_tree_add_bitmask_with_flags(tree, tvb, offset, hf_pfcp_rds_configuration_information_flags,
+        ett_pfcp_rds_configuration_information_flags, pfcp_rds_configuration_information_flags, ENC_BIG_ENDIAN, BMT_NO_FALSE | BMT_NO_INT);
+    offset += 1;
+
+    if (offset < length) {
+        proto_tree_add_expert(tree, pinfo, &ei_pfcp_ie_data_not_decoded, tvb, offset, -1);
+    }
+}
+
+/*
+ * 8.2.181   MPTCP Application Indication
+ */
+static void
+dissect_pfcp_mptcp_application_indication(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item _U_, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
+{
+    int offset = 0;
+
+    static int * const pfcp_mptcp_application_indication_flags[] = {
+        &hf_pfcp_spare_b7_b1,
+        &hf_pfcp_mptcp_application_indication_flags_b0_mai,
+        NULL
+    };
+    /* Octet 5  Spare   MAI */
+    proto_tree_add_bitmask_with_flags(tree, tvb, offset, hf_pfcp_mptcp_application_indication_flags,
+        ett_pfcp_rds_configuration_information_flags, pfcp_mptcp_application_indication_flags, ENC_BIG_ENDIAN, BMT_NO_FALSE | BMT_NO_INT);
+    offset += 1;
+
+    if (offset < length) {
+        proto_tree_add_expert(tree, pinfo, &ei_pfcp_ie_data_not_decoded, tvb, offset, -1);
+    }
+}
+
+/*
+ * 8.2.182   Bridge Management Information Container
+ */
+static void
+dissect_pfcp_bridge_management_information_container(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, proto_item *item _U_, guint16 length, guint8 message_type _U_, pfcp_session_args_t *args _U_)
+{
+    int offset = 0;
+    /* Octet 5 to (n+4) Bridge Management Information Container
+    * The Bridge Management Information Container field shall be encoded as an OctetString.
+    */
+    proto_tree_add_item(tree, hf_pfcp_bridge_management_information_container, tvb, offset, length, ENC_NA);
 }
 
 /* Array of functions to dissect IEs
@@ -5793,7 +7827,7 @@ static const pfcp_ie_t pfcp_ies[] = {
 /*    112 */    { dissect_pfcp_graceful_release_period },                       /* Graceful Release Period                         Extendable / Subclause 8.2.78 */
 /*    113 */    { dissect_pfcp_pdn_type },                                      /* PDN Type                                        Fixed Length / Subclause 8.2.79 */
 /*    114 */    { dissect_pfcp_failed_rule_id },                                /* Failed Rule ID                                  Extendable / Subclause 8.2.80 */
-/*    115 */    { dissect_pfcp_time_qouta_mechanism },                          /* Time Quota Mechanism                            Extendable / Subclause 8.2.81 */
+/*    115 */    { dissect_pfcp_time_quota_mechanism },                          /* Time Quota Mechanism                            Extendable / Subclause 8.2.81 */
 /*    116 */    { dissect_pfcp_user_plane_ip_resource_infomation },             /* User Plane IP Resource Information              Extendable / Subclause 8.2.82 */
 /*    117 */    { dissect_pfcp_user_plane_inactivity_timer },                   /* User Plane Inactivity Timer                     Extendable / Subclause 8.2.83 */
 /*    118 */    { dissect_pfcp_aggregated_urrs },                               /* Aggregated URRs                                 Extendable / Table 7.5.2.4-2 */
@@ -5831,8 +7865,8 @@ static const pfcp_ie_t pfcp_ies[] = {
 /*    150 */    { dissect_pfcp_subsequent_event_quota },                        /* Subsequent Event Quota                          Extendable / Subclause 8.2.106  */
 /*    151 */    { dissect_pfcp_subsequent_event_threshold },                    /* Subsequent Event Threshold                      Extendable / Subclause 8.2.107  */
 /*    152 */    { dissect_pfcp_trace_information },                             /* Trace Information                               Extendable / Subclause 8.2.108  */
-/*    153 */    { dissect_pfcp_frame_route },                                   /* Frame-Route                                     Variable Length / Subclause 8.2.109  */
-/*    154 */    { dissect_pfcp_frame_routing },                                 /* Frame-Routing                                   Fixed Length / Subclause 8.2.110  */
+/*    153 */    { dissect_pfcp_framed_route },                                   /* Framed-Route                                     Variable Length / Subclause 8.2.109  */
+/*    154 */    { dissect_pfcp_framed_routing },                                 /* Framed-Routing                                   Fixed Length / Subclause 8.2.110  */
 /*    155 */    { dissect_pfcp_framed_ipv6_route },                             /* Framed-IPv6-Route                               Variable Length / Subclause 8.2.111  */
 /*    156 */    { dissect_pfcp_event_time_stamp },                              /* Event Time Stamp                                Extendable / Subclause 8.2.114  */
 /*    157 */    { dissect_pfcp_averaging_window },                              /* Averaging Window                                Extendable / Subclause 8.2.115  */
@@ -5857,7 +7891,95 @@ static const pfcp_ie_t pfcp_ies[] = {
 /*    176 */    { dissect_pfcp_update_access_forwarding_action_information_2 }, /* Update Access Forwarding Action Information 2   Extendable / Table 7.5.4.16-3  */
 /*    177 */    { dissect_pfcp_ue_ip_address_pool_identity },                   /* UE IP address Pool Identity                     Variable Length / Clause 8.2.128  */
 /*    178 */    { dissect_pfcp_alternative_smf_ip_address },                    /* Alternative SMF IP Address                      Extendable / Clause 8.2.129  */
-//179 to 32767 Spare. For future use.
+/*    179 */    { dissect_pfcp_packet_replication_and_detection_carry_on_information }, /* Packet Replication and Detection Carry-On Information     Extendable / Clause 8.2.130  */
+/*    180 */    { dissect_pfcp_smf_set_id },                                    /* SMF Set ID                                      Extendable / Clause 8.2.131  */
+/*    181 */    { dissect_pfcp_quota_validity_time },                           /* Quota Validity Time                             Extendable / Clause 8.2.132  */
+/*    182 */    { dissect_pfcp_number_of_reports },                             /* Number of Reports                               Fixed / Clause 8.2.133  */
+/*    183 */    { dissect_pfcp_pfcp_session_retention_information_within_pfcp_association_setup_request }, /* PFCP Session Retention Information (within PFCP Association Setup Request)  Extendable / Table 7.4.4.1-2  */
+/*    184 */    { dissect_pfcp_pfcpasrsp_flags },                               /* PFCPASRsp-Flags                                 Extendable / Clause 8.2.134  */
+/*    185 */    { dissect_pfcp_cp_pfcp_entity_ip_address },                     /* CP PFCP Entity IP Address                       Extendable / Clause 8.2.135  */
+/*    186 */    { dissect_pfcp_pfcpsereq_flags },                               /* PFCPSEReq-Flags                                 Extendable / Clause 8.2.136  */
+/*    187 */    { dissect_pfcp_user_plane_path_recovery_report },               /* User Plane Path Recovery Report                 Extendable / Table 7.4.5.1.3-1  */
+/*    188 */    { dissect_ip_multicast_addressing_info_within_pfcp_session_establishment_request }, /* IP Multicast Addressing Info within PFCP Session Establishment Request  Extendable / Clause 7.5.2.2-4  */
+/*    189 */    { dissect_pfcp_join_ip_multicast_information },                 /* Join IP Multicast Information IE within Usage Report    Extendable / Table 7.5.8.3-4  */
+/*    190 */    { dissect_pfcp_leave_ip_multicast_information },                /* Leave IP Multicast Information IE within Usage Report   Extendable / Table 7.5.8.3-5  */
+/*    191 */    { dissect_pfcp_ip_multicast_address },                          /* IP Multicast Address                            Extendable / Clause 8.2.137  */
+/*    192 */    { dissect_pfcp_source_ip_address },                             /* Source IP Address                               Extendable / Clause 8.2.138  */
+/*    193 */    { dissect_pfcp_packet_rate_status },                            /* Packet Rate Status                              Extendable / Clause 8.2.139  */
+/*    194 */    { dissect_pfcp_create_bridge_info_for_tsc },                    /* Create Bridge Info for TSC                      Extendable / Clause 8.2.140  */
+/*    195 */    { dissect_pfcp_created_bridge_info_for_tsc },                   /* Created Bridge Info for TSC                     Extendable / Table 7.5.3.6-1  */
+/*    196 */    { dissect_pfcp_ds_tt_port_number },                             /* DS-TT Port Number                               Fixed Length / Clause 8.2.141  */
+/*    197 */    { dissect_pfcp_nw_tt_port_number },                             /* NW-TT Port Number                               Fixed Length / Clause 8.2.142  */
+/*    198 */    { dissect_pfcp_tsn_bridge_id },                                 /* TSN Bridge ID                                   Extendable / Clause 8.2.143  */
+/*    199 */    { dissect_pfcp_tsc_management_information_ie_within_pfcp_session_modification_request }, /* TSC Management Information IE within PFCP Session Modification Request  Extendable / Table 7.5.4.18-1  */
+/*    200 */    { dissect_pfcp_tsc_management_information_ie_within_pfcp_session_modification_response }, /* TSC Management Information IE within PFCP Session Modification Response Extendable / Table 7.5.5.3-1  */
+/*    201 */    { dissect_pfcp_tsc_management_information_ie_within_pfcp_session_report_request }, /* TSC Management Information IE within PFCP Session Report Request    Extendable / Table 7.5.8.5-1  */
+/*    202 */    { dissect_pfcp_port_management_information_container },         /* Port Management Information Container           Variable Length / Clause 8.2.144  */
+/*    203 */    { dissect_pfcp_clock_drift_control_information },               /* Clock Drift Control Information                 Extendable / Table 7.4.4.1.2-1  */
+/*    204 */    { dissect_pfcp_requested_clock_drift_control_information },     /* Requested Clock Drift Information               Extendable / Clause 8.2.145  */
+/*    205 */    { dissect_pfcp_clock_drift_report },                            /* Clock Drift Report                              Extendable / Table 7.4.5.1.4-1  */
+/*    206 */    { dissect_pfcp_tsn_domain_number  },                            /* TSN Domain Number                               Extendable / Clause 8.2.146  */
+/*    207 */    { dissect_pfcp_time_offset_threshold },                         /* Time Offset Threshold                           Extendable / Clause 8.2.147  */
+/*    208 */    { dissect_pfcp_cumulative_rate_ratio_threshold },               /* Cumulative rateRatio Threshold                  Extendable / Clause 8.2.148  */
+/*    209 */    { dissect_pfcp_time_offset_measurement },                       /* Time Offset Measurement                         Extendable / Clause 8.2.149  */
+/*    210 */    { dissect_pfcp_cumulative_rate_ratio_measurement },             /* Cumulative rateRatio Measurement                Extendable / Clause 8.2.150  */
+/*    211 */    { dissect_pfcp_remove_srr },                                    /* Remove SRR                                      Extendable/ Table 7.5.4.19-1  */
+/*    212 */    { dissect_pfcp_create_srr },                                    /* Create SRR                                      Extendable/ Table 7.5.2.9-1  */
+/*    213 */    { dissect_pfcp_update_srr },                                    /* Update SRR                                      Extendable/ Table 7.5.4.21-1  */
+/*    214 */    { dissect_pfcp_session_report },                                /* Session Report                                  Extendable / Table 7.5.8.7-1  */
+/*    215 */    { dissect_pfcp_srr_id },                                        /* SRR ID                                          Extendable / Clause 8.2.151  */
+/*    216 */    { dissect_pfcp_access_availability_control_information },       /* Access Availability Control Information         Extendable / Table 7.5.2.9-2  */
+/*    217 */    { dissect_pfcp_requested_access_availability_control_information }, /* Requested Access Availability Information       Extendable / Clause 8.2.152  */
+/*    218 */    { dissect_pfcp_access_availability_report },                    /* Access Availability Report                      Extendable / Table 7.5.8.6-2  */
+/*    219 */    { dissect_pfcp_access_availability_information },               /* Access Availability Information                 Extendable / Clause 8.2.153  */
+/*    220 */    { dissect_pfcp_provide_atsss_control_information },             /* Provide ATSSS Control Information               Extendable / Table 7.5.2.10-1  */
+/*    221 */    { dissect_pfcp_atsss_control_parameters },                      /* ATSSS Control Parameters                        Extendable / Table 7.5.3.7-1  */
+/*    222 */    { dissect_pfcp_mptcp_control_information },                     /* MPTCP Control Information                       Extendable / Clause 8.2.154  */
+/*    223 */    { dissect_pfcp_atsss_ll_control_information },                  /* ATSSS-LL Control Information                    Extendable / Clause 8.2.155  */
+/*    224 */    { dissect_pfcp_pmf_control_information },                       /* PMF Control Information                         Extendable / Clause 8.2.156  */
+/*    225 */    { dissect_pfcp_mptcp_parameters },                              /* MPTCP Parameters                                Extendable / Table 7.5.3.7-2  */
+/*    226 */    { dissect_pfcp_atsss_ll_parameters },                           /* ATSSS-LL Parameters                             Extendable / Table 7.5.3.7-3  */
+/*    227 */    { dissect_pfcp_pmf_parameters },                                /* PMF Parameters                                  Extendable / Table 7.5.3.7-4  */
+/*    228 */    { dissect_pfcp_mptcp_address_information },                     /* MPTCP Address Information                       Extendable / Clause 8.2.157  */
+/*    229 */    { dissect_pfcp_ue_link_specific_ip_address },                   /* UE Link-Specific IP Address                     Extendable / Clause 8.2.158  */
+/*    230 */    { dissect_pfcp_pmf_address_information },                       /* PMF Address Information                         Extendable / Clause 8.2.159  */
+/*    231 */    { dissect_pfcp_atsss_ll_information },                          /* ATSSS-LL Information                            Extendable / Clause 8.2.160  */
+/*    232 */    { dissect_pfcp_data_network_access_identifier },                /* Data Network Access Identifier                  Variable Length / Clause 8.2.161  */
+/*    233 */    { dissect_pfcp_ue_ip_address_pool_information },                /* UE IP address Pool Information                  Extendable / Table 7.4.4.1-3  */
+/*    234 */    { dissect_pfcp_average_packet_delay },                          /* Average Packet Delay                            Extendable / Clause 8.2.162  */
+/*    235 */    { dissect_pfcp_minimum_packet_delay },                          /* Minimum Packet Delay                            Extendable / Clause 8.2.163  */
+/*    236 */    { dissect_pfcp_maximum_packet_delay },                          /* Maximum Packet Delay                            Extendable / Clause 8.2.164  */
+/*    237 */    { dissect_pfcp_qos_report_trigger },                            /* QoS Report Trigger                              Extendable / Clause 8.2.165  */
+/*    238 */    { dissect_pfcp_gtp_u_path_qos_control_information },            /* GTP-U Path QoS Control Information              Extendable / Table 7.4.4.1.3-1  */
+/*    239 */    { dissect_pfcp_gtp_u_path_qos_report },                         /* GTP-U Path QoS Report (PFCP Node Report Request)    Extendable / Table 7.4.5.1.5-1  */
+/*    240 */    { dissect_pfcp_qos_information_in_gtp_u_path_qos_report },      /* QoS Information in GTP-U Path QoS Report        Extendable / Table 7.4.5.1.6-1  */
+/*    241 */    { dissect_pfcp_gtp_u_path_interface_type },                     /* GTP-U Path Interface Type                       Extendable / Clause 8.2.166  */
+/*    242 */    { dissect_pfcp_qos_monitoring_per_qos_flow_control_information }, /* QoS Monitoring per QoS flow Control Information Extendable / Table 7.5.2.9-3  */
+/*    243 */    { dissect_pfcp_requested_qos_monitoring },                      /* Requested QoS Monitoring                        Extendable / Clause 8.2.167  */
+/*    244 */    { dissect_pfcp_reporting_frequency },                           /* Reporting Frequency                             Extendable / Clause 8.2.168  */
+/*    245 */    { dissect_pfcp_packet_delay_thresholds },                       /* Packet Delay Thresholds                         Extendable / Clause 8.2.169  */
+/*    246 */    { dissect_pfcp_minimum_wait_time },                             /* Minimum Wait Time                               Extendable / Clause 8.2.170  */
+/*    247 */    { dissect_pfcp_qos_monitoring_report },                         /* QoS Monitoring Report                           Extendable / Table 7.5.8.6-3  */
+/*    248 */    { dissect_pfcp_qos_monitoring_measurement },                    /* QoS Monitoring Measurement                      Extendable / Clause 8.2.171  */
+/*    249 */    { dissect_pfcp_mt_edt_control_information },                    /* MT-EDT Control Information                      Extendable / Clause 8.2.172  */
+/*    250 */    { dissect_pfcp_dl_data_packets_size },                          /* DL Data Packets Size                            Extendable / Clause 8.2.173  */
+/*    251 */    { dissect_pfcp_qer_control_indications },                       /* QER Control Indications                         Extendable / Clause 8.2.174  */
+/*    252 */    { dissect_pfcp_packet_rate_status_report_ie_within_pfcp_session_deletion_response }, /* Packet Rate Status Report IE within PFCP Session Deletion Response     Extendable / Table 7.5.7.1-2  */
+/*    253 */    { dissect_pfcp_nf_instance_id },                                /* NF Instance ID                                  Extendable / Clause 8.2.175  */
+/*    254 */    { dissect_pfcp_ethernet_context_information_within_pfcp_session_modification_request }, /* Ethernet Context Information within PFCP Session Modification Request     Extendable / Table 7.5.4.21-1  */
+/*    255 */    { dissect_pfcp_redundant_transmission_parameters },             /* Redundant Transmission Parameters               Extendable / Table 7.5.2.2-5  */
+/*    256 */    { dissect_pfcp_updated_pdr_ie_within_pfcp_session_report_response }, /* Updated PDR IE within PFCP Session Report Response     Extendable / Table 7.5.9.3-1  */
+/*    257 */    { dissect_pfcp_s_nssai },                                       /* S-NSSAI                                         Fixed Length / Clause 8.2.176 */
+/*    258 */    { dissect_pfcp_ip_version },                                    /* IP version                                      Extendable / Clause 8.2.177 */
+/*    259 */    { dissect_pfcp_pfcpasreq_flags },                               /* PFCPASReq-Flags                                 Extendable / Clause 8.2.178 */
+/*    260 */    { dissect_pfcp_data_status },                                   /* Data Status                                     Extendable / Clause 8.2.179 */
+/*    261 */    { dissect_pfcp_provide_rds_configuration_information_ie_within_pfcp_session_modification_request }, /* Provide RDS Configuration Information IE within PFCP Session Establishment Request   Extendable / Table 7.5.2.11-1  */
+/*    262 */    { dissect_pfcp_rds_configuration_information },                 /* RDS Configuration Information                   Extendable / Clause 8.2.180  */
+/*    263 */    { dissect_pfcp_query_packet_rate_status_ie_within_pfcp_session_modification_request }, /* Query Packet Rate Status IE within PFCP Session Modification Request      Extendable / Table 7.5.4.22-1  */
+/*    264 */    { dissect_pfcp_query_packet_rate_status_report_ie_within_pfcp_session_modification_response }, /* Query Packet Rate Status Report IE within PFCP Session Modification Response      Extendable / Table 7.5.5.4-1  */
+/*    265 */    { dissect_pfcp_mptcp_application_indication },                  /* MPTCP Applicable Indication                     Extendable / Clause 8.2.181 */
+/*    266 */    { dissect_pfcp_bridge_management_information_container },       /* Bridge Management Information Container         Variable Length / Clause 8.2.182 */
+//267 to 32767 Spare. For future use.
 //32768 to 65535 Vendor-specific IEs.
     { NULL },                                                        /* End of List */
 };
@@ -6030,7 +8152,7 @@ dissect_pfcp_grouped_ie(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, pro
     grouped_tree = proto_item_add_subtree(tree, ett_index);
 
     new_tvb = tvb_new_subset_length(tvb, offset, length);
-    dissect_pfcp_ies_common(new_tvb, pinfo, grouped_tree, 0, message_type, args);
+    dissect_pfcp_ies_common(new_tvb, pinfo, grouped_tree, offset, length, message_type, args);
 
 }
 
@@ -6330,12 +8452,222 @@ dissect_pfcp_update_access_forwarding_action_information_2(tvbuff_t *tvb, packet
 }
 
 static void
-dissect_pfcp_ies_common(tvbuff_t * tvb, packet_info * pinfo, proto_tree * tree, gint offset, guint8 message_type, pfcp_session_args_t *args)
+dissect_pfcp_pfcp_session_retention_information_within_pfcp_association_setup_request(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args)
+{
+    dissect_pfcp_grouped_ie(tvb, pinfo, tree, item, length, message_type, ett_pfcp_elem[PFCP_IE_PFCP_SESSION_RETENTION_INFORMATION_WITHIN_ASSOCIATION_SETUP_REQUEST], args);
+}
+
+static void
+dissect_pfcp_user_plane_path_recovery_report(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args)
+{
+    dissect_pfcp_grouped_ie(tvb, pinfo, tree, item, length, message_type, ett_pfcp_elem[PFCP_IE_USER_PLANE_PATH_RECOVERY_REPORT], args);
+}
+
+static void
+dissect_ip_multicast_addressing_info_within_pfcp_session_establishment_request(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args)
+{
+    dissect_pfcp_grouped_ie(tvb, pinfo, tree, item, length, message_type, ett_pfcp_elem[PFCP_IE_IP_MULTICAST_ADDRESSING_INFO], args);
+}
+
+static void
+dissect_pfcp_join_ip_multicast_information(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args)
+{
+    dissect_pfcp_grouped_ie(tvb, pinfo, tree, item, length, message_type, ett_pfcp_elem[PFCP_IE_JOIN_IP_MULTICAST_INFORMATION], args);
+}
+
+static void
+dissect_pfcp_leave_ip_multicast_information(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args)
+{
+    dissect_pfcp_grouped_ie(tvb, pinfo, tree, item, length, message_type, ett_pfcp_elem[PFCP_IE_LEAVE_IP_MULTICAST_INFORMATION], args);
+}
+
+static void
+dissect_pfcp_created_bridge_info_for_tsc(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args)
+{
+    dissect_pfcp_grouped_ie(tvb, pinfo, tree, item, length, message_type, ett_pfcp_elem[PFCP_IE_CREATED_BRIDGE_INFO_FOR_TSC], args);
+}
+
+static void
+dissect_pfcp_tsc_management_information_ie_within_pfcp_session_modification_request(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args)
+{
+    dissect_pfcp_grouped_ie(tvb, pinfo, tree, item, length, message_type, ett_pfcp_elem[PFCP_IE_TSC_MANAGEMENT_INFORMATION_WITHIN_PCFP_SESSION_MODIFICATION_REQUEST], args);
+}
+
+static void
+dissect_pfcp_tsc_management_information_ie_within_pfcp_session_modification_response(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args)
+{
+    dissect_pfcp_grouped_ie(tvb, pinfo, tree, item, length, message_type, ett_pfcp_elem[PFCP_IE_TSC_MANAGEMENT_INFORMATION_WITHIN_PCFP_SESSION_MODIFICATION_RESPONSE], args);
+}
+
+static void
+dissect_pfcp_tsc_management_information_ie_within_pfcp_session_report_request(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args)
+{
+    dissect_pfcp_grouped_ie(tvb, pinfo, tree, item, length, message_type, ett_pfcp_elem[PFCP_IE_TSC_MANAGEMENT_INFORMATION_WITHIN_PCFP_SESSION_REPORT_REQUEST], args);
+}
+
+static void
+dissect_pfcp_clock_drift_control_information(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args)
+{
+    dissect_pfcp_grouped_ie(tvb, pinfo, tree, item, length, message_type, ett_pfcp_elem[PFCP_IE_CLOCK_DRIFT_CONTROL_INFORMATION], args);
+}
+
+static void
+dissect_pfcp_clock_drift_report(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args)
+{
+    dissect_pfcp_grouped_ie(tvb, pinfo, tree, item, length, message_type, ett_pfcp_elem[PFCP_IE_CLOCK_DRIFT_REPORT], args);
+}
+
+static void
+dissect_pfcp_remove_srr(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args)
+{
+    dissect_pfcp_grouped_ie(tvb, pinfo, tree, item, length, message_type, ett_pfcp_elem[PFCP_IE_REMOVE_SRR], args);
+}
+
+static void
+dissect_pfcp_create_srr(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args)
+{
+    dissect_pfcp_grouped_ie(tvb, pinfo, tree, item, length, message_type, ett_pfcp_elem[PFCP_IE_CREATE_SRR], args);
+}
+
+static void
+dissect_pfcp_update_srr(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args)
+{
+    dissect_pfcp_grouped_ie(tvb, pinfo, tree, item, length, message_type, ett_pfcp_elem[PFCP_IE_UPDATE_SRR], args);
+}
+
+static void
+dissect_pfcp_session_report(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args)
+{
+    dissect_pfcp_grouped_ie(tvb, pinfo, tree, item, length, message_type, ett_pfcp_elem[PFCP_IE_SESSION_REPORT], args);
+}
+
+static void
+dissect_pfcp_access_availability_control_information(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args)
+{
+    dissect_pfcp_grouped_ie(tvb, pinfo, tree, item, length, message_type, ett_pfcp_elem[PFCP_IE_ACCESS_AVAILABILITY_CONTROL_INFORMATION], args);
+}
+
+static void
+dissect_pfcp_access_availability_report(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args)
+{
+    dissect_pfcp_grouped_ie(tvb, pinfo, tree, item, length, message_type, ett_pfcp_elem[PFCP_IE_ACCESS_AVAILABILITY_REPORT], args);
+}
+
+static void
+dissect_pfcp_provide_atsss_control_information(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args)
+{
+    dissect_pfcp_grouped_ie(tvb, pinfo, tree, item, length, message_type, ett_pfcp_elem[PFCP_IE_PROVICE_ATSSS_CONTROL_INFORMATION], args);
+}
+
+static void
+dissect_pfcp_atsss_control_parameters(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args)
+{
+    dissect_pfcp_grouped_ie(tvb, pinfo, tree, item, length, message_type, ett_pfcp_elem[PFCP_IE_ATSSS_CONTROl_PARAMETERS], args);
+}
+
+static void
+dissect_pfcp_mptcp_parameters(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args)
+{
+    dissect_pfcp_grouped_ie(tvb, pinfo, tree, item, length, message_type, ett_pfcp_elem[PFCP_IE_MPTCP_PARAMETERS], args);
+}
+
+static void
+dissect_pfcp_atsss_ll_parameters(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args)
+{
+    dissect_pfcp_grouped_ie(tvb, pinfo, tree, item, length, message_type, ett_pfcp_elem[PFCP_IE_ATSSS_LL_PARAMETERS], args);
+}
+
+static void
+dissect_pfcp_pmf_parameters(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args)
+{
+    dissect_pfcp_grouped_ie(tvb, pinfo, tree, item, length, message_type, ett_pfcp_elem[PFCP_IE_PMF_PARAMETERS], args);
+}
+
+static void
+dissect_pfcp_ue_ip_address_pool_information(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args)
+{
+    dissect_pfcp_grouped_ie(tvb, pinfo, tree, item, length, message_type, ett_pfcp_elem[PFCP_IE_UE_IP_ADDRESS_POOL_INFORMATION], args);
+}
+
+static void
+dissect_pfcp_gtp_u_path_qos_control_information(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args)
+{
+    dissect_pfcp_grouped_ie(tvb, pinfo, tree, item, length, message_type, ett_pfcp_elem[PFCP_IE_GTP_U_PATH_QOS_CONTROL_INFORMATION], args);
+}
+
+static void
+dissect_pfcp_gtp_u_path_qos_report(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args)
+{
+    dissect_pfcp_grouped_ie(tvb, pinfo, tree, item, length, message_type, ett_pfcp_elem[PFCP_IE_GTP_U_PATH_QOS_REPORT], args);
+}
+
+static void
+dissect_pfcp_qos_information_in_gtp_u_path_qos_report(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args)
+{
+    dissect_pfcp_grouped_ie(tvb, pinfo, tree, item, length, message_type, ett_pfcp_elem[PFCP_IE_QOS_INFORMATION_IN_GTP_U_PATH_QOS_REPORT], args);
+}
+
+static void
+dissect_pfcp_qos_monitoring_per_qos_flow_control_information(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args)
+{
+    dissect_pfcp_grouped_ie(tvb, pinfo, tree, item, length, message_type, ett_pfcp_elem[PFCP_IE_QOS_MONITORING_PER_QOS_FLOW_CONTROL_INFORMATION], args);
+}
+
+static void
+dissect_pfcp_qos_monitoring_report(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args)
+{
+    dissect_pfcp_grouped_ie(tvb, pinfo, tree, item, length, message_type, ett_pfcp_elem[PFCP_IE_QOS_MONITORING_REPORT], args);
+}
+
+static void
+dissect_pfcp_packet_rate_status_report_ie_within_pfcp_session_deletion_response(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args)
+{
+    dissect_pfcp_grouped_ie(tvb, pinfo, tree, item, length, message_type, ett_pfcp_elem[PFCP_IE_PACKET_RATE_STATUS_REPORT_IE_WITHIN_PFCP_SESSION_DELETION_RESPONSE], args);
+}
+
+static void
+dissect_pfcp_ethernet_context_information_within_pfcp_session_modification_request(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args)
+{
+    dissect_pfcp_grouped_ie(tvb, pinfo, tree, item, length, message_type, ett_pfcp_elem[PCFP_IE_ETHERNET_CONTEXT_INFORMATION_WITHIN_PFCP_SESSION_MODIFICATION_REQUEST], args);
+}
+
+static void
+dissect_pfcp_redundant_transmission_parameters(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args)
+{
+    dissect_pfcp_grouped_ie(tvb, pinfo, tree, item, length, message_type, ett_pfcp_elem[PFCP_IE_REDUNDANT_TRANSMISSION_PARAMETERS_IE_IN_PDI], args);
+}
+
+static void
+dissect_pfcp_updated_pdr_ie_within_pfcp_session_report_response(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args)
+{
+    dissect_pfcp_grouped_ie(tvb, pinfo, tree, item, length, message_type, ett_pfcp_elem[PFCP_IE_UPDATED_PDR_IE_WITHIN_PFCP_SESSION_REPORT_RESPONSE], args);
+}
+
+static void
+dissect_pfcp_provide_rds_configuration_information_ie_within_pfcp_session_modification_request(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args)
+{
+    dissect_pfcp_grouped_ie(tvb, pinfo, tree, item, length, message_type, ett_pfcp_elem[PFCP_IE_PROVIDE_RDS_CONFIGURATION_INFORMATION_IE_WITHIN_PCFP_SESSION_ESTABLISHMENT_REQUEST], args);
+}
+
+static void
+dissect_pfcp_query_packet_rate_status_ie_within_pfcp_session_modification_request(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args)
+{
+    dissect_pfcp_grouped_ie(tvb, pinfo, tree, item, length, message_type, ett_pfcp_elem[PFCP_IE_QUERY_PACKET_RATE_STATUS_IE_WITHIN_PCFP_SESSION_ESTABLISHMENT_REQUEST], args);
+}
+
+static void
+dissect_pfcp_query_packet_rate_status_report_ie_within_pfcp_session_modification_response(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, proto_item *item, guint16 length, guint8 message_type, pfcp_session_args_t *args)
+{
+    dissect_pfcp_grouped_ie(tvb, pinfo, tree, item, length, message_type, ett_pfcp_elem[PFCP_IE_QUERY_PACKET_RATE_STATUS_REPORT_IE_WITHIN_PCFP_SESSION_ESTABLISHMENT_RESPONSE], args);
+}
+
+static void
+dissect_pfcp_ies_common(tvbuff_t * tvb, packet_info * pinfo, proto_tree * tree, gint offset, guint16 length, guint8 message_type, pfcp_session_args_t *args)
 {
     proto_tree *ie_tree;
     proto_item *ti;
     tvbuff_t   *ie_tvb;
-    guint16 type, length;
+    guint16 type, length_ie;
     guint16 enterprise_id;
 
     /* 8.1.1    Information Element Format */
@@ -6358,14 +8690,14 @@ dissect_pfcp_ies_common(tvbuff_t * tvb, packet_info * pinfo, proto_tree * tree, 
     /* Length: this field contains the length of the IE excluding the first four octets, which are common for all IEs */
 
     /* Process the IEs*/
-    while (offset < (gint)tvb_reported_length(tvb)) {
+    while (offset < length) {
         /* Octet 1 -2 */
         type = tvb_get_ntohs(tvb, offset);
-        length = tvb_get_ntohs(tvb, offset + 2);
+        length_ie = tvb_get_ntohs(tvb, offset + 2);
 
         if ((type & 0x8000) == 0x8000 ) {
             enterprise_id = tvb_get_ntohs(tvb, offset + 4);
-            ie_tree = proto_tree_add_subtree_format(tree, tvb, offset, 4 + length, ett_pfcp_ie, &ti, "Enterprise %s specific IE: %u",
+            ie_tree = proto_tree_add_subtree_format(tree, tvb, offset, 4 + length_ie, ett_pfcp_ie, &ti, "Enterprise %s specific IE: %u",
                 try_enterprises_lookup(enterprise_id),
                 type);
 
@@ -6385,7 +8717,7 @@ dissect_pfcp_ies_common(tvbuff_t * tvb, packet_info * pinfo, proto_tree * tree, 
             * e.g. by including the Update URR IE in the PFCP Session Modification Request
             * with the IE(s) to be removed with a null length.
             */
-            if (length == 0) {
+            if (length_ie == 0) {
                 proto_item_append_text(ti, "[IE to be removed]");
 
                 /* Adding offset for EnterpriseID as Bit 8 of Octet 1 is set, the Enterprise ID is present */
@@ -6393,12 +8725,12 @@ dissect_pfcp_ies_common(tvbuff_t * tvb, packet_info * pinfo, proto_tree * tree, 
 
             } else {
                 /* give the whole IE to the subdissector */
-                ie_tvb = tvb_new_subset_length(tvb, offset - 4, length+4);
+                ie_tvb = tvb_new_subset_length(tvb, offset - 4, length_ie+4);
                 if (!dissector_try_uint_new(pfcp_enterprise_ies_dissector_table, enterprise_id, ie_tvb, pinfo, ie_tree, FALSE, ti)) {
                     proto_tree_add_item(ie_tree, hf_pfcp_enterprise_data, ie_tvb, 6, -1, ENC_NA);
                 }
             }
-            offset += length;
+            offset += length_ie;
         } else {
             int tmp_ett;
             if (type < (NUM_PFCP_IES - 1)) {
@@ -6406,7 +8738,7 @@ dissect_pfcp_ies_common(tvbuff_t * tvb, packet_info * pinfo, proto_tree * tree, 
             } else {
                 tmp_ett = ett_pfcp_ie;
             }
-            ie_tree = proto_tree_add_subtree_format(tree, tvb, offset, 4 + length, tmp_ett, &ti, "%s : ",
+            ie_tree = proto_tree_add_subtree_format(tree, tvb, offset, 4 + length_ie, tmp_ett, &ti, "%s : ",
                 val_to_str_ext_const(type, &pfcp_ie_type_ext, "Unknown"));
 
             proto_tree_add_item(ie_tree, hf_pfcp2_ie, tvb, offset, 2, ENC_BIG_ENDIAN);
@@ -6421,29 +8753,29 @@ dissect_pfcp_ies_common(tvbuff_t * tvb, packet_info * pinfo, proto_tree * tree, 
             * e.g. by including the Update URR IE in the PFCP Session Modification Request
             * with the IE(s) to be removed with a null length.
             */
-            if( length == 0 ) {
+            if( length_ie == 0 ) {
                 proto_item_append_text(ti, "[IE to be removed]");
             } else {
                 if (type < (NUM_PFCP_IES -1)) {
-                    ie_tvb = tvb_new_subset_length(tvb, offset, length);
+                    ie_tvb = tvb_new_subset_length(tvb, offset, length_ie);
                     if(pfcp_ies[type].decode){
-                        (*pfcp_ies[type].decode) (ie_tvb, pinfo, ie_tree, ti, length, message_type, args);
+                        (*pfcp_ies[type].decode) (ie_tvb, pinfo, ie_tree, ti, length_ie, message_type, args);
                     } else {
                         /* NULL function pointer, we have no decoding function*/
-                        proto_tree_add_expert(ie_tree, pinfo, &ei_pfcp_ie_not_decoded_null, tvb, offset, length);
+                        proto_tree_add_expert(ie_tree, pinfo, &ei_pfcp_ie_not_decoded_null, tvb, offset, length_ie);
                     }
                 } else {
                     /* IE id outside of array, We have no decoding function for it */
-                    proto_tree_add_expert(ie_tree, pinfo, &ei_pfcp_ie_not_decoded_to_large, tvb, offset, length);
+                    proto_tree_add_expert(ie_tree, pinfo, &ei_pfcp_ie_not_decoded_to_large, tvb, offset, length_ie);
                 }
             }
-            offset += length;
+            offset += length_ie;
         }
     }
 }
 
 static int
-dissect_pfcp(tvbuff_t * tvb, packet_info * pinfo, proto_tree * tree, void *data _U_)
+dissect_pfcp_message(tvbuff_t * tvb, packet_info * pinfo, proto_tree * tree)
 {
     proto_item          *item;
     proto_tree          *sub_tree;
@@ -6451,18 +8783,18 @@ dissect_pfcp(tvbuff_t * tvb, packet_info * pinfo, proto_tree * tree, void *data 
     guint64              pfcp_flags;
     guint8               message_type, cause_aux;
     guint32              length;
-    guint32              length_remaining;
+    guint32              length_total;
     int                  seq_no = 0;
     conversation_t      *conversation;
     pfcp_conv_info_t    *pfcp_info;
     pfcp_session_args_t *args = NULL;
     pfcp_hdr_t          *pfcp_hdr = NULL;
 
-    static const int * pfcp_hdr_flags[] = {
+    static int * const pfcp_hdr_flags[] = {
         &hf_pfcp_version,
         &hf_pfcp_spare_b4,
         &hf_pfcp_spare_b3,
-        &hf_pfcp_spare_b2,
+        &hf_pfcp_fo_flag,
         &hf_pfcp_mp_flag,
         &hf_pfcp_s_flag,
         NULL
@@ -6509,7 +8841,7 @@ dissect_pfcp(tvbuff_t * tvb, packet_info * pinfo, proto_tree * tree, void *data 
     /* 7.2.2    Message Header */
     /*
         Octet     8     7     6     5     4     3     2     1
-          1    | Version         |Spare|Spare|Spare|  MP  |  S  |
+          1    | Version        |Spare|Spare|  FO  |  MP  |  S  |
           2    |        Message Type                            |
           3    |        Message Length (1st Octet)              |
           4    |        Message Length (2nd Octet)              |
@@ -6534,14 +8866,9 @@ dissect_pfcp(tvbuff_t * tvb, packet_info * pinfo, proto_tree * tree, void *data 
     /* Octet 3 - 4 Message Length */
     proto_tree_add_item_ret_uint(sub_tree, hf_pfcp_msg_length, tvb, offset, 2, ENC_BIG_ENDIAN, &length);
     offset += 2;
-    /*
-     * The length field shall indicate the length of the message in octets
-     * excluding the mandatory part of the PFCP header (the first 4 octets).
-     */
-    length_remaining = tvb_reported_length_remaining(tvb, offset);
-    if (length != length_remaining) {
-        proto_tree_add_expert_format(sub_tree, pinfo, &ei_pfcp_ie_encoding_error, tvb, offset, -1, "Invalid Length for the message: %d instead of %d", length, length_remaining);
-    }
+
+    /* length of the message in octets plus the excluded mandatory part of the PFCP header (the first 4 octets) */
+    length_total = (length + 4);
 
     if ((pfcp_flags & 0x1) == 1) {
         /* If S flag is set to 1, then SEID shall be placed into octets 5-12*/
@@ -6553,7 +8880,7 @@ dissect_pfcp(tvbuff_t * tvb, packet_info * pinfo, proto_tree * tree, void *data 
     /* 7.2.2.2    PFCP Header for Node Related Messages */
     /*
         Octet     8     7     6     5     4     3     2     1
-          1    | Version         |Spare|Spare|Spare| MP=0 | S=0 |
+          1    | Version        |Spare|Spare| FO=0 | MP=0 | S=0 |
           2    |        Message Type                            |
           3    |        Message Length (1st Octet)              |
           4    |        Message Length (2nd Octet)              |
@@ -6561,7 +8888,7 @@ dissect_pfcp(tvbuff_t * tvb, packet_info * pinfo, proto_tree * tree, void *data 
           6    |        Sequence Number (2st Octet)             |
           7    |        Sequence Number (3st Octet)             |
           8    |             Spare                              |
-          */
+    */
     proto_tree_add_item_ret_uint(sub_tree, hf_pfcp_seqno, tvb, offset, 3, ENC_BIG_ENDIAN, &seq_no);
     offset += 3;
 
@@ -6575,7 +8902,7 @@ dissect_pfcp(tvbuff_t * tvb, packet_info * pinfo, proto_tree * tree, void *data 
     offset++;
 
     /* Dissect the IEs in the message */
-    dissect_pfcp_ies_common(tvb, pinfo, sub_tree, offset, message_type, args);
+    dissect_pfcp_ies_common(tvb, pinfo, sub_tree, offset, length_total, message_type, args);
 
     /* Use sequence number to track Req/Resp pairs */
     cause_aux = 16; /* Cause accepted by default. Only used when args is NULL */
@@ -6589,7 +8916,43 @@ dissect_pfcp(tvbuff_t * tvb, packet_info * pinfo, proto_tree * tree, void *data 
         pfcp_track_session(tvb, pinfo, sub_tree, pfcp_hdr, args->seid_list, args->ip_list, args->last_seid, args->last_ip);
     }
 
-    return tvb_reported_length(tvb);
+    return length_total;
+}
+
+static int
+dissect_pfcp(tvbuff_t * tvb, packet_info * pinfo, proto_tree * tree, void *data _U_)
+{
+    int     offset = 0;
+    guint   length = tvb_reported_length(tvb);
+
+    /* 7.2.1A   PFCP messages bundled in one UDP/IP packet */
+    /* Each bundled PFCP message shall contain its PFCP message header and may */
+    /* contain subsequent information element(s) dependent on the type of message. */
+    do
+    {
+        /* The first octet of header, Bit 3 represents the "FO" (Follow On) flag. */
+        /* If the "FO" flag is set to "1", then another PFCP message follows in the UDP/IP packet */
+        gboolean follow_on = (tvb_get_guint8(tvb, offset) & 0x04);
+
+        /* length of the message in octets plus the excluded mandatory part of the PFCP header (the first 4 octets) */
+        guint16 message_length = (tvb_get_guint16(tvb, (offset + 2), 0) + 4);
+
+        tvbuff_t *message_tvb = tvb_new_subset_length(tvb, offset, message_length);
+        offset += dissect_pfcp_message(message_tvb, pinfo, tree);
+
+        /* Lets warn of faulty FO flag */
+        if (follow_on) {
+            if ((length - offset) == 0) {
+                proto_tree_add_expert_format(tree, pinfo, &ei_pfcp_ie_encoding_error, tvb, offset, -1, "Follow ON flag set but no data left for following message");
+            }
+        } else {
+            if ((length - offset) > 0) {
+                proto_tree_add_expert_format(tree, pinfo, &ei_pfcp_ie_encoding_error, tvb, offset, -1, "Data left for following message but Follow ON flag is not set");
+            }
+        }
+    } while (length > (guint)offset);
+
+    return length;
 }
 
 /* Enterprise IE decoding 3GPP */
@@ -6600,6 +8963,79 @@ dissect_pfcp_3gpp_enterprise_ies(tvbuff_t *tvb, packet_info *pinfo, proto_tree *
     /* We are give the complete ie, but the first 6 octets are dissected in the pfcp dissector*/
     proto_item_append_text(top_item, " Enterprise ID set to '10415' shall not be used for the vendor specific IEs.");
     proto_tree_add_expert(tree, pinfo, &ei_pfcp_enterprise_ie_3gpp, tvb, 0, -1);
+
+    return tvb_reported_length(tvb);
+}
+
+/* Enterprise IE decoding Travelping */
+
+static const value_string pfcp_enterpise_travelping_type_vals[] = {
+    { 2, "Build Id"},
+    { 3, "Now"},
+    { 4, "Start"},
+    { 5, "Stop"},
+    { 0, NULL }
+};
+
+static int
+dissect_pfcp_enterprise_travelping_ies(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, void *data)
+{
+    proto_item *item = (proto_item *)data;
+    gint offset = 0;
+    guint16 type, length;
+
+   /* Octet 1 -2 */
+    type = tvb_get_ntohs(tvb, offset) & ~0x8000;
+    length = tvb_get_ntohs(tvb, offset + 2);
+
+    /* skip vendor IE header */
+    offset += 6;
+    /* adjust length for Enterprise Id */
+    length -= 2;
+
+    proto_item_append_text(tree, ": %s", val_to_str_const(type, pfcp_enterpise_travelping_type_vals, "Unknown"));
+
+    switch (type) {
+    case 2:
+        /* Octet 7 to (n+4) Travelping Build Id */
+        if (tvb_ascii_isprint(tvb, offset, length))
+        {
+            const guint8* string_value;
+            proto_tree_add_item_ret_string(tree, hf_pfcp_travelping_build_id_str, tvb, offset, length, ENC_ASCII | ENC_NA, wmem_packet_scope(), &string_value);
+            proto_item_append_text(item, "%s", string_value);
+        }
+        else
+        {
+            proto_tree_add_item(tree, hf_pfcp_travelping_build_id, tvb, offset, length, ENC_NA);
+        }
+        break;
+
+    case 3: {
+        char *time_str;
+
+        proto_tree_add_item_ret_time_string(tree, hf_pfcp_travelping_now, tvb, offset, 8, ENC_TIME_NTP | ENC_BIG_ENDIAN, wmem_packet_scope(), &time_str);
+        proto_item_append_text(item, " %s", time_str);
+        break;
+    }
+    case 4: {
+        char *time_str;
+
+        proto_tree_add_item_ret_time_string(tree, hf_pfcp_travelping_now, tvb, offset, 8, ENC_TIME_NTP | ENC_BIG_ENDIAN, wmem_packet_scope(), &time_str);
+        proto_item_append_text(item, " %s", time_str);
+        break;
+    }
+    case 5: {
+        char *time_str;
+
+        proto_tree_add_item_ret_time_string(tree, hf_pfcp_travelping_now, tvb, offset, 8, ENC_TIME_NTP | ENC_BIG_ENDIAN, wmem_packet_scope(), &time_str);
+        proto_item_append_text(item, " %s", time_str);
+        break;
+    }
+
+    default:
+        /* unknown IE */
+        proto_tree_add_item(tree, hf_pfcp_enterprise_data, tvb, 6, -1, ENC_NA);
+    }
 
     return tvb_reported_length(tvb);
 }
@@ -6663,6 +9099,11 @@ proto_register_pfcp(void)
         { &hf_pfcp_version,
         { "Version", "pfcp.version",
         FT_UINT8, BASE_DEC, NULL, 0xe0,
+        NULL, HFILL }
+        },
+        { &hf_pfcp_fo_flag,
+        { "Follow On (FO)", "pfcp.fo_flag",
+        FT_BOOLEAN, 8, NULL, 0x04,
         NULL, HFILL }
         },
         { &hf_pfcp_mp_flag,
@@ -6954,23 +9395,18 @@ proto_register_pfcp(void)
             FT_UINT32, BASE_DEC, NULL, 0x0,
             NULL, HFILL }
         },
-        { &hf_pfcp_aggregated_urr_id_ie_urr_id,
-        { "URR ID", "pfcp.aggregated_urr_id_ie.urr_id",
-            FT_UINT32, BASE_DEC, NULL, 0x0,
-            NULL, HFILL }
-        },
         { &hf_pfcp_failed_rule_id_type,
         { "Failed Rule ID Type", "pfcp.failed_rule_id_type",
             FT_UINT8, BASE_DEC, VALS(pfcp_failed_rule_id_type_vals), 0x7,
             NULL, HFILL }
         },
-        { &hf_pfcp_time_qouta_mechanism_bti_type,
-        { "Base Time Interval Type", "pfcp.time_qouta_mechanism_bti_type",
-            FT_UINT8, BASE_DEC, VALS(pfcp_time_qouta_mechanism_bti_type_vals), 0x3,
+        { &hf_pfcp_time_quota_mechanism_bti_type,
+        { "Base Time Interval Type", "pfcp.time_quota_mechanism_bti_type",
+            FT_UINT8, BASE_DEC, VALS(pfcp_time_quota_mechanism_bti_type_vals), 0x3,
             NULL, HFILL }
         },
-        { &hf_pfcp_time_qouta_mechanism_bti,
-        { "Base Time Interval", "pfcp.time_qouta_mechanism_bti",
+        { &hf_pfcp_time_quota_mechanism_bti,
+        { "Base Time Interval", "pfcp.time_quota_mechanism_bti",
             FT_UINT32, BASE_DEC, NULL, 0x0,
             NULL, HFILL }
         },
@@ -6999,6 +9435,21 @@ proto_register_pfcp(void)
             FT_BOOLEAN, 8, TFS(&pfcp_ue_ip_add_sd_flag_vals), 0x08,
             NULL, HFILL }
         },
+        { &hf_pfcp_ue_ip_address_flag_b4_chv4,
+        { "CHV4", "pfcp.ue_ip_address_flag.chv4",
+            FT_BOOLEAN, 8, TFS(&pfcp_ue_ip_add_sd_flag_vals), 0x10,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_ue_ip_address_flag_b5_chv6,
+        { "CHV6", "pfcp.ue_ip_address_flag.chv6",
+            FT_BOOLEAN, 8, TFS(&pfcp_ue_ip_add_sd_flag_vals), 0x20,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_ue_ip_address_flag_b6_v6pl,
+        { "IPV6PL", "pfcp.ue_ip_address_flag.v6pl",
+            FT_BOOLEAN, 8, TFS(&pfcp_ue_ip_add_sd_flag_vals), 0x40,
+            NULL, HFILL }
+        },
         { &hf_pfcp_ue_ip_addr_ipv4,
         { "IPv4 address", "pfcp.ue_ip_addr_ipv4",
             FT_IPv4, BASE_NONE, NULL, 0x0,
@@ -7011,6 +9462,11 @@ proto_register_pfcp(void)
         },
         { &hf_pfcp_ue_ip_add_ipv6_prefix,
         { "IPv6 Prefix", "pfcp.ue_ip_addr_ipv6_prefix",
+            FT_UINT8, BASE_DEC, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_ue_ip_add_ipv6_prefix_length,
+        { "IPv6 Prefix Length", "pfcp.ue_ip_addr_ipv6_prefix_length",
             FT_UINT8, BASE_DEC, NULL, 0x0,
             NULL, HFILL }
         },
@@ -7073,6 +9529,11 @@ proto_register_pfcp(void)
         { "Mask field", "pfcp.traffic_mask",
             FT_UINT8, BASE_HEX, NULL, 0x0,
             NULL, HFILL }
+        },
+        { &hf_pfcp_traffic_dscp,
+            {"DSCP", "pfcp.traffic_dscp",
+            FT_STRING, BASE_NONE, NULL, 0x0,
+            NULL, HFILL}
         },
         { &hf_pfcp_spi,
         { "Security Parameter Index", "pfcp.spi",
@@ -7140,34 +9601,64 @@ proto_register_pfcp(void)
             FT_BYTES, BASE_NONE, NULL, 0x0,
             NULL, HFILL }
         },
-        { &hf_pfcp_apply_action_flags,
-        { "Flags", "pfcp.apply_action_flags",
-            FT_UINT8, BASE_HEX, NULL, 0x0,
+        { &hf_pfcp_predef_rules_name_str,
+        { "Predefined Rules Name", "pfcp.predef_rules_name",
+            FT_STRING, BASE_NONE, NULL, 0x0,
             NULL, HFILL }
         },
-        { &hf_pfcp_apply_action_flags_b0_drop,
+        { &hf_pfcp_apply_action_flags_o5_b0_drop,
         { "DROP (Drop)", "pfcp.apply_action.drop",
             FT_BOOLEAN, 8, NULL, 0x01,
             NULL, HFILL }
         },
-        { &hf_pfcp_apply_action_flags_b1_forw,
+        { &hf_pfcp_apply_action_flags_o5_b1_forw,
         { "FORW (Forward)", "pfcp.apply_action.forw",
             FT_BOOLEAN, 8, NULL, 0x02,
             NULL, HFILL }
         },
-        { &hf_pfcp_apply_action_flags_b2_buff,
+        { &hf_pfcp_apply_action_flags_o5_b2_buff,
         { "BUFF (Buffer)", "pfcp.apply_action.buff",
             FT_BOOLEAN, 8, NULL, 0x04,
             NULL, HFILL }
         },
-        { &hf_pfcp_apply_action_flags_b3_nocp,
+        { &hf_pfcp_apply_action_flags_o5_b3_nocp,
         { "NOCP (Notify the CP function)", "pfcp.apply_action.nocp",
             FT_BOOLEAN, 8, NULL, 0x08,
             NULL, HFILL }
         },
-        { &hf_pfcp_apply_action_flags_b4_dupl,
+        { &hf_pfcp_apply_action_flags_o5_b4_dupl,
         { "DUPL (Duplicate)", "pfcp.apply_action.dupl",
             FT_BOOLEAN, 8, NULL, 0x10,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_apply_action_flags_o5_b5_ipma,
+        { "IPMA (IP Multicast Accept)", "pfcp.apply_action.ipma",
+            FT_BOOLEAN, 8, NULL, 0x20,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_apply_action_flags_o5_b6_ipmd,
+        { "IPMD (IP Multicast Deny)", "pfcp.apply_action.ipmd",
+            FT_BOOLEAN, 8, NULL, 0x40,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_apply_action_flags_o5_b7_dfrt,
+        { "DFRT (Duplicate for Redundant Transmission)", "pfcp.apply_action.dfrt",
+            FT_BOOLEAN, 8, NULL, 0x80,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_apply_action_flags_o6_b0_edrt,
+        { "EDRT (Eliminate Duplicate Packets for Redundant Transmission)", "pfcp.apply_action.edrt",
+            FT_BOOLEAN, 8, NULL, 0x01,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_apply_action_flags_o6_b1_bdpn,
+        { "BDPN (Buffered Downlink Packet Notification)", "pfcp.apply_action.bdpn",
+            FT_BOOLEAN, 8, NULL, 0x02,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_apply_action_flags_o6_b2_ddpn,
+        { "DDPN (Discared Downlink Packet Notification)", "pfcp.apply_action.ddpn",
+            FT_BOOLEAN, 8, NULL, 0x04,
             NULL, HFILL }
         },
         { &hf_pfcp_bar_id,
@@ -7258,11 +9749,6 @@ proto_register_pfcp(void)
         { &hf_pfcp_other_redirect_server_address,
         { "Other Redirect Server Address", "pfcp.other_redirect_server_address",
             FT_STRING, BASE_NONE, NULL, 0x0,
-            NULL, HFILL }
-        },
-        { &hf_pfcp_linked_urr_id,
-        { "Linked URR ID", "pfcp.linked_urr_id",
-            FT_UINT32, BASE_DEC, NULL, 0x0,
             NULL, HFILL }
         },
         { &hf_pfcp_outer_hdr_desc,
@@ -7410,7 +9896,21 @@ proto_register_pfcp(void)
             FT_BOOLEAN, 8, NULL, 0x20,
             NULL, HFILL }
         },
-
+        { &hf_pfcp_reporting_triggers_o6_b6_ipmjl,
+        { "IPMJL (IP Multicast Join/Leave)", "pfcp.reporting_triggers_flags.ipmjl",
+            FT_BOOLEAN, 8, NULL, 0x40,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_reporting_triggers_o6_b7_quvti,
+        { "QUVTI (Quota Validity Time)", "pfcp.reporting_triggers_flags.quvti",
+            FT_BOOLEAN, 8, NULL, 0x80,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_reporting_triggers_o7_b0_reemr,
+        { "REEMR (REport the End Marker Reception)", "pfcp.reporting_triggers_flags.reemr",
+            FT_BOOLEAN, 8, NULL, 0x01,
+            NULL, HFILL }
+        },
         { &hf_pfcp_usage_report_trigger_o7_b0_evequ,
         { "EVEQU (Event Quota)", "pfcp.usage_report_trigger_flags.evequ",
             FT_BOOLEAN, 8, NULL, 0x01,
@@ -7419,6 +9919,21 @@ proto_register_pfcp(void)
         { &hf_pfcp_usage_report_trigger_o7_b1_tebur,
         { "TEMUR (Termination By UP function Report)", "pfcp.usage_report_trigger_flags.tebur",
             FT_BOOLEAN, 8, NULL, 0x02,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_usage_report_trigger_o7_b2_ipmjl,
+        { "IPMJL (IP Multicast Join/Leave)", "pfcp.usage_report_trigger_flags.ipmjl",
+            FT_BOOLEAN, 8, NULL, 0x04,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_usage_report_trigger_o7_b3_quvti,
+        { "QUVTI (Quota Validity Time)", "pfcp.usage_report_trigger_flags.quvti",
+            FT_BOOLEAN, 8, NULL, 0x08,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_usage_report_trigger_o7_b4_emrre,
+        { "EMRRE (End Marker Recetion REport)", "pfcp.usage_report_trigger_flags.emrre",
+            FT_BOOLEAN, 8, NULL, 0x10,
             NULL, HFILL }
         },
         { &hf_pfcp_usage_report_trigger_o6_b0_volqu,
@@ -7618,7 +10133,7 @@ proto_register_pfcp(void)
             NULL, HFILL }
         },
         { &hf_pfcp_end_time,
-        { "End Time", "pfcp.start_time",
+        { "End Time", "pfcp.end_time",
             FT_ABSOLUTE_TIME, ABSOLUTE_TIME_NTP_UTC, NULL, 0,
             NULL, HFILL }
         },
@@ -7663,7 +10178,7 @@ proto_register_pfcp(void)
             NULL, HFILL }
         },
         { &hf_pfcp_gate_status_b0b1_dlgate,
-        { "DL Gate", "pfcp.gate_status.ulgate",
+        { "DL Gate", "pfcp.gate_status.dlgate",
             FT_UINT8, BASE_DEC, VALS(pfcp_gate_status_vals), 0x03,
             NULL, HFILL }
         },
@@ -7695,6 +10210,21 @@ proto_register_pfcp(void)
         { &hf_pfcp_report_type,
         { "Flags", "pfcp.report_type",
             FT_UINT8, BASE_HEX, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_report_type_b6_uisr,
+        { "UISR (UP Initiated Session Request)", "pfcp.report_type.uisr",
+            FT_BOOLEAN, 8, NULL, 0x40,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_report_type_b5_sesr,
+        { "SESR (Session Report)", "pfcp.report_type.sesr",
+            FT_BOOLEAN, 8, NULL, 0x20,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_report_type_b4_tmir,
+        { "TMIR (TSC Management Information Report)", "pfcp.report_type.tmir",
+            FT_BOOLEAN, 8, NULL, 0x10,
             NULL, HFILL }
         },
         { &hf_pfcp_report_type_b3_upir,
@@ -7823,6 +10353,111 @@ proto_register_pfcp(void)
             FT_BOOLEAN, 8, TFS(&tfs_supported_not_supported), 0x08,
             "UP function support of PFCP sessions successively controlled by different SMFs of a same SMF", HFILL }
         },
+        { &hf_pfcp_up_function_features_o7_b4_mnop,
+        { "MNOP", "pfcp.up_function_features.mnop",
+            FT_BOOLEAN, 8, TFS(&tfs_supported_not_supported), 0x10,
+            "UPF supports measurement of number of packets which is instructed with the flag 'Measurement of Number of Packets' in a URR", HFILL }
+        },
+        { &hf_pfcp_up_function_features_o7_b5_mte_n4,
+        { "MTE N4", "pfcp.up_function_features.mte_n4",
+            FT_BOOLEAN, 8, TFS(&tfs_supported_not_supported), 0x20,
+            "UPF supports multiple instances of Traffic Endpoint IDs in a PDI", HFILL }
+        },
+        { &hf_pfcp_up_function_features_o7_b6_bundl,
+        { "BUNDL", "pfcp.up_function_features.bundl",
+            FT_BOOLEAN, 8, TFS(&tfs_supported_not_supported), 0x40,
+            "PFCP messages bunding", HFILL }
+        },
+        { &hf_pfcp_up_function_features_o7_b7_gcom,
+        { "GCOM", "pfcp.up_function_features.gcom",
+            FT_BOOLEAN, 8, TFS(&tfs_supported_not_supported), 0x80,
+            "UPF support of 5G VN Group Communication", HFILL }
+        },
+        { &hf_pfcp_up_function_features_o8_b0_mpas,
+        { "MPAS", "pfcp.up_function_features.mpas",
+            FT_BOOLEAN, 8, TFS(&tfs_supported_not_supported), 0x01,
+            "UPF support for multiple PFCP associations to the SMFs in an SMF set", HFILL }
+        },
+        { &hf_pfcp_up_function_features_o8_b1_rttl,
+        { "RTTL", "pfcp.up_function_features.rttl",
+            FT_BOOLEAN, 8, TFS(&tfs_supported_not_supported), 0x02,
+            "The UP function supports redundant transmission at transport layer", HFILL }
+        },
+        { &hf_pfcp_up_function_features_o8_b2_vtime,
+        { "VTIME", "pfcp.up_function_features.vtime",
+            FT_BOOLEAN, 8, TFS(&tfs_supported_not_supported), 0x04,
+            "UPF support of quota validity time feature", HFILL }
+        },
+        { &hf_pfcp_up_function_features_o8_b3_norp,
+        { "NORP", "pfcp.up_function_features.norp",
+            FT_BOOLEAN, 8, TFS(&tfs_supported_not_supported), 0x08,
+            "UP function support of Number of Reports", HFILL }
+        },
+        { &hf_pfcp_up_function_features_o8_b4_iptv,
+        { "IPTV", "pfcp.up_function_features.iptv",
+            FT_BOOLEAN, 8, TFS(&tfs_supported_not_supported), 0x10,
+            "UPF support of IPTV service", HFILL }
+        },
+        { &hf_pfcp_up_function_features_o8_b5_ip6pl,
+        { "IP6PL", "pfcp.up_function_features.ip6pl",
+            FT_BOOLEAN, 8, TFS(&tfs_supported_not_supported), 0x20,
+            "UPF supports UE IPv6 address(es) allocation with IPv6 prefix length other than default /64", HFILL }
+        },
+        { &hf_pfcp_up_function_features_o8_b6_tscu,
+        { "TSCU", "pfcp.up_function_features.tscu",
+            FT_BOOLEAN, 8, TFS(&tfs_supported_not_supported), 0x40,
+            "Time Sensitive Communication is supported by the UPF", HFILL }
+        },
+        { &hf_pfcp_up_function_features_o8_b7_mptcp,
+        { "MPTCP", "pfcp.up_function_features.mptcp",
+            FT_BOOLEAN, 8, TFS(&tfs_supported_not_supported), 0x80,
+            "UPF support of MPTCP Proxy functionality", HFILL }
+        },
+        { &hf_pfcp_up_function_features_o9_b0_atsss_ll,
+        { "ATSSS-LL", "pfcp.up_function_features.atsss_ll",
+            FT_BOOLEAN, 8, TFS(&tfs_supported_not_supported), 0x01,
+            "UPF support of ATSSS-LLL steering functionality", HFILL }
+        },
+        { &hf_pfcp_up_function_features_o9_b1_qfqm,
+        { "QFQM", "pfcp.up_function_features.qfqm",
+            FT_BOOLEAN, 8, TFS(&tfs_supported_not_supported), 0x02,
+            "UPF support of per QoS flow per UE QoS monitoring", HFILL }
+        },
+        { &hf_pfcp_up_function_features_o9_b2_gpqm,
+        { "GPQM", "pfcp.up_function_features.gpqm",
+            FT_BOOLEAN, 8, TFS(&tfs_supported_not_supported), 0x04,
+            "UPF support of per GTP-U Path QoS monitoring", HFILL }
+        },
+        { &hf_pfcp_up_function_features_o9_b3_mt_edt,
+        { "MT-EDT", "pfcp.up_function_features.mtedt",
+            FT_BOOLEAN, 8, TFS(&tfs_supported_not_supported), 0x08,
+            "SGW-U support of reporting the size of DL Data Packets", HFILL }
+        },
+        { &hf_pfcp_up_function_features_o9_b4_ciot,
+        { "CIOT", "pfcp.up_function_features.ciot",
+            FT_BOOLEAN, 8, TFS(&tfs_supported_not_supported), 0x10,
+            "UPF support of CIoT feature", HFILL }
+        },
+        { &hf_pfcp_up_function_features_o9_b5_ethar,
+        { "ETHAR", "pfcp.up_function_features.ethar",
+            FT_BOOLEAN, 8, TFS(&tfs_supported_not_supported), 0x20,
+            "UPF support of Ethernet PDU Session Anchor Relocation", HFILL }
+        },
+        { &hf_pfcp_up_function_features_o9_b6_ddds,
+        { "DDDS", "pfcp.up_function_features.ddds",
+            FT_BOOLEAN, 8, TFS(&tfs_supported_not_supported), 0x40,
+            "UPF support of reporting of the first buffred / discarded data for downlink", HFILL }
+        },
+        { &hf_pfcp_up_function_features_o9_b7_rds,
+        { "RDS", "pfcp.up_function_features.rds",
+            FT_BOOLEAN, 8, TFS(&tfs_supported_not_supported), 0x80,
+            "UP function support of Reliable Data Service", HFILL }
+        },
+        { &hf_pfcp_up_function_features_o10_b0_rttwp,
+        { "RTTWP", "pfcp.up_function_features.rttwp",
+            FT_BOOLEAN, 8, TFS(&tfs_supported_not_supported), 0x01,
+            "UPF support of RTT measurement towards the UE without PMF", HFILL }
+        },
         { &hf_pfcp_sequence_number,
         { "Sequence Number", "pfcp.sequence_number",
             FT_UINT32, BASE_DEC, NULL, 0x0,
@@ -7863,6 +10498,21 @@ proto_register_pfcp(void)
             FT_BOOLEAN, 8, NULL, 0x04,
             NULL, HFILL }
         },
+        { &hf_pfcp_volume_measurement_b3_tonop,
+        { "TONOP", "pfcp.volume_measurement_flags.tonop",
+            FT_BOOLEAN, 8, NULL, 0x08,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_volume_measurement_b4_ulnop,
+        { "ULNOP", "pfcp.volume_measurement_flags.ulnop",
+            FT_BOOLEAN, 8, NULL, 0x10,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_volume_measurement_b5_dlnop,
+        { "DLNOP", "pfcp.volume_measurement_flags.dlnops",
+            FT_BOOLEAN, 8, NULL, 0x20,
+            NULL, HFILL }
+        },
         { &hf_pfcp_vol_meas_tovol,
         { "Total Volume", "pfcp.volume_measurement.tovol",
             FT_UINT64, BASE_DEC, NULL, 0x0,
@@ -7875,6 +10525,21 @@ proto_register_pfcp(void)
         },
         { &hf_pfcp_vol_meas_dlvol,
         { "Downlink Volume", "pfcp.volume_measurement.dlvol",
+            FT_UINT64, BASE_DEC, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_vol_meas_tonop,
+        { "Total Number of Packets", "pfcp.volume_measurement.tonop",
+            FT_UINT64, BASE_DEC, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_vol_meas_ulnop,
+        { "Uplink Number of Packets", "pfcp.volume_measurement.ulnop",
+            FT_UINT64, BASE_DEC, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_vol_meas_dlnop,
+        { "Downlink Number of Packets", "pfcp.volume_measurement.dlnop",
             FT_UINT64, BASE_DEC, NULL, 0x0,
             NULL, HFILL }
         },
@@ -7892,6 +10557,31 @@ proto_register_pfcp(void)
         { "OVRL", "pfcp.cp_function_features.ovrl",
             FT_BOOLEAN, 8, TFS(&tfs_supported_not_supported), 0x02,
             "Overload Control", HFILL }
+        },
+        { &hf_pfcp_cp_function_features_b2_epfar,
+        { "EPFAR", "pfcp.cp_function_features.epfar",
+            FT_BOOLEAN, 8, TFS(&tfs_supported_not_supported), 0x04,
+            "The CP function supports the Enhanced PFCP Association Release feature", HFILL }
+        },
+        { &hf_pfcp_cp_function_features_b3_sset,
+        { "SSET", "pfcp.cp_function_features.sset",
+            FT_BOOLEAN, 8, TFS(&tfs_supported_not_supported), 0x08,
+            "SMF support of PFCP sessions successively controlled by different SMFs of a same SMF Set", HFILL }
+        },
+        { &hf_pfcp_cp_function_features_b4_bundl,
+        { "BUNDL", "pfcp.cp_function_features.bundl",
+            FT_BOOLEAN, 8, TFS(&tfs_supported_not_supported), 0x10,
+            "PFCP messages bunding", HFILL }
+        },
+        { &hf_pfcp_cp_function_features_b5_mpas,
+        { "MPAS", "pfcp.cp_function_features.mpas",
+            FT_BOOLEAN, 8, TFS(&tfs_supported_not_supported), 0x20,
+            "SMF support for multiple PFCP associations from an SMF set to a single UPF", HFILL }
+        },
+        { &hf_pfcp_cp_function_features_b6_ardr,
+        { "ARDR", "pfcp.cp_function_features.ardr",
+            FT_BOOLEAN, 8, TFS(&tfs_supported_not_supported), 0x40,
+            "CP function supports Additional Usage Reports in the PFCP Session Deletion Response", HFILL }
         },
         { &hf_pfcp_usage_information,
         { "Flags", "pfcp.usage_information",
@@ -7948,6 +10638,11 @@ proto_register_pfcp(void)
             FT_BOOLEAN, 8, TFS(&tfs_present_not_present), 0x02,
             NULL, HFILL }
         },
+        { &hf_pfcp_packet_rate_b2_aprc,
+        { "APRC (Additional Packet Rate Control)", "pfcp.packet_rate.aprc",
+            FT_BOOLEAN, 8, TFS(&tfs_present_not_present), 0x04,
+            NULL, HFILL }
+        },
         { &hf_pfcp_ul_time_unit,
         { "Uplink Time Unit", "pfcp.ul_time_unit",
             FT_UINT8, BASE_DEC, VALS(pfcp_pr_time_unit_vals), 0x07,
@@ -7965,6 +10660,26 @@ proto_register_pfcp(void)
         },
         { &hf_pfcp_max_dl_pr,
         { "Maximum Downlink Packet Rate", "pfcp.max_dl_pr",
+            FT_UINT16, BASE_DEC, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_a_ul_time_unit,
+        { "Additional Uplink Time Unit", "pfcp.a_ul_time_unit",
+            FT_UINT8, BASE_DEC, VALS(pfcp_pr_time_unit_vals), 0x07,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_a_max_ul_pr,
+        { "Additional Maximum Uplink Packet Rate", "pfcp.a_max_ul_pr",
+            FT_UINT16, BASE_DEC, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_a_dl_time_unit,
+        { "Additional Downlink Time Unit", "pfcp.a_dl_time_unit",
+            FT_UINT8, BASE_DEC, VALS(pfcp_pr_time_unit_vals), 0x07,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_a_max_dl_pr,
+        { "Additional Maximum Downlink Packet Rate", "pfcp.a_max_dl_pr",
             FT_UINT16, BASE_DEC, NULL, 0x0,
             NULL, HFILL }
         },
@@ -8208,6 +10923,11 @@ proto_register_pfcp(void)
             FT_BOOLEAN, 8, NULL, 0x08,
             NULL, HFILL }
         },
+        { &hf_pfcp_measurement_info_b4_mnop,
+        { "MNOP (Measurement of Number of Packets)", "pfcp.measurement_info.mnop",
+            FT_BOOLEAN, 8, NULL, 0x10,
+            NULL, HFILL }
+        },
         { &hf_pfcp_node_report_type,
         { "Flags", "pfcp.node_report_type",
             FT_UINT8, BASE_HEX, NULL, 0x0,
@@ -8216,6 +10936,21 @@ proto_register_pfcp(void)
         { &hf_pfcp_node_report_type_b0_upfr,
         { "UPFR (User Plane Path Failure Report)", "pfcp.node_report_type.upfr",
             FT_BOOLEAN, 8, NULL, 0x01,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_node_report_type_b1_uprr,
+        { "UPRR (User Plane Path Recovery Report)", "pfcp.node_report_type.uprr",
+            FT_BOOLEAN, 8, NULL, 0x02,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_node_report_type_b2_ckdr,
+        { "CKDR (Clock Drift Report)", "pfcp.node_report_type.ckdr",
+            FT_BOOLEAN, 8, NULL, 0x04,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_node_report_type_b3_gpqr,
+        { "GPQR (GTP-U Path QoS Report)", "pfcp.node_report_type.gpqr",
+            FT_BOOLEAN, 8, NULL, 0x08,
             NULL, HFILL }
         },
         { &hf_pfcp_remote_gtp_u_peer_flags,
@@ -8653,7 +11388,6 @@ proto_register_pfcp(void)
             NULL, HFILL }
         },
 
-
         { &hf_pfcp_mac_addresses_detected_number_of_mac_addresses,
         { "Number of MAC addresses", "pfcp.mac_addresses_detected.number_of_mac_addresses",
             FT_UINT8, BASE_DEC, NULL, 0x0,
@@ -8662,6 +11396,16 @@ proto_register_pfcp(void)
         { &hf_pfcp_mac_addresses_detected_mac_address,
         { "MAC Address", "pfcp.mac_addresses_detected.mac_address",
             FT_BYTES, BASE_NONE, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_mac_addresses_detected_length_of_ctag,
+        { "Length of C-TAG", "pfcp.mac_addresses_detected.length_of_ctag",
+            FT_UINT8, BASE_DEC, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_mac_addresses_detected_length_of_stag,
+        { "Length of S-TAG", "pfcp.mac_addresses_detected.length_of_stag",
+            FT_UINT8, BASE_DEC, NULL, 0x0,
             NULL, HFILL }
         },
 
@@ -8673,6 +11417,16 @@ proto_register_pfcp(void)
         { &hf_pfcp_mac_addresses_removed_mac_address,
         { "MAC Address", "pfcp.mac_addresses_removed.mac_addresses",
             FT_BYTES, BASE_NONE, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_mac_addresses_removed_length_of_ctag,
+        { "Length of C-TAG", "pfcp.mac_addresses_removed.length_of_ctag",
+            FT_UINT8, BASE_DEC, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_mac_addresses_removed_length_of_stag,
+        { "Length of S-TAG", "pfcp.mac_addresses_removed.length_of_stag",
+            FT_UINT8, BASE_DEC, NULL, 0x0,
             NULL, HFILL }
         },
 
@@ -8729,24 +11483,29 @@ proto_register_pfcp(void)
             FT_UINT8, BASE_DEC, NULL, 0,
             NULL, HFILL }
         },
-        { &hf_pfcp_trace_information_ipaddress,
-        { "IP Address", "pfcp.trace_information.ipaddress",
-            FT_BYTES, BASE_NONE, NULL, 0x0,
+        { &hf_pfcp_trace_information_ipv4,
+        { "IP Address of Trace Collection Entity", "pfcp.trace_information.ipv4",
+            FT_IPv4, BASE_NONE, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_trace_information_ipv6,
+        { "IP Address of Trace Collection Entity", "pfcp.trace_information.ipv6",
+            FT_IPv6, BASE_NONE, NULL, 0x0,
             NULL, HFILL }
         },
 
-        { &hf_pfcp_frame_route,
-        { "Frame-Route", "pfcp.frame_route",
+        { &hf_pfcp_framed_route,
+        { "Framed-Route", "pfcp.framed_route",
             FT_STRING, BASE_NONE, NULL, 0x0,
             NULL, HFILL }
         },
-        { &hf_pfcp_frame_routing,
-        { "Frame-Routing", "pfcp.frame_routing",
+        { &hf_pfcp_framed_routing,
+        { "Framed-Routing", "pfcp.framed_routing",
             FT_BYTES, BASE_NONE, NULL, 0x0,
             NULL, HFILL }
         },
-        { &hf_pfcp_frame_ipv6_route,
-        { "Frame-IPv6-Route", "pfcp.frame_ipv6_route",
+        { &hf_pfcp_framed_ipv6_route,
+        { "Framed-IPv6-Route", "pfcp.framed_ipv6_route",
             FT_STRING, BASE_NONE, NULL, 0x0,
             NULL, HFILL }
         },
@@ -8819,7 +11578,7 @@ proto_register_pfcp(void)
             NULL, HFILL }
         },
         { &hf_pfcp_deactivation_time,
-        { "Dectivation Time", "pfcp.deactivation_time",
+        { "Deactivation Time", "pfcp.deactivation_time",
             FT_ABSOLUTE_TIME, ABSOLUTE_TIME_NTP_UTC, NULL, 0,
             NULL, HFILL }
         },
@@ -8852,6 +11611,11 @@ proto_register_pfcp(void)
             NULL, HFILL }
         },
 
+        { &hf_pfcp_ue_ip_address_pool_length,
+        { "UE IP address Pool Identity", "pfcp.ue_ip_address_pool_length",
+            FT_UINT16, BASE_DEC, NULL, 0xF,
+            NULL, HFILL }
+        },
         { &hf_pfcp_ue_ip_address_pool_identity,
         { "UE IP address Pool Identity", "pfcp.ue_ip_address_pool_identity",
             FT_BYTES, BASE_NONE, NULL, 0x0,
@@ -8874,10 +11638,805 @@ proto_register_pfcp(void)
             FT_IPv6, BASE_NONE, NULL, 0x0,
             NULL, HFILL }
         },
+
+        { &hf_pfcp_packet_replication_and_detection_carry_on_information_flags,
+        { "Flags", "pfcp.hf_pfcp_packet_replication_and_detection_carry_on_information.flags",
+            FT_UINT8, BASE_HEX, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_packet_replication_and_detection_carry_on_information_flags_b0_priueai,
+        { "PRIUEAI (Packet Replication Information – UE/PDU Session Address Indication)", "pfcp.packet_replication_and_detection_carry_on_information.flags.priueai",
+            FT_BOOLEAN, 8, TFS(&tfs_present_not_present), 0x01,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_packet_replication_and_detection_carry_on_information_flags_b1_prin19i,
+        { "PRIN19I (Packet Replication Information - N19 Indication)", "pfcp.packet_replication_and_detection_carry_on_information.flags.prin19i",
+            FT_BOOLEAN, 8, TFS(&tfs_present_not_present), 0x02,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_packet_replication_and_detection_carry_on_information_flags_b2_prin6i,
+        { "PRIN6I (Packet Replication Information - N6 Indication)", "pfcp.packet_replication_and_detection_carry_on_information.flags.prin6i",
+            FT_BOOLEAN, 8, TFS(&tfs_present_not_present), 0x04,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_packet_replication_and_detection_carry_on_information_flags_b3_dcaroni,
+        { "DCARONI (Detection Carry-On Indication)", "pfcp.packet_replication_and_detection_carry_on_information.flags.dcaroni",
+            FT_BOOLEAN, 8, TFS(&tfs_present_not_present), 0x08,
+            NULL, HFILL }
+        },
+
+        { &hf_pfcp_validity_time_value,
+        { "Validity Time value", "pfcp.validity_time_value",
+            FT_UINT32, BASE_DEC|BASE_UNIT_STRING, &units_seconds, 0x0,
+            NULL, HFILL }
+        },
+
+        { &hf_pfcp_number_of_reports,
+        { "Number of Reports", "pfcp.number_of_reports",
+            FT_UINT16, BASE_DEC, NULL, 0x0,
+            NULL, HFILL }
+        },
+
+        { &hf_pfcp_pfcpasrsp_flags_flags,
+        { "Flags", "pfcp.pfcpasrsp_flags.flags",
+            FT_UINT8, BASE_HEX, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_pfcpasrsp_flags_flags_b0_psrei,
+        { "PSREI (PFCP Session Retained Indication)", "pfcp.asrsp_flags.flags.psrei",
+            FT_BOOLEAN, 8, TFS(&tfs_present_not_present), 0x01,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_pfcpasrsp_flags_flags_b1_uupsi,
+        { "UUPSI (UPF configured for IPUPS indication)", "pfcp.asrsp_flags.flags.uupsi",
+            FT_BOOLEAN, 8, TFS(&tfs_present_not_present), 0x02,
+            NULL, HFILL }
+        },
+
+        { &hf_pfcp_cp_pfcp_entity_ip_address_flags,
+        { "Flags", "pfcp.cp_pfcp_entity_ip_address",
+            FT_UINT8, BASE_HEX, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_cp_pfcp_entity_ip_address_ipv4,
+        { "IPv4 address", "pfcp.cp_pfcp_entity_ip_address.ipv4",
+            FT_IPv4, BASE_NONE, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_cp_pfcp_entity_ip_address_ipv6,
+        { "IPv6 address", "pfcp.cp_pfcp_entity_ip_address.ipv6",
+            FT_IPv6, BASE_NONE, NULL, 0x0,
+            NULL, HFILL }
+        },
+
+        { &hf_pfcp_pfcpsereq_flags_flags,
+        { "Flags", "pfcp.pfcpsereq_flags.flags",
+            FT_UINT8, BASE_HEX, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_pfcpsereq_flags_flags_b0_resti,
+        { "RESTI (Restoration Indication)", "pfcp.sereq_flags.flags.resti",
+            FT_BOOLEAN, 8, TFS(&tfs_present_not_present), 0x01,
+            NULL, HFILL }
+        },
+
+        { &hf_pfcp_ip_multicast_address_flags,
+        { "Flags", "pfcp.ip_multicast_address.flags",
+            FT_UINT8, BASE_HEX, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_ip_multicast_address_flags_b2_range,
+        { "RANGE", "pfcp.ip_multicast_address.flags.range",
+            FT_BOOLEAN, 8, TFS(&tfs_present_not_present), 0x04,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_ip_multicast_address_flags_b3_any,
+        { "ANY", "pfcp.ip_multicast_address.flags.any",
+            FT_BOOLEAN, 8, TFS(&tfs_present_not_present), 0x08,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_ip_multicast_address_start_ipv4,
+        { "(Start) IPv4 address", "pfcp.ip_multicast_address.start_ipv4",
+            FT_IPv4, BASE_NONE, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_ip_multicast_address_start_ipv6,
+        { "(Start) IPv6 address", "pfcp.ip_multicast_address.start_ipv6",
+            FT_IPv6, BASE_NONE, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_ip_multicast_address_end_ipv4,
+        { "(End) IPv4 address", "pfcp.ip_multicast_address.end_ipv4",
+            FT_IPv4, BASE_NONE, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_ip_multicast_address_end_ipv6,
+        { "(End) IPv6 address", "pfcp.ip_multicast_address.end_ipv6",
+            FT_IPv6, BASE_NONE, NULL, 0x0,
+            NULL, HFILL }
+        },
+
+        { &hf_pfcp_source_ip_address_flags,
+        { "Flags", "pfcp.source_ip_address.flags",
+            FT_UINT8, BASE_HEX, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_source_ip_address_flags_b2_mpl,
+        { "MPL (Mask/Prefix Length)", "pfcp.source_ip_address.flags.mpl",
+            FT_BOOLEAN, 8, TFS(&tfs_present_not_present), 0x04,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_source_ip_address_ipv4,
+        { "IPv4 address", "pfcp.source_ip_address.ipv4",
+            FT_IPv4, BASE_NONE, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_source_ip_address_ipv6,
+        { "IPv6 address", "pfcp.source_ip_address.ipv6",
+            FT_IPv6, BASE_NONE, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_source_ip_address_mask_prefix_lengt,
+        { "Mask/Prefix Length", "pfcp.source_ip_address.mpl",
+            FT_UINT8, BASE_DEC, NULL, 0x0,
+            NULL, HFILL }
+        },
+
+        { &hf_pfcp_packet_rate_status_flags,
+        { "Flags", "pfcp.packet_rate_status.flags",
+            FT_UINT8, BASE_HEX, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_packet_rate_status_flags_b0_ul,
+        { "UL", "pfcp.packet_rate_status.flags.ul",
+            FT_BOOLEAN, 8, NULL, 0x01,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_packet_rate_status_flags_b1_dl,
+        { "DL", "pfcp.packet_rate_status.flags.dl",
+            FT_BOOLEAN, 8, NULL, 0x02,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_packet_rate_status_flags_b2_apr,
+        { "APR", "pfcp.packet_rate_status.flags.apr",
+            FT_BOOLEAN, 8, NULL, 0x04,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_packet_rate_status_ul,
+        { "UL (remaining uplink packet limit)", "pfcp.packet_rate_status.tovol",
+            FT_UINT16, BASE_DEC, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_packet_rate_status_dl,
+        { "DL (remaining downlink packet limit)", "pfcp.packet_rate_status.ulvol",
+            FT_UINT16, BASE_DEC, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_packet_rate_status_apr_ul,
+        { "Additional UL (remaining uplink packet limit)", "pfcp.packet_rate_status.apr_tovol",
+            FT_UINT16, BASE_DEC, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_packet_rate_status_apr_dl,
+        { "Additional DL (remaining downlink packet limit)", "pfcp.packet_rate_status.apr_ulvol",
+            FT_UINT16, BASE_DEC, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_packet_rate_status_validity_time,
+        { "Validity Time value", "pfcp.packet_rate_status.validity_time",
+            FT_UINT32, BASE_DEC|BASE_UNIT_STRING, &units_seconds, 0x0,
+            NULL, HFILL }
+        },
+
+        { &hf_pfcp_create_bridge_info_for_tsc_flags,
+        { "Flags", "pfcp.create_bridge_info_for_tsc.flags",
+            FT_UINT8, BASE_HEX, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_create_bridge_info_for_tsc_flags_b0_bii,
+        { "BII (Bridge Information Indication)", "pfcp.create_bridge_info_for_tsc.flags.bii",
+            FT_BOOLEAN, 8, TFS(&tfs_present_not_present), 0x01,
+            NULL, HFILL }
+        },
+
+        { &hf_pfcp_ds_tt_port_number,
+        { "DS-TT Port Number value", "pfcp.ds_tt_port_number",
+            FT_UINT32, BASE_DEC, NULL, 0x0,
+            NULL, HFILL }
+        },
+
+        { &hf_pfcp_nw_tt_port_number,
+        { "NW-TT Port Number value", "pfcp.nw_tt_port_number",
+            FT_UINT32, BASE_DEC, NULL, 0x0,
+            NULL, HFILL }
+        },
+
+        { &hf_pfcp_tsn_bridge_id_flags,
+        { "Flags", "pfcp.tsn_bridge_id.flags",
+            FT_UINT8, BASE_HEX, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_tsn_bridge_id_flags_b0_bid,
+        { "BID", "pfcp.tsn_bridge_id.flags.sour",
+            FT_BOOLEAN, 8, TFS(&tfs_present_not_present), 0x01,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_tsn_bridge_id_bridge_id,
+        { "Bridge ID", "pfcp.tsn_bridge_id.bridge_id",
+            FT_BYTES, BASE_NONE, NULL, 0x0,
+            NULL, HFILL }
+        },
+
+        { &hf_pfcp_port_management_information,
+        { "Port Management Information", "pfcp.port_management_information",
+            FT_BYTES, BASE_NONE, NULL, 0x0,
+            NULL, HFILL }
+        },
+
+        { &hf_pfcp_requested_clock_drift_control_information_flags,
+        { "Flags", "pfcp.requested_clock_drift_control_information.flags",
+            FT_UINT8, BASE_HEX, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_requested_clock_drift_control_information_flags_b0_rrto,
+        { "RRTO (Request to Report Time Offset)", "pfcp.requested_clock_drift_control_information.flags.rrto",
+            FT_BOOLEAN, 8, TFS(&tfs_present_not_present), 0x01,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_requested_clock_drift_control_information_flags_b1_rrcr,
+        { "RRCR (Request to Report Cumulative RateRatio)", "pfcp.requested_clock_drift_control_information.flags.rrcr",
+            FT_BOOLEAN, 8, TFS(&tfs_present_not_present), 0x02,
+            NULL, HFILL }
+        },
+
+        { &hf_pfcp_tsn_time_domain_number_value,
+        { "TSN Time Domain Number value", "pfcp.tsn_time_domain_number_value",
+            FT_UINT8, BASE_DEC, NULL, 0x0,
+            NULL, HFILL }
+        },
+
+        { &hf_pfcp_time_offset_threshold,
+        { "Time Offset Threshold", "pfcp.time_offset_threshold",
+            FT_UINT64, BASE_DEC, NULL, 0x0,
+            NULL, HFILL }
+        },
+
+        { &hf_pfcp_cumulative_rate_ratio_threshold,
+        { "Cumulative rateRatio Threshold", "pfcp.cumulative_rate_ratio_threshold",
+            FT_UINT32, BASE_DEC, NULL, 0x0,
+            NULL, HFILL }
+        },
+
+
+        { &hf_pfcp_time_offset_measurement,
+        { "Time Offset Measurement", "pfcp.time_offset_measurement",
+            FT_UINT64, BASE_DEC, NULL, 0x0,
+            NULL, HFILL }
+        },
+
+        { &hf_pfcp_cumulative_rate_ratio_measurement,
+        { "Cumulative rateRatio Measurement", "pfcp.cumulative_rate_ratio_measurement",
+            FT_UINT32, BASE_DEC, NULL, 0x0,
+            NULL, HFILL }
+        },
+
+        { &hf_pfcp_srr_id,
+        { "SRR ID value", "pfcp.srr_id_value",
+            FT_UINT8, BASE_DEC, NULL, 0x0,
+            NULL, HFILL }
+        },
+
+        { &hf_pfcp_requested_access_availability_control_information_flags,
+        { "Flags", "pfcp.requested_access_availability_control_information.flags",
+            FT_UINT8, BASE_HEX, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_requested_access_availability_control_information_flags_b0_rrca,
+        { "RRCA (Request to Report Change in Access availability)", "pfcp.requested_access_availability_control_information.flags.rrca",
+            FT_BOOLEAN, 8, TFS(&tfs_present_not_present), 0x01,
+            NULL, HFILL }
+        },
+
+        { &hf_pfcp_availability_type,
+        { "Failed Rule ID Type", "pfcp.failed_rule_id_type",
+            FT_UINT8, BASE_DEC, VALS(pfcp_availability_status_vals), 0xC,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_availability_status,
+        { "Failed Rule ID Type", "pfcp.failed_rule_id_type",
+            FT_UINT8, BASE_DEC, VALS(pfcp_availability_type_vals), 0x3,
+            NULL, HFILL }
+        },
+
+        { &hf_pfcp_mptcp_control_information_flags,
+        { "Flags", "pfcp.mptcp_control_information.flags",
+            FT_UINT8, BASE_HEX, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_mptcp_control_information_flags_b0_tci,
+        { "TCI (Transport Converter Indication)", "pfcp.mptcp_control_information.flags.tci",
+            FT_BOOLEAN, 8, TFS(&tfs_present_not_present), 0x01,
+            NULL, HFILL }
+        },
+
+        { &hf_pfcp_atsss_ll_control_information_flags,
+        { "Flags", "pfcp.atsss_ll_control_information.flags",
+            FT_UINT8, BASE_HEX, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_atsss_ll_control_information_flags_b0_lli,
+        { "LLI: ATSSS-LL steering functionality is required", "pfcp.atsss_ll_control_information.flags.lli",
+            FT_BOOLEAN, 8, TFS(&tfs_present_not_present), 0x01,
+            NULL, HFILL }
+        },
+
+        { &hf_pfcp_pmf_control_information_flags,
+        { "Flags", "pfcp.atsss_ll_control_information.flags",
+            FT_UINT8, BASE_HEX, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_pmf_control_information_flags_b0_pmfi,
+        { "PMFI: PMF functionality is required", "pfcp.pmf_control_information.flags.pmfi",
+            FT_BOOLEAN, 8, TFS(&tfs_present_not_present), 0x01,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_pmf_control_information_flags_b1_drtti,
+        { "DRTTI: Disallow PMF RTT Indication", "pfcp.pmf_control_information.flags.drtti",
+            FT_BOOLEAN, 8, TFS(&tfs_present_not_present), 0x02,
+            NULL, HFILL }
+        },
+
+        { &hf_pfcp_mptcp_address_information_flags,
+        { "Flags", "pfcp.mptcp_ip_address_information.flags",
+            FT_UINT8, BASE_HEX, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_mptcp_address_information_flags_b0_v4,
+        { "V4", "pfcp.mptcp_ip_address_information.flags.v4",
+            FT_BOOLEAN, 8, TFS(&tfs_present_not_present), 0x01,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_mptcp_address_information_flags_b1_v6,
+        { "V6", "pfcp.mptcp_ip_address_information.flags.v6",
+            FT_BOOLEAN, 8, TFS(&tfs_present_not_present), 0x02,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_mptcp_proxy_type,
+        { "MPTCP proxy type", "pfcp.mptcp_proxy.type",
+            FT_BYTES, BASE_NONE, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_mptcp_proxy_port,
+        { "MPTCP proxy port", "pfcp.mptcp_proxy.port",
+            FT_UINT16, BASE_DEC, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_mptcp_proxy_ip_address_ipv4,
+        { "MPTCP proxy IPv4 address", "pfcp.mptcp_proxy.ipv4",
+            FT_IPv4, BASE_NONE, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_mptcp_proxy_ip_address_ipv6,
+        { "MPTCP proxy IPv6 address", "pfcp.mptcp_proxy.ipv6",
+            FT_IPv6, BASE_NONE, NULL, 0x0,
+            NULL, HFILL }
+        },
+
+        { &hf_pfcp_ue_link_specific_ip_address_flags,
+        { "Flags", "pfcp.ue_link_specific_ip_address.flags",
+            FT_UINT8, BASE_HEX, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_ue_link_specific_ip_address_flags_b0_v4,
+        { "V4", "pfcp.ue_link_specific_ip_address.flags.v4",
+            FT_BOOLEAN, 8, TFS(&tfs_present_not_present), 0x01,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_ue_link_specific_ip_address_flags_b1_v6,
+        { "V6", "pfcp.ue_link_specific_ip_address.flags.v6",
+            FT_BOOLEAN, 8, TFS(&tfs_present_not_present), 0x02,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_ue_link_specific_ip_address_flags_b2_nv4,
+        { "NV4", "pfcp.ue_link_specific_ip_address.flags.nv4",
+            FT_BOOLEAN, 8, TFS(&tfs_present_not_present), 0x04,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_ue_link_specific_ip_address_flags_b3_nv6,
+        { "NV6", "pfcp.ue_link_specific_ip_address.flags.nv6",
+            FT_BOOLEAN, 8, TFS(&tfs_present_not_present), 0x08,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_ue_link_specific_ip_address_3gpp_ipv4,
+        { "UE Link-Specific IPv4 Address for 3GPP Access", "pfcp.ue_link_specific_ip_address.3gpp.ipv4",
+            FT_IPv4, BASE_NONE, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_ue_link_specific_ip_address_3gpp_ipv6,
+        { "UE Link-Specific IPv6 Address for 3GPP Access", "pfcp.ue_link_specific_ip_address.3gpp.ipv6",
+            FT_IPv6, BASE_NONE, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_ue_link_specific_ip_address_non3gpp_ipv4,
+        { "UE Link-Specific IPv4 Address for Non-3GPP Access", "pfcp.ue_link_specific_ip_address.non3gpp.ipv4",
+            FT_IPv4, BASE_NONE, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_ue_link_specific_ip_address_non3gpp_ipv6,
+        { "UE Link-Specific IPv6 Address for Non-3GPP Access", "pfcp.ue_link_specific_ip_address.non3gpp.ipv6",
+            FT_IPv6, BASE_NONE, NULL, 0x0,
+            NULL, HFILL }
+        },
+
+        { &hf_pfcp_pmf_address_information_flags,
+        { "Flags", "pfcp.pmf_address_information.flags",
+            FT_UINT8, BASE_HEX, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_pmf_address_information_flags_b0_v4,
+        { "V4", "pfcp.pmf_address_information.flags.v4",
+            FT_BOOLEAN, 8, TFS(&tfs_present_not_present), 0x01,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_pmf_address_information_flags_b1_v6,
+        { "V6", "pfcp.pmf_address_information.flags.v6",
+            FT_BOOLEAN, 8, TFS(&tfs_present_not_present), 0x02,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_pmf_address_information_flags_b2_mac,
+        { "MAC", "pfcp.pmf_address_information.flags.mac",
+            FT_BOOLEAN, 8, TFS(&tfs_present_not_present), 0x04,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_pmf_address_ipv4,
+        { "PMF IPv4 Address", "pfcp.pmf_address_information.ipv4",
+            FT_IPv4, BASE_NONE, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_pmf_address_ipv6,
+        { "PMF IPv6 Address", "pfcp.pmf_address_information.ipv6",
+            FT_IPv6, BASE_NONE, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_pmf_port_3gpp,
+        { "PMF port for 3GPP", "pfcp.pmf_address_information.port_3gpp",
+            FT_UINT16, BASE_DEC, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_pmf_port_non3gpp,
+        { "PMF port for Non-3GPP", "pfcp.pmf_address_information.port_non3gpp",
+            FT_UINT16, BASE_DEC, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_pmf_mac_address_3gpp,
+        { "MAC Address for 3GPP", "pfcp.pmf_address_information.mac_address_3gpp",
+            FT_BYTES, BASE_NONE, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_pmf_mac_address_non3gpp,
+        { "MAC Address for Non-3GPP", "pfcp.pmf_address_information.mac_address_non3gpp",
+            FT_BYTES, BASE_NONE, NULL, 0x0,
+            NULL, HFILL }
+        },
+
+        { &hf_pfcp_atsss_ll_information_flags,
+        { "Flags", "pfcp.atsss_ll_information.flags",
+            FT_UINT8, BASE_HEX, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_atsss_ll_information_flags_b0_lli,
+        { "LLI: ATSSS-LL steering functionality have been allocated", "pfcp.atsss_ll_information.flags.lli",
+            FT_BOOLEAN, 8, TFS(&tfs_present_not_present), 0x01,
+            NULL, HFILL }
+        },
+
+        { &hf_pfcp_data_network_access_identifier,
+        { "Data Network Access Identifier", "pfcp.data_network_access_identifier",
+            FT_BYTES, BASE_NONE, NULL, 0x0,
+            NULL, HFILL }
+        },
+
+        { &hf_pfcp_packet_delay_milliseconds,
+        { "Delay Value in milliseconds", "pfcp.average_packet_delay.milliseconds",
+            FT_UINT32, BASE_DEC, NULL, 0x0,
+            NULL, HFILL }
+        },
+
+        { &hf_pfcp_qos_report_trigger_flags,
+        { "Flags", "pfcp.qos_report_trigger.flags",
+            FT_UINT8, BASE_HEX, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_qos_report_trigger_flags_b0_per,
+        { "PER (Periodic Reporting)", "pfcp.qos_report_trigger.flags.v4",
+            FT_BOOLEAN, 8, TFS(&tfs_present_not_present), 0x01,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_qos_report_trigger_flags_b1_thr,
+        { "THR (Event triggered based on Threshold)", "pfcp.qos_report_trigger.flags.thr",
+            FT_BOOLEAN, 8, TFS(&tfs_present_not_present), 0x02,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_qos_report_trigger_flags_b2_ire,
+        { "IRE (Immediate Report)", "pfcp.qos_report_trigger.flags.ire",
+            FT_BOOLEAN, 8, TFS(&tfs_present_not_present), 0x04,
+            NULL, HFILL }
+        },
+
+
+        { &hf_pfcp_gtp_u_path_interface_type_flags,
+        { "Flags", "pfcp.gtp_u_path_interface_type.flags",
+            FT_UINT8, BASE_HEX, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_gtp_u_path_interface_type_flags_b0_n9,
+        { "N9", "pfcp.qos_report_trigtp_u_path_interface_typegger.flags.n9",
+            FT_BOOLEAN, 8, TFS(&tfs_present_not_present), 0x01,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_gtp_u_path_interface_type_flags_b1_n3,
+        { "N3", "pfcp.gtp_u_path_interface_type.flags.n3",
+            FT_BOOLEAN, 8, TFS(&tfs_present_not_present), 0x02,
+            NULL, HFILL }
+        },
+
+        { &hf_pfcp_requested_qos_monitoring_flags,
+        { "Flags", "pfcp.requested_qos_monitoring.flags",
+            FT_UINT8, BASE_HEX, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_requested_qos_monitoring_flags_b0_dl,
+        { "DL (Downlink)", "pfcp.requested_qos_monitoring.flags.dl",
+            FT_BOOLEAN, 8, TFS(&tfs_present_not_present), 0x01,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_requested_qos_monitoring_flags_b1_ul,
+        { "UL (Uplink)", "pfcp.requested_qos_monitoring.flags.ul",
+            FT_BOOLEAN, 8, TFS(&tfs_present_not_present), 0x02,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_requested_qos_monitoring_flags_b2_rp,
+        { "RP (Round Trip)", "pfcp.requested_qos_monitoring.flags.rp",
+            FT_BOOLEAN, 8, TFS(&tfs_present_not_present), 0x04,
+            NULL, HFILL }
+        },
+
+        { &hf_pfcp_reporting_frequency_flags,
+        { "Flags", "pfcp.reporting_frequency.flags",
+            FT_UINT8, BASE_HEX, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_reporting_frequency_flags_b0_evett,
+        { "EVETT (Event Triggered QoS monitoring reporting)", "pfcp.reporting_frequency.flags.evett",
+            FT_BOOLEAN, 8, TFS(&tfs_present_not_present), 0x01,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_reporting_frequency_flags_b1_perio,
+        { "PERIO (Periodic QoS monitoring reporting)", "pfcp.reporting_frequency.flags.perio",
+            FT_BOOLEAN, 8, TFS(&tfs_present_not_present), 0x02,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_reporting_frequency_flags_b2_sesrl,
+        { "SESRL (Session Released QoS monitoring reporting)", "pfcp.reporting_frequency.flags.sesrl",
+            FT_BOOLEAN, 8, TFS(&tfs_present_not_present), 0x04,
+            NULL, HFILL }
+        },
+
+        { &hf_pfcp_packet_delay_thresholds_flags,
+        { "Flags", "pfcp.packet_delay_thresholds.flags",
+            FT_UINT8, BASE_HEX, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_packet_delay_thresholds_flags_b0_dl,
+        { "DL (Downlink)", "pfcp.packet_delay_thresholds.flags.dl",
+            FT_BOOLEAN, 8, TFS(&tfs_present_not_present), 0x01,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_packet_delay_thresholds_flags_b1_ul,
+        { "UL (Uplink)", "pfcp.packet_delay_thresholds.flags.ul",
+            FT_BOOLEAN, 8, TFS(&tfs_present_not_present), 0x02,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_packet_delay_thresholds_flags_b2_rp,
+        { "RP (Round Trip)", "pfcp.packet_delay_thresholds.flags.rp",
+            FT_BOOLEAN, 8, TFS(&tfs_present_not_present), 0x04,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_packet_delay_thresholds_downlink,
+        { "Downlink packet delay threshold (milliseconds)", "pfcp.packet_delay_thresholds.downlink",
+            FT_UINT32, BASE_DEC, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_packet_delay_thresholds_uplink,
+        { "Downlink packet delay threshold (milliseconds)", "pfcp.packet_delay_thresholds.uplink",
+            FT_UINT32, BASE_DEC, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_packet_delay_thresholds_roundtrip,
+        { "Round trip packet delay threshold (milliseconds)", "pfcp.packet_delay_thresholds.roundtrip",
+            FT_UINT32, BASE_DEC, NULL, 0x0,
+            NULL, HFILL }
+        },
+
+        { &hf_pfcp_minimum_wait_time_seconds,
+        { "The Minimum Wait Time (seconds)", "pfcp.minimum_wait_time.seconds",
+            FT_UINT32, BASE_DEC, NULL, 0x0,
+            NULL, HFILL }
+        },
+
+
+        { &hf_pfcp_qos_monitoring_measurement_flags,
+        { "Flags", "pfcp.qos_monitoring_measurement.flags",
+            FT_UINT8, BASE_HEX, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_qos_monitoring_measurement_flags_b0_dl,
+        { "DL (Downlink)", "pfcp.qos_monitoring_measurement.flags.dl",
+            FT_BOOLEAN, 8, TFS(&tfs_present_not_present), 0x01,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_qos_monitoring_measurement_flags_b1_ul,
+        { "UL (Uplink)", "pfcp.qos_monitoring_measurement.flags.ul",
+            FT_BOOLEAN, 8, TFS(&tfs_present_not_present), 0x02,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_qos_monitoring_measurement_flags_b2_rp,
+        { "RP (Round Trip)", "pfcp.qos_monitoring_measurement.flags.rp",
+            FT_BOOLEAN, 8, TFS(&tfs_present_not_present), 0x04,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_qos_monitoring_measurement_flags_b3_plmf,
+        { "PLMF (Packet Delay Measurement Failure)", "pfcp.qos_monitoring_measurement.flags.plmf",
+            FT_BOOLEAN, 8, TFS(&tfs_present_not_present), 0x08,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_qos_monitoring_measurement_downlink,
+        { "Downlink packet delay (milliseconds)", "pfcp.qos_monitoring_measurement.downlink",
+            FT_UINT32, BASE_DEC, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_qos_monitoring_measurement_uplink,
+        { "Downlink packet delay (milliseconds)", "pfcp.qos_monitoring_measurement.uplink",
+            FT_UINT32, BASE_DEC, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_qos_monitoring_measurement_roundtrip,
+        { "Round trip packet delay (milliseconds)", "pfcp.qos_monitoring_measurement.roundtrip",
+            FT_UINT32, BASE_DEC, NULL, 0x0,
+            NULL, HFILL }
+        },
+
+        { &hf_pfcp_mt_edt_control_information_flags,
+        { "Flags", "pfcp.reporting_frequency.flags",
+            FT_UINT8, BASE_HEX, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_mt_edt_control_information_flags_b0_rdsi,
+        { "RDSI (Reporting DL data packets Size Indication)", "pfcp.mt_edt_control_information.flags.rdsi",
+            FT_BOOLEAN, 8, TFS(&tfs_present_not_present), 0x01,
+            NULL, HFILL }
+        },
+
+        { &hf_pfcp_dl_data_packets_size,
+        { "DL Data Packets Size", "pfcp.dl_data_packets_size",
+            FT_UINT16, BASE_DEC, NULL, 0x0,
+            NULL, HFILL }
+        },
+
+        { &hf_pfcp_qer_control_indications_o5_b0_rcsr,
+        { "RCSR (Rate Control Status Reporting)", "pfcp.qer_control_indications.rcsr",
+            FT_BOOLEAN, 8, NULL, 0x01,
+            NULL, HFILL }
+        },
+
+        { &hf_pfcp_nf_instance_id,
+        { "NF Instance ID", "pfcp.nf_instance_id",
+            FT_GUID, BASE_NONE, NULL, 0x0,
+            NULL, HFILL }
+        },
+
+        { &hf_pfcp_s_nssai_sst,
+        { "SST", "pfcp.s_nssai_sst.sst",
+            FT_BYTES, BASE_NONE, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_s_nssai_sd,
+        { "SD", "pfcp.s_nssai_sst.sd",
+            FT_BYTES, BASE_NONE, NULL, 0x0,
+            NULL, HFILL }
+        },
+
+        { &hf_pfcp_ip_version_flags,
+        { "Flags", "pfcp.ip_version.flags",
+            FT_UINT8, BASE_HEX, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_ip_version_flags_b1_v6,
+        { "V6 (IPv6)", "pfcp.ip_version.v6",
+            FT_BOOLEAN, 8, TFS(&tfs_present_not_present), 0x02,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_ip_version_flags_b0_v4,
+        { "V4 (IPv4)", "pfcp.ip_version.v4",
+            FT_BOOLEAN, 8, TFS(&tfs_present_not_present), 0x01,
+            NULL, HFILL }
+        },
+
+        { &hf_pfcp_pfcpasreq_flags_flags,
+        { "Flags", "pfcp.pfcpasreq_flags.flags",
+            FT_UINT8, BASE_HEX, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_pfcpasreq_flags_flags_b0_uupsi,
+        { "UUPSI (UPF configured for IPUPS indication)", "pfcp.asreq_flags.flags.uupsi",
+            FT_BOOLEAN, 8, TFS(&tfs_present_not_present), 0x01,
+            NULL, HFILL }
+        },
+
+        { &hf_pfcp_data_status_flags,
+        { "Flags", "pfcp.data_status.flags",
+            FT_UINT8, BASE_HEX, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_data_status_flags_b0_drop,
+        { "DROP (First DL packet is discared by UP function)", "pfcp.data_status.flags.drop",
+            FT_BOOLEAN, 8, TFS(&tfs_present_not_present), 0x01,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_data_status_flags_b1_buff,
+        { "BUFF (First DL packet is reveived and buffered by UP function)", "pfcp.data_status.flags.buff",
+            FT_BOOLEAN, 8, TFS(&tfs_present_not_present), 0x02,
+            NULL, HFILL }
+        },
+
+        { &hf_pfcp_rds_configuration_information_flags,
+        { "Flags", "pfcp.rds_configuration_information.flags",
+            FT_UINT8, BASE_HEX, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_rds_configuration_information_flags_b0_rds,
+        { "RDS (Reliable Data Service)", "pfcp.rds_configuration_information.flags.rds",
+            FT_BOOLEAN, 8, TFS(&tfs_present_not_present), 0x01,
+            NULL, HFILL }
+        },
+
+        { &hf_pfcp_mptcp_application_indication_flags,
+        { "Flags", "pfcp.mptcp_application_indication.flags",
+            FT_UINT8, BASE_HEX, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_mptcp_application_indication_flags_b0_mai,
+        { "MAI (MPTCP Applicable Indication)", "pfcp.mptcp_application_indication.flags.mai",
+            FT_BOOLEAN, 8, TFS(&tfs_present_not_present), 0x01,
+            NULL, HFILL }
+        },
+
+
+        { &hf_pfcp_bridge_management_information_container,
+        { "Predefined Rules Name", "pfcp.bridge_management_information_container",
+            FT_BYTES, BASE_NONE, NULL, 0x0,
+            NULL, HFILL }
+        },
+
+        { &hf_pfcp_travelping_build_id,
+        { "Travelping Build Identifier", "pfcp.travelping_build_id",
+            FT_BYTES, BASE_NONE, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_travelping_build_id_str,
+        { "Travelping Build Identifier", "pfcp.travelping_build_id_str",
+            FT_STRING, BASE_NONE, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_pfcp_travelping_now,
+        { "Travelping Now", "pfcp.travelping_now",
+            FT_ABSOLUTE_TIME, ABSOLUTE_TIME_NTP_UTC, NULL, 0x0,
+            NULL, HFILL }
+        },
     };
 
     /* Setup protocol subtree array */
-#define NUM_INDIVIDUAL_ELEMS_PFCP    53
+#define NUM_INDIVIDUAL_ELEMS_PFCP    81
     gint *ett[NUM_INDIVIDUAL_ELEMS_PFCP +
         (NUM_PFCP_IES - 1)];
 
@@ -8889,51 +12448,80 @@ proto_register_pfcp(void)
     ett[5] = &ett_f_teid_flags;
     ett[6] = &ett_pfcp_ue_ip_address_flags;
     ett[7] = &ett_pfcp_sdf_filter_flags;
-    ett[8] = &ett_pfcp_apply_action_flags;
-    ett[9] = &ett_pfcp_measurement_method_flags;
-    ett[10] = &ett_pfcp_reporting_triggers;
-    ett[11] = &ett_pfcp_volume_threshold;
-    ett[12] = &ett_pfcp_volume_quota;
-    ett[13] = &ett_pfcp_subseq_volume_threshold;
-    ett[14] = &ett_pfcp_dropped_dl_traffic_threshold;
-    ett[15] = &ett_pfcp_gate_status;
-    ett[16] = &ett_pfcp_report_type;
-    ett[17] = &ett_pfcp_up_function_features;
-    ett[18] = &ett_pfcp_report_trigger;
-    ett[19] = &ett_pfcp_volume_measurement;
-    ett[20] = &ett_pfcp_cp_function_features;
-    ett[21] = &ett_pfcp_usage_information;
-    ett[22] = &ett_pfcp_packet_rate;
-    ett[23] = &ett_pfcp_pfcp_dl_flow_level_marking;
-    ett[24] = &ett_pfcp_dl_data_service_inf;
-    ett[25] = &ett_pfcp_pfcpsmreq;
-    ett[26] = &ett_pfcp_pfcpsrrsp;
-    ett[27] = &ett_pfcp_measurement_info;
-    ett[28] = &ett_pfcp_node_report_type;
-    ett[29] = &ett_pfcp_remote_gtp_u_peer;
-    ett[30] = &ett_pfcp_oci_flags;
-    ett[31] = &ett_pfcp_assoc_rel_req_flags;
-    ett[32] = &ett_pfcp_upiri_flags;
-    ett[33] = &ett_pfcp_flow_desc;
-    ett[34] = &ett_pfcp_tos;
-    ett[35] = &ett_pfcp_spi;
-    ett[36] = &ett_pfcp_flow_label;
-    ett[37] = &ett_pfcp_subsequent_volume_quota;
-    ett[38] = &ett_pfcp_additional_usage_reports_information;
-    ett[39] = &ett_pfcp_mac_address;
-    ett[40] = &ett_pfcp_c_tag;
-    ett[41] = &ett_pfcp_s_tag;
-    ett[42] = &ett_pfcp_proxying;
-    ett[43] = &ett_pfcp_ethernet_filter_properties;
-    ett[44] = &ett_pfcp_user_id;
-    ett[45] = &ett_pfcp_ethernet_pdu_session_information;
-    ett[46] = &ett_pfcp_sdf_filter_id;
-    ett[47] = &ett_pfcp_adf;
-    ett[48] = &ett_pfcp_aurl;
-    ett[49] = &ett_pfcp_adnp;
-    ett[50] = &ett_pfcp_pfcpsrreq;
-    ett[51] = &ett_pfcp_pfcpaureq;
-    ett[52] = &ett_pfcp_alternative_smf_ip_address_flags;
+    ett[8] = &ett_pfcp_measurement_method_flags;
+    ett[9] = &ett_pfcp_reporting_triggers;
+    ett[10] = &ett_pfcp_volume_threshold;
+    ett[11] = &ett_pfcp_volume_quota;
+    ett[12] = &ett_pfcp_subseq_volume_threshold;
+    ett[13] = &ett_pfcp_dropped_dl_traffic_threshold;
+    ett[14] = &ett_pfcp_gate_status;
+    ett[15] = &ett_pfcp_report_type;
+    ett[16] = &ett_pfcp_up_function_features;
+    ett[17] = &ett_pfcp_report_trigger;
+    ett[18] = &ett_pfcp_volume_measurement;
+    ett[19] = &ett_pfcp_cp_function_features;
+    ett[20] = &ett_pfcp_usage_information;
+    ett[21] = &ett_pfcp_packet_rate;
+    ett[22] = &ett_pfcp_pfcp_dl_flow_level_marking;
+    ett[23] = &ett_pfcp_dl_data_service_inf;
+    ett[24] = &ett_pfcp_pfcpsmreq;
+    ett[25] = &ett_pfcp_pfcpsrrsp;
+    ett[26] = &ett_pfcp_measurement_info;
+    ett[27] = &ett_pfcp_node_report_type;
+    ett[28] = &ett_pfcp_remote_gtp_u_peer;
+    ett[29] = &ett_pfcp_oci_flags;
+    ett[30] = &ett_pfcp_assoc_rel_req_flags;
+    ett[31] = &ett_pfcp_upiri_flags;
+    ett[32] = &ett_pfcp_flow_desc;
+    ett[33] = &ett_pfcp_tos;
+    ett[34] = &ett_pfcp_spi;
+    ett[35] = &ett_pfcp_flow_label;
+    ett[36] = &ett_pfcp_subsequent_volume_quota;
+    ett[37] = &ett_pfcp_additional_usage_reports_information;
+    ett[38] = &ett_pfcp_mac_address;
+    ett[39] = &ett_pfcp_c_tag;
+    ett[40] = &ett_pfcp_s_tag;
+    ett[41] = &ett_pfcp_proxying;
+    ett[42] = &ett_pfcp_ethernet_filter_properties;
+    ett[43] = &ett_pfcp_user_id;
+    ett[44] = &ett_pfcp_ethernet_pdu_session_information;
+    ett[45] = &ett_pfcp_sdf_filter_id;
+    ett[46] = &ett_pfcp_adf;
+    ett[47] = &ett_pfcp_aurl;
+    ett[48] = &ett_pfcp_adnp;
+    ett[49] = &ett_pfcp_pfcpsrreq;
+    ett[50] = &ett_pfcp_pfcpaureq;
+    ett[51] = &ett_pfcp_alternative_smf_ip_address_flags;
+    ett[52] = &ett_pfcp_packet_replication_and_detection_carry_on_information;
+    ett[53] = &ett_pfcp_pfcpasrsp_flags;
+    ett[54] = &ett_pfcp_cp_pfcp_entity_ip_address_flags;
+    ett[55] = &ett_pfcp_pfcpsereq_flags;
+    ett[56] = &ett_pfcp_ip_multicast_address_flags;
+    ett[57] = &ett_pfcp_source_ip_address_flags;
+    ett[58] = &ett_pfcp_packet_rate_status;
+    ett[59] = &ett_pfcp_create_bridge_info_for_tsc;
+    ett[60] = &ett_pfcp_tsn_bridge_id;
+    ett[61] = &ett_pfcp_requested_clock_drift_control_information;
+    ett[62] = &ett_pfcp_requested_access_availability_control_information;
+    ett[63] = &ett_pfcp_mptcp_control_information;
+    ett[64] = &ett_pfcp_atsss_ll_control_information;
+    ett[65] = &ett_pfcp_pmf_control_information;
+    ett[66] = &ett_pfcp_mptcp_entity_ip_address_information;
+    ett[67] = &ett_pfcp_ue_link_specific_entity_ip_address;
+    ett[68] = &ett_pfcp_pmf_address_information;
+    ett[69] = &ett_pfcp_atsss_ll_information;
+    ett[70] = &ett_pfcp_qos_report_trigger;
+    ett[71] = &ett_pfcp_gtp_u_path_interface_type;
+    ett[72] = &ett_pfcp_requested_qos_monitoring;
+    ett[73] = &ett_pfcp_reporting_frequency;
+    ett[74] = &ett_pfcp_packet_delay_thresholds;
+    ett[75] = &ett_pfcp_qos_monitoring_measurement;
+    ett[76] = &ett_pfcp_monitoring_measurement;
+    ett[77] = &ett_pfcp_ip_version;
+    ett[78] = &ett_pfcp_pfcpasreq_flags;
+    ett[79] = &ett_pfcp_data_status_flags;
+    ett[80] = &ett_pfcp_rds_configuration_information_flags;
+
 
 
     static ei_register_info ei[] = {
@@ -8969,6 +12557,7 @@ proto_register_pfcp(void)
         proto_pfcp, FT_UINT32, BASE_DEC);
 
     pfcp_3gpp_ies_handle = register_dissector("pfcp_3gpp_ies", dissect_pfcp_3gpp_enterprise_ies, proto_pfcp);
+    pfcp_travelping_ies_handle = register_dissector("pfcp_travelping_ies", dissect_pfcp_enterprise_travelping_ies, proto_pfcp);
 
     prefs_register_uint_preference(module_pfcp, "port_pfcp", "PFCP port", "PFCP port (default 8805)", 10, &g_pfcp_port);
     prefs_register_bool_preference(module_pfcp, "track_pfcp_session", "Track PFCP session", "Track PFCP session", &g_pfcp_session);
@@ -8983,6 +12572,8 @@ proto_reg_handoff_pfcp(void)
     dissector_add_uint("udp.port", g_pfcp_port, pfcp_handle);
     /* Register 3GPP in the table to give expert info and serve as an example how to add decoding of enterprise IEs*/
     dissector_add_uint("pfcp.enterprise_ies", VENDOR_THE3GPP, pfcp_3gpp_ies_handle);
+    /* Register Travelping IEs */
+    dissector_add_uint("pfcp.enterprise_ies", VENDOR_TRAVELPING, pfcp_travelping_ies_handle);
 
 
 }

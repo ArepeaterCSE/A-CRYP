@@ -289,6 +289,9 @@ extern "C" {
 #define WTAP_ENCAP_IEEE802_15_4_TAP             206
 #define WTAP_ENCAP_LOG_3GPP                     207
 #define WTAP_ENCAP_USB_2_0                      208
+#define WTAP_ENCAP_MP4                          209
+#define WTAP_ENCAP_SLL2                         210
+#define WTAP_ENCAP_ZWAVE_SERIAL                 211
 
 /* After adding new item here, please also add new item to encap_table_base array */
 
@@ -385,6 +388,7 @@ extern "C" {
 #define WTAP_FILE_TYPE_SUBTYPE_RUBY_MARSHAL                  83
 #define WTAP_FILE_TYPE_SUBTYPE_SYSTEMD_JOURNAL               84
 #define WTAP_FILE_TYPE_SUBTYPE_LOG_3GPP                      85
+#define WTAP_FILE_TYPE_SUBTYPE_MP4                           86
 
 #define WTAP_NUM_FILE_TYPES_SUBTYPES  wtap_get_num_file_types_subtypes()
 
@@ -415,7 +419,7 @@ extern "C" {
  *
  * For WTAP_ENCAP_USBPCAP, the maximum is 128MiB, as per
  *
- *    https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=15985
+ *    https://gitlab.com/wireshark/wireshark/-/issues/15985
  *
  * We don't want to write out files that specify a maximum packet size
  * greater than 262144 if we don't have to, as software reading those
@@ -678,7 +682,7 @@ struct ieee_802_11a {
  *    http://wifi-insider.com/atheros/turbo.htm
  */
 #define PHDR_802_11A_TURBO_TYPE_NORMAL           0
-#define PHDR_802_11A_TURBO_TYPE_TURBO            1  /* If we don't know wehther it's static or dynamic */
+#define PHDR_802_11A_TURBO_TYPE_TURBO            1  /* If we don't know whether it's static or dynamic */
 #define PHDR_802_11A_TURBO_TYPE_DYNAMIC_TURBO    2
 #define PHDR_802_11A_TURBO_TYPE_STATIC_TURBO     3
 
@@ -803,6 +807,21 @@ struct ieee_802_11ad {
     guint8   mcs;            /* MCS index */
 };
 
+/*
+ * 802.11ax (HE).
+ */
+struct ieee_802_11ax {
+    /* Which of this information is present? */
+    guint    has_mcs_index:1;
+    guint    has_bwru:1;
+    guint    has_gi:1;
+
+    guint8   nsts:4;         /* Number of Space-time Streams */
+    guint8   mcs:4;          /* MCS index */
+    guint8   bwru:4;         /* Bandwidth/RU allocation */
+    guint8   gi:2;           /* Guard Interval */
+};
+
 union ieee_802_11_phy_info {
     struct ieee_802_11_fhss info_11_fhss;
     struct ieee_802_11b info_11b;
@@ -811,12 +830,14 @@ union ieee_802_11_phy_info {
     struct ieee_802_11n info_11n;
     struct ieee_802_11ac info_11ac;
     struct ieee_802_11ad info_11ad;
+    struct ieee_802_11ax info_11ax;
 };
 
 struct ieee_802_11_phdr {
     gint     fcs_len;          /* Number of bytes of FCS - -1 means "unknown" */
-    gboolean decrypted;        /* TRUE if frame is decrypted even if "protected" bit is set */
-    gboolean datapad;          /* TRUE if frame has padding between 802.11 header and payload */
+    guint    decrypted:1;      /* TRUE if frame is decrypted even if "protected" bit is set */
+    guint    datapad:1;        /* TRUE if frame has padding between 802.11 header and payload */
+    guint    no_a_msdus:1;     /* TRUE if we should ignore the A-MSDU bit */
     guint    phy;              /* PHY type */
     union ieee_802_11_phy_info phy_info;
 
@@ -922,7 +943,7 @@ struct nettl_phdr {
     guint32 devid;
     guint32 kind;
     gint32  pid;
-    guint16 uid;
+    guint32 uid;
 };
 
 /* Packet "pseudo-header" for MTP2 files. */
@@ -1094,6 +1115,7 @@ struct bthci_phdr {
 #define BTHCI_CHANNEL_ACL      2
 #define BTHCI_CHANNEL_SCO      3
 #define BTHCI_CHANNEL_EVENT    4
+#define BTHCI_CHANNEL_ISO      5
 
 /* pseudo header for WTAP_ENCAP_BLUETOOTH_LINUX_MONITOR */
 struct btmon_phdr {
@@ -1242,7 +1264,7 @@ union wtap_pseudo_header {
  * They may have a time stamp, and should be dissected and displayed
  * just as packets are.
  *
- * We distingiush between "events" and "reports" so that, for example,
+ * We distinguish between "events" and "reports" so that, for example,
  * the packet display can show the delta between a packet and an event
  * but not show the delta between a packet and a report, as the time
  * stamp of a report may not correspond to anything interesting on
@@ -1274,6 +1296,7 @@ union wtap_pseudo_header {
 #define REC_TYPE_FT_SPECIFIC_EVENT    1    /**< file-type-specific event */
 #define REC_TYPE_FT_SPECIFIC_REPORT   2    /**< file-type-specific report */
 #define REC_TYPE_SYSCALL              3    /**< system call */
+#define REC_TYPE_SYSTEMD_JOURNAL      4    /**< systemd journal entry */
 
 typedef struct {
     guint32   caplen;           /* data length in the file */
@@ -1285,6 +1308,8 @@ typedef struct {
     guint64   drop_count;       /* number of packets lost (by the interface and the
                                    operating system) between this packet and the preceding one. */
     guint32   pack_flags;       /* various flags, as per pcapng EPB */
+    guint32   interface_queue;  /* queue of the interface the packet was received on. */
+    guint64   packet_id;        /* unique packet identifier */
 
     union wtap_pseudo_header  pseudo_header;
 } wtap_packet_header;
@@ -1379,6 +1404,10 @@ typedef struct {
 } wtap_syscall_header;
 
 typedef struct {
+    guint32   record_len;       /* length of the record */
+} wtap_systemd_journal_header;
+
+typedef struct {
     guint     rec_type;         /* what type of record is this? */
     guint32   presence_flags;   /* what stuff do we have? */
     nstime_t  ts;               /* time stamp */
@@ -1387,13 +1416,18 @@ typedef struct {
         wtap_packet_header packet_header;
         wtap_ft_specific_header ft_specific_header;
         wtap_syscall_header syscall_header;
+        wtap_systemd_journal_header systemd_journal_header;
     } rec_header;
     /*
      * XXX - this should become a full set of options.
      */
     gchar     *opt_comment;     /* NULL if not available */
     gboolean  has_comment_changed; /* TRUE if the comment has been changed. Currently only valid while dumping. */
-
+    GPtrArray *packet_verdict;     /* packet verdicts. It would have made more
+                                      sense to put this in packet_header above
+                                      but due to the way the current code is
+                                      reusing the wtap_rec structure, it's
+                                      impossible to nicely clean it up. */
     /*
      * We use a Buffer so that we don't have to allocate and free
      * a buffer for the options for each record.
@@ -1429,6 +1463,9 @@ typedef struct {
 #define WTAP_HAS_COMMENTS      0x00000008  /**< comments */
 #define WTAP_HAS_DROP_COUNT    0x00000010  /**< drop count */
 #define WTAP_HAS_PACK_FLAGS    0x00000020  /**< packet flags */
+#define WTAP_HAS_PACKET_ID     0x00000040  /**< packet id */
+#define WTAP_HAS_INT_QUEUE     0x00000080  /**< interface queue */
+#define WTAP_HAS_VERDICT       0x00000100  /**< packet verdict */
 
 /**
  * Holds the required data from pcapng:s Section Header block(SHB).
@@ -1513,7 +1550,7 @@ typedef struct hashipv6 {
 } hashipv6_t;
 
 /** A struct with lists of resolved addresses.
- *  Used when writing name resoultion blocks (NRB)
+ *  Used when writing name resolutions blocks (NRB)
  */
 typedef struct addrinfo_lists {
     GList      *ipv4_addr_list; /**< A list of resolved hashipv4_t*/
@@ -1537,6 +1574,7 @@ typedef struct addrinfo_lists {
 typedef struct wtap_dump_params {
     int         encap;                      /**< Per-file packet encapsulation, or WTAP_ENCAP_PER_PACKET */
     int         snaplen;                    /**< Per-file snapshot length (what if it's per-interface?) */
+    int         tsprec;                     /**< Per-file time stamp precision */
     GArray     *shb_hdrs;                   /**< The section header block(s) information, or NULL. */
     wtapng_iface_descriptions_t *idb_inf;   /**< The interface description information, or NULL. */
     GArray     *nrb_hdrs;                   /**< The name resolution blocks(s) comment/custom_opts information, or NULL. */
@@ -1544,6 +1582,7 @@ typedef struct wtap_dump_params {
     const GArray *dsbs_growing;             /**< DSBs that will be written while writing packets, or NULL.
                                                  This array may grow since the dumper was opened and will subsequently
                                                  be written before newer packets are written in wtap_dump. */
+    gboolean    dont_copy_idbs;             /**< XXX - don't copy IDBs; this should eventually always be the case. */
 } wtap_dump_params;
 
 /* Zero-initializer for wtap_dump_params. */
@@ -1621,7 +1660,7 @@ struct file_extension_info {
  *
  * Note that the routine does not have to free the private data pointer on
  * error. The caller takes care of that by calling wtap_close on error.
- * (See https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=8518)
+ * (See https://gitlab.com/wireshark/wireshark/-/issues/8518)
  *
  * However, the caller does have to free the private data pointer when
  * returning WTAP_OPEN_NOT_MINE, since the next file type will be called
@@ -1716,7 +1755,7 @@ struct file_type_subtype_info {
 
     /* the function to open the capture file for writing */
     /* should be NULL is this file type don't have write support */
-    int (*dump_open)(wtap_dumper *, int *);
+    int (*dump_open)(wtap_dumper *, int *, gchar **);
 
     /* if can_write_encap returned WTAP_ERR_CHECK_WSLUA, then this is used instead */
     /* this should be NULL for everyone except Lua-based file writers */
@@ -1738,9 +1777,9 @@ void wtap_init(gboolean load_wiretap_plugins);
  *
  * @param filename Name of the file to open
  * @param type WTAP_TYPE_AUTO for automatic recognize file format or explicit choose format type
- * @param err a positive "errno" value if the capture file can't be opened;
+ * @param[out] err a positive "errno" value if the capture file can't be opened;
  * a negative number, indicating the type of error, on other failures.
- * @param err_info for some errors, a string giving more details of
+ * @param[out] err_info for some errors, a string giving more details of
  * the error
  * @param do_random TRUE if random access to the file will be done,
  * FALSE if not
@@ -1859,19 +1898,29 @@ WS_DLL_PUBLIC
 int wtap_file_tsprec(wtap *wth);
 
 /**
+ * @brief Gets number of section header blocks.
+ * @details Returns the number of existing SHBs.
+ *
+ * @param wth The wiretap session.
+ * @return The number of existing section headers.
+ */
+WS_DLL_PUBLIC
+guint wtap_file_get_num_shbs(wtap *wth);
+
+/**
  * @brief Gets existing section header block, not for new file.
- * @details Returns the pointer to the existing SHB, without creating a
+ * @details Returns the pointer to an existing SHB, without creating a
  *          new one. This should only be used for accessing info, not
  *          for creating a new file based on existing SHB info. Use
  *          wtap_file_get_shb_for_new_file() for that.
  *
  * @param wth The wiretap session.
- * @return The existing section header, which must NOT be g_free'd.
- *
- * XXX - need to be updated to handle multiple SHBs.
+ * @param shb_num The ordinal number (0-based) of the section header
+ * in the file
+ * @return The specified existing section header, which must NOT be g_free'd.
  */
 WS_DLL_PUBLIC
-wtap_block_t wtap_file_get_shb(wtap *wth);
+wtap_block_t wtap_file_get_shb(wtap *wth, guint shb_num);
 
 /**
  * @brief Gets new section header block for new file, based on existing info.
@@ -1903,6 +1952,20 @@ WS_DLL_PUBLIC
 void wtap_write_shb_comment(wtap *wth, gchar *comment);
 
 /**
+ * @brief Generate an IDB, given a wiretap handle for the file,
+ *      using the file's encapsulation type, snapshot length,
+ *      and time stamp resolution, and add it to the interface
+ *      data for a file.
+ * @note This requires that the encapsulation type and time stamp
+ *      resolution not be per-packet; it will terminate the process
+ *      if either of them are.
+ *
+ * @param wth The wiretap handle for the file.
+ */
+WS_DLL_PUBLIC
+void wtap_add_generated_idb(wtap *wth);
+
+/**
  * @brief Gets existing interface descriptions.
  * @details Returns a new struct containing a pointer to the existing
  *          description, without creating new descriptions internally.
@@ -1914,6 +1977,18 @@ void wtap_write_shb_comment(wtap *wth, gchar *comment);
  */
 WS_DLL_PUBLIC
 wtapng_iface_descriptions_t *wtap_file_get_idb_info(wtap *wth);
+
+/**
+ * @brief Gets next interface description.
+ *
+ * @details This returns the first unfetched wtap_block_t from the set
+ * of interface descriptions.  Returns NULL if there are no more
+ * unfetched interface descriptions; a subsequent call after
+ * wtap_read() returns, either with a new record or an EOF, may return
+ * another interface description.
+ */
+WS_DLL_PUBLIC
+wtap_block_t wtap_get_next_interface_description(wtap *wth);
 
 /**
  * @brief Free's a interface description block and all of its members.
@@ -2035,6 +2110,23 @@ WS_DLL_PUBLIC
 void wtap_dump_params_init(wtap_dump_params *params, wtap *wth);
 
 /**
+ * Initialize the per-file information based on an existing file, but
+ * don't copy over the interface information. Its contents must be freed
+ * according to the requirements of wtap_dump_params.
+ * If wth does not remain valid for the duration of the session, dsbs_growing
+ * MUST be cleared after this function.
+ *
+ * XXX - this should eventually become wtap_dump_params_init(), with all
+ * programs writing capture files copying IDBs over by hand, so that they
+ * handle IDBs in the middle of the file.
+ *
+ * @param params The parameters for wtap_dump_* to initialize.
+ * @param wth The wiretap session.
+ */
+WS_DLL_PUBLIC
+void wtap_dump_params_init_no_idbs(wtap_dump_params *params, wtap *wth);
+
+/**
  * Remove any decryption secret information from the per-file information;
  * used if we're stripping decryption secrets as we write the file.
  *
@@ -2061,12 +2153,14 @@ void wtap_dump_params_cleanup(wtap_dump_params *params);
  * @param compression_type Type of compression to use when writing, if any
  * @param params The per-file information for this file.
  * @param[out] err Will be set to an error code on failure.
+ * @param[out] err_info for some errors, a string giving more details of
+ * the error
  * @return The newly created dumper object, or NULL on failure.
  */
 WS_DLL_PUBLIC
 wtap_dumper* wtap_dump_open(const char *filename, int file_type_subtype,
     wtap_compression_type compression_type, const wtap_dump_params *params,
-    int *err);
+    int *err, gchar **err_info);
 
 /**
  * @brief Creates a dumper for a temporary file.
@@ -2078,12 +2172,14 @@ wtap_dumper* wtap_dump_open(const char *filename, int file_type_subtype,
  * @param compression_type Type of compression to use when writing, if any
  * @param params The per-file information for this file.
  * @param[out] err Will be set to an error code on failure.
+ * @param[out] err_info for some errors, a string giving more details of
+ * the error
  * @return The newly created dumper object, or NULL on failure.
  */
 WS_DLL_PUBLIC
 wtap_dumper* wtap_dump_open_tempfile(char **filenamep, const char *pfx,
     int file_type_subtype, wtap_compression_type compression_type,
-    const wtap_dump_params *params, int *err);
+    const wtap_dump_params *params, int *err, gchar **err_info);
 
 /**
  * @brief Creates a dumper for an existing file descriptor.
@@ -2093,12 +2189,14 @@ wtap_dumper* wtap_dump_open_tempfile(char **filenamep, const char *pfx,
  * @param compression_type Type of compression to use when writing, if any
  * @param params The per-file information for this file.
  * @param[out] err Will be set to an error code on failure.
+ * @param[out] err_info for some errors, a string giving more details of
+ * the error
  * @return The newly created dumper object, or NULL on failure.
  */
 WS_DLL_PUBLIC
 wtap_dumper* wtap_dump_fdopen(int fd, int file_type_subtype,
     wtap_compression_type compression_type, const wtap_dump_params *params,
-    int *err);
+    int *err, gchar **err_info);
 
 /**
  * @brief Creates a dumper for the standard output.
@@ -2107,18 +2205,25 @@ wtap_dumper* wtap_dump_fdopen(int fd, int file_type_subtype,
  * @param compression_type Type of compression to use when writing, if any
  * @param params The per-file information for this file.
  * @param[out] err Will be set to an error code on failure.
+ * @param[out] err_info for some errors, a string giving more details of
+ * the error
  * @return The newly created dumper object, or NULL on failure.
  */
 WS_DLL_PUBLIC
 wtap_dumper* wtap_dump_open_stdout(int file_type_subtype,
     wtap_compression_type compression_type, const wtap_dump_params *params,
-    int *err);
+    int *err, gchar **err_info);
 
+WS_DLL_PUBLIC
+gboolean wtap_dump_add_idb(wtap_dumper *wdh, wtap_block_t idb, int *err,
+     gchar **err_info);
 WS_DLL_PUBLIC
 gboolean wtap_dump(wtap_dumper *, const wtap_rec *, const guint8 *,
      int *err, gchar **err_info);
 WS_DLL_PUBLIC
-void wtap_dump_flush(wtap_dumper *);
+gboolean wtap_dump_flush(wtap_dumper *, int *);
+WS_DLL_PUBLIC
+int wtap_dump_file_type_subtype(wtap_dumper *wdh);
 WS_DLL_PUBLIC
 gint64 wtap_get_bytes_dumped(wtap_dumper *);
 WS_DLL_PUBLIC
@@ -2138,7 +2243,7 @@ void wtap_dump_discard_decryption_secrets(wtap_dumper *wdh);
  * shb_hdr, idb_inf and nrb_hdr are not freed by this routine.
  */
 WS_DLL_PUBLIC
-gboolean wtap_dump_close(wtap_dumper *wdh, int *err);
+gboolean wtap_dump_close(wtap_dumper *wdh, int *err, gchar **err_info);
 
 /**
  * Return TRUE if we can write a file out with the given GArray of file
@@ -2155,6 +2260,13 @@ gboolean wtap_dump_can_write(const GArray *file_encaps, guint32 required_comment
 WS_DLL_PUBLIC
 GArray *wtap_get_savable_file_types_subtypes(int file_type,
     const GArray *file_encaps, guint32 required_comment_types);
+
+/**
+ * Return TRUE if files of this file type/subtype use interface IDs
+ * to associate records with an interface.
+ */
+WS_DLL_PUBLIC
+gboolean wtap_uses_interface_ids(int file_type);
 
 /*** various string converter functions ***/
 WS_DLL_PUBLIC
@@ -2233,7 +2345,7 @@ void wtap_deregister_file_type_subtype(const int file_type_subtype);
 WS_DLL_PUBLIC
 int wtap_register_encap_type(const char *description, const char *name);
 
-/*** Cleanup the interal library structures */
+/*** Cleanup the internal library structures */
 WS_DLL_PUBLIC
 void wtap_cleanup(void);
 

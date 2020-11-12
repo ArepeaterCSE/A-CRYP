@@ -21,7 +21,7 @@
     </message>
     <message>
         <source>&lt;span size=\&quot;x-large\&quot; weight=\&quot;bold\&quot;&gt;Network Protocol Analyzer&lt;/span&gt;</source>
-        <translation>Анализатор сетевых протоколов</translation>
+        <translation>&lt;span size=\&quot;x-large\&quot; weight=\&quot;bold\&quot;&gt;Анализатор сетевых протоколов&lt;/span&gt;</translation>
     </message>
     <message>
         <source>Copy the version information to the clipboard</source>
@@ -136,8 +136,8 @@
         <translation>Имя:</translation>
     </message>
     <message>
-        <source>Can&apos;t assign %1 to %2</source>
-        <translation>Невозможно присвоить %1 для %2</translation>
+        <source>Can&apos;t assign %1 to %2.</source>
+        <translation>Нельзя назначить %1 на %2.</translation>
     </message>
 </context>
 <context>
@@ -321,6 +321,14 @@
     <message>
         <source>LE ACL Total Packets</source>
         <translation>Всего Пакетов LE ACL</translation>
+    </message>
+    <message>
+        <source>LE ISO MTU</source>
+        <translation>LE ISO MTU</translation>
+    </message>
+    <message>
+        <source>LE ISO Total Packets</source>
+        <translation>Всего пакетов LE ISO</translation>
     </message>
     <message>
         <source>Inquiry Mode</source>
@@ -719,8 +727,20 @@
         <translation>Показать байты в шестнадцатеричной системе</translation>
     </message>
     <message>
+        <source>…as bits</source>
+        <translation>…как биты</translation>
+    </message>
+    <message>
         <source>Show text based on packet</source>
         <translation>Показать текст, привязанный к пакету</translation>
+    </message>
+    <message>
+        <source>…as ASCII</source>
+        <translation>…как ASCII</translation>
+    </message>
+    <message>
+        <source>…as EBCDIC</source>
+        <translation>…как EBCDIC</translation>
     </message>
 </context>
 <context>
@@ -883,14 +903,14 @@
         <oldsource>%1, error after %Ln record(s)</oldsource>
         <translation>
             <numerusform>%1, ошибка после %Ln записи данных</numerusform>
-            <numerusform>%1, ошибка после %Ln записей данных</numerusform>
-            <numerusform>%1, ошибка после %Ln записей данных</numerusform>
+            <numerusform>%1, ошибка после %Ln записи данных</numerusform>
+            <numerusform>%1, ошибка после %Ln записи данных</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>%1, timed out at %Ln data record(s)</source>
         <translation>
-            <numerusform>%1, тайм-аут при %Ln записи данных</numerusform>
+            <numerusform>%1, ошибка после %Ln записи данных</numerusform>
             <numerusform>%1, тайм-аут при %Ln записях данных</numerusform>
             <numerusform>%1, тайм-аут при %Ln записях данных</numerusform>
         </translation>
@@ -991,6 +1011,10 @@
         <translation>Прошло</translation>
     </message>
     <message>
+        <source>Section %1</source>
+        <translation>Раздел %1</translation>
+    </message>
+    <message>
         <source>Capture</source>
         <translation>Захват</translation>
     </message>
@@ -1087,8 +1111,8 @@
         <translation>В среднем бит/с</translation>
     </message>
     <message>
-        <source>File Comment</source>
-        <translation>Комментарии к файлу</translation>
+        <source>Section Comment</source>
+        <translation>Комментарий к разделу</translation>
     </message>
     <message>
         <source>Packet Comments</source>
@@ -1177,7 +1201,7 @@
     </message>
 </context>
 <context>
-    <name>CaptureInterfacesDialog</name>
+    <name>CaptureOptionsDialog</name>
     <message>
         <source>Input</source>
         <translation>Ввод</translation>
@@ -1189,81 +1213,6 @@
     <message>
         <source>Traffic</source>
         <translation>Трафик</translation>
-    </message>
-    <message>
-        <source>Capture Filter</source>
-        <translation>Фильтр Захвата</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;You probably want to enable this. Usually a network card will only capture the traffic sent to its own network address. If you want to capture all traffic that the network card can &amp;quot;see&amp;quot;, mark this option. See the FAQ for some more details of capturing packets from a switched network.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Вероятно, Вы хотите это включить. Обычно сетевая плата будет захватывать только трафик, посланный на её собственный сетевой адрес. Если Вы хотите захватить весь трафик, который сетевая плата может &amp;quot;видеть&amp;quot;, включите эту опцию. Смотрите раздел FAQ для получения дополнительной информации о захвате пакетов из коммутируемой сети.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>Output</source>
-        <translation>Вывод</translation>
-    </message>
-    <message>
-        <source>Output format:</source>
-        <translation>Формат вывода:</translation>
-    </message>
-    <message>
-        <source>pcapng</source>
-        <translation>pcapng</translation>
-    </message>
-    <message>
-        <source>pcap</source>
-        <translation>pcap</translation>
-    </message>
-    <message>
-        <source>Browse…</source>
-        <oldsource>Browse...</oldsource>
-        <translation>Открыть...</translation>
-    </message>
-    <message>
-        <source>File:</source>
-        <translation>Файл:</translation>
-    </message>
-    <message>
-        <source>megabytes</source>
-        <oldsource>Megabytes</oldsource>
-        <translation>мегабайты</translation>
-    </message>
-    <message>
-        <source>kilobytes</source>
-        <oldsource>Kilobytes</oldsource>
-        <translation>килобайты</translation>
-    </message>
-    <message>
-        <source>seconds</source>
-        <translation>секунды</translation>
-    </message>
-    <message>
-        <source>minutes</source>
-        <translation>минуты</translation>
-    </message>
-    <message>
-        <source>hours</source>
-        <translation>часы</translation>
-    </message>
-    <message>
-        <source>Show capture information during live capture</source>
-        <translation>Показывать информацию о захвате при захвате в реальном времени</translation>
-    </message>
-    <message>
-        <source>Stop capturing after the specified number of packets have been captured.</source>
-        <translation>Остановить захват после достижения указанного числа захваченных пакетов.</translation>
-    </message>
-    <message>
-        <source>Stop capturing after the specified amount of data has been captured.</source>
-        <translation>Остановить захват после достижения указанного объёма захваченных данных.</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Stop capturing after the specified amount of data has been captured.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Остановить захват после достижения указанного объёма захваченных данных.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>packets</source>
-        <translation>пакеты</translation>
     </message>
     <message>
         <source>Link-layer Header</source>
@@ -1286,8 +1235,15 @@
         <translation>Режим Монитора</translation>
     </message>
     <message>
+        <source>Capture Filter</source>
+        <translation>Фильтр Захвата</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;You probably want to enable this. Usually a network card will only capture the traffic sent to its own network address. If you want to capture all traffic that the network card can &amp;quot;see&amp;quot;, mark this option. See the FAQ for some more details of capturing packets from a switched network.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Вероятно, Вы хотите это включить. Обычно сетевая плата будет захватывать только трафик, посланный на её собственный сетевой адрес. Если Вы хотите захватить весь трафик, который сетевая плата может &amp;quot;видеть&amp;quot;, включите эту опцию. Смотрите раздел FAQ для получения дополнительной информации о захвате пакетов из коммутируемой сети.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
         <source>Enable promiscuous mode on all interfaces</source>
-        <oldsource>Capture in promiscuous mode on all interfaces</oldsource>
         <translation>Включить смешанный режим для всех интерфейсов</translation>
     </message>
     <message>
@@ -1296,17 +1252,19 @@
     </message>
     <message>
         <source>Manage Interfaces…</source>
-        <oldsource>Manage Interfaces...</oldsource>
-        <translation>Управлять Интерфейсами...</translation>
+        <translation>Управлять Интерфейсами…</translation>
     </message>
     <message>
         <source>Capture filter for selected interfaces:</source>
-        <oldsource>Capture Filter for selected Interfaces:</oldsource>
         <translation>Фильтр захвата для выбранных интерфейсов:</translation>
     </message>
     <message>
         <source>Compile BPFs</source>
-        <translation>Компилировать BPFы</translation>
+        <translation>Компилировать BPF</translation>
+    </message>
+    <message>
+        <source>Output</source>
+        <translation>Вывод</translation>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Enter the file name to which captured data will be written. By default, a temporary file will be used.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
@@ -1317,13 +1275,24 @@
         <translation>Захватывать в постоянный файл</translation>
     </message>
     <message>
-        <source>gigabytes</source>
-        <oldsource>Gigabytes</oldsource>
-        <translation>гигабайты</translation>
+        <source>File:</source>
+        <translation>Файл:</translation>
     </message>
     <message>
-        <source>Switch to the next file after the specified number of packets have been captured.</source>
-        <translation>Переключить на следующий файл после достижения указанного числа захваченных пакетов.</translation>
+        <source>Browse…</source>
+        <translation>Открыть…</translation>
+    </message>
+    <message>
+        <source>Output format:</source>
+        <translation>Формат вывода:</translation>
+    </message>
+    <message>
+        <source>pcapng</source>
+        <translation>pcapng</translation>
+    </message>
+    <message>
+        <source>pcap</source>
+        <translation>pcap</translation>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Instead of using a single capture file, multiple files will be created.&lt;/p&gt;&lt;p&gt;The generated file names will contain an incrementing number and the start time of the capture.&lt;/p&gt;&lt;p&gt;NOTE: If enabled, at least one of the new-file criteria MUST be selected.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
@@ -1331,23 +1300,55 @@
     </message>
     <message>
         <source>Create a new file automatically…</source>
-        <translation>Автоматически создать новый файл...</translation>
+        <translation>Автоматически создать новый файл…</translation>
     </message>
     <message>
         <source>after</source>
         <translation>после</translation>
     </message>
     <message>
+        <source>Switch to the next file after the specified number of packets have been captured.</source>
+        <translation>Переключить на следующий файл после достижения указанного числа захваченных пакетов.</translation>
+    </message>
+    <message>
+        <source>packets</source>
+        <translation>пакеты</translation>
+    </message>
+    <message>
         <source>Switch to the next file after the file size exceeds the specified file size.</source>
-        <translation>Переключить на следующий файл после достижения размером файла указанного заранее размера.</translation>
+        <translation>Переключить на следующий файл после достижения указанного заранее размера файла.</translation>
+    </message>
+    <message>
+        <source>kilobytes</source>
+        <translation>килобайты</translation>
+    </message>
+    <message>
+        <source>megabytes</source>
+        <translation>мегабайты</translation>
+    </message>
+    <message>
+        <source>gigabytes</source>
+        <translation>гигабайты</translation>
     </message>
     <message>
         <source>Switch to the next file when the time capturing to the current file exceeds the specified time.</source>
         <translation>Переключить на следующий файл, когда время захвата в текущий файл превысит заранее указанное время.</translation>
     </message>
     <message>
+        <source>seconds</source>
+        <translation>секунды</translation>
+    </message>
+    <message>
+        <source>minutes</source>
+        <translation>минуты</translation>
+    </message>
+    <message>
+        <source>hours</source>
+        <translation>часы</translation>
+    </message>
+    <message>
         <source>when time is a multiple of</source>
-        <translation>когда время - это множество</translation>
+        <translation>когда время кратно</translation>
     </message>
     <message>
         <source>Switch to the next file when the (wall clock) time is an even multiple of the specified interval.
@@ -1357,7 +1358,7 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;After capturing has switched to the next file and the given number of files has exceeded, the oldest file will be removed.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;После переключения записи захваченных данных на следующий файл и указанное число файлов будет превышено, самый старый файл будет удалён.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Если после переключения записи данных на следующий файл указанное число файлов будет превышено, самый старый файл будет удалён.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <source>Use a ring buffer with </source>
@@ -1389,11 +1390,15 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     </message>
     <message>
         <source>Automatically scroll during live capture</source>
-        <translation>Автоматический скроллинг во время захвата в реальном времени</translation>
+        <translation>Автоматическая прокрутка к последнему пакету при захвате в реальном времени</translation>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Show the capture info dialog while capturing.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Показывать диалоговую информацию о захвате во время захвата.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>Show capture information during live capture</source>
+        <translation>Показывать информацию о захвате при захвате в реальном времени</translation>
     </message>
     <message>
         <source>Name Resolution</source>
@@ -1404,7 +1409,7 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Выполнять разрешение имён MAC-уровня во время захвата.</translation>
     </message>
     <message>
-        <source>Resolve MAC Addresses</source>
+        <source>Resolve MAC addresses</source>
         <translation>Разрешить MAC-адреса</translation>
     </message>
     <message>
@@ -1425,24 +1430,35 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     </message>
     <message>
         <source>Stop capture automatically after…</source>
-        <oldsource>Stop capture automatically after...</oldsource>
         <translation>Автоматически остановить захват после…</translation>
-    </message>
-    <message>
-        <source>Stop capturing after the specified amount of time has passed.</source>
-        <translation>Прекратить захват после окончания указанного времени.</translation>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Stop capturing after the specified number of packets have been captured.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Остановить захват после достижения указанного числа захваченных пакетов.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
+        <source>Stop capturing after the specified number of packets have been captured.</source>
+        <translation>Остановить захват после достижения указанного числа захваченных пакетов.</translation>
+    </message>
+    <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Stop capturing after the specified number of files have been created.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Остановить захват после достижения указанного числа созданных файлов.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <source>Capture Interfaces</source>
-        <translation>Интерфейсы Захвата</translation>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Stop capturing after the specified amount of data has been captured.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Остановить захват после достижения указанного объёма захваченных данных.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>Stop capturing after the specified amount of data has been captured.</source>
+        <translation>Остановить захват после достижения указанного объёма захваченных данных.</translation>
+    </message>
+    <message>
+        <source>Stop capturing after the specified amount of time has passed.</source>
+        <translation>Прекратить захват после окончания указанного времени.</translation>
+    </message>
+    <message>
+        <source>Capture Options</source>
+        <translation>Опции Захвата</translation>
     </message>
     <message>
         <source>Start</source>
@@ -1450,7 +1466,7 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     </message>
     <message>
         <source>Leave blank to use a temporary file</source>
-        <translation>Оставить пустым, чтобы использовать временный файл</translation>
+        <translation>Оставьте пустым, чтобы использовать временный файл</translation>
     </message>
     <message>
         <source>Specify a Capture File</source>
@@ -1478,12 +1494,10 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     </message>
     <message>
         <source>Multiple files: Requested filesize too large. The filesize cannot be greater than 2 GiB.</source>
-        <oldsource>Multiple files: Requested filesize too large! The filesize cannot be greater than 2 GiB.</oldsource>
-        <translation>Множество файлов: Запрошенный размер файла слишком велик. Размер файла не может превышать 2 ГБайт.</translation>
+        <translation>Множество файлов: Запрошенный размер файла слишком велик. Размер файла не может превышать 2 ГиБ.</translation>
     </message>
     <message>
         <source>Multiple files: No capture file name given. You must specify a filename if you want to use multiple files.</source>
-        <oldsource>Multiple files: No capture file name given! You must specify a filename if you want to use multiple files.</oldsource>
         <translation>Множество файлов: Не указано имя файла захвата. Вы должны указать имя файла, если хотите использовать множество файлов.</translation>
     </message>
     <message>
@@ -1600,16 +1614,8 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Применить как фильтр</translation>
     </message>
     <message>
-        <source>Import</source>
-        <translation>Импорт</translation>
-    </message>
-    <message>
         <source>Select a file and add its filters to the end of the list.</source>
         <translation>Выберите файл и добавьте его фильтры в конец списка.</translation>
-    </message>
-    <message>
-        <source>Export</source>
-        <translation>Экспорт</translation>
     </message>
     <message>
         <source>Save filters in a file.</source>
@@ -1618,6 +1624,14 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     <message>
         <source>Coloring Rules %1</source>
         <translation>Цветовые Правила %1</translation>
+    </message>
+    <message>
+        <source>Import…</source>
+        <translation>Импорт…</translation>
+    </message>
+    <message>
+        <source>Export…</source>
+        <translation>Экспорт…</translation>
     </message>
     <message>
         <source>Copy coloring rules from another profile.</source>
@@ -1774,18 +1788,16 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
 <context>
     <name>ConversationDialog</name>
     <message>
-        <source>Follow Stream</source>
-        <oldsource>Follow Stream...</oldsource>
-        <translation>Отслеживание Потока</translation>
+        <source>Follow Stream…</source>
+        <translation>Отслеживание Потока…</translation>
     </message>
     <message>
         <source>Follow a TCP or UDP stream.</source>
         <translation>Отслеживание потока TCP или UDP.</translation>
     </message>
     <message>
-        <source>Graph</source>
-        <oldsource>Graph...</oldsource>
-        <translation>График</translation>
+        <source>Graph…</source>
+        <translation>График…</translation>
     </message>
     <message>
         <source>Graph a TCP conversation.</source>
@@ -1871,20 +1883,40 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Копировать байты пакета как шестнадцатеричный и ASCII дамп.</translation>
     </message>
     <message>
+        <source>…as Hex Dump</source>
+        <translation>…как Шестнадцатеричный Дамп</translation>
+    </message>
+    <message>
         <source>Copy packet bytes as a hex dump.</source>
         <translation>Копировать байты пакета как шестнадцатеричный дамп.</translation>
+    </message>
+    <message>
+        <source>…as Printable Text</source>
+        <translation>…как Готовый к Печати Текст</translation>
     </message>
     <message>
         <source>Copy only the printable text in the packet.</source>
         <translation>Копировать из пакета только готовый к печати текст.</translation>
     </message>
     <message>
+        <source>…as a Hex Stream</source>
+        <translation>…как Шестнадцатеричный Поток</translation>
+    </message>
+    <message>
         <source>Copy packet bytes as a stream of hex.</source>
         <translation>Копировать байты пакета как шестнадцатеричный поток.</translation>
     </message>
     <message>
+        <source>…as Raw Binary</source>
+        <translation>…как Двоичный Raw</translation>
+    </message>
+    <message>
         <source>Copy packet bytes as application/octet-stream MIME data.</source>
         <translation>Копировать байты пакета как application/octet-stream MIME данные.</translation>
+    </message>
+    <message>
+        <source>…as Escaped String</source>
+        <translation>…как Экранированную Строку</translation>
     </message>
     <message>
         <source>Copy packet bytes as an escaped string.</source>
@@ -1910,8 +1942,8 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Очистить все стили анализа.</translation>
     </message>
     <message>
-        <source>Decode As</source>
-        <translation>Декодировать Как</translation>
+        <source>Decode As…</source>
+        <translation>Декодировать Как…</translation>
     </message>
     <message>
         <source>Open </source>
@@ -1999,6 +2031,10 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Управлять сохранёнными закладками.</translation>
     </message>
     <message>
+        <source>Display Filter Expression…</source>
+        <translation>Показать Дисплейный Фильтр…</translation>
+    </message>
+    <message>
         <source>Apply a display filter %1 &lt;%2/&gt;</source>
         <translation>Применить дисплейный фильтр %1 &lt;%2/&gt;</translation>
     </message>
@@ -2016,11 +2052,7 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     </message>
     <message>
         <source>Left align buttons</source>
-        <translation>Кнопки выравнивания по левой границе</translation>
-    </message>
-    <message>
-        <source>Display Filter Expression</source>
-        <translation>Выражение Дисплейного Фильтра</translation>
+        <translation>Выравнять кнопки по левой границе</translation>
     </message>
     <message>
         <source>Apply a read filter %1</source>
@@ -2273,8 +2305,8 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Открыть в браузере</translation>
     </message>
     <message>
-        <source>Save As</source>
-        <translation>Сохранить Как</translation>
+        <source>Save As…</source>
+        <translation>Сохранить Как…</translation>
     </message>
     <message>
         <source>Map file error</source>
@@ -2317,7 +2349,7 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     </message>
     <message>
         <source>Hosts</source>
-        <translation>Хосты</translation>
+        <translation>Hosts</translation>
     </message>
     <message>
         <source>Ethernet Addresses</source>
@@ -2507,6 +2539,10 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Диалог</translation>
     </message>
     <message>
+        <source>Content Type:</source>
+        <translation>Тип Содержимого:</translation>
+    </message>
+    <message>
         <source>Searching for objects</source>
         <translation>Поиск объектов</translation>
     </message>
@@ -2519,6 +2555,14 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Показывать только записи, содержащие эту строку</translation>
     </message>
     <message>
+        <source>Preview</source>
+        <translation>Превью</translation>
+    </message>
+    <message>
+        <source>All Content-Types</source>
+        <translation>Все Типы Содержимого</translation>
+    </message>
+    <message>
         <source>Export</source>
         <translation>Экспорт</translation>
     </message>
@@ -2527,12 +2571,12 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>%1 список объектов</translation>
     </message>
     <message>
-        <source>Save Object As</source>
-        <translation>Сохранить Объект Как</translation>
+        <source>Save Object As…</source>
+        <translation>Сохранить Объект Как…</translation>
     </message>
     <message>
-        <source>Save All Objects In</source>
-        <translation>Сохранить Все Объекты В</translation>
+        <source>Save All Objects In…</source>
+        <translation>Сохранить Все Объекты в…</translation>
     </message>
 </context>
 <context>
@@ -2579,12 +2623,20 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
 <context>
     <name>ExtcapArgumentFileSelection</name>
     <message>
+        <source>Clear</source>
+        <translation>Очистить</translation>
+    </message>
+    <message>
         <source>All Files (</source>
         <translation>Все Файлы (</translation>
     </message>
     <message>
         <source>Open File</source>
         <translation>Открыть Файл</translation>
+    </message>
+    <message>
+        <source>Select File</source>
+        <translation>Выбрать файл</translation>
     </message>
 </context>
 <context>
@@ -2653,8 +2705,8 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <oldsource>%1 File%2 in Set</oldsource>
         <translation>
             <numerusform>%Ln Файл в Наборе</numerusform>
-            <numerusform>%Ln Файлов в Наборе</numerusform>
-            <numerusform>%Ln Файлов в Наборе</numerusform>
+            <numerusform>%Ln Файл в Наборе</numerusform>
+            <numerusform>%Ln Файл в Наборе</numerusform>
         </translation>
     </message>
 </context>
@@ -2690,6 +2742,22 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     <message>
         <source>Not Selected</source>
         <translation>Не Выбрано</translation>
+    </message>
+    <message>
+        <source>…and Selected</source>
+        <translation>…и Выбранное</translation>
+    </message>
+    <message>
+        <source>…or Selected</source>
+        <translation>…или Выбранное</translation>
+    </message>
+    <message>
+        <source>…and not Selected</source>
+        <translation>…и не Выбранное</translation>
+    </message>
+    <message>
+        <source>…or not Selected</source>
+        <translation>…или не Выбранное</translation>
     </message>
 </context>
 <context>
@@ -2913,16 +2981,16 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Личная конфигурация</translation>
     </message>
     <message>
-        <source>dfilters, preferences, ethers, </source>
-        <translation>dfilters, preferences, ethers, </translation>
-    </message>
-    <message>
         <source>Global configuration</source>
         <translation>Глобальная конфигурация</translation>
     </message>
     <message>
-        <source>dfilters, preferences, manuf, </source>
-        <translation>dfilters, preferences, manuf, </translation>
+        <source>dfilters, preferences, ethers, …</source>
+        <translation>dfilters, preferences, ethers, …</translation>
+    </message>
+    <message>
+        <source>dfilters, preferences, manuf, …</source>
+        <translation>dfilters, preferences, manuf, …</translation>
     </message>
     <message>
         <source>System</source>
@@ -2970,11 +3038,11 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     </message>
     <message>
         <source>Personal Extcap path</source>
-        <translation>Персональный путь Extcap</translation>
+        <translation>Личный путь к Extcap</translation>
     </message>
     <message>
         <source>Global Extcap path</source>
-        <translation>Глобальный путь Extcap</translation>
+        <translation>Глобальный путь к Extcap</translation>
     </message>
     <message>
         <source>MaxMind DB path</source>
@@ -3024,25 +3092,12 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <source>Print</source>
         <translation>Печатать</translation>
     </message>
-    <message>
-        <source>Save as</source>
-        <oldsource>Save as...</oldsource>
-        <translation>Сохранить как</translation>
-    </message>
     <message numerus="yes">
         <source>%Ln client pkt(s), </source>
         <translation type="vanished">
             <numerusform>%Ln пакет клиента, </numerusform>
-            <numerusform>%Ln пакеты клиента, </numerusform>
-            <numerusform>%Ln пакеты клиента, </numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln server pkt(s), </source>
-        <translation type="vanished">
-            <numerusform>%Ln пакет сервера,</numerusform>
-            <numerusform>%Ln пакеты сервера,</numerusform>
-            <numerusform>%Ln пакеты сервера,</numerusform>
+            <numerusform>%Ln пакет клиента, </numerusform>
+            <numerusform>%Ln пакет клиента, </numerusform>
         </translation>
     </message>
     <message>
@@ -3066,16 +3121,16 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>UTF-8</translation>
     </message>
     <message>
-        <source>UTF-16</source>
-        <translation>UTF-16</translation>
-    </message>
-    <message>
         <source>YAML</source>
         <translation>YAML</translation>
     </message>
     <message>
         <source>Raw</source>
         <translation>Необработанный</translation>
+    </message>
+    <message>
+        <source>Save as…</source>
+        <translation>Сохранить как…</translation>
     </message>
     <message>
         <source>Back</source>
@@ -3087,24 +3142,24 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     </message>
     <message numerus="yes">
         <source>%Ln &lt;span style=&quot;color: %1; background-color:%2&quot;&gt;client&lt;/span&gt; pkt(s), </source>
-        <translation>
-            <numerusform>%Ln пакет &lt;span style=&quot;color: %1; background-color:%2&quot;&gt;клиента&lt;/span&gt;, </numerusform>
-            <numerusform>%Ln пакеты &lt;span style=&quot;color: %1; background-color:%2&quot;&gt;клиента&lt;/span&gt;,</numerusform>
-            <numerusform>%Ln пакеты &lt;span style=&quot;color: %1; background-color:%2&quot;&gt;клиента&lt;/span&gt;, </numerusform>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>%Ln &lt;span style=&quot;color: %1; background-color:%2&quot;&gt;server&lt;/span&gt; pkt(s), </source>
-        <translation>
-            <numerusform>%Ln пакет &lt;span style=&quot;color: %1; background-color:%2&quot;&gt;сервера&lt;/span&gt;, </numerusform>
-            <numerusform>%Ln пакеты &lt;span style=&quot;color: %1; background-color:%2&quot;&gt;сервера&lt;/span&gt;, </numerusform>
-            <numerusform>%Ln пакеты &lt;span style=&quot;color: %1; background-color:%2&quot;&gt;сервера&lt;/span&gt;, </numerusform>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>%Ln turn(s).</source>
         <translation>
-            <numerusform>%Ln очереди.</numerusform>
+            <numerusform>%Ln очередь.</numerusform>
             <numerusform>%Ln очереди.</numerusform>
             <numerusform>%Ln очереди.</numerusform>
         </translation>
@@ -3116,10 +3171,6 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     <message>
         <source>Regex Find:</source>
         <translation>Найти Регулярное Выражение:</translation>
-    </message>
-    <message>
-        <source>Save Stream Content As</source>
-        <translation>Сохранить Контент Потока Как</translation>
     </message>
     <message>
         <source>No capture file.</source>
@@ -3162,6 +3213,10 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Ошибка создания фильтра для этого потока.</translation>
     </message>
     <message>
+        <source>Save Stream Content As…</source>
+        <translation>Сохранить Контент Потока Как…</translation>
+    </message>
+    <message>
         <source>[Stream output truncated]</source>
         <translation>[Вывод потока усечён]</translation>
     </message>
@@ -3190,9 +3245,9 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Совет.</translation>
     </message>
     <message>
-        <source>Show and save data as</source>
-        <oldsource>Show data as</oldsource>
-        <translation>Показать и сохранить данные как</translation>
+        <source>Show data as</source>
+        <oldsource>Show and save data as</oldsource>
+        <translation>Показать данные как</translation>
     </message>
     <message>
         <source>Stream</source>
@@ -3745,11 +3800,6 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Shift+Y</translation>
     </message>
     <message>
-        <source>Save As</source>
-        <oldsource>Save As...</oldsource>
-        <translation>Сохранить Как</translation>
-    </message>
-    <message>
         <source>1 sec</source>
         <translation>1 с</translation>
     </message>
@@ -3772,6 +3822,10 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     <message>
         <source>I/O Graphs</source>
         <translation>Графики ввода/вывода</translation>
+    </message>
+    <message>
+        <source>Save As…</source>
+        <translation>Сохранить Как…</translation>
     </message>
     <message>
         <source>Copy</source>
@@ -3807,7 +3861,7 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     </message>
     <message>
         <source>All Packets</source>
-        <translation>Все Пакеты</translation>
+        <translation>Все пакеты</translation>
     </message>
     <message>
         <source>TCP Errors</source>
@@ -3866,8 +3920,8 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Значения, Разделённые Запятой (*.csv)</translation>
     </message>
     <message>
-        <source>Save Graph As</source>
-        <translation>Сохранить График Как</translation>
+        <source>Save Graph As…</source>
+        <translation>Сохранить График Как…</translation>
     </message>
 </context>
 <context>
@@ -4065,8 +4119,8 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>JPEG File Interchange Format (*.jpeg *.jpg)</translation>
     </message>
     <message>
-        <source>Save Graph As</source>
-        <translation>Сохранить График Как</translation>
+        <source>Save Graph As…</source>
+        <translation>Сохранить График Как…</translation>
     </message>
     <message>
         <source>Can&apos;t save in a file: Wrong length of captured packets.</source>
@@ -4109,8 +4163,12 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Невозможно сохранить %1</translation>
     </message>
     <message>
-        <source>Saving %1</source>
-        <translation>Сохранение %1</translation>
+        <source>Saving %1…</source>
+        <translation>Сохранение %1…</translation>
+    </message>
+    <message>
+        <source>Analyzing IAX2</source>
+        <translation>Анализ IAX2</translation>
     </message>
     <message>
         <source>Save forward stream CSV</source>
@@ -4150,7 +4208,7 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     <message>
         <source>Browse…</source>
         <oldsource>Browse...</oldsource>
-        <translation>Открыть...</translation>
+        <translation>Открыть…</translation>
     </message>
     <message>
         <source>Offsets in the text file are in octal notation</source>
@@ -4368,10 +4426,6 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Кадр</translation>
     </message>
     <message>
-        <source>No interfaces found</source>
-        <translation>Интерфейсы не найдены</translation>
-    </message>
-    <message>
         <source>Wired</source>
         <translation>Проводной</translation>
     </message>
@@ -4424,12 +4478,28 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Внешние интерфейсы захвата отключены. </translation>
     </message>
     <message>
-        <source>Interfaces not loaded (due to preference). Go to Capture </source>
-        <translation>Интерфейсы не загружены (из-за настройки). Перейти к Захвату </translation>
+        <source>&lt;p&gt;Local interfaces are unavailable because no packet capture driver is installed.&lt;/p&gt;&lt;p&gt;You can fix this by installing &lt;a href=&quot;https://nmap.org/npcap/&quot;&gt;Npcap&lt;/a&gt; or &lt;a href=&quot;https://www.winpcap.org/install/default.htm&quot;&gt;WinPcap&lt;/a&gt;.&lt;/p&gt;</source>
+        <translation>Локальные интерфейсы недоступны, потому что драйвер захвата пакетов не загружен.&lt;p&gt;Вы можете исправить это, установив &lt;a href=&quot;https://nmap.org/npcap/&quot;&gt;Npcap&lt;/a&gt; или &lt;a href=&quot;https://www.winpcap.org/install/default.htm&quot;&gt;WinPcap&lt;/a&gt;.&lt;/p&gt;</translation>
     </message>
     <message>
-        <source>You don&apos;t have permission to capture. You can &lt;a href=&quot;file://%1&quot;&gt;install ChmodBPF to fix this&lt;/a&gt;.</source>
-        <translation>Вы не имеете разрешения выполнять захват на локальных интерфейсах. Вы можете &lt;a href=&quot;file://%1&quot;&gt;установить ChmodBPF, чтобы исправить это&lt;/a&gt;.</translation>
+        <source>&lt;p&gt;Local interfaces are unavailable because the packet capture driver isn&apos;t loaded.&lt;/p&gt;&lt;p&gt;You can fix this by running &lt;pre&gt;net start npcap&lt;/pre&gt; if you have Npcap installed or &lt;pre&gt;net start npf&lt;/pre&gt; if you have WinPcap installed. Both commands must be run as Administrator.&lt;/p&gt;</source>
+        <translation>&lt;p&gt;Локальные интерфейсы недоступны, потому что драйвер захвата пакетов не загружен.&lt;/p&gt;&lt;p&gt;Вы можете исправить это командой &lt;pre&gt;net start npcap&lt;/pre&gt;если у Вас установлен Npcap или командой &lt;pre&gt;net start npf&lt;/pre&gt; в случае WinPcap. Обе команды должны быть запущены от имени Администратора.&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;p&gt;You don&apos;t have permission to capture on local interfaces.&lt;/p&gt;&lt;p&gt;You can fix this by &lt;a href=&quot;file://%1&quot;&gt;installing ChmodBPF&lt;/a&gt;.&lt;/p&gt;</source>
+        <translation>&lt;p&gt;Вы не имеете  разрешения выполнять захват на локальных интерфейсах.&lt;/p&gt;&lt;p&gt;Вы можете &lt;a href=&quot;file://%1&quot;&gt;установить ChmodBPF, чтобы исправить это&lt;/a&gt;.&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>You don&apos;t have permission to capture on local interfaces.</source>
+        <translation>У вас нет разрешений для захвата пакетов на локальных интерфейсах.</translation>
+    </message>
+    <message>
+        <source>No interfaces found.</source>
+        <translation>Интерфейсы не найдены.</translation>
+    </message>
+    <message>
+        <source>Interfaces not loaded (due to preference). Go to Capture </source>
+        <translation>Интерфейсы не загружены (из-за настройки). Перейти к Захвату </translation>
     </message>
     <message>
         <source>Start capture</source>
@@ -4468,10 +4538,6 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
 <context>
     <name>InterfaceTreeModel</name>
     <message>
-        <source>No Interfaces found.</source>
-        <translation>Интерфейсы не найдены.</translation>
-    </message>
-    <message>
         <source>Show</source>
         <translation>Показать</translation>
     </message>
@@ -4482,6 +4548,14 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     <message>
         <source>Interface Name</source>
         <translation>Имя Интерфейса</translation>
+    </message>
+    <message>
+        <source>No interfaces found.</source>
+        <translation>Интерфейсы не найдены.</translation>
+    </message>
+    <message>
+        <source>This version of Wireshark was built without packet capture support.</source>
+        <translation>Эта версия Wireshark было собрана без поддержки захвата пакетов.</translation>
     </message>
     <message>
         <source>Local Pipe Path</source>
@@ -5381,6 +5455,10 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Байты Пакета</translation>
     </message>
     <message>
+        <source>Packet Diagram</source>
+        <translation>Диаграмма Пакета</translation>
+    </message>
+    <message>
         <source>None</source>
         <translation>Никакой</translation>
     </message>
@@ -5485,7 +5563,7 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
 
 &lt;tr&gt;&lt;th&gt;g&lt;/th&gt;&lt;td&gt;Перейти к пакету под курсором&lt;/td&gt;&lt;/th&gt;
 
-&lt;tr&gt;&lt;th&gt;z&lt;/th&gt;&lt;td&gt;Переключить мышь на перетягивание / масштабирование&lt;/td&gt;&lt;/th&gt;
+&lt;tr&gt;&lt;th&gt;z&lt;/th&gt;&lt;td&gt;Переключить мышь на перетягивание / масштаб&lt;/td&gt;&lt;/th&gt;
 &lt;tr&gt;&lt;th&gt;t&lt;/th&gt;&lt;td&gt;Переключить начальное время захвата / сессии&lt;/td&gt;&lt;/th&gt;
 &lt;tr&gt;&lt;th&gt;Пробел&lt;/th&gt;&lt;td&gt;Переключить перекрестье&lt;/td&gt;&lt;/th&gt;
 
@@ -5729,8 +5807,8 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>График LTE RLC - канал не выбран</translation>
     </message>
     <message>
-        <source>Save As</source>
-        <translation>Сохранить Как</translation>
+        <source>Save As…</source>
+        <translation>Сохранить Как…</translation>
     </message>
     <message>
         <source>%1 %2 (%3s seq %4 len %5)</source>
@@ -5773,8 +5851,8 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>JPEG File Interchange Format (*.jpeg *.jpg)</translation>
     </message>
     <message>
-        <source>Save Graph As</source>
-        <translation>Сохранить График Как</translation>
+        <source>Save Graph As…</source>
+        <translation>Сохранить График Как…</translation>
     </message>
 </context>
 <context>
@@ -5863,12 +5941,24 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Профиль: %1</translation>
     </message>
     <message>
+        <source>Manage Profiles…</source>
+        <translation>Управлять Профилями…</translation>
+    </message>
+    <message>
+        <source>New…</source>
+        <translation>Новый…</translation>
+    </message>
+    <message>
+        <source>Edit…</source>
+        <translation>Редактировать…</translation>
+    </message>
+    <message>
         <source>Import</source>
         <translation>Импорт</translation>
     </message>
     <message>
         <source>from zip file</source>
-        <translation>из файла zip</translation>
+        <translation>из zip файла</translation>
     </message>
     <message>
         <source>from directory</source>
@@ -5917,8 +6007,8 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <oldsource>, %1 bytes</oldsource>
         <translation>
             <numerusform>%Ln байт</numerusform>
-            <numerusform>%Ln байты</numerusform>
-            <numerusform>%Ln байты</numerusform>
+            <numerusform>%Ln байт</numerusform>
+            <numerusform>%Ln байт</numerusform>
         </translation>
     </message>
     <message>
@@ -5966,18 +6056,6 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     <message>
         <source>No Packets</source>
         <translation>Нет Пакетов</translation>
-    </message>
-    <message>
-        <source>Manage Profiles</source>
-        <translation>Управлять Профилями</translation>
-    </message>
-    <message>
-        <source>New</source>
-        <translation>Новый</translation>
-    </message>
-    <message>
-        <source>Edit</source>
-        <translation>Редактировать</translation>
     </message>
     <message>
         <source>selected personal profile</source>
@@ -6051,8 +6129,8 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Применить как Фильтр</translation>
     </message>
     <message>
-        <source>Prepare a Filter</source>
-        <translation>Подготовить Фильтр</translation>
+        <source>Prepare as Filter</source>
+        <translation>Подготовить в Виде Фильтра</translation>
     </message>
     <message>
         <source>SCTP</source>
@@ -6481,7 +6559,7 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     </message>
     <message>
         <source>Go to Packet…</source>
-        <translation>Перейти к Пакету...</translation>
+        <translation>Перейти к Пакету…</translation>
     </message>
     <message>
         <source>&amp;Merge…</source>
@@ -6497,11 +6575,11 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     </message>
     <message>
         <source>Save &amp;As…</source>
-        <translation>Сохранить &amp;Как...</translation>
+        <translation>Сохранить &amp;Как…</translation>
     </message>
     <message>
         <source>Export Specified Packets…</source>
-        <translation>Экспортировать Указанные Пакеты...</translation>
+        <translation>Экспортировать Указанные Пакеты…</translation>
     </message>
     <message>
         <source>Export Packet &amp;Bytes…</source>
@@ -6509,7 +6587,7 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     </message>
     <message>
         <source>&amp;Print…</source>
-        <translation>&amp;Печать...</translation>
+        <translation>&amp;Печать…</translation>
     </message>
     <message>
         <source>Reload this file</source>
@@ -6651,7 +6729,7 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     </message>
     <message>
         <source>&amp;Configuration Profiles…</source>
-        <translation>&amp;Конфигурационные Профили...</translation>
+        <translation>&amp;Конфигурационные Профили…</translation>
     </message>
     <message>
         <source>Configuration profiles</source>
@@ -6974,6 +7052,10 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Фильтровать эту Ассоциацию</translation>
     </message>
     <message>
+        <source>&amp;I/O Graphs</source>
+        <translation>&amp;Графики Ввода/Вывода</translation>
+    </message>
+    <message>
         <source>&amp;Conversations</source>
         <translation>&amp;Диалоги</translation>
     </message>
@@ -6996,6 +7078,14 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     <message>
         <source>Reset appearance layout to default size</source>
         <translation>Сбросить внешний вид разметки до размера по умолчанию</translation>
+    </message>
+    <message>
+        <source>Packet &amp;Diagram</source>
+        <translation>Диаграмма пакета</translation>
+    </message>
+    <message>
+        <source>Show or hide the packet diagram</source>
+        <translation>Показать или скрыть пакет</translation>
     </message>
     <message>
         <source>Show each conversation hash table</source>
@@ -7155,11 +7245,11 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     </message>
     <message>
         <source>Display Filter &amp;Macros…</source>
-        <translation> &amp;Макросы Дисплейного Фильтра…</translation>
+        <translation>&amp;Макросы Дисплейного Фильтра…</translation>
     </message>
     <message>
         <source>&amp;Find Packet…</source>
-        <translation>&amp;Найти Пакет...</translation>
+        <translation>&amp;Найти Пакет…</translation>
     </message>
     <message>
         <source>Find Ne&amp;xt</source>
@@ -7191,11 +7281,11 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     </message>
     <message>
         <source>Packet Comment…</source>
-        <translation>Комментарии к Пакету...</translation>
+        <translation>Комментарии к Пакету…</translation>
     </message>
     <message>
         <source>&amp;Preferences…</source>
-        <translation>&amp;Параметры...</translation>
+        <translation>&amp;Параметры…</translation>
     </message>
     <message>
         <source>TCP throughput</source>
@@ -7224,10 +7314,6 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     <message>
         <source>Export PDUs to File…</source>
         <translation>Экспортировать PDUхи в Файл…</translation>
-    </message>
-    <message>
-        <source>&amp;I/O Graph</source>
-        <translation>&amp;График Ввода/Вывода</translation>
     </message>
     <message>
         <source>Create graphs based on display filter fields</source>
@@ -7491,7 +7577,7 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     </message>
     <message>
         <source>&amp;Coloring Rules…</source>
-        <translation>&amp;Цветовые Правила...</translation>
+        <translation>&amp;Цветовые Правила…</translation>
     </message>
     <message>
         <source>Show Linked Packet in New Window</source>
@@ -7500,7 +7586,7 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     <message>
         <source>New Coloring Rule…</source>
         <oldsource>New Conversation Rule…</oldsource>
-        <translation>Новое Цветовое Правило...</translation>
+        <translation>Новое Цветовое Правило…</translation>
     </message>
     <message>
         <source>IA&amp;X2 Stream Analysis</source>
@@ -7509,7 +7595,7 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     <message>
         <source>Enabled Protocols…</source>
         <oldsource>Enable Protocols…</oldsource>
-        <translation>Разрешённые Протоколы...</translation>
+        <translation>Разрешённые Протоколы…</translation>
     </message>
     <message>
         <source>Wiki Protocol Page</source>
@@ -7585,7 +7671,7 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     </message>
     <message>
         <source>Display &amp;Filters…</source>
-        <translation>Дисплейные &amp;Фильтры...</translation>
+        <translation>Дисплейные &amp;Фильтры…</translation>
     </message>
     <message>
         <source>&amp;Unmark All Displayed</source>
@@ -7744,11 +7830,6 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Разрешить и запретить указанные протоколы</translation>
     </message>
     <message>
-        <source>Check for Updates</source>
-        <oldsource>Check for Updates...</oldsource>
-        <translation>Проверить Наличие Обновлений</translation>
-    </message>
-    <message>
         <source> before quitting</source>
         <translation>перед выходом</translation>
     </message>
@@ -7811,6 +7892,10 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Сделанные изменения будут потеряны, если Вы их не сохраните.</translation>
     </message>
     <message>
+        <source>Check for Updates…</source>
+        <translation>Проверить Обновления…</translation>
+    </message>
+    <message>
         <source>Unable to drop files during capture.</source>
         <translation>Невозможно перебросить файлы во время захвата.</translation>
     </message>
@@ -7867,28 +7952,16 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>перед открытием другого файла</translation>
     </message>
     <message>
+        <source>Merging files.</source>
+        <translation>Объединение файлов.</translation>
+    </message>
+    <message>
         <source>%1: %2</source>
         <translation>%1: %2</translation>
     </message>
     <message>
-        <source>Saving %1</source>
-        <translation>Сохранение %1</translation>
-    </message>
-    <message>
-        <source>No interface selected</source>
-        <translation>Нет выбранного интерфейса</translation>
-    </message>
-    <message>
-        <source>Invalid capture filter</source>
-        <translation>Неправильный фильтр захвата </translation>
-    </message>
-    <message>
         <source>Clear Menu</source>
         <translation>Очистить меню</translation>
-    </message>
-    <message>
-        <source>Please wait while Wireshark is initializing</source>
-        <translation>Пожалуйста, подождите, пока Wireshark инициализируется</translation>
     </message>
     <message>
         <source> before closing the file</source>
@@ -7902,22 +7975,9 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <source>No Keys</source>
         <translation>Нет Ключей</translation>
     </message>
-    <message numerus="yes">
-        <source>Export SSL Session Keys (%Ln key(s))</source>
-        <oldsource>Export SSL Session Keys (%1 key%2</oldsource>
-        <translation type="vanished">
-            <numerusform>Экспортировать Ключи Сессии SSL (%Ln ключ)</numerusform>
-            <numerusform>Экспортировать Ключи Сессии SSL (%Ln ключи)</numerusform>
-            <numerusform>Экспортировать Ключи Сессии SSL (%Ln ключи)</numerusform>
-        </translation>
-    </message>
     <message>
         <source>Raw data (*.bin *.dat *.raw);;All Files (</source>
         <translation>Данные Raw (*.bin *.dat *.raw);;Все Файлы (</translation>
-    </message>
-    <message>
-        <source>Merging files</source>
-        <translation>Объединение файлов</translation>
     </message>
     <message>
         <source>Couldn&apos;t copy text. Try another item.</source>
@@ -7936,10 +7996,6 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>перед повторной загрузкой файла</translation>
     </message>
     <message>
-        <source>No filter available. Try another </source>
-        <translation>Нет доступного фильтра. Попробуйте другой </translation>
-    </message>
-    <message>
         <source>Error compiling filter for this conversation.</source>
         <translation>Ошибка компиляции фильтра для этого разговора.</translation>
     </message>
@@ -7948,12 +8004,24 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Нет предыдущего/следующего пакета в разговоре.</translation>
     </message>
     <message>
-        <source>No Interface Selected</source>
-        <translation>Нет Выбранного Интерфейса</translation>
+        <source>No interface selected.</source>
+        <translation>Нет выделенных интерфейсов.</translation>
+    </message>
+    <message>
+        <source>Saving %1…</source>
+        <translation>Сохранение %1…</translation>
+    </message>
+    <message>
+        <source>Invalid capture filter.</source>
+        <translation>Неправильный фильтр захвата.</translation>
     </message>
     <message>
         <source> before starting a new capture</source>
         <translation>перед стартом нового захвата</translation>
+    </message>
+    <message>
+        <source>Please wait while Wireshark is initializing…</source>
+        <translation>Пожалуйста, подождите, пока Wireshark инициализируется…</translation>
     </message>
     <message>
         <source>There are no TLS Session Keys to save.</source>
@@ -7961,15 +8029,39 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     </message>
     <message numerus="yes">
         <source>Export TLS Session Keys (%Ln key(s))</source>
-        <translation>
-            <numerusform>Экспортировать Ключ Сессии TLS (%Ln ключ)</numerusform>
-            <numerusform>Экспортировать Ключи Сессии TLS (%Ln ключи)</numerusform>
-            <numerusform>Экспортировать Ключи Сессии TLS (%Ln ключи)</numerusform>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
         </translation>
     </message>
     <message>
         <source>TLS Session Keys (*.keys *.txt);;All Files (</source>
         <translation>Ключи Сессии TLS (*.keys *.txt);;Все Файлы (</translation>
+    </message>
+    <message>
+        <source>No filter available. Try another %1.</source>
+        <translation>Нет доступных фильтров. Попробуйте %1.</translation>
+    </message>
+    <message>
+        <source>column</source>
+        <translation>столбец</translation>
+    </message>
+    <message>
+        <source>item</source>
+        <translation>объект</translation>
+    </message>
+    <message>
+        <source>The &quot;%1&quot; column already exists.</source>
+        <translation>Столбец &quot;%1&quot; уже существует.</translation>
+    </message>
+    <message>
+        <source>The &quot;%1&quot; column already exists as &quot;%2&quot;.</source>
+        <translation>Столбец &quot;%1&quot; уже существует как &quot;%2&quot;.</translation>
+    </message>
+    <message>
+        <source>No Interface Selected.</source>
+        <translation>Нет Выделенных Интерфейсов</translation>
     </message>
     <message>
         <source> before restarting the capture</source>
@@ -8021,7 +8113,7 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     <message>
         <source>Browse…</source>
         <oldsource>Browse...</oldsource>
-        <translation>Открыть...</translation>
+        <translation>Открыть…</translation>
     </message>
     <message>
         <source>The most recently used folder</source>
@@ -8062,6 +8154,22 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     <message>
         <source>Icons &amp; Text</source>
         <translation>Иконки &amp; Текст</translation>
+    </message>
+    <message>
+        <source>Window title</source>
+        <translation>Заголовок окна</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Custom window title to be appended to the existing title&lt;br/&gt;%F = file path of the capture file&lt;br/&gt;%P = profile name&lt;br/&gt;%S = a conditional separator (&amp;quot; - &amp;quot;) that only shows when surrounded by variables with values or static text&lt;br/&gt;%V = version info&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Кастомное название будет добавлено после существующего заголовка&lt;br/&gt;%F = путь к файлу захвата&lt;br/&gt;%P = имя профиля&lt;br/&gt;%S = условный сепаратор (&amp;quot; - &amp;quot;) который только появляется, если окружен переменными со значениями или статическим текстом&lt;br/&gt;%V = информация о версии&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>Prepend window title</source>
+        <translation>Добавить перед заголовком окна</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Custom window title to be prepended to the existing title&lt;br/&gt;%F = file path of the capture file&lt;br/&gt;%P = profile name&lt;br/&gt;%S = a conditional separator (&amp;quot; - &amp;quot;) that only shows when surrounded by variables with values or static text&lt;br/&gt;%V = version info&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Кастомное название будет добавлено перед существующим заголовком&lt;br/&gt;%F = путь к файлу захвата&lt;br/&gt;%P = имя профиля&lt;br/&gt;%S = условный сепаратор (&amp;quot; - &amp;quot;) который только появляется, если окружен переменными со значениями или статическим текстом&lt;br/&gt;%V = информация о версии&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <source>Language: </source>
@@ -8366,6 +8474,49 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     </message>
 </context>
 <context>
+    <name>PacketDiagram</name>
+    <message>
+        <source>Packet diagram</source>
+        <translation>Диаграмма пакета</translation>
+    </message>
+    <message>
+        <source>Show Field Values</source>
+        <translation>Показать значения полей</translation>
+    </message>
+    <message>
+        <source>Save Diagram As…</source>
+        <translation>Сохранить Диаграмму Как…</translation>
+    </message>
+    <message>
+        <source>Copy as Raster Image</source>
+        <translation>Сохранить как растр</translation>
+    </message>
+    <message>
+        <source>…as SVG</source>
+        <translation>…как CSV</translation>
+    </message>
+    <message>
+        <source>Portable Network Graphics (*.png)</source>
+        <translation>Portable Network Graphics (*.png)</translation>
+    </message>
+    <message>
+        <source>Windows Bitmap (*.bmp)</source>
+        <translation>Windows Bitmap (*.bmp)</translation>
+    </message>
+    <message>
+        <source>JPEG File Interchange Format (*.jpeg *.jpg)</source>
+        <translation>JPEG File Interchange Format (*.jpeg *.jpg)</translation>
+    </message>
+    <message>
+        <source>Scalable Vector Graphics (*.svg)</source>
+        <translation>Scalable Vector Graphics (*.svg)</translation>
+    </message>
+    <message>
+        <source>Save Graph As…</source>
+        <translation>Сохранить График Как…</translation>
+    </message>
+</context>
+<context>
     <name>PacketDialog</name>
     <message>
         <source>Dialog</source>
@@ -8458,12 +8609,24 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
 <context>
     <name>PacketList</name>
     <message>
+        <source>Protocol Preferences</source>
+        <translation>Настройки Протокола</translation>
+    </message>
+    <message>
         <source>Summary as Text</source>
         <translation>Итоги как Текст</translation>
     </message>
     <message>
-        <source>Decode As</source>
-        <translation>Декодировать Как</translation>
+        <source>…as CSV</source>
+        <translation>…как CSV</translation>
+    </message>
+    <message>
+        <source>…as YAML</source>
+        <translation>…как YAML</translation>
+    </message>
+    <message>
+        <source>Decode As…</source>
+        <translation>Декодировать Как…</translation>
     </message>
     <message>
         <source>Frame %1: %2
@@ -8493,20 +8656,20 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Выровнять по Правой Стороне</translation>
     </message>
     <message>
-        <source>Column Preferences</source>
-        <translation>Параметры Столбца</translation>
-    </message>
-    <message>
         <source>Edit Column</source>
         <translation>Редактировать Столбец</translation>
     </message>
     <message>
         <source>Resize to Contents</source>
-        <translation>Изменить Размер В Соответствии с Содержимым</translation>
+        <translation>Размер В Соответствии с Содержимым</translation>
     </message>
     <message>
-        <source>Resize Column to Width</source>
-        <translation>Изменить размер столбцов по ширине</translation>
+        <source>Column Preferences…</source>
+        <translation>Настройки Столбца…</translation>
+    </message>
+    <message>
+        <source>Resize Column to Width…</source>
+        <translation>Изменить размер столбцов по ширине…</translation>
     </message>
     <message>
         <source>Resolve Names</source>
@@ -8528,8 +8691,8 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
 <context>
     <name>PacketListModel</name>
     <message>
-        <source>Sorting &quot;%1&quot;</source>
-        <translation>Сортировка &quot;%1&quot;</translation>
+        <source>Sorting &quot;%1&quot;…</source>
+        <translation>Сортировка &quot;%1&quot;…</translation>
     </message>
 </context>
 <context>
@@ -8659,8 +8822,12 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>параметр</translation>
     </message>
     <message>
-        <source>Open %1 preferences</source>
-        <translation>Открыть %1 параметры</translation>
+        <source>Browse…</source>
+        <translation>Открыть…</translation>
+    </message>
+    <message>
+        <source>Open %1 preferences…</source>
+        <translation>Открыть параметры %1…</translation>
     </message>
     <message>
         <source>Invalid value.</source>
@@ -8744,12 +8911,12 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Печатать</translation>
     </message>
     <message>
-        <source>&amp;Print</source>
-        <translation>&amp;Печатать</translation>
+        <source>&amp;Print…</source>
+        <translation>&amp;Печатать…</translation>
     </message>
     <message>
-        <source>Page &amp;Setup</source>
-        <translation>Настройка &amp;Страницы</translation>
+        <source>Page &amp;Setup…</source>
+        <translation>Настройка &amp;Страницы…</translation>
     </message>
     <message>
         <source>%1 %2 total packets, %3 shown</source>
@@ -8817,19 +8984,11 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Выбрать zip файл для экспорта</translation>
     </message>
     <message numerus="yes">
-        <source>… %Ln selected personal profile(s)</source>
-        <translation type="vanished">
-            <numerusform>… %Ln выбранный личный профиль</numerusform>
-            <numerusform>… %Ln выбранных личных профиля</numerusform>
-            <numerusform>… %Ln выбранных личных профиля</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
         <source>%Ln selected personal profile(s)</source>
-        <translation>
-            <numerusform>%Ln выбранный личный профиль</numerusform>
-            <numerusform>%Ln выбранных личных профиля</numerusform>
-            <numerusform>%Ln выбранных личных профиля</numerusform>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
         </translation>
     </message>
     <message>
@@ -8838,7 +8997,7 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     </message>
     <message>
         <source>An import is pending to be saved. Additional imports are not allowed</source>
-        <translation>Происходит импортирование. Дополнительные импорты невозможны</translation>
+        <translation>Происходит импортирование. Дополнительные импорты невозможны.</translation>
     </message>
     <message>
         <source>An export of profiles is only allowed for personal profiles</source>
@@ -8850,10 +9009,10 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     </message>
     <message numerus="yes">
         <source>%Ln profile(s) exported</source>
-        <translation>
-            <numerusform>%Ln профилей экспортировано</numerusform>
-            <numerusform>%Ln профилей экспортировано</numerusform>
-            <numerusform>%Ln профилей экспортировано</numerusform>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
         </translation>
     </message>
     <message>
@@ -8870,7 +9029,7 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     </message>
     <message>
         <source>from zip file</source>
-        <translation>из файла zip</translation>
+        <translation>из zip файла</translation>
     </message>
     <message>
         <source>from directory</source>
@@ -8894,10 +9053,10 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     </message>
     <message numerus="yes">
         <source>%Ln profile(s) imported</source>
-        <translation>
-            <numerusform>%Ln профиль импортирован</numerusform>
-            <numerusform>%Ln профиль импортирован</numerusform>
-            <numerusform>%Ln профиль импортирован</numerusform>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -8970,7 +9129,7 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     <message>
         <source>copy</source>
         <comment>noun</comment>
-        <translation>копия</translation>
+        <translation>копировать</translation>
     </message>
     <message>
         <source>Exporting profiles while changes are pending is not allowed</source>
@@ -9050,6 +9209,10 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <source>Frame</source>
         <translation>Кадр</translation>
     </message>
+    <message>
+        <source>TextLabel</source>
+        <translation>Текстовая Метка</translation>
+    </message>
 </context>
 <context>
     <name>ProtoTree</name>
@@ -9059,11 +9222,11 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     </message>
     <message>
         <source>Expand Subtrees</source>
-        <translation>Развернуть Подчинённые Деревья</translation>
+        <translation>Развернуть поддеревья</translation>
     </message>
     <message>
         <source>Collapse Subtrees</source>
-        <translation>Свернуть Подчинённые Деревья</translation>
+        <translation>Свернуть поддеревья</translation>
     </message>
     <message>
         <source>Expand All</source>
@@ -9079,11 +9242,11 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     </message>
     <message>
         <source>All Visible Items</source>
-        <translation>Все Видимые Пункты</translation>
+        <translation>Все Видимые Объекты</translation>
     </message>
     <message>
         <source>All Visible Selected Tree Items</source>
-        <translation>Все Видимые Пункты Выбранного Дерева</translation>
+        <translation>Все Видимые Элементы Выбранного Дерева</translation>
     </message>
     <message>
         <source>Description</source>
@@ -9099,7 +9262,7 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     </message>
     <message>
         <source>As Filter</source>
-        <translation>Как фильтр</translation>
+        <translation>Как Фильтр</translation>
     </message>
     <message>
         <source>Wiki Protocol Page</source>
@@ -9228,8 +9391,8 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>%1 не имеет параметров</translation>
     </message>
     <message>
-        <source>Open %1 preferences</source>
-        <translation>Открыть %1 параметры</translation>
+        <source>Open %1 preferences…</source>
+        <translation>Открыть %1 параметры…</translation>
     </message>
 </context>
 <context>
@@ -9279,8 +9442,8 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Применить как Фильтр</translation>
     </message>
     <message>
-        <source>Prepare a Filter</source>
-        <translation>Подготовить Фильтр</translation>
+        <source>Prepare as Filter</source>
+        <translation>Подготовить в Виде Фильтра</translation>
     </message>
     <message>
         <source>Find</source>
@@ -9311,6 +9474,22 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Не Выбрано</translation>
     </message>
     <message>
+        <source>…and Selected</source>
+        <translation>…и Выбранное</translation>
+    </message>
+    <message>
+        <source>…or Selected</source>
+        <translation>…или Выбранное</translation>
+    </message>
+    <message>
+        <source>…and not Selected</source>
+        <translation>…и не Выбранное</translation>
+    </message>
+    <message>
+        <source>…or not Selected</source>
+        <translation>…или не Выбранное</translation>
+    </message>
+    <message>
         <source>A </source>
         <translation>A </translation>
     </message>
@@ -9321,10 +9500,6 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     <message>
         <source>Any </source>
         <translation>Любой</translation>
-    </message>
-    <message>
-        <source>Prepare as Filter</source>
-        <translation>Подготовить Фильтр</translation>
     </message>
     <message>
         <source>Don&apos;t show this message again.</source>
@@ -9345,14 +9520,6 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     <message>
         <source>%1 entries.</source>
         <translation>%1 записей.</translation>
-    </message>
-    <message>
-        <source>Edit</source>
-        <translation>Редактировать</translation>
-    </message>
-    <message>
-        <source>Browse</source>
-        <translation>Просмотреть</translation>
     </message>
     <message>
         <source>Base station</source>
@@ -9519,6 +9686,34 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>LCID 10</translation>
     </message>
     <message>
+        <source>LCID 32</source>
+        <translation>LCID 32</translation>
+    </message>
+    <message>
+        <source>LCID 33</source>
+        <translation>LCID 33</translation>
+    </message>
+    <message>
+        <source>LCID 34</source>
+        <translation>LCID 34</translation>
+    </message>
+    <message>
+        <source>LCID 35</source>
+        <translation>LCID 35</translation>
+    </message>
+    <message>
+        <source>LCID 36</source>
+        <translation>LCID 36</translation>
+    </message>
+    <message>
+        <source>LCID 37</source>
+        <translation>LCID 37</translation>
+    </message>
+    <message>
+        <source>LCID 38</source>
+        <translation>LCID 38</translation>
+    </message>
+    <message>
         <source>TM</source>
         <translation>TM</translation>
     </message>
@@ -9617,6 +9812,18 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     <message>
         <source>Default value is empty</source>
         <translation>Величина по умолчанию отсутствует</translation>
+    </message>
+    <message>
+        <source>Gap in dissection</source>
+        <translation>Пробел при диссекции</translation>
+    </message>
+    <message>
+        <source>Edit…</source>
+        <translation>Редактировать…</translation>
+    </message>
+    <message>
+        <source>Browse…</source>
+        <translation>Открыть…</translation>
     </message>
 </context>
 <context>
@@ -9728,7 +9935,7 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     </message>
     <message>
         <source>Hosts</source>
-        <translation>Хосты</translation>
+        <translation>Hosts</translation>
     </message>
     <message>
         <source>Search for entry (min 3 characters)</source>
@@ -9740,7 +9947,7 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     </message>
     <message>
         <source>Search for port or name</source>
-        <translation>Искать порт или имя</translation>
+        <translation>Найти порт или название</translation>
     </message>
     <message>
         <source>Capture File Comments</source>
@@ -9934,7 +10141,7 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     </message>
     <message>
         <source>Add new keyfile…</source>
-        <translation>Добавить новый ключевой файл...</translation>
+        <translation>Добавить новый ключевой файл…</translation>
     </message>
     <message>
         <source>Add new token…</source>
@@ -10262,6 +10469,10 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Невозможно сохранить данные RTP.</translation>
     </message>
     <message>
+        <source>Save Graph As…</source>
+        <translation>Сохранить График Как…</translation>
+    </message>
+    <message>
         <source>Can&apos;t synchronize when only one channel is selected</source>
         <translation>Невозможно синхронизировать, если выбран лишь один канал</translation>
     </message>
@@ -10276,6 +10487,14 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     <message>
         <source>Raw (*.raw)</source>
         <translation>Raw (*.raw)</translation>
+    </message>
+    <message>
+        <source>Saving %1…</source>
+        <translation>Сохранение %1…</translation>
+    </message>
+    <message>
+        <source>Analyzing RTP</source>
+        <translation>Анализируем RTP</translation>
     </message>
     <message>
         <source>Information</source>
@@ -10338,10 +10557,6 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>JPEG File Interchange Format (*.jpeg *.jpg)</translation>
     </message>
     <message>
-        <source>Save Graph As</source>
-        <translation>Сохранить График Как</translation>
-    </message>
-    <message>
         <source>Can&apos;t save in a file: Wrong length of captured packets.</source>
         <translation>Невозможно сохранить в файл: Неверная длина захваченных пакетов.</translation>
     </message>
@@ -10380,10 +10595,6 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     <message>
         <source>Unable to save %1</source>
         <translation>Невозможно сохранить %1</translation>
-    </message>
-    <message>
-        <source>Saving %1</source>
-        <translation>Сохранение %1</translation>
     </message>
     <message>
         <source>Error</source>
@@ -10430,6 +10641,10 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     <message>
         <source>RTP Player</source>
         <translation>Проигрыватель RTP</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>Играть</translation>
     </message>
     <message>
         <source>Source Address</source>
@@ -10707,8 +10922,16 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Вставленная Заглушка</translation>
     </message>
     <message>
-        <source>%1. Press &quot;G&quot; to go to packet %2</source>
-        <translation>%1. Нажмите &quot;G&quot; для перехода к пакету %2</translation>
+        <source>Double click to change audio routing</source>
+        <translation>Щелкните дважды, чтобы изменить аудио прохождение</translation>
+    </message>
+    <message>
+        <source>Start: %1. Double click to set start of playback.</source>
+        <translation>Начало: %1. Двойной клик, чтобы установить начало воспроизведения.</translation>
+    </message>
+    <message>
+        <source>Start: %1, cursor: %2. Press &quot;G&quot; to go to packet %3. Double click to set start of playback.</source>
+        <translation>Начало: %1, курсор: %2. Нажмите &quot;G&quot;, чтобы перейти к пакету %3. Двойной клик, чтобы установить начало воспроизведения.</translation>
     </message>
     <message>
         <source>Unknown</source>
@@ -10870,9 +11093,8 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Потоки RTP</translation>
     </message>
     <message>
-        <source>Export</source>
-        <oldsource>Export...</oldsource>
-        <translation>Экспорт</translation>
+        <source>Export…</source>
+        <translation>Экспорт…</translation>
     </message>
     <message>
         <source>Copy</source>
@@ -10895,8 +11117,8 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>, %1 выбрано, %2 всего пакетов</translation>
     </message>
     <message>
-        <source>Save RTPDump As</source>
-        <translation>Сохранить дамп RTP Как</translation>
+        <source>Save RTPDump As…</source>
+        <translation>Сохранить RTPDump Как…</translation>
     </message>
 </context>
 <context>
@@ -11577,8 +11799,8 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>JPEG File Interchange Format (*.jpeg *.jpg)</translation>
     </message>
     <message>
-        <source>Save Graph As</source>
-        <translation>Сохранить График Как</translation>
+        <source>Save Graph As…</source>
+        <translation>Сохранить График Как…</translation>
     </message>
 </context>
 <context>
@@ -11696,6 +11918,10 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Не выбрано правильное пространство поиска. Пожалуйста, сообщите об этом команде разработчиков.</translation>
     </message>
     <message>
+        <source>Searching for %1…</source>
+        <translation>Поиск %1…</translation>
+    </message>
+    <message>
         <source>No packet contained those bytes.</source>
         <translation>Нет пакета, содержащего эти байты.</translation>
     </message>
@@ -11731,9 +11957,8 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Комментарий</translation>
     </message>
     <message>
-        <source>Save As</source>
-        <oldsource>Save As...</oldsource>
-        <translation>Сохранить Как</translation>
+        <source>Save As…</source>
+        <translation>Сохранить Как…</translation>
     </message>
     <message>
         <source>No data</source>
@@ -11741,18 +11966,18 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     </message>
     <message numerus="yes">
         <source>%Ln node(s)</source>
-        <translation>
-            <numerusform>%Ln узел</numerusform>
-            <numerusform>%Ln узлы</numerusform>
-            <numerusform>%Ln узлы</numerusform>
+        <translation type="unfinished">
+            <numerusform>%Ln node</numerusform>
+            <numerusform>%Ln nodes</numerusform>
+            <numerusform></numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>%Ln item(s)</source>
-        <translation>
-            <numerusform>%Ln объект</numerusform>
-            <numerusform>%Ln объекты</numerusform>
-            <numerusform>%Ln объекты</numerusform>
+        <translation type="unfinished">
+            <numerusform>%Ln item</numerusform>
+            <numerusform>%Ln items</numerusform>
+            <numerusform></numerusform>
         </translation>
     </message>
     <message>
@@ -11776,9 +12001,8 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>ASCII (*.txt)</translation>
     </message>
     <message>
-        <source>Save Graph As</source>
-        <oldsource>Wireshark: Save Graph As...</oldsource>
-        <translation>Сохранить График Как</translation>
+        <source>Save Graph As…</source>
+        <translation>Сохранить График Как…</translation>
     </message>
     <message>
         <source>Flow</source>
@@ -12084,10 +12308,10 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     </message>
     <message numerus="yes">
         <source>Frame %1, %2, %Ln byte(s).</source>
-        <translation>
-            <numerusform>Кадр %1, %2, %Ln байт.</numerusform>
-            <numerusform>Кадр %1, %2, %Ln байты.</numerusform>
-            <numerusform>Кадр %1, %2, %Ln байты.</numerusform>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
         </translation>
     </message>
     <message>
@@ -12139,20 +12363,12 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Изображение</translation>
     </message>
     <message>
-        <source>ISO 8859-1</source>
-        <translation>ISO 8859-1</translation>
-    </message>
-    <message>
         <source>Raw</source>
         <translation>Raw</translation>
     </message>
     <message>
         <source>UTF-8</source>
         <translation>UTF-8</translation>
-    </message>
-    <message>
-        <source>UTF-16</source>
-        <translation>UTF-16</translation>
     </message>
     <message>
         <source>YAML</source>
@@ -12167,24 +12383,24 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Копировать</translation>
     </message>
     <message>
-        <source>Save as</source>
-        <translation>Сохранить как</translation>
+        <source>Save as…</source>
+        <translation>Сохранить как…</translation>
+    </message>
+    <message>
+        <source>Save Selected Packet Bytes As…</source>
+        <translation>Сохранить Выбранные Байты Пакета Как…</translation>
     </message>
     <message numerus="yes">
         <source>Displaying %Ln byte(s).</source>
-        <translation>
-            <numerusform>Показ %Ln байта.</numerusform>
-            <numerusform>Показ %Ln байтов.</numerusform>
-            <numerusform>Показ %Ln байтов.</numerusform>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
         </translation>
     </message>
     <message>
         <source>Regex Find:</source>
         <translation>Найти Регулярное Выражение:</translation>
-    </message>
-    <message>
-        <source>Save Selected Packet Bytes As</source>
-        <translation>Сохранить Выбранные Байты Пакета Как</translation>
     </message>
 </context>
 <context>
@@ -12310,8 +12526,12 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
 <context>
     <name>SyntaxLineEdit</name>
     <message>
-        <source>&quot;%1&quot; is deprecated or may have unexpected results. See the User&apos;s Guide.</source>
-        <translation>&quot;%1&quot; сомнителен или может иметь неожиданные результаты. Смотрите Руководство Пользователя.</translation>
+        <source>&quot;%1&quot; is deprecated in favour of &quot;%2&quot;. See the User&apos;s Guide.</source>
+        <translation>&quot;%1&quot; устарел, используйте &quot;%2&quot;. См. Руководство Пользователя.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; may have unexpected results. See the User&apos;s Guide.</source>
+        <translation>&quot;%1&quot; может приводить к непредсказуемым результатам. Cм. Руководство Пользователя.</translation>
     </message>
 </context>
 <context>
@@ -12820,9 +13040,8 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Shift+Y</translation>
     </message>
     <message>
-        <source>Save As</source>
-        <oldsource>Save As...</oldsource>
-        <translation>Сохранить Как</translation>
+        <source>Save As…</source>
+        <translation>Сохранить Как…</translation>
     </message>
     <message>
         <source>No Capture Data</source>
@@ -12897,8 +13116,8 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>JPEG File Interchange Format (*.jpeg *.jpg)</translation>
     </message>
     <message>
-        <source>Save Graph As</source>
-        <translation>Сохранить График Как</translation>
+        <source>Save Graph As…</source>
+        <translation>Сохранить График Как…</translation>
     </message>
 </context>
 <context>
@@ -12938,19 +13157,15 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     <message>
         <source>Save as…</source>
         <oldsource>Save as...</oldsource>
-        <translation>Сохранить как...</translation>
+        <translation>Сохранить как…</translation>
     </message>
     <message>
         <source>Save the displayed data in various formats</source>
         <translation>Сохранить отображённые данные в различных форматах</translation>
     </message>
     <message>
-        <source>Save as</source>
-        <translation>Сохранить как</translation>
-    </message>
-    <message>
-        <source>Save Statistics As</source>
-        <translation>Сохранить Статистику Как</translation>
+        <source>Save Statistics As…</source>
+        <translation>Сохранить Статистику Как…</translation>
     </message>
     <message>
         <source>Plain text file (*.txt);;Comma separated values (*.csv);;XML document (*.xml);;YAML document (*.yaml)</source>
@@ -13356,7 +13571,7 @@ a:hover {
 
 &lt;td style=&quot;padding-left: 8px; padding-right: 8px;&quot;&gt;·&lt;/td&gt;
 
-&lt;th&gt;&lt;a href=&quot;https://wiki.wireshark.org/&quot;&gt;Wiki&lt;/a&gt;&lt;/th&gt;
+&lt;th&gt;&lt;a href=&quot;https://gitlab.com/wireshark/wireshark/-/wikis/&quot;&gt;Wiki&lt;/a&gt;&lt;/th&gt;
 
 &lt;td style=&quot;padding-left: 8px; padding-right: 8px;&quot;&gt;·&lt;/td&gt;
 
@@ -13387,7 +13602,7 @@ a:hover {
 
 &lt;td style=&quot;padding-left: 8px; padding-right: 8px;&quot;&gt;·&lt;/td&gt;
 
-&lt;th&gt;&lt;a href=&quot;https://wiki.wireshark.org/&quot;&gt;Вики&lt;/a&gt;&lt;/th&gt;
+&lt;th&gt;&lt;a href=&quot;https://gitlab.com/wireshark/wireshark/-/wikis/&quot;&gt;Вики&lt;/a&gt;&lt;/th&gt;
 
 &lt;td style=&quot;padding-left: 8px; padding-right: 8px;&quot;&gt;·&lt;/td&gt;
 
@@ -13521,22 +13736,14 @@ a:hover {
     </message>
 </context>
 <context>
-    <name>WiresharkApplication</name>
+    <name>WirelessTimeline</name>
     <message>
-        <source>Dell Backup and Recovery Found</source>
-        <translation>Найдено ПО Dell Backup and Recovery</translation>
+        <source>Packet number %1 does not include TSF timestamp, not showing timeline.</source>
+        <translation>Пакет номер %1 не включает TSF отметок времени, таймлайн не будет отображён.</translation>
     </message>
     <message>
-        <source>You appear to be running Dell Backup and Recovery 1.8.</source>
-        <translation>Вы запустили Dell Backup and Recovery 1.8.</translation>
-    </message>
-    <message>
-        <source>DBAR can make many applications crash &lt;a href=&quot;https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=12036&quot;&gt;including Wireshark&lt;/a&gt;.</source>
-        <translation>DBAR может привести к краху многих приложений, &lt;a href=&quot;https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=12036&quot;&gt;включая Wireshark&lt;/a&gt;.</translation>
-    </message>
-    <message>
-        <source>Offending DLL: %1</source>
-        <translation>Нарушение DLL: %1</translation>
+        <source>Packet number %u has large negative jump in TSF, not showing timeline. Perhaps TSF reference point is set wrong?</source>
+        <translation>Пакет номер %u имеет отрицательный прыжок в TSF, таймлайн не будет отображён. Возможно референс TSF задан неверно?</translation>
     </message>
 </context>
 <context>

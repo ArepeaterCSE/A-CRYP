@@ -81,6 +81,11 @@ extern int proto_pdcp_nr;
 
 static dissector_handle_t pdcp_nr_handle;
 static dissector_handle_t nr_rrc_bcch_bch;
+static dissector_handle_t nr_rrc_bcch_dl_sch;
+static dissector_handle_t nr_rrc_pcch;
+static dissector_handle_t nr_rrc_ul_ccch;
+static dissector_handle_t nr_rrc_ul_ccch1;
+static dissector_handle_t nr_rrc_dl_ccch;
 
 
 /* Decoding context */
@@ -523,15 +528,26 @@ static void dissect_rlc_nr_tm(tvbuff_t *tvb, packet_info *pinfo,
 
     if (global_rlc_nr_call_rrc_for_ccch) {
         tvbuff_t *rrc_tvb = tvb_new_subset_remaining(tvb, offset);
-        dissector_handle_t protocol_handle;
+        volatile dissector_handle_t protocol_handle;
 
         switch (p_rlc_nr_info->bearerType) {
         case BEARER_TYPE_BCCH_BCH:
-                protocol_handle = nr_rrc_bcch_bch;
-                break;
+            protocol_handle = nr_rrc_bcch_bch;
+            break;
         case BEARER_TYPE_BCCH_DL_SCH:
+            protocol_handle = nr_rrc_bcch_dl_sch;
+            break;
         case BEARER_TYPE_PCCH:
+            protocol_handle = nr_rrc_pcch;
+            break;
         case BEARER_TYPE_CCCH:
+            if (p_rlc_nr_info->direction == DIRECTION_UPLINK) {
+                protocol_handle = (tvb_reported_length(rrc_tvb) == 8) ?
+                                    nr_rrc_ul_ccch1 : nr_rrc_ul_ccch;
+            } else {
+                protocol_handle = nr_rrc_dl_ccch;
+            }
+            break;
         case BEARER_TYPE_SRB:
         case BEARER_TYPE_DRB:
         default:
@@ -1118,7 +1134,7 @@ static void dissect_rlc_nr_common(tvbuff_t *tvb, packet_info *pinfo, proto_tree 
     proto_item             *ti;
     proto_item             *mode_ti;
     gint                   offset = 0;
-    struct rlc_nr_info     *p_rlc_nr_info = NULL;
+    struct rlc_nr_info     *p_rlc_nr_info;
 
     /* Set protocol name */
     col_set_str(pinfo->cinfo, COL_PROTOCOL, "RLC-NR");
@@ -1598,7 +1614,7 @@ void proto_register_rlc_nr(void)
         { &ei_rlc_nr_header_only, { "rlc-nr.header-only.expert", PI_SEQUENCE, PI_NOTE, "RLC PDU SDUs have been omitted", EXPFILL }},
         { &ei_rlc_nr_am_cpt, { "rlc-nr.am.cpt.invalid", PI_MALFORMED, PI_ERROR, "RLC Control frame type not handled", EXPFILL }},
         { &ei_rlc_nr_am_nack_sn_ack_same, { "rlc-nr.am.nack-sn.ack-same", PI_MALFORMED, PI_ERROR, "Status PDU shouldn't ACK and NACK the same sequence number", EXPFILL }},
-        { &ei_rlc_nr_am_nack_range, { "rlc-nr.am.nack-sn.nack-range", PI_MALFORMED, PI_ERROR, "Status PDU shouldnot contain a NACK range vith value 0", EXPFILL }},
+        { &ei_rlc_nr_am_nack_range, { "rlc-nr.am.nack-sn.nack-range", PI_MALFORMED, PI_ERROR, "Status PDU should not contain a NACK range with value 0", EXPFILL }},
         { &ei_rlc_nr_am_nack_sn_ahead_ack, { "rlc-nr.am.nack-sn.ahead-ack", PI_MALFORMED, PI_ERROR, "NACK must not be ahead of ACK in status PDU", EXPFILL }},
         { &ei_rlc_nr_am_nack_sn_partial, { "rlc-nr.am.nack-sn.partial", PI_SEQUENCE, PI_WARN, "Status PDU reports NACK (partial)", EXPFILL }},
         { &ei_rlc_nr_am_nack_sn, { "rlc-nr.am.nack-sn.expert", PI_SEQUENCE, PI_WARN, "Status PDU reports NACK", EXPFILL }},
@@ -1658,7 +1674,7 @@ void proto_register_rlc_nr(void)
     prefs_register_bool_preference(rlc_nr_module, "reassemble_um_frames",
         "Try to reassemble UM frames",
         "N.B. This should be considered experimental/incomplete, in that it doesn't try to discard reassembled state "
-        "when reestablishmenment happens, or in certain packet-loss cases",
+        "when reestablishment happens, or in certain packet-loss cases",
         &global_rlc_nr_reassemble_um_pdus);
 
     ue_parameters_tree = wmem_tree_new_autoreset(wmem_epan_scope(), wmem_file_scope());
@@ -1674,6 +1690,11 @@ void proto_reg_handoff_rlc_nr(void)
 
     pdcp_nr_handle = find_dissector("pdcp-nr");
     nr_rrc_bcch_bch = find_dissector_add_dependency("nr-rrc.bcch.bch", proto_rlc_nr);
+    nr_rrc_bcch_dl_sch = find_dissector_add_dependency("nr-rrc.bcch.dl.sch", proto_rlc_nr);
+    nr_rrc_pcch = find_dissector_add_dependency("nr-rrc.pcch", proto_pdcp_nr);
+    nr_rrc_ul_ccch = find_dissector_add_dependency("nr-rrc.ul.ccch", proto_rlc_nr);
+    nr_rrc_ul_ccch1 = find_dissector_add_dependency("nr-rrc.ul.ccch1", proto_rlc_nr);
+    nr_rrc_dl_ccch = find_dissector_add_dependency("nr-rrc.dl.ccch", proto_rlc_nr);
 }
 
 /*

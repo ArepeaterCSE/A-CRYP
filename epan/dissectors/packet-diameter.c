@@ -51,6 +51,7 @@
 #include <epan/sctpppids.h>
 #include <epan/show_exception.h>
 #include <epan/to_str.h>
+#include <epan/afn.h>
 #include <wsutil/filesystem.h>
 #include <wsutil/report_message.h>
 #include "packet-tcp.h"
@@ -169,6 +170,7 @@ typedef struct _address_avp_t {
 	int hf_address_type;
 	int hf_ipv4;
 	int hf_ipv6;
+	int hf_e164_str;
 	int hf_other;
 } address_avp_t;
 
@@ -398,7 +400,7 @@ diameterstat_init(struct register_srt* srt _U_, GArray* srt_array)
 		g_hash_table_destroy(diameterstat_cmd_str_hash);
 	}
 
-	idx = (int *)wmem_alloc0(wmem_epan_scope(), sizeof(int));
+	idx = wmem_new0(wmem_epan_scope(), int);
 	diameterstat_cmd_str_hash = g_hash_table_new(g_str_hash,g_str_equal);
 	g_hash_table_insert(diameterstat_cmd_str_hash, "Unknown", idx);
 
@@ -430,7 +432,7 @@ diameterstat_packet(void *pss, packet_info *pinfo, epan_dissect_t *edt _U_, cons
 
 	idx = (int*) g_hash_table_lookup(diameterstat_cmd_str_hash, diameter->cmd_str);
 	if (idx == NULL) {
-		idx = (int *)wmem_alloc(wmem_epan_scope(), sizeof(int));
+		idx = wmem_new(wmem_epan_scope(), int);
 		*idx = (int) g_hash_table_size(diameterstat_cmd_str_hash);
 		g_hash_table_insert(diameterstat_cmd_str_hash, (gchar*) diameter->cmd_str, idx);
 		init_srt_table_row(diameter_srt_table, *idx,  (const char*) diameter->cmd_str);
@@ -470,7 +472,7 @@ dissect_diameter_eap_payload(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree
 	return tvb_reported_length(tvb);
 }
 
-/* http://www.3gpp2.org/public_html/X/VSA-VSE.cfm */
+/* https://www.3gpp2.org/Public_html/X/VSA-VSE.cfm */
 static const value_string diameter_3gpp2_exp_res_vals[]= {
 	{ 5001,	"Diameter_Error_User_No_WLAN_Subscription"},
 	{ 5002,	"Diameter_Error_Roaming_Not_Allowed(Obsoleted)"},
@@ -580,7 +582,7 @@ dissect_diameter_user_name(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, 
 static int
 dissect_diameter_mip6_feature_vector(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, void *data)
 {
-	const int *flags_rfc[] = {
+	static int * const flags_rfc[] = {
 		&hf_diameter_mip6_feature_vector_mip6_integrated,
 		&hf_diameter_mip6_feature_vector_local_home_agent_assignment,
 		&hf_diameter_mip6_feature_vector_pmip6_supported,
@@ -589,8 +591,8 @@ dissect_diameter_mip6_feature_vector(tvbuff_t *tvb, packet_info *pinfo _U_, prot
 		NULL
 	};
 
-	const int *flags_3gpp[] = {
-	&hf_diameter_3gpp_mip6_feature_vector_assign_local_ip,
+	static int * const flags_3gpp[] = {
+	    &hf_diameter_3gpp_mip6_feature_vector_assign_local_ip,
 	    &hf_diameter_3gpp_mip6_feature_vector_mip4_supported,
 	    &hf_diameter_3gpp_mip6_feature_vector_optimized_idle_mode_mobility,
 	    &hf_diameter_3gpp_mip6_feature_vector_gtpv2_supported,
@@ -876,7 +878,7 @@ dissect_diameter_avp(diam_ctx_t *c, tvbuff_t *tvb, int offset, diam_sub_dis_t *d
 
 	/* Flags */
 	{
-		static const int * diameter_avp_flags[] = {
+		static int * const diameter_avp_flags[] = {
 			&hf_diameter_avp_flags_vendor_specific,
 			&hf_diameter_avp_flags_mandatory,
 			&hf_diameter_avp_flags_protected,
@@ -998,21 +1000,32 @@ address_rfc_avp(diam_ctx_t *c, diam_avp_t *a, tvbuff_t *tvb, diam_sub_dis_t *dia
 	guint32 addr_type;
 	len = len-2;
 
-    proto_tree_add_item_ret_uint(pt, t->hf_address_type, tvb, 0, 2, ENC_NA, &addr_type);
+	proto_tree_add_item_ret_uint(pt, t->hf_address_type, tvb, 0, 2, ENC_NA, &addr_type);
+	/* See afn.h and https://www.iana.org/assignments/address-family-numbers/address-family-numbers.xhtml */
 	switch (addr_type ) {
-		case 1:
+		case AFNUM_INET:
 			if (len != 4) {
 				proto_tree_add_expert_format(pt, c->pinfo, &ei_diameter_avp_len, tvb, 2, len, "Wrong length for IPv4 Address: %d instead of 4", len);
 				return "[Malformed]";
 			}
 			pi = proto_tree_add_item(pt,t->hf_ipv4,tvb,2,4,ENC_BIG_ENDIAN);
 			break;
-		case 2:
+		case AFNUM_INET6:
 			if (len != 16) {
 				proto_tree_add_expert_format(pt, c->pinfo, &ei_diameter_avp_len, tvb, 2, len, "Wrong length for IPv6 Address: %d instead of 16", len);
 				return "[Malformed]";
 			}
 			pi = proto_tree_add_item(pt,t->hf_ipv6,tvb,2,16,ENC_NA);
+			break;
+		case AFNUM_E164:
+			/* It's unclear what format the e164 address would be encoded in but AVP 3GPP 2008 has
+			 * ...value 8, E.164, and the address information is UTF8 encoded.
+			 */
+			if (tvb_ascii_isprint(tvb, 2, len)) {
+				pi = proto_tree_add_item(pt, t->hf_e164_str, tvb, 2, len, ENC_ASCII | ENC_NA);
+			} else {
+				pi = proto_tree_add_item(pt, t->hf_other, tvb, 2, -1, ENC_BIG_ENDIAN);
+			}
 			break;
 		default:
 			pi = proto_tree_add_item(pt,t->hf_other,tvb,2,-1,ENC_BIG_ENDIAN);
@@ -1339,7 +1352,7 @@ static const char *msgflags_str[] = {
 	"RP--", "RP-T", "RPE-", "RPET"
 };
 
-static const int *diameter_flags_fields[] = {
+static int * const diameter_flags_fields[] = {
 	&hf_diameter_flags_request,
 	&hf_diameter_flags_proxyable,
 	&hf_diameter_flags_error,
@@ -1359,7 +1372,7 @@ dissect_diameter_common(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, voi
 	int packet_len;
 	proto_item *pi, *cmd_item, *app_item, *version_item;
 	proto_tree *diam_tree;
-	diam_ctx_t *c = (diam_ctx_t *)wmem_alloc0(wmem_packet_scope(), sizeof(diam_ctx_t));
+	diam_ctx_t *c = wmem_new0(wmem_packet_scope(), diam_ctx_t);
 	int offset;
 	value_string *cmd_vs;
 	const char *cmd_str;
@@ -1538,7 +1551,7 @@ dissect_diameter_common(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, voi
 
 	if (!diameter_pair) {
 		/* create a "fake" diameter_pair structure */
-		diameter_pair = (diameter_req_ans_pair_t *)wmem_alloc(wmem_packet_scope(), sizeof(diameter_req_ans_pair_t));
+		diameter_pair = wmem_new(wmem_packet_scope(), diameter_req_ans_pair_t);
 		diameter_pair->hop_by_hop_id = hop_by_hop_id;
 		diameter_pair->cmd_code = cmd;
 		diameter_pair->result_code = 0;
@@ -1689,7 +1702,7 @@ dissect_diameter_avps(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void 
 	proto_item *pi;
 	proto_tree *diam_tree;
 	int offset = 0;
-	diam_ctx_t *c = (diam_ctx_t *)wmem_alloc0(wmem_packet_scope(), sizeof(diam_ctx_t));
+	diam_ctx_t *c = wmem_new0(wmem_packet_scope(), diam_ctx_t);
 	diam_sub_dis_t *diam_sub_dis_inf = wmem_new0(wmem_packet_scope(), diam_sub_dis_t);
 
 	/* Load header fields if not already done */
@@ -1800,7 +1813,7 @@ build_address_avp(const avp_type_t *type _U_, guint32 code,
 	a->vendor = vendor;
 /*
  * It seems like the radius AVPs 1-255 will use the defs from RADIUS in which case:
- * http://www.ietf.org/rfc/rfc2865.txt?number=2865
+ * https://tools.ietf.org/html/rfc2685
  * Address
  *    The Address field is four octets.  The value 0xFFFFFFFF indicates
  *    that the NAS Should allow the user to select an address (e.g.
@@ -1834,6 +1847,7 @@ build_address_avp(const avp_type_t *type _U_, guint32 code,
 	t->hf_address_type = -1;
 	t->hf_ipv4 = -1;
 	t->hf_ipv6 = -1;
+	t->hf_e164_str = -1;
 	t->hf_other = -1;
 
 	basic_avp_reginfo(a, name, FT_BYTES, BASE_NONE, NULL);
@@ -1850,6 +1864,10 @@ build_address_avp(const avp_type_t *type _U_, guint32 code,
 		alnumerize(wmem_strconcat(wmem_epan_scope(), "diameter.", name, ".IPv6", NULL)),
 		NULL, FT_IPv6, BASE_NONE, NULL, 0);
 
+	reginfo(&(t->hf_e164_str), wmem_strconcat(wmem_epan_scope(), name, " Address", NULL),
+		alnumerize(wmem_strconcat(wmem_epan_scope(), "diameter.", name, ".E164", NULL)),
+		NULL, FT_STRING, BASE_NONE, NULL, 0);
+
 	reginfo(&(t->hf_other), wmem_strconcat(wmem_epan_scope(), name, " Address", NULL),
 		alnumerize(wmem_strconcat(wmem_epan_scope(), "diameter.", name, ".Bytes", NULL)),
 		NULL, FT_BYTES, BASE_NONE, NULL, 0);
@@ -1864,8 +1882,8 @@ build_proto_avp(const avp_type_t *type _U_, guint32 code,
 		diam_vnd_t *vendor, const char *name _U_,
 		const value_string *vs _U_, void *data)
 {
-	diam_avp_t *a = (diam_avp_t *)wmem_alloc0(wmem_epan_scope(), sizeof(diam_avp_t));
-	proto_avp_t *t = (proto_avp_t *)wmem_alloc0(wmem_epan_scope(), sizeof(proto_avp_t));
+	diam_avp_t *a = wmem_new0(wmem_epan_scope(), diam_avp_t);
+	proto_avp_t *t = wmem_new0(wmem_epan_scope(), proto_avp_t);
 	gint *ettp = &(a->ett);
 
 	a->code = code;
@@ -1921,7 +1939,7 @@ build_simple_avp(const avp_type_t *type, guint32 code, diam_vnd_t *vendor,
 		base = (field_display_e)(base|BASE_EXT_STRING);
 	}
 
-	a = (diam_avp_t *)wmem_alloc0(wmem_epan_scope(), sizeof(diam_avp_t));
+	a = wmem_new0(wmem_epan_scope(), diam_avp_t);
 	a->code = code;
 	a->vendor = vendor;
 	a->dissector_v16 = type->v16;
@@ -1941,7 +1959,7 @@ build_appid_avp(const avp_type_t *type, guint32 code, diam_vnd_t *vendor,
 	diam_avp_t *a;
 	field_display_e base;
 
-	a = (diam_avp_t *)wmem_alloc0(wmem_epan_scope(), sizeof(diam_avp_t));
+	a = wmem_new0(wmem_epan_scope(), diam_avp_t);
 	a->code = code;
 	a->vendor = vendor;
 	a->dissector_v16 = type->v16;
@@ -1961,22 +1979,23 @@ build_appid_avp(const avp_type_t *type, guint32 code, diam_vnd_t *vendor,
 }
 
 static const avp_type_t basic_types[] = {
-	{"octetstring"		, simple_avp		, simple_avp	, FT_BYTES		, BASE_NONE		, build_simple_avp  },
-	{"utf8string"		, utf8_avp		, utf8_avp	, FT_STRING		, BASE_NONE		, build_simple_avp  },
-	{"grouped"		, grouped_avp		, grouped_avp	, FT_BYTES		, BASE_NONE		, build_simple_avp  },
-	{"integer32"		, integer32_avp		, integer32_avp	, FT_INT32		, BASE_DEC		, build_simple_avp  },
-	{"unsigned32"		, unsigned32_avp	, unsigned32_avp, FT_UINT32		, BASE_DEC		, build_simple_avp  },
-	{"integer64"		, integer64_avp		, integer64_avp	, FT_INT64		, BASE_DEC		, build_simple_avp  },
-	{"unsigned64"		, unsigned64_avp	, unsigned64_avp, FT_UINT64		, BASE_DEC		, build_simple_avp  },
-	{"float32"		, float32_avp		, float32_avp	, FT_FLOAT		, BASE_NONE		, build_simple_avp  },
-	{"float64"		, float64_avp		, float64_avp	, FT_DOUBLE		, BASE_NONE		, build_simple_avp  },
-	{"ipaddress"		, NULL			, NULL		, FT_NONE		, BASE_NONE		, build_address_avp },
-	{"diameteruri"		, utf8_avp		, utf8_avp	, FT_STRING		, BASE_NONE		, build_simple_avp  },
-	{"diameteridentity"	, utf8_avp		, utf8_avp	, FT_STRING		, BASE_NONE		, build_simple_avp  },
-	{"ipfilterrule"		, utf8_avp		, utf8_avp	, FT_STRING		, BASE_NONE		, build_simple_avp  },
-	{"qosfilterrule"	, utf8_avp		, utf8_avp	, FT_STRING		, BASE_NONE		, build_simple_avp  },
-	{"time"			, time_avp		, time_avp	, FT_ABSOLUTE_TIME	, ABSOLUTE_TIME_UTC	, build_simple_avp  },
-	{"AppId"		, simple_avp		, simple_avp	, FT_UINT32		, BASE_DEC		, build_appid_avp   },
+	{"octetstring"			, simple_avp		, simple_avp	, FT_BYTES			, BASE_NONE			, build_simple_avp  },
+	{"octetstringorutf8"	, simple_avp		, simple_avp	, FT_BYTES			, BASE_SHOW_ASCII_PRINTABLE	, build_simple_avp  },
+	{"utf8string"			, utf8_avp			, utf8_avp		, FT_STRING			, BASE_NONE			, build_simple_avp  },
+	{"grouped"				, grouped_avp		, grouped_avp	, FT_BYTES			, BASE_NONE			, build_simple_avp  },
+	{"integer32"			, integer32_avp		, integer32_avp	, FT_INT32			, BASE_DEC			, build_simple_avp  },
+	{"unsigned32"			, unsigned32_avp	, unsigned32_avp, FT_UINT32			, BASE_DEC			, build_simple_avp  },
+	{"integer64"			, integer64_avp		, integer64_avp	, FT_INT64			, BASE_DEC			, build_simple_avp  },
+	{"unsigned64"			, unsigned64_avp	, unsigned64_avp, FT_UINT64			, BASE_DEC			, build_simple_avp  },
+	{"float32"				, float32_avp		, float32_avp	, FT_FLOAT			, BASE_NONE			, build_simple_avp  },
+	{"float64"				, float64_avp		, float64_avp	, FT_DOUBLE			, BASE_NONE			, build_simple_avp  },
+	{"ipaddress"			, NULL				, NULL			, FT_NONE			, BASE_NONE			, build_address_avp },
+	{"diameteruri"			, utf8_avp			, utf8_avp		, FT_STRING			, BASE_NONE			, build_simple_avp  },
+	{"diameteridentity"		, utf8_avp			, utf8_avp		, FT_STRING			, BASE_NONE			, build_simple_avp  },
+	{"ipfilterrule"			, utf8_avp			, utf8_avp		, FT_STRING			, BASE_NONE			, build_simple_avp  },
+	{"qosfilterrule"		, utf8_avp			, utf8_avp		, FT_STRING			, BASE_NONE			, build_simple_avp  },
+	{"time"					, time_avp			, time_avp		, FT_ABSOLUTE_TIME	, ABSOLUTE_TIME_UTC	, build_simple_avp  },
+	{"AppId"				, simple_avp		, simple_avp	, FT_UINT32			, BASE_DEC			, build_appid_avp   },
 	{NULL, NULL, NULL, FT_NONE, BASE_NONE, NULL }
 };
 
@@ -2540,7 +2559,7 @@ proto_register_diameter(void)
 {
 	module_t *diameter_module;
 
-	proto_diameter = proto_register_protocol ("Diameter Protocol", "DIAMETER", "diameter");
+	proto_diameter = proto_register_protocol ("Diameter Protocol", "Diameter", "diameter");
 
 	/* Allow dissector to find be found by name. */
 	diameter_sctp_handle = register_dissector("diameter", dissect_diameter, proto_diameter);

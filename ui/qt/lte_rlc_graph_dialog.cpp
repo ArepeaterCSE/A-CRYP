@@ -168,7 +168,7 @@ void LteRlcGraphDialog::completeGraph(bool may_be_empty)
 
     // Change label on save/export button.
     QPushButton *save_bt = ui->buttonBox->button(QDialogButtonBox::Save);
-    save_bt->setText(tr("Save As" UTF8_HORIZONTAL_ELLIPSIS));
+    save_bt->setText(tr("Save As…"));
 
     // Don't want to connect again after first time. - causes mouse handlers to get called
     // multiple times.
@@ -322,7 +322,7 @@ void LteRlcGraphDialog::showEvent(QShowEvent *)
 // Respond to a key press.
 void LteRlcGraphDialog::keyPressEvent(QKeyEvent *event)
 {
-    int pan_pixels = event->modifiers() & Qt::ShiftModifier ? 1 : 10;
+    int pan_pixels = (event->modifiers() & Qt::ShiftModifier) ? 1 : 10;
 
     switch(event->key()) {
     case Qt::Key_Minus:
@@ -856,7 +856,7 @@ void LteRlcGraphDialog::on_buttonBox_accepted()
             .arg(bmp_filter)
             .arg(jpeg_filter);
 
-    file_name = WiresharkFileDialog::getSaveFileName(this, wsApp->windowTitleString(tr("Save Graph As" UTF8_HORIZONTAL_ELLIPSIS)),
+    file_name = WiresharkFileDialog::getSaveFileName(this, wsApp->windowTitleString(tr("Save Graph As…")),
                                              path.canonicalPath(), filter, &extension);
 
     if (file_name.length() > 0) {

@@ -215,7 +215,7 @@ dissect_spnego_MechTypeList(gboolean implicit_tag _U_, tvbuff_t *tvb _U_, int of
 }
 
 
-static const int * ContextFlags_bits[] = {
+static int * const ContextFlags_bits[] = {
   &hf_spnego_ContextFlags_delegFlag,
   &hf_spnego_ContextFlags_mutualFlag,
   &hf_spnego_ContextFlags_replayFlag,
@@ -1103,17 +1103,12 @@ rrc_rotate(guint8 *data, int len, guint16 rrc, int unrotate)
 }
 
 
-#define KRB5_KU_USAGE_ACCEPTOR_SEAL     22
-#define KRB5_KU_USAGE_ACCEPTOR_SIGN     23
-#define KRB5_KU_USAGE_INITIATOR_SEAL    24
-#define KRB5_KU_USAGE_INITIATOR_SIGN    25
-
 static void
 decrypt_gssapi_krb_cfx_wrap(proto_tree *tree,
                             packet_info *pinfo,
                             tvbuff_t *checksum_tvb,
                             gssapi_encrypt_info_t* gssapi_encrypt,
-                            guint16 ec,
+                            guint16 ec _U_,
                             guint16 rrc,
                             int keytype,
                             unsigned int usage)
@@ -1128,6 +1123,21 @@ decrypt_gssapi_krb_cfx_wrap(proto_tree *tree,
     return;
   }
 
+  if (gssapi_encrypt->decrypt_gssapi_tvb==DECRYPT_GSSAPI_DCE) {
+    tvbuff_t *out_tvb = NULL;
+
+    out_tvb = decrypt_krb5_krb_cfx_dce(tree, pinfo, usage, keytype,
+                                       gssapi_encrypt->gssapi_header_tvb,
+                                       gssapi_encrypt->gssapi_encrypted_tvb,
+                                       gssapi_encrypt->gssapi_trailer_tvb,
+                                       checksum_tvb);
+    if (out_tvb) {
+      gssapi_encrypt->gssapi_decrypted_tvb = out_tvb;
+      add_new_data_source(pinfo, gssapi_encrypt->gssapi_decrypted_tvb, "Decrypted GSS-Krb5 CFX DCE");
+    }
+    return;
+  }
+
   datalen = tvb_captured_length(checksum_tvb) + tvb_captured_length(gssapi_encrypt->gssapi_encrypted_tvb);
 
   rotated = (guint8 *)wmem_alloc(pinfo->pool, datalen);
@@ -1135,10 +1145,6 @@ decrypt_gssapi_krb_cfx_wrap(proto_tree *tree,
   tvb_memcpy(checksum_tvb, rotated, 0, tvb_captured_length(checksum_tvb));
   tvb_memcpy(gssapi_encrypt->gssapi_encrypted_tvb, rotated + tvb_captured_length(checksum_tvb),
              0, tvb_captured_length(gssapi_encrypt->gssapi_encrypted_tvb));
-
-  if (gssapi_encrypt->decrypt_gssapi_tvb==DECRYPT_GSSAPI_DCE) {
-    rrc += ec;
-  }
 
   rrc_rotate(rotated, datalen, rrc, TRUE);
 
@@ -1364,7 +1370,7 @@ dissect_spnego_krb5_cfx_flags(tvbuff_t *tvb, int offset,
                               proto_tree *spnego_krb5_tree,
                               guint8 cfx_flags _U_)
 {
-  static const int * flags[] = {
+  static int * const flags[] = {
     &hf_spnego_krb5_cfx_flags_04,
     &hf_spnego_krb5_cfx_flags_02,
     &hf_spnego_krb5_cfx_flags_01,
@@ -1922,7 +1928,7 @@ void proto_register_spnego(void) {
         NULL, HFILL }},
 
 /*--- End of included file: packet-spnego-hfarr.c ---*/
-#line 1377 "./asn1/spnego/packet-spnego-template.c"
+#line 1383 "./asn1/spnego/packet-spnego-template.c"
   };
 
   /* List of subtrees */
@@ -1945,7 +1951,7 @@ void proto_register_spnego(void) {
     &ett_spnego_InitialContextToken_U,
 
 /*--- End of included file: packet-spnego-ettarr.c ---*/
-#line 1387 "./asn1/spnego/packet-spnego-template.c"
+#line 1393 "./asn1/spnego/packet-spnego-template.c"
   };
 
   static ei_register_info ei[] = {

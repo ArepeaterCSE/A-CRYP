@@ -104,7 +104,7 @@ ipfix_read_message_header(ipfix_message_header_t *pfx_hdr, FILE_T fh, int *err, 
     if (!wtap_read_bytes_or_eof(fh, pfx_hdr, IPFIX_MSG_HDR_SIZE, err, err_info))
         return FALSE;
 
-    /* fix endianess, because IPFIX files are always big-endian */
+    /* fix endianness, because IPFIX files are always big-endian */
     pfx_hdr->version = g_ntohs(pfx_hdr->version);
     pfx_hdr->message_length = g_ntohs(pfx_hdr->message_length);
     pfx_hdr->export_time_secs = g_ntohl(pfx_hdr->export_time_secs);
@@ -270,6 +270,14 @@ ipfix_open(wtap *wth, int *err, gchar **err_info)
     wth->subtype_read = ipfix_read;
     wth->subtype_seek_read = ipfix_seek_read;
     wth->file_type_subtype = WTAP_FILE_TYPE_SUBTYPE_IPFIX;
+
+    /*
+     * Add an IDB; we don't know how many interfaces were
+     * involved, so we just say one interface, about which
+     * we only know the link-layer type, snapshot length,
+     * and time stamp resolution.
+     */
+    wtap_add_generated_idb(wth);
 
     return WTAP_OPEN_MINE;
 }

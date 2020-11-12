@@ -12,9 +12,8 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
-#include <glib.h>
-
 #include <config.h>
+#include <epan/packet.h>
 #include <epan/prefs.h>
 #include <epan/expert.h>
 #include <epan/to_str.h>
@@ -2565,7 +2564,7 @@ dissect_someip_message(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void
 
     gint            tvb_length = tvb_captured_length_remaining(tvb, offset);
 
-    static const int *someip_tp_flags[] = {
+    static int * const someip_tp_flags[] = {
         &hf_someip_tp_reserved,
         &hf_someip_tp_more_segments,
         NULL
@@ -2991,7 +2990,7 @@ proto_register_someip(void) {
         UAT_FLD_DEC(someip_parameter_arrays, lower_limit,           "Lower Limit",              "Dimension (32bit dec)"),
         UAT_FLD_DEC(someip_parameter_arrays, upper_limit,           "Upper Limit",              "Dimension (32bit dec)"),
         UAT_FLD_DEC(someip_parameter_arrays, length_of_length,      "Length of Length Field",   "Version of the SOME/IP Service (8bit dec)"),
-        UAT_FLD_DEC(someip_parameter_arrays, pad_to,                "Pad to",                   "Padding pads to reach allignment (8bit dec)"),
+        UAT_FLD_DEC(someip_parameter_arrays, pad_to,                "Pad to",                   "Padding pads to reach alignment (8bit dec)"),
         UAT_END_FIELDS
     };
 
@@ -2999,7 +2998,7 @@ proto_register_someip(void) {
         UAT_FLD_HEX(someip_parameter_structs, id,                   "ID",                       "ID of SOME/IP struct (32bit hex without leading 0x)"),
         UAT_FLD_CSTRING(someip_parameter_structs, struct_name,      "Struct Name",              "Name of struct"),
         UAT_FLD_DEC(someip_parameter_structs, length_of_length,     "Length of Length Field",   "Length of the strcuts length field  (8bit dec)"),
-        UAT_FLD_DEC(someip_parameter_structs, pad_to,               "Pad to",                   "Padding pads to reach allignment (8bit dec)"),
+        UAT_FLD_DEC(someip_parameter_structs, pad_to,               "Pad to",                   "Padding pads to reach alignment (8bit dec)"),
 
         UAT_FLD_DEC(someip_parameter_structs, num_of_items,         "Number of Items",          "Number of Items (16bit dec)"),
 
@@ -3015,7 +3014,7 @@ proto_register_someip(void) {
         UAT_FLD_CSTRING(someip_parameter_unions, name,              "Union Name",               "Name of union"),
         UAT_FLD_DEC(someip_parameter_unions, length_of_length,      "Length of Length Field",   "Length of the unions length field (uint8 dec)"),
         UAT_FLD_DEC(someip_parameter_unions, length_of_type,        "Length of Type Field",     "Length of the unions type field (8bit dec)"),
-        UAT_FLD_DEC(someip_parameter_unions, pad_to,                "Pad to",                   "Padding pads to reach allignment (8bit dec)"),
+        UAT_FLD_DEC(someip_parameter_unions, pad_to,                "Pad to",                   "Padding pads to reach alignment (8bit dec)"),
 
         UAT_FLD_DEC(someip_parameter_unions, num_of_items,          "Number of Items",          "Number of Items (32bit dec)"),
 
@@ -3056,7 +3055,7 @@ proto_register_someip(void) {
         UAT_FLD_DEC(someip_parameter_strings, max_length,           "Max. Length",          "Maximum length/Length (uint32 dec)"),
         UAT_FLD_DEC(someip_parameter_strings, length_of_length,     "Length of Len Field",  "Length of the length field (uint8 dec)"),
         UAT_FLD_DEC(someip_parameter_strings, big_endian,           "Big Endian",           "Encoded Big Endian 0=no 1=yes"),
-        UAT_FLD_DEC(someip_parameter_strings, pad_to,               "Pad to"            ,   "Padding pads to reach allignment (8bit dec)"),
+        UAT_FLD_DEC(someip_parameter_strings, pad_to,               "Pad to"            ,   "Padding pads to reach alignment (8bit dec)"),
         UAT_END_FIELDS
     };
 
@@ -3326,8 +3325,8 @@ proto_reg_handoff_someip(void) {
         someip_handle_udp = create_dissector_handle(dissect_someip_udp, proto_someip);
         someip_handle_tcp = create_dissector_handle(dissect_someip_tcp, proto_someip);
 
-        heur_dissector_add("udp", dissect_some_ip_heur_udp, "SOME/IP over UDP Heuristic", "SOME/IP_UDP_Heuristic", proto_someip, HEURISTIC_DISABLE);
-        heur_dissector_add("tcp", dissect_some_ip_heur_tcp, "SOME/IP over TCP Heuristic", "SOME/IP_TCP_Heuristic", proto_someip, HEURISTIC_DISABLE);
+        heur_dissector_add("udp", dissect_some_ip_heur_udp, "SOME/IP_UDP_Heuristic", "someip_udp_heur", proto_someip, HEURISTIC_DISABLE);
+        heur_dissector_add("tcp", dissect_some_ip_heur_tcp, "SOME/IP_TCP_Heuristic", "someip_tcp_heur", proto_someip, HEURISTIC_DISABLE);
 
         initialized = TRUE;
     } else {

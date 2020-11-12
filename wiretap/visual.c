@@ -60,7 +60,7 @@ struct visual_file_hdr
     guint16 file_version;       /* Version number of this file format */
     guint32 media_speed;        /* ifSpeed of packet source in bits/sec. */
     guint16 media_param;        /* Media-specific extra parameter. */
-    char    RESERVED_[102];     /* MUST BE ALL ZEROS FOR FUTURE COMPATABILITY */
+    char    RESERVED_[102];     /* MUST BE ALL ZEROS FOR FUTURE COMPATIBILITY */
     char    description[64];    /* File description (null terminated) */
 };
 
@@ -153,7 +153,8 @@ static gboolean visual_read_packet(wtap *wth, FILE_T fh,
     wtap_rec *rec, Buffer *buf, int *err, gchar **err_info);
 static gboolean visual_dump(wtap_dumper *wdh, const wtap_rec *rec,
     const guint8 *pd, int *err, gchar **err_info);
-static gboolean visual_dump_finish(wtap_dumper *wdh, int *err);
+static gboolean visual_dump_finish(wtap_dumper *wdh, int *err,
+    gchar **err_info);
 static void visual_dump_free(wtap_dumper *wdh);
 
 
@@ -250,6 +251,14 @@ wtap_open_return_val visual_open(wtap *wth, int *err, gchar **err_info)
     visual->num_pkts = pletoh32(&vfile_hdr.num_pkts);
     visual->start_time = pletoh32(&vfile_hdr.start_time);
     visual->current_pkt = 1;
+
+    /*
+     * Add an IDB; we don't know how many interfaces were
+     * involved, so we just say one interface, about which
+     * we only know the link-layer type, snapshot length,
+     * and time stamp resolution.
+     */
+    wtap_add_generated_idb(wth);
 
     return WTAP_OPEN_MINE;
 }
@@ -593,7 +602,7 @@ int visual_dump_can_write_encap(int encap)
 /* Open a file for writing.
    Returns TRUE on success, FALSE on failure; sets "*err" to an
    error code on failure */
-gboolean visual_dump_open(wtap_dumper *wdh, int *err)
+gboolean visual_dump_open(wtap_dumper *wdh, int *err, gchar **err_info _U_)
 {
     struct visual_write_info *visual;
 
@@ -627,7 +636,7 @@ static gboolean visual_dump(wtap_dumper *wdh, const wtap_rec *rec,
 {
     const union wtap_pseudo_header *pseudo_header = &rec->rec_header.packet_header.pseudo_header;
     struct visual_write_info * visual = (struct visual_write_info *)wdh->priv;
-    struct visual_pkt_hdr vpkt_hdr;
+    struct visual_pkt_hdr vpkt_hdr = {0};
     size_t hdr_size = sizeof vpkt_hdr;
     guint delta_msec;
     guint32 packet_status;
@@ -657,9 +666,6 @@ static gboolean visual_dump(wtap_dumper *wdh, const wtap_rec *rec,
        can be done. */
     if (visual == 0)
         return FALSE;
-
-    /* Zero out unused and reserved fields in the packet header. */
-    memset(&vpkt_hdr, 0, hdr_size);
 
     /* Visual UpTime capture files have a capture start time in the
        file header.  Each packet has a capture time (in msec) relative
@@ -756,11 +762,12 @@ static gboolean visual_dump(wtap_dumper *wdh, const wtap_rec *rec,
 
 /* Finish writing to a dump file.
    Returns TRUE on success, FALSE on failure. */
-static gboolean visual_dump_finish(wtap_dumper *wdh, int *err)
+static gboolean visual_dump_finish(wtap_dumper *wdh, int *err,
+    gchar **err_info _U_)
 {
     struct visual_write_info * visual = (struct visual_write_info *)wdh->priv;
     size_t n_to_write;
-    struct visual_file_hdr vfile_hdr;
+    struct visual_file_hdr vfile_hdr = {0};
     const char *magicp;
     size_t magic_size;
 
@@ -792,8 +799,6 @@ static gboolean visual_dump_finish(wtap_dumper *wdh, int *err)
         return FALSE;
     }
 
-    /* Initialize the file header with zeroes for the reserved fields. */
-    memset(&vfile_hdr, '\0', sizeof vfile_hdr);
     vfile_hdr.num_pkts = GUINT32_TO_LE(visual->index_table_index);
     vfile_hdr.start_time = GUINT32_TO_LE(visual->start_time);
     vfile_hdr.max_length = GUINT16_TO_LE(65535);

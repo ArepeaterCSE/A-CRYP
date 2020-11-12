@@ -801,7 +801,7 @@ Example of usage to import data into Elasticsearch:
   curl -H "Content-Type: application/x-ndjson" -XPOST http://elasticsearch:9200/_bulk --data-binary "@file.json"
 
 Elastic requires a mapping file to be loaded as template for packets-*
-index in order to convert wireshark types to elastic types. This file
+index in order to convert Wireshark types to elastic types. This file
 can be auto-generated with the command "tshark -G elastic-mapping". Since
 the mapping file can be huge, protocols can be selected by using the option
 --elastic-mapping-filter:
@@ -1565,7 +1565,7 @@ MGCP packets exchanged by the host at IP address 1.2.3.4 .
 
 Collect credentials (username/passwords) from packets. The report includes
 the packet number, the protocol that had that credential, the username and
-the password. For protocols just using one sigle field as authentication,
+the password. For protocols just using one single field as authentication,
 this is provided as a password and a placeholder in place of the user.
 
 =item B<-z> proto,colinfo,I<filter>,I<field>
@@ -1986,8 +1986,11 @@ If B<TShark> detects that it is writing to a TTY on UNIX or Linux and
 the locale does not support UTF-8, output will be re-encoded to match the
 current locale.
 
-If B<TShark> detects that it is writing to a TTY on Windows, output will be
-encoded as UTF-16LE.
+If B<TShark> detects that it is writing to the console on Windows,
+dissection output will be encoded as UTF-16LE. Other output will be
+UTF-8. If extended characters don't display properly in your terminal
+you might try setting your console code page to UTF-8 (B<chcp 65001>)
+and using a modern terminal application if possible.
 
 =head1 ENVIRONMENT VARIABLES
 

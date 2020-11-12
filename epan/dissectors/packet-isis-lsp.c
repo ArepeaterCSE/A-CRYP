@@ -595,7 +595,7 @@ static const value_string isis_lsp_srv6_loc_sub_tlv_vals[] = {
     { 5,  "SRv6 End SID"},
     { 0, NULL } };
 
-static const int * adj_sid_flags[] = {
+static int * const adj_sid_flags[] = {
     &hf_isis_lsp_adj_sid_family_flag,
     &hf_isis_lsp_adj_sid_backup_flag,
     &hf_isis_lsp_adj_sid_value_flag,
@@ -604,26 +604,26 @@ static const int * adj_sid_flags[] = {
     NULL,
 };
 
-static const int * srv6_cap_flags[] = {
+static int * const srv6_cap_flags[] = {
     &hf_isis_lsp_clv_srv6_cap_flags_o,
     &hf_isis_lsp_clv_srv6_cap_flags_unused,
     NULL,
 };
 
-static const int * srv6_locator_flags[] = {
+static int * const srv6_locator_flags[] = {
     &hf_isis_lsp_srv6_loc_flags_d,
     &hf_isis_lsp_srv6_loc_flags_reserved,
     NULL,
 };
 
-static const int * srv6_endx_sid_flags[] = {
+static int * const srv6_endx_sid_flags[] = {
     &hf_isis_lsp_clv_srv6_endx_sid_flags_b,
     &hf_isis_lsp_clv_srv6_endx_sid_flags_s,
     &hf_isis_lsp_clv_srv6_endx_sid_flags_p,
     NULL,
 };
 
-static const int * prefix_sid_flags[] = {
+static int * const prefix_sid_flags[] = {
     &hf_isis_lsp_ext_ip_reachability_prefix_re_adv_flag,
     &hf_isis_lsp_ext_ip_reachability_prefix_node_sid_flag,
     &hf_isis_lsp_ext_ip_reachability_prefix_nophp_flag,
@@ -633,7 +633,7 @@ static const int * prefix_sid_flags[] = {
     NULL,
 };
 
-static const int * prefix_attr_flags[] = {
+static int * const prefix_attr_flags[] = {
     &hf_isis_lsp_prefix_attr_flags_x,
     &hf_isis_lsp_prefix_attr_flags_r,
     &hf_isis_lsp_prefix_attr_flags_n,
@@ -668,7 +668,7 @@ static const value_string isis_lsp_grp_types[] = {
 
 /*
 http://www.iana.org/assignments/isis-tlv-codepoints/isis-tlv-codepoints.xhtml#isis-tlv-codepoints-22-23-141-222-223
-http://ietfreport.isoc.org/idref/draft-ietf-isis-segment-routing-extensions/
+https://tools.ietf.org/html/rfc8667
 */
 static const value_string isis_lsp_ext_is_reachability_code_vals[] = {
     { 3, "Administrative group (color)" },
@@ -695,8 +695,8 @@ static const value_string isis_lsp_ext_is_reachability_code_vals[] = {
     { 28, "MTU" },
     { 29, "SPB-Metric" },
     { 30, "SPB-A-OALG" },
-    { 31, "Adj-SID" },          /* Suggested Value */
-    { 32, "LAN-Adj-SID" },      /* Suggested Value */
+    { 31, "Adj-SID" },
+    { 32, "LAN-Adj-SID" },
     { 43, "SRv6 End.X SID" },       /* Suggested Value */
     { 44, "SRv6 LAN End.X SID" },   /* Suggested Value */
     { 250, "Reserved for Cisco-specific extensions" },
@@ -1111,28 +1111,25 @@ static void
 dissect_lsp_ext_ip_reachability_clv(tvbuff_t *tvb, packet_info* pinfo, proto_tree *tree,
     int offset, isis_data_t *isis _U_, int length)
 {
-    proto_tree *subtree = NULL;
-    proto_tree *subclv_tree = NULL;
-    proto_item *ti_subtree = NULL;
-    proto_item *ti_subclvs = NULL;
-    guint8     ctrl_info;
-    guint      bit_length;
-    int        byte_length;
-    union {
-       guint8 addr_bytes[4];
-       guint32 addr;
-    } prefix;
-    address    prefix_addr;
-    guint      len,i;
-    guint      subclvs_len;
-    guint      clv_code, clv_len;
-    gint       clv_offset;
-    gchar      *prefix_str;
+    proto_tree  *subtree = NULL;
+    proto_tree  *subclv_tree = NULL;
+    proto_item  *ti_subtree = NULL;
+    proto_item  *ti_subclvs = NULL;
+    guint8      ctrl_info;
+    guint       bit_length;
+    int         byte_length;
+    ws_in4_addr prefix;
+    address     prefix_addr;
+    guint       len,i;
+    guint       subclvs_len;
+    guint       clv_code, clv_len;
+    gint        clv_offset;
+    gchar       *prefix_str;
 
     while (length > 0) {
         ctrl_info = tvb_get_guint8(tvb, offset+4);
         bit_length = ctrl_info & 0x3f;
-        byte_length = tvb_get_ipv4_addr_with_prefix_len(tvb, offset+5, prefix.addr_bytes, bit_length);
+        byte_length = tvb_get_ipv4_addr_with_prefix_len(tvb, offset+5, &prefix, bit_length);
         if (byte_length == -1) {
             proto_tree_add_expert_format(tree, pinfo, &ei_isis_lsp_short_clv, tvb, offset, -1,
                  "IPv4 prefix has an invalid length: %d bits", bit_length );
@@ -1146,7 +1143,7 @@ dissect_lsp_ext_ip_reachability_clv(tvbuff_t *tvb, packet_info* pinfo, proto_tre
         subtree = proto_tree_add_subtree(tree, tvb, offset, 5+byte_length+subclvs_len,
                             ett_isis_lsp_part_of_clv_ext_ip_reachability, &ti_subtree, "Ext. IP Reachability");
 
-        set_address(&prefix_addr, AT_IPv4, 4, prefix.addr_bytes);
+        set_address(&prefix_addr, AT_IPv4, 4, &prefix);
         prefix_str = address_to_str(wmem_packet_scope(), &prefix_addr);
         proto_item_append_text(ti_subtree, ": %s/%u", prefix_str, bit_length);
 
@@ -1155,7 +1152,7 @@ dissect_lsp_ext_ip_reachability_clv(tvbuff_t *tvb, packet_info* pinfo, proto_tre
         proto_tree_add_item(subtree, hf_isis_lsp_ext_ip_reachability_subtlv, tvb, offset+4, 1, ENC_NA);
         proto_tree_add_item(subtree, hf_isis_lsp_ext_ip_reachability_prefix_length, tvb, offset+4, 1, ENC_NA);
 
-        proto_tree_add_ipv4(subtree, hf_isis_lsp_ext_ip_reachability_ipv4_prefix, tvb, offset + 5, byte_length, prefix.addr);
+        proto_tree_add_ipv4(subtree, hf_isis_lsp_ext_ip_reachability_ipv4_prefix, tvb, offset + 5, byte_length, prefix);
 
         len = 5 + byte_length;
         if ((ctrl_info & 0x40) != 0) {
@@ -2113,7 +2110,7 @@ dissect_isis_lsp_clv_mt_cap_spb_instance(tvbuff_t *tvb, packet_info *pinfo,
     const int FIXED_LEN                      = NUM_TREES_OFFSET               + NUM_TREES_LEN;
     const int VLAN_ID_TUPLE_LEN = 8;
 
-    static const int *lsp_cap_spb_instance_vlanid_tuple[] = {
+    static int * const lsp_cap_spb_instance_vlanid_tuple[] = {
         &hf_isis_lsp_mt_cap_spb_instance_vlanid_tuple_u,
         &hf_isis_lsp_mt_cap_spb_instance_vlanid_tuple_m,
         &hf_isis_lsp_mt_cap_spb_instance_vlanid_tuple_a,
@@ -2205,7 +2202,7 @@ dissect_isis_lsp_clv_mt_cap_spbm_service_identifier(tvbuff_t *tvb, packet_info *
 
     const int ISID_LEN = 4;
 
-    static const int *lsp_cap_spbm_service_identifier[] = {
+    static int * const lsp_cap_spbm_service_identifier[] = {
         &hf_isis_lsp_mt_cap_spbm_service_identifier_t,
         &hf_isis_lsp_mt_cap_spbm_service_identifier_r,
         &hf_isis_lsp_mt_cap_spbm_service_identifier_reserved,
@@ -2256,7 +2253,7 @@ dissect_isis_lsp_clv_mt_cap_spbv_mac_address(tvbuff_t *tvb, packet_info *pinfo,
     proto_tree *tree, int offset, int subtype, int sublen)
 {
 
-    static const int *lsp_spb_short_mac_address[] = {
+    static int * const lsp_spb_short_mac_address[] = {
         &hf_isis_lsp_spb_short_mac_address_t,
         &hf_isis_lsp_spb_short_mac_address_r,
         &hf_isis_lsp_spb_short_mac_address_reserved,
@@ -2396,7 +2393,7 @@ dissect_isis_lsp_clv_sid_label_binding(tvbuff_t *tvb, packet_info* pinfo, proto_
     guint   clv_code = 0;
     guint   clv_len = 0;
 
-    static const int *lsp_sl_flags[] = {
+    static int * const lsp_sl_flags[] = {
         &hf_isis_lsp_sl_binding_flags_f,
         &hf_isis_lsp_sl_binding_flags_m,
         &hf_isis_lsp_sl_binding_flags_s,
@@ -2406,7 +2403,7 @@ dissect_isis_lsp_clv_sid_label_binding(tvbuff_t *tvb, packet_info* pinfo, proto_
         NULL
     };
 
-    static const int *lsp_sl_sub_tlv_flags[] = {
+    static int * const lsp_sl_sub_tlv_flags[] = {
         &hf_isis_lsp_sl_sub_tlv_flags_r,
         &hf_isis_lsp_sl_sub_tlv_flags_n,
         &hf_isis_lsp_sl_sub_tlv_flags_p,
@@ -3587,7 +3584,7 @@ dissect_lsp_srv6_locator_subclv(tvbuff_t *tvb, packet_info *pinfo, proto_tree *s
     default:
         proto_tree_add_expert_format(subtree, pinfo, &ei_isis_lsp_subtlv, tvb,
                                      offset, clv_len,
-                                     "Uknown Sub-TLV: Type: %u, Length: %u", clv_code, clv_len);
+                                     "Unknown Sub-TLV: Type: %u, Length: %u", clv_code, clv_len);
         break;
     }
 }
@@ -4199,7 +4196,7 @@ dissect_isis_lsp(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, int offset
         return;
     }
     if (tree) {
-        static const int * attach_flags[] = {
+        static int * const attach_flags[] = {
             &hf_isis_lsp_error_metric,
             &hf_isis_lsp_expense_metric,
             &hf_isis_lsp_delay_metric,
@@ -4263,9 +4260,6 @@ dissect_isis_l2_lsp(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* d
  * if it's *clear*, the metric is supported, and if it's *set*, the
  * metric is not supported.
  */
-static const true_false_string tfs_metric_supported_not_supported = {
-	"No", "Yes"
-};
 
 void
 proto_register_isis_lsp(void)
@@ -4704,7 +4698,7 @@ proto_register_isis_lsp(void)
               NULL, HFILL}
         },
         { &hf_isis_lsp_sl_sub_tlv_flags_l,
-            { "Flag L: Local", "isis.lsp.sl_sub_tlv.flags_v",
+            { "Flag L: Local", "isis.lsp.sl_sub_tlv.flags_l",
               FT_BOOLEAN, 8, TFS(&tfs_set_notset), 0x04,
               NULL, HFILL}
         },
@@ -5570,7 +5564,7 @@ proto_register_isis_lsp(void)
               NULL, HFILL }
         },
         { &hf_isis_lsp_srv6_loc_alg,
-            { "Algorithm", "isis.lsp.srv6_locator.algorighm",
+            { "Algorithm", "isis.lsp.srv6_locator.algorithm",
               FT_UINT8, BASE_DEC, VALS(isis_igp_alg_vals), 0x0,
               NULL, HFILL }
         },
@@ -5736,7 +5730,7 @@ proto_register_isis_lsp(void)
         },
         { &hf_isis_lsp_default_support,
           { "Default metric supported", "isis.lsp.default_support",
-            FT_BOOLEAN, 8, TFS(&tfs_metric_supported_not_supported), 0x80,
+            FT_BOOLEAN, 8, TFS(&tfs_no_yes), 0x80,
             NULL, HFILL }
         },
         { &hf_isis_lsp_delay,
@@ -5746,7 +5740,7 @@ proto_register_isis_lsp(void)
         },
         { &hf_isis_lsp_delay_support,
           { "Delay metric supported", "isis.lsp.delay_support",
-            FT_BOOLEAN, 8, TFS(&tfs_metric_supported_not_supported), 0x80,
+            FT_BOOLEAN, 8, TFS(&tfs_no_yes), 0x80,
             NULL, HFILL }
         },
         { &hf_isis_lsp_expense,
@@ -5756,7 +5750,7 @@ proto_register_isis_lsp(void)
         },
         { &hf_isis_lsp_expense_support,
           { "Expense metric supported", "isis.lsp.expense_support",
-            FT_BOOLEAN, 8, TFS(&tfs_metric_supported_not_supported), 0x80,
+            FT_BOOLEAN, 8, TFS(&tfs_no_yes), 0x80,
             NULL, HFILL }
         },
         { &hf_isis_lsp_error,
@@ -5766,7 +5760,7 @@ proto_register_isis_lsp(void)
         },
         { &hf_isis_lsp_error_support,
           { "Error metric supported", "isis.lsp.error_support",
-            FT_BOOLEAN, 8, TFS(&tfs_metric_supported_not_supported), 0x80,
+            FT_BOOLEAN, 8, TFS(&tfs_no_yes), 0x80,
             NULL, HFILL }
         },
 

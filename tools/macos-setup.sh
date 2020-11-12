@@ -92,11 +92,11 @@ PKG_CONFIG_VERSION=0.29.2
 #
 # libgpg-error is required for libgcrypt.
 #
-LIBGPG_ERROR_VERSION=1.27
+LIBGPG_ERROR_VERSION=1.37
 #
 # libgcrypt is required.
 #
-LIBGCRYPT_VERSION=1.7.7
+LIBGCRYPT_VERSION=1.8.5
 
 #
 # One or more of the following libraries are required to build Wireshark.
@@ -129,7 +129,7 @@ fi
 # the optional libraries are required by other optional libraries.
 #
 LIBSMI_VERSION=0.4.8
-GNUTLS_VERSION=3.4.17
+GNUTLS_VERSION=3.6.14
 if [ "$GNUTLS_VERSION" ]; then
     #
     # We'll be building GnuTLS, so we may need some additional libraries.
@@ -138,12 +138,12 @@ if [ "$GNUTLS_VERSION" ]; then
     #
     GNUTLS_MAJOR_VERSION="`expr $GNUTLS_VERSION : '\([0-9][0-9]*\).*'`"
     GNUTLS_MINOR_VERSION="`expr $GNUTLS_VERSION : '[0-9][0-9]*\.\([0-9][0-9]*\).*'`"
-    NETTLE_VERSION=3.3
+    NETTLE_VERSION=3.6
 
     #
     # And, in turn, Nettle requires GMP.
     #
-    GMP_VERSION=6.1.2
+    GMP_VERSION=6.2.0
 fi
 # Use 5.2.4, not 5.3, for now; lua_bitop.c hasn't been ported to 5.3
 # yet, and we need to check for compatibility issues (we'd want Lua
@@ -161,6 +161,7 @@ LIBSSH_VERSION=0.9.0
 MAXMINDDB_VERSION=1.3.2
 NGHTTP2_VERSION=1.39.2
 SPANDSP_VERSION=0.0.6
+SPEEXDSP_VERSION=1.2.0
 if [ "$SPANDSP_VERSION" ]; then
     #
     # SpanDSP depends on libtiff.
@@ -168,6 +169,8 @@ if [ "$SPANDSP_VERSION" ]; then
     LIBTIFF_VERSION=3.8.1
 fi
 BCG729_VERSION=1.0.2
+ILBC_VERSION=2.0.2
+OPUS_VERSION=1.3.1
 PYTHON3_VERSION=3.7.1
 BROTLI_VERSION=1.0.7
 # minizip
@@ -1138,7 +1141,7 @@ install_gnutls() {
             bzcat gnutls-$GNUTLS_VERSION.tar.bz2 | tar xf - || exit 1
         fi
         cd gnutls-$GNUTLS_VERSION
-        CFLAGS="$CFLAGS $VERSION_MIN_FLAGS $SDKFLAGS" CXXFLAGS="$CXXFLAGS $VERSION_MIN_FLAGS $SDKFLAGS" LDFLAGS="$LDFLAGS $VERSION_MIN_FLAGS $SDKFLAGS" ./configure --with-included-libtasn1 --with-included-unistring --without-p11-kit || exit 1
+        CFLAGS="$CFLAGS $VERSION_MIN_FLAGS $SDKFLAGS" CXXFLAGS="$CXXFLAGS $VERSION_MIN_FLAGS $SDKFLAGS" LDFLAGS="$LDFLAGS $VERSION_MIN_FLAGS $SDKFLAGS" ./configure --with-included-libtasn1 --with-included-unistring --without-p11-kit --disable-guile || exit 1
         make $MAKE_BUILD_OPTS || exit 1
         $DO_MAKE_INSTALL || exit 1
         cd ..
@@ -1636,7 +1639,7 @@ install_spandsp() {
         # by all the gcc versions in the versions of Xcode that we
         # support.
         #
-        patch -p0 <../../macosx-support-lib-patches/spandsp-configure-patch || exit 1
+        patch -p0 <${topdir}/macosx-support-lib-patches/spandsp-configure-patch || exit 1
         CFLAGS="$CFLAGS $VERSION_MIN_FLAGS $SDKFLAGS" CXXFLAGS="$CXXFLAGS $VERSION_MIN_FLAGS $SDKFLAGS" LDFLAGS="$LDFLAGS $VERSION_MIN_FLAGS $SDKFLAGS" ./configure || exit 1
         make $MAKE_BUILD_OPTS || exit 1
         $DO_MAKE_INSTALL || exit 1
@@ -1663,6 +1666,42 @@ uninstall_spandsp() {
         fi
 
         installed_spandsp_version=""
+    fi
+}
+
+install_speexdsp() {
+    if [ "$SPEEXDSP_VERSION" -a ! -f speexdsp-$SPEEXDSP_VERSION-done ] ; then
+        echo "Downloading, building, and installing SpeexDSP:"
+        [ -f speexdsp-$SPEEXDSP_VERSION.tar.gz ] || curl -L -O http://downloads.us.xiph.org/releases/speex/speexdsp-$SPEEXDSP_VERSION.tar.gz || exit 1
+        $no_build && echo "Skipping installation" && return
+        gzcat speexdsp-$SPEEXDSP_VERSION.tar.gz | tar xf - || exit 1
+        cd speexdsp-$SPEEXDSP_VERSION
+        CFLAGS="$CFLAGS $VERSION_MIN_FLAGS $SDKFLAGS" CXXFLAGS="$CXXFLAGS $VERSION_MIN_FLAGS $SDKFLAGS" LDFLAGS="$LDFLAGS $VERSION_MIN_FLAGS $SDKFLAGS" ./configure || exit 1
+        make $MAKE_BUILD_OPTS || exit 1
+        $DO_MAKE_INSTALL || exit 1
+        cd ..
+        touch speexdsp-$SPEEXDSP_VERSION-done
+    fi
+}
+
+uninstall_speexdsp() {
+    if [ ! -z "$installed_speexdsp_version" ] ; then
+        echo "Uninstalling SpeexDSP:"
+        cd speexdsp-$installed_speexdsp_version
+        $DO_MAKE_UNINSTALL || exit 1
+        make distclean || exit 1
+        cd ..
+        rm speexdsp-$installed_speexdsp_version-done
+
+        if [ "$#" -eq 1 -a "$1" = "-r" ] ; then
+            #
+            # Get rid of the previously downloaded and unpacked version.
+            #
+            rm -rf speexdsp-$installed_speexdsp_version
+            rm -rf speexdsp-$installed_speexdsp_version.tar.gz
+        fi
+
+        installed_speexdsp_version=""
     fi
 }
 
@@ -1699,6 +1738,78 @@ uninstall_bcg729() {
         fi
 
         installed_bcg729_version=""
+    fi
+}
+
+install_ilbc() {
+    if [ -n "$ILBC_VERSION" ] && [ ! -f ilbc-$ILBC_VERSION-done ] ; then
+        echo "Downloading, building, and installing iLBC:"
+        [ -f libilbc-$ILBC_VERSION.tar.bz ] || curl --location --remote-name https://github.com/TimothyGu/libilbc/releases/download/v$ILBC_VERSION/libilbc-$ILBC_VERSION.tar.bz2 || exit 1
+        $no_build && echo "Skipping installation" && return
+        bzcat libilbc-$ILBC_VERSION.tar.bz2 | tar xf - || exit 1
+        cd libilbc-$ILBC_VERSION || exit 1
+        CFLAGS="$CFLAGS $VERSION_MIN_FLAGS $SDKFLAGS" CXXFLAGS="$CXXFLAGS $VERSION_MIN_FLAGS $SDKFLAGS" LDFLAGS="$LDFLAGS $VERSION_MIN_FLAGS $SDKFLAGS" ./configure || exit 1
+        make $MAKE_BUILD_OPTS || exit 1
+        $DO_MAKE_INSTALL || exit 1
+        cd ..
+        touch ilbc-$ILBC_VERSION-done
+    fi
+}
+
+uninstall_ilbc() {
+    if [ -n "$installed_ilbc_version" ] ; then
+        echo "Uninstalling iLBC:"
+        cd "libilbc-$installed_ilbc_version" || exit 1
+        $DO_MAKE_UNINSTALL || exit 1
+        make distclean || exit 1
+        cd ..
+        rm "ilbc-$installed_ilbc_version-done"
+
+        if [ "$#" -eq 1 ] && [ "$1" = "-r" ] ; then
+            #
+            # Get rid of the previously downloaded and unpacked version.
+            #
+            rm -rf "libilbc-$installed_ilbc_version"
+            rm -rf "libilbc-$installed_ilbc_version.tar.bz2"
+        fi
+
+        installed_ilbc_version=""
+    fi
+}
+
+install_opus() {
+    if [ "$OPUS_VERSION" -a ! -f opus-$OPUS_VERSION-done ] ; then
+        echo "Downloading, building, and installing opus:"
+        [ -f opus-$OPUS_VERSION.tar.gz ] || curl -L -O https://archive.mozilla.org/pub/opus/opus-$OPUS_VERSION.tar.gz || exit 1
+        $no_build && echo "Skipping installation" && return
+        gzcat opus-$OPUS_VERSION.tar.gz | tar xf - || exit 1
+        cd opus-$OPUS_VERSION
+        CFLAGS="$CFLAGS $VERSION_MIN_FLAGS $SDKFLAGS" CXXFLAGS="$CXXFLAGS $VERSION_MIN_FLAGS $SDKFLAGS" LDFLAGS="$LDFLAGS $VERSION_MIN_FLAGS $SDKFLAGS" ./configure || exit 1
+        make $MAKE_BUILD_OPTS || exit 1
+        $DO_MAKE_INSTALL || exit 1
+        cd ..
+        touch opus-$OPUS_VERSION-done
+    fi
+}
+
+uninstall_opus() {
+    if [ ! -z "$installed_opus_version" ] ; then
+        echo "Uninstalling opus:"
+        cd opus-$installed_opus_version
+        $DO_MAKE_UNINSTALL || exit 1
+        make distclean || exit 1
+        cd ..
+        rm opus-$installed_opus_version-done
+
+        if [ "$#" -eq 1 -a "$1" = "-r" ] ; then
+            #
+            # Get rid of the previously downloaded and unpacked version.
+            #
+            rm -rf opus-$installed_opus_version
+            rm -rf opus-$installed_opus_version.tar.gz
+        fi
+
+        installed_opus_version=""
     fi
 }
 
@@ -1893,13 +2004,35 @@ install_all() {
 
     if [ ! -z "$installed_bcg729_version" -a \
               "$installed_bcg729_version" != "$BCG729_VERSION" ] ; then
-        echo "Installed SpanDSP version is $installed_bcg729_version"
+        echo "Installed bcg729 version is $installed_bcg729_version"
         if [ -z "$BCG729_VERSION" ] ; then
             echo "bcg729 is not requested"
         else
             echo "Requested bcg729 version is $BCG729_VERSION"
         fi
         uninstall_bcg729 -r
+    fi
+
+    if [ -n "$installed_ilbc_version" ] \
+              && [ "$installed_ilbc_version" != "$ILBC_VERSION" ] ; then
+        echo "Installed iLBC version is $installed_ilbc_version"
+        if [ -z "$ILBC_VERSION" ] ; then
+            echo "iLBC is not requested"
+        else
+            echo "Requested iLBC version is $ILBC_VERSION"
+        fi
+        uninstall_ilbc -r
+    fi
+
+    if [ -n "$installed_opus_version" ] \
+           && [ "$installed_opus_version" != "$OPUS_VERSION" ] ; then
+        echo "Installed opus version is $installed_opus_version"
+        if [ -z "$OPUS_VERSION" ] ; then
+            echo "opus is not requested"
+        else
+            echo "Requested opus version is $OPUS_VERSION"
+        fi
+        uninstall_opus -r
     fi
 
     if [ ! -z "$installed_spandsp_version" -a \
@@ -1911,6 +2044,17 @@ install_all() {
             echo "Requested SpanDSP version is $SPANDSP_VERSION"
         fi
         uninstall_spandsp -r
+    fi
+
+    if [ ! -z "$installed_speexdsp_version" -a \
+              "$installed_speexdsp_version" != "$SPEEXDSP_VERSION" ] ; then
+        echo "Installed SpeexDSP version is $installed_speexdsp_version"
+        if [ -z "$SPEEXDSP_VERSION" ] ; then
+            echo "speexdsp is not requested"
+        else
+            echo "Requested SpeexDSP version is $SPEEXDSP_VERSION"
+        fi
+        uninstall_speexdsp -r
     fi
 
     if [ ! -z "$installed_libtiff_version" -a \
@@ -2373,7 +2517,13 @@ install_all() {
 
     install_spandsp
 
+    install_speexdsp
+
     install_bcg729
+
+    install_ilbc
+
+    install_opus
 
     install_python3
 
@@ -2406,7 +2556,13 @@ uninstall_all() {
 
         uninstall_python3
 
+        uninstall_opus
+
+        uninstall_ilbc
+
         uninstall_bcg729
+
+        uninstall_speexdsp
 
         uninstall_spandsp
 
@@ -2607,7 +2763,10 @@ then
     installed_nghttp2_version=`ls nghttp2-*-done 2>/dev/null | sed 's/nghttp2-\(.*\)-done/\1/'`
     installed_libtiff_version=`ls tiff-*-done 2>/dev/null | sed 's/tiff-\(.*\)-done/\1/'`
     installed_spandsp_version=`ls spandsp-*-done 2>/dev/null | sed 's/spandsp-\(.*\)-done/\1/'`
+    installed_speexdsp_version=`ls speexdsp-*-done 2>/dev/null | sed 's/speexdsp-\(.*\)-done/\1/'`
     installed_bcg729_version=`ls bcg729-*-done 2>/dev/null | sed 's/bcg729-\(.*\)-done/\1/'`
+    installed_ilbc_version=`ls ilbc-*-done 2>/dev/null | sed 's/ilbc-\(.*\)-done/\1/'`
+    installed_opus_version=`ls opus-*-done 2>/dev/null | sed 's/opus-\(.*\)-done/\1/'`
     installed_python3_version=`ls python3-*-done 2>/dev/null | sed 's/python3-\(.*\)-done/\1/'`
     installed_brotli_version=`ls brotli-*-done 2>/dev/null | sed 's/brotli-\(.*\)-done/\1/'`
     installed_minizip_version=`ls minizip-*-done 2>/dev/null | sed 's/minizip-\(.*\)-done/\1/'`
@@ -2827,7 +2986,7 @@ else
 fi
 echo
 echo "Make sure you are allowed capture access to the network devices"
-echo "See: https://wiki.wireshark.org/CaptureSetup/CapturePrivileges"
+echo "See: https://gitlab.com/wireshark/wireshark/-/wikis/CaptureSetup/CapturePrivileges"
 echo
 
 exit 0

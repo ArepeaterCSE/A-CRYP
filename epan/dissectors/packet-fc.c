@@ -625,7 +625,7 @@ dissect_fc_vft(proto_tree *parent_tree,
 static void
 dissect_fc_fctl(packet_info *pinfo _U_, proto_tree *parent_tree, tvbuff_t *tvb, int offset)
 {
-    static const int * flags[] = {
+    static int * const  flags[] = {
         &hf_fc_fctl_exchange_responder,
         &hf_fc_fctl_seq_recipient,
         &hf_fc_fctl_exchange_first,
@@ -1458,7 +1458,7 @@ proto_register_fc(void)
           {"Type", "fc.vft.type", FT_UINT8, BASE_DEC, NULL,
            0, "Type of tagged frame", HFILL}},
         { &hf_fc_vft_pri,
-          {"Priority", "fc.vft.type", FT_UINT8, BASE_DEC, NULL,
+          {"Priority", "fc.vft.pri", FT_UINT8, BASE_DEC, NULL,
            0, "QoS Priority", HFILL}},
         { &hf_fc_vft_vf_id,
           {"VF_ID", "fc.vft.vf_id", FT_UINT16, BASE_DEC, NULL,

@@ -150,29 +150,29 @@ typedef struct _chop_t {
 
 /* Table of user comments */
 GTree *frames_user_comments = NULL;
+GPtrArray *capture_comments = NULL;
 
 #define MAX_SELECTIONS 512
 static struct select_item     selectfrm[MAX_SELECTIONS];
 static guint                  max_selected              = 0;
 static int                    keep_em                   = 0;
-#ifdef PCAP_NG_DEFAULT
 static int                    out_file_type_subtype     = WTAP_FILE_TYPE_SUBTYPE_PCAPNG; /* default to pcapng   */
-#else
-static int                    out_file_type_subtype     = WTAP_FILE_TYPE_SUBTYPE_PCAP; /* default to pcap     */
-#endif
 static int                    out_frame_type            = -2; /* Leave frame type alone */
 static int                    verbose                   = 0;  /* Not so verbose         */
 static struct time_adjustment time_adj                  = {NSTIME_INIT_ZERO, 0}; /* no adjustment */
 static nstime_t               relative_time_window      = NSTIME_INIT_ZERO; /* de-dup time window */
 static double                 err_prob                  = -1.0;
-static time_t                 starttime                 = 0;
-static time_t                 stoptime                  = 0;
+static nstime_t               starttime                 = NSTIME_INIT_ZERO;
+static gboolean               have_starttime            = FALSE;
+static nstime_t               stoptime                  = NSTIME_INIT_ZERO;
+static gboolean               have_stoptime             = FALSE;
 static gboolean               check_startstop           = FALSE;
 static gboolean               rem_vlan                  = FALSE;
 static gboolean               dup_detect                = FALSE;
 static gboolean               dup_detect_by_time        = FALSE;
 static gboolean               skip_radiotap             = FALSE;
 static gboolean               discard_all_secrets       = FALSE;
+static gboolean               discard_cap_comments      = FALSE;
 
 static int                    do_strict_time_adjustment = FALSE;
 static struct time_adjustment strict_time_adj           = {NSTIME_INIT_ZERO, 0}; /* strict time adjustment */
@@ -759,9 +759,9 @@ print_usage(FILE *output)
     fprintf(output, "Packet selection:\n");
     fprintf(output, "  -r                     keep the selected packets; default is to delete them.\n");
     fprintf(output, "  -A <start time>        only output packets whose timestamp is after (or equal\n");
-    fprintf(output, "                         to) the given time (format as YYYY-MM-DD hh:mm:ss).\n");
+    fprintf(output, "                         to) the given time (format as YYYY-MM-DD hh:mm:ss[.nnnnnnnnn]).\n");
     fprintf(output, "  -B <stop time>         only output packets whose timestamp is before the\n");
-    fprintf(output, "                         given time (format as YYYY-MM-DD hh:mm:ss).\n");
+    fprintf(output, "                         given time (format as YYYY-MM-DD hh:mm:ss[.nnnnnnnnn]).\n");
     fprintf(output, "\n");
     fprintf(output, "Duplicate packet removal:\n");
     fprintf(output, "  --novlan               remove vlan info from packets before checking for duplicates.\n");
@@ -830,11 +830,7 @@ print_usage(FILE *output)
     fprintf(output, "  -i <seconds per file>  split the packet output to different files based on\n");
     fprintf(output, "                         uniform time intervals with a maximum of\n");
     fprintf(output, "                         <seconds per file> each.\n");
-#ifdef PCAP_NG_DEFAULT
     fprintf(output, "  -F <capture type>      set the output file type; default is pcapng.\n");
-#else
-    fprintf(output, "  -F <capture type>      set the output file type; default is pcap.\n");
-#endif
     fprintf(output, "                         An empty \"-F\" option will list the file types.\n");
     fprintf(output, "  -T <encap type>        set the output file encapsulation type; default is the\n");
     fprintf(output, "                         same as the input file. An empty \"-T\" option will\n");
@@ -844,6 +840,13 @@ print_usage(FILE *output)
     fprintf(output, "  --discard-all-secrets  Discard all decryption secrets from the input file\n");
     fprintf(output, "                         when writing the output file.  Does not discard\n");
     fprintf(output, "                         secrets added by \"--inject-secrets\" in the same\n");
+    fprintf(output, "                         command line.\n");
+    fprintf(output, "  --capture-comment <comment>\n");
+    fprintf(output, "                         Add a capture file comment, if supported.\n");
+    fprintf(output, "  --discard-capture-comment\n");
+    fprintf(output, "                         Discard capture file comments from the input file\n");
+    fprintf(output, "                         when writing the output file.  Does not discard\n");
+    fprintf(output, "                         comments added by \"--capture-comment\" in the same\n");
     fprintf(output, "                         command line.\n");
     fprintf(output, "\n");
     fprintf(output, "Miscellaneous:\n");
@@ -994,19 +997,37 @@ failure_message_cont(const char *msg_format, va_list ap)
 
 static wtap_dumper *
 editcap_dump_open(const char *filename, const wtap_dump_params *params,
-                  int *write_err)
+                  int *write_err, gchar **write_err_info)
 {
     wtap_dumper *pdh;
 
     if (strcmp(filename, "-") == 0) {
         /* Write to the standard output. */
         pdh = wtap_dump_open_stdout(out_file_type_subtype, WTAP_UNCOMPRESSED,
-                                    params, write_err);
+                                    params, write_err, write_err_info);
     } else {
         pdh = wtap_dump_open(filename, out_file_type_subtype, WTAP_UNCOMPRESSED,
-                             params, write_err);
+                             params, write_err, write_err_info);
     }
     return pdh;
+}
+
+static gboolean
+process_new_idbs(wtap *wth, wtap_dumper *pdh, int *err, gchar **err_info)
+{
+    wtap_block_t if_data;
+
+    while ((if_data = wtap_get_next_interface_description(wth)) != NULL) {
+        /*
+         * Only add IDBs if the output file requires interface IDs;
+         * otherwise, it doesn't support writing IDBs.
+         */
+        if (wtap_uses_interface_ids(wtap_dump_file_type_subtype(pdh))) {
+            if (!wtap_dump_add_idb(pdh, if_data, err, err_info))
+                return FALSE;
+        }
+    }
+    return TRUE;
 }
 
 int
@@ -1017,11 +1038,15 @@ main(int argc, char *argv[])
     int           i, j, read_err, write_err;
     gchar        *read_err_info, *write_err_info;
     int           opt;
-#define LONGOPT_NO_VLAN              0x8100
-#define LONGOPT_SKIP_RADIOTAP_HEADER 0x8101
-#define LONGOPT_SEED                 0x8102
-#define LONGOPT_INJECT_SECRETS       0x8103
-#define LONGOPT_DISCARD_ALL_SECRETS  0x8104
+
+#define LONGOPT_NO_VLAN              LONGOPT_BASE_APPLICATION+1
+#define LONGOPT_SKIP_RADIOTAP_HEADER LONGOPT_BASE_APPLICATION+2
+#define LONGOPT_SEED                 LONGOPT_BASE_APPLICATION+3
+#define LONGOPT_INJECT_SECRETS       LONGOPT_BASE_APPLICATION+4
+#define LONGOPT_DISCARD_ALL_SECRETS  LONGOPT_BASE_APPLICATION+5
+#define LONGOPT_CAPTURE_COMMENT      LONGOPT_BASE_APPLICATION+6
+#define LONGOPT_DISCARD_CAPTURE_COMMENT LONGOPT_BASE_APPLICATION+7
+
     static const struct option long_options[] = {
         {"novlan", no_argument, NULL, LONGOPT_NO_VLAN},
         {"skip-radiotap-header", no_argument, NULL, LONGOPT_SKIP_RADIOTAP_HEADER},
@@ -1030,6 +1055,8 @@ main(int argc, char *argv[])
         {"discard-all-secrets", no_argument, NULL, LONGOPT_DISCARD_ALL_SECRETS},
         {"help", no_argument, NULL, 'h'},
         {"version", no_argument, NULL, 'V'},
+        {"capture-comment", required_argument, NULL, LONGOPT_CAPTURE_COMMENT},
+        {"discard-capture-comment", no_argument, NULL, LONGOPT_DISCARD_CAPTURE_COMMENT},
         {0, 0, 0, 0 }
     };
 
@@ -1167,6 +1194,24 @@ main(int argc, char *argv[])
             break;
         }
 
+        case LONGOPT_CAPTURE_COMMENT:
+        {
+            /* pcapng supports multiple comments, so support them here too.
+             * Wireshark only sees the first capture comment though.
+             */
+            if (!capture_comments) {
+                capture_comments = g_ptr_array_new_with_free_func(g_free);
+            }
+            g_ptr_array_add(capture_comments, g_strdup(optarg));
+            break;
+        }
+
+        case LONGOPT_DISCARD_CAPTURE_COMMENT:
+        {
+            discard_cap_comments = TRUE;
+            break;
+        }
+
         case 'a':
         {
             guint frame_number;
@@ -1190,41 +1235,79 @@ main(int argc, char *argv[])
         }
 
         case 'A':
-        {
-            struct tm starttm;
-
-            memset(&starttm,0,sizeof(struct tm));
-
-            if (!strptime(optarg,"%Y-%m-%d %T", &starttm)) {
-                fprintf(stderr, "editcap: \"%s\" isn't a valid time format\n\n",
-                        optarg);
-                ret = INVALID_OPTION;
-                goto clean_exit;
-            }
-
-            check_startstop = TRUE;
-            starttm.tm_isdst = -1;
-
-            starttime = mktime(&starttm);
-            break;
-        }
-
         case 'B':
         {
-            struct tm stoptm;
+#define NSEC_MAXLEN 9
+            struct tm st_tm;
+            guint32 nsec = 0;
+            char *och;
 
-            memset(&stoptm,0,sizeof(struct tm));
+            memset(&st_tm,0,sizeof(struct tm));
 
-            if (!strptime(optarg,"%Y-%m-%d %T", &stoptm)) {
-                fprintf(stderr, "editcap: \"%s\" isn't a valid time format\n\n",
-                        optarg);
-                ret = INVALID_OPTION;
-                goto clean_exit;
+            if (!(och=strptime(optarg,"%Y-%m-%d %T", &st_tm))) {
+                goto invalid_time;
             }
+
+            /* Sub-second support: see if the time is followed by a '.' */
+            if (och != NULL && *och != '\0') {
+                char *c;
+                char subsec[NSEC_MAXLEN+1] = "";
+                int nchars;
+
+                if (*och != '.') {
+                    goto invalid_time;
+                }
+                och++;
+                c = subsec;
+
+                /* Ensure that only 1-9 digits follow the '.' */
+                for (nchars = 0; *och != '\0' && nchars < NSEC_MAXLEN; nchars++) {
+                    if (!g_ascii_isdigit(*och)) {
+                        goto invalid_time;
+                    }
+                    *c++ = *och++;
+                }
+                if (*och != '\0') {
+                    goto invalid_time;
+                }
+                /* Right-pad what we do have, so eg. 5 = 500,000,000 ns */
+                for (; nchars < NSEC_MAXLEN; nchars++) {
+                    *c++ = '0';
+                }
+                *c = '\0';
+                if (!ws_strtou32(subsec, NULL, &nsec) || nsec >= NANOSECS_PER_SEC) {
+                    goto invalid_time;
+                }
+            }
+
             check_startstop = TRUE;
-            stoptm.tm_isdst = -1;
-            stoptime = mktime(&stoptm);
+            st_tm.tm_isdst = -1;
+
+            /*
+             * XXX - this will normalize invalid dates rather than
+             * returning an error, so you could specify, for example,
+             * 2020-10-40 (to quote the macOS and probably *BSD manual
+             * page for ctime()/localtime()/mktime()/etc., "October 40
+             * is changed into November 9").
+             *
+             * Is that a bug or a feature?
+             */
+            if (opt == 'A') {
+                starttime.secs = mktime(&st_tm);
+                starttime.nsecs = nsec;
+                have_starttime = TRUE;
+            } else {
+                stoptime.secs = mktime(&st_tm);
+                stoptime.nsecs = nsec;
+                have_stoptime = TRUE;
+            }
             break;
+
+invalid_time:
+            fprintf(stderr, "editcap: \"%s\" isn't a valid date and time\n\n",
+                    optarg);
+            ret = INVALID_OPTION;
+            goto clean_exit;
         }
 
         case 'c':
@@ -1439,20 +1522,8 @@ main(int argc, char *argv[])
         srand(seed);
     }
 
-    if (check_startstop && !stoptime) {
-        struct tm stoptm;
-
-        /* XXX: will work until 2035 */
-        memset(&stoptm,0,sizeof(struct tm));
-        stoptm.tm_year = 135;
-        stoptm.tm_mday = 31;
-        stoptm.tm_mon = 11;
-        stoptm.tm_isdst = -1;
-
-        stoptime = mktime(&stoptm);
-    }
-
-    if (starttime > stoptime) {
+    if (have_starttime && have_stoptime &&
+        nstime_cmp(&starttime, &stoptime) > 0) {
         fprintf(stderr, "editcap: start time is after the stop time\n");
         ret = INVALID_OPTION;
         goto clean_exit;
@@ -1479,29 +1550,61 @@ main(int argc, char *argv[])
                 wtap_file_type_subtype_string(wtap_file_type_subtype(wth)));
     }
 
-    if (ignored_bytes != 0 && skip_radiotap == TRUE) {
-        fprintf(stderr, "editcap: can't skip radiotap headers and %d byte(s)\n", ignored_bytes);
-        fprintf(stderr, "editcap: at the start of packet at the same time\n");
-        ret = INVALID_OPTION;
-        goto clean_exit;
+    if (skip_radiotap) {
+        if (ignored_bytes != 0) {
+            fprintf(stderr, "editcap: can't skip radiotap headers and %d byte(s)\n", ignored_bytes);
+            fprintf(stderr, "editcap: at the start of packet at the same time\n");
+            ret = INVALID_OPTION;
+            goto clean_exit;
+        }
+
+        if (wtap_file_encap(wth) != WTAP_ENCAP_IEEE_802_11_RADIOTAP) {
+            fprintf(stderr, "editcap: can't skip radiotap header because input file has non-radiotap packets\n");
+            if (wtap_file_encap(wth) == WTAP_ENCAP_PER_PACKET) {
+                fprintf(stderr, "editcap: expected '%s', not all packets are necessarily that type\n",
+                        wtap_encap_description(WTAP_ENCAP_IEEE_802_11_RADIOTAP));
+            } else {
+                fprintf(stderr, "editcap: expected '%s', packets are '%s'\n",
+                        wtap_encap_description(WTAP_ENCAP_IEEE_802_11_RADIOTAP),
+                        wtap_encap_description(wtap_file_encap(wth)));
+            }
+            ret = INVALID_OPTION;
+            goto clean_exit;
+        }
     }
 
-    if (skip_radiotap == TRUE && wtap_file_encap(wth) != WTAP_ENCAP_IEEE_802_11_RADIOTAP) {
-        fprintf(stderr, "editcap: can't skip radiotap header because input file is incorrect\n");
-        fprintf(stderr, "editcap: expected '%s', input is '%s'\n",
-                wtap_encap_description(WTAP_ENCAP_IEEE_802_11_RADIOTAP),
-                wtap_encap_description(wtap_file_type_subtype(wth)));
-        ret = INVALID_OPTION;
-        goto clean_exit;
-    }
-
-    wtap_dump_params_init(&params, wth);
+    wtap_dump_params_init_no_idbs(&params, wth);
 
     /*
      * Discard any secrets we read in while opening the file.
      */
     if (discard_all_secrets) {
         wtap_dump_params_discard_decryption_secrets(&params);
+    }
+
+    /*
+     * Discard capture file comments.
+     */
+    if (discard_cap_comments) {
+        for (guint b = 0; b < params.shb_hdrs->len; b++) {
+            wtap_block_t shb = g_array_index(params.shb_hdrs, wtap_block_t, b);
+            while (WTAP_OPTTYPE_SUCCESS == wtap_block_remove_nth_option_instance(shb, OPT_COMMENT, 0)) {
+                continue;
+            }
+        }
+    }
+
+    /*
+     * Add new capture file comments.
+     */
+    if (capture_comments != NULL) {
+        for (guint b = 0; b < params.shb_hdrs->len; b++) {
+            wtap_block_t shb = g_array_index(params.shb_hdrs, wtap_block_t, b);
+            for (guint c = 0; c < capture_comments->len; c++) {
+                char *comment = (char *)g_ptr_array_index(capture_comments, c);
+                wtap_block_add_string_option(shb, OPT_COMMENT, comment, strlen(comment));
+            }
+        }
     }
 
     if (dsb_filenames) {
@@ -1584,6 +1687,12 @@ main(int argc, char *argv[])
     wtap_rec_init(&read_rec);
     ws_buffer_init(&read_buf, 1514);
     while (wtap_read(wth, &read_rec, &read_buf, &read_err, &read_err_info, &data_offset)) {
+        /*
+         * XXX - what about non-packet records in the file after this?
+         * We can *probably* ignore IDBs after this point, as they
+         * presumably indicate that we weren't capturing on that
+         * interface at this point, but what about, for example, NRBs?
+         */
         if (max_packet_number <= read_count)
             break;
 
@@ -1610,17 +1719,30 @@ main(int argc, char *argv[])
                 wtap_block_add_string_option_format(g_array_index(params.shb_hdrs, wtap_block_t, 0), OPT_SHB_USERAPPL, "%s", get_appname_and_version());
             }
 
-            pdh = editcap_dump_open(filename, &params, &write_err);
+            pdh = editcap_dump_open(filename, &params, &write_err,
+                                    &write_err_info);
 
             if (pdh == NULL) {
                 cfile_dump_open_failure_message("editcap", filename,
-                                                write_err,
+                                                write_err, write_err_info,
                                                 out_file_type_subtype);
                 ret = INVALID_FILE;
                 goto clean_exit;
             }
         } /* first packet only handling */
 
+        /*
+         * Process whatever IDBs we haven't seen yet.
+         */
+        if (!process_new_idbs(wth, pdh, &write_err, &write_err_info)) {
+            cfile_write_failure_message("editcap", argv[optind],
+                                        filename,
+                                        write_err, write_err_info,
+                                        read_count,
+                                        out_file_type_subtype);
+            ret = DUMP_ERROR;
+            goto clean_exit;
+        }
 
         buf = ws_buffer_start_ptr(&read_buf);
 
@@ -1636,8 +1758,9 @@ main(int argc, char *argv[])
                 }
                 while (nstime_cmp(&rec->ts, &block_next) > 0) { /* time for the next file */
 
-                    if (!wtap_dump_close(pdh, &write_err)) {
-                        cfile_close_failure_message(filename, write_err);
+                    if (!wtap_dump_close(pdh, &write_err, &write_err_info)) {
+                        cfile_close_failure_message(filename, write_err,
+                                                    write_err_info);
                         ret = WRITE_ERROR;
                         goto clean_exit;
                     }
@@ -1649,11 +1772,13 @@ main(int argc, char *argv[])
                     if (verbose)
                         fprintf(stderr, "Continuing writing in file %s\n", filename);
 
-                    pdh = editcap_dump_open(filename, &params, &write_err);
+                    pdh = editcap_dump_open(filename, &params, &write_err,
+                                            &write_err_info);
 
                     if (pdh == NULL) {
                         cfile_dump_open_failure_message("editcap", filename,
                                                         write_err,
+                                                        write_err_info,
                                                         out_file_type_subtype);
                         ret = INVALID_FILE;
                         goto clean_exit;
@@ -1665,8 +1790,9 @@ main(int argc, char *argv[])
         if (split_packet_count != 0) {
             /* time for the next file? */
             if (written_count > 0 && (written_count % split_packet_count) == 0) {
-                if (!wtap_dump_close(pdh, &write_err)) {
-                    cfile_close_failure_message(filename, write_err);
+                if (!wtap_dump_close(pdh, &write_err, &write_err_info)) {
+                    cfile_close_failure_message(filename, write_err,
+                                                write_err_info);
                     ret = WRITE_ERROR;
                     goto clean_exit;
                 }
@@ -1678,10 +1804,11 @@ main(int argc, char *argv[])
                 if (verbose)
                     fprintf(stderr, "Continuing writing in file %s\n", filename);
 
-                pdh = editcap_dump_open(filename, &params, &write_err);
+                pdh = editcap_dump_open(filename, &params, &write_err,
+                                        &write_err_info);
                 if (pdh == NULL) {
                     cfile_dump_open_failure_message("editcap", filename,
-                                                    write_err,
+                                                    write_err, write_err_info,
                                                     out_file_type_subtype);
                     ret = INVALID_FILE;
                     goto clean_exit;
@@ -1690,14 +1817,21 @@ main(int argc, char *argv[])
         } /* split packet handling */
 
         if (check_startstop) {
+            ts_okay = FALSE;
             /*
              * Is the packet in the selected timeframe?
              * If the packet has no time stamp, the answer is "no".
              */
-            if (rec->presence_flags & WTAP_HAS_TS)
-                ts_okay = (rec->ts.secs >= starttime) && (rec->ts.secs < stoptime);
-            else
-                ts_okay = FALSE;
+            if (rec->presence_flags & WTAP_HAS_TS) {
+                if (have_starttime && have_stoptime) {
+                    ts_okay = nstime_cmp(&rec->ts, &starttime) >= 0 &&
+                              nstime_cmp(&rec->ts, &stoptime) < 0;
+                } else if (have_starttime) {
+                    ts_okay = nstime_cmp(&rec->ts, &starttime) >= 0;
+                } else if (have_stoptime) {
+                    ts_okay = nstime_cmp(&rec->ts, &stoptime) < 0;
+                }
+            }
         } else {
             /*
              * No selected timeframe, so all packets are "in the
@@ -1944,6 +2078,11 @@ main(int argc, char *argv[])
                     caplen = rec->rec_header.syscall_header.event_filelen;
                     do_mutation = TRUE;
                     break;
+
+                case REC_TYPE_SYSTEMD_JOURNAL:
+                    caplen = rec->rec_header.systemd_journal_header.record_len;
+                    do_mutation = TRUE;
+                    break;
                 }
 
                 if (change_offset > caplen) {
@@ -1960,7 +2099,10 @@ main(int argc, char *argv[])
                 switch (rec->rec_type) {
 
                 case REC_TYPE_PACKET:
-                    if (wtap_file_type_subtype(wth) == WTAP_FILE_TYPE_SUBTYPE_CATAPULT_DCT2000)
+                    /*
+                     * XXX - any reason not to fuzz this part?
+                     */
+                    if (rec->rec_header.packet_header.pkt_encap == WTAP_ENCAP_CATAPULT_DCT2000)
                         real_data_start = find_dct2000_real_data(buf);
                     break;
                 }
@@ -2070,18 +2212,18 @@ main(int argc, char *argv[])
         g_free (filename);
         filename = g_strdup(argv[optind+1]);
 
-        pdh = editcap_dump_open(filename, &params, &write_err);
+        pdh = editcap_dump_open(filename, &params, &write_err, &write_err_info);
         if (pdh == NULL) {
             cfile_dump_open_failure_message("editcap", filename,
-                                            write_err,
+                                            write_err, write_err_info,
                                             out_file_type_subtype);
             ret = INVALID_FILE;
             goto clean_exit;
         }
     }
 
-    if (!wtap_dump_close(pdh, &write_err)) {
-        cfile_close_failure_message(filename, write_err);
+    if (!wtap_dump_close(pdh, &write_err, &write_err_info)) {
+        cfile_close_failure_message(filename, write_err, write_err_info);
         ret = WRITE_ERROR;
         goto clean_exit;
     }
@@ -2114,6 +2256,10 @@ clean_exit:
         wtap_close(wth);
     wtap_cleanup();
     free_progdirs();
+    if (capture_comments != NULL) {
+        g_ptr_array_free(capture_comments, TRUE);
+        capture_comments = NULL;
+    }
     return ret;
 }
 
