@@ -9,7 +9,7 @@ Change-Id: I75aa5c14a9305ccff12cf4d6f751c2f8eb359c0b
  1 file changed, 5 insertions(+), 15 deletions(-)
 
 diff --git a/ipmap.html b/ipmap.html
-index d31140c..1d51fc9 100644
+index fa8b542..708b84c 100644
 --- a/ipmap.html
 +++ b/ipmap.html
 @@ -2,15 +2,9 @@
