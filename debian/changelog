@@ -1,3 +1,28 @@
+wireshark (3.4.0-1) UNRELEASED; urgency=medium
+
+  [ Balint Reczey ]
+  * New upstream version 3.4.0
+  * Update links to use HTTPS
+  * Update symbols files
+  * debian/control: Drop obsolete build dependencies: w3m, lynx, libglib2.0-dev
+  * Refresh patches
+  * ACK NMU, thanks!
+
+  [ Gerald Combs ]
+  * Depend on libqt5svg5 instead of build-depending on libqt5svg5-dev
+
+ -- Balint Reczey <rbalint@ubuntu.com>  Sat, 05 Dec 2020 21:40:26 +0100
+
+wireshark (3.2.8-0.1) unstable; urgency=medium
+
+  * Non-maintainer upload.
+  * New upstream version 3.2.8
+    - security fixes:
+      - FBZERO dissector crash. (CVE-2020-26575) (Closes: #974688)
+      - GQUIC dissector crash. (CVE-2020-28030) (Closes: #974689)
+
+ -- Adrian Bunk <bunk@debian.org>  Mon, 23 Nov 2020 00:04:50 +0200
+
 wireshark (3.2.7-1) unstable; urgency=medium
 
   * New upstream version 3.2.7
