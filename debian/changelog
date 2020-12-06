@@ -1,4 +1,4 @@
-wireshark (3.4.0-1) UNRELEASED; urgency=medium
+wireshark (3.4.0-0exp1) experimental; urgency=medium
 
   [ Balint Reczey ]
   * New upstream version 3.4.0
@@ -6,12 +6,13 @@ wireshark (3.4.0-1) UNRELEASED; urgency=medium
   * Update symbols files
   * debian/control: Drop obsolete build dependencies: w3m, lynx, libglib2.0-dev
   * Refresh patches
-  * ACK NMU, thanks!
+  * ACK NMU, thanks Adrian Bunk!
+  * Build-depend on libminizip-dev to enable Minizip support
 
   [ Gerald Combs ]
   * Depend on libqt5svg5 instead of build-depending on libqt5svg5-dev
 
- -- Balint Reczey <rbalint@ubuntu.com>  Sat, 05 Dec 2020 21:40:26 +0100
+ -- Balint Reczey <rbalint@ubuntu.com>  Sun, 06 Dec 2020 13:52:29 +0100
 
 wireshark (3.2.8-0.1) unstable; urgency=medium
 
