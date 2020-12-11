@@ -9156,8 +9156,8 @@ Till exempel, använd 1 timma för att en ny fil skall skapas varje timma vid he
         <translation>Ram</translation>
     </message>
     <message>
-        <source>TextLabel</source>
-        <translation>TextEtikett</translation>
+        <source>Loading</source>
+        <translation type="unfinished">Läser in</translation>
     </message>
 </context>
 <context>
