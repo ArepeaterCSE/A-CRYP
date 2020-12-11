@@ -326,7 +326,7 @@ typedef struct mimo_control
 
 /*
  * Bits from the HT Control field.
- * 802.11-2012 and 802.11ac-2013 8.2.4.6, 32 bits.
+ * 802.11-2016 9.2.4.6, and 802.11ax draft, 32 bits.
  */
 #define HTC_VHT              0x00000001
 #define HTC_HE               0x00000002
@@ -6270,6 +6270,7 @@ static expert_field ei_ieee80211_invalid_control_word = EI_INIT;
 static expert_field ei_ieee80211_invalid_control_id = EI_INIT;
 static expert_field ei_ieee80211_wfa_60g_attr_len_invalid = EI_INIT;
 static expert_field ei_ieee80211_wfa_60g_unknown_attribute = EI_INIT;
+static expert_field ei_ieee80211_htc_in_dmg_packet = EI_INIT;
 
 /* 802.11ad trees */
 static gint ett_dynamic_alloc_tree = -1;
@@ -18327,46 +18328,20 @@ dissect_ht_info_ie_1_0(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, int 
 /* 802.11n-D1.10 and 802.11n-D2.0, 7.1.3.5a */
 
 /*
- * 8.2.4.1.10 "Order field" says:
+ * IEEE 802.11-2016 section 9.2.4.6 "HT Control field" says that B0 of
+ * the field is 0 for HT and 1 for VHT, bits B1 through B29 are the
+ * "HT Control Middle" subfield, the format of which differs between
+ * HT and VHT, bit B30 is the "AC Constraint" subfield, and bit B31
+ * is the "RDG/More PPDU" subfield.
  *
- *  The Order field is 1 bit in length. It is used for two purposes:
- *
- *    -- It is set to 1 in a non-QoS data frame transmitted by a non-QoS
- *       STA to indicate that the frame contains an MSDU, or fragment
- *       thereof, that is being transferred using the StrictlyOrdered
- *       service class.
- *
- *    -- It is set to 1 in a QoS data or management frame transmitted
- *       with a value of HT_GF or HT_MF for the FORMAT parameter of the
- *       TXVECTOR to indicate that the frame contains an HT Control field.
- *
- * 802.11ac changes the second of those clauses to say "HT_GF, HT_MF,
- * or VHT", indicates that bit B0 of the field is 0 for HT and 1 for
- * VHT (stealing a reserved bit from the Link Adaptation Control field),
- * and that everything except for "AC Constraint" and "RDG/More Cowbell^W
- * PPDU" is different for the VHT version.
- *
- *  802.11ax changes the meaning of the first two bits:
+ * 802.11ax changes the meaning of the first two bits:
  *
  *     B0 = 0         means High Throughput
  *     B0 = 1, B1 = 0 means Very High Throughput
  *     B0 = 1, B1 = 1 means High Efficiency
  *
- * I read the second clause of 8.2.4.1.10 "Order field", as modified by
- * 802.11ac, as meaning that, for QoS data and management frames, the
- * Order field will *only* be set to 1 for HT or VHT frames, and therefore
- * that we do *not* have to determine, from radio metadata, whether the
- * frame was transmitted as an HT or VHT frame.
- *
- * (See bug 11351, in which a frame with an HT Control field, with a
- * radiotap header, lacks the MCS or VHT fields in the radiotap header,
- * so Wireshark has no clue that it's an HT or VHT field, and misdissected
- * the packet.  Omnipeek, which also appeared to have no clue that it was
- * an HT or VHT field - it called it an 802.11b frame - *did* dissect the
- * HT Control field.)
- *
- * 802.11ax changes the reserved bit to differentiate between the HE version
- * and the VHT version, and adds different types of Aggregate Control info.
+ * taking a reserved bit from the VHT version of the "HT Control Middle"
+ * field.
  */
 #define A_CONTROL_TRS 0
 #define A_CONTROL_OM   1
@@ -18784,7 +18759,7 @@ dissect_ht_control(packet_info* pinfo, proto_tree *tree, tvbuff_t *tvb, int offs
 
 static void
 dissect_frame_control(proto_tree *tree, tvbuff_t *tvb, guint32 option_flags,
-                      guint32 offset, packet_info *pinfo)
+                      guint32 offset, packet_info *pinfo, gboolean isDMG)
 {
   guint16 fcf, flags, frame_type_subtype;
   proto_tree *fc_tree, *flag_tree;
@@ -18847,7 +18822,55 @@ dissect_frame_control(proto_tree *tree, tvbuff_t *tvb, guint32 option_flags,
   if(IS_FRAME_EXTENSION(fcf) == 0) {
     proto_tree_add_item(flag_tree, hf_ieee80211_fc_protected, tvb, offset, 1, ENC_NA);
   }
-  proto_tree_add_item(flag_tree, hf_ieee80211_fc_order, tvb, offset, 1, ENC_NA);
+  ti = proto_tree_add_item(flag_tree, hf_ieee80211_fc_order, tvb, offset, 1, ENC_NA);
+  if (option_flags & IEEE80211_COMMON_OPT_NORMAL_QOS) {
+    if (DATA_FRAME_IS_QOS(frame_type_subtype)) {
+      if (HAS_HT_CONTROL(FCF_FLAGS(fcf))) {
+        /*
+         * IEEE 802.11-2016 section 9.2.4.1.10 "+HTC/Order subfield" says:
+         *
+         *  The +HTC/Order subfield is 1 bit in length. It is used for two
+         *  purposes:
+         *
+         *    -- It is set to 1 in a non-QoS Data frame transmitted by a
+         *       non-QoS STA to indicate that the frame contains an MSDU,
+         *       or fragment thereof, that is being transferred using the
+         *       StrictlyOrdered service class.
+         *
+         *    -- It is set to 1 in a QoS Data or Management frame transmitted
+         *       with a value of HT_GF, HT_MF, or VHT for the FORMAT parameter
+         *       of the TXVECTOR to indicate that the frame contains an
+         *       HT Control field.
+         *
+         *  Otherwise, the +HTC/Order subfield is set to 0.
+         *
+         *  NOTE -- The +HTC/Order subfield is always set to 0 for frames
+         *  transmitted by a DMG STA.
+         *
+         * and 802.11ax drafts appear to say that the +HTC/Order flag, for
+         * QoS frames, also indicates that there's an HT Control field.
+         *
+         * For DMG frames, we flag this as an error.
+         *
+         * XXX - as I read the above, this shouldn't be set except for
+         * HT, VHT, or HE PHYs; however, some QoS frames appear to have
+         * it set, and have an HT Control field, even though they don't
+         * have HT/VHT/HE radiotap fields.  That might be because the
+         * code that provided the header didn't provide those radiotap
+         * fields, or because there is no radiotap header, meaning that
+         * they might still be HT/VHT/HE frames, so we don't report it
+         * as an error.
+         */
+        if (isDMG) {
+          /*
+           * DMG, so flag this as having +HTC/Order set, as it's not supposed
+           * to be set.
+           */
+          expert_add_info(pinfo, ti, &ei_ieee80211_htc_in_dmg_packet);
+        }
+      }
+    }
+  }
 }
 
 static void
@@ -25220,14 +25243,61 @@ dissect_ieee80211_common(tvbuff_t *tvb, packet_info *pinfo,
 
   case MGT_FRAME:
     hdr_len = MGT_FRAME_HDR_LEN;
+
+    /*
+     * IEEE 802.11-2016 section 9.2.4.1.10 "+HTC/Order subfield" says:
+     *
+     *  The +HTC/Order subfield is 1 bit in length. It is used for two
+     *  purposes:
+     *
+     *    -- It is set to 1 in a non-QoS Data frame transmitted by a
+     *       non-QoS STA to indicate that the frame contains an MSDU,
+     *       or fragment thereof, that is being transferred using the
+     *       StrictlyOrdered service class.
+     *
+     *    -- It is set to 1 in a QoS Data or Management frame transmitted
+     *       with a value of HT_GF, HT_MF, or VHT for the FORMAT parameter
+     *       of the TXVECTOR to indicate that the frame contains an
+     *       HT Control field.
+     *
+     *  Otherwise, the +HTC/Order subfield is set to 0.
+     *
+     *  NOTE -- The +HTC/Order subfield is always set to 0 for frames
+     *  transmitted by a DMG STA.
+     *
+     * and 802.11ax drafts appear to say that the +HTC/Order flag, for
+     * QoS frames, also indicates that there's an HT Control field.
+     */
     if (HAS_HT_CONTROL(FCF_FLAGS(fcf))) {
       /*
-       * Management frames with the Order bit set have an HT Control field;
-       * see 8.2.4.1.10 "Order field".  If they're not HT frames, they should
-       * never have the Order bit set.
+       * For the DMG PHY, do *not* treat the +HTC field as an indication
+       * that there's an HT Control field, because, in the ns-3 capture
+       * in issue 11277, it's set in packets with a channel frequency
+       * in the 60 GHz band, meaning DMG (802.11ad), but it's not
+       * supposed to be set, and those packets lack an HT Control
+       * field, so they would be dissected incorrectly if we treated
+       * them as if they had an HT Control field.
        */
-      hdr_len += 4;
-      htc_len = 4;
+      if (!isDMG) {
+        /*
+         * Non-DMG PHY; treat this field as hving an HT Control field.
+         *
+         * XXX - as I read the above, this shouldn't be set except for
+         * HT, VHT, or HE PHYs; however, in the capture in issue 11351,
+         * a frame with an HT Control field, with a radiotap header,
+         * has no MCS, VHT, or HE field in that header, so Wireshark
+         * has no clue that it's an HT, VHT, or HE field. assumed that
+         * this meant that it wouldn't have an HT Control field even
+         * if it's a QoS field with +HTC/Order set, and misdissected
+         * it.  Omnipeek, which also appeared to have no clue that it
+         * was an HT or VHT field - it called it an 802.11b frame - *did*
+         * dissect the HT Control field.  Therefore, we must not require
+         * an indication that a QoS frame is an HT, VHT, or HE frame
+         * in order to dissect it a having an HT Control field.
+         */
+        hdr_len += 4;
+        htc_len = 4;
+      }
     }
     break;
 
@@ -25308,77 +25378,115 @@ dissect_ieee80211_common(tvbuff_t *tvb, packet_info *pinfo,
   case DATA_FRAME:
     hdr_len = (FCF_ADDR_SELECTOR(fcf) == DATA_ADDR_T4) ? DATA_LONG_HDR_LEN : DATA_SHORT_HDR_LEN;
 
-    if ((option_flags & IEEE80211_COMMON_OPT_NORMAL_QOS) && DATA_FRAME_IS_QOS(frame_type_subtype)) {
-      /* QoS frame */
-      qosoff = hdr_len;
-      hdr_len += 2; /* Include the QoS field in the header length */
-
-      if (HAS_HT_CONTROL(FCF_FLAGS(fcf))) {
-        /*
-         * QoS data frames with the Order bit set have an HT Control field;
-         * see 8.2.4.1.10 "Order field".  If they're not HT frames, they
-         * should never have the Order bit set.
-         */
-        hdr_len += 4;
-        htc_len = 4;
-      }
-
+    if (option_flags & IEEE80211_COMMON_OPT_NORMAL_QOS) {
       /*
-       * Does it look as if we have a mesh header?
-       * Look at the Mesh Control subfield of the QoS field and at the
-       * purported mesh flag fields.
-       */
-      qos_control = tvb_get_letohs(tvb, qosoff);
-      if (tvb_bytes_exist(tvb, hdr_len, 1)) {
-        meshoff = hdr_len;
-        mesh_flags = tvb_get_guint8(tvb, meshoff);
-        if (has_mesh_control(fcf, qos_control, mesh_flags)) {
-          /* Yes, add the length of that in as well. */
-          meshctl_len = find_mesh_control_length(mesh_flags);
-          hdr_len += meshctl_len;
-        }
-      }
-    } else if ((option_flags & IEEE80211_COMMON_OPT_NORMAL_QOS) && !DATA_FRAME_IS_QOS(frame_type_subtype)) {
-
-      if (HAS_HT_CONTROL(FCF_FLAGS(fcf))) {
-        /*
-         * QoS data frames with the Order bit set have an HT Control field;
-         * see 8.2.4.1.10 "Order field".  If they're not HT frames, they
-         * should never have the Order bit set.
-         */
-        hdr_len += 4;
-        htc_len = 4;
-      }
-
-      /*
-       * For locally originated mesh frames, the QoS header may be added by the
-       * hardware, and no present in wireshark captures.  This poses a problem
-       * as the QoS header indicates the presence of the mesh control header.
+       * IEEE 802.11-2016 section 9.2.4.1.10 "+HTC/Order subfield" says:
        *
-       * Instead of QoS, we use a few heuristics to determine the presence of
-       * the mesh control header, which is tricky because it can have a
-       * variable length.
+       *  The +HTC/Order subfield is 1 bit in length. It is used for two
+       *  purposes:
        *
-       * Assume minimal length, and then correct if wrong.
+       *    -- It is set to 1 in a non-QoS Data frame transmitted by a
+       *       non-QoS STA to indicate that the frame contains an MSDU,
+       *       or fragment thereof, that is being transferred using the
+       *       StrictlyOrdered service class.
+       *
+       *    -- It is set to 1 in a QoS Data or Management frame transmitted
+       *       with a value of HT_GF, HT_MF, or VHT for the FORMAT parameter
+       *       of the TXVECTOR to indicate that the frame contains an
+       *       HT Control field.
+       *
+       *  Otherwise, the +HTC/Order subfield is set to 0.
+       *
+       *  NOTE -- The +HTC/Order subfield is always set to 0 for frames
+       *  transmitted by a DMG STA.
+       *
+       * and 802.11ax drafts appear to say that the +HTC/Order flag, for
+       * QoS frames, also indicates that there's an HT Control field.
        */
-      meshctl_len = find_mesh_control_length(0);
-      if (tvb_bytes_exist(tvb, hdr_len, meshctl_len)) {
-        meshoff = hdr_len;
-        mesh_flags = tvb_get_guint8(tvb, meshoff);
-        /* now find correct length */
-        meshctl_len = find_mesh_control_length(mesh_flags);
-        /* ... and try to read two bytes of next header */
-        if (tvb_bytes_exist(tvb, hdr_len, meshctl_len + 2)) {
-          guint16 next_header = tvb_get_letohs(tvb, meshoff + meshctl_len);
-          if (has_mesh_control_local(fcf, mesh_flags, next_header)) {
-            /* Yes, add the length of that in as well. */
-            hdr_len += meshctl_len;
-            break;
+      if (DATA_FRAME_IS_QOS(frame_type_subtype)) {
+        /* QoS frame */
+        qosoff = hdr_len;
+        hdr_len += 2; /* Include the QoS field in the header length */
+
+        if (HAS_HT_CONTROL(FCF_FLAGS(fcf))) {
+          /*
+           * For the DMG PHY, do *not* treat the +HTC field as an indication
+           * that there's an HT Control field, because, in the ns-3 capture
+           * in issue 11277, it's set in packets with a channel frequency
+           * in the 60 GHz band, meaning DMG (802.11ad), but it's not
+           * supposed to be set, and those packets lack an HT Control
+           * field, so they would be dissected incorrectly if we treated
+           * them as if they had an HT Control field.
+           */
+          if (!isDMG) {
+            /*
+             * Non-DMG PHY; treat this field as hving an HT Control field.
+             *
+             * XXX - as I read the above, this shouldn't be set except for
+             * HT, VHT, or HE PHYs; however, in the capture in issue 11351,
+             * a frame with an HT Control field, with a radiotap header,
+             * has no MCS, VHT, or HE field in that header, so Wireshark
+             * has no clue that it's an HT, VHT, or HE field. assumed that
+             * this meant that it wouldn't have an HT Control field even
+             * if it's a QoS field with +HTC/Order set, and misdissected
+             * it.  Omnipeek, which also appeared to have no clue that it
+             * was an HT or VHT field - it called it an 802.11b frame - *did*
+             * dissect the HT Control field.  Therefore, we must not require
+             * an indication that a QoS frame is an HT, VHT, or HE frame
+             * in order to dissect it a having an HT Control field.
+             */
+            hdr_len += 4;
+            htc_len = 4;
           }
         }
+
+        /*
+         * Does it look as if we have a mesh header?
+         * Look at the Mesh Control subfield of the QoS field and at the
+         * purported mesh flag fields.
+         */
+        qos_control = tvb_get_letohs(tvb, qosoff);
+        if (tvb_bytes_exist(tvb, hdr_len, 1)) {
+          meshoff = hdr_len;
+          mesh_flags = tvb_get_guint8(tvb, meshoff);
+          if (has_mesh_control(fcf, qos_control, mesh_flags)) {
+            /* Yes, add the length of that in as well. */
+            meshctl_len = find_mesh_control_length(mesh_flags);
+            hdr_len += meshctl_len;
+          }
+        }
+      } else {
+        /*
+         * For locally originated mesh frames, the QoS header may be added
+         * by the hardware, and no present in wireshark captures.  This
+         * poses a problem as the QoS header indicates the presence of the
+         * mesh control header.
+         *
+         * Instead of QoS, we use a few heuristics to determine the presence
+         * of the mesh control header, which is tricky because it can have a
+         * variable length.
+         *
+         * Assume minimal length, and then correct if wrong.
+         */
+        meshctl_len = find_mesh_control_length(0);
+        if (tvb_bytes_exist(tvb, hdr_len, meshctl_len)) {
+          meshoff = hdr_len;
+          mesh_flags = tvb_get_guint8(tvb, meshoff);
+          /* now find correct length */
+          meshctl_len = find_mesh_control_length(mesh_flags);
+          /* ... and try to read two bytes of next header */
+          if (tvb_bytes_exist(tvb, hdr_len, meshctl_len + 2)) {
+            guint16 next_header = tvb_get_letohs(tvb, meshoff + meshctl_len);
+            if (has_mesh_control_local(fcf, mesh_flags, next_header)) {
+              /* Yes, add the length of that in as well. */
+              hdr_len += meshctl_len;
+              break;
+            }
+          }
+        }
+        /* failed to find a mesh header */
+        meshctl_len = 0;
       }
-      /* failed to find a mesh header */
-      meshctl_len = 0;
     }
     break;
 
@@ -25415,7 +25523,7 @@ dissect_ieee80211_common(tvbuff_t *tvb, packet_info *pinfo,
                                            "IEEE 802.11 %s", fts_str);
   hdr_tree = proto_item_add_subtree(ti, ett_80211);
 
-  dissect_frame_control(hdr_tree, tvb, option_flags, 0, pinfo);
+  dissect_frame_control(hdr_tree, tvb, option_flags, 0, pinfo, isDMG);
   dissect_durid(hdr_tree, tvb, frame_type_subtype, 2);
 
   switch (phdr->fcs_len)
@@ -25585,7 +25693,7 @@ dissect_ieee80211_common(tvbuff_t *tvb, packet_info *pinfo,
         {
           cw_tree = proto_tree_add_subtree(hdr_tree, tvb, offset, 2,
                       ett_cntrl_wrapper_fc, NULL, "Contained Frame Control");
-          dissect_frame_control(cw_tree, tvb, 0, offset, pinfo);
+          dissect_frame_control(cw_tree, tvb, 0, offset, pinfo, isDMG);
           dissect_ht_control(pinfo, hdr_tree, tvb, offset + 2);
           offset += 6;
           hdr_tree = proto_tree_add_subtree(hdr_tree, tvb, offset, 2,
@@ -26708,79 +26816,78 @@ dissect_ieee80211_common(tvbuff_t *tvb, packet_info *pinfo,
           call_dissector(llc_handle, msdu_tvb, pinfo, subframe_tree);
           msdu_offset = roundup2(msdu_offset+msdu_length, 4);
         } while (tvb_reported_length_remaining(next_tvb, msdu_offset) > 14);
+      } else {
+        /* I guess some bridges take Netware Ethernet_802_3 frames,
+           which are 802.3 frames (with a length field rather than
+           a type field, but with no 802.2 header in the payload),
+           and just stick the payload into an 802.11 frame.  I've seen
+           captures that show frames of that sort.
 
-        break;
-      }
-      /* I guess some bridges take Netware Ethernet_802_3 frames,
-         which are 802.3 frames (with a length field rather than
-         a type field, but with no 802.2 header in the payload),
-         and just stick the payload into an 802.11 frame.  I've seen
-         captures that show frames of that sort.
+           We also handle some odd form of encapsulation in which a
+           complete Ethernet frame is encapsulated within an 802.11
+           data frame, with no 802.2 header.  This has been seen
+           from some hardware.
 
-         We also handle some odd form of encapsulation in which a
-         complete Ethernet frame is encapsulated within an 802.11
-         data frame, with no 802.2 header.  This has been seen
-         from some hardware.
+           On top of that, at least at some point it appeared that
+           the OLPC XO sent out frames with two bytes of 0 between
+           the "end" of the 802.11 header and the beginning of
+           the payload. Something similar has also been observed
+           with Atheros chipsets. There the sequence control field
+           seems repeated.
 
-         On top of that, at least at some point it appeared that
-         the OLPC XO sent out frames with two bytes of 0 between
-         the "end" of the 802.11 header and the beginning of
-         the payload. Something similar has also been observed
-         with Atheros chipsets. There the sequence control field
-         seems repeated.
+           So, if the packet doesn't start with 0xaa 0xaa:
 
-         So, if the packet doesn't start with 0xaa 0xaa:
+             we first use the same scheme that linux-wlan-ng does to detect
+             those encapsulated Ethernet frames, namely looking to see whether
+             the frame either starts with 6 octets that match the destination
+             address from the 802.11 header or has 6 octets that match the
+             source address from the 802.11 header following the first 6 octets,
+             and, if so, treat it as an encapsulated Ethernet frame;
 
-           we first use the same scheme that linux-wlan-ng does to detect
-           those encapsulated Ethernet frames, namely looking to see whether
-           the frame either starts with 6 octets that match the destination
-           address from the 802.11 header or has 6 octets that match the
-           source address from the 802.11 header following the first 6 octets,
-           and, if so, treat it as an encapsulated Ethernet frame;
-
-           otherwise, we use the same scheme that we use in the Ethernet
-           dissector to recognize Netware 802.3 frames, namely checking
-           whether the packet starts with 0xff 0xff and, if so, treat it
-           as an encapsulated IPX frame, and then check whether the
-           packet starts with 0x00 0x00 and, if so, treat it as an OLPC
-           frame, or check the packet starts with the repetition of the
-           sequence control field and, if so, treat it as an Atheros frame. */
-      heur_dtbl_entry_t  *hdtbl_entry;
-      if (dissector_try_heuristic(heur_subdissector_list, next_tvb, pinfo, tree, &hdtbl_entry, NULL)) {
-        pinfo->fragmented = save_fragmented;
-        goto end_of_wlan; /* heuristics dissector handled it. */
-      }
-      encap_type = ENCAP_802_2;
-      if (tvb_bytes_exist(next_tvb, 0, 2)) {
-        octet1 = tvb_get_guint8(next_tvb, 0);
-        octet2 = tvb_get_guint8(next_tvb, 1);
-        if ((octet1 != 0xaa) || (octet2 != 0xaa)) {
-          if ((tvb_memeql(next_tvb, 6, (const guint8 *)pinfo->dl_src.data, 6) == 0) ||
-              (tvb_memeql(next_tvb, 0, (const guint8 *)pinfo->dl_dst.data, 6) == 0))
-            encap_type = ENCAP_ETHERNET;
-          else if ((octet1 == 0xff) && (octet2 == 0xff))
-            encap_type = ENCAP_IPX;
-          else if (((octet1 == 0x00) && (octet2 == 0x00)) ||
-                   (((octet2 << 8) | octet1) == seq_control)) {
-            proto_tree_add_item(tree, hf_ieee80211_mysterious_olpc_stuff, next_tvb, 0, 2, ENC_NA);
-            next_tvb = tvb_new_subset_remaining(next_tvb, 2);
+             otherwise, we use the same scheme that we use in the Ethernet
+             dissector to recognize Netware 802.3 frames, namely checking
+             whether the packet starts with 0xff 0xff and, if so, treat it
+             as an encapsulated IPX frame, and then check whether the
+             packet starts with 0x00 0x00 and, if so, treat it as an OLPC
+             frame, or check the packet starts with the repetition of the
+             sequence control field and, if so, treat it as an Atheros frame. */
+        heur_dtbl_entry_t  *hdtbl_entry;
+        if (dissector_try_heuristic(heur_subdissector_list, next_tvb, pinfo, tree, &hdtbl_entry, NULL)) {
+          pinfo->fragmented = save_fragmented;
+          goto end_of_wlan; /* heuristics dissector handled it. */
+        }
+        encap_type = ENCAP_802_2;
+        if (tvb_bytes_exist(next_tvb, 0, 2)) {
+          octet1 = tvb_get_guint8(next_tvb, 0);
+          octet2 = tvb_get_guint8(next_tvb, 1);
+          if ((octet1 != 0xaa) || (octet2 != 0xaa)) {
+            if ((tvb_memeql(next_tvb, 6, (const guint8 *)pinfo->dl_src.data, 6) == 0) ||
+                (tvb_memeql(next_tvb, 0, (const guint8 *)pinfo->dl_dst.data, 6) == 0))
+              encap_type = ENCAP_ETHERNET;
+            else if ((octet1 == 0xff) && (octet2 == 0xff))
+              encap_type = ENCAP_IPX;
+            else if (((octet1 == 0x00) && (octet2 == 0x00)) ||
+                     (((octet2 << 8) | octet1) == seq_control)) {
+              proto_tree_add_item(tree, hf_ieee80211_mysterious_olpc_stuff, next_tvb, 0, 2, ENC_NA);
+              next_tvb = tvb_new_subset_remaining(next_tvb, 2);
+            }
           }
         }
-      }
 
-      switch (encap_type) {
+        switch (encap_type) {
 
-      case ENCAP_802_2:
-        call_dissector(llc_handle, next_tvb, pinfo, tree);
-        break;
+        case ENCAP_802_2:
+          call_dissector(llc_handle, next_tvb, pinfo, tree);
+          break;
 
-      case ENCAP_ETHERNET:
-        call_dissector(eth_withoutfcs_handle, next_tvb, pinfo, tree);
-        break;
+        case ENCAP_ETHERNET:
+          call_dissector(eth_withoutfcs_handle, next_tvb, pinfo, tree);
+          break;
 
-      case ENCAP_IPX:
-        call_dissector(ipx_handle, next_tvb, pinfo, tree);
-        break;
+        case ENCAP_IPX:
+          call_dissector(ipx_handle, next_tvb, pinfo, tree);
+          break;
+        }
       }
       break;
 
@@ -27867,9 +27974,9 @@ proto_register_ieee80211(void)
       NULL, HFILL }},
 
     {&hf_ieee80211_fc_order,
-     {"Order flag", "wlan.fc.order",
+     {"+HTC/Order flag", "wlan.fc.order",
       FT_BOOLEAN, 8, TFS(&order_flags), FLAG_ORDER,
-      "Strictly ordered flag", HFILL }},
+      "HT Control present/strictly ordered flag", HFILL }},
 
     {&hf_ieee80211_assoc_id,
      {"Association ID", "wlan.aid",
@@ -39649,12 +39756,16 @@ proto_register_ieee80211(void)
         "This TWT Setup Command is not allowed, check the TWT Request field", EXPFILL }},
 
     { &ei_ieee80211_invalid_control_word,
-      { "wlan.htc.he.a_control.invalid", PI_PROTOCOL, PI_MALFORMED,
+      { "wlan.htc.he.a_control.invalid", PI_PROTOCOL, PI_ERROR,
         "Invalid control word", EXPFILL }},
 
     { &ei_ieee80211_invalid_control_id,
-      { "wlan.htc.he.a_control.ctrl_id.invalid", PI_PROTOCOL, PI_MALFORMED,
+      { "wlan.htc.he.a_control.ctrl_id.invalid", PI_PROTOCOL, PI_ERROR,
         "Invalid control word", EXPFILL }},
+
+    { &ei_ieee80211_htc_in_dmg_packet,
+      { "wlan.htc_in_dmg_packet", PI_PROTOCOL, PI_ERROR,
+        "DMG frame has the +HTC/Order bit set", EXPFILL }},
   };
 
   expert_module_t *expert_ieee80211;

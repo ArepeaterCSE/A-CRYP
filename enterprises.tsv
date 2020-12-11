@@ -5,7 +5,7 @@
 # The format used here is: <NUMERICAL_ID><SPACE><NAME>
 # Where SPACE can be any sequence of spaces and tabs.
 #
-# (last updated 2020-10-24)
+# (last updated 2020-12-04)
 
 0	Reserved
 1	NxNetworks
@@ -1419,7 +1419,7 @@
 1411	Juniper Networks/Funk Software
 1412	DunsGate, a Dun and Bradstreet Company
 1413	AFP
-1414	VertexRSI, Controls and Structures
+1414	Communications & Power Industries, Satcom Division
 1415	The Williams Companies, Inc.
 1416	ASP Technologies, Inc.
 1417	Philips Communication Systems
@@ -5442,7 +5442,7 @@
 5451	SEGAINTERSETTLE AG
 5452	Business Layers
 5453	Intelis, Inc
-5454	Trango Systems, Inc.
+5454	Trango Networks, LLC
 5455	Artemis Management Systems
 5456	FOCUS Online GmbH
 5457	CastleNet Technology Inc.
@@ -9607,7 +9607,7 @@
 9630	e-moveum
 9631	eSniff, Inc.
 9632	Individual
-9633	SED Systems
+9633	Calian, Ltd.
 9634	API Networks, Inc
 9635	Tropico Sistemas e Telecomunica=E7=F5es SA
 9636	netFORMAT GmbH
@@ -13179,7 +13179,7 @@
 13310	wwwolf
 13311	Joys Online, Inc
 13312	Factor-TS Ltd.
-13313	Analog Devices, Inc
+13313	ANALOG
 13314	Blank
 13315	BlueCat Networks
 13316	Byteworks
@@ -36576,7 +36576,7 @@
 36746	Papendorf Software Engineering GmbH
 36747	Vertica A/S
 36748	Leine & Linde AB
-36749	European Media Laboratory GmbH
+36749	EML Speech Technology GmbH
 36750	JaCoTec
 36751	RPC Scandinavia
 36752	Datasinc
@@ -38223,7 +38223,7 @@
 38395	Phillips Foods, Inc.
 38396	Flinders Christian Community College Inc
 38397	TSB - Tiefdruck Schwann-Bagel GmbH & Co.KG
-38398	ZAO TD BOVID
+38398	AO TD BOVID
 38399	Kloeckner & Co SE
 38400	nfon AG
 38401	Veridian Solutions Pty. Ltd
@@ -40669,7 +40669,7 @@
 40844	MAC&C LLC
 40845	Veris Industries
 40846	Endurance Services	# formerly 'Montpelier Technical Resources Ltd'
-40847	CRDP de l'Académie de Versailles
+40847	Académie de Versailles
 40848	VeriFyle, Inc.
 40849	Ceiec Electric Technology Inc.
 40850	Kongsberg Spacetec AS
@@ -46800,7 +46800,7 @@
 46980	Ondics GmbH
 46981	Netclient as
 46982	Smart Concepts B.V.
-46983	inIT - Institute Industrial IT, Ostwestfalen-Lippe University of Applied Sciences
+46983	inIT - Institute Industrial IT, OWL University of Applied Sciences and Arts
 46984	SABO Elektronik GmbH
 46985	Marcus Portmann
 46986	Meister Rechtsanwaelte
@@ -56288,3 +56288,184 @@
 56484	Aniruddha Telemetry systems
 56485	IANT GmbH
 56486	BattleCrate Ltd
+56487	IERUS Technologies, Inc.
+56488	Xolaris AB
+56489	UANATACA EL SALVADOR, S.A. DE C.V.
+56490	Wildboar Software
+56491	AvD Wirtschaftsdienst GmbH
+56492	Nexteer Automotive Poland
+56493	Awake Software
+56494	Almariya Trust Services SLU
+56495	Quanzhou Kingtone Optic & Electronic Technology Co.,Ltd.
+56496	Lacerda Tecnologia
+56497	Webb Electronics
+56498	Mei Sheng Textiles Vietnam Co., Ltd
+56499	Psomagen inc
+56500	Maryland Judiciary - Administrative Office of the Courts
+56501	AB Handshake Corporation
+56502	AVUTEC
+56503	Bachleitner Technology GmbH
+56504	grammm GmbH
+56505	Premier Suburban Medical Group, PLLC
+56506	Project Antrea
+56507	Kennedy Engineering
+56508	AMETEK Solidstate Controls
+56509	Mensing Jochim
+56510	ShenZhen SureCall COMM Tech Co., Ltd
+56511	JCC PAYMENT SYSTEMS LTD
+56512	Vizolution Ltd
+56513	Hottinger Brüel & Kjær
+56514	Institute of Physics Bhubaneswar
+56515	Facultad de Ingeniería - UBA
+56516	Hermann Stemberger
+56517	n0n3's
+56518	FyeLabs Inc.
+56519	Home Lab
+56520	SISPI SISTEMA PALERMO INNOVAZIONE S.P.A.
+56521	Jesse Coretta
+56522	Jokey Holding GmbH & Co.KG
+56523	AKSA-SDS, Islamabad
+56524	Magellan Midstream Partners
+56525	EBE Elektro-Bau-Elemente GmbH
+56526	Telcan Inc.
+56527	Stadt Rorschach
+56528	ADMIT Sp. z o.o. Sp. k.
+56529	Ethra Tech S.r.L.
+56530	Zentive Group
+56531	Daryl P Kelly, LLC
+56532	NAL Research Corporation
+56533	Dowslake Technologies
+56534	Net Ice 9 LTD
+56535	Great Wall Motor Company Limited.
+56536	HUARUI EXPON(henan) Technology Co.,Ltd.
+56537	AVAP
+56538	Portsmouth City Council
+56539	Horry County Airports
+56540	N-Squared Software (NZ) Limited
+56541	Mperativ, Inc.
+56542	Guardicore
+56543	Mälby bioenergi och skog
+56544	LIQUIDPLUS
+56545	Primax Technologies Inc.
+56546	Regionalne Centrum Bezpieczeństwa w Olsztynie
+56547	Northeastern University
+56548	Qsaúde Operadora de Saúde
+56549	abancert.cl
+56550	Indiana Wesleyan University
+56551	S&B Engineers and Constructors
+56552	CELOG PARTICIPATIONS
+56553	OPT-NC
+56554	Cabtronix AG
+56555	Shenzhen Gullpower Technology Co.Ltd.
+56556	Evangelische Stiftung Alsterdorf
+56557	Oleg's Lab
+56558	CARTI Cancer Center
+56559	DICOM SDL
+56560	Schnapke GbR
+56561	Timor Sommer, Software- und Systemarchitektur
+56562	converge-it
+56563	Succ Inc.
+56564	Tobias L.
+56565	nexgenwave
+56566	Billingo Technologies Zrt.
+56567	EDNA (OSK LLC)
+56568	Nefos IT bv
+56569	Notre Dame High School
+56570	Melissa Maxwell Independent Contractor Administrative Assistant
+56571	ZHEJIAGN SHIP ELECTRONICS & TECHNOLOGY CO., LED.
+56572	SHENZHEN INCREASE TECHNOLOGY CO., LTD.
+56573	Battenhausen GmbH
+56574	endoo GmbH
+56575	Galvanotek Embalagens LTDA
+56576	Kulturkosmos Müritz e.V.
+56577	WATCHMYDC ANALYTICS OY
+56578	Comda LTD
+56579	Computer Engineering Service Co., Ltd.
+56580	Address Institut für Höhere Studien – Institute for Advanced Studies (IHS)
+56581	Lucy Electric
+56582	LGI Ltd
+56583	NTT Global
+56584	Blue Cross Blue Shield of Vermont
+56585	Dr. D. Kolokythopoulos - Medical Practice
+56586	ALLIANCE FORETS BOIS
+56587	Tiller Technologies Limited
+56588	VelocIT Powered by DSi
+56589	ScoutLink
+56590	Aryagami Cloud Services
+56591	NPO RTS
+56592	Moog Defense and Space
+56593	Niedersaechsisches Justizministerium (Ministry of Justice, State of Lower Saxony)
+56594	noortec.com
+56595	Siera
+56596	MTK LLC
+56597	RiverHills Bank
+56598	Nettie Trust Services
+56599	John Knox Village of Central Florida
+56600	Gisual, Inc.
+56601	WATTS Battery LTD
+56602	van Happen Containers
+56603	Peeeks BV
+56604	AutoCanada Software Inc.
+56605	Wojewódzki Szpital Zespolony im. Stanisława Rybickiego w Skierniewicach (Provincial Complex Hospital Stanisław Rybicki in Skierniewice)
+56606	APC Technology
+56607	Beijing Fineone Technology Co.,Ltd.
+56608	Miltera Elektronik Ltd. Sti.
+56609	Airbus CyberSecurity GmbH
+56610	Innova Bilişim Çözümleri A.Ş.
+56611	Kurt Jähnig GmbH & Co. KG
+56612	Futurum Fastigheter i Örebro AB
+56613	Jhol Momo Udhyog
+56614	杭州中恒电气股份有限公司 (Hangzhou Zhongheng Electric Co., Ltd.)
+56615	itk communications GmbH
+56616	Dr. Anibal Avila
+56617	Disastrophy
+56618	Bank of Taiwan Los Angeles Branch
+56619	Mneme
+56620	Xacria SRL
+56621	Caban Systems
+56622	Maxlink Industria e Eletrônica LTDA
+56623	Raidiam Services Ltd
+56624	ANDBANK MONACO
+56625	GlaxoSmithKline Consumer Healthcare
+56626	Kozhukhar IP
+56627	Sigur
+56628	Baker College
+56629	Ostwestfalen-Lippe-IT
+56630	Azure Radio Solutions
+56631	JSC Basisbank
+56632	Brompton Technology Limited
+56633	Associação Brasileira das Empresas de Cartões de Crédito e Serviços - ABECS
+56634	ysaf
+56635	Betop Technologies
+56636	Lars Lehmann
+56637	Austrian Power Grid AG
+56638	Luke Granger-Brown
+56639	Ravensdown Ltd
+56640	ITLab
+56641	Ministerul Lucrarilor Publice, Dezvoltarii si Administratiei
+56642	SafeTwice
+56643	Paysera
+56644	Brock Enterprises
+56645	Strategic Explorations LTD
+56646	Hermes Telecom
+56647	Infotech Junction Inc
+56648	Amphenol Socapex
+56649	FOSSTECH SOLUTIONS PTE LTD
+56650	City administration Bern test
+56651	Soha Jin
+56652	北斗时源（北京）科技有限公司 (Beidou Shiyuan (Beijing) Technology Co., Ltd.)
+56653	Varde kommune
+56654	Herlev Kommune
+56655	Lona
+56656	National Research University Higher School of Economics
+56657	Monocle Security
+56658	EMBDIT IT-Solutions
+56659	中科腾龙信息技术有限公司 (PTEROSAUR)
+56660	CatIO Network
+56661	北京中超伟业信息安全技术股份有限公司 (Beijing Zhongchao Weiye Information Security Technology Co., Ltd.)
+56662	Sitemaster, Lda
+56663	Herzog Enterprises, Inc.
+56664	PinkRoccade Local Government BV
+56665	HUSS B.V.
+56666	Flaxseed Labs
+56667	shenzhen FranklinWH Technology .,LTD

@@ -9208,8 +9208,8 @@ Um zum Beispiel eine neue Datei zu jeder vollen Stunde zu haben, 1 Stunde angebe
         <translation>Frame</translation>
     </message>
     <message>
-        <source>TextLabel</source>
-        <translation>Textbeschriftung</translation>
+        <source>Loading</source>
+        <translation>Laden</translation>
     </message>
 </context>
 <context>

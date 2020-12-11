@@ -9208,8 +9208,8 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
         <translation>Frame</translation>
     </message>
     <message>
-        <source>TextLabel</source>
-        <translation>EtichettaTesto</translation>
+        <source>Loading</source>
+        <translation>Caricamento</translation>
     </message>
 </context>
 <context>
