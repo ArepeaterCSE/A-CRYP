@@ -1,3 +1,16 @@
+wireshark (3.4.1-1) UNRELEASED; urgency=medium
+
+  * Build depend on libbcg729-dev for G.729 codec support
+  * debian/watch: Monitor new tags on gitlab.com
+  * New upstream version 3.4.1
+    - security fixes:
+      - Kafka dissector memory leak. (CVE-2020-26418)
+      - USB HID dissector crash. (CVE-2020-26421)
+      - RTPS dissector memory leak. (CVE-2020-26420)
+      - Multiple dissector memory leak. (CVE-2020-26419)
+
+ -- Balint Reczey <rbalint@ubuntu.com>  Fri, 11 Dec 2020 23:38:37 +0100
+
 wireshark (3.4.0-1) unstable; urgency=medium
 
   * Upload to unstable
