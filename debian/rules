@@ -20,9 +20,6 @@ GIT_VERSION = "Git v$(DEB_VERSION_UPSTREAM)" packaged as "$(DEB_VERSION)"
 export DH_OPTIONS
 
 export DEB_BUILD_MAINT_OPTIONS = hardening=+all
-ifneq (,$(filter $(distrelease),wheezy))
-export DEB_LDFLAGS_MAINT_APPEND = -Wl,-Bsymbolic
-endif
 
 export docdir = /usr/share/doc/wireshark-doc
 %:
@@ -48,14 +45,8 @@ override_dh_auto_build-indep:
 	PYTHONWARNINGS='ignore:The same:UserWarning::0' \
 	$(MAKE) -C $(CURDIR)/obj-* asn1
 	dh_auto_build
-ifeq (,$(filter $(distrelease),trusty))
-	$(MAKE) -C $(CURDIR)/obj-* user_guide_html developer_guide_html
-	# fix links in documentation
-	sed -i "s|$(CURDIR)/docbook|..|" obj-*/docbook/ws*g_html_chunked/*.html
-else
 	# skip building documentation, asciidoctor is too old
 	(cd obj-* && mkdir wsdg_html_chunked wsug_html_chunked)
-endif
 
 override_dh_strip:
 	dh_strip --ddeb-migration="wireshark-dbg (<< 2.0.1+g59ea380-12.0.1+g59ea380-2~)" || dh_strip
