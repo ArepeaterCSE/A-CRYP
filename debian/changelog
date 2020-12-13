@@ -1,4 +1,4 @@
-wireshark (3.4.1-1) UNRELEASED; urgency=medium
+wireshark (3.4.1-1) unstable; urgency=medium
 
   * Build depend on libbcg729-dev for G.729 codec support
   * debian/watch: Monitor new tags on gitlab.com
