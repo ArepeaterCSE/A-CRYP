@@ -1,3 +1,15 @@
+wireshark (3.4.2-1) UNRELEASED; urgency=medium
+
+  * debian/wireshark-common: Simplify delgroup usage in postrm
+  * debian/rules: Drop special handling of wheezy and trusty releases
+  * debian/control: Add back build-dependency on libglib2.0-dev.
+    It is not pulled in transitively on Xenial.
+  * New upstream version 3.4.2
+    - security fixes:
+      - QUIC dissector crash (CVE-2020-26422)
+
+ -- Balint Reczey <rbalint@ubuntu.com>  Mon, 21 Dec 2020 16:18:07 +0100
+
 wireshark (3.4.1-1) unstable; urgency=medium
 
   * Build depend on libbcg729-dev for G.729 codec support
