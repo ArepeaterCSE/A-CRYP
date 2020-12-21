@@ -60,7 +60,8 @@ XZ_VERSION=5.2.3
 LZIP_VERSION=1.19
 
 #
-# CMake is required to do the build.
+# CMake is required to do the build - and to build some of the
+# dependencies.
 #
 # Sigh.  CMake versions 3.7 and later fail on Lion due to issues with
 # Lion's libc++, and CMake 3.5 and 3.6 have an annoying "Make sure the
@@ -326,8 +327,8 @@ uninstall_autoconf() {
         #
         # automake and libtool depend on this, so uninstall them.
         #
-        uninstall_libtool
-        uninstall_automake
+        uninstall_libtool "$@"
+        uninstall_automake "$@"
 
         echo "Uninstalling GNU autoconf:"
         cd autoconf-$installed_autoconf_version
@@ -446,6 +447,7 @@ uninstall_ninja() {
     if [ ! -z "$installed_ninja_version" ]; then
         echo "Uninstalling Ninja:"
         sudo rm /usr/local/bin/ninja
+        rm ninja-$installed_ninja_version-done
         if [ "$#" -eq 1 -a "$1" = "-r" ] ; then
             rm -f ninja-mac-v$installed_ninja_version.zip
         fi
@@ -740,7 +742,7 @@ install_glib() {
         # will be set to /usr/include (in those older versions of the
         # developer tools, there is a /usr/include directory).
         #
-        includedir=`xcrun --show-sdk-path 2>/dev/null`/usr/include
+        includedir=`SDKROOT="$SDKPATH" xcrun --show-sdk-path 2>/dev/null`/usr/include
         if grep -qs '#define.*MACOSX' $includedir/ffi/fficonfig.h
         then
             # It's defined, nothing to do
@@ -1372,9 +1374,12 @@ uninstall_lz4() {
         cd lz4-$installed_lz4_version
         $DO_MAKE_UNINSTALL || exit 1
         #
-        # lz4 uses cmake and doesn't support "make distclean"
+        # lz4's Makefile doesn't support "make distclean"; just do
+        # "make clean".  Perhaps not using autotools means that
+        # there's no need for "make distclean".
         #
         # make distclean || exit 1
+        make clean || exit 1
         cd ..
         rm lz4-$installed_lz4_version-done
 
@@ -1529,17 +1534,20 @@ uninstall_libssh() {
         echo "Uninstalling libssh:"
         cd libssh-$installed_libssh_version
         #
-        # libssh uses cmake and doesn't support "make uninstall"
+        # libssh uses cmake and doesn't support "make uninstall";
+        # just remove what we know it installs.
         #
         # $DO_MAKE_UNINSTALL || exit 1
-        sudo rm -rf /usr/local/lib/libssh*
-        sudo rm -rf /usr/local/include/libssh
-        sudo rm -rf /usr/local/lib/pkgconfig/libssh*
-        sudo rm -rf /usr/local/lib/cmake/libssh
+        $DO_RM -rf /usr/local/lib/libssh* \
+                   /usr/local/include/libssh \
+                   /usr/local/lib/pkgconfig/libssh* \
+                   /usr/local/lib/cmake/libssh || exit 1
         #
-        # libssh uses cmake and doesn't support "make distclean"
+        # libssh uses cmake and doesn't support "make distclean";
+        # just remove the entire build directory.
         #
         # make distclean || exit 1
+        rm -rf build || exit 1
         cd ..
         rm libssh-$installed_libssh_version-done
 
@@ -1885,17 +1893,20 @@ uninstall_brotli() {
         echo "Uninstalling brotli:"
         cd brotli-$installed_brotli_version
         #
-        # brotli uses cmake on macOS and doesn't support "make uninstall"
+        # brotli uses cmake on macOS and doesn't support "make uninstall";
+        # just remove what we know it installs.
         #
         # $DO_MAKE_UNINSTALL || exit 1
-        sudo rm -rf /usr/local/bin/brotli
-        sudo rm -rf /usr/local/lib/libbrotli*
-        sudo rm -rf /usr/local/include/brotli
-        sudo rm -rf /usr/local/lib/pkgconfig/libbrotli*
+        $DO_RM -rf /usr/local/bin/brotli \
+                   /usr/local/lib/libbrotli* \
+                   /usr/local/include/brotli \
+                   /usr/local/lib/pkgconfig/libbrotli* || exit 1
         #
-        # brotli uses cmake on macOS and doesn't support "make distclean"
+        # brotli uses cmake on macOS and doesn't support "make distclean";
+        # just remove the enire build directory.
         #
         # make distclean || exit 1
+        rm -rf build_dir || exit 1
         cd ..
         rm brotli-$installed_brotli_version-done
 
@@ -2642,8 +2653,9 @@ uninstall_all() {
 # (If that's not the case, this test needs to check the subdirectories
 # as well.)
 #
-# If not, do "make install", "make uninstall", the removes for Lua,
-# and the renames of [g]libtool* with sudo.
+# If not, do "make install", "make uninstall", the removes for
+# dependencies that don't support "make uninstall", and the renames
+# of [g]libtool* with sudo.
 #
 if [ -w /usr/local ]
 then
@@ -2809,9 +2821,33 @@ fi
 if [ ! -z "$min_osx_target" ]
 then
     #
-    # Get the real version - strip off the "10.".
+    # Get the major and minor version of the target release.
+    # We assume it'll be a while before there's a macOS 100. :-)
     #
-    deploy_real_version=`echo "$min_osx_target" | sed -n 's/10\.\(.*\)/\1/p'`
+    case "$min_osx_target" in
+
+    [1-9][0-9].*)
+        #
+        # major.minor.
+        #
+        min_osx_target_major=`echo "$min_osx_target" | sed -n 's/\([1-9][0-9]*\)\..*/\1/p'`
+        min_osx_target_minor=`echo "$min_osx_target" | sed -n 's/[1-9][0-9]*\.\(.*\)/\1/p'`
+        ;;
+
+    [1-9][0-9])
+        #
+        # Just a major version number was specified; make the minor
+        # version 0.
+        #
+        min_osx_target_major="$min_osx_target"
+        min_osx_target_minor=0
+        ;;
+
+    *)
+        echo "macosx-setup.sh: Invalid target release $min_osx_target" 1>&2
+        exit 1
+        ;;
+    esac
 
     #
     # Search each directory that might contain SDKs.
@@ -2835,20 +2871,24 @@ then
 
         #
         # Get a list of all the SDKs in that directory, if any.
+        # We assume it'll be a while before there's a macOS 100. :-)
         #
-        sdklist=`(cd "$sdksdir"; ls -d MacOSX10.[0-9]*.sdk 2>/dev/null)`
+        sdklist=`(cd "$sdksdir"; ls -d MacOSX[1-9][0-9].[0-9]*.sdk 2>/dev/null)`
 
         for sdk in $sdklist
         do
             #
-            # Get the real version for this SDK.
+            # Get the major and minor version for this SDK.
             #
-            sdk_real_version=`echo "$sdk" | sed -n 's/MacOSX10\.\(.*\)\.sdk/\1/p'`
+            sdk_major=`echo "$sdk" | sed -n 's/MacOSX\([1-9][0-9]*\)\..*\.sdk/\1/p'`
+            sdk_minor=`echo "$sdk" | sed -n 's/MacOSX[1-9][0-9]*\.\(.*\)\.sdk/\1/p'`
 
             #
             # Is it for the deployment target or some later release?
             #
-            if test "$sdk_real_version" -ge "$deploy_real_version"
+            if test "$sdk_major" -gt "$min_osx_target_major" -o \
+                \( "$sdk_major" -eq "$min_osx_target_major" -a \
+                   "$sdk_minor" -ge "$min_osx_target_minor" \)
             then
                 #
                 # Yes, use it.
@@ -2866,7 +2906,7 @@ then
     fi
 
     SDKPATH="$sdkpath"
-    echo "Using the 10.$sdk_real_version SDK"
+    echo "Using the $sdk_major.$sdk_minor SDK"
 
     #
     # Make sure there are links to /usr/local/include and /usr/local/lib
