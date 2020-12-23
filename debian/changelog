@@ -1,4 +1,4 @@
-wireshark (3.4.2-1) unstable; urgency=medium
+wireshark (3.4.2-1) UNRELEASED; urgency=medium
 
   * debian/wireshark-common: Simplify delgroup usage in postrm
   * debian/rules: Drop special handling of wheezy and trusty releases
