@@ -1,4 +1,4 @@
-wireshark (3.4.2-1) UNRELEASED; urgency=medium
+wireshark (3.4.2-1) unstable; urgency=medium
 
   * debian/wireshark-common: Simplify delgroup usage in postrm
   * debian/rules: Drop special handling of wheezy and trusty releases
@@ -7,8 +7,10 @@ wireshark (3.4.2-1) UNRELEASED; urgency=medium
   * New upstream version 3.4.2
     - security fixes:
       - QUIC dissector crash (CVE-2020-26422)
+  * Fix matching Lintian overrides
+  * debian/rules: Honor nocheck in override_dh_auto_test
 
- -- Balint Reczey <rbalint@ubuntu.com>  Wed, 23 Dec 2020 21:46:04 +0100
+ -- Balint Reczey <rbalint@ubuntu.com>  Sat, 26 Dec 2020 18:40:56 +0100
 
 wireshark (3.4.1-1) unstable; urgency=medium
 
