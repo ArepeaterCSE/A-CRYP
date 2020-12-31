@@ -153,7 +153,7 @@ LIBSSH_VERSION=0.7.4
 # mmdbresolve
 MAXMINDDB_VERSION=1.3.2
 
-NGHTTP2_VERSION=1.21.0
+NGHTTP2_VERSION=1.39.2
 SPANDSP_VERSION=0.0.6
 if [ "$SPANDSP_VERSION" ]; then
     #
@@ -676,7 +676,7 @@ uninstall_glib() {
 
 install_qt() {
     if [ "$QT_VERSION" -a ! -f qt-$QT_VERSION-done ]; then
-        echo "Downloading, building, and installing Qt:"
+        echo "Downloading and installing Qt:"
         #
         # What you get for this URL might just be a 302 Found reply, so use
         # -L so we get redirected.
