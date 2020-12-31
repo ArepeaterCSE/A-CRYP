@@ -4431,7 +4431,18 @@ set_80211_channel(const char *iface, const char *opt)
     gchar **options = NULL;
 
     options = g_strsplit_set(opt, ",", 4);
-    for (args = 0; options[args]; args++);
+    for (args = 0; options[args]; args++)
+        ;
+
+    ret = ws80211_init();
+    if (ret != WS80211_INIT_OK) {
+        if (ret == WS80211_INIT_NOT_SUPPORTED)
+            cmdarg_err("Setting 802.11 channels is not supported on this platform");
+        else
+            cmdarg_err("Failed to init ws80211: %s", g_strerror(abs(ret)));
+        ret = 2;
+        goto out;
+    }
 
     if (options[0])
         freq = get_nonzero_guint32(options[0], "802.11 channel frequency");
@@ -4451,12 +4462,6 @@ set_80211_channel(const char *iface, const char *opt)
     if (args >= 3 && options[3])
         center_freq2 = get_nonzero_guint32(options[3], "VHT center frequency 2");
 
-    ret = ws80211_init();
-    if (ret) {
-        cmdarg_err("%d: Failed to init ws80211: %s\n", abs(ret), g_strerror(abs(ret)));
-        ret = 2;
-        goto out;
-    }
     ret = ws80211_set_freq(iface, freq, type, center_freq1, center_freq2);
 
     if (ret) {
@@ -4535,6 +4540,23 @@ real_main(int argc, char *argv[])
 
     cmdarg_err_init(dumpcap_cmdarg_err, dumpcap_cmdarg_err_cont);
 
+#ifdef _WIN32
+    create_app_running_mutex();
+
+    /*
+     * Initialize our DLL search path. MUST be called before LoadLibrary
+     * or g_module_open.
+     */
+    ws_init_dll_search_path();
+
+    /* Load wpcap if possible. Do this before collecting the run-time version information */
+    load_wpcap();
+
+    /* ... and also load the packet.dll from wpcap */
+    /* XXX - currently not required, may change later. */
+    /*wpcap_packet_load();*/
+#endif
+
     /* Get the compile-time version information string */
     comp_info_str = get_compiled_version_info(NULL, get_dumpcap_compiled_info);
 
@@ -4550,16 +4572,6 @@ real_main(int argc, char *argv[])
         get_ws_vcs_version_info(), comp_info_str->str, runtime_info_str->str);
     g_string_free(comp_info_str, TRUE);
     g_string_free(runtime_info_str, TRUE);
-
-#ifdef _WIN32
-    create_app_running_mutex();
-
-    /*
-     * Initialize our DLL search path. MUST be called before LoadLibrary
-     * or g_module_open.
-     */
-    ws_init_dll_search_path();
-#endif
 
 #ifdef HAVE_BPF_IMAGE
 #define OPTSTRING_d "d"
@@ -4689,13 +4701,6 @@ real_main(int argc, char *argv[])
 #endif
 
 #ifdef _WIN32
-    /* Load wpcap if possible. Do this before collecting the run-time version information */
-    load_wpcap();
-
-    /* ... and also load the packet.dll from wpcap */
-    /* XXX - currently not required, may change later. */
-    /*wpcap_packet_load();*/
-
     /* Start windows sockets */
     result = WSAStartup( MAKEWORD( 1, 1 ), &wsaData );
     if (result != 0)

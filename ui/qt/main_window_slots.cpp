@@ -459,7 +459,7 @@ void MainWindow::applyRecentPaneGeometry()
         if (master_sizes.length() > 2) {
             master_sizes[1] = master_last_size / 2;
             master_last_size -= master_last_size / 2;
-        } else {
+        } else if (extra_sizes.length() > 0) {
             extra_sizes[0] = extra_last_size / 2;
             extra_last_size -= extra_last_size / 2;
             extra_sizes.last() = extra_last_size;
@@ -3710,7 +3710,12 @@ void MainWindow::goToConversationFrame(bool go_next) {
     gchar     *filter       = NULL;
     dfilter_t *dfcode       = NULL;
     gboolean   found_packet = FALSE;
-    packet_info *pi = &(capture_file_.capFile()->edt->pi);
+    packet_info *pi = capture_file_.packetInfo();
+
+    if (!pi) {
+        // No packet was selected, or multiple packets were selected.
+        return;
+    }
 
     /* Try to build a conversation
      * filter in the order TCP, UDP, IP, Ethernet and apply the

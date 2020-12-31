@@ -5420,7 +5420,7 @@ dissect_r3_cmd_manageuser (tvbuff_t *tvb, guint32 start_offset, guint32 length _
         break;
 
       default :
-        proto_tree_add_string (mu_tree, hf_r3_upstreamfielderror, payload_tvb, offset, dataLength, "Unknown Field Type");
+        proto_tree_add_none_format (mu_tree, hf_r3_upstreamfielderror, payload_tvb, offset, dataLength, "Unknown Field Type");
         break;
     }
 
@@ -6898,7 +6898,7 @@ void proto_register_r3 (void)
 #endif
       { &hf_r3_upstreamfielderror,
         { "Error", "r3.upstreamfield.error",
-          FT_STRING, BASE_NONE, NULL, 0x0,
+          FT_NONE, BASE_NONE, NULL, 0x0,
           NULL, HFILL }
       },
       { &hf_r3_upstreamfieldarray [UPSTREAMFIELD_SERIALNUMBER],

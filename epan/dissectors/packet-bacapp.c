@@ -19,6 +19,7 @@
 #include <epan/to_str.h>
 #include <epan/reassemble.h>
 #include <epan/expert.h>
+#include <epan/proto_data.h>
 #include <epan/stats_tree.h>
 #include "packet-bacapp.h"
 
@@ -43,6 +44,7 @@ static int bacapp_tap = -1;
 #define BACAPP_SEGMENT_NAK 0x02
 #define BACAPP_SENT_BY 0x01
 
+#define BACAPP_MAX_RECURSION_DEPTH 100 // Arbitrary
 
 /**
  * dissect_bacapp ::= CHOICE {
@@ -4749,7 +4751,7 @@ BACnetAccumulatorStatus [] = {
 
 /* These values are (manually) transferred from
  * http://www.bacnet.org/VendorID/BACnet Vendor IDs.htm
- * Version: "As of December 07, 2017"
+ * Version: "As of September 6, 2019"
  */
 
 static const value_string
@@ -5792,6 +5794,144 @@ BACnetVendorIdentifiers [] = {
     { 1036, "Niobrara Research & Development Corporation" },
     { 1037, "Netcom Sicherheitstechnik GmbH" },
     { 1038, "Lumel S.A." },
+    { 1039, "Great Plains Industries, Inc." },
+    { 1040, "Domotica Labs S.R.L" },
+    { 1041, "Energy Cloud, Inc." },
+    { 1042, "Vomatec" },
+    { 1043, "Demma Companies" },
+    { 1044, "Valsena" },
+    { 1045, "Comsys Buertsch AG" },
+    { 1046, "bGrid" },
+    { 1047, "MDJ Software Pty Ltd" },
+    { 1048, "Dimonoff, Inc." },
+    { 1049, "Edomo Systems" },
+    { 1050, "Effektiv, LLC" },
+    { 1051, "SteamOVap" },
+    { 1052, "grandcentrix GmbH" },
+    { 1053, "Weintek Labs, Inc." },
+    { 1054, "Intefox GmbH" },
+    { 1055, "Radius22 Automation Company" },
+    { 1056, "Ringdale, Inc." },
+    { 1057, "Iwaki America" },
+    { 1058, "Bractlet" },
+    { 1059, "STULZ Air Technology Systems, Inc." },
+    { 1060, "Climate Ready Engineering" },
+    { 1061, "Genea Energy Partners" },
+    { 1062, "IoTall Chile" },
+    { 1063, "IKS Co., Ltd." },
+    { 1064, "Yodiwo AB" },
+    { 1065, "TITAN electronic GmbH" },
+    { 1066, "IDEC Corporation" },
+    { 1067, "SIFRI SL" },
+    { 1068, "Thermal Gas Systems Inc." },
+    { 1069, "Building Automation Products, Inc" },
+    { 1070, "Asset Mapping" },
+    { 1071, "Smarteh Company" },
+    { 1072, "Datapod Australia Pty Ltd." },
+    { 1073, "Buildings Alive Pty Ltd" },
+    { 1074, "Digital Elektronik" },
+    { 1075, "Talent Automacao e Tecnologia Ltda" },
+    { 1076, "Norposh Limited" },
+    { 1077, "Merkur Funksysteme AG" },
+    { 1078, "Faster CZ spol. S.r.o" },
+    { 1079, "Eco-Adapt" },
+    { 1080, "Energocentrum Plus, s.r.o" },
+    { 1081, "amBX UK Ltd" },
+    { 1082, "Western Reserve Controls, Inc." },
+    { 1083, "LayerZero Power Systems, Inc." },
+    { 1084, "CIC Jan Hrebec s.r.o." },
+    { 1085, "Sigrov BV" },
+    { 1086, "ISYS-Intelligent Systems" },
+    { 1087, "Gas Detection (Australia) Pty Ltd" },
+    { 1088, "Kinco Automation (Shanghai) Ltd." },
+    { 1089, "Lars Energy, LLC" },
+    { 1090, "Flamefast (UK) Ltd." },
+    { 1091, "Royal Service Air Conditioning" },
+    { 1092, "Ampio Sp. Z o.o." },
+    { 1093, "Inovonics Wireless Corporation" },
+    { 1094, "Nvent Thermal Management" },
+    { 1095, "Sinowell Control System Ltd." },
+    { 1096, "Moxa Inc." },
+    { 1097, "Matrix iControl SDN BHD" },
+    { 1098, "PurpleSwift" },
+    { 1099, "OTIM Technologies" },
+    { 1100, "FlowMate Limited" },
+    { 1101, "Degree Controls, Inc." },
+    { 1102, "Fei Xing (Shanghai) Software Technologies Co., Ltd." },
+    { 1103, "Berg GmbH" },
+    { 1104, "ARENZ.IT" },
+    { 1105, "Edelstrom Electronic Devices & Designing LLC" },
+    { 1106, "Drive Connect, LLC" },
+    { 1107, "DevelopNow" },
+    { 1108, "Poort" },
+    { 1109, "VMEIL Information (Shanghai) Ltd." },
+    { 1110, "Rayleigh Instruments" },
+    { 1111, "Reserved for ASHRAE" },
+    { 1112, "CODEYSYS Development" },
+    { 1113, "Smartware Technologies Group, LLC" },
+    { 1114, "Polar Bear Solutions" },
+    { 1115, "Codra" },
+    { 1116, "Pharos Architectural Controls Ltd" },
+    { 1117, "EngiNear Ltd." },
+    { 1118, "Ad Hoc Electronics" },
+    { 1119, "Unified Microsystems" },
+    { 1120, "Industrieelektronik Brandenburg GmbH" },
+    { 1121, "Hartmann GmbH" },
+    { 1122, "Piscada" },
+    { 1123, "KMB systems, s.r.o." },
+    { 1124, "PowerTech Engineering AS" },
+    { 1125, "Telefonbau Arthur Schwabe GmbH & Co. KG" },
+    { 1126, "Wuxi Fistwelove Technology Co., Ltd." },
+    { 1127, "Prysm" },
+    { 1128, "STEINEL GmbH" },
+    { 1129, "Georg Fischer JRG AG" },
+    { 1130, "Make Develop SL" },
+    { 1131, "Monnit Corporation" },
+    { 1132, "Mirror Life Corporation" },
+    { 1133, "Secure Meters Limited" },
+    { 1134, "PECO" },
+    { 1135, "CCTECH, Inc." },
+    { 1136, "LightFi Limited" },
+    { 1137, "Nice Spa" },
+    { 1138, "Fiber SenSys, Inc." },
+    { 1139, "B&D Buchta und Degeorgi" },
+    { 1140, "Ventacity Systems, Inc." },
+    { 1141, "Hitachi-Johnson Controls Air Conditioning, Inc." },
+    { 1142, "Sage Metering, Inc." },
+    { 1143, "Andel Limited" },
+    { 1144, "ECOSmart Technologies" },
+    { 1145, "S.E.T. Air Conditioning Engineering Co., Limited" },
+    { 1146, "Protec Fire Detection Spain SL" },
+    { 1147, "AGRAMER UG" },
+    { 1148, "Anylink Electronic GmbH" },
+    { 1149, "Schindler, Ltd" },
+    { 1150, "Jibreel Abdeen Est." },
+    { 1151, "Fluidyne Control Systems Pvt. Ltd" },
+    { 1152, "Prism Systems, Inc." },
+    { 1153, "Enertiv" },
+    { 1154, "Mirasoft GmbH & Co. KG" },
+    { 1155, "DUALTECH IT" },
+    { 1156, "Countlogic, LLC" },
+    { 1157, "Kohler" },
+    { 1158, "Chen Sen Controls Co., Ltd." },
+    { 1159, "Greenheck" },
+    { 1160, "Intwine Connect, LLC" },
+    { 1161, "Karlborgs Elkontroll" },
+    { 1162, "Datakom" },
+    { 1163, "Hoga Control AS" },
+    { 1164, "Cool Automation" },
+    { 1165, "Inter Search Co., Ltd" },
+    { 1166, "DABBEL-Automation Intelligence GmbH" },
+    { 1167, "Gadgeon Engineering Smartness" },
+    { 1168, "Coster Group S.r.l." },
+    { 1169, "Walter Mueller AG" },
+    { 1170, "Fluke" },
+    { 1171, "Quintex Systems Ltd" },
+    { 1172, "Senfficient SDN BHD" },
+    { 1173, "Nube iO Operations Pty Ltd" },
+    { 1174, "DAS Integrator Pte Ltd" },
+    { 1175, "CREVIS Co., Ltd" },
+    { 1176, "iSquared software inc." },
     {    0, NULL }
 };
 static value_string_ext BACnetVendorIdentifiers_ext = VALUE_STRING_EXT_INIT(BACnetVendorIdentifiers);
@@ -5862,6 +6002,7 @@ static gint ett_bacapp_value = -1;
 static expert_field ei_bacapp_bad_length = EI_INIT;
 static expert_field ei_bacapp_bad_tag = EI_INIT;
 static expert_field ei_bacapp_opening_tag = EI_INIT;
+static expert_field ei_bacapp_max_recursion_depth_reached = EI_INIT;
 
 static gint32 propertyIdentifier = -1;
 static gint32 propertyArrayIndex = -1;
@@ -7849,6 +7990,14 @@ fAbstractSyntaxNType(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, guint 
     } else {
         g_snprintf(ar, sizeof(ar), "Abstract Type: ");
     }
+
+    unsigned recursion_depth = GPOINTER_TO_UINT(p_get_proto_data(pinfo->pool, pinfo, proto_bacapp, 0));
+    if (++recursion_depth >= BACAPP_MAX_RECURSION_DEPTH) {
+        proto_tree_add_expert(tree, pinfo, &ei_bacapp_max_recursion_depth_reached, tvb, 0, 0);
+        return offset;
+    }
+    p_add_proto_data(pinfo->pool, pinfo, proto_bacapp, 0, GUINT_TO_POINTER(recursion_depth));
+
     while (tvb_reported_length_remaining(tvb, offset) > 0) {  /* exit loop if nothing happens inside */
         lastoffset = offset;
         fTagHeader(tvb, pinfo, offset, &tag_no, &tag_info, &lvt);
@@ -8502,6 +8651,9 @@ fAbstractSyntaxNType(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, guint 
         }
         if (offset <= lastoffset) break;     /* nothing happened, exit loop */
     }
+    recursion_depth = GPOINTER_TO_UINT(p_get_proto_data(pinfo->pool, pinfo, proto_bacapp, 0));
+    recursion_depth--;
+    p_add_proto_data(pinfo->pool, pinfo, proto_bacapp, 0, GUINT_TO_POINTER(recursion_depth));
     return offset;
 }
 
@@ -13974,6 +14126,9 @@ dissect_bacapp(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _
     bacinfo.instance_ident = NULL;
     bacinfo.object_ident = NULL;
 
+    /* Recursion depth */
+    p_add_proto_data(pinfo->pool, pinfo, proto_bacapp, 0, GUINT_TO_POINTER(0));
+
     switch (bacapp_type) {
     case BACAPP_TYPE_CONFIRMED_SERVICE_REQUEST:
         /* segmented messages have 2 additional bytes */
@@ -14426,6 +14581,8 @@ proto_register_bacapp(void)
         { &ei_bacapp_bad_length, { "bacapp.bad_length", PI_MALFORMED, PI_ERROR, "Wrong length indicated", EXPFILL }},
         { &ei_bacapp_bad_tag, { "bacapp.bad_tag", PI_MALFORMED, PI_ERROR, "Wrong tag found", EXPFILL }},
         { &ei_bacapp_opening_tag, { "bacapp.bad_opening_tag", PI_MALFORMED, PI_ERROR, "Expected Opening Tag!", EXPFILL }},
+        { &ei_bacapp_max_recursion_depth_reached, { "bacapp.max_recursion_depth_reached",
+            PI_PROTOCOL, PI_WARN, "Maximum allowed recursion depth reached. Dissection stopped.", EXPFILL }}
     };
 
     expert_module_t* expert_bacapp;

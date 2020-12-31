@@ -4788,7 +4788,9 @@ process_multivalues(proto_tree *ncp_tree, tvbuff_t *tvb, packet_info *pinfo, nds
         case 1:
             for (i = 1 ; i <= values->vvalue; i++ )
             {
-                proto_tree_add_item(ntree, hf_nds_syntax, tvb, ioffset, 4, ENC_LITTLE_ENDIAN);
+                guint32 syntax;
+
+                proto_tree_add_item_ret_uint(ntree, hf_nds_syntax, tvb, ioffset, 4, ENC_LITTLE_ENDIAN, &syntax);
                 ioffset = ioffset + 4;
                 value2 = tvb_get_letohl(tvb, ioffset);
                 ioffset = ioffset + 4;
@@ -4799,7 +4801,7 @@ process_multivalues(proto_tree *ncp_tree, tvbuff_t *tvb, packet_info *pinfo, nds
                 ioffset += align_4(tvb, ioffset);
                 values->voffset = ioffset;
 
-                print_nds_values(ntree, pinfo, tvb, value1, values);
+                print_nds_values(ntree, pinfo, tvb, syntax, values);
                 ioffset = values->voffset;
             }
             break;
@@ -6982,7 +6984,8 @@ ncp2222_compile_dfilters(void)
 void
 dissect_ncp_request(tvbuff_t *tvb, packet_info *pinfo,
                 guint32 nw_connection, guint8 sequence,
-                guint16 type, proto_tree *volatile ncp_tree)
+                guint16 type, gboolean is_lip_echo_allocate_slot,
+                proto_tree *volatile ncp_tree)
 {
     volatile guint8         func=0;
     volatile guint8         subfunc = 0;
@@ -6994,8 +6997,6 @@ dissect_ncp_request(tvbuff_t *tvb, packet_info *pinfo,
     ptvcursor_t             *volatile ptvc = NULL;
     proto_tree              *temp_tree = NULL;
     volatile gboolean       run_req_cond = FALSE;
-    guint32                 length_remaining;
-    guint32                 testvar;
     volatile unsigned long  exception_code;
     const char              *volatile message;
     proto_item              *ti;
@@ -7013,24 +7014,9 @@ dissect_ncp_request(tvbuff_t *tvb, packet_info *pinfo,
     /* Determine which ncp_record to use. */
     switch (type) {
     case NCP_ALLOCATE_SLOT:
-        length_remaining = tvb_captured_length_remaining(tvb, 4);
-        if (length_remaining > 4)
-        {
-            testvar = tvb_get_ntohl(tvb, 4);
-            if( testvar == 0x4c495020)
-            {
-                ncp_rec = &ncplip_echo;
-            }
-            else
-            {
-                ncp_rec = &ncp1111_request;
-                if (ncp_echo_conn) {
-                    expert_add_info(pinfo, NULL, &ei_ncp_connection_request);
-                }
-            }
-        }
-        else
-        {
+        if (is_lip_echo_allocate_slot) {
+            ncp_rec = &ncplip_echo;
+        } else {
             ncp_rec = &ncp1111_request;
             if (ncp_echo_conn) {
                 expert_add_info(pinfo, NULL, &ei_ncp_connection_request);
@@ -8363,7 +8349,7 @@ dissect_nds_request(tvbuff_t *tvb, packet_info *pinfo,
                 proto_tree_add_item(ncp_tree, hf_ncp_fragment_size, tvb, 12, 4, ENC_LITTLE_ENDIAN);
 
                 proto_tree_add_item(ncp_tree, hf_ncp_message_size, tvb, 16, 4, ENC_LITTLE_ENDIAN);
-
+                nds_prot_flags=tvb_get_letohs(tvb, 22);
                 proto_tree_add_bitmask(ncp_tree, tvb, 22, hf_ncp_nds_flag, ett_ncp, ndsprotflags, ENC_LITTLE_ENDIAN);
 
                 if (nds_version == 0) {
