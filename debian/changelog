@@ -1,7 +1,7 @@
 wireshark (2.6.20-1) UNRELEASED; urgency=medium
 
   * debian/watch: Get upstream releases from gitlab
-  * New upstream version 2.6.20
+  * New upstream version 2.6.20 (Closes: #978701)
      - security fixes:
        - Gryphon dissector infinite loop (CVE-2019-16319)
        - CMS dissector crash (CVE-2019-19553)
