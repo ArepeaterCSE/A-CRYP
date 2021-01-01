@@ -3,9 +3,20 @@ wireshark (2.6.20-1) UNRELEASED; urgency=medium
   * debian/watch: Get upstream releases from gitlab
   * New upstream version 2.6.20
      - security fixes:
-       TODO
+       - Gryphon dissector infinite loop (CVE-2019-16319)
+       - CMS dissector crash (CVE-2019-19553)
+       - LTE RRC dissector memory leak (CVE-2020-9431)
+       - WiMax DLMAP dissector crash (CVE-2020-9430)
+       - EAP dissector crash (CVE-2020-9428)
+       - The BACapp dissector could crash (CVE-2020-11647)
+       - NFS dissector crash
+       - MIME Multipart dissector crash (CVE-2020-25863)
+       - TCP dissector crash (CVE-2020-25862)
+  * Refresh patches
+  * debian/rules: Build test binaries to fix FTBFS
+    - Ignore failing tests on architectures where Lua tests are failing
 
- -- Balint Reczey <rbalint@ubuntu.com>  Thu, 31 Dec 2020 10:00:05 +0100
+ -- Balint Reczey <rbalint@ubuntu.com>  Fri, 01 Jan 2021 15:15:09 +0100
 
 wireshark (2.6.10-1) unstable; urgency=medium
 
