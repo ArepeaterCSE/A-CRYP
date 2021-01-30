@@ -1,0 +1,66 @@
+From 280d58409c9a3503a631ef4f6255880d5a365e65 Mon Sep 17 00:00:00 2001
+From: Gerald Combs <gerald@wireshark.org>
+Date: Tue, 1 Dec 2020 12:00:13 -0800
+Subject: Kafka: Limit our decompression size.
+
+Don't assume that the Internet has our best interests at heart when it
+gives us the size of our decompression buffer. Assign an arbitrary limit
+of 50 MB.
+
+This fixes #16739 in that it takes care of
+
+** (process:17681): WARNING **: 20:03:07.440: Dissector bug, protocol Kafka, in packet 31: ../epan/proto.c:7043: failed assertion "end >= fi->start"
+
+which is different from the original error output. It looks like *that*
+might have taken care of in one of the other recent Kafka bug fixes.
+
+The decompression routines return a success or failure status. Use
+gbooleans instead of ints for that.
+---
+ epan/dissectors/packet-kafka.c | 9 +++++++++
+ 1 file changed, 9 insertions(+)
+
+diff --git a/epan/dissectors/packet-kafka.c b/epan/dissectors/packet-kafka.c
+index d4afc54b88..377e10c42d 100644
+--- a/epan/dissectors/packet-kafka.c
++++ b/epan/dissectors/packet-kafka.c
+@@ -146,6 +146,7 @@ static expert_field ei_kafka_unsupported_api_version = EI_INIT;
+ static expert_field ei_kafka_message_decompress = EI_INIT;
+ static expert_field ei_kafka_bad_string_length = EI_INIT;
+ static expert_field ei_kafka_bad_bytes_length = EI_INIT;
++static expert_field ei_kafka_bad_decompression_length = EI_INIT;
+ 
+ typedef gint16 kafka_api_key_t;
+ typedef gint16 kafka_api_version_t;
+@@ -682,6 +683,7 @@ static void show_compression_reduction(tvbuff_t *tvb, proto_tree *tree, guint co
+     }
+ }
+ 
++#define MAX_DECOMPRESSION_SIZE (50 * 1000 * 1000) // Arbitrary
+ static int
+ dissect_kafka_message(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, int start_offset)
+ {
+@@ -720,6 +722,11 @@ dissect_kafka_message(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, int s
+ 
+     offset = dissect_kafka_bytes(subtree, hf_kafka_message_key, tvb, pinfo, offset, NULL, &bytes_length);
+ 
++    if (bytes_length > MAX_DECOMPRESSION_SIZE) {
++        expert_add_info(pinfo, NULL, &ei_kafka_bad_decompression_length);
++        return FALSE;
++    }
++
+     switch (codec) {
+         case KAFKA_MESSAGE_CODEC_GZIP:
+             raw = kafka_get_bytes(subtree, tvb, pinfo, offset);
+@@ -4192,6 +4199,8 @@ proto_register_kafka(void)
+           { "kafka.bad_string_length", PI_MALFORMED, PI_WARN, "Invalid string length field", EXPFILL }},
+         { &ei_kafka_bad_bytes_length,
+           { "kafka.bad_bytes_length", PI_MALFORMED, PI_WARN, "Invalid byte length field", EXPFILL }},
++        { &ei_kafka_bad_decompression_length,
++          { "kafka.ei_kafka_bad_decompression_length", PI_MALFORMED, PI_WARN, "Decompression size too large", EXPFILL }},
+     };
+ 
+     module_t *kafka_module;
+-- 
+2.20.1
+

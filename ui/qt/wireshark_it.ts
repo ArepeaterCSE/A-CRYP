@@ -2233,10 +2233,6 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
 <context>
     <name>ExtcapOptionsDialog</name>
     <message>
-        <source>Save parameter on capture start</source>
-        <translation>Salva parametro all&apos;avvio della cattura</translation>
-    </message>
-    <message>
         <source>Interface Options</source>
         <translation>Opzioni interfaccia</translation>
     </message>
@@ -2251,6 +2247,10 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
     <message>
         <source>The help for the extcap interface %1 cannot be found. Given file: %2</source>
         <translation>La guida per l&apos;interfaccia extcap %1 non è disponibile. File specificato: %2</translation>
+    </message>
+    <message>
+        <source>Save parameters on capture start</source>
+        <translation>Salva parametri all&apos;avvio della cattura</translation>
     </message>
 </context>
 <context>
@@ -4854,7 +4854,7 @@ NOTA: un&apos;opzione DEVE essere selezionata.</translation>
     </message>
     <message>
         <source>Packet Details</source>
-        <translation>Dettagli pacchetto</translation>
+        <translation>Dettagli del pacchetto</translation>
     </message>
     <message>
         <source>Packet Bytes</source>
@@ -7140,7 +7140,7 @@ a:hover {
     </message>
     <message>
         <source>Packet &amp;Details</source>
-        <translation>&amp;Dettagli pacchetto</translation>
+        <translation>&amp;Dettagli del pacchetto</translation>
     </message>
     <message>
         <source>Show or hide the packet details</source>
@@ -8397,7 +8397,7 @@ a:hover {
     <name>ProtoTree</name>
     <message>
         <source>Packet details</source>
-        <translation>Dettagli pacchetto</translation>
+        <translation>Dettagli del pacchetto</translation>
     </message>
     <message>
         <source>Colorize with Filter</source>
@@ -10815,7 +10815,7 @@ a:hover {
     </message>
     <message>
         <source>Packet details</source>
-        <translation>Dettagli pacchetto</translation>
+        <translation>Dettagli del pacchetto</translation>
     </message>
     <message>
         <source>Packet bytes</source>

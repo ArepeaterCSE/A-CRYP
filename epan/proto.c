@@ -327,7 +327,6 @@ struct _protocol {
 
 /* List of all protocols */
 static GList *protocols = NULL;
-static GList *pino_protocols = NULL;
 
 /* Deregistered fields */
 static GPtrArray *deregistered_fields = NULL;
@@ -544,22 +543,17 @@ proto_cleanup_base(void)
 		DISSECTOR_ASSERT(protocol->proto_id == hfinfo->id);
 
 		g_slice_free(header_field_info, hfinfo);
-		if (protocol->fields) {
-			g_ptr_array_free(protocol->fields, TRUE);
+		if (protocol->parent_proto_id != -1) {
+			// pino protocol
+			DISSECTOR_ASSERT(protocol->fields == NULL); //helpers should not have any registered fields
+			DISSECTOR_ASSERT(protocol->heur_list == NULL); //helpers should not have a heuristic list
+		} else {
+			if (protocol->fields) {
+				g_ptr_array_free(protocol->fields, TRUE);
+			}
+			g_list_free(protocol->heur_list);
 		}
-		g_list_free(protocol->heur_list);
 		protocols = g_list_remove(protocols, protocol);
-		g_free(protocol);
-	}
-
-	while (pino_protocols) {
-		protocol = (protocol_t *)pino_protocols->data;
-		PROTO_REGISTRAR_GET_NTH(protocol->proto_id, hfinfo);
-		DISSECTOR_ASSERT(protocol->proto_id == hfinfo->id);
-		DISSECTOR_ASSERT(protocol->fields == NULL); //helpers should not have any registered fields
-		g_slice_free(header_field_info, hfinfo);
-		DISSECTOR_ASSERT(protocol->heur_list == NULL); //helpers should not have a heuristic list
-		pino_protocols = g_list_remove(pino_protocols, protocol);
 		g_free(protocol);
 	}
 
@@ -6595,7 +6589,7 @@ proto_register_protocol_in_name_only(const char *name, const char *short_name, c
 	protocol->heur_list = NULL;
 
 	/* List will be sorted later by name, when all protocols completed registering */
-	pino_protocols = g_list_prepend(pino_protocols, protocol);
+	protocols = g_list_prepend(protocols, protocol);
 
 	/* Here we allocate a new header_field_info struct */
 	hfinfo = g_slice_new(header_field_info);
@@ -6864,7 +6858,7 @@ proto_get_frame_protocols(const wmem_list_t *layers, gboolean *is_ip,
 	const char *proto_name;
 
 	/* Walk the list of a available protocols in the packet and
-	   find "major" ones. */
+	   attempt to find "major" ones. */
 	/* It might make more sense to assemble and return a bitfield. */
 	while (protos != NULL)
 	{
@@ -6900,8 +6894,7 @@ proto_is_frame_protocol(const wmem_list_t *layers, const char* proto_name)
 	const char *name;
 
 	/* Walk the list of a available protocols in the packet and
-	   find "major" ones. */
-	/* It might make more sense to assemble and return a bitfield. */
+	   attempt to find the specified protocol. */
 	while (protos != NULL)
 	{
 		proto_id = GPOINTER_TO_INT(wmem_list_frame_data(protos));
@@ -8877,7 +8870,7 @@ fill_label_number(field_info *fi, gchar *label_str, gboolean is_signed)
 		if (hfinfo->display & BASE_SPECIAL_VALS) {
 			/*
 			 * Unique values only display value_string string
-			 * if there is a match.  Otherwise it's just a number
+			 * if there is a match. Otherwise it's just a number
 			 */
 			if (val_str) {
 				label_fill_descr(label_str, 0, hfinfo, val_str, out);
@@ -8932,13 +8925,28 @@ fill_label_number64(field_info *fi, gchar *label_str, gboolean is_signed)
 		label_fill(label_str, 0, hfinfo, tmp);
 	}
 	else if (hfinfo->strings) {
-		const char *val_str = hf_try_val64_to_str_const(value, hfinfo, "Unknown");
+		const char *val_str = hf_try_val64_to_str(value, hfinfo);
 
 		out = hfinfo_number_vals_format64(hfinfo, buf, value);
-		if (out == NULL) /* BASE_NONE so don't put integer in descr */
-			label_fill(label_str, 0, hfinfo, val_str);
-		else
-			label_fill_descr(label_str, 0, hfinfo, val_str, out);
+		if (hfinfo->display & BASE_SPECIAL_VALS) {
+			/*
+			 * Unique values only display value_string string
+			 * if there is a match. Otherwise it's just a number
+			 */
+			if (val_str) {
+				label_fill_descr(label_str, 0, hfinfo, val_str, out);
+			} else {
+				label_fill(label_str, 0, hfinfo, out);
+			}
+		} else {
+			if (val_str == NULL)
+				val_str = "Unknown";
+
+			if (out == NULL) /* BASE_NONE so don't put integer in descr */
+				label_fill(label_str, 0, hfinfo, val_str);
+			else
+				label_fill_descr(label_str, 0, hfinfo, val_str, out);
+		}
 	}
 	else {
 		out = hfinfo_number_value_format64(hfinfo, buf, value);
@@ -10440,8 +10448,7 @@ proto_item_add_bitmask_tree(proto_item *item, tvbuff_t *tvb, const int offset,
 			    gboolean use_parent_tree,
 			    proto_tree* tree, guint64 value)
 {
-	guint              bitshift;
-	guint64            available_bits = 0;
+	guint64            available_bits = G_MAXUINT64;
 	guint64            tmpval;
 	header_field_info *hf;
 	guint32            integer32;
@@ -10449,8 +10456,14 @@ proto_item_add_bitmask_tree(proto_item *item, tvbuff_t *tvb, const int offset,
 
 	if (len < 0 || len > 8)
 		g_assert_not_reached();
-	bitshift = (8 - (guint)len)*8;
-	available_bits = G_GUINT64_CONSTANT(0xFFFFFFFFFFFFFFFF) >> bitshift;
+	/**
+	 * packet-frame.c uses len=0 since the value is taken from the packet
+	 * metadata, not the packet bytes. In that case, assume that all bits
+	 * in the provided value are valid.
+	 */
+	if (len > 0) {
+		available_bits >>= (8 - (guint)len)*8;
+	}
 
 	if (use_parent_tree == FALSE)
 		tree = proto_item_add_subtree(item, ett);

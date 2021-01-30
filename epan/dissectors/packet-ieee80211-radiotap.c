@@ -837,55 +837,10 @@ static const true_false_string tfs_pri_sec_80_mhz = {
 	"primary"
 };
 
-static const int *data3_headers[] = {
-	&hf_radiotap_he_bss_color,
-	&hf_radiotap_he_beam_change,
-	&hf_radiotap_he_ul_dl,
-	&hf_radiotap_he_data_mcs,
-	&hf_radiotap_he_data_dcm,
-	&hf_radiotap_he_coding,
-	&hf_radiotap_he_ldpc_extra_symbol_segment,
-	&hf_radiotap_he_stbc,
-	NULL
-};
-
 static const value_string he_coding_vals[] = {
 	{ 0, "BCC" },
 	{ 1, "LDPC" },
 	{ 0, NULL }
-};
-
-static const int *data4_he_su_and_he_ext_su_headers[] = {
-	&hf_radiotap_spatial_reuse,
-	&hf_radiotap_he_su_reserved,
-	NULL
-};
-
-static const int *data4_he_trig_headers[] = {
-	&hf_radiotap_spatial_reuse_1,
-	&hf_radiotap_spatial_reuse_2,
-	&hf_radiotap_spatial_reuse_3,
-	&hf_radiotap_spatial_reuse_4,
-	NULL
-};
-
-static const int *data4_he_mu_headers[] = {
-	&hf_radiotap_spatial_reuse,
-	&hf_radiotap_sta_id_user_captured,
-	&hf_radiotap_he_mu_reserved,
-	NULL
-};
-
-static const int *data5_headers[] = {
-	&hf_radiotap_data_bandwidth_ru_allocation,
-	&hf_radiotap_gi,
-	&hf_radiotap_d5_reserved_00c0,
-	&hf_radiotap_ltf_symbols,
-	&hf_radiotap_d5_reserved_b11,
-	&hf_radiotap_pre_fec_padding_factor,
-	&hf_radiotap_txbf,
-	&hf_radiotap_pe_disambiguity,
-	NULL
 };
 
 static const value_string he_data_bw_ru_alloc_vals[] = {
@@ -926,15 +881,6 @@ static const value_string he_ltf_symbols_vals[] = {
 	{ 6, "reserved" },
 	{ 7, "reserved" },
 	{ 0, NULL }
-};
-
-static const int *data6_headers[] = {
-	&hf_radiotap_he_nsts,
-	&hf_radiotap_he_doppler_value,
-	&hf_radiotap_he_d6_reserved_00e0,
-	&hf_radiotap_he_txop_value,
-	&hf_radiotap_midamble_periodicity,
-	NULL
 };
 
 static const value_string he_nsts_vals[] = {
@@ -998,6 +944,68 @@ dissect_radiotap_he_info(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree
 	gboolean midamble_periodicity_known = FALSE;
 	guint16 data1 = tvb_get_letohs(tvb, offset);
 	guint16 data2 = 0;
+
+	/*
+	 * This is set differetly for each packet, depending on
+	 * which values in data3 are known.  It thus will not
+	 * work if it's static.
+	 */
+	int *data3_headers[] = {
+		&hf_radiotap_he_bss_color,
+		&hf_radiotap_he_beam_change,
+		&hf_radiotap_he_ul_dl,
+		&hf_radiotap_he_data_mcs,
+		&hf_radiotap_he_data_dcm,
+		&hf_radiotap_he_coding,
+		&hf_radiotap_he_ldpc_extra_symbol_segment,
+		&hf_radiotap_he_stbc,
+		NULL
+	};
+
+	/*
+	 * Same story but for data4.
+	 */
+	int *data4_he_su_and_he_ext_su_headers[] = {
+		&hf_radiotap_spatial_reuse,
+		&hf_radiotap_he_su_reserved,
+		NULL
+	};
+	int *data4_he_trig_headers[] = {
+		&hf_radiotap_spatial_reuse_1,
+		&hf_radiotap_spatial_reuse_2,
+		&hf_radiotap_spatial_reuse_3,
+		&hf_radiotap_spatial_reuse_4,
+		NULL
+	};
+	int *data4_he_mu_headers[] = {
+		&hf_radiotap_spatial_reuse,
+		&hf_radiotap_sta_id_user_captured,
+		&hf_radiotap_he_mu_reserved,
+		NULL
+	};
+	int *data5_headers[] = {
+		&hf_radiotap_data_bandwidth_ru_allocation,
+		&hf_radiotap_gi,
+		&hf_radiotap_d5_reserved_00c0,
+		&hf_radiotap_ltf_symbols,
+		&hf_radiotap_d5_reserved_b11,
+		&hf_radiotap_pre_fec_padding_factor,
+		&hf_radiotap_txbf,
+		&hf_radiotap_pe_disambiguity,
+		NULL
+	};
+
+	/*
+	 * Same story, but for data6.
+	 */
+	int *data6_headers[] = {
+		&hf_radiotap_he_nsts,
+		&hf_radiotap_he_doppler_value,
+		&hf_radiotap_he_d6_reserved_00e0,
+		&hf_radiotap_he_txop_value,
+		&hf_radiotap_midamble_periodicity,
+		NULL
+	};
 
 	/*
 	 * Determine what is known.
@@ -1084,11 +1092,19 @@ dissect_radiotap_he_info(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree
 	if (!stbc_known)
 		data3_headers[7] = &hf_radiotap_he_stbc_unknown;
 
+	/*
+	 * XXX - the cast is the result of the type of that argument not
+	 * being what it should be.  That should be fixed.
+	 */
 	proto_tree_add_bitmask(he_info_tree, tvb, offset,
 		hf_radiotap_he_info_data_3, ett_radiotap_he_info_data_3,
-		data3_headers, ENC_LITTLE_ENDIAN);
+		(const int **)data3_headers, ENC_LITTLE_ENDIAN);
 	offset += 2;
 
+	/*
+	 * XXX - the casts are the result of the type of that argument not
+	 * being what it should be.  That should be fixed.
+	 */
 	if (ppdu_format == IEEE80211_RADIOTAP_HE_PPDU_FORMAT_HE_SU ||
 		ppdu_format == IEEE80211_RADIOTAP_HE_PPDU_FORMAT_HE_EXT_SU) {
 		if (!spatial_reuse_1_known)
@@ -1096,7 +1112,7 @@ dissect_radiotap_he_info(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree
 				&hf_radiotap_spatial_reuse_unknown;
 		proto_tree_add_bitmask(he_info_tree, tvb, offset,
 			hf_radiotap_he_info_data_4, ett_radiotap_he_info_data_4,
-			data4_he_su_and_he_ext_su_headers, ENC_LITTLE_ENDIAN);
+			(const int **)data4_he_su_and_he_ext_su_headers, ENC_LITTLE_ENDIAN);
 	} else if (ppdu_format == IEEE80211_RADIOTAP_HE_PPDU_FORMAT_HE_TRIG) {
 		if (!spatial_reuse_1_known)
 			data4_he_trig_headers[0] =
@@ -1112,14 +1128,14 @@ dissect_radiotap_he_info(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree
 				&hf_radiotap_spatial_reuse_4_unknown;
 		proto_tree_add_bitmask(he_info_tree, tvb, offset,
 			hf_radiotap_he_info_data_4, ett_radiotap_he_info_data_4,
-			data4_he_mu_headers, ENC_LITTLE_ENDIAN);
+			(const int **)data4_he_trig_headers, ENC_LITTLE_ENDIAN);
 	} else {
 		if (!spatial_reuse_1_known)
 			data4_he_mu_headers[0] =
 				&hf_radiotap_spatial_reuse_unknown;
 		proto_tree_add_bitmask(he_info_tree, tvb, offset,
 			hf_radiotap_he_info_data_4, ett_radiotap_he_info_data_4,
-			data4_he_mu_headers, ENC_LITTLE_ENDIAN);
+			(const int **)data4_he_mu_headers, ENC_LITTLE_ENDIAN);
 	}
 
 	offset += 2;
@@ -1136,9 +1152,13 @@ dissect_radiotap_he_info(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree
 		data5_headers[6] = &hf_radiotap_txbf_unknown;
 	if (!pe_disambiguity_known)
 		data5_headers[7] = &hf_radiotap_pe_disambiguity_unknown;
+	/*
+	 * XXX - the cast is the result of the type of that argument not
+	 * being what it should be.  That should be fixed.
+	 */
 	proto_tree_add_bitmask(he_info_tree, tvb, offset,
 		hf_radiotap_he_info_data_5, ett_radiotap_he_info_data_5,
-		data5_headers, ENC_LITTLE_ENDIAN);
+		(const int **)data5_headers, ENC_LITTLE_ENDIAN);
 	offset += 2;
 
 	if (!doppler_known)
@@ -1147,38 +1167,14 @@ dissect_radiotap_he_info(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree
 		data6_headers[3] = &hf_radiotap_he_txop_value_unknown;
 	if (!midamble_periodicity_known)
 		data6_headers[4] = &hf_radiotap_midamble_periodicity_unknown;
+	/*
+	 * XXX - the cast is the result of the type of that argument not
+	 * being what it should be.  That should be fixed.
+	 */
 	proto_tree_add_bitmask(he_info_tree, tvb, offset,
 		hf_radiotap_he_info_data_6, ett_radiotap_he_info_data_6,
-		data6_headers, ENC_LITTLE_ENDIAN);
+		(const int **)data6_headers, ENC_LITTLE_ENDIAN);
 }
-
-static const int *flags1_headers[] = {
-	&hf_radiotap_he_mu_sig_b_mcs,
-	&hf_radiotap_he_mu_sig_b_mcs_known,
-	&hf_radiotap_he_mu_sig_b_dcm,
-	&hf_radiotap_he_mu_sig_b_dcm_known,
-	&hf_radiotap_he_mu_reserved_f1_b7,
-	&hf_radiotap_he_mu_ru_0_known,
-	&hf_radiotap_he_mu_ru_1_known,
-	&hf_radiotap_he_mu_ru_2_known,
-	&hf_radiotap_he_mu_ru_3_known,
-	&hf_radiotap_he_mu_center_26_tone_ru_bit_known,
-	&hf_radiotap_he_mu_center_26_tone_ru_value,
-	&hf_radiotap_he_mu_sig_b_compression_known,
-	&hf_radiotap_he_mu_sig_b_syms_mu_mimo_users_known,
-	NULL
-};
-
-static const int *flags2_headers[] = {
-	&hf_radiotap_he_mu_bw_from_bw_in_sig_a,
-	&hf_radiotap_he_mu_bw_from_bw_in_sig_a_known,
-	&hf_radiotap_he_mu_sig_b_compression_from_sig_a,
-	&hf_radiotap_he_mu_sig_b_syms_mu_mimo_users,
-	&hf_radiotap_he_mu_preamble_puncturing,
-	&hf_radiotap_he_mu_preamble_puncturing_known,
-	&hf_radiotap_he_mu_reserved_f2_b11_b15,
-	NULL
-};
 
 /*
  * NOTE: this is a suggested field, not a defined field, and its bit
@@ -1207,6 +1203,42 @@ dissect_radiotap_he_mu_info(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *t
 	guint16 flags2;
 	gboolean bw_from_bw_sig_a_known = FALSE;
 
+	/*
+	 * This is set differetly for each packet, depending on
+	 * which values in flags1 are known.  It thus will not
+	 * work if it's static.
+	 */
+	int *flags1_headers[] = {
+		&hf_radiotap_he_mu_sig_b_mcs,
+		&hf_radiotap_he_mu_sig_b_mcs_known,
+		&hf_radiotap_he_mu_sig_b_dcm,
+		&hf_radiotap_he_mu_sig_b_dcm_known,
+		&hf_radiotap_he_mu_reserved_f1_b7,
+		&hf_radiotap_he_mu_ru_0_known,
+		&hf_radiotap_he_mu_ru_1_known,
+		&hf_radiotap_he_mu_ru_2_known,
+		&hf_radiotap_he_mu_ru_3_known,
+		&hf_radiotap_he_mu_center_26_tone_ru_bit_known,
+		&hf_radiotap_he_mu_center_26_tone_ru_value,
+		&hf_radiotap_he_mu_sig_b_compression_known,
+		&hf_radiotap_he_mu_sig_b_syms_mu_mimo_users_known,
+		NULL
+	};
+
+	/*
+	 * Same story but for flags2.
+	 */
+	int *flags2_headers[] = {
+		&hf_radiotap_he_mu_bw_from_bw_in_sig_a,
+		&hf_radiotap_he_mu_bw_from_bw_in_sig_a_known,
+		&hf_radiotap_he_mu_sig_b_compression_from_sig_a,
+		&hf_radiotap_he_mu_sig_b_syms_mu_mimo_users,
+		&hf_radiotap_he_mu_preamble_puncturing,
+		&hf_radiotap_he_mu_preamble_puncturing_known,
+		&hf_radiotap_he_mu_reserved_f2_b11_b15,
+		NULL
+	};
+
 	if (flags1 & IEEE80211_RADIOTAP_HE_MU_SIG_B_MCS_KNOWN)
 		sig_b_mcs_known = TRUE;
 	if (flags1 & IEEE80211_RADIOTAP_HE_MU_SIG_B_DCM_KNOWN)
@@ -1230,9 +1262,13 @@ dissect_radiotap_he_mu_info(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *t
 	he_mu_info_tree = proto_tree_add_subtree(tree, tvb, offset, 8,
 		ett_radiotap_he_mu_info, NULL, "HE-MU information");
 
+	/*
+	 * XXX - the cast is the result of the type of that argument not
+	 * being what it should be.  That should be fixed.
+	 */
 	proto_tree_add_bitmask(he_mu_info_tree, tvb, offset,
 		hf_radiotap_he_mu_info_flags_1, ett_radiotap_he_mu_info_flags_1,
-		flags1_headers, ENC_LITTLE_ENDIAN);
+		(const int **)flags1_headers, ENC_LITTLE_ENDIAN);
 	offset += 2;
 
 	flags2 = tvb_get_letohs(tvb, offset);
@@ -1244,9 +1280,13 @@ dissect_radiotap_he_mu_info(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *t
 	if (!mu_symbol_cnt_or_user_cnt_known)
 		flags2_headers[3] = &hf_radiotap_he_mu_sig_b_syms_mu_mimo_users_unknown;
 
+	/*
+	 * XXX - the cast is the result of the type of that argument not
+	 * being what it should be.  That should be fixed.
+	 */
 	proto_tree_add_bitmask(he_mu_info_tree, tvb, offset,
 		hf_radiotap_he_mu_info_flags_2, ett_radiotap_he_mu_info_flags_2,
-		flags2_headers, ENC_LITTLE_ENDIAN);
+		(const int **)flags2_headers, ENC_LITTLE_ENDIAN);
 	offset += 2;
 
 	proto_tree_add_item(he_mu_info_tree,
@@ -1460,6 +1500,15 @@ dissect_radiotap_channel(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree
 		}
 		break;
 	}
+
+	/*
+	 * XXX - special-case 11ad; there's no field to explicitly indicate
+	 * an 11ad packet.  Anything with a frequency in the 802.11ad range
+	 * is treated as 11ad.
+	 */
+	if (IS_80211AD(freq))
+		phdr->phy = PHDR_802_11_PHY_11AD;
+
 	if (tree) {
 		gchar	   *chan_str;
 		static const int * channel_flags[] = {
@@ -1688,6 +1737,14 @@ dissect_radiotap_xchannel(tvbuff_t *tvb, packet_info *pinfo _U_,
 		 */
 		phdr->has_frequency = TRUE;
 		phdr->frequency = freq;
+
+		/*
+		 * XXX - special-case 11ad; there's no field to explicitly
+		 * indicate an 11ad packet.  Anything with a frequency in
+		 * the 802.11ad range is treated as 11ad.
+		 */
+		if (IS_80211AD(freq))
+			phdr->phy = PHDR_802_11_PHY_11AD;
 	}
 	phdr->has_channel = TRUE;
 	phdr->channel = tvb_get_guint8(tvb, offset + 6);
@@ -2168,9 +2225,12 @@ dissect_radiotap(tvbuff_t * tvb, packet_info * pinfo, proto_tree * tree, void* u
 			mcs_known = tvb_get_guint8(tvb, offset);
 			/*
 			 * If there's actually any data here, not an
-			 * empty field, this is 802.11n.
+			 * empty field, this is 802.11n - unless we've
+			 * seen a frequency >= 60 GHz and already set
+			 * it to 802.11ad.
 			 */
-			if (mcs_known != 0) {
+			if (mcs_known != 0 &&
+			    phdr.phy != PHDR_802_11_PHY_11AD) {
 				phdr.phy = PHDR_802_11_PHY_11N;
 				memset(&phdr.phy_info.info_11n, 0, sizeof(phdr.phy_info.info_11n));
 			}
@@ -2580,6 +2640,12 @@ dissect_radiotap(tvbuff_t * tvb, packet_info * pinfo, proto_tree * tree, void* u
 			break;
 		}
 		case IEEE80211_RADIOTAP_HE:
+			/*
+			 * Presumably this is (whatever draft of) 802.11ax.
+			 * Also, presumably, you won't get the HE_MU field
+			 * without this field.
+			 */
+			phdr.phy = PHDR_802_11_PHY_11AX;
 			dissect_radiotap_he_info(tvb, pinfo, radiotap_tree, offset);
 			break;
 		case IEEE80211_RADIOTAP_HE_MU:
@@ -3609,7 +3675,7 @@ void proto_register_radiotap(void)
 		  IEEE80211_RADIOTAP_HE_DATA_BW_RU_ALLOCATION_KNOWN, NULL, HFILL}},
 
 		{&hf_radiotap_he_doppler_known,
-		 {"Dopler known", "radiotap.he.data_1.doppler_known",
+		 {"Doppler known", "radiotap.he.data_1.doppler_known",
 		  FT_BOOLEAN, 16, TFS(&tfs_known_unknown),
 		  IEEE80211_RADIOTAP_HE_DOPPLER_KNOWN, NULL, HFILL}},
 
@@ -3913,12 +3979,12 @@ void proto_register_radiotap(void)
 		  NULL, HFILL}},
 
 		{&hf_radiotap_he_doppler_value,
-		 {"Dopler value", "radiotap.he.data_6.doppler_value",
+		 {"Doppler value", "radiotap.he.data_6.doppler_value",
 		  FT_UINT16, BASE_HEX, NULL, IEEE80211_RADIOTAP_HE_DOPLER_VALUE,
 		  NULL, HFILL}},
 
 		{&hf_radiotap_he_doppler_value_unknown,
-		 {"Dopler value unknown", "radiotap.he.data_6.doppler_value_unknown",
+		 {"Doppler value unknown", "radiotap.he.data_6.doppler_value_unknown",
 		  FT_UINT16, BASE_HEX, NULL, IEEE80211_RADIOTAP_HE_DOPLER_VALUE,
 		  NULL, HFILL}},
 

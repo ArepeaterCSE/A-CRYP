@@ -1,0 +1,29 @@
+From 406fa493d2a141b67ae4ffbdc20716eea64d9b3c Mon Sep 17 00:00:00 2001
+From: Gerald Combs <gerald@wireshark.org>
+Date: Tue, 8 Dec 2020 09:00:37 -0800
+Subject: Kafka: Decrease our maximum decompression buffer size.
+
+https://github.com/apache/kafka/blob/trunk/clients/src/main/java/org/apache/kafka/common/record/KafkaLZ4BlockOutputStream.java
+maxes out at 2^22, so use that.
+---
+ epan/dissectors/packet-kafka.c | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/epan/dissectors/packet-kafka.c b/epan/dissectors/packet-kafka.c
+index 377e10c42d..35f2aeaac3 100644
+--- a/epan/dissectors/packet-kafka.c
++++ b/epan/dissectors/packet-kafka.c
+@@ -683,7 +683,9 @@ static void show_compression_reduction(tvbuff_t *tvb, proto_tree *tree, guint co
+     }
+ }
+ 
+-#define MAX_DECOMPRESSION_SIZE (50 * 1000 * 1000) // Arbitrary
++// Max is currently 2^22 in
++// https://github.com/apache/kafka/blob/trunk/clients/src/main/java/org/apache/kafka/common/record/KafkaLZ4BlockOutputStream.java
++#define MAX_DECOMPRESSION_SIZE (1 << 22)
+ static int
+ dissect_kafka_message(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, int start_offset)
+ {
+-- 
+2.20.1
+

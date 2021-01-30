@@ -143,7 +143,6 @@ commandline_print_usage(gboolean for_help_option) {
     fprintf(output, "  -J <jump filter>         jump to the first packet matching the (display)\n");
     fprintf(output, "                           filter\n");
     fprintf(output, "  -j                       search backwards for a matching packet after \"-J\"\n");
-    fprintf(output, "  -m <font>                set the font name used for most text\n");
     fprintf(output, "  -t a|ad|d|dd|e|r|u|ud    output format of time stamps (def: r: rel. to first)\n");
     fprintf(output, "  -u s|hms                 output format of seconds (def: s: seconds)\n");
     fprintf(output, "  -X <key>:<value>         eXtension options, see man page for details\n");
@@ -162,7 +161,7 @@ commandline_print_usage(gboolean for_help_option) {
     fprintf(output, "  -o <name>:<value> ...    override preference or recent setting\n");
     fprintf(output, "  -K <keytab>              keytab file to use for kerberos decryption\n");
 #ifndef _WIN32
-    fprintf(output, "  --display=DISPLAY        X display to use\n");
+    fprintf(output, "  --display DISPLAY        X display to use\n");
 #endif
     fprintf(output, "  --fullscreen             start Wireshark in full screen\n");
 

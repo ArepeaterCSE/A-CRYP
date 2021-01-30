@@ -935,7 +935,7 @@ raw_pipe_read(wtap_rec *rec, guchar * pd, int *err, gchar **err_info, gint64 *da
 #endif
     if (bytes_needed > WTAP_MAX_PACKET_SIZE_STANDARD) {
         *err = WTAP_ERR_BAD_FILE;
-        *err_info = g_strdup_printf("Bad packet length: %lu\n",
+        *err_info = g_strdup_printf("Bad packet length: %lu",
                    (unsigned long) bytes_needed);
         return FALSE;
     }
@@ -1371,13 +1371,14 @@ add_string_fmt(string_fmt_e format, gchar *plain) {
 
 static gboolean
 parse_field_string_format(gchar *format) {
-    GString *plain_s = g_string_new("");
     size_t len;
     size_t pos = 0;
 
     if (!format) {
         return FALSE;
     }
+
+    GString *plain_s = g_string_new("");
 
     len = strlen(format);
     g_ptr_array_set_size(string_fmts, 0);
