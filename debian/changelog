@@ -1,7 +1,7 @@
-wireshark (3.4.3-1) UNRELEASED; urgency=medium
+wireshark (3.4.3-1) unstable; urgency=medium
 
   * New upstream version 3.4.3
-    - security fixes:
+    - security fixes (Closes: #981791):
       - USB HID dissector memory leak (CVE-2021-22173)
       - USB HID dissector crash (CVE-2021-22174)
 
