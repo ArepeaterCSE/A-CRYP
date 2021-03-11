@@ -1,3 +1,11 @@
+wireshark (3.4.4-1) UNRELEASED; urgency=medium
+
+  * New upstream version 3.4.4
+    - security fixes (Closes: #981791):
+      - Wireshark could open unsafe URLs. (CVE-2021-22191)
+
+ -- Balint Reczey <rbalint@ubuntu.com>  Thu, 11 Mar 2021 15:06:14 +0100
+
 wireshark (3.4.3-1) unstable; urgency=medium
 
   * New upstream version 3.4.3
