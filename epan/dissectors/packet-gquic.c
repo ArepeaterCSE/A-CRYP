@@ -169,6 +169,7 @@ static int hf_gquic_tag_smhl = -1;
 static int hf_gquic_tag_tbkp = -1;
 static int hf_gquic_tag_mad0 = -1;
 static int hf_gquic_tag_qlve = -1;
+static int hf_gquic_tag_cgst = -1;
 
 /* Public Reset Tags */
 static int hf_gquic_tag_rnon = -1;
@@ -430,6 +431,7 @@ static const value_string message_tag_vals[] = {
 #define TAG_TBKP 0x54424B50
 #define TAG_MAD0 0x4d414400
 #define TAG_QLVE 0x514C5645
+#define TAG_CGST 0x43475354
 
 /* Public Reset Tag */
 #define TAG_RNON 0x524E4F4E
@@ -478,6 +480,7 @@ static const value_string tag_vals[] = {
     { TAG_TBKP, "Token Binding Key Params" },
     { TAG_MAD0, "Max Ack Delay (IETF QUIC)" },
     { TAG_QLVE, "Legacy Version Encapsulation" },
+    { TAG_CGST, "Congestion Control Feedback Type" },
 
     { TAG_RNON, "Public Reset Nonce Proof" },
     { TAG_RSEQ, "Rejected Packet Number" },
@@ -1408,7 +1411,6 @@ dissect_gquic_tag(tvbuff_t *tvb, packet_info *pinfo, proto_tree *gquic_tree, gui
         offset_end = tvb_get_guint32(tvb, offset, ENC_LITTLE_ENDIAN);
 
         tag_len = offset_end - tag_offset;
-        total_tag_len += tag_len;
         ti_len = proto_tree_add_uint(tag_tree, hf_gquic_tag_length, tvb, offset, 4, tag_len);
         proto_item_append_text(ti_tag, " (l=%u)", tag_len);
         proto_item_set_generated(ti_len);
@@ -1420,6 +1422,8 @@ dissect_gquic_tag(tvbuff_t *tvb, packet_info *pinfo, proto_tree *gquic_tree, gui
             offset_end = tag_offset + tag_len;
             expert_add_info(pinfo, ti_len, &ei_gquic_tag_length);
         }
+
+        total_tag_len += tag_len;
 
         proto_tree_add_item(tag_tree, hf_gquic_tag_value, tvb, tag_offset_start + tag_offset, tag_len, ENC_NA);
 
@@ -1671,13 +1675,17 @@ dissect_gquic_tag(tvbuff_t *tvb, packet_info *pinfo, proto_tree *gquic_tree, gui
                 tag_offset += tag_len;
             }
             break;
+            case TAG_CGST:
+                proto_tree_add_item(tag_tree, hf_gquic_tag_cgst, tvb, tag_offset_start + tag_offset, tag_len, ENC_NA);
+                tag_offset += tag_len;
+            break;
             default:
                 proto_tree_add_item(tag_tree, hf_gquic_tag_unknown, tvb, tag_offset_start + tag_offset, tag_len, ENC_NA);
                 expert_add_info_format(pinfo, ti_tag, &ei_gquic_tag_undecoded,
                                  "Dissector for (Google) QUIC Tag"
                                  " %s (%s) code not implemented, Contact"
                                  " Wireshark developers if you want this supported", tvb_get_string_enc(wmem_packet_scope(), tvb, offset-8, 4, ENC_ASCII|ENC_NA), val_to_str(tag, tag_vals, "Unknown"));
-                goto end;
+                tag_offset += tag_len;
             break;
         }
         if(tag_offset != offset_end){
@@ -1689,7 +1697,6 @@ dissect_gquic_tag(tvbuff_t *tvb, packet_info *pinfo, proto_tree *gquic_tree, gui
         tag_number--;
     }
 
-    end:
     if (offset + total_tag_len <= offset) {
         expert_add_info_format(pinfo, gquic_tree, &ei_gquic_length_invalid,
                                 "Invalid total tag length: %u", total_tag_len);
@@ -3161,6 +3168,11 @@ proto_register_gquic(void)
         },
         { &hf_gquic_tag_qlve,
             { "Legacy Version Encapsulation", "gquic.tag.qlve",
+              FT_BYTES, BASE_NONE, NULL, 0x0,
+              NULL, HFILL }
+        },
+        { &hf_gquic_tag_cgst,
+            { "Congestion Control Feedback Type", "gquic.tag.cgst",
               FT_BYTES, BASE_NONE, NULL, 0x0,
               NULL, HFILL }
         },
