@@ -26,14 +26,15 @@ It is used for troubleshooting, analysis, development and education.
 
 The following vulnerabilities have been fixed:
 
-* wssalink:2021-03[]
-Wireshark could open unsafe URLs.
-wsbuglink:17232[].
-cveidlink:2021-22191[].
-// Fixed in master: e99c9afce8
-// Fixed in release-3.4: b2c58d020c
-// Fixed in master-3.2: 0f638a240c
-// AV:N/AC:L/PR:N/UI:R/S:U/C:L/I:L/A:L
+* wssalink:2021-04[]
+MS-WSP dissector excessive memory consumption.
+wsbuglink:17331[].
+// cveidlink:2021-xxxx[].
+// Fixed in master: b7a0650e06
+// Fixed in release-3.4: 04f9d3e097
+// Fixed in master-3.2: 01c31e7a14
+// CVSS AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H
+
 
 The following bugs have been fixed:
 
@@ -43,21 +44,25 @@ The following bugs have been fixed:
 //* Wireshark exposed details your sordid redneck past, which were subsequently widely disseminated on social media.
 // cp /dev/null /tmp/buglist.txt ; for bugnumber in `git log v3.4.4rc0.. | gsed -e 's/\(close\|fix\|resolv\)[^ ]* #/\nclose #/gI' | grep ^close | sed -e 's/close.*#\([1-9][0-9]*\).*/\1/' | sort -V -u` ; do "$(git rev-parse --show-toplevel)/tools/gen-bugnote" $bugnumber; pbpaste >> /tmp/buglist.txt; done
 
-* NTP Version 3 Client Decode PDML output issue (Reference ID Issue) wsbuglink:17112[].
+* TShark does not print GeoIP information wsbuglink:14691[].
 
-* 3.4.2: public wireshark include files are including build time "config.h" wsbuglink:17190[].
+* TShark error when piping to "head" wsbuglink:16192[].
 
-* wireshark-3.4.3/epan/dissectors/packet-s7comm.c:3521: bad array index ? wsbuglink:17198[].
+* Parts of ASCII representation in Packet Bytes pane are missing wsbuglink:17087[].
 
-* SIP protocol: P-Called-Party-ID header mixed up with P-Charge-Info header wsbuglink:17215[].
+* Buildbot crash output: fuzz-2021-02-22-1012761.pcap wsbuglink:17254[].
 
-* Asterix CAT010 Decode Error wsbuglink:17226[].
+* NDPE attribute of NAN packet is not dissected wsbuglink:17278[].
 
-* _ws.expert columns not populated for IPv4 wsbuglink:17228[].
+* TECMP: reserved flag interpreted as part of timestamp wsbuglink:17279[].
 
-* Buildbot crash output: fuzz-2021-02-12-1651908.pcap wsbuglink:17233[].
+* Master branch does not compile at least with gcc-11 wsbuglink:17281[].
 
-* gQUIC: Wireshark 3.4.3 fails to dissect a packet (gQUIC q024) that v3.2.6 succeeds. wsbuglink:17250[].
+* DNS IXFR/AXFR multiple response wsbuglink:17293[].
+
+* File too large wsbuglink:17301[].
+
+* Build fails with CMake 3.20 wsbuglink:17314[].
 
 === New and Updated Features
 
@@ -80,13 +85,16 @@ There are no new protocols in this release.
 // Add one protocol per line between the -- delimiters.
 [commaize]
 --
-ASTERIX
-Frame Relay
-GQUIC
-NTP
-NVMe Fabrics RDMA
-S7COMM
-SIP
+DECT
+DNS
+EAP
+Kerberos
+LDAP
+MS-WSP
+SMB2
+Sysdig
+TECMP
+WiFi NAN
 --
 
 === New and Updated Capture File Support
@@ -95,7 +103,7 @@ SIP
 // Add one file type per line between the -- delimiters.
 [commaize]
 --
-iSeries
+pcapng
 --
 
 // === New and Updated Capture Interfaces support
@@ -129,7 +137,7 @@ The User’s Guide, manual pages and various other documentation can be found at
 https://www.wireshark.org/docs/
 
 Community support is available on
-https://ask.wireshark.org/[Wireshark’sQ&A site]
+https://ask.wireshark.org/[Wireshark’s Q&A site]
 and on the wireshark-users mailing list.
 Subscription information and archives for all of Wireshark’s mailing lists can be found on
 https://www.wireshark.org/lists/[the web site].
