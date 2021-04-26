@@ -1,22 +1,36 @@
-wireshark (2.6.20-1) UNRELEASED; urgency=medium
+wireshark (2.6.20-0+deb10u2) UNRELEASED; urgency=medium
 
   * debian/watch: Get upstream releases from gitlab
-  * New upstream version 2.6.20 (Closes: #978701)
-     - security fixes:
-       - Gryphon dissector infinite loop (CVE-2019-16319)
-       - CMS dissector crash (CVE-2019-19553)
-       - LTE RRC dissector memory leak (CVE-2020-9431)
-       - WiMax DLMAP dissector crash (CVE-2020-9430)
-       - EAP dissector crash (CVE-2020-9428)
-       - The BACapp dissector could crash (CVE-2020-11647)
-       - NFS dissector crash
-       - MIME Multipart dissector crash (CVE-2020-25863)
-       - TCP dissector crash (CVE-2020-25862)
-  * Refresh patches
-  * debian/rules: Build test binaries to fix FTBFS
-    - Ignore failing tests on architectures where Lua tests are failing
+  * debian/rules: Ignore failing tests on architectures where Lua tests
+    are failing
 
  -- Balint Reczey <rbalint@ubuntu.com>  Fri, 01 Jan 2021 15:15:09 +0100
+
+wireshark (2.6.20-0+deb10u1) buster; urgency=medium
+
+  * Non-maintainer upload.
+  * New upstream version including the following security fixes:
+    - CVE-2019-16319: The Gryphon dissector could go into an infinite loop.
+    - CVE-2019-19553: The CMS dissector could crash.
+    - CVE-2020-7045: The BT ATT dissector could crash.
+    - CVE-2020-9428: The EAP dissector could crash.
+    - CVE-2020-9430: The WiMax DLMAP dissector could crash.
+    - CVE-2020-9431: The LTE RRC dissector could leak memory.
+    - CVE-2020-11647: The BACapp dissector could crash. (Closes: #958213)
+    - CVE-2020-13164: The NFS dissector could crash.
+    - CVE-2020-15466: The GVCP dissector could go into an infinite loop.
+    - CVE-2020-25862: The TCP dissector could crash.
+    - CVE-2020-25863: The MIME Multipart dissector could crash.
+  * Adjust 17_libdir_location.patch for context changes.
+  * Since Wireshark 2.6.14 tests are run automatically by debhelper,
+    backport the build fix and making test failures non-fatal.
+  * CVE-2020-26575: The Facebook Zero Protocol (aka FBZERO) dissector
+    could enter an infinite loop. (Closes: #974688)
+  * CVE-2020-28030: The GQUIC dissector could crash. (Closes: #974689)
+  * CVE-2020-26418: Memory leak in the Kafka protocol dissector.
+  * CVE-2020-26421: Crash in USB HID protocol dissector.
+
+ -- Adrian Bunk <bunk@debian.org>  Sat, 30 Jan 2021 15:55:58 +0200
 
 wireshark (2.6.10-1) unstable; urgency=medium
 

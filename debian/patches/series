@@ -4,3 +4,8 @@
 09_idl2wrs.patch
 16_licence_about_location.patch
 17_libdir_location.patch
+0001-FBZERO-Make-sure-our-offset-advances.patch
+0001-GQUIC-make-sure-our-tag-offset-advances.patch
+0001-epan-Limit-our-bits-in-decode_bits_in_field.patch
+0002-Kafka-Limit-our-decompression-size.patch
+0003-Kafka-Decrease-our-maximum-decompression-buffer-size.patch
