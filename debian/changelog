@@ -1,7 +1,7 @@
 wireshark (3.4.5-1) UNRELEASED; urgency=medium
 
   * New upstream version 3.4.5
-    - security fixes:
+    - security fixes (Closes: #987853):
       - MS-WSP dissector excessive memory consumption (CVE-2021-22207)
   * debian/gbp.conf: Drop git-dch configuration.
     With the move from Gerrit to GitLab there is no easy way of distinguishing
