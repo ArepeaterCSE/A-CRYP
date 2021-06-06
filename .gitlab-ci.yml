@@ -4,22 +4,66 @@
 # https://gitlab.com/wireshark/wireshark-containers/ instead.
 # The resulting images can be found at
 # https://hub.docker.com/r/wireshark/wireshark-centos-7-dev
-# https://hub.docker.com/r/wireshark/wireshark-centos-8-dev
 # https://hub.docker.com/r/wireshark/wireshark-debian-stable-dev
 # https://hub.docker.com/r/wireshark/wireshark-fedora-dev
 # https://hub.docker.com/r/wireshark/wireshark-opensuse-15.1-dev
-# https://hub.docker.com/r/wireshark/wireshark-opensuse-15.2-dev
 # https://hub.docker.com/r/wireshark/wireshark-ubuntu-dev
 
-.build: &build
+stages:
+  - build
+  - test
+  - fuzz-asan
+  - fuzz-randpkt
+  - fuzz-valgrind
+
+variables:
+  # Ensure that checkouts are a) fast and b) have a reachable tag. In a
+  # brighter, more glorious future we might be able to use --shallow-since:
+  # https://gitlab.com/gitlab-org/gitlab-runner/-/issues/3460
+  # In the mean time, fetching the last 2000 commits does the job.
+  GIT_DEPTH: "1"
+  GIT_FETCH_EXTRA_FLAGS: "--depth=2000"
+  CCACHE_DIR: "${CI_PROJECT_DIR}/ccache"
+  CLANG_VERSION: 10
+
+# Common rule stanzas
+# These must currently be including using "!reference tags". "extends:" and
+# YAML anchors won't work:
+# https://gitlab.com/gitlab-org/gitlab/-/issues/322992
+#
+# Commits that have been approved and merged. Run automatically in the main
+# repo and allow manual runs in the web UI and in forks.
+.if-merged:
+  - if: '$CI_PIPELINE_SOURCE == "push" && $CI_PROJECT_URL =~ /.*gitlab.com\/wireshark\/wireshark/'
+    when: always
+  - if: '$CI_PIPELINE_SOURCE == "web"'
+    when: always
+  - if: '$CI_PIPELINE_SOURCE == "push" && $CI_PROJECT_URL !~ /.*gitlab.com\/wireshark\/wireshark/'
+    when: manual
+# Incoming merge requests.
+.if-merge-request:
+  - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    when: always
+# Incoming non-detached merge requests. Must be used for runners which are only
+# available in wireshark/wireshark, e.g. wireshark-windows-*
+.if-attached-merge-request:
+  - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_PROJECT_URL =~ /.*gitlab.com\/wireshark\/wireshark/'
+    when: always
+# Fuzz jobs. Care should be taken when changing this since the scheduler
+# often doesn't report errors.
+.if-fuzz-schedule:
+  - if: '$CI_PIPELINE_SOURCE == "schedule" && $SCHEDULE_TYPE == "fuzz"'
+    when: always
+
+.build:
   stage: build
   after_script:
     - for builddir in build/packaging/rpm/BUILD/wireshark-*/build build/packaging/rpm/BUILD/wireshark-* build obj-*; do [ ! -d "$builddir/run" ] || break; done
     - if [[ "$CI_JOB_NAME" == "build:rpm-opensuse-"* ]]; then export LD_LIBRARY_PATH=$builddir/run; fi
     - if [ -f $builddir/run/tshark ]; then $builddir/run/tshark --version; fi
 
-.build-ubuntu: &build-ubuntu
-  <<: *build
+.build-ubuntu:
+  extends: .build
   image: wireshark/wireshark-ubuntu-dev
   retry: 1
   # https://gould.cx/ted/blog/2017/06/10/ccache-for-Gitlab-CI/
@@ -35,7 +79,6 @@
     - export PYTEST_ADDOPTS=--skip-missing-programs=dumpcap,rawshark
     - mkdir -p ccache
     - export CCACHE_BASEDIR=${PWD}
-    - export CCACHE_DIR=${PWD}/ccache
     - ccache --show-stats
     - export DEB_BUILD_OPTIONS=nocheck
     - export DH_QUIET=1
@@ -52,28 +95,36 @@
     - if [ -f run/dumpcap ]; then su user -c "run/dumpcap -D" ; fi
     - su user -c pytest-3
 
-.build-rpm: &build-rpm
-  <<: *build
+.build-rpm:
+  extends: .build
+  rules: !reference [.if-merged]
   artifacts:
     paths:
       - build/packaging/rpm/RPMS
     expire_in: 3 days
 
-# Rely on fedora:latest and debian-stable jobs for testing a recent GCC version.
-clang-10: &clang-10
-  <<: *build-ubuntu
+.test-rpm:
+  rules: !reference [.if-merged]
+  stage: test
   variables:
-    CC: clang-10
-    CXX: clang++-10
+    GIT_STRATEGY: none
+
+# Rely on fedora:latest and debian-stable jobs for testing a recent GCC version.
+Clang 10:
+  extends: .build-ubuntu
+  rules: !reference [.if-merged]
+  variables:
+    CC: "clang-$CLANG_VERSION"
+    CXX: "clang++-$CLANG_VERSION"
   after_script:
     - build/run/tshark -G fields > dfilter-list-$( git describe --match "v*" | sed -e 's/^v//' ).txt
   artifacts:
     paths:
       - dfilter-list-*.txt
 
-
-build:ubuntu-dist:
+Source Package:
   extends: .build-ubuntu
+  rules: !reference [.if-merged]
   script:
     - perl ../tools/make-version.pl --set-release || ../perl make-version.pl --set-release
     - cmake -G Ninja $CMAKE_ARGS -DENABLE_CCACHE=ON ..
@@ -88,46 +139,41 @@ build:ubuntu-dist:
     paths:
       - wireshark-*.tar.*
 
-build:rpm-centos-7:
-  <<: *build-rpm
+CentOS 7 RPM Package:
+  extends: .build-rpm
   image: wireshark/wireshark-centos-7-dev
   script:
     - mkdir build
     - cd build
     - cmake3 -GNinja ..
     - ninja-build rpm-package
-test:rpm-centos-7:
-  stage: test
+CentOS 7 RPM Test:
+  extends: .test-rpm
   image: wireshark/wireshark-centos-7-dev
   script:
     - yum --nogpgcheck localinstall -y build/packaging/rpm/RPMS/x86_64/*.rpm
     - tshark --version
-  dependencies:
-    - build:rpm-centos-7
-  variables:
-    GIT_STRATEGY: none
-build:rpm-opensuse-15.1:
+  dependencies: [ 'CentOS 7 RPM Package' ]
+
+openSUSE 15.1 RPM Package:
+  extends: .build-rpm
   image: wireshark/wireshark-opensuse-15.1-dev
-  <<: *build-rpm
   script:
     - mkdir build
     - cd build
     - cmake -GNinja ..
     - ninja rpm-package
-test:rpm-opensuse-15.1:
+openSUSE 15.1 RPM Test:
+  extends: .test-rpm
   image: wireshark/wireshark-opensuse-15.1-dev
-  stage: test
   script:
     - zypper --no-gpg-checks install -y build/packaging/rpm/RPMS/x86_64/*.rpm
     - tshark --version
-  variables:
-    GIT_STRATEGY: none
-  dependencies:
-    - build:rpm-opensuse-15.1
+  dependencies: [ 'openSUSE 15.1 RPM Package' ]
 
 # Disabled for now due to issues with Fedora 33.
-.build:rpm-fedora:
-  <<: *build-rpm
+.Fedora RPM Package:
+  extends: .build-rpm
   image: wireshark/wireshark-fedora-dev
   script:
     - mkdir build
@@ -135,24 +181,24 @@ test:rpm-opensuse-15.1:
     - cmake3 -GNinja ..
     - ninja-build rpm-package
 
-.test:rpm-fedora:
-  image: fedora
-  stage: test
-  script:
-    - dnf install -y build/packaging/rpm/RPMS/x86_64/*.rpm
-    - tshark --version
-  variables:
-    GIT_STRATEGY: none
-  dependencies:
-    - build:rpm-fedora
+# .Fedora RPM Test:
+#   extends: .test-rpm
+#   image: fedora
+#   script:
+#     - dnf install -y build/packaging/rpm/RPMS/x86_64/*.rpm
+#     - tshark --version
+#   dependencies: [ 'Fedora RPM Package' ]
 
 # Job to generate packages for Debian stable
-build:debian-stable:
-  <<: *build
+Debian Stable APT Package:
+  extends: .build
+  rules: !reference [.if-merged]
   image: wireshark/wireshark-debian-stable-dev
   script:
     # Shared GitLab runners limit the log size to 4M, so reduce verbosity. See
     # https://gitlab.com/gitlab-com/support-forum/issues/2790
+    - export DH_QUIET=1
+    - export MAKEFLAGS=--silent
     - dpkg-buildpackage -b --no-sign -jauto
     - mkdir debian-packages
     - mv ../*.deb debian-packages/
@@ -160,7 +206,8 @@ build:debian-stable:
     paths:
       - debian-packages/*.deb
     expire_in: 3 days
-test:debian-stable:
+Debian Stable APT Test:
+  rules: !reference [.if-merged]
   image: wireshark/wireshark-debian-stable-dev
   stage: test
   script:
@@ -168,19 +215,23 @@ test:debian-stable:
     - tshark --version
   variables:
     GIT_STRATEGY: none
-  dependencies:
-    - build:debian-stable
+  dependencies: [ 'Debian Stable APT Package' ]
 
 # Build Wireshark manuals
 # Note: Need ubuntu:focal with `ruby-coderay` and `ruby-asciidoctor-pdf` packages to build PDF docs
-docbook:
+Documentation:
   stage: build
   image: wireshark/wireshark-ubuntu-dev
   rules:
-    - changes:
-      - "docbook/**"
-      - "epan/wslua/**"
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_PROJECT_URL =~ /.*gitlab.com\/wireshark\/wireshark/'
+      changes:
+        - "docbook/**"
+        - "epan/wslua/**"
+      when: always
   script:
+    # XXX We might want to move this to wireshark-ubuntu-dev or debian-setup.sh.
+    - DEBIAN_FRONTEND=noninteractive apt-get update
+    - DEBIAN_FRONTEND=noninteractive apt-get --yes install ruby-coderay ruby-asciidoctor-pdf
     - mkdir build
     - cd build
     - cmake -GNinja ..
@@ -199,36 +250,33 @@ docbook:
 
 # https://docs.gitlab.com/ee/user/gitlab_com/index.html#linux-shared-runners
 
-merge-req:commit-checks:
-  <<: *build-ubuntu
+Commit Checks:
+  extends: .build-ubuntu
+  rules: !reference [.if-merge-request]
   tags:
     - docker
-  rules:
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
   script:
     # build-ubuntu puts us in `build`.
     - cd ..
     - bash ./tools/pre-commit 'HEAD^1'
     - tools/validate-commit.py
 
-merge-req:ubuntu-dpkg:
-  <<: *build-ubuntu
+Ubuntu .dpkg:
+  extends: .build-ubuntu
+  rules: !reference [.if-merge-request]
   tags:
     - docker
-  rules:
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
   script:
     # build-ubuntu puts us in `build`.
     - cd ..
     - CC=/usr/lib/ccache/gcc CXX=/usr/lib/ccache/g++ dpkg-buildpackage -us -uc -rfakeroot -jauto -Zgzip -zfast
     - lintian --suppress-tags library-not-linked-against-libc,copyright-excludes-files-in-native-package --display-experimental --display-info --pedantic --profile debian
 
-merge-req:ubuntu-gcc-ctest:
-  <<: *build-ubuntu
+GCC Warnings:
+  extends: .build-ubuntu
+  rules: !reference [.if-merge-request]
   tags:
     - docker
-  rules:
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
   script:
     # build-ubuntu puts us in `build`.
     - perl ../tools/make-version.pl --set-release || ../perl make-version.pl --set-release
@@ -238,12 +286,14 @@ merge-req:ubuntu-gcc-ctest:
     - chown -R user .
     - su user -c "ctest --parallel 3 --force-new-ctest-process --verbose"
 
-merge-req:ubuntu-clang-other-tests:
-  extends: clang-10
+Code Checks + Clang Warnings:
+  extends: .build-ubuntu
+  rules: !reference [.if-merge-request]
   tags:
     - docker
-  rules:
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+  variables:
+    CC: clang-$CLANG_VERSION
+    CXX: clang++-$CLANG_VERSION
   script:
     # build-ubuntu puts us in `build`.
     - cd ..
@@ -266,13 +316,11 @@ merge-req:ubuntu-clang-other-tests:
 # Dockerfile at https://github.com/wireshark/wireshark-windows-dev-docker.
 # XXX We currently depend on Qt being installed in C:\Qt on the host. We should
 # find a more independent way of installing Qt, e.g. via a download+cache.
-merge-req:windows:
+Windows Build:
+  rules: !reference [.if-attached-merge-request]
   tags:
     - wireshark-windows-merge-req
   stage: build
-  rules:
-    # The Windows Docker image is currently only available via a dedicated runner.
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_PROJECT_URL == "https://gitlab.com/wireshark/wireshark"'
   before_script:
     # XXX Find a better location.
     - mkdir c:\Development
@@ -298,3 +346,85 @@ merge-req:windows:
     - msbuild "/consoleloggerparameters:PerformanceSummary;NoSummary" /maxcpucount Wireshark.sln
     - msbuild "/consoleloggerparameters:PerformanceSummary;NoSummary" test-programs.vcxproj
     - ctest -C RelWithDebInfo --parallel 3 --force-new-ctest-process --verbose
+
+# Fuzz TShark using ASAN and valgrind.
+.fuzz-ubuntu:
+  extends: .build-ubuntu
+  rules: !reference [.if-fuzz-schedule]
+  tags:
+    - wireshark-ubuntu-fuzz
+  resource_group: fuzz-release-3.4
+  variables:
+    CC: "clang-$CLANG_VERSION"
+    CXX: "clang++-$CLANG_VERSION"
+    INSTALL_PREFIX: "$CI_PROJECT_DIR/_install"
+    MIN_PLUGINS: 10
+    MAX_PASSES: 15
+  before_script:
+    - mkdir -p ccache
+    # Signal after_script, which runs in its own shell.
+    - echo "export FUZZ_PASSED=true" > /tmp/fuzz_result.sh
+    - mkdir /tmp/fuzz
+    - mkdir build
+    - cd build
+  after_script:
+    - . /tmp/fuzz_result.sh
+    - if $FUZZ_PASSED ; then exit 0 ; fi
+    - echo Fuzzing failed. Generating report.
+    - FUZZ_CAPTURE=$( ls /tmp/fuzz/fuzz-*.pcap | head -n 1 )
+    - FUZZ_ERRORS="/tmp/fuzz/$( basename "$FUZZ_CAPTURE" .pcap ).err"
+    - printf "\nfuzz-test.sh stderr:\n" >> "$FUZZ_ERRORS"
+    - cat fuzz-test.err >> "$FUZZ_ERRORS"
+    - |
+      if [ -n "$AWS_ACCESS_KEY_ID" ] && [ -n "$AWS_SECRET_ACCESS_KEY" ] && [ -n "$S3_DESTINATION_FUZZ" ] ; then
+        aws s3 cp "$FUZZ_CAPTURE" "$S3_DESTINATION_FUZZ/"
+        aws s3 cp "$FUZZ_ERRORS" "$S3_DESTINATION_FUZZ/"
+      fi
+    # The cache should be large enough to be useful but it shouldn't take
+    # too long to restore+save each run.
+    - ccache --max-size $( du --summarize --block-size=1M "$CI_PROJECT_DIR/build" | awk '{printf ("%dM", $1 * 1.5)}' )
+
+ASan Menagerie Fuzz:
+  extends: .fuzz-ubuntu
+  stage: fuzz-asan
+  script:
+    - MAX_SECONDS=$(( 4 * 60 * 60 ))
+    - printf "\e[0Ksection_start:%s:cmake_section[collapsed=true]\r\e[0KRunning CMake" "$( date +%s)"
+    - cmake -G Ninja -DBUILD_wireshark=OFF -DCMAKE_BUILD_TYPE=Debug -DENABLE_ASAN=ON -DCMAKE_INSTALL_PREFIX=$INSTALL_PREFIX -DENABLE_CCACHE=ON ..
+    - printf "\e[0Ksection_end:%s:cmake_section\r\e[0K" "$( date +%s)"
+    - ninja
+    - ninja install
+    - cd ..
+    # /var/menagerie contains captures harvested from wireshark.org's mailing list, wiki, issues, etc.
+    # We have more captures than we can fuzz in $MAX_SECONDS, so we shuffle them each run.
+    - ./tools/fuzz-test.sh -a -2 -P $MIN_PLUGINS -b $INSTALL_PREFIX/bin -d /tmp/fuzz -t $MAX_SECONDS $( shuf -e /var/menagerie/*/* ) 2> fuzz-test.err || echo "export FUZZ_PASSED=false" > /tmp/fuzz_result.sh
+
+ASan randpkt Fuzz:
+  extends: .fuzz-ubuntu
+  stage: fuzz-randpkt
+  script:
+    # XXX Reuse fuzz-asan?
+    - printf "\e[0Ksection_start:%s:cmake_section[collapsed=true]\r\e[0KRunning CMake" "$( date +%s)"
+    - cmake -G Ninja -DBUILD_wireshark=OFF -DCMAKE_BUILD_TYPE=Debug -DENABLE_ASAN=ON -DCMAKE_INSTALL_PREFIX=$INSTALL_PREFIX -DENABLE_CCACHE=ON ..
+    - printf "\e[0Ksection_end:%s:cmake_section\r\e[0K" "$( date +%s)"
+    - ninja
+    - ninja install
+    - cd ..
+    - ./tools/randpkt-test.sh -a -b $INSTALL_PREFIX/bin -d /tmp/fuzz -p $MAX_PASSES 2> fuzz-test.err || echo "export FUZZ_PASSED=false" > /tmp/fuzz_result.sh
+  needs: [ 'ASan Menagerie Fuzz' ]
+
+Valgrind Menagerie Fuzz:
+  extends: .fuzz-ubuntu
+  stage: fuzz-valgrind
+  script:
+    - DEBIAN_FRONTEND=noninteractive apt-get update
+    - DEBIAN_FRONTEND=noninteractive apt-get --yes install valgrind
+    - MAX_SECONDS=$(( 3 * 60 * 60 ))
+    - printf "\e[0Ksection_start:%s:cmake_section[collapsed=true]\r\e[0KRunning CMake" "$( date +%s)"
+    - cmake -G Ninja -DBUILD_wireshark=OFF -DCMAKE_BUILD_TYPE=Debug -DENABLE_ASAN=OFF -DCMAKE_INSTALL_PREFIX=$INSTALL_PREFIX -DENABLE_CCACHE=ON ..
+    - printf "\e[0Ksection_end:%s:cmake_section\r\e[0K" "$( date +%s)"
+    - ninja
+    - ninja install
+    - cd ..
+    - ./tools/fuzz-test.sh -g -P $MIN_PLUGINS -b $INSTALL_PREFIX/bin -d /tmp/fuzz -t $MAX_SECONDS $( shuf -e /var/menagerie/*/* ) 2> fuzz-test.err || echo "export FUZZ_PASSED=false" > /tmp/fuzz_result.sh
+  needs: [ 'ASan randpkt Fuzz' ]
