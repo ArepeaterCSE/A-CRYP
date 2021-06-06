@@ -5,7 +5,7 @@
 # The format used here is: <NUMERICAL_ID><SPACE><NAME>
 # Where SPACE can be any sequence of spaces and tabs.
 #
-# (last updated 2021-04-15)
+# (last updated 2021-05-28)
 
 0	Reserved
 1	NxNetworks
@@ -2088,7 +2088,7 @@
 2081	StarBurst Communications Corporation Kevin
 2082	Tollgrade Communications, Inc.
 2083	Orange Services US
-2084	Sanken Electric Co., Ltd.
+2084	GS Yuasa Infrastructure Systems Co.,Ltd.
 2085	Isolation Systems Limited
 2086	AVIDIA Systems, Inc.
 2087	Cidera-Mainstream Services
@@ -2289,7 +2289,7 @@
 2284	Automated Concepts
 2285	Flash Networks Ltd
 2286	Oracom Inc.
-2287	Shell Services Company
+2287	Shell Information Technology International Inc.
 2288	Black Pigs of Death
 2289	N3ERZ
 2290	Technology Rendezvous Inc.
@@ -7826,7 +7826,7 @@
 7845	Cipher
 7846	ETRALI
 7847	The Evangelical Lutheran Good Samaritan Society
-7848	Sächsische Staatskanzlei
+7848	Saechsische Staatskanzlei
 7849	CommeceOne Auction Services
 7850	Penford Corporation
 7851	Software Munitions
@@ -9112,7 +9112,7 @@
 9134	Telenet NV
 9135	Heyde AG
 9136	ISDN Communications Ltd
-9137	Anatel Communications
+9137	Annatel
 9138	AnteFacto
 9139	Petroleum Business Institute
 9140	Media General, Inc.
@@ -13395,7 +13395,7 @@
 13528	DLESE
 13529	DreamLAN Network Consulting Ltd.
 13530	Fahnestock & Co.
-13531	Tryo Communication Systems S.A.	# formerly 'Mier Comunicaciones, S.A.'
+13531	Commtia Systems S.A.
 13532	Pennant Systems
 13533	Petr Zahradnik Computer Laboratory
 13534	Proteus Mobile, Inc
@@ -14825,7 +14825,7 @@
 14961	Millennium Technology Limited
 14962	Ingosstrakh Ltd.
 14963	Telemetry & Communications Systems, Inc.
-14964	Cogenit
+14964	EFERIS
 14965	Wideinfo Corporation
 14966	Linos Photonics GmbH & Co KG
 14967	horsfall.org
@@ -14850,7 +14850,7 @@
 14986	Nextreaming Corporation
 14987	E3Networks,LTD
 14988	MikroTik
-14989	Cinesite Europe Ltd
+14989	Cinesite
 14990	inm magic
 14991	RESA Airport Data Systems
 14992	Stagira
@@ -15425,7 +15425,7 @@
 15563	Adtron
 15564	Aselia Technologies, Inc.
 15565	Great Plains Mall.net
-15566	Cheetah Digital Japan Co., Ltd	# formerly 'Experian Japan Co., Ltd'
+15566	EmberPoint Holdings Co., Ltd	# formerly 'Cheetah Digital Japan Co., Ltd'
 15567	Neople Ltd.
 15568	Center for Development of Information Technology - CDIT
 15569	Krasnoyarsk ICC subdivision of MCC, JSC "Russian Railways"
@@ -28725,7 +28725,7 @@
 28883	Tomas Bata University in Zlín
 28884	Kucko
 28885	Spolka Inzynierow SIM Sp. z o.o.
-28886	OXEA Group
+28886	OQ Chemicals
 28887	LabSET
 28888	UXtechnology B.V.
 28889	NemoQ Iberica, S.A.
@@ -41709,7 +41709,7 @@
 41885	NDsoftware
 41886	Beijing Sapling Technology Co.,Ltd
 41887	ENSCO, Inc.
-41888	URZ Friedrich-Schiller-Universität Jena
+41888	Friedrich-Schiller-Universität Jena
 41889	Nine Internet Solutions AG
 41890	Cuyahoga Community College District
 41891	Holland LP
@@ -45259,7 +45259,7 @@
 45439	Esterline Belgium bvba
 45440	BISS d.o.o.
 45441	Safe Internet, LLC
-45442	Wrocław University of Technology
+45442	Wrocław University of Science and Technology
 45443	Arca Sistemi Scarl
 45444	ecg.local
 45445	Kuantic SAS
@@ -49628,7 +49628,7 @@
 49813	Sytecs
 49814	GWAdriga GmbH & Co. KG
 49815	FBR Group B.V.
-49816	SEIKO TIME SYSTEMS INC.
+49816	SEIKO TIME CREATION INC.
 49817	Solid Park AB
 49818	shikuo technology corpartion
 49819	KST technology co.,ltd
@@ -50562,8 +50562,8 @@
 50750	AEGIDE
 50751	FIDUMTEC
 50752	Delta Constructors
-50753	Siljan Timber  AB
-50754	Blyberg Timber AB
+50753	Bergkvist Siljan Mora  AB
+50754	Bergkvist Siljan Blyberg AB
 50755	Siljan Energi AB
 50756	D. A. Taylor Consulting LLC
 50757	ST Engineering Ltd
@@ -53816,7 +53816,7 @@
 54010	FansWiFi
 54011	Dr. Bhavesh Patel
 54012	Network Lubbock, Inc.
-54013	Fink Telecom Services
+54013	Fink Telecom Services GmbH
 54014	Zoox
 54015	SUPERSYSTEMS
 54016	TodoAsap
@@ -57089,3 +57089,202 @@
 57292	Withus-Inovação e Tecnologia Lda.
 57293	Uaio Tecnologia
 57294	Guangzhou Ether Technology Limited
+57295	Sayers Technology Holdings, Inc
+57296	Healthworks
+57297	ReleasePoint
+57298	Basalte bv
+57299	Cour38b
+57300	BRIDGES MEDICAL SERVICES
+57301	SVA System Vertrieb Alexander GmbH
+57302	AerQ GmbH
+57303	Resolution Life US
+57304	SRAMAG SAS
+57305	Six Floor Solutions
+57306	www.davidbandinelli.it
+57307	NPF Crystall
+57308	Burning Timber
+57309	pantheon.com
+57310	NetVisory Srl
+57311	InfraKnit Technologies Pvt. Ltd.
+57312	Centro Acadêmico de Ciência e Tecnologia - CENAC/CienTec
+57313	East Japan Institute of Technology Co,Ltd
+57314	SERVICIOS LEGALE SPA
+57315	Sistemas y Computadores S.A.
+57316	Alliance Automotive Group Benelux B.V.
+57317	TMGcore, LLC
+57318	Efore Telecom Finland Oy
+57319	BioCollections Worldwide, Inc.
+57320	ENGECOM-TECH ENGENHARIA DE SISTEMAS
+57321	COOP CENTRO ITALIA SOCIETA' COOPERATIVA
+57322	ARCHICREA DP
+57323	Integrated Micro-Chromatography Systems, Inc
+57324	QT Medical, Inc
+57325	Neukirchener Erziehungsverein
+57326	Bamboo Systems
+57327	AVO Networks
+57328	BH Electronics, Inc.
+57329	Ozlem Goker-Alpan MD, LLC
+57330	Nikola Corporation
+57331	Valid Card Manufacturing (Suzhou) Co., Ltd
+57332	Inova Logic, s.r.o.
+57333	ePlus, Technology, Inc.
+57334	LLC «Smart batteries»
+57335	Wi-Ing Aktiv - Die Hamburger Wirtschaftsingenieure e.V.
+57336	Faculty of Organization and Informatics
+57337	Bundesanstalt für den Digitalfunk der Behörden und Organisationen mit Sicherheitsaufgaben
+57338	Leibniz-Institute for Psychology
+57339	PREMIUM SA
+57340	TELERY NETWORK S.R.L
+57341	Capte B.V.
+57342	Fin Maaß
+57343	Transitive Properties, LLC
+57344	Tachyon Networks
+57345	Shenzhen SDMC Technology Co., Ltd.
+57346	Northern Medical Physics and Clinical Engineering
+57347	Advancery Limited
+57348	Northern Electric Power Technology, Inc
+57349	Suncontract OÜ
+57350	Central CUSD 301
+57351	Ondoan Servicios
+57352	Whitestack
+57353	Mestrol Co., Ltd.
+57354	Epsilon Telecommunications Limited
+57355	Muhr und Bender KG
+57356	SRSENA
+57357	2SN
+57358	Safestyle UK PLC
+57359	Sonce Energija d.o.o.
+57360	Universidade Federal da Bahia
+57361	Prometheus Security Group Global
+57362	Polylegio AB
+57363	FIRMA LEGAL S.A.
+57364	OrionGroup
+57366	Miami-Dade County, Office of the Property Appraiser
+57367	Gering Public Schools
+57368	New Mexico Oncology and Hematology Consultants
+57369	Querylog
+57370	xBlau
+57371	UC Berkeley AUTOLab
+57372	PCCW Solutions Limited
+57373	ERSTREAM VIDEO DELIVERY CORP
+57374	rongyi.io
+57375	JSC "NTC FB"
+57376	Hangchun Broadcast Equipment Co, Ltd
+57377	ABZ Informatik Dr. Krottmaier e.U.
+57378	bwIDM
+57379	Brose Fahrzeugteile SE & Co. Kommanditgesellschaft, Bamberg
+57380	Thiel2S
+57381	Waterkotte GmbH
+57382	Genwyse SAS
+57383	Synergy North
+57384	Grandeur Housing
+57385	HEMIC
+57386	Danial Moj
+57387	Whizzkids Training Ltd
+57388	Doosan Fuel Cell America
+57389	Mediashop GesmbH
+57390	4G Management Inc
+57391	Verhoeven Grondverzetmachines B.V.
+57392	Mercedes-Benz Bank AG
+57393	Naelan
+57394	Seitz-IT
+57395	Kath. Kinderkrankenhaus Wilhelmstift gGmbH
+57396	Hazell Bros Group Pty Ltd
+57397	Severalnines AB
+57398	Fingerprint Cards AB
+57399	IT-Zentrum der Thüringer Hochschulen
+57400	Justiça Federal de Primeiro Grau no Rio Grande do Sul
+57401	Temenos SA
+57402	Cohesive Computing
+57403	Trident Research LLC
+57404	Charter Spectrum Communications
+57405	Consilio LLC
+57406	Onward
+57407	Wooninc.
+57408	Pingmaster
+57409	ELDON WITH MUSIC
+57410	mySolutions (Pty) Ltd
+57411	Innovations ON GmbH
+57412	GEEVEN-NET
+57413	Debgrasam Architectural association
+57414	The Rust Belt Rebellion
+57415	PT Bukit Asam Tbk
+57416	WDI Wise Device Inc.
+57417	Roxanne Hall, nėe Otto
+57418	Crunchfish Digital Cash
+57419	SMART-ING
+57420	dcert.pl
+57421	Dynasys - Engenharia e Telecomunicações, S.A.
+57422	PretoriaFM
+57423	ARKEMA
+57424	Nickatwork.com
+57425	NanoRay biotech
+57426	HUAYEN WORLD MONASTERY
+57427	Claroty
+57428	NATIONAL INFORMATION  TECHNOLOGY DEVELOPMENT AGENCY
+57429	Lilium Gmbh
+57430	Fuzhou Dockeer Technology Co., Ltd.
+57431	Curtiss-Wright 901D
+57432	Christopher Ahrens
+57433	CHHOLAK TrustBit Private Limited
+57434	Winchester Foot & Ankle Associates PLLC
+57435	Platbox
+57436	UDAP.org
+57437	NATIONAL INFORMATION TECHNOLOGY DEVELOPMENT AGENCY,
+57438	Quarkslab
+57439	voice INTER connect GmbH
+57440	AC Transit
+57441	achelos Gmbh
+57442	Diskbit
+57443	Wuhan Da Ta Technologies Co., Ltd.
+57444	BwFuhrparkService GmbH
+57445	Valir Rehabilitation Hospital
+57446	Ally
+57447	Northwest Health
+57448	PPS
+57449	Ermetris
+57450	Kao Collins Corp
+57451	HealthSmart Care Management Solutions, LP
+57452	Ludowici Roof Tile
+57453	Mobius Wireless Solutions
+57454	AlSego Luxembourg S.A.
+57455	KOIOS DatalytiX
+57456	Ravn Alaska
+57457	Suchy MIPS GmbH
+57458	Peloton Interactive, Inc.
+57459	Verhoeven B.V.
+57460	Netis Technologies.,LTD
+57461	Wago
+57462	Nueve Solutions LLC
+57463	Svenska Handelsbanken AB
+57464	Otto Martin Maschinenbau GmbH & Co. KG
+57465	CloudQuant, LLC
+57466	ILOVEPDF
+57467	Kitchell Corporation
+57468	Sonotechnik Austria AngioExperience GmbH
+57469	BigCat Wireless Pvt Ltd
+57470	JTG Web Solutions
+57471	North Newton School Corporation
+57472	PVG Holding B.V.
+57473	Level IT
+57474	Biofire
+57475	Fourd tech LTD
+57476	Shulins' Solutions
+57477	ANSnullANS.org
+57478	FIONE Sp. z o.o. Sp.k.
+57479	MCO System
+57480	Tom Communication Industrial Co.,Ltd.
+57481	TEAL Technology Consulting GmbH
+57482	EVVA Sicherheitstechnologie GmbH
+57483	Zetta System Kft
+57484	Ruhloff & Dauner GmbH
+57485	Ultratest Ltd
+57486	Brille24
+57487	Southern Technologies Corporation
+57488	Cubic Networks
+57489	Links Field Networks Ltd.
+57490	Mental Asylum of Education
+57491	OVERTOP ELECTRIC  GROUP.LLC BEIJING OFFICE
+57492	Hangzhou Lanxum Security Technology Co., Ltd
+57493	Mutualités Libres  /  Onafhankelijke Ziekenfondsen
+57494	TEICEE

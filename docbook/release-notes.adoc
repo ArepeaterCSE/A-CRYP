@@ -13,28 +13,27 @@ It is used for troubleshooting, analysis, development and education.
 
 == What’s New
 
-// The Windows installers now ship with Npcap 1.10.
-// They previously shipped with Npcap 1.00.
+The Windows installers now ship with Npcap 1.31.
+They previously shipped with Npcap 1.10.
 
 // The Windows installers now ship with USBPcap 1.5.X.0.
 // They previously shipped with USBPcap 1.5.4.0.
 
-// The Windows installers now ship with Qt 5.15.x.
-// They previously shipped with Qt 5.12.1.
+The Windows installers now ship with Qt 5.15.2.
+They previously shipped with Qt 5.12.1.
 
 === Bug Fixes
 
-The following vulnerabilities have been fixed:
+// The following vulnerabilities have been fixed:
 
 * wssalink:2021-04[]
-MS-WSP dissector excessive memory consumption.
-wsbuglink:17331[].
+DVB-S2-BB dissector infinite loop
+// wsbuglink:xxxx[].
 // cveidlink:2021-xxxx[].
-// Fixed in master: b7a0650e06
-// Fixed in release-3.4: 04f9d3e097
-// Fixed in master-3.2: 01c31e7a14
-// CVSS AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H
-
+// Fixed in master: 0137c24d60
+// Fixed in release-3.4: 0d8be1fb79
+// Fixed in master-3.2: n/a
+// CVSS AV:N/AC:L/PR:N/UI:R/S:U/C:L/I:L/A:L
 
 The following bugs have been fixed:
 
@@ -44,25 +43,15 @@ The following bugs have been fixed:
 //* Wireshark exposed details your sordid redneck past, which were subsequently widely disseminated on social media.
 // cp /dev/null /tmp/buglist.txt ; for bugnumber in `git log v3.4.4rc0.. | gsed -e 's/\(close\|fix\|resolv\)[^ ]* #/\nclose #/gI' | grep ^close | sed -e 's/close.*#\([1-9][0-9]*\).*/\1/' | sort -V -u` ; do "$(git rev-parse --show-toplevel)/tools/gen-bugnote" $bugnumber; pbpaste >> /tmp/buglist.txt; done
 
-* TShark does not print GeoIP information wsbuglink:14691[].
+* Macro filters can't handle escaped characters wsbuglink:17160[].
 
-* TShark error when piping to "head" wsbuglink:16192[].
+* Display filter crashes Wireshark wsbuglink:17316[].
 
-* Parts of ASCII representation in Packet Bytes pane are missing wsbuglink:17087[].
+* IEEE-1588 Signalling Unicast TLV incorrectly reported as being malformed wsbuglink:17355[].
 
-* Buildbot crash output: fuzz-2021-02-22-1012761.pcap wsbuglink:17254[].
+* IETF QUIC TLS decryption error with extraneous packets during the handshake wsbuglink:17383[].
 
-* NDPE attribute of NAN packet is not dissected wsbuglink:17278[].
-
-* TECMP: reserved flag interpreted as part of timestamp wsbuglink:17279[].
-
-* Master branch does not compile at least with gcc-11 wsbuglink:17281[].
-
-* DNS IXFR/AXFR multiple response wsbuglink:17293[].
-
-* File too large wsbuglink:17301[].
-
-* Build fails with CMake 3.20 wsbuglink:17314[].
+* Statistics -> Resolved Addresses: multi-protocol (TCP/UDP/...) ports not displayed wsbuglink:17395[].
 
 === New and Updated Features
 
@@ -85,16 +74,13 @@ There are no new protocols in this release.
 // Add one protocol per line between the -- delimiters.
 [commaize]
 --
-DECT
-DNS
-EAP
-Kerberos
-LDAP
-MS-WSP
-SMB2
-Sysdig
-TECMP
-WiFi NAN
+DNP
+DVB-S2-BB
+ProtoBuf
+PTP
+QUIC
+RANAP
+TACACS
 --
 
 === New and Updated Capture File Support
@@ -103,6 +89,10 @@ WiFi NAN
 // Add one file type per line between the -- delimiters.
 [commaize]
 --
+Ascend
+ERF
+K12
+NetScaler
 pcapng
 --
 
