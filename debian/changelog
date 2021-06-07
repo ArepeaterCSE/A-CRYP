@@ -1,13 +1,17 @@
-wireshark (3.4.5-1) UNRELEASED; urgency=medium
+wireshark (3.4.6-1) UNRELEASED; urgency=medium
 
+  [ Balint Reczey ]
   * New upstream version 3.4.5
     - security fixes (Closes: #987853):
       - MS-WSP dissector excessive memory consumption (CVE-2021-22207)
   * debian/gbp.conf: Drop git-dch configuration.
     With the move from Gerrit to GitLab there is no easy way of distinguishing
     upstream commits.
+  * New upstream version 3.4.6
+    - security fixes:
+      - MS-WSP dissector excessive memory consumption.  (CVE-2021-22207)
 
- -- Balint Reczey <rbalint@ubuntu.com>  Sun, 25 Apr 2021 18:42:44 +0200
+ -- Balint Reczey <rbalint@ubuntu.com>  Sun, 06 Jun 2021 23:10:29 +0200
 
 wireshark (3.4.4-1) unstable; urgency=medium
 
