@@ -1,4 +1,4 @@
-wireshark (3.4.6-1) UNRELEASED; urgency=medium
+wireshark (3.4.6-1~exp1) experimental; urgency=medium
 
   * New upstream version 3.4.5
     - security fixes (Closes: #987853):
