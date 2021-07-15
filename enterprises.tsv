@@ -5,7 +5,7 @@
 # The format used here is: <NUMERICAL_ID><SPACE><NAME>
 # Where SPACE can be any sequence of spaces and tabs.
 #
-# (last updated 2021-05-28)
+# (last updated 2021-07-08)
 
 0	Reserved
 1	NxNetworks
@@ -16463,7 +16463,7 @@
 16601	Intrex
 16602	IT-Vision AG
 16603	AirMagnet, Inc.
-16604	The OpenSSL group
+16604	OpenSSL Software Foundation
 16605	Radiance BBS
 16606	DELFI
 16607	Distra Pty Ltd
@@ -20286,7 +20286,7 @@
 20439	Bodgit & Scarper
 20440	PATLITE Corporation
 20441	REMASYS Pty. Ltd.
-20442	Samsung SDS Co, Ltd.
+20442	Samsung SDS Co., Ltd.
 20443	Open Development
 20444	MAX SCHMIDT PAPIERLOGISTIK
 20445	Noncommercial partnership <Open Food Stock>
@@ -21514,7 +21514,7 @@
 21668	one11.net
 21669	Multiband Inc
 21670	MM Invent
-21671	VSS monitoring Inc.
+21671	Netscout Systems, Inc.	# formerly 'VSS monitoring Inc.'
 21672	Psyche Trading Company
 21673	Bei Jing Polypegasus Technology Co., Ltd.
 21674	Beijing TeleSystem Technologies Co., Ltd
@@ -23951,7 +23951,7 @@
 24106	Damovo do Brasil S/A
 24107	xkoto Inc.
 24108	UAB "Eltera"
-24109	AtcaNet
+24109	Luix
 24110	Vigilix. LLC
 24111	Optivus Technology, Inc.
 24112	Shorter College
@@ -24525,7 +24525,7 @@
 24680	Bradmark Technologies, Inc.
 24681	QNAP SYSTEMS, INC
 24682	SAT
-24683	Hutchison 3G Austria GmbH
+24683	Hutchison Drei Austria GmbH
 24684	Helsinki Business Polytechnic
 24685	Omada A/S
 24686	PROFIBUS Nutzerorganisation e.V.
@@ -38560,7 +38560,7 @@
 38732	Sachsen DV GmbH
 38733	VoiceRite, Inc.
 38734	Padilha com
-38735	Stephen Perryman
+38735	Stephen Timothy Perryman
 38736	Hutchinson Regional Medical Center	# formerly 'Promise Regional Medical Center - Hutchinson'
 38737	MyOwnFile BV
 38738	NL Technologies
@@ -41081,7 +41081,7 @@
 41257	SignOn
 41258	Jason R. Gonsalves
 41259	Lullabot Consulting, Inc.
-41260	Critical Link, LLC
+41260	Wheatstone Corporation
 41261	Vectra Networks Inc.	# formerly 'TraceVector'
 41262	Institut National de Physique Nucléaire et de Physique des Particules
 41263	Nutanix Inc.
@@ -45929,7 +45929,7 @@
 46109	Credomatic
 46110	smartTrade Technologies
 46111	Document Knowledge Business Solutions (DKB Solutions SA)
-46112	All Russian Institute for Scientific and Technical Information (VINITI) of the Russian Academy of Sciences
+46112	Russian Institute for Scientific and Technical Information of the Russian Academy of Sciences (VINITI RAS)
 46113	The Moscow Chamber of Advocates
 46114	«SUMYOBLENERGO» PJSC
 46115	Progi-média inc.
@@ -47951,7 +47951,7 @@
 48132	Sparebanken Vest
 48133	McCullough-Solutions.NET
 48134	8438757 Canada Inc D.B.A. Multifactor.net
-48135	MOPIENS Inc.
+48135	MOPIENS, Inc.
 48136	GitLab
 48137	Billi Pty Ltd
 48138	BillerudKorsnäs Skog & Industri AB
@@ -54200,7 +54200,6 @@
 54396	Proviron
 54397	ENQUETES FORENSIK INC.
 54398	metALCOM Zrt.
-54399	The ORP Project
 54400	Beijing Microvision Technology CO.,Ltd.
 54401	Canterbury District Health Board (CDHB)
 54402	Opensource ICT Solutions B.V.
@@ -57288,3 +57287,184 @@
 57492	Hangzhou Lanxum Security Technology Co., Ltd
 57493	Mutualités Libres  /  Onafhankelijke Ziekenfondsen
 57494	TEICEE
+57495	JBT, Inc.
+57496	FDL  Group
+57498	Miles-Bramwell Executive Services Limited
+57499	bonumsoftware.com
+57500	Qonnect AS
+57501	Panasonic i-PRO Sensing Solutions Co., Ltd.
+57502	Danish National Genome Center
+57503	Town of Narragansett, RI
+57504	MessaNet Kft.
+57505	SYSTEMTECHNIK-NEUHAUS
+57506	Syswright Limited
+57507	Homatelecom
+57508	PASS Certification Alliance
+57509	Intetra
+57510	Linkon Tech
+57511	National General Insurance
+57512	Rossonet s.c.a r.l.
+57513	Greensboro Pediatricians
+57514	First National Bank of America
+57515	PT Freyabadi Indotama
+57516	Kropplabs
+57517	Portax
+57518	Mubadala Investment Company
+57519	Dipl. Ing. Fust AG
+57520	Aulss8.veneto.it
+57521	Ditusz Kft
+57522	Universidade Estadual de Roraima
+57523	Taylors Crossing Public Charter School
+57524	Landratsamt Rhein-Neckar-Kreis
+57525	Landratsamt Rhein-Neckar-Kreis Schulen
+57526	Dwight-Englewood School
+57527	SPAIRAL COMMERCE SL
+57528	Vinteo LLC
+57529	Cayman Islands Health Services Authority
+57530	Transmex Systems International Private Limited
+57531	ELI-Beamlines
+57532	TELROAMING ADVANCED COMMUNICATION SOLUTION LTD
+57533	Due Date Logistics
+57534	BlackBerry Government Solutions
+57535	NEXOG
+57536	Chongqing 321 Thermal Insulation Products Co., Ltd.
+57537	EverQuote, Inc.
+57538	BH Desgins
+57539	William Sanders
+57540	World Technology
+57541	Kettle Foods Ltd
+57542	DocumentID.net
+57543	Valenz: Assurance
+57544	ONFIDO SAS
+57545	Objective Interface Systems, Inc.
+57546	Advance IOT Connectivity System Co.,LTD
+57547	Pantherun Technologies Pvt Ltd
+57548	Nickb
+57549	Ministerium für Bildung und Kultur Saarland
+57550	Wyss Center for Bio and Neuro Engineering
+57551	Oxide Computer
+57552	danuba.eu GmbH
+57553	Radformation, Inc.
+57554	evidence, Inc.
+57555	KeyChest Ltd
+57556	Landmælingar Íslands
+57557	SCRRA
+57558	Kentik Technologies, Inc.
+57559	Herospeed Digital Technology Limited
+57560	Ardlin Systems Ltd
+57561	Carl-Thiem-Klinikum Cottbus gGmbH
+57562	MISSION PEDIATRIC CENTER
+57563	Tungsten Web Ltd
+57564	Mater Misericordiae Limited
+57565	Evaluación IOFE
+57566	CO6 Inc
+57567	International Civil Aviation Organization (ICAO)
+57568	CITIZENGATE
+57569	Digital Advice GmbH & Co. KG
+57570	Zipper Services SRL
+57571	Kier Ltd
+57572	RuiXingHengFang Network (Shenzhen) Co.,Ltd
+57573	Alligator Plastics
+57574	Luftamt Hersbruck
+57575	Steward Advanced Materials
+57576	ams Computer Group
+57577	FUNDACION UNID
+57578	Yamaha Sound Systems Inc.
+57579	Sekai Europe GmbH
+57580	Samgongustofa
+57581	ronygomes.me
+57582	Monteris Medical Inc
+57583	UAB Nevda
+57584	Nexity Solutions Digitales
+57585	Southgate Packaging
+57586	1 (GE/NL) Corps
+57587	SIMAJE
+57588	Lee Deon ellis
+57589	RMBT
+57590	Prime Alliance Consulting Group Sarl
+57591	Kenosha Public Library
+57592	Taris Electronics Ltd
+57593	Data Respons Solutions AS
+57594	ARCLAN
+57595	Indis.io
+57596	TTK
+57597	LinmanSOFT
+57598	Guangdong Xintong Communication CO.,Ltd
+57599	Lightbeam Health Solutions, Inc.
+57600	TSP
+57601	Department of CSIE, National University of Kaohsiung
+57602	Yunnan Fullstack Technology Co., Ltd
+57603	乌鲁木齐市今日创新软件开发有限公司 (Urumqi Today Innovation Software Development Co., Ltd.)
+57604	Juice Technology AG
+57605	NEC Magnus Communications, Ltd．
+57606	Zehnder Group International AG
+57607	Syneos Health
+57608	Industria Sigrama SA de CV
+57609	Nologin Consulting
+57610	Securiton AG
+57611	Ben E. Keith Company
+57612	天津凤凰食品有限公司 (Tianjin Phoenix Food Co., Ltd.)
+57613	CME Home
+57614	Nucleus Command Systems
+57615	3G Soluciones Movilidad SL
+57616	Umpi S.r.l.
+57617	Semler Dermatology, Inc.
+57618	České Radiokomunikace a.s.
+57619	Carl Valentin GmbH
+57620	Endeavour Foundation
+57621	iTrinegy Ltd
+57622	北京瑞和云图科技有限公司 (Beijing Ruihe Yuntu Technology Co., Ltd.)
+57623	TTLH Inc
+57624	BAE Systems Hägglunds AB
+57625	Lunar Energy
+57626	PBS El Salvador
+57627	SBS Co.,Ltd.
+57628	Öka Skog AB
+57629	iTech
+57630	EPTech bv
+57631	Ellis Medicine Cancer Center
+57632	Panthera Dental Inc.
+57633	Aeronautical Radio of Thailand Ltd.
+57634	WaltonTech
+57635	Evolium Technologies SLU
+57636	Edify Labs, Inc.
+57637	hyohenOs Software Labs Private Limited
+57638	Virtual Infosec Africa
+57639	Cyberzen
+57640	Davis Medical Solutions Ltd.
+57641	McKinneyTEK.com
+57642	WebX
+57643	MemberzPlus
+57644	Belimed Life Science AG
+57645	Famedly GmbH
+57646	Tolka Telecommunications Corporation
+57647	Harbour Energy
+57648	Interlinx systems
+57649	Computer Storm Ltd
+57650	Gustavo Network
+57651	Secretaria Regional das Finanças, Planeamento e Administração Pública
+57652	COMTEL TECHNOLOGIES
+57653	Jagiellonian University
+57654	Info Circus, Inc.
+57655	Swiftness LTD.
+57656	M31
+57657	Muxi Technology (Nanjing) Co.,Ltd.
+57658	TRP Solutions
+57659	Ascentac Inc.
+57660	RELIX CO., LIMITED
+57661	Silverwolf
+57662	e-Jogsegéd Szolgáltató Kft.
+57663	e-Postoffice Szolgáltató Kft.
+57664	AlgoSec, Inc.
+57665	nuron LIMITED
+57666	DMS
+57667	TPL Systèmes
+57668	InfoMaaS d.o.o.
+57669	Nilanila
+57670	Cleveron AS
+57671	Silvaris Corporation
+57672	CerSign Technology Limited
+57673	X.O Concepts
+57674	JUSTFLY NETWORKS
+57675	Dr. Markus Regensburger
+57676	La marm'hotte
