@@ -5,7 +5,7 @@
 # The format used here is: <NUMERICAL_ID><SPACE><NAME>
 # Where SPACE can be any sequence of spaces and tabs.
 #
-# (last updated 2021-07-08)
+# (last updated 2021-08-18)
 
 0	Reserved
 1	NxNetworks
@@ -6593,7 +6593,7 @@
 6606	Platypus Technology
 6607	Radiant Networks Plc
 6608	circuLAB
-6609	Western New England College
+6609	Western New England University
 6610	Aditya Systems
 6611	SIGMA SERVICES SENEGAL
 6612	Juniper Financial Corp.
@@ -10117,7 +10117,7 @@
 10142	Interdimensions
 10143	Introut Consulting
 10144	iORMYX
-10145	Just In Time Consulting
+10145	Backman Writing Services
 10146	Kern Automatiseringsdiensten BV
 10147	Lancaster-Lebanon Intermediate Unit 13
 10148	Lightel Systems Corporation
@@ -24162,7 +24162,7 @@
 24317	torrini.org
 24318	InTouch B.V.
 24319	VOCONS IT Consulting GmbH
-24320	ELCOM GROUP
+24320	ELVAC
 24321	NetMagic Ltd.
 24322	Petastor, Inc.
 24323	Deephaven Ltd
@@ -24394,7 +24394,7 @@
 24549	Triple-m Systems AG
 24550	edoras GmbH & Co. KG
 24551	CPU d.o.o.
-24552	Inverse Path Ltd.
+24552	GÉANT
 24553	Prompttec Product Management GmbH
 24554	Church of the Nazarene
 24555	RACKMASTER SYSTEMS INC.
@@ -45256,7 +45256,7 @@
 45436	THALES Services MsLabs	# formerly 'THALES Services Lab DT'
 45437	TEOCO Corporation
 45438	AI2M srl
-45439	Esterline Belgium bvba
+45439	ScioTeq
 45440	BISS d.o.o.
 45441	Safe Internet, LLC
 45442	Wrocław University of Science and Technology
@@ -47938,7 +47938,7 @@
 48119	Scangaule
 48120	Digipolis CVBA
 48121	njhd
-48122	Internal Medicine Associates of Lee County MD PA
+48122	Millennium Physician Group
 48123	Paradise Valley Community College
 48124	MagicMonster Limited
 48125	Exodus Intelligence
@@ -48306,7 +48306,7 @@
 48487	Veropharm
 48488	ACS International Schools Ltd.
 48489	ANF AC Chile, Ltda.
-48490	Bundesministerium fuer Land- und Forstwirtschaft, Umwelt- und Wasserwirtschaft
+48490	Bundesministerium fuer Landwirtschaft, Regionen und Tourismus
 48491	Strategic Information Technology Ltd.
 48492	Zequenze
 48493	Naltagrett
@@ -54783,7 +54783,7 @@
 54980	Ethertronics an AVX Group, EDC division
 54981	BY-SYSTEMS SPRL
 54982	Manitoba Hydro International
-54983	Henan Chengyu Trading Co., Ltd.
+54983	Henan Raytonne Trading Company
 54984	Boliden AB
 54985	Timmins and District Hospital
 54986	TRIBUNAL SUPERIOR ELEITORAL
@@ -56778,7 +56778,7 @@
 56982	Namita Mohideen MD Inc
 56983	HORUS-IT
 56984	Astrogator AB
-56985	LTE-X
+56985	closip
 56986	my FinTech Inc.
 56987	my FinTech Inc.
 56988	Arrow Powertech Pvt.Ltd
@@ -57064,7 +57064,7 @@
 57268	Unitac Technology Ltd.
 57269	Energy Queensland
 57270	JRC Mobility Inc.
-57271	Open SDN & NDV Lab (OSNL)
+57271	Open SDN & NFV Lab (OSNL)
 57272	highstreet technologies USA Corp.
 57273	highstreet technologies GmbH
 57274	Gipercom LLC
@@ -57110,7 +57110,7 @@
 57314	SERVICIOS LEGALE SPA
 57315	Sistemas y Computadores S.A.
 57316	Alliance Automotive Group Benelux B.V.
-57317	TMGcore, LLC
+57317	TMGcore, Inc.
 57318	Efore Telecom Finland Oy
 57319	BioCollections Worldwide, Inc.
 57320	ENGECOM-TECH ENGENHARIA DE SISTEMAS
@@ -57447,7 +57447,7 @@
 57653	Jagiellonian University
 57654	Info Circus, Inc.
 57655	Swiftness LTD.
-57656	M31
+57656	M31 Italia srl
 57657	Muxi Technology (Nanjing) Co.,Ltd.
 57658	TRP Solutions
 57659	Ascentac Inc.
@@ -57468,3 +57468,152 @@
 57674	JUSTFLY NETWORKS
 57675	Dr. Markus Regensburger
 57676	La marm'hotte
+57677	Shenandoah Medical Center
+57678	KGAU "RCSS"
+57679	Travel Technologies, LLC
+57680	Roman Prokhorenko
+57681	ICOWORKS
+57682	Sanritz Automation Co., Ltd.
+57683	Cloud Native Computing Foundation
+57684	Landratsamt Biberach
+57685	F. Hoffmann-La Roche
+57686	Getriebebau Nord GmbH & Co.KG
+57687	All4Labels Management GmbH
+57688	ShangHai DongZhou Lawton Telecom Technologies Co.,Ltd Fuzhou Branch
+57689	Eleos Security
+57690	Beulah Wesleyan Church
+57691	Side by Side Charter School
+57692	Datamart
+57693	REMI
+57694	i3i Ingeniería Avanzada, S.L.
+57695	NewEra
+57696	Instabims
+57697	Boston Borough Council
+57698	BTP ONETec
+57699	Cascoda Limited
+57700	Infinet-EKB LLC
+57701	TrustFour Technologies, Inc.
+57702	Network Thermostat
+57703	City of Melbourne
+57704	Kerwin Shen
+57705	Irish Residential Properties REIT plc
+57706	Busit
+57707	Ultra Electronics - Forensic Technology
+57708	Generic Network Systems LLC
+57709	Secret Double Octopus, Inc.
+57710	Arctec Solutions
+57711	Oelmann Elektronik GmbH
+57712	JetBrains
+57713	Intellian Technologies, Inc.
+57714	Chengdu Volans Technology Co., Ltd.
+57715	Bundesamt für Migration und Flüchtlinge
+57716	Raphael Peters
+57717	Moritz Marquardt (peopled)
+57718	EDL Systems
+57719	Beijing HZFD Technology Co., Ltd
+57720	AFORP-AFTI Numerique
+57721	Telecom Armenia CJSC
+57722	Mode Choc Alma ltee
+57723	Christian Financial Resources
+57724	SEPI Engineering & Construction
+57725	Xage Security, Inc.
+57726	VivoKey Technologies
+57727	Calspan
+57728	InsidePacket LTD
+57729	Foundry Health - an IQVIA business
+57730	Brayden Automation Corporation
+57731	Zoom Video Communications, Inc.
+57732	Frontier KZ LLP
+57733	Neom Company
+57734	Trasna Solutions Telecom Limited
+57735	Computer Development Systems cc
+57736	AK Lab
+57737	Informationstechnikzentrum Bund Nürnberg
+57738	Inception doo
+57739	Pedro J. Carvajal MDPA
+57740	Flipkart Internet Pvt. Ltd.
+57741	NYP Gracie Square Hospital (GRAC_NY (OPT-025867))
+57742	Wall Media Ltd
+57743	CounterFlow AI
+57744	MainConcept GmbH
+57745	Jan Ackerstaff
+57746	Acorel
+57747	Unidata S.p.A.
+57748	Fuze Inc.
+57749	Nuphoton Technologies Inc
+57750	The Simpson Organization
+57751	Sven Hankel
+57752	Whitmore High School
+57753	Therapixel
+57754	DATRAK Digitális Adattranzakciós Központ Kft.
+57755	Guangzhou Junda Technology Co., Ltd
+57756	CFMM
+57757	MOST
+57758	Stadtverwaltung Burgdorf
+57759	Sam Brittingham
+57760	Big Boy Entertainment
+57761	VSENS
+57762	Kowloonbia International Limited
+57763	Vollmergruppe
+57764	Cylus Cyber Security Ltd
+57765	BKS Products Pvt Ltd.
+57766	Some Engineering Inc.
+57767	Munif Salek Md Inc
+57768	ALTENLOH, BRINCK & CO
+57769	Wyatt Accelerator
+57770	NHS Arden & GEM Commissioning Support Unit
+57771	Rhisa
+57772	Delta Fire Ltda
+57773	LYRASIS
+57774	Tianjin Joint Optic Tech.Co,Ltd.
+57775	MirWiFi
+57776	iSimpleLab
+57777	Teceves
+57778	Hochschule fuer bildenede Kuenste
+57779	PingTech GmbH
+57780	Stadtwerke Haltern am See GmbH
+57781	Idox PLC
+57782	ACOD
+57783	Delta Controls Germany GmbH
+57784	Trinidat
+57785	Eliagroup
+57786	Centre For Development of Telematics
+57787	Profelis
+57788	Western Alliance Bank
+57789	Biocrates Life Sciences AG
+57790	Aubrey Smith
+57791	On Alert Systems, Inc.
+57792	FELIX A STANZIOLA
+57793	City Water, Light, & Power
+57794	Open Access Technology International, Inc.
+57795	Nucleus Group Ltd.
+57796	Kingsley E. Agbeyegbe, MD, PC
+57797	WebCode Kft.
+57798	Stiebel-Getriebebau GmbH & Co. KG
+57799	Universitaetsspital Basel
+57800	FromDual GmbH
+57801	Park State Bank and Trust
+57802	Starwalt Consulting Servies
+57803	Colossus Data Company
+57804	CodeUP
+57805	Link-Mink
+57806	RGF Staffing Belgium
+57807	ABO-GROUP ENVIRONMENT
+57808	Bolaang Mongondow Selatan
+57809	Kukusa
+57810	Safe-T Group Ltd.
+57811	NEPHTHYS SYSTEMS
+57812	Elm City Communities
+57813	OIM Consulting (Pty) Ltd.
+57814	New Balance Poland Sp. z o.o.
+57815	Shenzhen C&M I.T. Co., Ltd.
+57816	Shanghai Xin Tonglian Packing Co.,Ltd
+57817	Guangzhou JN UNION Technology Co., Ltd ("JN Union")
+57818	PNTECH JSC
+57819	eprimo GmbH
+57820	Europapier Austria GmbH
+57821	pubchat
+57822	Michigan Medicine
+57823	Entaksi Solutions Srl
+57824	sim-hank
+57825	Shanghai Saizhi Information Technology  Ltd.
