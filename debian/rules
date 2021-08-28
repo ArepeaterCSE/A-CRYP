@@ -90,3 +90,5 @@ endif
 
 override_dh_clean:
 	dh_clean
+	# ignore #653916
+	@echo 'blhc: ignore-line-regexp: .*CMakeCXXCompilerABI.cpp .*'
