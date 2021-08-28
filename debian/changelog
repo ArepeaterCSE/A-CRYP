@@ -1,3 +1,10 @@
+wireshark (3.4.8-1) UNRELEASED; urgency=medium
+
+  * New upstream version
+  * debian/control: Revert to using my personal email address as the Uploader
+
+ -- Balint Reczey <balint@balintreczey.hu>  Sat, 28 Aug 2021 12:40:37 +0200
+
 wireshark (3.4.7-1) unstable; urgency=medium
 
   * Upload to unstable
