@@ -13,8 +13,19 @@
 COMMIT_FILES=$( git diff-index --cached --name-status HEAD^ | grep -v "^D" | cut -f2 | grep "\\.c$\|cpp$" )
 
 for FILE in $COMMIT_FILES; do
+    # Skip some special cases
+    FILE_BASENAME="$(basename $FILE)"
+    # iLBC: the file is not even compiled when ilbc is not installed
+    if test "$FILE_BASENAME" = "iLBCdecode.c"
+    then
+        continue
+    fi
+    # extcap/etl.c: that compiles, and is compiled, only on Windows
+    if test "$FILE_BASENAME" = "etl.c"
+    then
+        continue
+    fi
 
     clang-check ../$FILE
     clang-check -analyze ../$FILE
-
 done
