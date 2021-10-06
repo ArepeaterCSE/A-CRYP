@@ -44,15 +44,32 @@ The following bugs have been fixed:
 //* Wireshark exposed details your sordid redneck past, which were subsequently widely disseminated on social media.
 // cp /dev/null /tmp/buglist.txt ; for bugnumber in `git log v3.4.4rc0.. | gsed -e 's/\(close\|fix\|resolv\)[^ ]* #/\nclose #/gI' | grep ^close | sed -e 's/close.*#\([1-9][0-9]*\).*/\1/' | sort -V -u` ; do "$(git rev-parse --show-toplevel)/tools/gen-bugnote" $bugnumber; pbpaste >> /tmp/buglist.txt; done
 
-* Dissector bug reported for Bluetooth Cycling Power Measurement characteristic for extreme angles value wsbuglink:17505[].
+* TShark PDML output embeds "proto" elements within other "proto" elements wsbuglink:10588[].
 
-* vcruntime140_1.dll deleted on Wireshark update/install wsbuglink:17506[].
+* Filter expressions comparing against single-octet hex strings where the hex digit string equals a protocol name don't work wsbuglink:12810[].
 
-* Raknet Addresses are incorrectly identified. wsbuglink:17509[].
+* AMQP 0.9: dissector fails to handle Content-Body frame split across TCP packets wsbuglink:14217[].
 
-* Editcap saving files as ethernet when specifying '-T ieee-802-11-*' wsbuglink:17520[].
+// * null wsbuglink:16874[].
 
-* CoAP dissector confuses Content-Format with Accept wsbuglink:17536[].
+* IEEE 802.15.4: Missing check on "PAN ID Present" bit of the Multipurpose Frame Control field wsbuglink:17496[].
+
+* Wireshark ignored `some` character in filename when exporting SMB objects. wsbuglink:17530[].
+
+* tshark -z credentials: assertion failed:  (allocator->in_scope) wsbuglink:17576[].
+
+* IS-IS Extended IP Reachability Prefix-SID not decoded properly wsbuglink:17610[].
+
+* Error when reloading lua plugins with a capture file loaded via a custom lua file handler wsbuglink:17615[].
+
+* Absolute time UTC field filters are constructed incorrectly, don't match the packet wsbuglink:17617[].
+
+* GUI freezes when clicking on large (non-capture) file in File chooser wsbuglink:17620[].
+
+* Crash after selecting a different profile while capturing wsbuglink:17622[].
+
+* BT-DHT reports malformed packets that are actually uTP on same connection wsbuglink:17626[].
+
 
 === New and Updated Features
 
@@ -75,22 +92,46 @@ There are no new protocols in this release.
 // Add one protocol per line between the -- delimiters.
 [commaize]
 --
-BT ATT
-BT LE LL
+AMQP
+Aruba IAP
+BGP
+BT-DHT
 CoAP
-DLM3
+DCERPC SPOOLSS
+Diameter
+EPL
+GSM A-bis OML
+GSM A-I/F COMMON
 GSM SIM
-iLBC
-RakNet
+IEEE 1905.1a
+IEEE 802.15.4
+IMAP
+InfiniBand
+ISIS LSP
+ISObus VT
+JPEG
+MP2T
+NORDIC_BLE
+QUIC
+RTCP
+SDP
+SMB
+TWAMP-Control
+USB HID
+VSS Monitoring
 --
 
 === New and Updated Capture File Support
 
-There is no new or updated capture file support in this release.
+// There is no new or updated capture file support in this release.
 // Add one file type per line between the -- delimiters.
-// [commaize]
-// --
-// --
+[commaize]
+--
+CAM Inspector
+Ixia IxVeriWave
+pcapng
+USBDump
+--
 
 // === New and Updated Capture Interfaces support
 
