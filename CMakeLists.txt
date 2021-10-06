@@ -35,7 +35,7 @@ project(${_project_name} C CXX)
 set(GIT_REVISION 0)
 set(PROJECT_MAJOR_VERSION 3)
 set(PROJECT_MINOR_VERSION 4)
-set(PROJECT_PATCH_VERSION 8)
+set(PROJECT_PATCH_VERSION 9)
 set(PROJECT_BUILD_VERSION ${GIT_REVISION})
 set(PROJECT_VERSION_EXTENSION "")
 
@@ -85,8 +85,11 @@ if(WIN32)
 		set(WIRESHARK_TARGET_PLATFORM win64)
 	elseif(CMAKE_GENERATOR MATCHES "Visual Studio")
 		set(WIRESHARK_TARGET_PLATFORM win32)
-	else()
+	elseif(DEFINED ENV{WIRESHARK_TARGET_PLATFORM})
 		set(WIRESHARK_TARGET_PLATFORM $ENV{WIRESHARK_TARGET_PLATFORM})
+	else()
+		message(WARNING "Assuming \"Win64\" target platform")
+		set(WIRESHARK_TARGET_PLATFORM win64)
 	endif()
 
 	if(WIRESHARK_TARGET_PLATFORM MATCHES "win64")
@@ -96,18 +99,20 @@ if(WIN32)
 	endif()
 
 	# Sanity check
-	if(DEFINED ENV{PLATFORM})
-		string(TOLOWER $ENV{PLATFORM} _vs_platform)
-	else()
-		set(_vs_platform "[undefined]") # x86
-	endif()
-	if(
-		(_vs_platform STREQUAL "x64" AND NOT WIRESHARK_TARGET_PLATFORM STREQUAL "win64")
-		OR
-		(_vs_platform STREQUAL "[undefined]" AND NOT WIRESHARK_TARGET_PLATFORM STREQUAL "win32")
-	)
-		message(FATAL_ERROR "The PLATFORM environment variable (${_vs_platform})"
-			" doesn't match the generator platform (${WIRESHARK_TARGET_PLATFORM})")
+	if(MSVC)
+		if(DEFINED ENV{PLATFORM})
+			string(TOLOWER $ENV{PLATFORM} _vs_platform)
+		else()
+			set(_vs_platform "[undefined]") # x86
+		endif()
+		if(
+			(_vs_platform STREQUAL "x64" AND NOT WIRESHARK_TARGET_PLATFORM STREQUAL "win64")
+			OR
+			(_vs_platform STREQUAL "[undefined]" AND NOT WIRESHARK_TARGET_PLATFORM STREQUAL "win32")
+		)
+			message(FATAL_ERROR "The PLATFORM environment variable (${_vs_platform})"
+				" doesn't match the generator platform (${WIRESHARK_TARGET_PLATFORM})")
+		endif()
 	endif()
 	message(STATUS "Building for ${WIRESHARK_TARGET_PLATFORM} using ${CMAKE_GENERATOR}")
 
@@ -133,9 +138,10 @@ if(WIN32)
 	execute_process(
 		COMMAND ${POWERSHELL_COMMAND} "\"${_win_setup}\"" -Destination "${_ws_lib_dir}" -Platform ${WIRESHARK_TARGET_PLATFORM}
 		RESULT_VARIABLE _win_setup_failed
+		ERROR_VARIABLE _win_setup_error_output
 	)
 	if(_win_setup_failed)
-		message(FATAL_ERROR "Windows setup (win-setup.ps1) failed.")
+		message(FATAL_ERROR "Windows setup (win-setup.ps1) failed: ${_win_setup_error_output}.")
 	endif()
 
 	set(EXTRA_INSTALLER_DIR ${_ws_lib_dir})
@@ -408,13 +414,6 @@ endif()
 # -pie is added below for non-MSVC, but requires objects to be built with
 # -fPIC/-fPIE (so set CMAKE_POSITION_INDEPENDENT_CODE to enable that).
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
-
-# Path to our generated executables (or wrapper scripts)
-if(WIN32)
-	set(WS_PROGRAM_PATH ./run/$<CONFIG>)
-else()
-	set(WS_PROGRAM_PATH ./run)
-endif()
 
 if( CMAKE_C_COMPILER_ID MATCHES "MSVC")
 	if ((MSVC_VERSION LESS "1900") OR (MSVC_VERSION GREATER_EQUAL "2000"))
@@ -1250,7 +1249,11 @@ find_package(DOXYGEN)
 
 # The SpeexDSP resampler is required iff building wireshark or sharkd.
 if(BUILD_wireshark OR BUILD_sharkd)
-	find_package(SpeexDSP)
+	# On Windows we just use the bundled resampler. We don't have
+	# our own binary package for SpeexDSP and don't bother searching.
+	if (NOT WIN32)
+		find_package(SpeexDSP)
+	endif()
 	if(SpeexDSP_FOUND)
 		set(HAVE_SPEEXDSP 1)
 	else()
@@ -1713,8 +1716,8 @@ set_package_properties(SpeexDSP PROPERTIES
 	PURPOSE "RTP audio resampling"
 )
 set_package_properties(Minizip PROPERTIES
-	URL "https://www.winimage.com/zLibDll/minizip.html"
-	DESCRIPTION "C library for supporting zip/unzip functionality"
+	URL "https://github.com/madler/zlib"
+	DESCRIPTION "Mini zip and unzip based on zlib"
 	PURPOSE "Support for profiles import/export"
 )
 
@@ -3453,7 +3456,7 @@ foreach(_group_name ${_test_group_list})
 		COMMAND ${CMAKE_COMMAND} -E env PYTHONIOENCODING=UTF-8
 			${PYTHON_EXECUTABLE} ${CMAKE_SOURCE_DIR}/test/test.py
 			--verbose
-			--program-path ${WS_PROGRAM_PATH}
+			--program-path $<TARGET_FILE_DIR:tshark>
 			${TEST_EXTRA_ARGS}
 			${_group_name}
 		)
