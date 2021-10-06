@@ -2,7 +2,6 @@ wireshark (3.4.9-1) UNRELEASED; urgency=medium
 
   [ Balint Reczey ]
   * New upstream version
-    - security fixes:
 
   [ Debian Janitor ]
   * Trim trailing whitespace.
