@@ -1,3 +1,17 @@
+wireshark (3.4.9-1) UNRELEASED; urgency=medium
+
+  [ Balint Reczey ]
+  * New upstream version
+    - security fixes:
+
+  [ Debian Janitor ]
+  * Trim trailing whitespace.
+    Changes-By: lintian-brush
+    Fixes: lintian: trailing-whitespace
+    See-also: https://lintian.debian.org/tags/trailing-whitespace.html
+
+ -- Balint Reczey <balint@balintreczey.hu>  Wed, 06 Oct 2021 20:49:58 +0200
+
 wireshark (3.4.8-1) unstable; urgency=medium
 
   * New upstream version
