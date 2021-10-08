@@ -27,7 +27,7 @@ export docdir = /usr/share/doc/wireshark-doc
 
 override_dh_auto_configure-indep:
 	echo "#define VCSVERSION \"$(GIT_VERSION)\"" > version.h
-	dh_auto_configure -- -DBUILD_xxx2deb=ON
+	dh_auto_configure -- -DBUILD_xxx2deb=ON -DBUILD_corbaidl2wrs=ON
 
 override_dh_auto_configure-arch:
 	echo "#define VCSVERSION \"$(GIT_VERSION)\"" > version.h
