@@ -2,7 +2,7 @@ Source: wireshark
 Section: net
 Priority: optional
 Maintainer: Balint Reczey <balint@balintreczey.hu>
-Standards-Version: 3.9.8
+Standards-Version: 4.6.0.1
 Build-Depends:
  qtbase5-dev, qtbase5-dev-tools, qttools5-dev, qttools5-dev-tools,
  qtmultimedia5-dev,
