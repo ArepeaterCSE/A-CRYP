@@ -1,7 +1,4 @@
-wireshark (3.4.9-1) UNRELEASED; urgency=medium
-
-  [ Balint Reczey ]
-  * New upstream version
+wireshark (3.4.9-1) unstable; urgency=medium
 
   [ Debian Janitor ]
   * Trim trailing whitespace.
@@ -9,7 +6,23 @@ wireshark (3.4.9-1) UNRELEASED; urgency=medium
     Fixes: lintian: trailing-whitespace
     See-also: https://lintian.debian.org/tags/trailing-whitespace.html
 
- -- Balint Reczey <balint@balintreczey.hu>  Wed, 06 Oct 2021 20:49:58 +0200
+  [ Balint Reczey ]
+  * New upstream version
+  * Update symbols
+  * debian/copyright: Fix typo and remove patterns for removed files
+  * debian/control: Drop Conflists: and Replaces: referring to very old versions
+  * Bump compat level to 12 keeping backports in mind
+  * debian/rules:
+    - Drop override_dh_strip doing ddeb migration.
+      This is not needed for quite some time.
+    - Don't pass --parallel to dh, it is the default now
+    - Turn on BUILD_corbaidl2wrs to ship idl2wrs man page
+    - Pass build idl2deb man page in arch:any build, too
+  * Bump standards version, no changes were needed
+  * Drop obsoleted override for not applied patch
+  * Override false positive missing-build-dependency-for-dh-addon Lintian warning
+
+ -- Balint Reczey <balint@balintreczey.hu>  Sat, 09 Oct 2021 00:03:22 +0200
 
 wireshark (3.4.8-1) unstable; urgency=medium
 
