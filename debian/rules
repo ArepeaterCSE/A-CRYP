@@ -34,24 +34,24 @@ override_dh_auto_build-arch:
 	# Ignore warnings from asn2wrs.py about duplicate field names.
 	PYTHONWARNINGS='ignore:The same:UserWarning::0' \
 	$(MAKE) -C $(CURDIR)/obj-* asn1
-	dh_auto_build
+	dh_auto_build -a
 
 override_dh_auto_build-indep:
 	# Ignore warnings from asn2wrs.py about duplicate field names.
 	PYTHONWARNINGS='ignore:The same:UserWarning::0' \
 	$(MAKE) -C $(CURDIR)/obj-* asn1
-	dh_auto_build
+	dh_auto_build -i
 	$(MAKE) -C $(CURDIR)/obj-* user_guide_html developer_guide_html
 	# fix links in documentation
 	sed -i "s|$(CURDIR)/docbook|..|" obj-*/docbook/ws*g_html_chunked/*.html
 
 override_dh_auto_install-arch:
-	dh_auto_install
+	dh_auto_install -a
 	rm -f debian/*.shlibs
 	mkdir -p $(CURDIR)/debian/tmp/etc/wireshark/
 
 override_dh_auto_install-indep:
-	dh_auto_install
+	dh_auto_install -i
 	rm -rf $(CURDIR)/debian/tmp/usr/share/wireshark/COPYING
 	cp debian/license-text-about-dialog $(CURDIR)/debian/tmp/usr/share/wireshark/ABOUT.GPL
 	mkdir -p $(CURDIR)/debian/tmp/etc/wireshark/
@@ -61,12 +61,12 @@ override_dh_auto_install-indep:
 		$(CURDIR)/debian/tmp/usr/share/wireshark/init.lua
 
 override_dh_install-arch:
-	dh_install
+	dh_install -a
 	# check all necessary headers are included
 	$(CC) -c debian/headers-check.c $(shell pkg-config --cflags glib-2.0) $(shell dpkg-buildflags --get CPPFLAGS) $(shell dpkg-buildflags --get CFLAGS) -Idebian/libwireshark-dev/usr/include -Idebian/libwireshark-dev/usr/include/wireshark -Idebian/libwiretap-dev/usr/include/wireshark -Idebian/libwsutil-dev/usr/include/wireshark -o /dev/null
 
 override_dh_fixperms-arch:
-	dh_fixperms
+	dh_fixperms -a
 	chmod 644 debian/wireshark-dev/usr/share/pyshared/make-plugin-reg.py \
 		debian/wireshark-dev/usr/share/pyshared/wireshark_be.py \
 		debian/wireshark-dev/usr/share/pyshared/wireshark_gen.py
