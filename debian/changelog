@@ -20,7 +20,8 @@ wireshark (3.4.9-1) unstable; urgency=medium
     - Pass build idl2deb man page in arch:any build, too
   * Bump standards version, no changes were needed
   * Drop obsoleted override for not applied patch
-  * Override false positive missing-build-dependency-for-dh-addon Lintian warning
+  * Override false positive missing-build-dependency-for-dh-addon Lintian
+    warning
 
  -- Balint Reczey <balint@balintreczey.hu>  Sat, 09 Oct 2021 00:03:22 +0200
 
