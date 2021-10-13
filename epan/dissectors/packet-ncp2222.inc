@@ -2117,7 +2117,7 @@ ncp_hash_insert(conversation_t *conversation, guint8 nw_sequence,
     request_value->req_nds_flags = 0;
     request_value->nds_request_verb = 0;
     request_value->nds_version = 0;
-    g_strlcpy(request_value->object_name, "", 256);
+    (void) g_strlcpy(request_value->object_name, "", 256);
     request_value->nds_frag = TRUE;
 
     wmem_map_insert(ncp_req_hash, request_key, request_value);
@@ -2137,7 +2137,7 @@ ncp_eid_hash_insert(guint32 nw_eid)
     request_eid_key->nw_eid = nw_eid;
 
     request_eid_value = wmem_new0(wmem_file_scope(), ncp_req_eid_hash_value);
-    g_strlcpy(request_eid_value->object_name, "", 256);
+    (void) g_strlcpy(request_eid_value->object_name, "", 256);
 
     wmem_map_insert(ncp_req_eid_hash, request_eid_key, request_eid_value);
 
@@ -2481,7 +2481,7 @@ process_bitfield_sub_ptvc_record(ptvcursor_t *ptvc, const ptvc_record *rec,
         sub_tree = proto_item_add_subtree(item, ett);
 
         /* Make a new ptvcursor */
-        sub_ptvc = ptvcursor_new(sub_tree, ptvcursor_tvbuff(ptvc),
+        sub_ptvc = ptvcursor_new(wmem_packet_scope(), sub_tree, ptvcursor_tvbuff(ptvc),
                                  current_offset);
 
         /* Use it */
@@ -2659,7 +2659,7 @@ process_ptvc_record(ptvcursor_t *ptvc, packet_info *pinfo, const ptvc_record *re
        these records */
     if (ncp_rec->expert_handler_func)
     {
-        expert_ptvc = ptvcursor_new(expert_tree, expert_tvb, expert_offset);
+        expert_ptvc = ptvcursor_new(pinfo->pool, expert_tree, expert_tvb, expert_offset);
         ncp_rec->expert_handler_func(expert_ptvc, pinfo, ncp_rec, request);
         ptvcursor_free(expert_ptvc);
     }
@@ -5253,7 +5253,7 @@ process_multivalues(proto_tree *ncp_tree, tvbuff_t *tvb, packet_info *pinfo, nds
         ioffset = ioffset + 4;
         ioffset = print_es_type(estree, tvb, values, value3, ioffset);
         /* values.vstring is being overwritten. So store the resolve name to a global value */
-        g_strlcpy(mv_resolve_name_string, values->vstring, 128);
+        (void) g_strlcpy(mv_resolve_name_string, values->vstring, 128);
         value4 = tvb_get_letohl(tvb, ioffset);
         aitem = proto_tree_add_uint_format(ntree, hf_referral_record, tvb, ioffset, 4,
                                            value4, "Referral Protocols - %u", value4);
@@ -6437,7 +6437,7 @@ dissect_ncp_8x20reply(tvbuff_t *tvb, packet_info *pinfo, proto_tree *volatile nc
         if (request_value->req_mask & 0x0004) {
             btree = proto_tree_add_subtree(atree, tvb, loffset, -1, ett_ncp, &bitem, "Attributes");
 
-            ptvc = ptvcursor_new(btree, tvb, loffset);
+            ptvc = ptvcursor_new(pinfo->pool, btree, tvb, loffset);
             process_ptvc_record(ptvc, pinfo, ptvc_struct_attributes_struct,
                     NULL, TRUE, ncp_rec, FALSE);
             ptvcursor_free(ptvc);
@@ -6482,7 +6482,7 @@ dissect_ncp_8x20reply(tvbuff_t *tvb, packet_info *pinfo, proto_tree *volatile nc
         /* Extended Attributes oldstyle location*/
         if (request_value->req_mask & 0x0020 && !ncp_newstyle) {
             btree = proto_tree_add_subtree(atree, tvb, loffset, -1, ett_ncp, &bitem, "Extended Attributes");
-            ptvc = ptvcursor_new(btree, tvb, loffset);
+            ptvc = ptvcursor_new(pinfo->pool, btree, tvb, loffset);
             process_ptvc_record(ptvc, pinfo, ptvc_struct_ea_info_struct,
                     NULL, TRUE, ncp_rec, FALSE);
             ptvcursor_free(ptvc);
@@ -6499,7 +6499,7 @@ dissect_ncp_8x20reply(tvbuff_t *tvb, packet_info *pinfo, proto_tree *volatile nc
         if (request_value->req_mask & 0x0020 && ncp_newstyle) {
             btree = proto_tree_add_subtree(atree, tvb, loffset, -1, ett_ncp, &bitem, "Extended Attributes");
 
-            ptvc = ptvcursor_new(btree, tvb, loffset);
+            ptvc = ptvcursor_new(pinfo->pool, btree, tvb, loffset);
             process_ptvc_record(ptvc, pinfo, ptvc_struct_ea_info_struct,
                     NULL, TRUE, ncp_rec, FALSE);
             ptvcursor_free(ptvc);
@@ -6515,7 +6515,7 @@ dissect_ncp_8x20reply(tvbuff_t *tvb, packet_info *pinfo, proto_tree *volatile nc
         /* Archive Information */
         if (request_value->req_mask & 0x0040) {
             btree = proto_tree_add_subtree(atree, tvb, loffset, -1, ett_ncp, &bitem, "Archive");
-            ptvc = ptvcursor_new(btree, tvb, loffset);
+            ptvc = ptvcursor_new(pinfo->pool, btree, tvb, loffset);
             process_ptvc_record(ptvc, pinfo, ptvc_struct_archive_info_struct,
                     NULL, TRUE, ncp_rec, FALSE);
             ptvcursor_free(ptvc);
@@ -6532,7 +6532,7 @@ dissect_ncp_8x20reply(tvbuff_t *tvb, packet_info *pinfo, proto_tree *volatile nc
         if (request_value->req_mask & 0x0080) {
             btree = proto_tree_add_subtree(atree, tvb, loffset, -1, ett_ncp, &bitem, "Modification");
 
-            ptvc = ptvcursor_new(btree, tvb, loffset);
+            ptvc = ptvcursor_new(pinfo->pool, btree, tvb, loffset);
             process_ptvc_record(ptvc, pinfo, ptvc_struct_modify_info_struct,
                     NULL, TRUE, ncp_rec, FALSE);
             ptvcursor_free(ptvc);
@@ -6548,7 +6548,7 @@ dissect_ncp_8x20reply(tvbuff_t *tvb, packet_info *pinfo, proto_tree *volatile nc
         /* Creation Information old style location */
         if (request_value->req_mask & 0x0100 && !ncp_newstyle) {
             btree = proto_tree_add_subtree(atree, tvb, loffset, -1, ett_ncp, &bitem, "Creation");
-            ptvc = ptvcursor_new(btree, tvb, loffset);
+            ptvc = ptvcursor_new(pinfo->pool, btree, tvb, loffset);
             process_ptvc_record(ptvc, pinfo, ptvc_struct_creation_info_struct,
                     NULL, TRUE, ncp_rec, FALSE);
             ptvcursor_free(ptvc);
@@ -6564,7 +6564,7 @@ dissect_ncp_8x20reply(tvbuff_t *tvb, packet_info *pinfo, proto_tree *volatile nc
         /* Creation Information new style location */
         if (request_value->req_mask & 0x0100 && ncp_newstyle) {
             btree = proto_tree_add_subtree(atree, tvb, loffset, -1, ett_ncp, &bitem, "Creation");
-            ptvc = ptvcursor_new(btree, tvb, loffset);
+            ptvc = ptvcursor_new(pinfo->pool, btree, tvb, loffset);
             process_ptvc_record(ptvc, pinfo, ptvc_struct_creation_info_struct,
                     NULL, TRUE, ncp_rec, FALSE);
             ptvcursor_free(ptvc);
@@ -6591,7 +6591,7 @@ dissect_ncp_8x20reply(tvbuff_t *tvb, packet_info *pinfo, proto_tree *volatile nc
         /* Directory Entry */
         if (request_value->req_mask & 0x0400) {
             btree = proto_tree_add_subtree(atree, tvb, loffset, -1, ett_ncp, &bitem, "Directory Entry");
-            ptvc = ptvcursor_new(btree, tvb, loffset);
+            ptvc = ptvcursor_new(pinfo->pool, btree, tvb, loffset);
             process_ptvc_record(ptvc, pinfo, ptvc_struct_dir_entry_struct,
                     NULL, TRUE, ncp_rec, FALSE);
             ptvcursor_free(ptvc);
@@ -6606,7 +6606,7 @@ dissect_ncp_8x20reply(tvbuff_t *tvb, packet_info *pinfo, proto_tree *volatile nc
         }
         /* Rights Information */
         if (request_value->req_mask & 0x0800) {
-            ptvc = ptvcursor_new(atree, tvb, loffset);
+            ptvc = ptvcursor_new(pinfo->pool, atree, tvb, loffset);
             process_ptvc_record(ptvc, pinfo, ptvc_struct_rights_info_struct,
                     NULL, TRUE, ncp_rec, FALSE);
             ptvcursor_free(ptvc);
@@ -6675,7 +6675,7 @@ dissect_ncp_8x20reply(tvbuff_t *tvb, packet_info *pinfo, proto_tree *volatile nc
         }
         /* Flush Time */
         if (request_value->req_mask_ext & 0x0004 && ncp_newstyle) {
-            ptvc = ptvcursor_new(atree, tvb, loffset);
+            ptvc = ptvcursor_new(pinfo->pool, atree, tvb, loffset);
             process_ptvc_record(ptvc, pinfo, ptvc_struct_flush_time_struct,
                     NULL, TRUE, ncp_rec, FALSE);
             ptvcursor_free(ptvc);
@@ -6705,7 +6705,7 @@ dissect_ncp_8x20reply(tvbuff_t *tvb, packet_info *pinfo, proto_tree *volatile nc
         if (request_value->req_mask_ext & 0x0080 && ncp_newstyle) {
             btree = proto_tree_add_subtree(atree, tvb, loffset, -1, ett_ncp, &bitem, "Mac Date");
 
-            ptvc = ptvcursor_new(btree, tvb, loffset);
+            ptvc = ptvcursor_new(pinfo->pool, btree, tvb, loffset);
             process_ptvc_record(ptvc, pinfo, ptvc_struct_mac_time_struct,
                     NULL, TRUE, ncp_rec, FALSE);
             ptvcursor_free(ptvc);
@@ -6714,7 +6714,7 @@ dissect_ncp_8x20reply(tvbuff_t *tvb, packet_info *pinfo, proto_tree *volatile nc
         }
         /* Last Access */
         if (request_value->req_mask_ext & 0x0100 && ncp_newstyle) {
-            ptvc = ptvcursor_new(atree, tvb, loffset);
+            ptvc = ptvcursor_new(pinfo->pool, atree, tvb, loffset);
             process_ptvc_record(ptvc, pinfo, ptvc_struct_last_access_time_struct,
                     NULL, TRUE, ncp_rec, FALSE);
             ptvcursor_free(ptvc);
@@ -6804,7 +6804,6 @@ void
 nds_defrag(tvbuff_t *tvb, packet_info *pinfo, guint32 nw_connection, guint8 sequence, guint16 type, proto_tree *tree, struct novell_tap *ncp_tap)
 {
     int                 i, frag_count=0;
-    guint               len=0;
     guint32             tid = 1;
     tvbuff_t            *frag_tvb = NULL;
     fragment_head       *fd_head;
@@ -6898,6 +6897,8 @@ nds_defrag(tvbuff_t *tvb, packet_info *pinfo, guint32 nw_connection, guint8 sequ
     /* Now we process the fragments */
     if (request_value->nds_frag || (request_value->nds_end_frag == pinfo->num))
     {
+        guint len;
+
         /* Check to see of this is a fragment. If so then mark as a fragment. */
         if (frags[frag_count].nds_frag==0xffffffff) {
             request_value->nds_frag = FALSE;
@@ -7078,7 +7079,7 @@ ncp2222_compile_dfilters(void)
             g_error("NCP dissector failed to compile dfilter \"%s\": %s\n",
                       req_conds[i].dfilter_text, err_msg);
             g_free(err_msg);
-            g_assert_not_reached();
+            ws_assert_not_reached();
         }
     }
 }
@@ -7276,15 +7277,15 @@ dissect_ncp_request(tvbuff_t *tvb, packet_info *pinfo,
                 proto_tree_add_item(ncp_tree, hf_ncp_length, tvb, 7,
                                     2, ENC_BIG_ENDIAN);
                 proto_tree_add_uint(ncp_tree, hf_ncp_subfunc, tvb, 9, 1, subfunc);
-                ptvc = ptvcursor_new(ncp_tree, tvb, 10);
+                ptvc = ptvcursor_new(pinfo->pool, ncp_tree, tvb, 10);
             }
             else {
                 proto_tree_add_uint(ncp_tree, hf_ncp_subfunc, tvb, 7, 1, subfunc);
-                ptvc = ptvcursor_new(ncp_tree, tvb, 8);
+                ptvc = ptvcursor_new(pinfo->pool, ncp_tree, tvb, 8);
             }
         }
         else {
-            ptvc = ptvcursor_new(ncp_tree, tvb, 7);
+            ptvc = ptvcursor_new(pinfo->pool, ncp_tree, tvb, 7);
         }
 
         /* The group is not part of the packet, but it's useful
@@ -7960,7 +7961,7 @@ dissect_nds_reply(tvbuff_t *tvb, packet_info *pinfo,
             if (!request_eid_value) {
                 request_eid_value = ncp_eid_hash_insert(global_eid);
                 if (global_object_name != NULL)
-                    g_strlcpy(request_eid_value->object_name, global_object_name, 256);
+                    (void) g_strlcpy(request_eid_value->object_name, global_object_name, 256);
                 else
                     request_eid_value->object_name[0] = '\0';
             }
@@ -7998,7 +7999,6 @@ dissect_ncp_reply(tvbuff_t *tvb, packet_info *pinfo,
     guint8               completion_code=0;
     ptvcursor_t         *ptvc = NULL;
     const char          *error_string;
-    guint32              nds_offset = 0;
     guint32              nds_error_code = 0;
     /*guint32              nds_reply_buffer = 0;*/
     const char          *nds_error_string = NULL;
@@ -8118,6 +8118,8 @@ dissect_ncp_reply(tvbuff_t *tvb, packet_info *pinfo,
     if (type == NCP_SERVICE_REPLY && ncp_rec && ncp_rec->func==0x68 &&
         ncp_rec->subfunc==0x02 && (tvb_reported_length_remaining(tvb, 8) >= 8))
     {
+        guint32 nds_offset;
+
         nds_offset = 8;
         /*nds_reply_buffer = tvb_get_letohl(tvb, nds_offset);*/
         nds_offset += 4;
@@ -8254,7 +8256,7 @@ dissect_ncp_reply(tvbuff_t *tvb, packet_info *pinfo,
                 req_cond_results = NULL;
             }
             clear_repeat_vars();
-            ptvc = ptvcursor_new(ncp_tree, tvb, 8);
+            ptvc = ptvcursor_new(pinfo->pool, ncp_tree, tvb, 8);
             process_ptvc_record(ptvc, pinfo, ncp_rec->reply_ptvc,
                                 req_cond_results, TRUE, ncp_rec, FALSE);
             ptvcursor_free(ptvc);
@@ -8312,7 +8314,7 @@ dissect_nds_request(tvbuff_t *tvb, packet_info *pinfo,
     const char*              global_object_name = NULL;
     guint32                  global_eid=0;
     gboolean                 resolve_eid=FALSE;
-    guint32                  global_flags, nds_prot_flags=0;
+    guint32                  global_flags;
     guint32                  version, value1;
     nds_val                  temp_value;
 
@@ -8442,7 +8444,7 @@ dissect_nds_request(tvbuff_t *tvb, packet_info *pinfo,
 
             if (ncp_rec && ncp_rec->request_ptvc)
             {
-                ptvc = ptvcursor_new(ncp_tree, tvb, 7);
+                ptvc = ptvcursor_new(pinfo->pool, ncp_tree, tvb, 7);
                 clear_repeat_vars();
                 process_ptvc_record(ptvc, pinfo, ncp_rec->request_ptvc, NULL, TRUE, ncp_rec, TRUE);
                 ptvcursor_free(ptvc);
@@ -8459,6 +8461,7 @@ dissect_nds_request(tvbuff_t *tvb, packet_info *pinfo,
             }
 
             if (nds_frag == 0xffffffff) {
+                guint32 nds_prot_flags;
 
                 if (ncp_tree) {
                     proto_tree_add_item(ncp_tree, hf_ncp_fragment_size, tvb, 12, 4, ENC_LITTLE_ENDIAN);
@@ -8506,7 +8509,7 @@ dissect_nds_request(tvbuff_t *tvb, packet_info *pinfo,
                         col_append_fstr(pinfo->cinfo, COL_INFO, " -> %s", global_object_name);
                         if (!pinfo->fd->visited) {
                             if (request_value)
-                                g_strlcpy(request_value->object_name, global_object_name, 256);
+                                (void) g_strlcpy(request_value->object_name, global_object_name, 256);
                         }
                         foffset += 4+value1;
                         foffset += align_4(tvb, foffset);
@@ -8560,7 +8563,7 @@ dissect_nds_request(tvbuff_t *tvb, packet_info *pinfo,
                         col_append_fstr(pinfo->cinfo, COL_INFO, " -> %s", global_object_name);
                         if (!pinfo->fd->visited) {
                             if (request_value)
-                                g_strlcpy(request_value->object_name, global_object_name, 256);
+                                (void) g_strlcpy(request_value->object_name, global_object_name, 256);
                         }
                         foffset += 4+value1;
                         foffset += align_4(tvb, foffset);
@@ -8716,7 +8719,7 @@ dissect_nds_request(tvbuff_t *tvb, packet_info *pinfo,
                     col_append_fstr(pinfo->cinfo, COL_INFO, " -> %s", global_object_name);
                     if (!pinfo->fd->visited) {
                         if (request_value)
-                            g_strlcpy(request_value->object_name, global_object_name, 256);
+                            (void) g_strlcpy(request_value->object_name, global_object_name, 256);
                     }
                     foffset += 4+value1;
                     foffset += align_4(tvb, foffset);
@@ -8860,7 +8863,7 @@ dissect_nds_request(tvbuff_t *tvb, packet_info *pinfo,
                     col_append_fstr(pinfo->cinfo, COL_INFO, " -> %s", global_object_name);
                     if (!pinfo->fd->visited) {
                         if (request_value)
-                            g_strlcpy(request_value->object_name, global_object_name, 256);
+                            (void) g_strlcpy(request_value->object_name, global_object_name, 256);
                     }
                     foffset += 4+value1;
                     foffset += align_4(tvb, foffset);
@@ -8939,7 +8942,7 @@ dissect_nds_request(tvbuff_t *tvb, packet_info *pinfo,
                     col_append_fstr(pinfo->cinfo, COL_INFO, " -> %s", global_object_name);
                     if (!pinfo->fd->visited) {
                         if (request_value)
-                            g_strlcpy(request_value->object_name, global_object_name, 256);
+                            (void) g_strlcpy(request_value->object_name, global_object_name, 256);
                     }
                     foffset += 4+value1;
                     foffset += align_4(tvb, foffset);
@@ -8969,7 +8972,7 @@ dissect_nds_request(tvbuff_t *tvb, packet_info *pinfo,
                     col_append_fstr(pinfo->cinfo, COL_INFO, " -> %s", global_object_name);
                     if (!pinfo->fd->visited) {
                         if (request_value)
-                            g_strlcpy(request_value->object_name, global_object_name, 256);
+                            (void) g_strlcpy(request_value->object_name, global_object_name, 256);
                     }
                     break;
                 case 0x0e: /* Not Defined */
@@ -9015,7 +9018,7 @@ dissect_nds_request(tvbuff_t *tvb, packet_info *pinfo,
                     col_append_fstr(pinfo->cinfo, COL_INFO, " -> %s", global_object_name);
                     if (!pinfo->fd->visited) {
                         if (request_value)
-                            g_strlcpy(request_value->object_name, global_object_name, 256);
+                            (void) g_strlcpy(request_value->object_name, global_object_name, 256);
                     }
                     foffset += 4+value1;
                     foffset += align_4(tvb, foffset);
@@ -9041,7 +9044,7 @@ dissect_nds_request(tvbuff_t *tvb, packet_info *pinfo,
                     col_append_fstr(pinfo->cinfo, COL_INFO, " -> %s", global_object_name);
                     if (!pinfo->fd->visited) {
                         if (request_value)
-                            g_strlcpy(request_value->object_name, global_object_name, 256);
+                            (void) g_strlcpy(request_value->object_name, global_object_name, 256);
                     }
                     break;
                 case 0x12:
@@ -9521,7 +9524,7 @@ dissect_ping_req(tvbuff_t *tvb, packet_info *pinfo,
             ; /* nothing */
             break;
         }
-        ptvc = ptvcursor_new(ncp_tree, tvb, 7);
+        ptvc = ptvcursor_new(pinfo->pool, ncp_tree, tvb, 7);
         if (ncp_rec && ncp_rec->request_ptvc) {
             clear_repeat_vars();
             process_ptvc_record(ptvc, pinfo, ncp_rec->request_ptvc, NULL, TRUE, ncp_rec, TRUE);

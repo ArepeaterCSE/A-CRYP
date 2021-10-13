@@ -18,17 +18,11 @@
 #include <errno.h>
 #include <glib.h>
 
-#ifdef HAVE_GETOPT_H
-#include <getopt.h>
-#endif
+#include <wsutil/ws_getopt.h>
 
 #include <string.h>
 
 #include <wiretap/wtap.h>
-
-#ifndef HAVE_GETOPT_LONG
-#include <wsutil/wsgetopt.h>
-#endif
 
 #include <ui/clopts_common.h>
 #include <ui/cmdarg_err.h>
@@ -36,9 +30,11 @@
 #include <wsutil/file_util.h>
 #include <wsutil/privileges.h>
 #include <wsutil/strnatcmp.h>
+#include <wsutil/ws_assert.h>
+#include <wsutil/wslog.h>
 
 #include <cli_main.h>
-#include <version_info.h>
+#include <ui/version_info.h>
 
 #ifdef HAVE_PLUGINS
 #include <wsutil/plugins.h>
@@ -96,56 +92,18 @@ mergecap_cmdarg_err_cont(const char *fmt, va_list ap)
   fprintf(stderr, "\n");
 }
 
-struct string_elem {
-  const char *sstr;     /* The short string */
-  const char *lstr;     /* The long string */
-};
-
-static gint
-string_compare(gconstpointer a, gconstpointer b)
-{
-  return strcmp(((const struct string_elem *)a)->sstr,
-                ((const struct string_elem *)b)->sstr);
-}
-
-static void
-string_elem_print(gpointer data, gpointer not_used _U_)
-{
-  fprintf(stderr, "    %s - %s\n", ((struct string_elem *)data)->sstr,
-          ((struct string_elem *)data)->lstr);
-}
-
-/*
- * General errors and warnings are reported with an console message
- * in mergecap.
- */
-static void
-failure_warning_message(const char *msg_format, va_list ap)
-{
-  fprintf(stderr, "mergecap: ");
-  vfprintf(stderr, msg_format, ap);
-  fprintf(stderr, "\n");
-}
-
 static void
 list_capture_types(void) {
-  int i;
-  struct string_elem *captypes;
-  GSList *list = NULL;
-
-  captypes = g_new(struct string_elem,WTAP_NUM_FILE_TYPES_SUBTYPES);
+  GArray *writable_type_subtypes;
 
   fprintf(stderr, "mergecap: The available capture file types for the \"-F\" flag are:\n");
-  for (i = 0; i < WTAP_NUM_FILE_TYPES_SUBTYPES; i++) {
-    if (wtap_dump_can_open(i)) {
-      captypes[i].sstr = wtap_file_type_subtype_short_string(i);
-      captypes[i].lstr = wtap_file_type_subtype_string(i);
-      list = g_slist_insert_sorted(list, &captypes[i], string_compare);
-    }
+  writable_type_subtypes = wtap_get_writable_file_types_subtypes(FT_SORT_BY_NAME);
+  for (guint i = 0; i < writable_type_subtypes->len; i++) {
+    int ft = g_array_index(writable_type_subtypes, int, i);
+    fprintf(stderr, "    %s - %s\n", wtap_file_type_subtype_name(ft),
+            wtap_file_type_subtype_description(ft));
   }
-  g_slist_foreach(list, string_elem_print, NULL);
-  g_slist_free(list);
-  g_free(captypes);
+  g_array_free(writable_type_subtypes, TRUE);
 }
 
 static void
@@ -170,7 +128,7 @@ merge_callback(merge_event event, int num,
     case MERGE_EVENT_INPUT_FILES_OPENED:
       for (i = 0; i < in_file_count; i++) {
         fprintf(stderr, "mergecap: %s is type %s.\n", in_files[i].filename,
-                wtap_file_type_subtype_string(wtap_file_type_subtype(in_files[i].wth)));
+                wtap_file_type_subtype_description(wtap_file_type_subtype(in_files[i].wth)));
       }
       break;
 
@@ -227,17 +185,29 @@ int
 main(int argc, char *argv[])
 {
   char               *init_progfile_dir_error;
+  static const struct report_message_routines mergecap_report_routines = {
+      failure_message,
+      failure_message,
+      open_failure_message,
+      read_failure_message,
+      write_failure_message,
+      cfile_open_failure_message,
+      cfile_dump_open_failure_message,
+      cfile_read_failure_message,
+      cfile_write_failure_message,
+      cfile_close_failure_message
+  };
   int                 opt;
-  static const struct option long_options[] = {
-      {"help", no_argument, NULL, 'h'},
-      {"version", no_argument, NULL, 'V'},
+  static const struct ws_option long_options[] = {
+      {"help", ws_no_argument, NULL, 'h'},
+      {"version", ws_no_argument, NULL, 'V'},
       {0, 0, 0, 0 }
   };
   gboolean            do_append          = FALSE;
   gboolean            verbose            = FALSE;
   int                 in_file_count      = 0;
   guint32             snaplen            = 0;
-  int                 file_type          = WTAP_FILE_TYPE_SUBTYPE_PCAPNG; /* default to pcapng format */
+  int                 file_type          = WTAP_FILE_TYPE_SUBTYPE_UNKNOWN;
   int                 err                = 0;
   gchar              *err_info           = NULL;
   int                 err_fileno;
@@ -248,6 +218,12 @@ main(int argc, char *argv[])
   merge_progress_callback_t cb;
 
   cmdarg_err_init(mergecap_cmdarg_err, mergecap_cmdarg_err_cont);
+
+  /* Initialize log handler early so we can have proper logging during startup. */
+  ws_log_init("mergecap", vcmdarg_err);
+
+  /* Early logging command-line initialization. */
+  ws_log_parse_args(&argc, argv, vcmdarg_err, 1);
 
 #ifdef _WIN32
   create_app_running_mutex();
@@ -273,13 +249,12 @@ main(int argc, char *argv[])
     g_free(init_progfile_dir_error);
   }
 
-  init_report_message(failure_warning_message, failure_warning_message,
-                      NULL, NULL, NULL);
+  init_report_message("mergecap", &mergecap_report_routines);
 
   wtap_init(TRUE);
 
   /* Process the options first */
-  while ((opt = getopt_long(argc, argv, "aF:hI:s:vVw:", long_options, NULL)) != -1) {
+  while ((opt = ws_getopt_long(argc, argv, "aF:hI:s:vVw:", long_options, NULL)) != -1) {
 
     switch (opt) {
     case 'a':
@@ -287,10 +262,10 @@ main(int argc, char *argv[])
       break;
 
     case 'F':
-      file_type = wtap_short_string_to_file_type_subtype(optarg);
+      file_type = wtap_name_to_file_type_subtype(ws_optarg);
       if (file_type < 0) {
         fprintf(stderr, "mergecap: \"%s\" isn't a valid capture file type\n",
-                optarg);
+                ws_optarg);
         list_capture_types();
         status = MERGE_ERR_INVALID_OPTION;
         goto clean_exit;
@@ -304,10 +279,10 @@ main(int argc, char *argv[])
       break;
 
     case 'I':
-      mode = merge_string_to_idb_merge_mode(optarg);
+      mode = merge_string_to_idb_merge_mode(ws_optarg);
       if (mode == IDB_MERGE_MODE_MAX) {
         fprintf(stderr, "mergecap: \"%s\" isn't a valid IDB merge mode\n",
-                optarg);
+                ws_optarg);
         list_idb_merge_modes();
         status = MERGE_ERR_INVALID_OPTION;
         goto clean_exit;
@@ -315,7 +290,7 @@ main(int argc, char *argv[])
       break;
 
     case 's':
-      snaplen = get_nonzero_guint32(optarg, "snapshot length");
+      snaplen = get_nonzero_guint32(ws_optarg, "snapshot length");
       break;
 
     case 'v':
@@ -328,11 +303,11 @@ main(int argc, char *argv[])
       break;
 
     case 'w':
-      out_filename = optarg;
+      out_filename = ws_optarg;
       break;
 
     case '?':              /* Bad options if GNU getopt */
-      switch(optopt) {
+      switch(ws_optopt) {
       case'F':
         list_capture_types();
         break;
@@ -348,13 +323,17 @@ main(int argc, char *argv[])
     }
   }
 
+  /* Default to pcapng when writing. */
+  if (file_type == WTAP_FILE_TYPE_SUBTYPE_UNKNOWN)
+    file_type = wtap_pcapng_file_type_subtype();
+
   cb.callback_func = merge_callback;
   cb.data = NULL;
 
   /* check for proper args; at a minimum, must have an output
    * filename and one input file
    */
-  in_file_count = argc - optind;
+  in_file_count = argc - ws_optind;
   if (!out_filename) {
     fprintf(stderr, "mergecap: an output filename must be set with -w\n");
     fprintf(stderr, "          run with -h for help\n");
@@ -366,9 +345,13 @@ main(int argc, char *argv[])
     return 1;
   }
 
-  /* setting IDB merge mode must use PCAPNG output */
-  if (mode != IDB_MERGE_MODE_MAX && file_type != WTAP_FILE_TYPE_SUBTYPE_PCAPNG) {
-    fprintf(stderr, "The IDB merge mode can only be used with PCAPNG output format\n");
+  /*
+   * Setting IDB merge mode must use a file format that supports
+   * (and thus requires) interface ID and information blocks.
+   */
+  if (mode != IDB_MERGE_MODE_MAX &&
+      wtap_file_type_subtype_supports_block(file_type, WTAP_BLOCK_IF_ID_AND_INFO) == BLOCK_NOT_SUPPORTED) {
+    fprintf(stderr, "The IDB merge mode can only be used with an output format that identifies interfaces\n");
     status = MERGE_ERR_INVALID_OPTION;
     goto clean_exit;
   }
@@ -382,7 +365,7 @@ main(int argc, char *argv[])
   if (strcmp(out_filename, "-") == 0) {
     /* merge the files to the standard output */
     status = merge_files_to_stdout(file_type,
-                                   (const char *const *) &argv[optind],
+                                   (const char *const *) &argv[ws_optind],
                                    in_file_count, do_append, mode, snaplen,
                                    get_appname_and_version(),
                                    verbose ? &cb : NULL,
@@ -390,7 +373,7 @@ main(int argc, char *argv[])
   } else {
     /* merge the files to the outfile */
     status = merge_files(out_filename, file_type,
-                         (const char *const *) &argv[optind], in_file_count,
+                         (const char *const *) &argv[ws_optind], in_file_count,
                          do_append, mode, snaplen, get_appname_and_version(),
                          verbose ? &cb : NULL,
                          &err, &err_info, &err_fileno, &err_framenum);
@@ -402,33 +385,29 @@ main(int argc, char *argv[])
 
     case MERGE_USER_ABORTED:
       /* we don't catch SIGINT/SIGTERM (yet?), so we couldn't have aborted */
-      g_assert(FALSE);
+      ws_assert_not_reached();
       break;
 
     case MERGE_ERR_CANT_OPEN_INFILE:
-      cfile_open_failure_message("mergecap", argv[optind + err_fileno],
-                                 err, err_info);
+      cfile_open_failure_message(argv[ws_optind + err_fileno], err, err_info);
       break;
 
     case MERGE_ERR_CANT_OPEN_OUTFILE:
-      cfile_dump_open_failure_message("mergecap", out_filename, err, err_info,
-                                      file_type);
+      cfile_dump_open_failure_message(out_filename, err, err_info, file_type);
       break;
 
     case MERGE_ERR_CANT_READ_INFILE:
-      cfile_read_failure_message("mergecap", argv[optind + err_fileno],
-                                 err, err_info);
+      cfile_read_failure_message(argv[ws_optind + err_fileno], err, err_info);
       break;
 
     case MERGE_ERR_BAD_PHDR_INTERFACE_ID:
       cmdarg_err("Record %u of \"%s\" has an interface ID that does not match any IDB in its file.",
-                 err_framenum, argv[optind + err_fileno]);
+                 err_framenum, argv[ws_optind + err_fileno]);
       break;
 
     case MERGE_ERR_CANT_WRITE_OUTFILE:
-       cfile_write_failure_message("mergecap", argv[optind + err_fileno],
-                                   out_filename, err, err_info, err_framenum,
-                                   file_type);
+       cfile_write_failure_message(argv[ws_optind + err_fileno], out_filename,
+                                   err, err_info, err_framenum, file_type);
        break;
 
     case MERGE_ERR_CANT_CLOSE_OUTFILE:

@@ -45,7 +45,6 @@ ged125.desegment_body: FALSE
 giop.desegment_giop_messages: FALSE
 giop.reassemble: FALSE
 git.desegment: FALSE
-grpc.streaming_reassembly_mode: FALSE
 gryphon.desegment: FALSE
 gsm_sms.reassemble: FALSE
 gsm_sms.reassemble_with_lower_layers_info: FALSE
@@ -66,6 +65,7 @@ ippusb.attempt_reassembly: FALSE
 iscsi.desegment_iscsi_messages: FALSE
 isns.desegment: FALSE
 jxta.desegment: FALSE
+kip.desegment: FALSE
 kpasswd.desegment: FALSE
 kerberos.desegment: FALSE
 lg8979.desegment: FALSE
@@ -104,6 +104,7 @@ q931.desegment_h323_messages: FALSE
 q931.reassembly: FALSE
 rlc.perform_reassembly: FALSE
 rlc-lte.reassembly: FALSE
+rlc-nr.reassemble_am_frames: FALSE
 rpc.desegment_rpc_over_tcp: FALSE
 rpcap.desegment_pdus: FALSE
 rsync.desegment: FALSE
@@ -145,6 +146,7 @@ tali.reassemble: FALSE
 tcp.desegment_tcp_streams: FALSE
 tcpros.desegment_tcpros_messages: FALSE
 tds.desegment_buffers: FALSE
+thrift.desegment_framed: FALSE
 tibia.reassemble_tcp_segments: FALSE
 tipc.desegment: FALSE
 tls.desegment_ssl_records: FALSE

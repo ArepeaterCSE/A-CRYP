@@ -26,6 +26,7 @@ public:
     void     incFrameCount() { ++packet_count_; }
 
 protected:
+    void captureFileClosing();
 
 signals:
     void launchRLCGraph(bool channelKnown,
@@ -60,8 +61,6 @@ private slots:
     virtual void fillTree();
     void updateItemSelectionChanged();
 
-    void captureFileClosing();
-
     void useRLCFramesFromMacCheckBoxToggled(bool state);
     void launchULGraphButtonClicked();
     void launchDLGraphButtonClicked();
@@ -69,16 +68,3 @@ private slots:
 };
 
 #endif // __LTE_RLC_STATISTICS_DIALOG_H__
-
-/*
- * Editor modelines
- *
- * Local Variables:
- * c-basic-offset: 4
- * tab-width: 8
- * indent-tabs-mode: nil
- * End:
- *
- * ex: set shiftwidth=4 tabstop=8 expandtab:
- * :indentSize=4:tabSize=8:noTabs=true:
- */

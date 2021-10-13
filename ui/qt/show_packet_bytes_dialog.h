@@ -40,12 +40,11 @@ public:
 
     void addCodecs(const QMap<QString, QTextCodec *> &codecMap);
 
-public slots:
-    void captureFileClosing();
-
 protected:
     bool eventFilter(QObject *obj, QEvent *event);
     void keyPressEvent(QKeyEvent *event);
+    void captureFileClosing();
+    void captureFileClosed();
 
 private slots:
     void on_sbStart_valueChanged(int value);
@@ -69,6 +68,7 @@ private:
         DecodeAsNone,
         DecodeAsBASE64,
         DecodeAsCompressed,
+        DecodeAsHexDigits,
         DecodeAsQuotedPrintable,
         DecodeAsROT13
     };
@@ -138,16 +138,3 @@ private:
 };
 
 #endif // SHOW_PACKET_BYTES_DIALOG_H
-
-/*
- * Editor modelines  -  https://www.wireshark.org/tools/modelines.html
- *
- * Local variables:
- * c-basic-offset: 4
- * tab-width: 8
- * indent-tabs-mode: nil
- * End:
- *
- * vi: set shiftwidth=4 tabstop=8 expandtab:
- * :indentSize=4:tabSize=8:noTabs=true:
- */

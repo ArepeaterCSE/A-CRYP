@@ -116,6 +116,9 @@ my %APIs = (
                 'strtod',
                 'strcasecmp',
                 'strncasecmp',
+                # Deprecated in glib 2.68 in favor of g_memdup2
+                # We have our local implementation for older versions
+                'g_memdup',
                 'g_strcasecmp',
                 'g_strncasecmp',
                 'g_strup',
@@ -272,8 +275,8 @@ my %APIs = (
                 'qVariantFromValue'
                 ] },
 
-        # APIs that make the program exit. Dissectors shouldn't call these
-        'abort' => { 'count_errors' => 1, 'functions' => [
+        'dissectors-prohibited' => { 'count_errors' => 1, 'functions' => [
+                # APIs that make the program exit. Dissectors shouldn't call these.
                 'abort',
                 'assert',
                 'assert_perror',
@@ -282,8 +285,9 @@ my %APIs = (
                 'g_error',
                 ] },
 
-        # APIs that print to the terminal. Dissectors shouldn't call these
-        'termoutput' => { 'count_errors' => 0, 'functions' => [
+        'dissectors-restricted' => { 'count_errors' => 0, 'functions' => [
+                # APIs that print to the terminal. Dissectors shouldn't call these.
+                # FIXME: Explain what to use instead.
                 'printf',
                 'g_warning',
                 ] },
@@ -527,7 +531,7 @@ sub check_included_files($$)
                         if ( m#([<"]|/+)gcrypt\.h[>"]$# ) {
                                 print STDERR "Warning: ".$filename.
                                         " includes gcrypt.h directly. ".
-                                        "Include wsutil/wsgrypt.h instead.\n";
+                                        "Include wsutil/wsgcrypt.h instead.\n";
                                 last;
                         }
                 }
@@ -604,7 +608,7 @@ sub check_proto_tree_add_XXX($$)
 
                 #Check for accidental usage of ENC_ parameter
                 if ($args =~ /,\s*ENC_/xos) {
-                        if (!($func =~ /proto_tree_add_(time|item|bitmask|bits_item|bits_ret_val|item_ret_int|item_ret_uint|bytes_item|checksum)/xos)
+                        if (!($func =~ /proto_tree_add_(time|item|bitmask|[a-z0-9]+_bits_format_value|bits_item|bits_ret_val|item_ret_int|item_ret_uint|bytes_item|checksum)/xos)
                            ) {
                                 print STDERR "Error: ".$filename." uses $func with ENC_*.\n";
                                 $errorCount++;
@@ -1175,11 +1179,6 @@ while ($_ = pop @filelist)
             $errorCount += check_hf_entries(\$fileContents, $filename);
         }
 
-        if ($fileContents =~ m{ __func__ }xo)
-        {
-                print STDERR "Error: Found __func__ (which is not portable, use G_STRFUNC) in " .$filename."\n";
-                $errorCount++;
-        }
         if ($fileContents =~ m{ %ll }xo)
         {
                 # use G_GINT64_MODIFIER instead of ll

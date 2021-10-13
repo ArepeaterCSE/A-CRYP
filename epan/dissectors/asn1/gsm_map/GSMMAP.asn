@@ -20,11 +20,13 @@ IMPORTS
 	AddressString,
 	BasicServiceCode,
 	ExternalSignalInfo,
+	HLR-List,
 	GlobalCellId,
 	ISDN-AddressString,
 	IMSI,
 	IMSI-WithLMSI,
 	LMSI,
+	NetworkResource,
 	ProtocolId,
 	SignalInfo,
 	TeleserviceCode,
@@ -286,7 +288,7 @@ GSMMAPLocalErrorcode ::= INTEGER{
 	illegalSS-Operation (16),
 	ss-ErrorStatus (17),
 	ss-NotAvailable (18),
-	ss-SubscriptionViolatio (19),
+	ss-SubscriptionViolation (19),
 	ss-Incompatibility (20),
 	facilityNotSupported (21),
 	ongoingGroupCall (22),
@@ -304,7 +306,7 @@ GSMMAPLocalErrorcode ::= INTEGER{
 	systemFailure (34),
 	dataMissing (35),
 	unexpectedDataValue (36),
-	pw-RegistrationFailur (37),
+	pw-RegistrationFailure (37),
 	negativePW-Check (38),
 	noRoamingNumberAvailable (39),
 	tracingBufferFull (40),
@@ -325,8 +327,8 @@ GSMMAPLocalErrorcode ::= INTEGER{
 	mm-EventNotSupported (59),
 	atsi-NotAllowed (60),
 	atm-NotAllowed (61),
-	informationNotAvailabl (62),
-	unknownAlphabe (71),
+	informationNotAvailable (62),
+	unknownAlphabet (71),
 	ussd-Busy (72)
 }
 
@@ -754,5 +756,12 @@ sendParameters	OPERATION ::= {
 		UnidentifiedSubscriber}
 	CODE	local:9 }
 
-END
+ResetArgV1 ::= SEQUENCE {
+	networkResource NetworkResource OPTIONAL,
+	-- networkResource must be present in version 1
+	-- networkResource must be absent in version greater 1
+	hlr-Number ISDN-AddressString,
+	hlr-List HLR-List OPTIONAL,
+	...}
 
+END

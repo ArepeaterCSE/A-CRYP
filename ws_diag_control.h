@@ -60,6 +60,17 @@ extern "C" {
     #define DIAG_OFF_PEDANTIC
     #define DIAG_ON_PEDANTIC
   #endif
+
+  /*
+   * Do any pre-5.0 versions of Clang understand -Winitializer-overrides?
+   */
+  #if WS_IS_AT_LEAST_CLANG_VERSION(4,0)
+    #define DIAG_OFF_INIT_TWICE DIAG_OFF(initializer-overrides)
+    #define DIAG_ON_INIT_TWICE DIAG_ON(initializer-overrides)
+  #else
+    #define DIAG_OFF_INIT_TWICE
+    #define DIAG_ON_INIT_TWICE
+  #endif
 #elif defined(__GNUC__)
   /*
    * GCC, or a compiler (other than Clang) that claims to be GCC.
@@ -83,9 +94,18 @@ extern "C" {
      */
     #define DIAG_OFF_PEDANTIC DIAG_OFF(pedantic)
     #define DIAG_ON_PEDANTIC DIAG_ON(pedantic)
+
+    /*
+     * GCC 4.2 and later understand -Woverride-init.
+     */
+    #define DIAG_OFF_INIT_TWICE DIAG_OFF(override-init)
+    #define DIAG_ON_INIT_TWICE DIAG_ON(override-init)
   #else
     #define DIAG_OFF_PEDANTIC
     #define DIAG_ON_PEDANTIC
+
+    #define DIAG_OFF_INIT_TWICE
+    #define DIAG_ON_INIT_TWICE
   #endif
 #endif
 
@@ -102,6 +122,8 @@ extern "C" {
   #define DIAG_ON(x)
   #define DIAG_OFF_PEDANTIC
   #define DIAG_ON_PEDANTIC
+  #define DIAG_OFF_INIT_TWICE
+  #define DIAG_ON_INIT_TWICE
 #endif
 
 /* Use for clang specific pragmas, so we can keep -Wpragmas enabled */
@@ -149,13 +171,6 @@ extern "C" {
     __pragma(warning(disable:6387)) \
     __pragma(warning(disable:28182))
   #define DIAG_ON_FLEX	__pragma(warning(pop))
-
-  /*
-   * XXX - is there an issue with shadowed definitions with MSVC if
-   * somebody were to happen to use Berkeley YACC rather than Bison?
-   */
-  #define DIAG_OFF_BYACC
-  #define DIAG_ON_BYACC
 #else
   /*
    * Suppress:
@@ -191,28 +206,27 @@ extern "C" {
     #define DIAG_ON_FLEX \
       DIAG_ON(sign-compare)
   #endif
+#endif
 
+/*
+ * Suppress warnings about casting away constness.
+ * Do this only if you know that the pointer is to something that can
+ * be written and, in this context, should be writable.
+ */
+#if defined(__GNUC__) || defined(__clang__)
   /*
-   * Berkeley YACC and, apparently, some versions of Bison, such as the
-   * one in Fedora 21, generate a global declaration of yylval, or the
-   * appropriately prefixed version of yylval, in grammar.h, *even
-   * though it's been told to generate a pure parser, meaning it
-   * doesn't have any global variables*.  Other versions of Bison, such
-   * as the one in macOS Sierra don't do that.
-   *
-   * That causes a warning due to the local declaration in the parser
-   * shadowing the global declaration.
-   *
-   * So, if we have _Pragma, and have pragmas to suppress diagnostics,
-   * we use it to turn off -Wshadow warnings.
-   *
-   * XXX - do this for Bison only in versions of Bison with this
-   * problem?
+   * GCC or a compiler that claims to be GCC-compatible.
+   * We throw in Clang just in case clang-cl doesn't define
+   * __GNUC__; if it does, __GNUC__ should suffice.
    */
-  #define DIAG_OFF_BYACC \
-    DIAG_OFF(shadow)
-  #define DIAG_ON_BYACC \
-    DIAG_ON(shadow)
+  #define DIAG_OFF_CAST_AWAY_CONST DIAG_OFF(cast-qual)
+  #define DIAG_ON_CAST_AWAY_CONST DIAG_OFF(cast-qual)
+#elif defined(_MSC_VER)
+  #define DIAG_OFF_CAST_AWAY_CONST
+  #define DIAG_ON_CAST_AWAY_CONST
+#else
+  #define DIAG_OFF_CAST_AWAY_CONST
+  #define DIAG_ON_CAST_AWAY_CONST
 #endif
 
 /*

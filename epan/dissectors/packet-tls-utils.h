@@ -17,7 +17,7 @@
 #include <glib.h>
 #include <epan/packet.h>
 #include <epan/prefs.h>
-#include <epan/wmem/wmem.h>
+#include <epan/wmem_scopes.h>
 #include <epan/expert.h>
 #include <epan/conversation.h>
 #include <epan/unit_strings.h>
@@ -107,7 +107,8 @@ typedef enum {
 #define SSL_HND_HELLO_EXT_CACHED_INFO                   25
 #define SSL_HND_HELLO_EXT_COMPRESS_CERTIFICATE          27
 #define SSL_HND_HELLO_EXT_RECORD_SIZE_LIMIT             28
-/* 26-34  Unassigned*/
+/* 26-33  Unassigned*/
+#define SSL_HND_HELLO_EXT_DELEGATED_CREDENTIALS         34 /* draft-ietf-tls-subcerts-10.txt */
 #define SSL_HND_HELLO_EXT_SESSION_TICKET_TLS            35
 /* RFC 8446 (TLS 1.3) */
 #define SSL_HND_HELLO_EXT_KEY_SHARE_OLD                 40 /* draft-ietf-tls-tls13-22 (removed in -23) */
@@ -129,6 +130,7 @@ typedef enum {
 #define SSL_HND_HELLO_EXT_GREASE_2A2A                   10794
 #define SSL_HND_HELLO_EXT_NPN                           13172 /* 0x3374 */
 #define SSL_HND_HELLO_EXT_GREASE_3A3A                   14906
+#define SSL_HND_HELLO_EXT_ALPS                          17513 /* draft-vvv-tls-alps-01, temporary value used in BoringSSL implementation */
 #define SSL_HND_HELLO_EXT_GREASE_4A4A                   19018
 #define SSL_HND_HELLO_EXT_GREASE_5A5A                   23130
 #define SSL_HND_HELLO_EXT_GREASE_6A6A                   27242
@@ -176,6 +178,7 @@ typedef enum {
 #define SSL_HND_QUIC_TP_GREASE_QUIC_BIT                     0x2ab2 /* https://tools.ietf.org/html/draft-thomson-quic-bit-grease-00 */
 #define SSL_HND_QUIC_TP_ENABLE_TIME_STAMP                   0x7157 /* https://tools.ietf.org/html/draft-huitema-quic-ts-02 */
 #define SSL_HND_QUIC_TP_ENABLE_TIME_STAMP_V2                0x7158 /* https://tools.ietf.org/html/draft-huitema-quic-ts-03 */
+#define SSL_HND_QUIC_TP_VERSION_NEGOTIATION                 0x73DB /* https://tools.ietf.org/html/draft-ietf-quic-version-negotiation-03 */
 #define SSL_HND_QUIC_TP_MIN_ACK_DELAY                       0xde1a /* https://tools.ietf.org/html/draft-iyengar-quic-delayed-ack-00 */
 /* https://quiche.googlesource.com/quiche/+/refs/heads/master/quic/core/crypto/transport_parameters.cc */
 #define SSL_HND_QUIC_TP_GOOGLE_USER_AGENT                   0x3129
@@ -224,7 +227,7 @@ extern const value_string tls_hello_ext_psk_ke_mode[];
 extern const value_string tls13_key_update_request[];
 extern const value_string compress_certificate_algorithm_vals[];
 extern const value_string quic_transport_parameter_id[];
-extern const value_string quic_version_vals[];
+extern const range_string quic_version_vals[];
 extern const val64_string quic_enable_time_stamp_v2_vals[];
 
 /* XXX Should we use GByteArray instead? */
@@ -240,6 +243,7 @@ typedef struct _StringInfo {
                                           http://www-archive.mozilla.org/projects/security/pki/nss/ssl/draft02.html */
 #define SSLV3_VERSION          0x300
 #define TLSV1_VERSION          0x301
+#define GMTLSV1_VERSION        0x101
 #define TLSV1DOT1_VERSION      0x302
 #define TLSV1DOT2_VERSION      0x303
 #define TLSV1DOT3_VERSION      0x304
@@ -363,7 +367,14 @@ typedef struct {
 #define KEX_TLS13       0x23
 #define KEX_ECJPAKE     0x24
 
+#define KEX_ECDHE_SM2   0x25
+#define KEX_ECC_SM2     0x26
+#define KEX_IBSDH_SM9   0x27
+#define KEX_IBC_SM9     0x28
+
 /* Order is significant, must match "ciphers" array in packet-tls-utils.c */
+
+#define ENC_START       0x30
 #define ENC_DES         0x30
 #define ENC_3DES        0x31
 #define ENC_RC4         0x32
@@ -376,12 +387,16 @@ typedef struct {
 #define ENC_SEED        0x39
 #define ENC_CHACHA20    0x3A
 #define ENC_NULL        0x3B
+#define ENC_SM1         0x3C
+#define ENC_SM4         0x3D
+
 
 #define DIG_MD5         0x40
 #define DIG_SHA         0x41
 #define DIG_SHA256      0x42
 #define DIG_SHA384      0x43
 #define DIG_NA          0x44 /* Not Applicable */
+#define DIG_SM3         0x45
 
 typedef struct {
     const gchar *name;
@@ -817,6 +832,8 @@ typedef struct ssl_common_dissect {
         gint hs_ext_ec_point_format;
         gint hs_ext_ec_point_formats;
         gint hs_ext_ec_point_formats_len;
+        gint hs_ext_srp_len;
+        gint hs_ext_srp_username;
         gint hs_ext_supported_group;
         gint hs_ext_supported_groups;
         gint hs_ext_supported_groups_len;
@@ -928,6 +945,10 @@ typedef struct ssl_common_dissect {
         gint hs_finished;
         gint hs_client_cert_vrfy_sig_len;
         gint hs_client_cert_vrfy_sig;
+        gint hs_ja3_full;
+        gint hs_ja3_hash;
+        gint hs_ja3s_full;
+        gint hs_ja3s_hash;
 
         /* TLS 1.3 */
         gint hs_ext_psk_ke_modes_length;
@@ -949,6 +970,11 @@ typedef struct ssl_common_dissect {
         gint hs_ext_oid_filters_oid_length;
         gint hs_ext_oid_filters_oid;
         gint hs_ext_oid_filters_values_length;
+        gint hs_cred_valid_time;
+        gint hs_cred_pubkey;
+        gint hs_cred_pubkey_len;
+        gint hs_cred_signature;
+        gint hs_cred_signature_len;
 
         /* compress_certificate */
         gint hs_ext_compress_certificate_algorithms_length;
@@ -991,6 +1017,15 @@ typedef struct ssl_common_dissect {
         gint hs_ext_quictp_parameter_max_datagram_frame_size;
         gint hs_ext_quictp_parameter_loss_bits;
         gint hs_ext_quictp_parameter_enable_time_stamp_v2;
+        gint hs_ext_quictp_parameter_currently_attempted_version;
+        gint hs_ext_quictp_parameter_previously_attempted_version;
+        gint hs_ext_quictp_parameter_received_negotiation_version_count;
+        gint hs_ext_quictp_parameter_received_negotiation_version;
+        gint hs_ext_quictp_parameter_compatible_version_count;
+        gint hs_ext_quictp_parameter_compatible_version;
+        gint hs_ext_quictp_parameter_negotiated_version;
+        gint hs_ext_quictp_parameter_supported_version_count;
+        gint hs_ext_quictp_parameter_supported_version;
         gint hs_ext_quictp_parameter_min_ack_delay;
         gint hs_ext_quictp_parameter_google_user_agent_id;
         gint hs_ext_quictp_parameter_google_key_update_not_yet_supported;
@@ -1000,6 +1035,8 @@ typedef struct ssl_common_dissect {
         gint hs_ext_quictp_parameter_google_quic_params;
         gint hs_ext_quictp_parameter_google_quic_params_unknown_field;
         gint hs_ext_quictp_parameter_google_connection_options;
+        gint hs_ext_quictp_parameter_google_supported_versions_length;
+        gint hs_ext_quictp_parameter_google_supported_version;
         gint hs_ext_quictp_parameter_facebook_partial_reliability;
 
         gint esni_suite;
@@ -1008,6 +1045,12 @@ typedef struct ssl_common_dissect {
         gint esni_encrypted_sni_length;
         gint esni_encrypted_sni;
         gint esni_nonce;
+
+        gint hs_ext_alps_len;
+        gint hs_ext_alps_alpn_list;
+        gint hs_ext_alps_alpn_str;
+        gint hs_ext_alps_alpn_str_len;
+        gint hs_ext_alps_settings;
 
         /* do not forget to update SSL_COMMON_LIST_T and SSL_COMMON_HF_LIST! */
     } hf;
@@ -1040,6 +1083,8 @@ typedef struct ssl_common_dissect {
         gint sct;
         gint cert_status;
         gint ocsp_response;
+        gint uncompressed_certificates;
+        gint hs_ext_alps;
 
         /* do not forget to update SSL_COMMON_LIST_T and SSL_COMMON_ETT_LIST! */
     } ett;
@@ -1052,6 +1097,7 @@ typedef struct ssl_common_dissect {
         expert_field hs_ext_cert_status_undecoded;
         expert_field resumed;
         expert_field record_length_invalid;
+        expert_field decompression_error;
 
         /* do not forget to update SSL_COMMON_LIST_T and SSL_COMMON_EI_LIST! */
     } ei;
@@ -1231,14 +1277,15 @@ ssl_common_dissect_t name = {   \
         -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, \
         -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, \
         -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, \
-        -1, -1,                                                         \
+        -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, \
+        -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1              \
     },                                                                  \
     /* ett */ {                                                         \
         -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, \
-        -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,                 \
+        -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1          \
     },                                                                  \
     /* ei */ {                                                          \
-        EI_INIT, EI_INIT, EI_INIT, EI_INIT, EI_INIT, EI_INIT,           \
+        EI_INIT, EI_INIT, EI_INIT, EI_INIT, EI_INIT, EI_INIT, EI_INIT   \
     },                                                                  \
 }
 /* }}} */
@@ -1299,6 +1346,16 @@ ssl_common_dissect_t name = {   \
       { "EC point format", prefix ".handshake.extensions_ec_point_format",             \
         FT_UINT8, BASE_DEC, VALS(ssl_extension_ec_point_formats), 0x0,  \
         "Elliptic curves point format", HFILL }                         \
+    },                                                                  \
+    { & name .hf.hs_ext_srp_len,                                        \
+      { "SRP username length", prefix ".handshake.extensions_srp_len",  \
+        FT_UINT8, BASE_DEC, NULL, 0x0,                                  \
+        "Length of Secure Remote Password username field", HFILL }      \
+    },                                                                  \
+    { & name .hf.hs_ext_srp_username,                                   \
+      { "SRP username", prefix ".handshake.extensions_srp_username",    \
+        FT_STRING, BASE_NONE, NULL, 0x0,                                \
+        "Secure Remote Password username", HFILL }                      \
     },                                                                  \
     { & name .hf.hs_ext_alpn_len,                                       \
       { "ALPN Extension Length", prefix ".handshake.extensions_alpn_len",              \
@@ -1927,6 +1984,26 @@ ssl_common_dissect_t name = {   \
         FT_BYTES, BASE_NONE, NULL, 0x0,                                 \
         "CertificateVerify's signature", HFILL }                        \
     },                                                                  \
+    { & name .hf.hs_ja3_full,                                           \
+      { "JA3 Fullstring", prefix ".handshake.ja3_full",                 \
+        FT_STRING, BASE_NONE, NULL, 0x0,                                \
+        NULL, HFILL }                                                   \
+    },                                                                  \
+    { & name .hf.hs_ja3_hash,                                           \
+      { "JA3", prefix ".handshake.ja3",                                 \
+        FT_STRING, BASE_NONE, NULL, 0x0,                                \
+        NULL, HFILL }                                                   \
+    },                                                                  \
+    { & name .hf.hs_ja3s_full,                                          \
+      { "JA3S Fullstring", prefix ".handshake.ja3s_full",               \
+        FT_STRING, BASE_NONE, NULL, 0x0,                                \
+        NULL, HFILL }                                                   \
+    },                                                                  \
+    { & name .hf.hs_ja3s_hash,                                          \
+      { "JA3S", prefix ".handshake.ja3s",                               \
+        FT_STRING, BASE_NONE, NULL, 0x0,                                \
+        NULL, HFILL }                                                   \
+    },                                                                  \
     { & name .hf.hs_ext_psk_ke_modes_length,                            \
       { "PSK Key Exchange Modes Length", prefix ".extension.psk_ke_modes_length", \
         FT_UINT8, BASE_DEC, NULL, 0x0,                                  \
@@ -2021,6 +2098,31 @@ ssl_common_dissect_t name = {   \
       { "Certificate Extension Values Length", prefix ".extension.oid_filters.values_length", \
         FT_UINT16, BASE_DEC, NULL, 0x00,                                \
         NULL, HFILL }                                                   \
+    },                                                                  \
+    { & name .hf.hs_cred_valid_time,                                    \
+      { "Valid Time", prefix ".handshake.cred.valid_time",              \
+        FT_UINT16, BASE_DEC, NULL, 0x0,                                 \
+        "Delegated Credentials Valid Time", HFILL }                     \
+    },                                                                  \
+    { & name .hf.hs_cred_pubkey,                                        \
+      { "Subject Public Key Info", prefix ".handshake.cred.pubkey",     \
+        FT_BYTES, BASE_NONE, NULL, 0x0,                                 \
+        "Delegated Credentials Subject Public Key Info", HFILL }        \
+    },                                                                  \
+    { & name .hf.hs_cred_pubkey_len,                                    \
+      { "Subject Public Key Info Length", prefix ".handshake.cred.pubkey_len", \
+        FT_UINT24, BASE_DEC, NULL, 0x0,                                 \
+        "Delegated Credentials Subject Public Key Info Length", HFILL } \
+    },                                                                  \
+    { & name .hf.hs_cred_signature,                                     \
+      { "Signature", prefix ".handshake.cred.signature",                \
+        FT_BYTES, BASE_NONE, NULL, 0x0,                                 \
+        "Delegated Credentials Signature", HFILL }                      \
+    },                                                                  \
+    { & name .hf.hs_cred_signature_len,                                 \
+      { "Signature Length", prefix ".handshake.cred.signature_len",     \
+        FT_UINT16, BASE_DEC, NULL, 0x0,                                 \
+        "Delegated Credentials Signature Length", HFILL }               \
     },                                                                  \
     { & name .hf.hs_ext_compress_certificate_algorithms_length,         \
       { "Algorithms Length", prefix ".compress_certificate.algorithms_length", \
@@ -2207,6 +2309,51 @@ ssl_common_dissect_t name = {   \
         FT_UINT64, BASE_DEC|BASE_VAL64_STRING, VALS64(quic_enable_time_stamp_v2_vals), 0x00,                                \
         NULL, HFILL }                                                   \
     },                                                                  \
+    { & name .hf.hs_ext_quictp_parameter_currently_attempted_version,   \
+      { "Currently Attempted Version", prefix ".quic.parameter.vn.currently_attempted_version", \
+        FT_UINT32, BASE_RANGE_STRING | BASE_HEX, RVALS(quic_version_vals), 0x00, \
+        NULL, HFILL }                                                   \
+    },                                                                  \
+    { & name .hf.hs_ext_quictp_parameter_previously_attempted_version,  \
+      { "Previously Attempted Version", prefix ".quic.parameter.vn.previously_attempted_version", \
+        FT_UINT32, BASE_RANGE_STRING | BASE_HEX, RVALS(quic_version_vals), 0x00, \
+        NULL, HFILL }                                                   \
+    },                                                                  \
+    { & name .hf.hs_ext_quictp_parameter_received_negotiation_version_count, \
+      { "Received Negotiation Version Count", prefix ".quic.parameter.vn.received_negotiation_version_count", \
+        FT_UINT64, BASE_DEC, NULL, 0x00,                                \
+        NULL, HFILL }                                                   \
+    },                                                                  \
+    { & name .hf.hs_ext_quictp_parameter_received_negotiation_version,  \
+      { "Received Negotiation Version", prefix ".quic.parameter.vn.received_negotiation_version", \
+        FT_UINT32, BASE_RANGE_STRING | BASE_HEX, RVALS(quic_version_vals), 0x00, \
+        NULL, HFILL }                                                   \
+    },                                                                  \
+    { & name .hf.hs_ext_quictp_parameter_compatible_version_count,      \
+      { "Compatible Version Count", prefix ".quic.parameter.vn.compatible_version_count", \
+        FT_UINT64, BASE_DEC, NULL, 0x00,                                \
+        NULL, HFILL }                                                   \
+    },                                                                  \
+    { & name .hf.hs_ext_quictp_parameter_compatible_version,            \
+      { "Compatible Version", prefix ".quic.parameter.vn.compatible_version", \
+        FT_UINT32, BASE_RANGE_STRING | BASE_HEX, RVALS(quic_version_vals), 0x00, \
+        NULL, HFILL }                                                   \
+    },                                                                  \
+    { & name .hf.hs_ext_quictp_parameter_negotiated_version,            \
+      { "Negotiated Version", prefix ".quic.parameter.vn.negotiated_version", \
+        FT_UINT32, BASE_RANGE_STRING | BASE_HEX, RVALS(quic_version_vals), 0x00, \
+        NULL, HFILL }                                                   \
+    },                                                                  \
+    { & name .hf.hs_ext_quictp_parameter_supported_version_count,       \
+      { "Supported Version Count", prefix ".quic.parameter.vn.supported_version_count", \
+        FT_UINT64, BASE_DEC, NULL, 0x00,                                \
+        NULL, HFILL }                                                   \
+    },                                                                  \
+    { & name .hf.hs_ext_quictp_parameter_supported_version,             \
+      { "Supported Version", prefix ".quic.parameter.vn.supported_version", \
+        FT_UINT32, BASE_RANGE_STRING | BASE_HEX, RVALS(quic_version_vals), 0x00, \
+        NULL, HFILL }                                                   \
+    },                                                                  \
     { & name .hf.hs_ext_quictp_parameter_min_ack_delay,                 \
       { "min_ack_delay", prefix ".quic.parameter.min_ack_delay",        \
         FT_UINT64, BASE_DEC, NULL, 0x00,                                \
@@ -2224,7 +2371,7 @@ ssl_common_dissect_t name = {   \
     },                                                                  \
     { & name .hf.hs_ext_quictp_parameter_google_quic_version,           \
       { "Google QUIC version", prefix ".quic.parameter.google.quic_version", \
-        FT_UINT32, BASE_HEX, VALS(quic_version_vals), 0x00,             \
+        FT_UINT32, BASE_RANGE_STRING | BASE_HEX, RVALS(quic_version_vals), 0x00, \
         NULL, HFILL }                                                   \
     },                                                                  \
     { & name .hf.hs_ext_quictp_parameter_google_initial_rtt,            \
@@ -2250,6 +2397,16 @@ ssl_common_dissect_t name = {   \
     { & name .hf.hs_ext_quictp_parameter_google_connection_options,     \
       { "Google Connection options", prefix ".quic.parameter.google.connection_options", \
         FT_BYTES, BASE_NONE, NULL, 0x00,                                \
+        NULL, HFILL }                                                   \
+    },                                                                  \
+    { & name .hf.hs_ext_quictp_parameter_google_supported_versions_length, \
+      { "Google Supported Versions Length", prefix ".quic.parameter.google.supported_versions_length", \
+        FT_UINT8, BASE_DEC, NULL, 0x00,                                 \
+        NULL, HFILL }                                                   \
+    },                                                                  \
+    { & name .hf.hs_ext_quictp_parameter_google_supported_version,      \
+      { "Google Supported Version", prefix ".quic.parameter.google.supported_version", \
+        FT_UINT32, BASE_RANGE_STRING | BASE_HEX, RVALS(quic_version_vals), 0x00, \
         NULL, HFILL }                                                   \
     },                                                                  \
     { & name .hf.hs_ext_quictp_parameter_facebook_partial_reliability,     \
@@ -2296,6 +2453,31 @@ ssl_common_dissect_t name = {   \
       { "Nonce", prefix ".esni.nonce",                                  \
         FT_BYTES, BASE_NONE, NULL, 0x00,                                \
         "Contents of ClientESNIInner.nonce", HFILL }                    \
+    },                                                                  \
+    { & name .hf.hs_ext_alps_len,                                       \
+      { "ALPS Extension Length", prefix ".handshake.extensions_alps_len", \
+        FT_UINT16, BASE_DEC, NULL, 0x0,                                 \
+        "Length of the ALPS Extension", HFILL }                         \
+    },                                                                  \
+    { & name .hf.hs_ext_alps_alpn_list,                                 \
+      { "Supported ALPN List", prefix ".handshake.extensions_alps_alpn_list", \
+        FT_NONE, BASE_NONE, NULL, 0x0,                                  \
+        "List of supported ALPN by ALPS", HFILL }                       \
+    },                                                                  \
+    { & name .hf.hs_ext_alps_alpn_str_len,                              \
+      { "Supported ALPN Length", prefix ".handshake.extensions_alps_alpn_str_len", \
+        FT_UINT8, BASE_DEC, NULL, 0x0,                                  \
+        "Length of ALPN string", HFILL }                                \
+    },                                                                  \
+    { & name .hf.hs_ext_alps_alpn_str,                                  \
+      { "Supported ALPN", prefix ".handshake.extensions_alps_alpn_str", \
+        FT_STRING, BASE_NONE, NULL, 0x00,                               \
+        "ALPN supported by ALPS", HFILL }                               \
+    },                                                                  \
+    { & name .hf.hs_ext_alps_settings,                                  \
+      { "ALPN Opaque Settings", prefix ".handshake.extensions_alps.settings", \
+        FT_BYTES, BASE_NONE, NULL, 0x00,                                \
+        "ALPN Opaque Settings", HFILL }                                 \
     }
 /* }}} */
 
@@ -2329,6 +2511,8 @@ ssl_common_dissect_t name = {   \
         & name .ett.sct,                            \
         & name .ett.cert_status,                    \
         & name .ett.ocsp_response,                  \
+        & name .ett.uncompressed_certificates,      \
+        & name .ett.hs_ext_alps,                    \
 /* }}} */
 
 /* {{{ */
@@ -2356,6 +2540,10 @@ ssl_common_dissect_t name = {   \
     { & name .ei.record_length_invalid, \
         { prefix ".record.length.invalid", PI_PROTOCOL, PI_ERROR, \
         "Record fragment length is too small or too large", EXPFILL } \
+    }, \
+    { & name .ei.decompression_error, \
+        { prefix ".decompression_error", PI_PROTOCOL, PI_ERROR, \
+        "Decompression error", EXPFILL } \
     }
 /* }}} */
 

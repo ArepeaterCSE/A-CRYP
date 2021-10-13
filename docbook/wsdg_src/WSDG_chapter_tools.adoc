@@ -273,7 +273,7 @@ for Linux, macOS, and Windows (we have not tested Ninja on Windows).
 === Microsoft compiler toolchain (Windows native)
 
 To compile Wireshark on Windows using the Microsoft C/{cpp}
-compiler, you'll need:
+compiler (MSVC), you'll need:
 
 . C compiler (_cl.exe_)
 
@@ -287,14 +287,12 @@ compiler, you'll need:
 
 . Windows platform headers and libraries (e.g.
 _windows.h_, _WS2_32.lib_)
-+
-// Can we drop support for CHM?
-. HTML help headers and libraries (_htmlhelp.h_, _htmlhelp.lib_)
 
 ==== Official Toolchain Packages And Alternatives
 
 Official releases are or were built with the following Visual {cpp} versions:
 
+* Wireshark 3.4.x: Microsoft Visual {cpp} 2019.
 * Wireshark 3.2.x: Microsoft Visual {cpp} 2019.
 * Wireshark 3.0.x: Microsoft Visual {cpp} 2017.
 * Wireshark 2.6.x: Microsoft Visual {cpp} 2017.
@@ -410,8 +408,8 @@ lawyer instead. It’s the authors view and this view might be wrong.
 
 Wireshark and its libraries depend on POSIX functions such as fopen()
 and malloc(). On Windows, these functions are provided by the Microsoft
-Visual {cpp} Runtime. There are many different versions of the CRT and
-Visual {cpp} 2015 and later use the _Universal CRT_.
+Visual {cpp} C Runtime (CRT). There are many different versions of the CRT and
+Visual {cpp} 2015 and later use the _Universal CRT_ (UCRT).
 
 The Universal CRT comes standard with Windows 10 and is installed as part
 of Windows Update on earlier versions of Windows. The Wireshark .exe
@@ -454,45 +452,42 @@ Edition, it will include an SDK.
 [[ChToolsDocumentationToolchain]]
 === Documentation Toolchain
 
-Wireshark’s documentation is split across two directories. The `doc`
-directory contains man pages written in Perl’s POD (Plain Old
-Documentation) format. The `docbook` directory contains the User’s
-Guide, Developer’s Guide, and the release notes, which are written in
-Asciidoctor markup.
+Wireshark’s documentation is split across two directories.
+The `doc` directory contains man pages written in Asciidoctor markup.
+The `docbook` directory contains the User’s Guide, Developer’s Guide, and the release notes, which are also written in Asciidoctor markup.
+The split is for historical reasons (described below), and the documentation will likely be consolidated into one directory in the future.
 
 Our various output formats are generated using the following tools.
 Intermediate formats are in _italics_.
 
-Man page roff:: pod2man
-Man page HTML:: pod2html
+Man page roff:: Asciidoctor
+Man page HTML:: Asciidoctor
 
 Guide HTML:: Asciidoctor → _DocBook XML_ → xsltproc + DocBook XSL
 Guide PDF:: Asciidoctor
-Guide HTML Help:: Asciidoctor → _DocBook XML_ → xsltproc + DocBook XSL → HHC
 
 Release notes HTML:: Asciidoctor
 Release notes text:: Asciidoctor → _HTML_ → html2text.py
 
 ==== Asciidoctor
 
-https://asciidoctor.org/[Asciidoctor] comes in several flavors: a Ruby
-gem (Asciidoctor), a Java bundle (AsciidoctorJ), and transpiled
-JavaScript (Asciidoctor.js). Only the Asciidoctor and AsciidoctorJ
-flavors are supported for building the Wireshark documentation and
-AsciidoctorJ is recommended.
+https://asciidoctor.org/[Asciidoctor] comes in several flavors: a Ruby gem (Asciidoctor), a Java bundle (AsciidoctorJ), and transpiled JavaScript (Asciidoctor.js).
+The Ruby and Java flavors can be used to build Wireshark’s documentation, but the JavaScript flavor doesn’t support all of the features that we require.
+// We need docbook5, PDF & EPUB output and macros
 
 The guides and release notes were originally written in DocBook (hence the directory name).
 They were later converted to AsciiDoc and then migrated to Asciidoctor.
+The man pages were originally in Perl’s POD (Plain Old Documentation) format and were later converted to Asciidoctor.
 We currently use Asciidoctor’s modern (>= 1.5.0) syntax.
 
-PDF output requires Asciidoctor PDF. It is included with AsciidoctorJ
-but _not_ with Asciidoctor.
+PDF output requires Asciidoctor’s PDF backend.
+It is included with AsciidoctorJ but _not_ with Asciidoctor.
 
 ==== DocBook XML and XSL
 
-Converting from DocBook to HTML and CHM requires the DocBook DTD
-(http://www.sagehill.net/docbookxsl/ToolsSetup.html) and DocBook
-stylesheets
+Converting from DocBook to HTML requires the DocBook DTD
+(http://www.sagehill.net/docbookxsl/ToolsSetup.html)
+and DocBook stylesheets
 (http://www.sagehill.net/docbookxsl/InstallStylesheets.html).
 These are available via installable packages on most Linux distributions, Chocolatey, and Homebrew.
 
@@ -500,25 +495,6 @@ These are available via installable packages on most Linux distributions, Chocol
 
 http://xmlsoft.org/xslt/[xsltproc] converts DocBook XML to various formats based on XSL stylesheets.
 It either ships as part of the operating system or is available via an installable package on most Linux distributions, Chocolatey, and Homebrew.
-
-==== HTML Help
-
-HTML Help is used to create the User’s and Developer’s Guide in .chm format.
-The User’s Guide .chm file is included with the NSIS and WiX installers and
-is used as Wireshark's built-in help on Windows.
-
-This compiler is used to generate a .chm file from a bunch of HTML files -- in
-our case to generate the User’s and Developer’s Guide in .chm format.
-
-The compiler is only available as the free (as in beer) "HTML Help Workshop"
-download. If you want to compile the guides yourself, you need to download and
-install this. If you don't install it into the default directory, you may also
-have a look at the HHC_DIR setting in the file docbook/Makefile.
-
-The files `htmlhelp.c` and `htmlhelp.lib` are required to
-be able to open .chm files from Wireshark and show the
-online help. Both files are part of the SDK (standalone (P)SDK or MSVC
-since 2002).
 
 [[ChToolsDebugger]]
 
@@ -649,7 +625,7 @@ You can also use Chocolatey to install Python:
 
 [source,cmd]
 ----
-PS:\> choco install Python3
+PS:\> choco install python3
 ----
 
 Chocolatey installs Python into _C:\Python37_ by
@@ -739,13 +715,13 @@ straightforward.
 You may also use Chocolatey to install either package:
 
 ----
-PS:\> choco install StrawberryPerl
+PS:\> choco install strawberryperl
 ----
 
 or
 
 ----
-PS:\> choco install ActivePerl
+PS:\> choco install activeperl
 ----
 
 After correct installation, typing at the command
@@ -769,59 +745,6 @@ Built 18:08:02 Feb  4 2003
 ----
 
 However, the version string may vary.
-
-// Sed is no longer required.
-//[[ChToolsSed]]
-
-[[ChToolsBison]]
-
-=== Bison
-
-Bison is a parser generator used for some of Wireshark’s file format support.
-
-[[ChToolsUnixBison]]
-
-[discrete]
-==== Unix
-
-Bison is available for most UNIX and UNIX-like platforms. See the next
-section for native Windows options.
-
-If GNU Bison isn't already installed or available as a package for your
-platform you can get it at: https://www.gnu.org/software/bison/bison.html[].
-
-After correct installation running the following
-
-[source,sh]
-----
-$ bison --version
-----
-
-should result in something like:
-
-----
-bison (GNU Bison) 2.3
-Written by Robert Corbett and Richard Stallman.
-
-Copyright (C) 2006 Free Software Foundation, Inc.
-This is free software; see the source for copying conditions.  There is NO
-warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-----
-
-Your version string may vary.
-
-[[ChToolsWindowsBison]]
-
-[discrete]
-==== Windows
-
-A native Windows version of bison is available in the _winflexbison3_
-https://chocolatey.org/[Chocolatey] package. Note that the executable is named
-_win_bison_.
-
-Native packages are available from other sources such as
-http://gnuwin32.sourceforge.net/packages/bison.htm[GnuWin].
-They aren't officially supported but _should_ work.
 
 [[ChToolsFlex]]
 
@@ -861,13 +784,13 @@ Your version string may vary.
 [discrete]
 ==== Windows
 
-A native Windows version of flex is available in the _winflexbison_
+A native Windows version of flex is available in the _winflexbison3_
 https://chocolatey.org/[Chocolatey] package. Note that the executable is named
 _win_flex_.
 
 [source,cmd]
 ----
-PS:\> choco install winflexbison
+PS:\> choco install winflexbison3
 ----
 
 Native packages are available from other sources such as
@@ -976,7 +899,7 @@ tool is only needed, if you want to apply a patch (diff file) from someone else
 (probably from the developer mailing list) to try out in your own private source
 tree.
 
-It most cases you may not need the patch tool installed. Git and Gerrit should
+It most cases you may not need the patch tool installed. Git should
 handle patches for you.
 
 // You will find more instructions in <<ChSrcPatchApply>>on how to use the patch tool.
@@ -1064,7 +987,8 @@ Wireshark’s .msi packaging is currently experimental and the generated package
 === Windows: PortableApps (Optional)
 
 The PortableApps.com Installer is used to generate
-_WiresharkPortable-{wireshark-version}.paf.exe_ from all the files
+_WiresharkPortable64-{wireshark-version}.paf.exe_ and
+_WiresharkPortable32-{wireshark-version}.paf.exe_ from all the files
 needed to be installed, including all required DLLs, plugins, and supporting
 files.
 
@@ -1078,10 +1002,6 @@ To install it, do the following:
 ** PortableApps.com Installer
 
 ** PortableApps.com Launcher
-
-** NSIS Portable (Unicode)
-
-** PortableApps.com AppCompactor
 
 You can find more instructions on using the PortableApps.com Installer in
 <<ChSrcPortableApps>>.

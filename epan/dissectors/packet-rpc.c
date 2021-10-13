@@ -368,13 +368,12 @@ rpcstat_init(struct register_srt* srt, GArray* srt_array)
 static tap_packet_status
 rpcstat_packet(void *pss, packet_info *pinfo, epan_dissect_t *edt _U_, const void *prv)
 {
-	guint i = 0;
 	srt_stat_table *rpc_srt_table;
 	srt_data_t *data = (srt_data_t *)pss;
 	const rpc_call_info_value *ri = (const rpc_call_info_value *)prv;
 	rpcstat_tap_data_t* tap_data;
 
-	rpc_srt_table = g_array_index(data->srt_array, srt_stat_table*, i);
+	rpc_srt_table = g_array_index(data->srt_array, srt_stat_table*, 0);
 	tap_data = (rpcstat_tap_data_t*)rpc_srt_table->table_specific_data;
 
 	if ((int)ri->proc >= rpc_srt_table->num_procs) {
@@ -521,7 +520,7 @@ rpc_init_prog(int proto, guint32 prog, int ett, size_t nvers,
 	size_t versidx;
 	const vsff *proc;
 
-	value = (rpc_prog_info_value *) g_malloc(sizeof(rpc_prog_info_value));
+	value = g_new(rpc_prog_info_value, 1);
 	value->proto = find_protocol_by_id(proto);
 	value->proto_id = proto;
 	value->ett = ett;
@@ -562,7 +561,7 @@ rpc_init_prog(int proto, guint32 prog, int ett, size_t nvers,
 
 				continue;
 			}
-			dissector_add_custom_table_handle("rpc.call", g_memdup(&key, sizeof(rpc_proc_info_key)),
+			dissector_add_custom_table_handle("rpc.call", g_memdup2(&key, sizeof(rpc_proc_info_key)),
 						create_dissector_handle_with_name(proc->dissect_call, value->proto_id, proc->strptr));
 
 			if (proc->dissect_reply == NULL) {
@@ -577,7 +576,7 @@ rpc_init_prog(int proto, guint32 prog, int ett, size_t nvers,
 
 				continue;
 			}
-			dissector_add_custom_table_handle("rpc.reply", g_memdup(&key, sizeof(rpc_proc_info_key)),
+			dissector_add_custom_table_handle("rpc.reply", g_memdup2(&key, sizeof(rpc_proc_info_key)),
 					create_dissector_handle_with_name(proc->dissect_reply, value->proto_id, proc->strptr));
 		}
 	}
@@ -1678,7 +1677,7 @@ get_conversation_for_call(packet_info *pinfo)
 	 * might send retransmissions from a different port from
 	 * the original request.
 	 */
-	if (pinfo->ptype == PT_TCP || pinfo->ptype == PT_IBQP) {
+	if (pinfo->ptype == PT_TCP || pinfo->ptype == PT_IBQP || pinfo->ptype == PT_IWARP_MPA) {
 		conversation = find_conversation_pinfo(pinfo, 0);
 	} else {
 		/*
@@ -1692,7 +1691,7 @@ get_conversation_for_call(packet_info *pinfo)
 	}
 
 	if (conversation == NULL) {
-		if (pinfo->ptype == PT_TCP || pinfo->ptype == PT_IBQP) {
+		if (pinfo->ptype == PT_TCP || pinfo->ptype == PT_IBQP || pinfo->ptype == PT_IWARP_MPA) {
 			conversation = conversation_new(pinfo->num,
 			    &pinfo->src, &pinfo->dst, conversation_pt_to_endpoint_type(pinfo->ptype),
 			    pinfo->srcport, pinfo->destport, 0);
@@ -1730,7 +1729,7 @@ find_conversation_for_reply(packet_info *pinfo)
 	 * to the original call and a retransmission of the call
 	 * might be sent to different ports.
 	 */
-	if (pinfo->ptype == PT_TCP || pinfo->ptype == PT_IBQP) {
+	if (pinfo->ptype == PT_TCP || pinfo->ptype == PT_IBQP || pinfo->ptype == PT_IWARP_MPA) {
 		conversation = find_conversation_pinfo(pinfo, 0);
 	} else {
 		/*
@@ -1760,6 +1759,11 @@ new_conversation_for_reply(packet_info *pinfo)
 	case PT_IBQP:
 		conversation = conversation_new(pinfo->num,
 		    &pinfo->src, &pinfo->dst, ENDPOINT_IBQP,
+		    pinfo->srcport, pinfo->destport, 0);
+		break;
+	case PT_IWARP_MPA:
+		conversation = conversation_new(pinfo->num,
+		    &pinfo->src, &pinfo->dst, ENDPOINT_IWARP_MPA,
 		    pinfo->srcport, pinfo->destport, 0);
 		break;
 	default:
@@ -2148,7 +2152,7 @@ looks_like_rpc_reply(tvbuff_t *tvb, packet_info *pinfo, int offset)
 		 * and this is a connection-oriented transport,
 		 * give up.
 		 */
-		if (((! rpc_find_fragment_start) || (pinfo->ptype != PT_TCP)) && (pinfo->ptype != PT_IBQP)) {
+		if (((! rpc_find_fragment_start) || (pinfo->ptype != PT_TCP)) && (pinfo->ptype != PT_IBQP) && (pinfo->ptype != PT_IWARP_MPA)) {
 			return NULL;
 		}
 
@@ -3927,12 +3931,20 @@ static stat_tap_table_item rpc_prog_stat_fields[] = {
 
 static void rpc_prog_stat_init(stat_tap_table_ui* new_stat)
 {
+	const char *table_name = "ONC-RPC Program Statistics";
 	int num_fields = sizeof(rpc_prog_stat_fields)/sizeof(stat_tap_table_item);
-	stat_tap_table* table;
+	stat_tap_table *table;
 
-	table = stat_tap_init_table("ONC-RPC Program Statistics", num_fields, 0, NULL);
+	table = stat_tap_find_table(new_stat, table_name);
+	if (table) {
+		if (new_stat->stat_tap_reset_table_cb) {
+			new_stat->stat_tap_reset_table_cb(table);
+		}
+		return;
+	}
+
+	table = stat_tap_init_table(table_name, num_fields, 0, NULL);
 	stat_tap_add_table(new_stat, table);
-
 }
 
 static tap_packet_status

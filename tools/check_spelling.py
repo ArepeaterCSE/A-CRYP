@@ -13,7 +13,8 @@ import signal
 from collections import Counter
 
 # Looks for spelling errors among strings found in source or documentation files.
-# TODO: deal with contractions - pyspellcheck doesn't seem to handle apostrophies..
+
+# TODO: check structured doxygen comments?
 
 # For text colouring/highlighting.
 class bcolors:
@@ -76,7 +77,7 @@ class File:
 
             # Find protocol name and add to dict.
             # N.B. doesn't work when a variable is used instead of a literal for the protocol name...
-            matches =   re.finditer(r'proto_register_protocol\s*\([\n\r\s]*\"(.*)\",[\n\r\s]*\"(.*)\",[\n\r\s]*\"(.*)\"', contents)
+            matches = re.finditer(r'proto_register_protocol\s*\([\n\r\s]*\"(.*)\",[\n\r\s]*\"(.*)\",[\n\r\s]*\"(.*)\"', contents)
             for m in matches:
                 protocol = m.group(3)
                 # Add to dict.
@@ -100,6 +101,7 @@ class File:
                 return False
 
         # Try splitting into 2 words recognised at various points.
+        # Allow 3-letter words.
         length = len(word)
         for idx in range(3, length-3):
             word1 = word[0:idx]
@@ -108,10 +110,30 @@ class File:
             if not spell.unknown([word1, word2]):
                 return True
 
+        return self.checkMultiWordsRecursive(word)
+
+    def checkMultiWordsRecursive(self, word):
+        length = len(word)
+        #print('word=', word)
+        if length < 4:
+            return False
+
+        for idx in range(4, length+1):
+            w = word[0:idx]
+            #print('considering', w)
+            if not spell.unknown([w]):
+                #print('Recognised!')
+                if idx == len(word):
+                    #print('Was end of word, so TRUEE!!!!')
+                    return True
+                else:
+                    #print('More to go..')
+                    if self.checkMultiWordsRecursive(word[idx:]):
+                        return True
+
         return False
 
-
-    # Check the spelling of all the words we have found fir tgus fuke,
+    # Check the spelling of all the words we have found
     def spellCheck(self):
 
         num_values = len(self.values)
@@ -164,7 +186,6 @@ class File:
             v = v.replace('%u', '')
             v = v.replace('%d', '')
             v = v.replace('%s', '')
-            v = v.replace('\\n', ' ')
 
             # Split into words.
             value_words = v.split()
@@ -190,26 +211,51 @@ class File:
                     global missing_words
                     missing_words.append(word)
 
+def removeWhitespaceControl(code_string):
+    code_string = code_string.replace('\\n', ' ')
+    code_string = code_string.replace('\\r', ' ')
+    code_string = code_string.replace('\\t', ' ')
+    return code_string
+
+# Remove any contractions from the given string.
+def removeContractions(code_string):
+    contractions = [ "wireshark’s", "don’t", "let’s", "isn’t", "won’t", "user’s", "hasn’t", "you’re", "o’clock", "you’ll",
+                     "you’d", "developer’s", "doesn’t", "what’s", "let’s", "haven’t", "can’t", "you’ve",
+                     "shouldn’t", "didn’t", "wouldn’t", "aren’t", "there’s", "packet’s", "couldn’t", "world’s",
+                     "needn’t", "graph’s", "table’s", "parent’s", "entity’s", "server’s", "node’s",
+                     "querier’s", "sender’s", "receiver’s", "computer’s", "frame’s", "vendor’s", "system’s"]
+    for c in contractions:
+        code_string = code_string.replace(c, "")
+        code_string = code_string.replace(c.capitalize(), "")
+        code_string = code_string.replace(c.replace('’', "'"), "")
+        code_string = code_string.replace(c.capitalize().replace('’', "'"), "")
+    return code_string
+
 def removeComments(code_string):
     code_string = re.sub(re.compile(r"/\*.*?\*/",re.DOTALL ) ,"" ,code_string) # C-style comment
     # Remove this for now as can get tripped up if see htpps://www.... within a string!
-    #code_string = re.sub(re.compile(r"//.*?\n" ) ,"" ,code_string)             # C++-style comment
+    code_string = re.sub(re.compile(r"^\s*//.*?\n" ) ,"" ,code_string)             # C++-style comment
     return code_string
 
 def removeSingleQuotes(code_string):
+    code_string = code_string.replace('\\\\', " ")        # Separate at \\
     code_string = code_string.replace('\"\\\\\"', "")
     code_string = code_string.replace("\\\"", " ")
     code_string = code_string.replace("'\"'", "")
+    code_string = code_string.replace('…', ' ')
     return code_string
 
 def removeHexSpecifiers(code_string):
-    # TODO: replace with single regexp?
-    code_string = code_string.replace('0x%02X', "")
-    code_string = code_string.replace('0x%02x', "")
-    code_string = code_string.replace('0x%04X', "")
-    code_string = code_string.replace('0x%04x', "")
-    code_string = code_string.replace('0x%08X', "")
-    code_string = code_string.replace('0x%08x', "")
+    # Find all hex numbers
+
+    looking = True
+    while looking:
+        m = re.search(r'(0x[0-9a-fA-F]*)', code_string)
+        if m:
+            code_string = code_string.replace(m.group(0), "")
+        else:
+            looking = False
+
     return code_string
 
 
@@ -219,7 +265,8 @@ def findStrings(filename):
         contents = f.read()
 
         # Remove comments & embedded quotes so as not to trip up RE.
-        contents = removeComments(contents)
+        contents = removeContractions(contents)
+        contents = removeWhitespaceControl(contents)
         contents = removeSingleQuotes(contents)
         contents = removeHexSpecifiers(contents)
 
@@ -228,6 +275,7 @@ def findStrings(filename):
 
         # What we check depends upon file type.
         if file.code_file:
+            contents = removeComments(contents)
             # Code so only checking strings.
             matches =   re.finditer(r'\"([^\"]*)\"', contents)
             for m in matches:
@@ -243,6 +291,9 @@ def findStrings(filename):
 
 # Test for whether the given file was automatically generated.
 def isGeneratedFile(filename):
+    if not filename.endswith('.c'):
+        return False
+
     # Open file
     f_read = open(os.path.join(filename), 'r')
     lines_tested = 0
@@ -257,7 +308,8 @@ def isGeneratedFile(filename):
             line.find('is autogenerated') != -1 or
             line.find('automatically generated by Pidl') != -1 or
             line.find('Created by: The Qt Meta Object Compiler') != -1 or
-            line.find('This file was generated') != -1):
+            line.find('This file was generated') != -1 or
+            line.find('This filter was automatically generated') != -1):
 
             f_read.close()
             return True
@@ -270,26 +322,36 @@ def isGeneratedFile(filename):
 
 def isAppropriateFile(filename):
     file, extension = os.path.splitext(filename)
-    return extension in { '.adoc', '.c', '.cpp', '.pod'} or file.endswith('README')
+    return extension in { '.adoc', '.c', '.cpp', '.pod', '.nsi'} or file.endswith('README')
 
 
-def findFilesInFolder(folder):
+def findFilesInFolder(folder, recursive=True):
     files_to_check = []
 
-    for root, subfolders, files in os.walk(folder):
-        for f in files:
-            if should_exit:
-                return
-
-            f = os.path.join(root, f)
+    if recursive:
+        for root, subfolders, files in os.walk(folder):
+            for f in files:
+                if should_exit:
+                    return
+                f = os.path.join(root, f)
+                if isAppropriateFile(f) and not isGeneratedFile(f):
+                    files_to_check.append(f)
+    else:
+        for f in sorted(os.listdir(folder)):
+            f = os.path.join(folder, f)
             if isAppropriateFile(f) and not isGeneratedFile(f):
                 files_to_check.append(f)
 
     return files_to_check
 
 
-# Check the given dissector file.
+# Check the given file.
 def checkFile(filename):
+    # Check file exists - e.g. may have been deleted in a recent commit.
+    if not os.path.exists(filename):
+        print(filename, 'does not exist!')
+        return
+
     file = findStrings(filename)
     file.spellCheck()
 
@@ -300,11 +362,13 @@ def checkFile(filename):
 
 # command-line args.  Controls which files should be checked.
 # If no args given, will just scan epan/dissectors folder.
-parser = argparse.ArgumentParser(description='Check calls in dissectors')
+parser = argparse.ArgumentParser(description='Check spellings in specified files')
 parser.add_argument('--file', action='store', default='',
-                    help='specify individual dissector file to test')
+                    help='specify individual file to test')
 parser.add_argument('--folder', action='store', default='',
                     help='specify folder to test')
+parser.add_argument('--no-recurse', action='store_true', default='',
+                    help='do not recurse inside chosen folder')
 parser.add_argument('--commits', action='store',
                     help='last N commits to check')
 parser.add_argument('--open', action='store_true',
@@ -327,28 +391,26 @@ elif args.commits:
     command = ['git', 'diff', '--name-only', 'HEAD~' + args.commits]
     files = [f.decode('utf-8')
              for f in subprocess.check_output(command).splitlines()]
-    # Will examine dissector files only
-    files = list(filter(lambda f : isAppropriateFile(f), files))
+    # Filter files
+    files = list(filter(lambda f : isAppropriateFile(f) and not isGeneratedFile(f), files))
 elif args.open:
     # Unstaged changes.
     command = ['git', 'diff', '--name-only']
     files = [f.decode('utf-8')
              for f in subprocess.check_output(command).splitlines()]
-    # Only interested in dissector files.
-    files = list(filter(lambda f : is_dissector_file(f), files))
+    # Filter files.
+    files = list(filter(lambda f : isAppropriateFile(f) and not isGeneratedFile(f), files))
     # Staged changes.
     command = ['git', 'diff', '--staged', '--name-only']
     files_staged = [f.decode('utf-8')
                     for f in subprocess.check_output(command).splitlines()]
-    # Only interested in dissector files.
-    files_staged = list(filter(lambda f : is_dissector_file(f), files_staged))
-    for f in files:
-        files.append(f)
+    # Filter files.
+    files_staged = list(filter(lambda f : isAppropriateFile(f) and not isGeneratedFile(f), files_staged))
     for f in files_staged:
         if not f in files:
             files.append(f)
 else:
-    # By default, scan dissectors
+    # By default, scan dissectors directory
     folder = os.path.join('epan', 'dissectors')
     # But overwrite with any folder entry.
     if args.folder:
@@ -359,7 +421,7 @@ else:
 
     # Find files from folder.
     print('Looking for files in', folder)
-    files = findFilesInFolder(folder)
+    files = findFilesInFolder(folder, not args.no_recurse)
 
 
 # If scanning a subset of files, list them here.
@@ -382,7 +444,7 @@ for f in files:
 
 
 
-# Show the most commonly not-recognised words. TODO: depend upon a command-line option here?
+# Show the most commonly not-recognised words.
 print('')
 counter = Counter(missing_words).most_common(100)
 if len(counter) > 0:

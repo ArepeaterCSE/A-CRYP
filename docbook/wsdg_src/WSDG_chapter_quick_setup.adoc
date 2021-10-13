@@ -6,18 +6,187 @@
 
 [[ChSetupUNIX]]
 
-=== UNIX: Installation
+=== UNIX: Installation and Build Instructions
 
-All the tools required are usually installed on a UNIX developer machine.
+[[ChSetupUNIXBuildEnvironmentSetup]]
 
-If a tool is not already installed on your system, you can usually install it
-using the package in your distribution: aptitude, yum, Synaptic, etc.
+==== Build environment setup
+
+The following must be installed in order to build Wireshark:
+
+* a C compiler and a C++ compiler;
+* the Flex lexical analyzer;
+* either Bison or Berkeley YACC;
+* Perl;
+* Python 3;
+* CMake;
+* several required libraries.
+
+Either make or Ninja can be used to build Wireshark; at least one of
+those must be installed.
+
+To build the manual pages, Developer's Guide and User's Guide, Asciidoctor, Xsltproc, and DocBook must be installed.
+
+Some features of Wireshark require additional libraries to be installed.
+
+For Debian, and for Linux distributions based on Debian, such as Ubuntu,
+the script `tools/debian-setup.sh` will install the packages and
+libraries required to build Wireshark.  It supports the command-line
+options:
+
+* `--install-optional` to install additional tools and to install
+libraries required for all Wireshark features;
+* `--install-deb-deps` to install packages required to build a .deb file
+for Wireshark;
+* `--install-test-deps` to install packages required to run all tests.
+
+For RPM-based Linux distributions such as Red Hat, Centos, Fedora, and
+openSUSE, the script `tools/rpm-setup.sh` will install the packages and
+libraries required to build Wireshark.  It supports the command-line
+options:
+
+* `--install-optional` to install additional tools and to install
+libraries required for all Wireshark features;
+* `--install-rpm-deps` to install packages required to build a .rpm file
+for Wireshark.
+
+For Alpine Linux, the script `tools/alpine-setup.sh` will install the
+packages and libraries required to build Wireshark.  It supports the
+`--install-optional` command-line option to install additional tools and
+to install libraries required for all Wireshark features.
+
+For FreeBSD, NetBSD, OpenBSD, and DragonFly BSD, the script
+`tools/bsd-setup.sh` will install the packages and libraries required to
+build Wireshark.  It supports the `--install-optional` command-line
+option to install additional tools and to install libraries required for
+all Wireshark features.
+
+For macOS, you must first install Xcode.  After installing Xcode, the
+script `tools/macos-setup.sh` will install the rest of the tools and
+libraries required to build Wireshark, as well as the additional tools
+required to build the documentation and the libraries required for all
+Wireshark features.  If you're using Homebrew, the script
+`tools/macos-setup-brew.sh` will intall the same tools and libraries
+from Homebrew.
 
 If an install package is not available or you have a
 reason not to use it (maybe because it’s simply too old), you
 can install that tool from source code. The following sections
 will provide you with the webpage addresses where you can get
 these sources.
+
+[[ChSetupUNIXBuild]]
+
+==== Building
+
+The recommended (and fastest) way to build Wireshark is with CMake
+and Ninja.  Building with make took nearly 2x time as Ninja in one
+experiment.
+
+CMake builds are best done in a separate build directory, such as a
+`build` subdirectory of the top-level source directory.  If that
+directory is a subdirectory of the top-level source directory, to
+generate the build files, change to the build directory and enter the
+following command:
+
+----
+$ cmake ..
+----
+
+to use make as the build tool or
+
+----
+$ cmake -G Ninja ..
+----
+
+to use Ninja as the build tool.  If you create the build tool in the
+same directory that contains the top-level Wireshark source directory,
+to generate the build files, change to the build directory and enter the
+following command:
+
+----
+$ cmake ../{source directory}
+----
+
+to use make as the build tool or
+
+----
+$ cmake -G Ninja ../{source directory}
+----
+
+to use Ninja as the build tool.  `{source directory}` is the name of the
+top-level Wireshark source directory.
+
+If you need to build with a non-standard configuration, you can run
+
+[source,sh]
+----
+$ cmake -LH ../{source directory}
+----
+
+to see what options you have.
+
+You can then run Ninja or make to build Wireshark.
+
+----
+$ ninja
+$ # or
+$ make
+----
+
+Once you have build Wireshark with `ninja` or `make` above, you should be able to test it
+by entering `run/wireshark`.
+
+==== Optional: Install
+
+Install Wireshark in its final destination:
+
+----
+make install
+----
+
+Once you have installed Wireshark with `make install` above, you should be able
+to run it by entering `wireshark`.
+
+==== Optional: Create User’s and Developer’s Guide
+
+To build the Wireshark User's Guide and the Wireshark Developer's Guide,
+build the `all_guides` target, e.g.  `make all_guides` or `ninja
+all_guides`.  Detailed information to build these guides can be found in
+the file _docbook/README.adoc_ in the Wireshark sources.
+
+==== Optional: Create an installable or source code package
+
+To create a source code tarball, build the `dist` target.
+
+To create an installable package after successfully building Wireshark:
+
+* to build a Debian package, build the `deb-package` target;
+* to build an RPM package, build the `rpm-package` target;
+* to build an https://appimage.org[AppImage] package, build the
+`appimage` target;
+* to build a macOS dmg package containing am application bundle, build
+the `dmg_package` target.
+
+==== Troubleshooting during the build and install on Unix
+
+A number of errors can occur during the build and installation process.
+Some hints on solving these are provided here.
+
+If the `cmake` stage fails you will need to find out why. You can check the
+file `CMakeOutput.log` and `CMakeError.log` in the build directory to find
+out what failed. The last few lines of this file should help in determining the
+problem.
+
+The standard problems are that you do not have a required development package on
+your system or that the development package isn’t new enough. Note that
+installing a library package isn’t enough. You need to install its development
+package as well.
+
+If you cannot determine what the problems are, send an email to the
+_wireshark-dev_ mailing list explaining your problem. Include the output from
+`cmake` and anything else you think is relevant such as a trace of the
+`make` stage.
 
 [[ChSetupWin32]]
 
@@ -58,7 +227,7 @@ command `choco install` (or its shorthand, `cinst`), e.g.
 
 [source,cmd]
 ----
-> rem Flex and Bison are required.
+> rem Flex is required.
 > choco install -y winflexbison3
 > rem Git, CMake, Perl, Python, etc are also required, but can be installed
 > rem via their respective installation packages.
@@ -115,17 +284,17 @@ Qt, go to the https://www.qt.io/download[“Download Qt” page], select “Go
 open source”, download the *Qt Online Installer for Windows* from the Qt
 Project and select, for the desired Qt version, a component that matches
 your target system and compiler. For example, at the time of this
-writing the Qt {qt-lts-version}.1 “msvc2017 64-bit” component is used to
+writing the Qt {qt-lts-version}.2 “msvc2019 64-bit” component is used to
 build the official 64-bit packages. The “Qt Debug Information Files”
 component contains PDB files which can be used for debugging. You can
 deselect all of the other the components such as “Qt Charts” or “Android
 xxxx” as they aren’t required.
 
 Note that installation of separate Qt components are required for 32 bit
-and 64 bit builds, e.g. “msvc2017 32-bit” and “msvc2017 64-bit”. The
+and 64 bit builds, e.g. “msvc2019 32-bit” and “msvc2019 64-bit”. The
 environment variable `QT5_BASE_DIR` should be set as appropriate for your
 environment and should point to the Qt directory that contains the bin
-directory, e.g. _C:\Qt{backslash}{qt-lts-version}.5\msvc2017_64_
+directory, e.g. _C:\Qt{backslash}{qt-lts-version}.2\msvc2019_64_
 
 The Qt maintenance tool (_C:\Qt\MaintenanceTool.exe_) can be used to
 upgrade Qt to newer versions.
@@ -228,14 +397,17 @@ Chocolatey ensures cmake.exe is on your path.
 
 ==== Install Asciidoctor, Xsltproc, And DocBook
 
-https://asciidoctor.org/[Asciidoctor] can be run directly as a Ruby
-script or via a Java wrapper (AsciidoctorJ). It is used in conjunction
-with Xsltproc and DocBook to generate the documentation you're reading
-and the User’s Guide.
+https://asciidoctor.org/[Asciidoctor] can be run directly as a Ruby script or via a Java wrapper (AsciidoctorJ).
+The JavaScript flavor (Asciidoctor.js) isn’t yet supported.
+It is used in conjunction with Xsltproc and DocBook to generate the documentation you're reading and the User’s Guide.
 
-The easiest way to install them on Windows is via Chocolatey:
+You can install AsciidoctorJ, Xsltproc, and DocBook using Chocolatey.
+AsciidoctorJ requires a Java runtime and there are https://en.wikipedia.org/wiki/List_of_Java_virtual_machines[many to choose from].
+Chocolatey doesn't support alternative package dependencies at the present time, including dependencies on Java.
+As a result, installing the asciidoctorj package won't automatically install a Java runtime -- you must install one separately.
 
 ----
+PS$> choco install -y <your favorite Java runtime>
 PS$> choco install -y asciidoctorj xsltproc docbook-bundle
 ----
 
@@ -254,7 +426,7 @@ Alternatively you can install Winflexbison using Chocolatey:
 PS$> choco install -y winflexbison3
 ----
 
-Chocolatey ensures win_flex.exe and win_bison.exe are on your path.
+Chocolatey ensures win_flex.exe is on your path.
 
 ==== Install and Prepare Sources
 
@@ -333,7 +505,7 @@ Set the following environment variables, using paths and values suitable for you
 > set WIRESHARK_BASE_DIR=C:\Development
 > rem set WIRESHARK_LIB_DIR=c:\wireshark-win64-libs
 > rem Set the Qt installation directory
-> set QT5_BASE_DIR=C:\Qt{backslash}{qt-lts-version}.5\msvc2017_64
+> set QT5_BASE_DIR=C:\Qt{backslash}{qt-lts-version}.2\msvc2019_64
 > rem Append a custom string to the package version. Optional.
 > set WIRESHARK_VERSION_EXTRA=-YourExtraVersionInfo
 ----
@@ -452,6 +624,8 @@ on using the <<ChToolsDebugger, Debugger Tools>>.
 
 ==== Optional: Create User’s and Developer’s Guide
 
+To build the Wireshark User's Guide and the Wireshark Developer's Guide,
+build the `all_guides` target, e.g.  `msbuild all_guides.vcxproj`.
 Detailed information to build these guides can be found in the file
 _docbook\README.adoc_ in the Wireshark sources.
 

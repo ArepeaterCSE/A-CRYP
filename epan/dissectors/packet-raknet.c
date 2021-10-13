@@ -22,14 +22,14 @@
 #include <epan/packet.h>
 #include <epan/reassemble.h>
 #include <epan/to_str.h>
-#include <epan/wmem/wmem.h>
+#include <epan/wmem_scopes.h>
 
 #include "packet-raknet.h"
 
 /*
  * RakNet Protocol Constants.
  */
-guint8 RAKNET_OFFLINE_MESSAGE_DATA_ID[16] = {0x00, 0xff, 0xff, 0x00, 0xfe, 0xfe, 0xfe, 0xfe, 0xfd, 0xfd, 0xfd, 0xfd, 0x12, 0x34, 0x56, 0x78};
+static guint8 RAKNET_OFFLINE_MESSAGE_DATA_ID[16] = {0x00, 0xff, 0xff, 0x00, 0xfe, 0xfe, 0xfe, 0xfe, 0xfd, 0xfd, 0xfd, 0xfd, 0x12, 0x34, 0x56, 0x78};
 #define RAKNET_CHALLENGE_LENGTH 64
 #define RAKNET_ANSWER_LENGTH 128
 #define RAKNET_PROOF_LENGTH 32
@@ -282,7 +282,7 @@ raknet_dissect_system_address(proto_tree *tree, int hf,
          */
         v4_addr = ~tvb_get_ipv4(tvb, *offset);
         set_address(&addr, AT_IPv4, sizeof(v4_addr), &v4_addr);
-        addr_str = address_to_display(wmem_packet_scope(), &addr);
+        addr_str = address_to_display(pinfo->pool, &addr);
         proto_tree_add_ipv4(sub_tree, hf_raknet_ipv4_address, tvb, *offset, 4, v4_addr);
         *offset += 4;
         port = tvb_get_ntohs(tvb, *offset);
@@ -292,7 +292,7 @@ raknet_dissect_system_address(proto_tree *tree, int hf,
         proto_item_append_text(ti, "%s:%" G_GUINT16_FORMAT, addr_str, port);
         break;
     case 6:
-        addr_str = tvb_ip6_to_str(tvb, *offset);
+        addr_str = tvb_ip6_to_str(pinfo->pool, tvb, *offset);
         proto_tree_add_item(sub_tree, hf_raknet_ipv6_address, tvb, *offset, 16, ENC_NA);
         *offset += 16;
         port = tvb_get_ntohs(tvb, *offset);
@@ -1028,7 +1028,7 @@ raknet_dissect_common_message(tvbuff_t *tvb, packet_info *pinfo, proto_tree *rak
              */
             wmem_strbuf_t *strbuf;
 
-            strbuf = wmem_strbuf_new(wmem_packet_scope(), "");
+            strbuf = wmem_strbuf_new(pinfo->pool, "");
             wmem_strbuf_append_printf(strbuf,
                                       "{Message fragment %" G_GUINT32_FORMAT "/%" G_GUINT32_FORMAT "; Reassembled} ",
                                       split_packet_index + 1, split_packet_count);
@@ -1042,7 +1042,7 @@ raknet_dissect_common_message(tvbuff_t *tvb, packet_info *pinfo, proto_tree *rak
         else {
             wmem_strbuf_t *strbuf;
 
-            strbuf = wmem_strbuf_new(wmem_packet_scope(), "");
+            strbuf = wmem_strbuf_new(pinfo->pool, "");
             wmem_strbuf_append_printf(strbuf,
                                       "{Message fragment %" G_GUINT32_FORMAT "/%" G_GUINT32_FORMAT "}",
                                       split_packet_index + 1, split_packet_count);

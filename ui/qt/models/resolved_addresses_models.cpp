@@ -207,16 +207,3 @@ void PortsModel::populate()
         wmem_map_foreach(serv_port_hashtable, serv_port_hash_to_qstringlist, this);
     }
 }
-
-/*
- * Editor modelines
- *
- * Local Variables:
- * c-basic-offset: 4
- * tab-width: 8
- * indent-tabs-mode: nil
- * End:
- *
- * ex: set shiftwidth=4 tabstop=8 expandtab:
- * :indentSize=4:tabSize=8:noTabs=true:
- */

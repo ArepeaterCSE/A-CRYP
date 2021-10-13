@@ -1,7 +1,7 @@
 /* packet-sctp.c
  * Routines for Stream Control Transmission Protocol dissection
  * Copyright 2000-2012 Michael Tuexen <tuexen [AT] fh-muenster.de>
- * Copyright 2011 Thomas Dreibholz <dreibh [AT] iem.uni-due.de>
+ * Copyright 2011-2021 Thomas Dreibholz <dreibh [AT] iem.uni-due.de>
  *
  * Wireshark - Network traffic analyzer
  * By Gerald Combs <gerald@wireshark.org>
@@ -107,9 +107,8 @@ static int hf_initack_chunk_number_of_outbound_streams = -1;
 static int hf_initack_chunk_number_of_inbound_streams  = -1;
 static int hf_initack_chunk_initial_tsn    = -1;
 
-/* static int hf_cumulative_tsn_ack = -1; */
-
 static int hf_data_chunk_tsn = -1;
+static int hf_data_chunk_tsn_raw = -1;
 static int hf_data_chunk_stream_id = -1;
 static int hf_data_chunk_stream_seq_number = -1;
 static int hf_data_chunk_payload_proto_id = -1;
@@ -124,6 +123,7 @@ static int hf_data_chunk_i_bit = -1;
 
 static int hf_sack_chunk_ns = -1;
 static int hf_sack_chunk_cumulative_tsn_ack = -1;
+static int hf_sack_chunk_cumulative_tsn_ack_raw = -1;
 static int hf_sack_chunk_adv_rec_window_credit = -1;
 static int hf_sack_chunk_number_of_gap_blocks = -1;
 static int hf_sack_chunk_number_of_dup_tsns = -1;
@@ -338,85 +338,6 @@ WS_DLL_PUBLIC_DEF const value_string chunk_type_values[] = {
   { SCTP_IETF_EXT,                   "IETF_EXTENSION" },
   { 0,                               NULL } };
 
-/*
- * Based on http://www.iana.org/assignments/sctp-parameters
- * as of March 15th, 2012
- */
-static const value_string sctp_payload_proto_id_values[] = {
-  { NOT_SPECIFIED_PROTOCOL_ID,                      "not specified" },
-  { IUA_PAYLOAD_PROTOCOL_ID,                        "IUA" },
-  { M2UA_PAYLOAD_PROTOCOL_ID,                       "M2UA" },
-  { M3UA_PAYLOAD_PROTOCOL_ID,                       "M3UA" },
-  { SUA_PAYLOAD_PROTOCOL_ID,                        "SUA" },
-  { M2PA_PAYLOAD_PROTOCOL_ID,                       "M2PA" },
-  { V5UA_PAYLOAD_PROTOCOL_ID,                       "V5UA" },
-  { H248_PAYLOAD_PROTOCOL_ID,                       "H.248/MEGACO" },
-  { BICC_PAYLOAD_PROTOCOL_ID,                       "BICC/Q.2150.3" },
-  { TALI_PAYLOAD_PROTOCOL_ID,                       "TALI" },
-  { DUA_PAYLOAD_PROTOCOL_ID,                        "DUA" },
-  { ASAP_PAYLOAD_PROTOCOL_ID,                       "ASAP" },
-  { ENRP_PAYLOAD_PROTOCOL_ID,                       "ENRP" },
-  { H323_PAYLOAD_PROTOCOL_ID,                       "H.323" },
-  { QIPC_PAYLOAD_PROTOCOL_ID,                       "Q.IPC/Q.2150.3" },
-  { SIMCO_PAYLOAD_PROTOCOL_ID,                      "SIMCO" },
-  { DDP_SEG_CHUNK_PROTOCOL_ID,                      "DDP Segment Chunk" },
-  { DDP_STREAM_SES_CTRL_PROTOCOL_ID,                "DDP Stream Session Control" },
-  { S1AP_PAYLOAD_PROTOCOL_ID,                       "S1 Application Protocol (S1AP)" },
-  { RUA_PAYLOAD_PROTOCOL_ID,                        "RUA" },
-  { HNBAP_PAYLOAD_PROTOCOL_ID,                      "HNBAP" },
-  { FORCES_HP_PAYLOAD_PROTOCOL_ID,                  "ForCES-HP" },
-  { FORCES_MP_PAYLOAD_PROTOCOL_ID,                  "ForCES-MP" },
-  { FORCES_LP_PAYLOAD_PROTOCOL_ID,                  "ForCES-LP" },
-  { SBC_AP_PAYLOAD_PROTOCOL_ID,                     "SBc-AP" },
-  { NBAP_PAYLOAD_PROTOCOL_ID,                       "NBAP" },
-  /* Unassigned 26 */
-  { X2AP_PAYLOAD_PROTOCOL_ID,                       "X2AP" },
-  { IRCP_PAYLOAD_PROTOCOL_ID,                       "IRCP" },
-  { LCS_AP_PAYLOAD_PROTOCOL_ID,                     "LCS-AP" },
-  { MPICH2_PAYLOAD_PROTOCOL_ID,                     "MPICH2" },
-  { SABP_PAYLOAD_PROTOCOL_ID,                       "SABP" },
-  { FGP_PAYLOAD_PROTOCOL_ID,                        "Fractal Generator Protocol" },
-  { PPP_PAYLOAD_PROTOCOL_ID,                        "Ping Pong Protocol" },
-  { CALCAPP_PAYLOAD_PROTOCOL_ID,                    "CalcApp Protocol" },
-  { SSP_PAYLOAD_PROTOCOL_ID,                        "Scripting Service Protocol" },
-  { NPMP_CTRL_PAYLOAD_PROTOCOL_ID,                  "NetPerfMeter Control" },
-  { NPMP_DATA_PAYLOAD_PROTOCOL_ID,                  "NetPerfMeter Data" },
-  { ECHO_PAYLOAD_PROTOCOL_ID,                       "Echo" },
-  { DISCARD_PAYLOAD_PROTOCOL_ID,                    "Discard" },
-  { DAYTIME_PAYLOAD_PROTOCOL_ID,                    "Daytime" },
-  { CHARGEN_PAYLOAD_PROTOCOL_ID,                    "Character Generator" },
-  { PROTO_3GPP_RNA_PROTOCOL_ID,                     "3GPP RNA" },
-  { PROTO_3GPP_M2AP_PROTOCOL_ID,                    "3GPP M2AP" },
-  { PROTO_3GPP_M3AP_PROTOCOL_ID,                    "3GPP M3AP" },
-  { SSH_PAYLOAD_PROTOCOL_ID,                        "SSH" },
-  { DIAMETER_PROTOCOL_ID,                           "DIAMETER" },
-  { DIAMETER_DTLS_PROTOCOL_ID,                      "DIAMETER over DTLS" },
-  { R14P_BER_PROTOCOL_ID,                           "R14P" },
-  { WEBRTC_DCEP_PROTOCOL_ID,                        "WebRTC Control" },
-  { WEBRTC_STRING_PAYLOAD_PROTOCOL_ID,              "WebRTC String" },
-  { WEBRTC_BINARY_PARTIAL_PAYLOAD_PROTOCOL_ID,      "WebRTC Binary Partial (Deprecated)" },
-  { WEBRTC_BINARY_PAYLOAD_PROTOCOL_ID,              "WebRTC Binary" },
-  { WEBRTC_STRING_PARTIAL_PAYLOAD_PROTOCOL_ID,      "WebRTC String Partial (Deprecated)" },
-  { PROTO_3GPP_PUA_PAYLOAD_PROTOCOL_ID,             "3GPP PUA" },
-  { WEBRTC_STRING_EMPTY_PAYLOAD_PROTOCOL_ID,        "WebRTC String Empty" },
-  { WEBRTC_BINARY_EMPTY_PAYLOAD_PROTOCOL_ID,        "WebRTC Binary Empty" },
-  { XWAP_PROTOCOL_ID,                               "XwAP" },
-  { XW_CONTROL_PLANE_PROTOCOL_ID,                   "Xw - Control Plane" },
-  { NGAP_PROTOCOL_ID,                               "NGAP" },
-  { XNAP_PROTOCOL_ID,                               "XnAP" },
-  { F1AP_PROTOCOL_ID,                               "F1 AP" },
-  { ELE2_PROTOCOL_ID,                               "ELE2 Lawful Interception" },
-  { NGAP_OVER_DTLS_PROTOCOL_ID,                     "NGAP over DTLS" },
-  { XNAP_OVER_DTLS_PROTOCOL_ID,                     "XnAP over DTLS" },
-  { F1AP_OVER_DTLS_PROTOCOL_ID,                     "F1AP over DTLS" },
-  { E1AP_OVER_DTLS_PROTOCOL_ID,                     "E1AP over DTLS" },
-  { E2_CP_PROTOCOL_ID,                              "E2-CP" },
-  { E2_UP_PROTOCOL_ID,                              "E2-UP" },
-  { E2_DU_PROTOCOL_ID,                              "E2-DU" },
-  { W1AP_PROTOCOL_ID,                               "W1AP" },
-
-  { 0,                                              NULL } };
-
 
 #define CHUNK_TYPE_LENGTH             1
 #define CHUNK_FLAGS_LENGTH            1
@@ -471,10 +392,8 @@ static gboolean enable_tsn_analysis         = TRUE;
 static gboolean enable_association_indexing = FALSE;
 static gboolean enable_ulp_dissection       = TRUE;
 static gboolean use_reassembly              = TRUE;
-/* FIXME
-static gboolean show_chunk_types           = TRUE;
-*/
-static gboolean show_always_control_chunks = TRUE;
+static gboolean show_always_control_chunks  = TRUE;
+static gboolean show_relative_tsns          = TRUE;
 
 /* Data types and functions for generation/handling of chunk types for chunk statistics */
 
@@ -566,7 +485,7 @@ static struct _sctp_info sctp_info;
 
 #define RETURN_DIRECTION(direction) \
   do { \
-    /*g_warning("Returning %d at %d: a-itag=0x%x, a-vtag1=0x%x, a-vtag2=0x%x, b-itag=0x%x, b-vtag1=0x%x, b-vtag2=0x%x", \
+    /*ws_warning("Returning %d at %d: a-itag=0x%x, a-vtag1=0x%x, a-vtag2=0x%x, b-itag=0x%x, b-vtag1=0x%x, b-vtag2=0x%x", \
               direction, __LINE__, a->initiate_tag, a->verification_tag1, a->verification_tag2, b->initiate_tag, b->verification_tag1, b->verification_tag2);*/ \
     return direction; \
   } while (0)
@@ -1025,17 +944,17 @@ typedef struct _sctp_tsn_t {
 
 
 static wmem_tree_key_t*
-make_address_key(guint32 spt, guint32 dpt, address *addr)
+make_address_key(wmem_allocator_t *pool, guint32 spt, guint32 dpt, address *addr)
 {
-  wmem_tree_key_t *k = (wmem_tree_key_t *)wmem_alloc(wmem_packet_scope(), sizeof(wmem_tree_key_t)*6);
+  wmem_tree_key_t *k = (wmem_tree_key_t *)wmem_alloc(pool, sizeof(wmem_tree_key_t)*6);
 
-  k[0].length = 1;    k[0].key = (guint32*)wmem_memdup(wmem_packet_scope(), &spt,sizeof(spt));
-  k[1].length = 1;    k[1].key = (guint32*)wmem_memdup(wmem_packet_scope(), &dpt,sizeof(dpt));
+  k[0].length = 1;    k[0].key = (guint32*)wmem_memdup(pool, &spt,sizeof(spt));
+  k[1].length = 1;    k[1].key = (guint32*)wmem_memdup(pool, &dpt,sizeof(dpt));
   k[2].length = 1;    k[2].key = (guint32*)(void *)&(addr->type);
   k[3].length = 1;    k[3].key = (guint32*)(void *)&(addr->len);
 
   k[4].length = ((addr->len/4)+1);
-  k[4].key = (guint32*)wmem_alloc0(wmem_packet_scope(), ((addr->len/4)+1)*4);
+  k[4].key = (guint32*)wmem_alloc0(pool, ((addr->len/4)+1)*4);
   if (addr->len) memcpy(k[4].key, addr->data, addr->len);
 
   k[5].length = 0;    k[5].key = NULL;
@@ -1044,13 +963,13 @@ make_address_key(guint32 spt, guint32 dpt, address *addr)
 }
 
 static wmem_tree_key_t *
-make_dir_key(guint32 spt, guint32 dpt, guint32 vtag)
+make_dir_key(wmem_allocator_t *pool, guint32 spt, guint32 dpt, guint32 vtag)
 {
-  wmem_tree_key_t *k =  (wmem_tree_key_t *)wmem_alloc(wmem_packet_scope(), sizeof(wmem_tree_key_t)*4);
+  wmem_tree_key_t *k =  (wmem_tree_key_t *)wmem_alloc(pool, sizeof(wmem_tree_key_t)*4);
 
-  k[0].length = 1;    k[0].key = (guint32*)wmem_memdup(wmem_packet_scope(), &spt,sizeof(spt));
-  k[1].length = 1;    k[1].key = (guint32*)wmem_memdup(wmem_packet_scope(), &dpt,sizeof(dpt));
-  k[2].length = 1;    k[2].key = (guint32*)wmem_memdup(wmem_packet_scope(), &vtag,sizeof(vtag));
+  k[0].length = 1;    k[0].key = (guint32*)wmem_memdup(pool, &spt,sizeof(spt));
+  k[1].length = 1;    k[1].key = (guint32*)wmem_memdup(pool, &dpt,sizeof(dpt));
+  k[2].length = 1;    k[2].key = (guint32*)wmem_memdup(pool, &vtag,sizeof(vtag));
   k[3].length = 0;    k[3].key = NULL;
 
   return k;
@@ -1073,7 +992,7 @@ get_half_assoc(packet_info *pinfo, guint32 spt, guint32 dpt, guint32 vtag)
 
   /* look for the current half_assoc by spt, dpt and vtag */
 
-  k = make_dir_key(spt, dpt, vtag);
+  k = make_dir_key(pinfo->pool, spt, dpt, vtag);
   if (( ha = (sctp_half_assoc_t *)wmem_tree_lookup32_array(dirs_by_ptvtag, k)  )) {
     /* found, if it has been already matched we're done */
     if (ha->peer) return ha;
@@ -1094,7 +1013,7 @@ get_half_assoc(packet_info *pinfo, guint32 spt, guint32 dpt, guint32 vtag)
   }
 
   /* at this point we have an unmatched half, look for its other half using the ports and IP address */
-  k = make_address_key(dpt, spt, &(pinfo->dst));
+  k = make_address_key(pinfo->pool, dpt, spt, &(pinfo->dst));
 
   if (( hb = (sctp_half_assoc_t **)wmem_tree_lookup32_array(dirs_by_ptaddr, k) )) {
     /*the table contains a pointer to a pointer to a half */
@@ -1110,7 +1029,7 @@ get_half_assoc(packet_info *pinfo, guint32 spt, guint32 dpt, guint32 vtag)
   } else {
     /* we found no entry in the table: add one (using reversed ports and src addresss) so that it can be matched later */
     *(hb = (sctp_half_assoc_t **)wmem_alloc(wmem_file_scope(), sizeof(void*))) = ha;
-    k = make_address_key(spt, dpt, &(pinfo->src));
+    k = make_address_key(pinfo->pool, spt, dpt, &(pinfo->src));
     wmem_tree_insert32_array(dirs_by_ptaddr, k, hb);
   }
 
@@ -1185,7 +1104,7 @@ tsn_tree(sctp_tsn_t *t, proto_item *tsn_item, packet_info *pinfo,
                                       (*r)->framenum,
                                       "This TSN was retransmitted in frame %u (%s seconds after this frame)",
                                       (*r)->framenum,
-                                      rel_time_to_secs_str(wmem_packet_scope(), &rto));
+                                      rel_time_to_secs_str(pinfo->pool, &rto));
       proto_item_set_generated(pi);
       r = &(*r)->next;
     }
@@ -1433,9 +1352,9 @@ dissect_ipv4_parameter(tvbuff_t *parameter_tvb, proto_tree *parameter_tree, prot
 {
   if (parameter_tree) {
     proto_tree_add_item(parameter_tree, hf_ipv4_address, parameter_tvb, IPV4_ADDRESS_OFFSET, IPV4_ADDRESS_LENGTH, ENC_BIG_ENDIAN);
-    proto_item_append_text(parameter_item, " (Address: %s)", tvb_ip_to_str(parameter_tvb, IPV4_ADDRESS_OFFSET));
+    proto_item_append_text(parameter_item, " (Address: %s)", tvb_ip_to_str(wmem_packet_scope(), parameter_tvb, IPV4_ADDRESS_OFFSET));
     if (additional_item)
-        proto_item_append_text(additional_item, "%s", tvb_ip_to_str(parameter_tvb, IPV4_ADDRESS_OFFSET));
+        proto_item_append_text(additional_item, "%s", tvb_ip_to_str(wmem_packet_scope(), parameter_tvb, IPV4_ADDRESS_OFFSET));
   }
   if (dissecting_init_init_ack_chunk) {
     if (sctp_info.number_of_tvbs < MAXIMUM_NUMBER_OF_TVBS)
@@ -1453,9 +1372,9 @@ dissect_ipv6_parameter(tvbuff_t *parameter_tvb, proto_tree *parameter_tree, prot
 {
   if (parameter_tree) {
     proto_tree_add_item(parameter_tree, hf_ipv6_address, parameter_tvb, IPV6_ADDRESS_OFFSET, IPV6_ADDRESS_LENGTH, ENC_NA);
-    proto_item_append_text(parameter_item, " (Address: %s)", tvb_ip6_to_str(parameter_tvb, IPV6_ADDRESS_OFFSET));
+    proto_item_append_text(parameter_item, " (Address: %s)", tvb_ip6_to_str(wmem_packet_scope(), parameter_tvb, IPV6_ADDRESS_OFFSET));
     if (additional_item)
-      proto_item_append_text(additional_item, "%s", tvb_ip6_to_str(parameter_tvb, IPV6_ADDRESS_OFFSET));
+      proto_item_append_text(additional_item, "%s", tvb_ip6_to_str(wmem_packet_scope(), parameter_tvb, IPV6_ADDRESS_OFFSET));
   }
   if (dissecting_init_init_ack_chunk) {
     if (sctp_info.number_of_tvbs < MAXIMUM_NUMBER_OF_TVBS)
@@ -1504,7 +1423,7 @@ dissect_hostname_parameter(tvbuff_t *parameter_tvb, proto_tree *parameter_tree, 
 
   hostname_length = tvb_get_ntohs(parameter_tvb, PARAMETER_LENGTH_OFFSET) - PARAMETER_HEADER_LENGTH;
   proto_tree_add_item(parameter_tree, hf_hostname, parameter_tvb, HOSTNAME_OFFSET, hostname_length, ENC_ASCII|ENC_NA);
-  proto_item_append_text(parameter_item, " (Hostname: %.*s)", hostname_length, tvb_format_text(parameter_tvb, HOSTNAME_OFFSET, hostname_length));
+  proto_item_append_text(parameter_item, " (Hostname: %.*s)", hostname_length, tvb_format_text(wmem_packet_scope(), parameter_tvb, HOSTNAME_OFFSET, hostname_length));
 
 }
 
@@ -2762,7 +2681,7 @@ add_fragment(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, guint32 tsn,
   msg = find_message(stream_id, stream_seq_num, u_bit);
 
   if (!msg) {
-    msg = (sctp_frag_msg *)g_malloc (sizeof (sctp_frag_msg));
+    msg = g_new(sctp_frag_msg, 1);
     msg->begins = NULL;
     msg->ends = NULL;
     msg->fragments = NULL;
@@ -2776,7 +2695,7 @@ add_fragment(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, guint32 tsn,
     else
       msg->ppi = ppi;
 
-    key = (frag_key *)g_malloc(sizeof (frag_key));
+    key = g_new(frag_key, 1);
     key->sport = sctp_info.sport;
     key->dport = sctp_info.dport;
     key->verification_tag = sctp_info.verification_tag;
@@ -2820,7 +2739,7 @@ add_fragment(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, guint32 tsn,
     return NULL;
 
   /* create new fragment */
-  fragment = (sctp_fragment *)g_malloc (sizeof (sctp_fragment));
+  fragment = g_new(sctp_fragment, 1);
   fragment->frame_num = pinfo->num;
   fragment->tsn = tsn;
   fragment->len = tvb_captured_length(tvb);
@@ -2850,7 +2769,7 @@ add_fragment(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, guint32 tsn,
 
   /* save begin or end if necessary */
   if (b_bit && !e_bit) {
-    beginend = (sctp_frag_be *)g_malloc (sizeof (sctp_frag_be));
+    beginend = g_new(sctp_frag_be, 1);
     beginend->fragment = fragment;
     beginend->next = NULL;
 
@@ -2875,7 +2794,7 @@ add_fragment(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, guint32 tsn,
   }
 
   if (!b_bit && e_bit) {
-    beginend = (sctp_frag_be *)g_malloc (sizeof (sctp_frag_be));
+    beginend = g_new(sctp_frag_be, 1);
     beginend->fragment = fragment;
     beginend->next = NULL;
 
@@ -3193,6 +3112,8 @@ fragment_reassembly(tvbuff_t *tvb, sctp_fragment *fragment,
                                  frag_i->frame_num, "Frame: %u, payload: %u-%u (%u bytes)",
                                  frag_i->frame_num, offset, offset + frag_i->len - 1, frag_i->len);
       offset += frag_i->len;
+
+      mark_frame_as_depended_upon(pinfo, frag_i->frame_num);
     }
 
     for (frag_i = msg->fragments;
@@ -3203,6 +3124,8 @@ fragment_reassembly(tvbuff_t *tvb, sctp_fragment *fragment,
                                  frag_i->frame_num, "Frame: %u, payload: %u-%u (%u bytes)",
                                  frag_i->frame_num, offset, offset + frag_i->len - 1, frag_i->len);
       offset += frag_i->len;
+
+      mark_frame_as_depended_upon(pinfo, frag_i->frame_num);
     }
   } else {
     for (frag_i = find_fragment(message->begin, stream_id, stream_seq_num, u_bit);
@@ -3213,6 +3136,8 @@ fragment_reassembly(tvbuff_t *tvb, sctp_fragment *fragment,
                                  frag_i->frame_num, "Frame: %u, payload: %u-%u (%u bytes)",
                                  frag_i->frame_num, offset, offset + frag_i->len - 1, frag_i->len);
       offset += frag_i->len;
+
+      mark_frame_as_depended_upon(pinfo, frag_i->frame_num);
     }
   }
 
@@ -3389,13 +3314,13 @@ dissect_data_chunk(tvbuff_t *chunk_tvb,
       proto_item_append_text(chunk_item, ", bogus chunk length %u < %u)", chunk_length, I_DATA_CHUNK_HEADER_LENGTH);
       return TRUE;
     }
-    payload_proto_id  = tvb_get_ntohl(chunk_tvb, I_DATA_CHUNK_PAYLOAD_PROTOCOL_ID_OFFSET);
+    payload_proto_id = tvb_get_ntohl(chunk_tvb, I_DATA_CHUNK_PAYLOAD_PROTOCOL_ID_OFFSET);
   } else {
     if (chunk_length < DATA_CHUNK_HEADER_LENGTH) {
       proto_item_append_text(chunk_item, ", bogus chunk length %u < %u)", chunk_length, DATA_CHUNK_HEADER_LENGTH);
       return TRUE;
     }
-    payload_proto_id  = tvb_get_ntohl(chunk_tvb, DATA_CHUNK_PAYLOAD_PROTOCOL_ID_OFFSET);
+    payload_proto_id = tvb_get_ntohl(chunk_tvb, DATA_CHUNK_PAYLOAD_PROTOCOL_ID_OFFSET);
   }
 
   /* insert the PPID in the pinfo structure if it is not already there and there is still room */
@@ -3412,7 +3337,13 @@ dissect_data_chunk(tvbuff_t *chunk_tvb,
   e_bit = oct & SCTP_DATA_CHUNK_E_BIT;
   b_bit = oct & SCTP_DATA_CHUNK_B_BIT;
   u_bit = oct & SCTP_DATA_CHUNK_U_BIT;
+
   tsn = tvb_get_ntohl(chunk_tvb, DATA_CHUNK_TSN_OFFSET);
+  if((show_relative_tsns) && (ha)) {
+     tsn -= ha->first_tsn;
+  }
+
+  col_append_fstr(pinfo->cinfo, COL_INFO, "(TSN=%" G_GUINT32_FORMAT ") ", tsn);
 
   if (chunk_tree) {
     if (is_idata)
@@ -3422,20 +3353,26 @@ dissect_data_chunk(tvbuff_t *chunk_tvb,
 
     flags_tree  = proto_item_add_subtree(flags_item, ett_sctp_data_chunk_flags);
     proto_tree_add_bitmask_list(flags_tree, chunk_tvb, CHUNK_FLAGS_OFFSET, CHUNK_FLAGS_LENGTH, chunk_flags, ENC_NA);
-    tsn_item = proto_tree_add_item(chunk_tree, hf_data_chunk_tsn,    chunk_tvb, DATA_CHUNK_TSN_OFFSET,                 DATA_CHUNK_TSN_LENGTH,                 ENC_BIG_ENDIAN);
-    proto_tree_add_item(chunk_tree, hf_data_chunk_stream_id,         chunk_tvb, DATA_CHUNK_STREAM_ID_OFFSET,           DATA_CHUNK_STREAM_ID_LENGTH,           ENC_BIG_ENDIAN);
+    if((show_relative_tsns) && (ha)) {
+       tsn_item = proto_tree_add_uint(chunk_tree, hf_data_chunk_tsn, chunk_tvb, DATA_CHUNK_TSN_OFFSET, DATA_CHUNK_TSN_LENGTH, tsn);
+       proto_tree_add_item(chunk_tree, hf_data_chunk_tsn_raw, chunk_tvb, DATA_CHUNK_TSN_OFFSET, DATA_CHUNK_TSN_LENGTH, ENC_BIG_ENDIAN);
+    }
+    else {
+       tsn_item = proto_tree_add_item(chunk_tree, hf_data_chunk_tsn_raw, chunk_tvb, DATA_CHUNK_TSN_OFFSET, DATA_CHUNK_TSN_LENGTH, ENC_BIG_ENDIAN);
+    }
+    proto_tree_add_item(chunk_tree, hf_data_chunk_stream_id,          chunk_tvb, DATA_CHUNK_STREAM_ID_OFFSET, DATA_CHUNK_STREAM_ID_LENGTH, ENC_BIG_ENDIAN);
     if (is_idata) {
       proto_tree_add_item(chunk_tree, hf_idata_chunk_reserved, chunk_tvb, I_DATA_CHUNK_RESERVED_OFFSET, I_DATA_CHUNK_RESERVED_LENGTH, ENC_BIG_ENDIAN);
       proto_tree_add_item(chunk_tree, hf_idata_chunk_mid, chunk_tvb, I_DATA_CHUNK_MID_OFFSET, I_DATA_CHUNK_MID_LENGTH, ENC_BIG_ENDIAN);
       if (b_bit)
-        proto_tree_add_item(chunk_tree, hf_data_chunk_payload_proto_id,  chunk_tvb, I_DATA_CHUNK_PAYLOAD_PROTOCOL_ID_OFFSET, I_DATA_CHUNK_PAYLOAD_PROTOCOL_ID_LENGTH, ENC_BIG_ENDIAN);
+        proto_tree_add_item(chunk_tree, hf_data_chunk_payload_proto_id, chunk_tvb, I_DATA_CHUNK_PAYLOAD_PROTOCOL_ID_OFFSET, I_DATA_CHUNK_PAYLOAD_PROTOCOL_ID_LENGTH, ENC_BIG_ENDIAN);
       else
         proto_tree_add_item(chunk_tree, hf_idata_chunk_fsn, chunk_tvb, I_DATA_CHUNK_FSN_OFFSET, I_DATA_CHUNK_FSN_LENGTH, ENC_BIG_ENDIAN);
     } else {
       proto_tree_add_item(chunk_tree, hf_data_chunk_stream_seq_number, chunk_tvb, DATA_CHUNK_STREAM_SEQ_NUMBER_OFFSET,   DATA_CHUNK_STREAM_SEQ_NUMBER_LENGTH,   ENC_BIG_ENDIAN);
       proto_tree_add_item(chunk_tree, hf_data_chunk_payload_proto_id,  chunk_tvb, DATA_CHUNK_PAYLOAD_PROTOCOL_ID_OFFSET, DATA_CHUNK_PAYLOAD_PROTOCOL_ID_LENGTH, ENC_BIG_ENDIAN);
     }
-    proto_item_append_text(chunk_item, "(%s, ", (u_bit) ? "unordered" : "ordered");
+    proto_item_append_text(chunk_item, " (%s, ", (u_bit) ? "unordered" : "ordered");
     if (b_bit) {
       if (e_bit)
         proto_item_append_text(chunk_item, "complete");
@@ -3693,12 +3630,23 @@ dissect_sack_chunk(packet_info *pinfo, tvbuff_t *chunk_tvb, proto_tree *chunk_tr
   guint32 a_rwnd;
   guint16 last_end;
 
+  cum_tsn_ack = tvb_get_ntohl(chunk_tvb, SACK_CHUNK_CUMULATIVE_TSN_ACK_OFFSET);
+  if((show_relative_tsns) && (ha) && (ha->peer)) {
+    cum_tsn_ack -= ha->peer->first_tsn;
+  }
+
   flags_tree  = proto_item_add_subtree(flags_item, ett_sctp_sack_chunk_flags);
-  proto_tree_add_item(flags_tree, hf_sack_chunk_ns,                    chunk_tvb, CHUNK_FLAGS_OFFSET,                      CHUNK_FLAGS_LENGTH,                      ENC_BIG_ENDIAN);
-  ctsa_item = proto_tree_add_item(chunk_tree, hf_sack_chunk_cumulative_tsn_ack,    chunk_tvb, SACK_CHUNK_CUMULATIVE_TSN_ACK_OFFSET,    SACK_CHUNK_CUMULATIVE_TSN_ACK_LENGTH,    ENC_BIG_ENDIAN);
-  a_rwnd_item = proto_tree_add_item(chunk_tree, hf_sack_chunk_adv_rec_window_credit, chunk_tvb, SACK_CHUNK_ADV_REC_WINDOW_CREDIT_OFFSET, SACK_CHUNK_ADV_REC_WINDOW_CREDIT_LENGTH, ENC_BIG_ENDIAN);
-  proto_tree_add_item(chunk_tree, hf_sack_chunk_number_of_gap_blocks,  chunk_tvb, SACK_CHUNK_NUMBER_OF_GAP_BLOCKS_OFFSET,  SACK_CHUNK_NUMBER_OF_GAP_BLOCKS_LENGTH,  ENC_BIG_ENDIAN);
-  proto_tree_add_item(chunk_tree, hf_sack_chunk_number_of_dup_tsns,    chunk_tvb, SACK_CHUNK_NUMBER_OF_DUP_TSNS_OFFSET,    SACK_CHUNK_NUMBER_OF_DUP_TSNS_LENGTH,    ENC_BIG_ENDIAN);
+  proto_tree_add_item(flags_tree, hf_sack_chunk_ns, chunk_tvb, CHUNK_FLAGS_OFFSET, CHUNK_FLAGS_LENGTH, ENC_BIG_ENDIAN);
+  if((show_relative_tsns) && (ha) && (ha->peer)) {
+     ctsa_item = proto_tree_add_uint(chunk_tree, hf_sack_chunk_cumulative_tsn_ack, chunk_tvb, SACK_CHUNK_CUMULATIVE_TSN_ACK_OFFSET, SACK_CHUNK_CUMULATIVE_TSN_ACK_LENGTH, cum_tsn_ack);
+     proto_tree_add_item(chunk_tree, hf_sack_chunk_cumulative_tsn_ack_raw, chunk_tvb, SACK_CHUNK_CUMULATIVE_TSN_ACK_OFFSET, SACK_CHUNK_CUMULATIVE_TSN_ACK_LENGTH, ENC_BIG_ENDIAN);
+  }
+  else {
+     ctsa_item = proto_tree_add_item(chunk_tree, hf_sack_chunk_cumulative_tsn_ack_raw, chunk_tvb, SACK_CHUNK_CUMULATIVE_TSN_ACK_OFFSET, SACK_CHUNK_CUMULATIVE_TSN_ACK_LENGTH, ENC_BIG_ENDIAN);
+  }
+  a_rwnd_item = proto_tree_add_item(chunk_tree, hf_sack_chunk_adv_rec_window_credit,  chunk_tvb, SACK_CHUNK_ADV_REC_WINDOW_CREDIT_OFFSET, SACK_CHUNK_ADV_REC_WINDOW_CREDIT_LENGTH, ENC_BIG_ENDIAN);
+  proto_tree_add_item(chunk_tree, hf_sack_chunk_number_of_gap_blocks, chunk_tvb, SACK_CHUNK_NUMBER_OF_GAP_BLOCKS_OFFSET, SACK_CHUNK_NUMBER_OF_GAP_BLOCKS_LENGTH, ENC_BIG_ENDIAN);
+  proto_tree_add_item(chunk_tree, hf_sack_chunk_number_of_dup_tsns,   chunk_tvb, SACK_CHUNK_NUMBER_OF_DUP_TSNS_OFFSET,   SACK_CHUNK_NUMBER_OF_DUP_TSNS_LENGTH,   ENC_BIG_ENDIAN);
 
   a_rwnd = tvb_get_ntohl(chunk_tvb, SACK_CHUNK_ADV_REC_WINDOW_CREDIT_OFFSET);
   if (a_rwnd == 0)
@@ -3708,7 +3656,6 @@ dissect_sack_chunk(packet_info *pinfo, tvbuff_t *chunk_tvb, proto_tree *chunk_tr
   /* handle the gap acknowledgement blocks */
   number_of_gap_blocks = tvb_get_ntohs(chunk_tvb, SACK_CHUNK_NUMBER_OF_GAP_BLOCKS_OFFSET);
   gap_block_offset     = SACK_CHUNK_GAP_BLOCK_OFFSET;
-  cum_tsn_ack          = tvb_get_ntohl(chunk_tvb, SACK_CHUNK_CUMULATIVE_TSN_ACK_OFFSET);
 
   acks_tree = proto_item_add_subtree(ctsa_item,ett_sctp_ack);
   sctp_ack_block(pinfo, ha, chunk_tvb, acks_tree, NULL, cum_tsn_ack);
@@ -3751,6 +3698,19 @@ dissect_sack_chunk(packet_info *pinfo, tvbuff_t *chunk_tvb, proto_tree *chunk_tr
        expert_add_info(pinfo, pi, &ei_sctp_sack_chunk_gap_block_out_of_order);
     }
     last_end = end;
+  }
+
+  if(last_end == 0) {
+    /* No GapAck -> only show CumAck */
+    col_append_fstr(pinfo->cinfo, COL_INFO,
+                    "(Ack=%" G_GUINT32_FORMAT ", Arwnd=%" G_GUINT32_FORMAT ") ",
+                    cum_tsn_ack, a_rwnd);
+  }
+  else {
+    /* Show CumAck + highest GapAck */
+    col_append_fstr(pinfo->cinfo, COL_INFO,
+                    "(Ack=%" G_GUINT32_FORMAT "+%" G_GUINT32_FORMAT ", Arwnd=%" G_GUINT32_FORMAT ") ",
+                    cum_tsn_ack, last_end, a_rwnd);
   }
 
   if (tsns_gap_acked) {
@@ -4721,8 +4681,8 @@ dissect_sctp_packet(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, gboolea
     if (show_port_numbers)
       sctp_item = proto_tree_add_protocol_format(tree, proto_sctp, tvb, 0, -1,
                                                  "Stream Control Transmission Protocol, Src Port: %s (%u), Dst Port: %s (%u)",
-                                                 sctp_port_to_display(wmem_packet_scope(), source_port), source_port,
-                                                 sctp_port_to_display(wmem_packet_scope(), destination_port), destination_port);
+                                                 sctp_port_to_display(pinfo->pool, source_port), source_port,
+                                                 sctp_port_to_display(pinfo->pool, destination_port), destination_port);
     else
       sctp_item = proto_tree_add_item(tree, proto_sctp, tvb, 0, -1, ENC_NA);
 
@@ -4782,7 +4742,12 @@ dissect_sctp_packet(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, gboolea
   dissect_sctp_chunks(tvb, pinfo, tree, sctp_item, sctp_tree, ha, encapsulated);
 
   /* add assoc_index and move it behind the verification tag */
-  pi = proto_tree_add_uint(sctp_tree, hf_sctp_assoc_index, tvb, 0 , 0, sctp_info.assoc_index);
+  if (enable_association_indexing) {
+     pi = proto_tree_add_uint(sctp_tree, hf_sctp_assoc_index, tvb, 0 , 0, sctp_info.assoc_index);
+  }
+  else {
+     pi = proto_tree_add_uint_format_value(sctp_tree, hf_sctp_assoc_index, tvb, 0 , 0, sctp_info.assoc_index, "disabled (enable in preferences)");
+  }
   proto_item_set_generated(pi);
   proto_tree_move_item(sctp_tree, vt, pi);
 }
@@ -4884,13 +4849,11 @@ proto_register_sctp(void)
     { &hf_initack_chunk_number_of_outbound_streams, { "Number of outbound streams",                     "sctp.initack_nr_out_streams",                          FT_UINT16,  BASE_DEC,  NULL,                                           0x0,                                NULL, HFILL } },
     { &hf_initack_chunk_number_of_inbound_streams,  { "Number of inbound streams",                      "sctp.initack_nr_in_streams",                           FT_UINT16,  BASE_DEC,  NULL,                                           0x0,                                NULL, HFILL } },
     { &hf_initack_chunk_initial_tsn,                { "Initial TSN",                                    "sctp.initack_initial_tsn",                             FT_UINT32,  BASE_DEC,  NULL,                                           0x0,                                NULL, HFILL } },
-#if 0
-    { &hf_cumulative_tsn_ack,                       { "Cumulative TSN Ack",                             "sctp.cumulative_tsn_ack",                              FT_UINT32,  BASE_DEC,  NULL,                                           0x0,                                NULL, HFILL } },
-#endif
-    { &hf_data_chunk_tsn,                           { "Transmission sequence number",                   "sctp.data_tsn",                                        FT_UINT32,  BASE_DEC,  NULL,                                           0x0,                                NULL, HFILL } },
+    { &hf_data_chunk_tsn,                           { "Transmission sequence number (relative)",        "sctp.data_tsn",                                        FT_UINT32,  BASE_DEC,  NULL,                                           0x0,                                NULL, HFILL } },
+    { &hf_data_chunk_tsn_raw,                       { "Transmission sequence number (absolute)",        "sctp.data_tsn_raw",                                    FT_UINT32,  BASE_DEC,  NULL,                                           0x0,                                NULL, HFILL } },
     { &hf_data_chunk_stream_id,                     { "Stream identifier",                              "sctp.data_sid",                                        FT_UINT16,  BASE_HEX,  NULL,                                           0x0,                                NULL, HFILL } },
     { &hf_data_chunk_stream_seq_number,             { "Stream sequence number",                         "sctp.data_ssn",                                        FT_UINT16,  BASE_DEC,  NULL,                                           0x0,                                NULL, HFILL } },
-    { &hf_data_chunk_payload_proto_id,              { "Payload protocol identifier",                    "sctp.data_payload_proto_id",                           FT_UINT32,  BASE_DEC,  VALS(sctp_payload_proto_id_values),             0x0,                                NULL, HFILL } },
+    { &hf_data_chunk_payload_proto_id,              { "Payload protocol identifier",                    "sctp.data_payload_proto_id",                           FT_UINT32,  BASE_DEC|BASE_EXT_STRING, &sctpppid_val_ext,               0x0,                                NULL, HFILL } },
     { &hf_idata_chunk_reserved,                     { "Reserved",                                       "sctp.data_reserved",                                   FT_UINT16,  BASE_DEC,  NULL,                                           0x0,                                NULL, HFILL } },
     { &hf_idata_chunk_mid,                          { "Message identifier",                             "sctp.data_mid",                                        FT_UINT32,  BASE_DEC,  NULL,                                           0x0,                                NULL, HFILL } },
     { &hf_idata_chunk_fsn,                          { "Fragment sequence number",                       "sctp.data_fsn",                                        FT_UINT32,  BASE_DEC,  NULL,                                           0x0,                                NULL, HFILL } },
@@ -4899,7 +4862,8 @@ proto_register_sctp(void)
     { &hf_data_chunk_u_bit,                         { "U-Bit",                                          "sctp.data_u_bit",                                      FT_BOOLEAN, 8,         TFS(&sctp_data_chunk_u_bit_value),              SCTP_DATA_CHUNK_U_BIT,              NULL, HFILL } },
     { &hf_data_chunk_i_bit,                         { "I-Bit",                                          "sctp.data_i_bit",                                      FT_BOOLEAN, 8,         TFS(&sctp_data_chunk_i_bit_value),              SCTP_DATA_CHUNK_I_BIT,              NULL, HFILL } },
     { &hf_sack_chunk_ns,                            { "Nounce sum",                                     "sctp.sack_nounce_sum",                                 FT_UINT8,   BASE_DEC,  NULL,                                           SCTP_SACK_CHUNK_NS_BIT,             NULL, HFILL } },
-    { &hf_sack_chunk_cumulative_tsn_ack,            { "Cumulative TSN ACK",                             "sctp.sack_cumulative_tsn_ack",                         FT_UINT32,  BASE_DEC,  NULL,                                           0x0,                                NULL, HFILL } },
+    { &hf_sack_chunk_cumulative_tsn_ack,            { "Cumulative TSN ACK (relative)",                  "sctp.sack_cumulative_tsn_ack",                         FT_UINT32,  BASE_DEC,  NULL,                                           0x0,                                NULL, HFILL } },
+    { &hf_sack_chunk_cumulative_tsn_ack_raw,        { "Cumulative TSN ACK (absolute)",                  "sctp.sack_cumulative_tsn_ack_raw",                     FT_UINT32,  BASE_DEC,  NULL,                                           0x0,                                NULL, HFILL } },
     { &hf_sack_chunk_adv_rec_window_credit,         { "Advertised receiver window credit (a_rwnd)",     "sctp.sack_a_rwnd",                                     FT_UINT32,  BASE_DEC,  NULL,                                           0x0,                                NULL, HFILL } },
     { &hf_sack_chunk_number_of_gap_blocks,          { "Number of gap acknowledgement blocks",           "sctp.sack_number_of_gap_blocks",                       FT_UINT16,  BASE_DEC,  NULL,                                           0x0,                                NULL, HFILL } },
     { &hf_sack_chunk_number_of_dup_tsns,            { "Number of duplicated TSNs",                      "sctp.sack_number_of_duplicated_tsns",                  FT_UINT16,  BASE_DEC,  NULL,                                           0x0,                                NULL, HFILL } },
@@ -5122,12 +5086,9 @@ proto_register_sctp(void)
                          "Show port numbers in the protocol tree",
                          "Show source and destination port numbers in the protocol tree",
                          &show_port_numbers);
-  /* FIXME
-  prefs_register_bool_preference(sctp_module, "show_chunk_types_in_tree",
-                         "Show chunk types in the protocol tree",
-                         "Show chunk types in the protocol tree",
-                         &show_chunk_types);
-  */
+  prefs_register_bool_preference(sctp_module, "relative_tsns", "Relative TSNs",
+                         "Use relative TSNs instead of absolute ones",
+                         &show_relative_tsns);
   prefs_register_enum_preference(sctp_module, "checksum", "Checksum type",
                          "The type of checksum used in SCTP packets",
                          &sctp_checksum, sctp_checksum_options, FALSE);
@@ -5148,8 +5109,8 @@ proto_register_sctp(void)
                          "Match TSNs and their SACKs",
                          &enable_tsn_analysis);
   prefs_register_bool_preference(sctp_module, "association_index",
-                         "Enable Association indexing(Can be CPU intense)",
-                         "Match verification tags(CPU intense)",
+                         "Enable Association indexing (Can be CPU intense)",
+                         "Match verification tags (CPU intense)",
                          &enable_association_indexing);
   prefs_register_bool_preference(sctp_module, "ulp_dissection",
                          "Dissect upper layer protocols",

@@ -13,7 +13,7 @@
 
 #ifdef HAVE_LIBPCAP
 #ifdef _WIN32
-#include "caputils/capture-wpcap.h"
+#include "capture/capture-wpcap.h"
 #endif /* _WIN32 */
 #endif /* HAVE_LIBPCAP */
 
@@ -36,7 +36,7 @@ static void prefInsertPrefPtr(void * pref_ptr, pref_t * pref)
     gpointer val = (gpointer) pref;
 
     /* Already existing entries will be ignored */
-    if ((pref = (pref_t *)g_hash_table_lookup(pref_ptr_to_pref_, key)) == NULL)
+    if ((void *)g_hash_table_lookup(pref_ptr_to_pref_, key) == NULL)
         g_hash_table_insert(pref_ptr_to_pref_, key, val);
 }
 
@@ -760,19 +760,3 @@ bool ModulePrefsModel::filterAcceptsRow(int sourceRow, const QModelIndex &source
 
     return true;
 }
-
-
-
-
-/*
- * Editor modelines
- *
- * Local Variables:
- * c-basic-offset: 4
- * tab-width: 8
- * indent-tabs-mode: nil
- * End:
- *
- * ex: set shiftwidth=4 tabstop=8 expandtab:
- * :indentSize=4:tabSize=8:noTabs=true:
- */

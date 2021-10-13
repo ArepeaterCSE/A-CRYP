@@ -13,7 +13,7 @@
 
 #include <epan/packet.h>
 #include <epan/etypes.h>
-#include <epan/wmem/wmem.h>
+#include <epan/wmem_scopes.h>
 
 void proto_register_c15ch_hbeat(void);
 void proto_register_c15ch(void);
@@ -3394,7 +3394,7 @@ static int hf_c15ch_inc_gwe_voip_cot = -1;
 static int hf_c15ch_inc_gwe_voip_cot_ip_gwe_pass_code = -1;
 
 /* Field Labels */
-const true_false_string c15_inc_gwe_voip_cot_ip_gwe_pass_code_types = {
+static const true_false_string c15_inc_gwe_voip_cot_ip_gwe_pass_code_types = {
        "Success", /*string for 1*/
        "Failure"  /*string for 0*/
 };

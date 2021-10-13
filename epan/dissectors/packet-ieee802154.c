@@ -210,7 +210,7 @@ addr_uat_copy_cb(void *dest, const void *source, size_t len _U_)
     const static_addr_t* o = (const static_addr_t*)source;
     static_addr_t* d = (static_addr_t*)dest;
 
-    d->eui64 = (guchar *)g_memdup(o->eui64, o->eui64_len);
+    d->eui64 = (guchar *)g_memdup2(o->eui64, o->eui64_len);
     d->eui64_len = o->eui64_len;
     d->addr16 = o->addr16;
     d->pan = o->pan;
@@ -452,6 +452,9 @@ static int hf_ieee802154_hie_csl_period = -1;
 static int hf_ieee802154_hie_csl_rendezvous_time = -1;
 static int hf_ieee802154_hie_global_time = -1;
 static int hf_ieee802154_hie_global_time_value = -1;
+static int hf_ieee802154_hie_vendor_specific = -1;
+static int hf_ieee802154_hie_vendor_specific_vendor_oui = -1;
+static int hf_ieee802154_hie_vendor_specific_content = -1;
 static int hf_ieee802154_payload_ies = -1;
 static int hf_ieee802154_payload_ie_tlv = -1;
 static int hf_ieee802154_payload_ie_type = -1;
@@ -642,6 +645,7 @@ static int hf_ieee802154_ack_time = -1;
 static int hf_ieee802154_tap_version = -1;
 static int hf_ieee802154_tap_reserved = -1;
 static int hf_ieee802154_tap_length = -1;
+static int hf_ieee802154_tap_data_length = -1;
 static int hf_ieee802154_tap_tlv_type = -1;
 static int hf_ieee802154_tap_tlv_length = -1;
 static int hf_ieee802154_tap_tlv_unknown = -1;
@@ -725,6 +729,7 @@ static gint ett_ieee802154_hie_time_correction = -1;
 static gint ett_ieee802154_hie_ht = -1;
 static gint ett_ieee802154_hie_csl = -1;
 static gint ett_ieee802154_hie_global_time = -1;
+static gint ett_ieee802154_hie_vendor_specific = -1;
 static gint ett_ieee802154_payload_ie = -1;
 static gint ett_ieee802154_payload_ie_tlv = -1;
 static gint ett_ieee802154_pie_termination = -1;
@@ -1289,7 +1294,7 @@ static int ieee802_15_4_short_address_to_str(const address* addr, gchar *buf, in
 
     if (ieee_802_15_4_short_addr == 0xffff)
     {
-        g_strlcpy(buf, "Broadcast", buf_len);
+        (void) g_strlcpy(buf, "Broadcast", buf_len);
         return 10;
     }
 
@@ -2065,8 +2070,10 @@ dissect_ieee802154_tap(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void
     proto_tree *info_tree = NULL;
     proto_tree *header_tree = NULL;
     proto_item *proto_root = NULL;
+    proto_item *ti = NULL;
     guint32     version = 0;
     guint32     length = 0;
+    guint32     data_length = 0;
     tvbuff_t*   tlv_tvb;
     tvbuff_t*   payload_tvb;
     ieee802154_fcs_type_t tap_fcs_type;
@@ -2123,11 +2130,18 @@ dissect_ieee802154_tap(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void
         return tvb_captured_length(tvb);
     }
 
+    /* Report the remaining bytes as the IEEE 802.15.4 Data Length */
+    data_length = tvb_reported_length_remaining(tvb, length);
+    ti = proto_tree_add_uint(info_tree, hf_ieee802154_tap_data_length, NULL, 0, 0, data_length);
+    proto_item_set_generated(ti);
+
     /*
-     * Call the common dissector with the data after the TLV header.
+     * Call the common dissector with the real 802.15.4 data which follows the TLV header.
+     * Create a separate packet bytes pane for the real data.
      * Specified FCS length, no flags.
      */
-    payload_tvb = tvb_new_subset_remaining(tvb, length);
+    payload_tvb = tvb_new_child_real_data(tvb, tvb_get_ptr(tvb, length, data_length), data_length, data_length);
+    add_new_data_source(pinfo, payload_tvb, "IEEE 802.15.4 Data");
     dissect_ieee802154_common(payload_tvb, pinfo, tree, fcs_len, 0);
 
     return tvb_captured_length(tvb);
@@ -2312,7 +2326,7 @@ ieee802154_dissect_header(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, g
     proto_item              *hidden_item;
     proto_item              *ti;
     guint                   offset = 0;
-    ieee802154_packet      *packet = wmem_new0(wmem_packet_scope(), ieee802154_packet);
+    ieee802154_packet      *packet = wmem_new0(pinfo->pool, ieee802154_packet);
     ieee802154_short_addr   addr16;
     ieee802154_hints_t     *ieee_hints;
 
@@ -2622,7 +2636,7 @@ ieee802154_dissect_header(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, g
 
         set_address_tvb(&pinfo->dl_dst, ieee802_15_4_short_address_type, 2, tvb, offset);
         copy_address_shallow(&pinfo->dst, &pinfo->dl_dst);
-        dst_addr = address_to_str(wmem_packet_scope(), &pinfo->dst);
+        dst_addr = address_to_str(pinfo->pool, &pinfo->dst);
 
         proto_tree_add_uint(ieee802154_tree, hf_ieee802154_dst16, tvb, offset, 2, packet->dst16);
         proto_item_append_text(proto_root, ", Dst: %s", dst_addr);
@@ -2651,12 +2665,12 @@ ieee802154_dissect_header(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, g
         copy_address_shallow(&pinfo->dst, &pinfo->dl_dst);
         if (tree) {
             proto_tree_add_item(ieee802154_tree, hf_ieee802154_dst64, tvb, offset, 8, ENC_LITTLE_ENDIAN);
-            proto_item_append_text(proto_root, ", Dst: %s", eui64_to_display(wmem_packet_scope(), packet->dst64));
+            proto_item_append_text(proto_root, ", Dst: %s", eui64_to_display(pinfo->pool, packet->dst64));
             ti = proto_tree_add_item(ieee802154_tree, hf_ieee802154_addr64, tvb, offset, 8, ENC_LITTLE_ENDIAN);
             proto_item_set_generated(ti);
             proto_item_set_hidden(ti);
         }
-        col_append_fstr(pinfo->cinfo, COL_INFO, ", Dst: %s", eui64_to_display(wmem_packet_scope(), packet->dst64));
+        col_append_fstr(pinfo->cinfo, COL_INFO, ", Dst: %s", eui64_to_display(pinfo->pool, packet->dst64));
         offset += 8;
     }
 
@@ -2700,7 +2714,7 @@ ieee802154_dissect_header(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, g
 
         set_address_tvb(&pinfo->dl_src, ieee802_15_4_short_address_type, 2, tvb, offset);
         copy_address_shallow(&pinfo->src, &pinfo->dl_src);
-        src_addr = address_to_str(wmem_packet_scope(), &pinfo->src);
+        src_addr = address_to_str(pinfo->pool, &pinfo->src);
 
         /* Add the addressing info to the tree. */
         if (tree) {
@@ -2753,13 +2767,13 @@ ieee802154_dissect_header(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, g
         copy_address_shallow(&pinfo->src, &pinfo->dl_src);
         if (tree) {
             proto_tree_add_item(ieee802154_tree, hf_ieee802154_src64, tvb, offset, 8, ENC_LITTLE_ENDIAN);
-            proto_item_append_text(proto_root, ", Src: %s", eui64_to_display(wmem_packet_scope(), packet->src64));
+            proto_item_append_text(proto_root, ", Src: %s", eui64_to_display(pinfo->pool, packet->src64));
             ti = proto_tree_add_item(ieee802154_tree, hf_ieee802154_addr64, tvb, offset, 8, ENC_LITTLE_ENDIAN);
             proto_item_set_generated(ti);
             proto_item_set_hidden(ti);
         }
 
-        col_append_fstr(pinfo->cinfo, COL_INFO, ", Src: %s", eui64_to_display(wmem_packet_scope(), packet->src64));
+        col_append_fstr(pinfo->cinfo, COL_INFO, ", Src: %s", eui64_to_display(pinfo->pool, packet->src64));
         offset += 8;
     }
 
@@ -3249,14 +3263,14 @@ dissect_ieee802154_tap_tlvs(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree)
                                                ENC_LITTLE_ENDIAN, &frame_start_ts);
                 nstime.secs = (time_t)frame_start_ts / 1000000000L;
                 nstime.nsecs = frame_start_ts % 1000000000UL;
-                proto_item_append_text(proto_tree_get_parent(tlvtree), ": %s s", rel_time_to_secs_str(wmem_packet_scope(), &nstime));
+                proto_item_append_text(proto_tree_get_parent(tlvtree), ": %s s", rel_time_to_secs_str(pinfo->pool, &nstime));
                 break;
             case IEEE802154_TAP_END_OF_FRAME_TS:
                 proto_tree_add_item_ret_uint64(tlvtree, hf_ieee802154_eof_ts, tvb, offset, 8,
                                     ENC_LITTLE_ENDIAN, &frame_end_ts);
                 nstime.secs = (time_t)frame_end_ts / 1000000000L;
                 nstime.nsecs = frame_end_ts % 1000000000UL;
-                proto_item_append_text(proto_tree_get_parent(tlvtree), ": %s s", rel_time_to_secs_str(wmem_packet_scope(), &nstime));
+                proto_item_append_text(proto_tree_get_parent(tlvtree), ": %s s", rel_time_to_secs_str(pinfo->pool, &nstime));
                 break;
             case IEEE802154_TAP_ASN:
                 proto_tree_add_item_ret_uint64(tlvtree, hf_ieee802154_asn, tvb, offset, 8, ENC_LITTLE_ENDIAN, &ieee802154_tsch_asn);
@@ -3267,7 +3281,7 @@ dissect_ieee802154_tap_tlvs(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree)
                                     ENC_LITTLE_ENDIAN, &slot_start_ts);
                 nstime.secs = (time_t)slot_start_ts / 1000000000L;
                 nstime.nsecs = slot_start_ts % 1000000000UL;
-                proto_item_append_text(proto_tree_get_parent(tlvtree), ": %s s", rel_time_to_secs_str(wmem_packet_scope(), &nstime));
+                proto_item_append_text(proto_tree_get_parent(tlvtree), ": %s s", rel_time_to_secs_str(pinfo->pool, &nstime));
                 break;
             case IEEE802154_TAP_TIMESLOT_LENGTH:
                 proto_tree_add_item_ret_uint(tlvtree, hf_ieee802154_tap_timeslot_length, tvb, offset, 4,
@@ -4007,6 +4021,28 @@ dissect_hie_global_time(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree,
     proto_tree *subtree = ieee802154_create_hie_tree(tvb, tree, hf_ieee802154_hie_global_time, ett_ieee802154_hie_global_time);
     proto_tree_add_item(subtree, hf_ieee802154_hie_global_time_value, tvb, 2, 4, ENC_TIME_SECS|ENC_LITTLE_ENDIAN);
     return 2 + 4;
+}
+
+/**
+ * Dissect the Vendor Specific IE (7.4.2.2)
+ */
+static int
+dissect_hie_vendor_specific(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, void *data _U_)
+{
+    proto_tree *subtree = ieee802154_create_hie_tree(tvb, tree, hf_ieee802154_hie_vendor_specific,
+                                                                ett_ieee802154_hie_vendor_specific);
+
+    guint hie_length = tvb_reported_length(tvb) - 2;
+    guint      offset = 2;
+
+    tvb_get_letoh24(tvb, offset);
+    proto_tree_add_item(subtree, hf_ieee802154_hie_vendor_specific_vendor_oui, tvb, offset, 3, ENC_LITTLE_ENDIAN);
+    offset += 3; /* adjust for vendor OUI */
+    hie_length -= 3;
+
+    proto_tree_add_item(subtree, hf_ieee802154_hie_vendor_specific_content, tvb, offset, hie_length, ENC_NA);
+
+    return tvb_reported_length(tvb);
 }
 
 /**
@@ -5030,7 +5066,7 @@ dissect_ieee802154_decrypt(tvbuff_t *tvb,
          * decryption phase.
          */
         memset(dec_mic, 0, sizeof(dec_mic));
-        if (!ccm_cbc_mac(decrypt_info->key, tmp, (const gchar *)tvb_memdup(wmem_packet_scope(), tvb, 0, l_a), l_a, tvb_get_ptr(ptext_tvb, 0, l_m), l_m, dec_mic)) {
+        if (!ccm_cbc_mac(decrypt_info->key, tmp, (const gchar *)tvb_memdup(pinfo->pool, tvb, 0, l_a), l_a, tvb_get_ptr(ptext_tvb, 0, l_m), l_m, dec_mic)) {
             *decrypt_info->status = DECRYPT_PACKET_MIC_CHECK_FAILED;
         }
         /* Compare the received MIC with the one we generated. */
@@ -5847,6 +5883,19 @@ void proto_register_ieee802154(void)
         { "Global Time",                    "wpan.header_ie.global_time.value", FT_ABSOLUTE_TIME, ABSOLUTE_TIME_UTC, NULL, 0x0,
             NULL, HFILL }},
 
+		/* Vendor Specific IE */
+        { &hf_ieee802154_hie_vendor_specific,
+        { "Vendor Specific IE",             "wpan.header_ie.vendor_specific", FT_NONE, BASE_NONE, NULL, 0x0,
+            NULL, HFILL }},
+
+        { &hf_ieee802154_hie_vendor_specific_vendor_oui,
+        { "Vendor OUI",                 "wpan.header_ie.vendor_specific.vendor_oui", FT_UINT24, BASE_OUI, NULL, 0x0,
+            NULL, HFILL }},
+
+		{ &hf_ieee802154_hie_vendor_specific_content,
+        { "Vendor Content",                "wpan.header_ie.vendor_specific.content", FT_BYTES, SEP_SPACE, NULL, 0x0,
+            NULL, HFILL }},
+
         /* Payload IEs */
 
         { &hf_ieee802154_payload_ies,
@@ -6502,6 +6551,10 @@ void proto_register_ieee802154(void)
         { "Length",        "wpan-tap.length", FT_UINT16, BASE_DEC, NULL, 0x0,
             "TAP Packet Length", HFILL }},
 
+        { &hf_ieee802154_tap_data_length,
+        { "Data Length",   "wpan-tap.data_length", FT_UINT16, BASE_DEC, NULL, 0x0,
+            "IEEE 802.15.4 Data Length", HFILL }},
+
         { &hf_ieee802154_tap_tlv_type,
         { "TLV Type",       "wpan-tap.tlv.type", FT_UINT16, BASE_DEC, VALS(tap_tlv_types), 0x0,
             NULL, HFILL }},
@@ -6655,6 +6708,7 @@ void proto_register_ieee802154(void)
         &ett_ieee802154_hie_ht,
         &ett_ieee802154_hie_csl,
         &ett_ieee802154_hie_global_time,
+        &ett_ieee802154_hie_vendor_specific,
         &ett_ieee802154_payload_ie,
         &ett_ieee802154_payload_ie_tlv,
         &ett_ieee802154_pie_termination,
@@ -6967,6 +7021,7 @@ void proto_reg_handoff_ieee802154(void)
     dissector_add_uint(IEEE802154_HEADER_IE_DTABLE, IEEE802154_HEADER_IE_TIME_CORR, create_dissector_handle(dissect_hie_time_correction, -1));
     dissector_add_uint(IEEE802154_HEADER_IE_DTABLE, IEEE802154_HEADER_IE_CSL, create_dissector_handle(dissect_hie_csl, -1));
     dissector_add_uint(IEEE802154_HEADER_IE_DTABLE, IEEE802154_HEADER_IE_GLOBAL_TIME, create_dissector_handle(dissect_hie_global_time, -1));
+    dissector_add_uint(IEEE802154_HEADER_IE_DTABLE, IEEE802154_HEADER_IE_VENDOR_SPECIFIC, create_dissector_handle(dissect_hie_vendor_specific, -1));
 
     dissector_add_uint(IEEE802154_PAYLOAD_IE_DTABLE, IEEE802154_PAYLOAD_IE_MLME, create_dissector_handle(dissect_pie_mlme, -1));
     dissector_add_uint(IEEE802154_PAYLOAD_IE_DTABLE, IEEE802154_PAYLOAD_IE_VENDOR, create_dissector_handle(dissect_pie_vendor, -1));

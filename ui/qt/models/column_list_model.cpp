@@ -33,7 +33,6 @@ struct ListElement
     int originalType;
     int occurrence;
     bool displayed;
-    bool changed;
 };
 
 static QList<ListElement> store_;
@@ -247,7 +246,7 @@ QString ColumnListModel::headerTitle(int section) const
         case ColumnListModel::COL_FIELDS:
             return tr("Fields");
         case ColumnListModel::COL_OCCURRENCE:
-            return tr("Field Occurence");
+            return tr("Field Occurrence");
     }
 
     return QString();
@@ -492,16 +491,3 @@ void ColumnListModel::reset()
     populate();
     emit endResetModel();
 }
-
-/*
- * Editor modelines
- *
- * Local Variables:
- * c-basic-offset: 4
- * tab-width: 8
- * indent-tabs-mode: nil
- * End:
- *
- * ex: set shiftwidth=4 tabstop=8 expandtab:
- * :indentSize=4:tabSize=8:noTabs=true:
- */

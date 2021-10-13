@@ -17,6 +17,7 @@ then
 	echo "The basic usage installs the needed software\n\n"
 	echo "Usage: $0 [--install-optional] [...other options...]\n"
 	echo "\t--install-optional: install optional software as well"
+	echo "\t--install-rpm-deps: install packages required to build the .rpm file\\n"
 	echo "\t[other]: other options are passed as-is to the packet manager\n"
 	exit 1
 fi
@@ -29,21 +30,25 @@ then
 fi
 
 ADDITIONAL=0
-for op
-do
-	if [ "$op" = "--install-optional" ]
-	then
-		ADDITIONAL=1
-	else
-		OPTIONS="$OPTIONS $op"
-	fi
+RPMDEPS=0
+for arg; do
+	case $arg in
+		--install-optional)
+			ADDITIONAL=1
+			;;
+		--install-rpm-deps)
+			RPMDEPS=1
+			;;
+		*)
+			OPTIONS="$OPTIONS $arg"
+			;;
+	esac
 done
 
 BASIC_LIST="cmake \
 	gcc \
 	gcc-c++ \
 	flex \
-	bison \
 	python3 \
 	perl \
 	desktop-file-utils \
@@ -51,21 +56,28 @@ BASIC_LIST="cmake \
 	glib2-devel \
 	libpcap-devel \
 	zlib-devel \
-	libgcrypt-devel" 
+	libgcrypt-devel"
 
 ADDITIONAL_LIST="libcap-devel \
 	libssh-devel \
 	krb5-devel \
 	perl-Parse-Yapp \
-	sbc-devel \
-	libsmi-devel \
 	snappy-devel \
 	minizip-devel \
 	lz4 \
 	libxml2-devel \
 	spandsp-devel \
-	systemd-devel \
-	rpm-build"
+	systemd-devel"
+
+# Uncomment to add PNG compression utilities used by compress-pngs:
+# ADDITIONAL_LIST="$ADDITIONAL_LIST \
+#	advancecomp \
+#	optipng \
+#	oxipng \
+#	pngcrush"
+
+# XXX
+RPMDEPS_LIST="rpm-build"
 
 # Guess which package manager we will use
 for PM in zypper dnf yum ''; do
@@ -126,7 +138,7 @@ add_package BASIC_LIST glib2 || add_package BASIC_LIST libglib-2_0-0 ||
 echo "glib2 is unavailable" >&2
 
 # lua51, lua51-devel: OpenSUSE Leap 42.3 (lua would be fine too, as it installs lua52), OpenSUSE Leap 15.0 (lua installs lua53, so it wouldn't work)
-# compat-lua, compat-lua-devel: Fedora 28, Fedora 29
+# compat-lua, compat-lua-devel: Fedora 28, Fedora 29, CentOS 8
 # lua, lua-devel: CentOS 7
 add_package BASIC_LIST lua51-devel || add_package BASIC_LIST compat-lua-devel || add_package BASIC_LIST lua-devel ||
 echo "lua devel is unavailable" >&2
@@ -163,6 +175,13 @@ echo "update-desktop-files is unavailable" >&2
 add_package BASIC_LIST perl-podlators ||
 echo "perl-podlators unavailable" >&2
 
+# rubygem-asciidoctor.noarch: Centos 7, Fedora
+# ruby2.5-rubygem-asciidoctor: openSUSE 15.2
+# You will get nothing and you will like it: CentOS 8
+add_package RPMDEPS_LIST rubygem-asciidoctor.noarch || add_package RPMDEPS_LIST ruby2.5-rubygem-asciidoctor ||
+echo "asciidoctor is unavailable" >&2
+
+
 # libcap: CentOS 7, Fedora 28, Fedora 29
 # libcap2: OpenSUSE Leap 42.3, OpenSUSE Leap 15.0
 add_package ADDITIONAL_LIST libcap || add_package ADDITIONAL_LIST libcap2 ||
@@ -193,9 +212,6 @@ echo "Gettext devel is unavailable" >&2
 add_package ADDITIONAL_LIST perl-Pod-Html ||
 echo "perl-Pod-Html is unavailable" >&2
 
-add_package ADDITIONAL_LIST asciidoctor || add_package ADDITIONAL_LIST rubygem-asciidoctor.noarch ||
-echo "asciidoctor is unavailable" >&2
-
 add_package ADDITIONAL_LIST ninja || add_package ADDITIONAL_LIST ninja-build ||
 echo "ninja is unavailable" >&2
 
@@ -217,8 +233,26 @@ echo "libnl3/libnl are unavailable" >&2
 add_package ADDITIONAL_LIST ilbc-devel ||
 echo "ilbc is unavailable" >&2
 
-add_package ADDITIONAL_LIST opus-devel ||
-    echo "opus is unavailable" >&2
+# opus-devel: RHEL/CentOS, Fedora
+# libopus-devel: OpenSUSE
+add_package ADDITIONAL_LIST opus-devel || add_package ADDITIONAL_LIST libopus-devel ||
+echo "opus is unavailable" >&2
+
+add_package ADDITIONAL_LIST bcg729-devel ||
+echo "bcg729 is unavailable" >&2
+
+# RHEL 8 / CentOS 8 are missing the -devel packages for sbc and libsmi due to
+# RH deciding not to ship all -devel packages.
+# https://wiki.centos.org/FAQ/CentOS8/UnshippedPackages
+# There are CentOS bugs filed to add them to the Devel repository and eventually
+# RHEL 8 CRB / CentOS PowerTools, but make them optional for now.
+# https://bugs.centos.org/view.php?id=16504
+# https://bugs.centos.org/view.php?id=17824
+add_package ADDITIONAL_LIST sbc-devel ||
+echo "sbc is unavailable"
+
+add_package ADDITIONAL_LIST libsmi-devel ||
+echo "libsmi is unavailable"
 
 ACTUAL_LIST=$BASIC_LIST
 
@@ -228,10 +262,19 @@ then
 	ACTUAL_LIST="$ACTUAL_LIST $ADDITIONAL_LIST"
 fi
 
+if [ $RPMDEPS -ne 0 ]
+then
+	ACTUAL_LIST="$ACTUAL_LIST $RPMDEPS_LIST"
+fi
+
 $PM $PM_OPT install $ACTUAL_LIST $OPTIONS
 
-# Now arrange for optional support libraries
 if [ $ADDITIONAL -eq 0 ]
 then
 	echo -e "\n*** Optional packages not installed. Rerun with --install-optional to have them.\n"
+fi
+
+if [ $RPMDEPS -eq 0 ]
+then
+	printf "\n*** RPM packages build deps not installed. Rerun with --install-rpm-deps to have them.\n"
 fi

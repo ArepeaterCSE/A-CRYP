@@ -107,7 +107,7 @@ public:
     void removeRecentItem(const QString &filename);
     QDir lastOpenDir();
     void setLastOpenDir(const char *dir_name);
-    void setLastOpenDir(QString dir_str);
+    void setLastOpenDirFromFilename(QString file_name);
     void helpTopicAction(topic_action_e action);
     const QFont monospaceFont(bool zoomed = false) const;
     void setMonospaceFont(const char *font_string);
@@ -235,16 +235,3 @@ extern void get_gui_compiled_info(GString *str);
 /** Global runtime version string */
 extern void get_wireshark_runtime_info(GString *str);
 #endif // WIRESHARK_APPLICATION_H
-
-/*
- * Editor modelines
- *
- * Local Variables:
- * c-basic-offset: 4
- * tab-width: 8
- * indent-tabs-mode: nil
- * End:
- *
- * ex: set shiftwidth=4 tabstop=8 expandtab:
- * :indentSize=4:tabSize=8:noTabs=true:
- */

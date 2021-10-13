@@ -62,8 +62,8 @@ Wireshark uses the following branch naming conventions:
 .master.
 Main feature development and odd-numbered development releases.
 
-.master-x.y.
-Stable release maintenance. For example, master-3.2 is used to manage the 3.2.x official releases.
+.release-x.y, master-x.y.
+Stable release maintenance. For example, release-3.4 is used to manage the 3.4.x official releases.
 
 Tags for major releases and release candidates consist of a “v” followed by a version number such as “v3.2.1” or “v3.2.3rc0”.
 Major releases additionally have a tag prefixed with “wireshark-” followed by a version number, such as “wireshark-3.2.0”.
@@ -140,11 +140,18 @@ $ git config --global user.email henry.perry@example.com
 $ git clone -o upstream git@gitlab.com:wireshark/wireshark.git
 # If you don't you can use the HTTPS URL:
 $ git clone -o upstream https://gitlab.com/wireshark/wireshark.git
+# You can speed up cloning in either case by adding --shallow-since=1year or --depth=5000.
 ----
 The clone only has to be done once.
 This will copy all the sources (including directories) from the server to your machine and check out the latest version.
+
 The `-o upstream` flag uses the origin name “upstream” for the repository instead of the default “origin” as described in the https://docs.gitlab.com/ee/user/project/repository/forking_workflow.html[GitLab documentation].
+
 Cloning may take some time depending on the speed of your internet connection.
+
+The `--shallow-since=1year` option limits cloned commits to the last 1 year.
+
+The `--depth=5000` option limits cloned commits to the last 5000.
 --
 
 [[ChSrcBuildbot]]
@@ -214,33 +221,11 @@ Building Wireshark for the first time depends on your platform.
 
 ==== Building on Unix
 
-The recommended (and fastest) way to build Wireshark is with CMake and
-Ninja:
-
-[source,sh]
-----
-# Starting from your Wireshark source directory, create a build directory
-# alongside it.
-$ cd ..
-$ mkdir wireshark-ninja
-$ cd wireshark-ninja
-# Assumes your source directory is named "wireshark".
-$ cmake -G Ninja ../wireshark
-$ ninja (or cmake --build .)
-----
-
-If you need to build with a non-standard configuration, you can run
-
-[source,sh]
-----
-$ cmake -LH ../wireshark
-----
-
-to see what options you have.
+Follow the build procedure in <<ChSetupUNIX>> to build Wireshark.
 
 ==== Windows Native
 
-Follow the build procedure in <<ChWin32Build>> to build Wireshark.
+Follow the build procedure in <<ChSetupWin32>> to build Wireshark.
 
 After the build process has successfully finished, you should find a
 `Wireshark.exe` and some other files in the `run\RelWithDebInfo` directory.
@@ -296,11 +281,12 @@ You can debug using command-line debuggers such as gdb, dbx, or lldb.
 If you prefer a graphic debugger, you can use an IDE or debugging frontend
 such as Qt Creator, CLion, or Eclipse.
 
-Additional traps can be set on GLib by setting the `G_DEBUG` environment variable:
+Additional traps can be set on Wireshark by setting the `WIRESHARK_LOG_FATAL`
+environment variable:
 
 [source,sh]
 ----
-$ G_DEBUG=fatal_criticals gdb wireshark
+$ WIRESHARK_LOG_FATAL=critical gdb wireshark
 ----
 
 If you're encountering memory safety bugs, you might want to build with
@@ -323,15 +309,9 @@ on using the <<ChToolsDebugger, Debugger Tools>>.
 [[ChSrcChange]]
 === Make Changes To The Wireshark Sources
 
-As the Wireshark developers are working on many different platforms, a lot of
-editors are used to develop Wireshark (emacs, vi, Microsoft Visual Studio
-and many, many others). There’s no "standard" or "default" development
-environment.
+There are several reasons why you might want to change Wireshark’s sources:
 
-There are several reasons why you might want to change the Wireshark
-sources:
-
-* Add support for a new protocol (a new dissector)
+* Add support for a new protocol (i.e., add a new dissector)
 
 * Change or extend an existing dissector
 
@@ -339,10 +319,12 @@ sources:
 
 * Implement a glorious new feature
 
-The internal structure of the Wireshark sources will be described in
-<<PartDevelopment>>.
+Wireshark’s developers work on a variety of different platforms and use a variety of different development environments.
+Although we we don't enforce or recommend a particular environment, your editor should support https://editorconfig.org/[EditorConfig] in order to make sure you pick up the correct indentation style for any files that you might edit.
 
-.Ask the _wireshark-dev_ mailing list before you start a new development task.
+The internal structure of the Wireshark sources are described in <<PartDevelopment>>.
+
+.Ask the {wireshark-dev-list-email} mailing list before you start a new development task.
 [TIP]
 ====
 If you have an idea what you want to add or change it’s a good idea to
@@ -557,6 +539,10 @@ In general, making it easier to understand and apply your patch by one of the ma
 Wireshark is a volunteer effort.
 As a result, we can’t guarantee a quick turnaround time.
 
+.Preview the final product.
+Wireshark’s GitLab CI jobs are disabled by default for forks, but if you need to test any CI jobs you can do so under the “Pipelines” section in your repository.
+For example, if your change might affect Debian (apt) packaging you can run the “build:debian-stable” job.
+
 [[ChSrcGoodCommitMessage]]
 ==== Writing a Good Commit Message
 
@@ -623,7 +609,7 @@ If the pre-commit hook is preventing you from committing what you believe is a v
 Warning: using --no-verify avoids the commit-msg hook, and thus if you have setup this hook it will not run.
 
 Additionally, if your system supports symbolic links, as all UNIX-like platforms do, you can use them instead of copying files.
-Running `ln -s ./tools/pre-commit .git/hooks` creates a symbolic link that will make the hook to be up-to-date with the current master.
+Running `ln -s ../../tools/pre-commit .git/hooks` creates a symbolic link that will make the hook to be up-to-date with the current master.
 
 .Choose a compatible license.
 Wireshark is released under the {spdx-license-url}GPL-2.0-or-later.html[GPL version 2 or later], and it is strongly recommended that incoming code use that license.
@@ -847,7 +833,7 @@ https://1.na.dl.wireshark.org/download/src/wireshark-{wireshark-version}.tar.xz
 Logo and icon artwork can be found in the _image_ directory in the
 distribution. This is available online at
 
-{wireshark-code-browse-url};a=tree;f=image;hb=HEAD
+{wireshark-code-browse-url}/image
 
 [discrete]
 ===== Licensing
@@ -1007,7 +993,7 @@ your `~/.rpmmacros` file to enable parallel builds:
 ====
 
 Building the RPM package requires quite a few packages and libraries
-including GLib, `gcc`, `bison`, `flex`, Asciidoctor, and Qt development
+including GLib, `gcc`, `flex`, Asciidoctor, and Qt development
 tools such as `uic` and `moc`. The required Qt packages can usually be
 obtained by installing the _qt5-devel_ package. For a complete list of
 build requirements, look for the “BuildRequires” lines in
@@ -1095,7 +1081,7 @@ It might take some time, even on fast machines.
 ====
 
 If everything went well, you will now find something like:
-_WiresharkPortable_{wireshark-version}.paf.exe_ in
+_WiresharkPortable64_{wireshark-version}.paf.exe_ in
 the _packaging/portableapps_ directory.
 
 [[ChSrcMimeTypes]]

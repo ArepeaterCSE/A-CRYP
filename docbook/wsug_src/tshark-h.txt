@@ -1,4 +1,4 @@
-TShark (Wireshark) 3.4.9 (v3.4.9rc0-5-g9ce83d4cc5c9)
+TShark (Wireshark) 3.6.0 (v3.6.0rc0-1-gc2f233b89c4a)
 Dump and analyze network traffic.
 See https://www.wireshark.org for more information.
 
@@ -51,7 +51,8 @@ Processing:
   -Y <display filter>, --display-filter <display filter>
                            packet displaY filter in Wireshark display filter
                            syntax
-  -n                       disable all name resolutions (def: all enabled)
+  -n                       disable all name resolutions (def: "mNd" enabled, or
+                           as set in preferences)
   -N <name resolve flags>  enable specific name resolution(s): "mnNtdv"
   -d <layer_type>==<selector>,<decode_as_protocol> ...
                            "Decode As", see the man page for details
@@ -70,7 +71,7 @@ Output:
   -w <outfile|->           write packets to a pcapng-format file named "outfile"
                            (or '-' for stdout)
   --capture-comment <comment>
-                           set the capture file comment, if supported
+                           add a capture file comment, if supported
   -C <config profile>      start with specified configuration profile
   -F <output file type>    set the output file type, default is pcapng
                            an empty "-F" option will list the file types
@@ -113,6 +114,8 @@ Output:
   --export-objects <protocol>,<destdir>
                            save exported objects for a protocol to a directory
                            named "destdir"
+  --export-tls-session-keys <keyfile>
+                           export TLS Session Keys to a file named "keyfile"
   --color                  color output text similarly to the Wireshark GUI,
                            requires a terminal with 24-bit color support
                            Also supplies color attributes to pdml and psml formats
@@ -122,6 +125,13 @@ Output:
                            values
   --elastic-mapping-filter <protocols> If -G elastic-mapping is specified, put only the
                            specified protocols within the mapping file
+Diagnostic output:
+  --log-level <level>      sets the active log level ("critical", "warning", etc.)
+  --log-fatal <level>      sets level to abort the program ("critical" or "warning")
+  --log-domains <[!]list>  comma separated list of the active log domains
+  --log-debug <[!]list>    comma separated list of domains with "debug" level
+  --log-noisy <[!]list>    comma separated list of domains with "noisy" level
+  --log-file <path>        file to output messages to (in addition to stderr)
 
 Miscellaneous:
   -h, --help               display this help and exit

@@ -71,9 +71,11 @@ public:
     bool contextMenuActive();
     QString getFilterFromRowAndColumn(QModelIndex idx);
     void resetColorized();
-    QString packetComment();
-    void setPacketComment(QString new_comment);
+    QString getPacketComment(guint c_number);
+    void addPacketComment(QString new_comment);
+    void setPacketComment(guint c_number, QString new_comment);
     QString allPacketComments();
+    void deleteCommentsFromPackets();
     void deleteAllPacketComments();
     void setVerticalAutoScroll(bool enabled = true);
     void setCaptureInProgress(bool in_progress = false) { capture_in_progress_ = in_progress; tail_at_end_ = in_progress; }
@@ -198,16 +200,3 @@ private slots:
 };
 
 #endif // PACKET_LIST_H
-
-/*
- * Editor modelines
- *
- * Local Variables:
- * c-basic-offset: 4
- * tab-width: 8
- * indent-tabs-mode: nil
- * End:
- *
- * ex: set shiftwidth=4 tabstop=8 expandtab:
- * :indentSize=4:tabSize=8:noTabs=true:
- */

@@ -3,7 +3,6 @@
 # says that recent CMake versions take care of rpathification.
 
 # To do:
-# - Set version in version.h
 # - Add bcond_with clang
 
 %bcond_with	ninja
@@ -50,7 +49,7 @@ Packager:	Gerald Combs <gerald[AT]wireshark.org>
 
 BuildRoot:	/tmp/%{name}-%{version}-%{release}-root-%(%{__id_u} -n)
 
-%if 0%{?rhel}
+%if 0%{?rhel} && ( 0%{?rhel} <= 7 )
 BuildRequires:	cmake3 >= 3.5
 %else
 BuildRequires:	cmake >= 3.5
@@ -59,11 +58,13 @@ BuildRequires:  python3
 BuildRequires:	gcc
 BuildRequires:	perl
 BuildRequires:	flex
-BuildRequires:	bison
-%if %{with guides}
-# HTML guides
-BuildRequires:	asciidoctor
-%endif
+# XXX We always require Asciidoctor for packaging builds as of 84ab55cf75,
+# unfortunately it's not evently distributed across distros.
+# CentOS 7: rubygem-asciidoctor
+# CentOS 8: <no package?>
+# Fedora: rubygem-asciidoctor
+# openSUSE 15.2: ruby2.5-rubygem-asciidoctor
+# BuildRequires:	asciidoctor
 
 BuildRequires:	glib2-devel >= 2.32.0
 Requires:	glib2
@@ -112,7 +113,7 @@ Requires:	c-ares
 %endif
 
 %if %{with lua}
-%if 0%{?fedora}
+%if 0%{?fedora} || ( 0%{?rhel} >= 8 )
 BuildRequires:	compat-lua-devel < 5.3
 Requires:	compat-lua < 5.3
 %else
@@ -124,6 +125,12 @@ BuildRequires:	lua-devel < 5.3
 Requires:	lua < 5.3
 %endif
 %endif
+%endif
+
+# Fedora complains about double dash in version.
+# Shut it up just for it.
+%if 0%{?fedora}
+%define _wrong_version_format_terminate_build 0
 %endif
 
 %if %{with nghttp2}
@@ -206,7 +213,7 @@ Requires(pre):	shadow-utils
 BuildRequires:	rpm >= 4.7.0
 %endif
 
-# NOTE: the below description has been copied to wireshark.appdata.xml (in the
+# NOTE: the below description has been copied to org.wireshark.Wireshark.metainfo.xml (in the
 # top-level directory).
 %description
 Wireshark allows you to examine protocol data stored in files or as it is
@@ -226,7 +233,7 @@ Wireshark. A Qt graphical user interface is packaged separately.
 %package	qt
 Summary:	Wireshark's Qt-based GUI
 Group:		Applications/Internet
-# XXX Fedora 33 requires versioned "Obsoletes" declarations.
+# XXX Recent versions of rpm (Fedora 33 et al.) warn about unversioned "Obsoletes".
 Obsoletes:	wireshark-gnome wireshark-gtk
 %description qt
 This package contains the Qt Wireshark GUI and desktop integration files.
@@ -280,22 +287,31 @@ development of Wireshark scripts and plugins.
 # SUSE has a wrong bindir for cmake. Set it to the right one.
 %if 0%{?suse_version}
 %define _bindir /usr/bin
+%if %{with ninja}
+%define __builder %{_bindir}/ninja
+%endif
 %endif
 
-# XXX How do we reliably run CMake for all of CentOS, Fedora, RHEL, and openSUSE?
-# The percent-cmake macro in Fedora >= 33 runs
-# /usr/bin/cmake -S . -B x86_64-redhat-linux-gnu
-# which presumably means we need to use the cmake_build and cmake_install
-# macros described at https://docs.fedoraproject.org/en-US/packaging-guidelines/CMake/
 %if 0%{?rhel}
+%define __ninja /usr/bin/ninja-build
+%endif
+
+# How do we reliably run CMake for all of CentOS, Fedora, RHEL, and openSUSE?
+# https://docs.fedoraproject.org/en-US/packaging-guidelines/CMake/
+# https://fedoraproject.org/wiki/Changes/CMake_to_do_out-of-source_builds
+# https://en.opensuse.org/openSUSE:Build_system_recipes#cmake
+%if 0%{?rhel} && ( 0%{?rhel} <= 7 )
 cmake3 \
 %else
+%if 0%{?el8}
+cmake \
+%else
 %cmake \
+%endif
 %endif
 %if %{with ccache}
   -DENABLE_CCACHE=ON \
 %endif
-  -DCMAKE_INSTALL_PREFIX=@CMAKE_INSTALL_PREFIX@ \
 %if %{with qt5}
   -DBUILD_wireshark=ON \
 %else
@@ -364,34 +380,44 @@ cmake3 \
 %endif
 
 %if %{with ninja}
-# Older RPM-based distributions used ninja-build in order to prevent a collision with
-# the Ninja IRC client: https://bugzilla.redhat.com/show_bug.cgi?id=1166135
-NINJA=$(type ninja >/dev/null 2>&1 && echo ninja || echo ninja-build)
-$NINJA
+%if 0%{?fedora} || ( 0%{?suse_version} && 0%{?sle_version} >= 150200 )
+%cmake_build
+%else
+%ninja_build
+%endif
 %else
 # Suggestion: put this in your ~/.rpmmacros (without the hash sign, of course):
 # %_smp_mflags -j %(grep -c processor /proc/cpuinfo)
-make %{?_smp_mflags}
+make %{?_smp_mflags} -C %{__cmake_builddir}
 %endif
 
 %install
 rm -rf $RPM_BUILD_ROOT
-%if 0%{?suse_version}
+%if 0%{?suse_version} && 0%{?sle_version} <= 150100
 cd build
 %endif
+
 %if %{with ninja}
-NINJA=$(type ninja >/dev/null 2>&1 && echo ninja || echo ninja-build)
-DESTDIR=$RPM_BUILD_ROOT $NINJA install
+%if 0%{?fedora} || ( 0%{?suse_version} && 0%{?sle_version} >= 150200 )
+%cmake_install
+%else
+%ninja_install
+%endif
 %if %{with guides}
-DESTDIR=$RPM_BUILD_ROOT $NINJA install_guides
+%if 0%{?fedora}
+DESTDIR=$RPM_BUILD_ROOT %ninja_build install_guides -C %{__cmake_builddir}
+%else
+DESTDIR=$RPM_BUILD_ROOT %ninja_build install_guides
+%endif
 %endif
 %else
-make DESTDIR=$RPM_BUILD_ROOT install
+make DESTDIR=$RPM_BUILD_ROOT install -C %{__cmake_builddir}
 %if %{with guides}
-make DESTDIR=$RPM_BUILD_ROOT install_guides
+make DESTDIR=$RPM_BUILD_ROOT install_guides -C %{__cmake_builddir}
 %endif
 %endif
-%if 0%{?suse_version}
+
+%if 0%{?suse_version} && 0%{?sle_version} <= 150100
 cd -
 %endif
 
@@ -408,12 +434,12 @@ cd -
 # SUSE's packaging conventions
 # (https://en.opensuse.org/openSUSE:Packaging_Conventions_RPM_Macros#.25suse_update_desktop_file)
 # require this:
-install -Dm 0644 %{buildroot}/usr/local/share/applications/wireshark.desktop %{buildroot}/usr/share/applications/wireshark.desktop
-%suse_update_desktop_file %{name}
+install -Dm 0644 %{buildroot}/usr/local/share/applications/org.wireshark.Wireshark.desktop %{buildroot}/usr/share/applications/org.wireshark.Wireshark.desktop
+%suse_update_desktop_file org.wireshark.Wireshark
 %else
 # Fedora's packaging guidelines (https://fedoraproject.org/wiki/Packaging:Guidelines)
 # require this (at least if desktop-file-install was not used to install it).
-desktop-file-validate %{buildroot}%{_datadir}/applications/wireshark.desktop
+desktop-file-validate %{buildroot}%{_datadir}/applications/org.wireshark.Wireshark.desktop
 %endif
 %endif
 
@@ -451,8 +477,13 @@ update-mime-database %{_datadir}/mime &> /dev/null || :
 %doc AUTHORS COPYING ChangeLog INSTALL NEWS README*
 
 # Include the User Guide:
+%if %{with guides}
 %docdir %{_datadir}/doc/wireshark/
+# HTML manuals are installed to %{_datadir}/wireshark because that is
+# where Wireshark's Help menu expects to launch them from.
+%exclude %{_datadir}/doc/wireshark/*.html
 %{_datadir}/doc/wireshark/
+%endif
 
 # Don't pick up any of the wireshark (GUI) binaries here
 %exclude %{_bindir}/wireshark*
@@ -501,14 +532,14 @@ update-mime-database %{_datadir}/mime &> /dev/null || :
 %if %{with qt5}
 %files qt
 %defattr(-,root,root)
-%{_datadir}/applications/wireshark.desktop
+%{_datadir}/applications/org.wireshark.Wireshark.desktop
 %if 0%{?suse_version}
-/usr/share/applications/wireshark.desktop
+/usr/share/applications/org.wireshark.Wireshark.desktop
 %endif
-%{_datadir}/appdata/wireshark.appdata.xml
+%{_datadir}/metainfo/org.wireshark.Wireshark.metainfo.xml
 %{_datadir}/icons/hicolor/*/apps/*
 %{_datadir}/icons/hicolor/*/mimetypes/*
-%{_datadir}/mime/packages/wireshark.xml
+%{_datadir}/mime/packages/org.wireshark.Wireshark.xml
 %{_bindir}/wireshark
 %{_mandir}/man1/wireshark.*
 %endif
@@ -519,6 +550,12 @@ update-mime-database %{_datadir}/mime &> /dev/null || :
 %{_libdir}/pkgconfig/wireshark.pc
 
 %changelog
+* Mon Mar 29 2021 Joao Valverde
+- Update HTML documentation location
+
+* Thu Nov 26 2020 Gerald Combs
+- Bison is no longer required
+
 * Tue Sep 29 2020 Lin Sun
 - Added opus codec as an option
 

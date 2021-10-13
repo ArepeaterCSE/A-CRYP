@@ -40,6 +40,7 @@ static int hf_can_BOFF = -1;
 static int hf_can_DLEC = -1;
 static int hf_can_TEC = -1;
 static int hf_can_REC = -1;
+static int hf_can_CEL = -1;
 static int hf_can_reserved_bytes = -1;
 
 static int hf_eth_reserved_bytes = -1;
@@ -50,6 +51,7 @@ static int hf_eth_late_collision = -1;
 static int hf_eth_link_up_down = -1;
 static int hf_eth_master_slave = -1;
 static int hf_eth_fcs_unavailable = -1;
+static int hf_eth_rsvd_bit = -1;
 static int hf_eth_speed = -1;
 
 static int hf_eth_crc_error = -1;
@@ -76,6 +78,11 @@ static int hf_ts_last_jump_ns = -1;
 static int hf_ts_utc_leap_sec = -1;
 static int hf_ts_sync_state = -1;
 
+static int hf_dio_overflow_mon_unit = -1;
+static int hf_dio_jump_occurred = -1;
+static int hf_dio_value_type = -1;
+static int hf_dio_reserved_bytes = -1;
+
 static int hf_ebhscr_version = -1;
 static int hf_ebhscr_length = -1;
 static int hf_ebhscr_start_timestamp = -1;
@@ -94,8 +101,8 @@ static int * const can_status_bits[] = {
 	NULL
 };
 
-static  int * const can_mjr_hdr_bits[] = {
-	&hf_can_reserved_bytes,
+static int * const can_mjr_hdr_bits[] = {
+	& hf_can_reserved_bytes,
 	& hf_can_LEC,
 	& hf_can_ERRP,
 	& hf_can_ERRW,
@@ -103,6 +110,7 @@ static  int * const can_mjr_hdr_bits[] = {
 	& hf_can_DLEC,
 	& hf_can_TEC,
 	& hf_can_REC,
+	& hf_can_CEL,
 	NULL
 };
 
@@ -171,6 +179,7 @@ static int * const eth_mjr_hdr_bits[] = {
 	&hf_eth_link_up_down,
 	&hf_eth_master_slave,
 	&hf_eth_fcs_unavailable,
+	&hf_eth_rsvd_bit,
 	&hf_eth_speed,
 	NULL
 };
@@ -240,6 +249,24 @@ static const value_string ts_sync_state_strings[] = {
 	{ 0, NULL },
 };
 
+static int * const dio_status_bits[] = {
+	&hf_dio_overflow_mon_unit,
+	&hf_dio_jump_occurred,
+	NULL
+};
+
+static int * const dio_mjr_hdr_bits[] = {
+	&hf_dio_value_type,
+	&hf_dio_reserved_bytes,
+	NULL
+};
+
+static const val64_string dio_val_type_strings[] = {
+	{ 0,	"Event triggered falling edge" },
+	{ 1,	"Event triggered rising edge" },
+	{ 0, NULL },
+};
+
 static expert_field ei_ebhscr_frame_header = EI_INIT;
 static expert_field ei_ebhscr_err_status_flag = EI_INIT;
 static expert_field ei_ebhscr_info_status_flag = EI_INIT;
@@ -259,6 +286,7 @@ static dissector_table_t subdissector_table;
 #define NMEA_FRAME 0x51
 #define TIME_STATE_FRAME 0x52
 #define CAN_FRAME 0x53
+#define DIO_FRAME 0x56
 #define EBHSCR_HEADER_LENGTH 32
 
 static int dissect_ebhscr_can(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree,
@@ -324,7 +352,7 @@ static int dissect_ebhscr_eth(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tre
 	proto_tree_add_bitmask(ebhscr_packet_header_tree, tvb, 24, hf_ebhscr_mjr_hdr, ett_ebhscr_mjr_hdr,
 							eth_mjr_hdr_bits, ENC_BIG_ENDIAN);
 
-	fsc_not_present = (major_hrd & 0x0000000004000000);
+	fsc_not_present = (major_hrd & 0x0000000400000000);
 
 	/* received hdr only and no data */
 	if (ebhscr_frame_length == EBHSCR_HEADER_LENGTH) {
@@ -360,7 +388,7 @@ static int dissect_ebhscr_nmea(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tr
 
 	next_tvb = tvb_new_subset_length(tvb, 32, ebhscr_current_payload_length);
 	call_data_dissector(next_tvb, pinfo, tree);
-	nmea_str = tvb_get_string_enc(wmem_packet_scope(), tvb, 32, ebhscr_length, ENC_UTF_8);
+	nmea_str = tvb_get_string_enc(pinfo->pool, tvb, 32, ebhscr_length, ENC_UTF_8);
 	col_add_fstr(pinfo->cinfo, COL_INFO, "%s %s", "NMEA:", nmea_str);
 	return tvb_captured_length(tvb);
 }
@@ -409,6 +437,36 @@ static int dissect_ebhscr_ts(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree
 	}
 	if ((ebhscr_status & 0x010) != 0) {
 		proto_tree_add_item(ebhscr_packet_header_tree, hf_ts_sync_state, tvb, 58, 2, ENC_BIG_ENDIAN);
+	}
+
+	next_tvb = tvb_new_subset_length(tvb, 32, ebhscr_current_payload_length);
+	call_data_dissector(next_tvb, pinfo, tree);
+
+	return tvb_captured_length(tvb);
+}
+
+static int
+dissect_ebhscr_dio(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree,
+					proto_tree *ebhscr_packet_header_tree, guint16 ebhscr_status, guint32 ebhscr_frame_length)
+{
+	tvbuff_t* next_tvb;
+	proto_item *ti;
+	guint32 ebhscr_current_payload_length;
+
+	col_set_str(pinfo->cinfo, COL_INFO, "DIO");
+	ebhscr_current_payload_length = ebhscr_frame_length - EBHSCR_HEADER_LENGTH;
+
+	ti = proto_tree_add_bitmask(ebhscr_packet_header_tree, tvb, 2, hf_ebhscr_status,
+								ett_ebhscr_status, dio_status_bits, ENC_BIG_ENDIAN);
+
+	if (ebhscr_status) {
+		expert_add_info(pinfo, ti, &ei_ebhscr_err_status_flag);
+	}
+	proto_tree_add_bitmask(ebhscr_packet_header_tree, tvb, 24, hf_ebhscr_mjr_hdr, ett_ebhscr_mjr_hdr,
+							dio_mjr_hdr_bits, ENC_BIG_ENDIAN);
+
+	if (ebhscr_frame_length == EBHSCR_HEADER_LENGTH) {
+		return tvb_captured_length(tvb);
 	}
 
 	next_tvb = tvb_new_subset_length(tvb, 32, ebhscr_current_payload_length);
@@ -467,7 +525,7 @@ dissect_ebhscr(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _
 			proto_tree_add_item(ebhscr_packet_header_tree, hf_ebhscr_mjr_hdr, tvb, 24, 8, ENC_BIG_ENDIAN);
 			next_tvb = tvb_new_subset_length(tvb, 32, ebhscr_current_payload_length);
 			call_data_dissector(next_tvb, pinfo, tree);
-			col_append_fstr(pinfo->cinfo, COL_INFO, "  %s", tvb_bytes_to_str_punct(wmem_packet_scope(), tvb, 32,
+			col_append_fstr(pinfo->cinfo, COL_INFO, "  %s", tvb_bytes_to_str_punct(pinfo->pool, tvb, 32,
 							ebhscr_current_payload_length, ' '));
 		}
 		return tvb_captured_length(tvb);
@@ -489,6 +547,9 @@ dissect_ebhscr(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _
 
 	else if (ebhscr_major_num == TIME_STATE_FRAME) {
 		dissect_ebhscr_ts(tvb, pinfo, tree, ebhscr_packet_header_tree, ebhscr_status, ebhscr_frame_length);
+	}
+	else if (ebhscr_major_num == DIO_FRAME) {
+		dissect_ebhscr_dio(tvb, pinfo, tree, ebhscr_packet_header_tree, ebhscr_status, ebhscr_frame_length);
 	}
 
 	else {
@@ -633,40 +694,52 @@ proto_register_ebhscr(void)
 			NULL, 0x7F00000000000000,
 			NULL, HFILL }
 		},
+		{ &hf_can_CEL,
+			{ "Can Error Logging Counter", "ebhscr.can.cel",
+			FT_UINT64, BASE_DEC | BASE_VAL64_STRING,
+			NULL, 0x00000000000000FF,
+			NULL, HFILL }
+		},
 		{ &hf_can_reserved_bytes,
 			{ "Reserved Flags", "ebhscr.can.rsv",
 			FT_BOOLEAN, 64, NULL,
-			0x00000000FFFFFFFF,
+			0x00000000FFFFFF00,
 			NULL, HFILL }
 		},
 		{ &hf_eth_reserved_bytes,
 			{ "Reserved Flags", "ebhscr.eth.rsv",
 			FT_BOOLEAN, 64, NULL,
-			0xFFFFFFFF00FF00FF,
+			0xFFF0FF00FFFFFFFF,
 			NULL, HFILL }
 		},
 		{ &hf_eth_link_up_down,
 			{ "Link Up or Down", "ebhscr.eth.lud",
 			FT_UINT64, BASE_HEX | BASE_VAL64_STRING,
-			VALS64(eth_link_strings), 0x0000000001000000,
+			VALS64(eth_link_strings), 0x0000000100000000,
 			NULL, HFILL }
 		},
 		{ &hf_eth_master_slave,
 			{ "Master or Slave (if supported)", "ebhscr.eth.ms",
 			FT_UINT64, BASE_HEX | BASE_VAL64_STRING,
-			VALS64(eth_master_strings), 0x0000000002000000,
+			VALS64(eth_master_strings), 0x0000000200000000,
 			NULL, HFILL }
 		},
 		{ &hf_eth_fcs_unavailable,
 		{ "FCS unavailable", "ebhscr.eth.fcsua",
 			FT_UINT64, BASE_HEX | BASE_VAL64_STRING,
-			VALS64(eth_fcs_strings), 0x0000000004000000,
+			VALS64(eth_fcs_strings), 0x0000000400000000,
+			NULL, HFILL }
+		},
+		{ &hf_eth_rsvd_bit,
+		{ "Reserved", "ebhscr.eth.rsvd",
+			FT_BOOLEAN, 64, NULL,
+			0x0000000800000000,
 			NULL, HFILL }
 		},
 		{ &hf_eth_speed,
 			{ "Ethernet speed", "ebhscr.eth.spd",
 			FT_UINT64, BASE_HEX | BASE_VAL64_STRING,
-			VALS64(eth_speed_strings), 0x00000000F0000000,
+			VALS64(eth_speed_strings), 0x000000F000000000,
 			NULL, HFILL }
 		},
 		{ &hf_eth_crc_error,
@@ -730,27 +803,27 @@ proto_register_ebhscr(void)
 			NULL, HFILL }
 		},
 		{ &hf_eth_tx_trunc,
-			{ "If value 1 then a Truncation occured. The frame is sent truncated.", "ebhscr.eth.trc",
+			{ "If value 1 then a Truncation occurred. The frame is sent truncated.", "ebhscr.eth.trc",
 			FT_BOOLEAN, 64, NULL,
-			0x00000100,
+			0x0001000000000000,
 			NULL, HFILL }
 		},
 		{ &hf_eth_trans_undrun,
-			{ "If value 1 then a Transmitter Underrun occured.", "ebhscr.eth.trudr",
+			{ "If value 1 then a Transmitter Underrun occurred.", "ebhscr.eth.trudr",
 			FT_BOOLEAN, 64, NULL,
-			0x00000200,
+			0x0002000000000000,
 			NULL, HFILL }
 		},
 		{ &hf_eth_retrans_limit,
 			{ "If value 1 then the Retransmission Limit was reached", "ebhscr.eth.rtrlmt",
 			FT_BOOLEAN, 64, NULL,
-			0x00000400,
+			0x0004000000000000,
 			NULL, HFILL }
 		},
 		{ &hf_eth_late_collision,
 			{ "If value 1 then a Late collision was detected.", "ebhscr.eth.ltcls",
 			FT_BOOLEAN, 64, NULL,
-			0x00000800,
+			0x0008000000000000,
 			NULL, HFILL }
 		},
 		{ &hf_ts_time_offset_valid,
@@ -808,6 +881,31 @@ proto_register_ebhscr(void)
 			{ "Sync state", "ebhscr.ts.syn", FT_UINT16, BASE_HEX,
 			VALS(ts_sync_state_strings), 0, NULL, HFILL }
 		},
+		{ &hf_dio_overflow_mon_unit,
+			{ "Overflow in the monitoring unit", "ebhscr.dio.ofw_mon",
+			FT_BOOLEAN, 16,
+			NULL, 0x0001,
+			"Set to 1 in case of an overflow in the monitoring unit. In this case all remaining fields are invalid.", HFILL }
+		},
+		{ &hf_dio_jump_occurred,
+			{ "Time jump occurred", "ebhscr.dio.jump_occ",
+			FT_BOOLEAN, 16,
+			NULL, 0x0400,
+			"Set to 1 if a time jump occurred near the edge and thus the timestamp was estimated.", HFILL }
+		},
+		{ &hf_dio_value_type,
+			{ "Digital IO value type", "ebhscr.dio.valtype",
+			FT_UINT64, BASE_DEC | BASE_VAL64_STRING,
+			VALS64(dio_val_type_strings), 0x0100000000000000,
+			NULL, HFILL }
+		},
+		{ &hf_dio_reserved_bytes,
+			{ "Reserved Flags", "ebhscr.dio.rsv",
+			FT_BOOLEAN, 64, NULL,
+			0x00FFFFFFFFFFFFFF,
+			NULL, HFILL }
+		},
+
 	};
 
 	static gint *ett[] = {

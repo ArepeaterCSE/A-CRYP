@@ -83,6 +83,24 @@ ProtocolExtensionField/id ext_id
 PrivateIE-Field/value private_value
 ProtocolIE-Field/value ie_field_value
 
+GlobalGNB-ID/gNB-ID globalGNB-ID_gNB-ID
+GlobalN3IWF-ID/n3IWF-ID globalN3IWF-ID_n3IWF-ID
+GlobalTNGF-ID/tNGF-ID globalTNGF-ID_tNGF-ID
+GlobalTWIF-ID/tWIF-ID globalTWIF-ID_tWIF-ID
+GlobalW-AGF-ID/w-AGF-ID globalW-AGF-ID_w-AGF-ID
+
+#.FIELD_ATTR
+GlobalGNB-ID/gNB-ID       ABBREV=globalGNB_ID.gNB_ID
+GlobalN3IWF-ID/n3IWF-ID   ABBREV=globalN3IWF_ID_n3IWF_ID
+GlobalTNGF-ID/tNGF-ID     ABBREV=globalTNGF_ID.tNGF_ID
+GlobalTWIF-ID/tWIF-ID     ABBREV=globalTWIF_ID.tWIF_ID
+GlobalW-AGF-ID/w-AGF-ID   ABBREV=globalW_AGF_ID.w_AGF_ID
+UE-associatedLogicalNG-connectionItem/aMF-UE-NGAP-ID ABBREV=AMF_UE_NGAP_ID
+UE-associatedLogicalNG-connectionItem/rAN-UE-NGAP-ID ABBREV=RAN_UE_NGAP_ID
+UE-NGAP-ID-pair/aMF-UE-NGAP-ID ABBREV=AMF_UE_NGAP_ID
+UE-NGAP-ID-pair/rAN-UE-NGAP-ID ABBREV=RAN_UE_NGAP_ID
+UE-NGAP-IDs/aMF-UE-NGAP-ID ABBREV=AMF_UE_NGAP_ID
+
 #.FN_BODY ProtocolIE-ID VAL_PTR=&ngap_data->protocol_ie_id
   struct ngap_private_data *ngap_data = ngap_get_private_data(actx->pinfo);
 %(DEFAULT_BODY)s
@@ -273,20 +291,28 @@ ProtocolIE-Field/value ie_field_value
     /* Don't want elements inside container to write to info column */
     col_set_writable(actx->pinfo->cinfo, COL_INFO, FALSE);
     subtree = proto_item_add_subtree(actx->created_item, ett_ngap_SourceToTarget_TransparentContainer);
-    switch(ngap_data->handover_type_value) {
-    case intra5gs:
-    case eps_to_5gs:
-      dissect_ngap_SourceNGRANNode_ToTargetNGRANNode_TransparentContainer_PDU(parameter_tvb, actx->pinfo, subtree, NULL);
-      break;
-    case fivegs_to_eps:
-      dissect_s1ap_SourceeNB_ToTargeteNB_TransparentContainer_PDU(parameter_tvb, actx->pinfo, subtree, NULL);
-      break;
-    case fivegs_to_utran:
-      dissect_rrc_ToTargetRNC_Container_PDU(parameter_tvb, actx->pinfo, subtree, NULL);
-      break;
-    default:
-      break;
+    TRY {
+
+        switch(ngap_data->handover_type_value) {
+        case intra5gs:
+        case eps_to_5gs:
+            dissect_ngap_SourceNGRANNode_ToTargetNGRANNode_TransparentContainer_PDU(parameter_tvb, actx->pinfo, subtree, NULL);
+            break;
+        case fivegs_to_eps:
+            dissect_s1ap_SourceeNB_ToTargeteNB_TransparentContainer_PDU(parameter_tvb, actx->pinfo, subtree, NULL);
+            break;
+        case fivegs_to_utran:
+            dissect_rrc_ToTargetRNC_Container_PDU(parameter_tvb, actx->pinfo, subtree, NULL);
+            break;
+        default:
+            break;
+        }
     }
+    CATCH_BOUNDS_ERRORS {
+          show_exception(tvb, actx->pinfo, tree, EXCEPT_CODE, GET_MESSAGE);
+    }
+    ENDTRY;
+
     /* Enable writing of the column again */
     col_set_writable(actx->pinfo->cinfo, COL_INFO, TRUE);
   }
@@ -317,11 +343,7 @@ ProtocolIE-Field/value ie_field_value
         break;
       }
     } else {
-      if (ngap_dissect_target_ng_ran_container_as == NGAP_NG_RAN_CONTAINER_GNB) {
-        dissect_ngap_TargetNGRANNode_ToSourceNGRANNode_TransparentContainer_PDU(parameter_tvb, actx->pinfo, subtree, NULL);
-      } else if (ngap_dissect_target_ng_ran_container_as == NGAP_NG_RAN_CONTAINER_NG_ENB) {
-        dissect_s1ap_TargeteNB_ToSourceeNB_TransparentContainer_PDU(parameter_tvb, actx->pinfo, subtree, NULL);
-      }
+      dissect_ngap_TargetNGRANNode_ToSourceNGRANNode_TransparentContainer_PDU(parameter_tvb, actx->pinfo, subtree, NULL);
     }
     /* Enable writing of the column again */
     col_set_writable(actx->pinfo->cinfo, COL_INFO, TRUE);
@@ -408,6 +430,11 @@ RepetitionPeriod DISPLAY=BASE_DEC|BASE_UNIT_STRING STRINGS=&units_seconds
                                         hf_ngap_WarningMessageContents_nb_pages, hf_ngap_WarningMessageContents_decoded_page);
   }
 
+#.FN_BODY EPS-TAI
+  struct ngap_private_data *ngap_data = ngap_get_private_data(actx->pinfo);
+  ngap_data->number_type = E212_TAI;
+%(DEFAULT_BODY)s
+
 #.TYPE_ATTR
 EPS-TAC TYPE = FT_UINT16 DISPLAY = BASE_DEC_HEX
 #.FN_BODY EPS-TAC VAL_PTR = &parameter_tvb HF_INDEX = -1
@@ -419,8 +446,8 @@ EPS-TAC TYPE = FT_UINT16 DISPLAY = BASE_DEC_HEX
 
 #.FN_BODY TAI
   struct ngap_private_data *ngap_data = ngap_get_private_data(actx->pinfo);
-
-  ngap_data->tai = wmem_new0(wmem_packet_scope(), struct ngap_tai);
+  ngap_data->number_type = E212_5GSTAI;
+  ngap_data->tai = wmem_new0(actx->pinfo->pool, struct ngap_tai);
 %(DEFAULT_BODY)s
   if (!PINFO_FD_VISITED(actx->pinfo) && ngap_data->ngap_conv &&
       (ngap_data->message_type == INITIATING_MESSAGE) &&
@@ -461,10 +488,12 @@ TAC TYPE = FT_UINT24 DISPLAY = BASE_DEC_HEX
   tvbuff_t *parameter_tvb = NULL;
   proto_tree *subtree;
   struct ngap_private_data *ngap_data = ngap_get_private_data(actx->pinfo);
+  e212_number_type_t number_type = ngap_data->number_type;
+  ngap_data->number_type = E212_NONE;
 %(DEFAULT_BODY)s
   if (parameter_tvb) {
     subtree = proto_item_add_subtree(actx->created_item, ett_ngap_PLMNIdentity);
-    dissect_e212_mcc_mnc(parameter_tvb, actx->pinfo, subtree, 0, E212_NONE, FALSE);
+    dissect_e212_mcc_mnc(parameter_tvb, actx->pinfo, subtree, 0, number_type, FALSE);
     if (ngap_data->supported_ta) {
       guint32 plmn = tvb_get_ntoh24(parameter_tvb, 0);
       wmem_array_append_one(ngap_data->supported_ta->plmn, plmn);
@@ -473,6 +502,11 @@ TAC TYPE = FT_UINT24 DISPLAY = BASE_DEC_HEX
     }
   }
 
+#.FN_BODY GUAMI
+  struct ngap_private_data *ngap_data = ngap_get_private_data(actx->pinfo);
+  ngap_data->number_type = E212_GUAMI;
+%(DEFAULT_BODY)s
+
 #.FN_HDR SupportedTAItem
   struct ngap_private_data *ngap_data = ngap_get_private_data(actx->pinfo);
 
@@ -480,8 +514,8 @@ TAC TYPE = FT_UINT24 DISPLAY = BASE_DEC_HEX
       (ngap_data->message_type == INITIATING_MESSAGE) &&
       ((ngap_data->procedure_code == id_NGSetup) ||
        (ngap_data->procedure_code == id_RANConfigurationUpdate))) {
-    ngap_data->supported_ta = wmem_new0(wmem_packet_scope(), struct ngap_supported_ta);
-    ngap_data->supported_ta->plmn = wmem_array_new(wmem_packet_scope(), sizeof(guint32));
+    ngap_data->supported_ta = wmem_new0(actx->pinfo->pool, struct ngap_supported_ta);
+    ngap_data->supported_ta->plmn = wmem_array_new(actx->pinfo->pool, sizeof(guint32));
   }
 
 #.FN_FTR SupportedTAItem
@@ -547,6 +581,11 @@ TAC TYPE = FT_UINT24 DISPLAY = BASE_DEC_HEX
   proto_tree_add_item(subtree, hf_ngap_NGRANTraceID_TraceID, parameter_tvb, 3, 3, ENC_BIG_ENDIAN);
   proto_tree_add_item(subtree, hf_ngap_NGRANTraceID_TraceRecordingSessionReference, parameter_tvb, 6, 2, ENC_BIG_ENDIAN);
 
+#.FN_BODY NR-CGI
+  struct ngap_private_data *ngap_data = ngap_get_private_data(actx->pinfo);
+  ngap_data->number_type = E212_NRCGI;
+%(DEFAULT_BODY)s
+
 #.FIELD_ATTR
 NR-CGI/nRCellIdentity ABBREV=NRCellIdentity TYPE=FT_UINT40 DISPLAY=BASE_HEX
 
@@ -557,6 +596,11 @@ NR-CGI/nRCellIdentity ABBREV=NRCellIdentity TYPE=FT_UINT40 DISPLAY=BASE_HEX
     guint64 cell_id = tvb_get_bits64(cell_id_tvb, 0, 36, ENC_BIG_ENDIAN);
     actx->created_item = proto_tree_add_uint64(tree, hf_index, cell_id_tvb, 0, 5, cell_id);
   }
+
+#.FN_BODY EUTRA-CGI
+  struct ngap_private_data *ngap_data = ngap_get_private_data(actx->pinfo);
+  ngap_data->number_type = E212_ECGI;
+%(DEFAULT_BODY)s
 
 #.FIELD_ATTR
 EUTRA-CGI/eUTRACellIdentity ABBREV=EUTRACellIdentity TYPE=FT_UINT32 DISPLAY=BASE_HEX
@@ -643,10 +687,12 @@ PortNumber TYPE = FT_UINT16 DISPLAY = BASE_DEC
     proto_tree *subtree;
     GlobalRANNodeID_enum ranmode_id;
 
-    if (ngap_data->transparent_container_type == SOURCE_TO_TARGET_TRANSPARENT_CONTAINER) {
-      ranmode_id = ngap_get_ranmode_id(&actx->pinfo->dst, actx->pinfo->destport, actx->pinfo);
-    } else if (ngap_data->transparent_container_type == TARGET_TO_SOURCE_TRANSPARENT_CONTAINER) {
-      ranmode_id = ngap_get_ranmode_id(&actx->pinfo->src, actx->pinfo->srcport, actx->pinfo);
+    if (ngap_data->transparent_container_type == SOURCE_TO_TARGET_TRANSPARENT_CONTAINER ||
+        ngap_data->transparent_container_type == TARGET_TO_SOURCE_TRANSPARENT_CONTAINER) {
+      if (actx->pinfo->destport == gbl_ngapSctpPort)
+        ranmode_id = ngap_get_ranmode_id(&actx->pinfo->src, actx->pinfo->srcport, actx->pinfo);
+      else
+        ranmode_id = ngap_get_ranmode_id(&actx->pinfo->dst, actx->pinfo->destport, actx->pinfo);
     } else {
       ranmode_id = (GlobalRANNodeID_enum)-1;
     }
@@ -712,18 +758,25 @@ RecommendedCellItem/timeStayedInCell DISPLAY=BASE_DEC|BASE_UNIT_STRING STRINGS=&
 
 %(DEFAULT_BODY)s
   if (parameter_tvb) {
+    proto_tree *subtree;
+    volatile dissector_handle_t handle;
+    subtree = proto_item_add_subtree(actx->created_item, ett_ngap_UERadioCapability);
     if (ngap_data->procedure_code == id_UERadioCapability_EUTRA_Format) {
-      if (lte_rrc_ue_radio_access_cap_info_handle) {
-        proto_tree *subtree;
-
-        subtree = proto_item_add_subtree(actx->created_item, ett_ngap_UERadioCapability);
-        call_dissector(lte_rrc_ue_radio_access_cap_info_handle, parameter_tvb, actx->pinfo, subtree);
+      handle = lte_rrc_ue_radio_access_cap_info_handle;
+    } else if ((ngap_is_nbiot_ue(actx->pinfo) && ngap_dissect_lte_container_as == NGAP_LTE_CONTAINER_AUTOMATIC) ||
+               (ngap_dissect_lte_container_as == NGAP_LTE_CONTAINER_NBIOT)) {
+      handle = lte_rrc_ue_radio_access_cap_info_nb_handle;
+    } else {
+      handle = nr_rrc_ue_radio_access_cap_info_handle;
+    }
+    if (handle) {
+      TRY {
+        call_dissector(handle, parameter_tvb, actx->pinfo, subtree);
       }
-    } else if (nr_rrc_ue_radio_access_cap_info_handle) {
-      proto_tree *subtree;
-
-      subtree = proto_item_add_subtree(actx->created_item, ett_ngap_UERadioCapability);
-      call_dissector(nr_rrc_ue_radio_access_cap_info_handle, parameter_tvb, actx->pinfo, subtree);
+      CATCH_BOUNDS_ERRORS {
+        show_exception(parameter_tvb, actx->pinfo, subtree, EXCEPT_CODE, GET_MESSAGE);
+      }
+      ENDTRY;
     }
   }
 
@@ -973,13 +1026,13 @@ ExtendedPacketDelayBudget DISPLAY=BASE_CUSTOM STRINGS=CF_FUNC(ngap_ExtendedPacke
 %(DEFAULT_BODY)s
   if (parameter_tvb) {
     static int * const fields[] = {
-      &hf_ngap_RATRestrictionInformation_e_UTRA,
-      &hf_ngap_RATRestrictionInformation_nR,
-      &hf_ngap_RATRestrictionInformation_nR_unlicensed,
-      &hf_ngap_RATRestrictionInformation_reserved,
+      &hf_ngap_primaryRATRestriction_e_UTRA,
+      &hf_ngap_primaryRATRestriction_nR,
+      &hf_ngap_primaryRATRestriction_nR_unlicensed,
+      &hf_ngap_primaryRATRestriction_reserved,
       NULL
     };
-    proto_tree *subtree = proto_item_add_subtree(actx->created_item, ett_ngap_RATRestrictionInformation);
+    proto_tree *subtree = proto_item_add_subtree(actx->created_item, ett_ngap_primaryRATRestriction);
     proto_tree_add_bitmask_list(subtree, parameter_tvb, 0, 1, fields, ENC_BIG_ENDIAN);
   }
 
@@ -988,15 +1041,21 @@ ExtendedPacketDelayBudget DISPLAY=BASE_CUSTOM STRINGS=CF_FUNC(ngap_ExtendedPacke
 %(DEFAULT_BODY)s
   if (parameter_tvb) {
     static int * const fields[] = {
-      &hf_ngap_RATRestrictionInformation_e_UTRA,
-      &hf_ngap_RATRestrictionInformation_nR,
-      &hf_ngap_RATRestrictionInformation_nR_unlicensed,
-      &hf_ngap_RATRestrictionInformation_reserved,
+      &hf_ngap_secondaryRATRestriction_e_UTRA,
+      &hf_ngap_secondaryRATRestriction_nR,
+      &hf_ngap_secondaryRATRestriction_e_UTRA_unlicensed,
+      &hf_ngap_secondaryRATRestriction_nR_unlicensed,
+      &hf_ngap_secondaryRATRestriction_reserved,
       NULL
     };
-    proto_tree *subtree = proto_item_add_subtree(actx->created_item, ett_ngap_RATRestrictionInformation);
+    proto_tree *subtree = proto_item_add_subtree(actx->created_item, ett_ngap_secondaryRATRestriction);
     proto_tree_add_bitmask_list(subtree, parameter_tvb, 0, 1, fields, ENC_BIG_ENDIAN);
   }
+
+#.FN_BODY LAI
+  struct ngap_private_data *ngap_data = ngap_get_private_data(actx->pinfo);
+  ngap_data->number_type = E212_LAI;
+%(DEFAULT_BODY)s
 
 #.TYPE_ATTR
 LAC TYPE = FT_UINT16 DISPLAY = BASE_DEC_HEX
@@ -1102,6 +1161,44 @@ FiveG-TMSI TYPE = FT_UINT32 DISPLAY = BASE_DEC_HEX
     ti = proto_tree_add_item(tree, hf_3gpp_tmsi, tvb, 0, 4, ENC_BIG_ENDIAN);
     proto_item_set_hidden(ti);
   }
+
+#.FN_BODY GlobalCable-ID VAL_PTR=&parameter_tvb
+  tvbuff_t *parameter_tvb = NULL;
+%(DEFAULT_BODY)s
+  if (parameter_tvb) {
+    proto_tree *subtree = proto_item_add_subtree(actx->created_item, ett_ngap_GlobalCable_ID);
+    proto_tree_add_item(subtree, hf_ngap_GlobalCable_ID_str, parameter_tvb, 0, -1, ENC_UTF_8 | ENC_NA);
+  }
+
+#.TYPE_ATTR
+QosMonitoringReportingFrequency DISPLAY=BASE_DEC|BASE_UNIT_STRING STRINGS=&units_seconds
+
+#.FN_BODY UpdateFeedback VAL_PTR=&parameter_tvb
+  tvbuff_t *parameter_tvb = NULL;
+%(DEFAULT_BODY)s
+  if (parameter_tvb) {
+    static int * const fields[] = {
+      &hf_ngap_UpdateFeedback_CN_PDB_DL,
+      &hf_ngap_UpdateFeedback_CN_PDB_UL,
+      &hf_ngap_UpdateFeedback_reserved,
+      NULL
+    };
+    proto_tree *subtree = proto_item_add_subtree(actx->created_item, ett_ngap_UpdateFeedback);
+    proto_tree_add_bitmask_list(subtree, parameter_tvb, 0, 1, fields, ENC_BIG_ENDIAN);
+  }
+
+#.FN_BODY PDUSessionResourceSetupRequestTransfer
+volatile guint32 _offset;
+  _offset = offset;
+        TRY {
+  _offset = dissect_per_sequence(tvb, _offset, actx, tree, hf_index,
+                                   ett_ngap_PDUSessionResourceSetupRequestTransfer, PDUSessionResourceSetupRequestTransfer_sequence);
+        }
+        CATCH_BOUNDS_ERRORS {
+          show_exception(tvb, actx->pinfo, tree, EXCEPT_CODE, GET_MESSAGE);
+        }
+        ENDTRY;
+  offset = _offset;
 
 #.ASSIGN_VALUE_TO_TYPE  # NGAP does not have constants assigned to types, they are pure INTEGER
 # ProcedureCode
@@ -1448,6 +1545,15 @@ id-ExtendedTAISliceSupportList                   ProtocolIE-ID
 id-ConfiguredTACIndication                       ProtocolIE-ID
 id-Extended-RANNodeName                          ProtocolIE-ID
 id-Extended-AMFName                              ProtocolIE-ID
+id-GlobalCable-ID                                ProtocolIE-ID
+id-QosMonitoringReportingFrequency               ProtocolIE-ID
+id-QosFlowParametersList                         ProtocolIE-ID
+id-QosFlowFeedbackList                           ProtocolIE-ID
+id-BurstArrivalTimeDownlink                      ProtocolIE-ID
+id-ExtendedUEIdentityIndexValue                  ProtocolIE-ID
+id-PduSessionExpectedUEActivityBehaviour         ProtocolIE-ID
+id-MicoAllPLMN                                   ProtocolIE-ID
+id-QosFlowFailedToSetupList                      ProtocolIE-ID
 #.END
 
 
@@ -1677,6 +1783,7 @@ EarlyStatusTransfer-TransparentContainer    N ngap.ies id-EarlyStatusTransfer-Tr
 NotifySourceNGRANNode                       N ngap.ies id-NotifySourceNGRANNode
 Extended-RANNodeName                        N ngap.ies id-Extended-RANNodeName
 Extended-AMFName                            N ngap.ies id-Extended-AMFName
+GlobalCable-ID                              N ngap.ies id-GlobalCable-ID
 
 #NGAP-PROTOCOL-EXTENSION
 
@@ -1735,6 +1842,15 @@ DAPSResponseInfoList                                   N ngap.extension id-DAPSR
 ExtendedSliceSupportList                               N ngap.extension id-ExtendedSliceSupportList
 ExtendedSliceSupportList                               N ngap.extension id-ExtendedTAISliceSupportList
 ConfiguredTACIndication                                N ngap.extension id-ConfiguredTACIndication
+QosMonitoringReportingFrequency                        N ngap.extension id-QosMonitoringReportingFrequency
+QosFlowParametersList                                  N ngap.extension id-QosFlowParametersList
+QosFlowFeedbackList                                    N ngap.extension id-QosFlowFeedbackList
+BurstArrivalTime                                       N ngap.extension id-BurstArrivalTimeDownlink
+ExtendedUEIdentityIndexValue                           N ngap.extension id-ExtendedUEIdentityIndexValue
+UERadioCapabilityForPaging                             N ngap.extension id-UERadioCapabilityForPaging
+ExpectedUEActivityBehaviour                            N ngap.extension id-PduSessionExpectedUEActivityBehaviour
+MicoAllPLMN                                            N ngap.extension id-MicoAllPLMN
+QosFlowListWithCause                                   N ngap.extension id-QosFlowFailedToSetupList
 
 #NGAP-ELEMENTARY-PROCEDURE
 
@@ -1922,6 +2038,8 @@ HandoverCommandTransfer                        S ngap.n2_ie_type "HANDOVER_CMD"
 HandoverPreparationUnsuccessfulTransfer        S ngap.n2_ie_type "HANDOVER_PREP_FAIL"
 HandoverRequestAcknowledgeTransfer             S ngap.n2_ie_type "HANDOVER_REQ_ACK"
 HandoverResourceAllocationUnsuccessfulTransfer S ngap.n2_ie_type "HANDOVER_RES_ALLOC_FAIL"
+SecondaryRATDataUsageReportTransfer            S ngap.n2_ie_type "SECONDARY_RAT_USAGE"
+PDUSessionResourceModifyIndicationUnsuccessfulTransfer S ngap.n2_ie_type "PDU_RES_MOD_IND_FAIL"
 SourceToTarget-TransparentContainer            S ngap.n2_ie_type "SRC_TO_TAR_CONTAINER"
 TargetToSource-TransparentContainer            S ngap.n2_ie_type "TAR_TO_SRC_CONTAINER"
 RANStatusTransfer-TransparentContainer         S ngap.n2_ie_type "RAN_STATUS_TRANS_CONTAINER"
@@ -1930,295 +2048,392 @@ NRPPa-PDU                                      S ngap.n2_ie_type "NRPPA_PDU"
 UERadioCapability                              S ngap.n2_ie_type "UE_RADIO_CAPABILITY"
 
 #.FN_HDR AMFConfigurationUpdate
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "AMFConfigurationUpdate");
+  set_message_label(actx, MTYPE_AMF_CONFIGURATION_UPDATE);
+  set_stats_message_type(actx->pinfo, MTYPE_AMF_CONFIGURATION_UPDATE);
 
 #.FN_HDR AMFConfigurationUpdateAcknowledge
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "AMFConfigurationUpdateAcknowledge");
+  set_message_label(actx, MTYPE_AMF_CONFIGURATION_UPDATE_ACK);
+  set_stats_message_type(actx->pinfo, MTYPE_AMF_CONFIGURATION_UPDATE_ACK);
 
 #.FN_HDR AMFConfigurationUpdateFailure
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "AMFConfigurationUpdateFailure");
+  set_message_label(actx, MTYPE_AMF_CONFIGURATION_UPDATE_FAILURE);
+  set_stats_message_type(actx->pinfo, MTYPE_AMF_CONFIGURATION_UPDATE_FAILURE);
 
 #.FN_HDR AMFCPRelocationIndication
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "AMFCPRelocationIndication");
+  set_message_label(actx, MTYPE_AMF_CP_RELOCATION_IND);
+  set_stats_message_type(actx->pinfo, MTYPE_AMF_CP_RELOCATION_IND);
 
 #.FN_HDR AMFStatusIndication
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "AMFStatusIndication");
+  set_message_label(actx, MTYPE_AMF_STATUS_IND);
+  set_stats_message_type(actx->pinfo, MTYPE_AMF_STATUS_IND);
 
 #.FN_HDR CellTrafficTrace
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "CellTrafficTrace");
+  set_message_label(actx, MTYPE_CELL_TRAFFIC_TRACE);
+  set_stats_message_type(actx->pinfo, MTYPE_CELL_TRAFFIC_TRACE);
 
 #.FN_HDR ConnectionEstablishmentIndication
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "ConnectionEstablishmentIndication");
+  set_message_label(actx, MTYPE_CONNECTION_ESTAB_IND);
+  set_stats_message_type(actx->pinfo, MTYPE_CONNECTION_ESTAB_IND);
 
 #.FN_HDR DeactivateTrace
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "DeactivateTrace");
+  set_message_label(actx, MTYPE_DEACTIVATE_TRACE);
+  set_stats_message_type(actx->pinfo, MTYPE_DEACTIVATE_TRACE);
 
 #.FN_HDR DownlinkNASTransport
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "DownlinkNASTransport");
+  set_message_label(actx, MTYPE_DOWNLINK_NAS_TRANSPORT);
+  set_stats_message_type(actx->pinfo, MTYPE_DOWNLINK_NAS_TRANSPORT);
 
 #.FN_HDR DownlinkNonUEAssociatedNRPPaTransport
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "DownlinkNonUEAssociatedNRPPaTransport");
+  set_message_label(actx, MTYPE_DOWNLINK_NON_UE_ASSOCIATED_NR_PPA_TRANSPORT);
+  set_stats_message_type(actx->pinfo, MTYPE_DOWNLINK_NON_UE_ASSOCIATED_NR_PPA_TRANSPORT);
 
 #.FN_HDR DownlinkRANConfigurationTransfer
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "DownlinkRANConfigurationTransfer");
+  set_message_label(actx, MTYPE_DOWNLINK_RAN_CONFIGURATION_TRANSFER);
+  set_stats_message_type(actx->pinfo, MTYPE_DOWNLINK_RAN_CONFIGURATION_TRANSFER);
 
 #.FN_HDR DownlinkRANEarlyStatusTransfer
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "DownlinkRANEarlyStatusTransfer");
+  set_message_label(actx, MTYPE_DOWNLINK_RAN_EARLY_STATUS_TRANSFER);
+  set_stats_message_type(actx->pinfo, MTYPE_DOWNLINK_RAN_EARLY_STATUS_TRANSFER);
 
 #.FN_HDR DownlinkRANStatusTransfer
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "DownlinkRANStatusTransfer");
+  set_message_label(actx, MTYPE_DOWNLINK_RAN_STATUS_TRANSFER);
+  set_stats_message_type(actx->pinfo, MTYPE_DOWNLINK_RAN_STATUS_TRANSFER);
 
 #.FN_HDR DownlinkUEAssociatedNRPPaTransport
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "DownlinkUEAssociatedNRPPaTransport");
+  set_message_label(actx, MTYPE_DOWNLINK_UE_ASSOCIATED_NR_PPA_TRANSPORT);
+  set_stats_message_type(actx->pinfo, MTYPE_DOWNLINK_UE_ASSOCIATED_NR_PPA_TRANSPORT);
 
 #.FN_HDR ErrorIndication
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "ErrorIndication");
+  set_message_label(actx, MTYPE_ERROR_INDICATION);
+  set_stats_message_type(actx->pinfo, MTYPE_ERROR_INDICATION);
 
 #.FN_HDR HandoverCancel
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "HandoverCancel");
+  set_message_label(actx, MTYPE_HANDOVER_CANCEL);
+  set_stats_message_type(actx->pinfo, MTYPE_HANDOVER_CANCEL);
 
 #.FN_HDR HandoverCancelAcknowledge
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "HandoverCancelAcknowledge");
+  set_message_label(actx, MTYPE_HANDOVER_CANCEL_ACK);
+  set_stats_message_type(actx->pinfo, MTYPE_HANDOVER_CANCEL_ACK);
 
 #.FN_HDR HandoverNotify
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "HandoverNotify");
+  set_message_label(actx, MTYPE_HANDOVER_NOTIFY);
+  set_stats_message_type(actx->pinfo, MTYPE_HANDOVER_NOTIFY);
 
 #.FN_HDR HandoverRequired
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "HandoverRequired");
+  set_message_label(actx, MTYPE_HANDOVER_REQUIRED);
+  set_stats_message_type(actx->pinfo, MTYPE_HANDOVER_REQUIRED);
 
 #.FN_HDR HandoverCommand
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "HandoverCommand");
+  set_message_label(actx, MTYPE_HANDOVER_COMMAND);
+  set_stats_message_type(actx->pinfo, MTYPE_HANDOVER_COMMAND);
 
 #.FN_HDR HandoverPreparationFailure
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "HandoverPreparationFailure");
+  set_message_label(actx, MTYPE_HANDOVER_PREPARATION_FAILURE);
+  set_stats_message_type(actx->pinfo, MTYPE_HANDOVER_PREPARATION_FAILURE);
 
 #.FN_HDR HandoverRequest
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "HandoverRequest");
+  set_message_label(actx, MTYPE_HANDOVER_REQUEST);
+  set_stats_message_type(actx->pinfo, MTYPE_HANDOVER_REQUEST);
 
 #.FN_HDR HandoverRequestAcknowledge
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "HandoverRequestAcknowledge");
+  set_message_label(actx, MTYPE_HANDOVER_REQUEST_ACK);
+  set_stats_message_type(actx->pinfo, MTYPE_HANDOVER_REQUEST_ACK);
 
 #.FN_HDR HandoverFailure
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "HandoverFailure");
+  set_message_label(actx, MTYPE_HANDOVER_FAILURE);
+  set_stats_message_type(actx->pinfo, MTYPE_HANDOVER_FAILURE);
 
 #.FN_HDR HandoverSuccess
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "HandoverSuccess");
+  set_message_label(actx, MTYPE_HANDOVER_SUCCESS);
+  set_stats_message_type(actx->pinfo, MTYPE_HANDOVER_SUCCESS);
 
 #.FN_HDR InitialContextSetupRequest
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "InitialContextSetupRequest");
+  set_message_label(actx, MTYPE_INITIAL_CONTEXT_SETUP_REQUEST);
+  set_stats_message_type(actx->pinfo, MTYPE_INITIAL_CONTEXT_SETUP_REQUEST);
 
 #.FN_HDR InitialContextSetupResponse
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "InitialContextSetupResponse");
+  set_message_label(actx, MTYPE_INITIAL_CONTEXT_SETUP_RESPONSE);
+  set_stats_message_type(actx->pinfo, MTYPE_INITIAL_CONTEXT_SETUP_RESPONSE);
 
 #.FN_HDR InitialContextSetupFailure
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "InitialContextSetupFailure");
+  set_message_label(actx, MTYPE_INITIAL_CONTEXT_SETUP_FAILURE);
+  set_stats_message_type(actx->pinfo, MTYPE_INITIAL_CONTEXT_SETUP_FAILURE);
 
 #.FN_HDR InitialUEMessage
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "InitialUEMessage");
+  set_message_label(actx, MTYPE_INITIAL_UE_MESSAGE);
+  set_stats_message_type(actx->pinfo, MTYPE_INITIAL_UE_MESSAGE);
 
 #.FN_HDR LocationReport
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "LocationReport");
+  set_message_label(actx, MTYPE_LOCATION_REPORT);
+  set_stats_message_type(actx->pinfo, MTYPE_LOCATION_REPORT);
 
 #.FN_HDR LocationReportingControl
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "LocationReportingControl");
+  set_message_label(actx, MTYPE_LOCATION_REPORTING_CONTROL);
+  set_stats_message_type(actx->pinfo, MTYPE_LOCATION_REPORTING_CONTROL);
 
 #.FN_HDR LocationReportingFailureIndication
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "LocationReportingFailureIndication");
+  set_message_label(actx, MTYPE_LOCATION_REPORTING_FAILURE_IND);
+  set_stats_message_type(actx->pinfo, MTYPE_LOCATION_REPORTING_FAILURE_IND);
 
 #.FN_HDR NASNonDeliveryIndication
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "NASNonDeliveryIndication");
+  set_message_label(actx, MTYPE_NAS_NON_DELIVERY_IND);
+  set_stats_message_type(actx->pinfo, MTYPE_NAS_NON_DELIVERY_IND);
 
 #.FN_HDR NGReset
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "NGReset");
+  set_message_label(actx, MTYPE_NG_RESET);
+  set_stats_message_type(actx->pinfo, MTYPE_NG_RESET);
 
 #.FN_HDR NGResetAcknowledge
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "NGResetAcknowledge");
+  set_message_label(actx, MTYPE_NG_RESET_ACK);
+  set_stats_message_type(actx->pinfo, MTYPE_NG_RESET_ACK);
 
 #.FN_HDR NGSetupRequest
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "NGSetupRequest");
+  set_message_label(actx, MTYPE_NG_SETUP_REQUEST);
+  set_stats_message_type(actx->pinfo, MTYPE_NG_SETUP_REQUEST);
 
 #.FN_HDR NGSetupResponse
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "NGSetupResponse");
+  set_message_label(actx, MTYPE_NG_SETUP_RESPONSE);
+  set_stats_message_type(actx->pinfo, MTYPE_NG_SETUP_RESPONSE);
 
 #.FN_HDR NGSetupFailure
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "NGSetupFailure");
+  set_message_label(actx, MTYPE_NG_SETUP_FAILURE);
+  set_stats_message_type(actx->pinfo, MTYPE_NG_SETUP_FAILURE);
 
 #.FN_HDR OverloadStart
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "OverloadStart");
+  set_message_label(actx, MTYPE_OVERLOAD_START);
+  set_stats_message_type(actx->pinfo, MTYPE_OVERLOAD_START);
 
 #.FN_HDR OverloadStop
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "OverloadStop");
+  set_message_label(actx, MTYPE_OVERLOAD_STOP);
+  set_stats_message_type(actx->pinfo, MTYPE_OVERLOAD_STOP);
 
 #.FN_HDR Paging
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "Paging");
+  set_message_label(actx, MTYPE_PAGING);
+  set_stats_message_type(actx->pinfo, MTYPE_PAGING);
 
 #.FN_HDR PathSwitchRequest
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "PathSwitchRequest");
+  set_message_label(actx, MTYPE_PATH_SWITCH_REQUEST);
+  set_stats_message_type(actx->pinfo, MTYPE_PATH_SWITCH_REQUEST);
 
 #.FN_HDR PathSwitchRequestAcknowledge
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "PathSwitchRequestAcknowledge");
+  set_message_label(actx, MTYPE_PATH_SWITCH_REQUEST_ACK);
+  set_stats_message_type(actx->pinfo, MTYPE_PATH_SWITCH_REQUEST_ACK);
 
 #.FN_HDR PathSwitchRequestFailure
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "PathSwitchRequestFailure");
+  set_message_label(actx, MTYPE_PATH_SWITCH_REQUEST_FAILURE);
+  set_stats_message_type(actx->pinfo, MTYPE_PATH_SWITCH_REQUEST_FAILURE);
 
 #.FN_HDR PDUSessionResourceModifyRequest
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "PDUSessionResourceModifyRequest");
+  set_message_label(actx, MTYPE_PDU_SESSION_RESOURCE_MODIFY_REQUEST);
+  set_stats_message_type(actx->pinfo, MTYPE_PDU_SESSION_RESOURCE_MODIFY_REQUEST);
 
 #.FN_HDR PDUSessionResourceModifyResponse
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "PDUSessionResourceModifyResponse");
+  set_message_label(actx, MTYPE_PDU_SESSION_RESOURCE_MODIFY_RESPONSE);
+  set_stats_message_type(actx->pinfo, MTYPE_PDU_SESSION_RESOURCE_MODIFY_RESPONSE);
 
 #.FN_HDR PDUSessionResourceModifyIndication
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "PDUSessionResourceModifyIndication");
+  set_message_label(actx, MTYPE_PDU_SESSION_RESOURCE_MODIFY_IND);
+  set_stats_message_type(actx->pinfo, MTYPE_PDU_SESSION_RESOURCE_MODIFY_IND);
 
 #.FN_HDR PDUSessionResourceModifyConfirm
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "PDUSessionResourceModifyConfirm");
+  set_message_label(actx, MTYPE_PDU_SESSION_RESOURCE_MODIFY_CONFIRM);
+  set_stats_message_type(actx->pinfo, MTYPE_PDU_SESSION_RESOURCE_MODIFY_CONFIRM);
 
 #.FN_HDR PDUSessionResourceNotify
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "PDUSessionResourceNotify");
+  set_message_label(actx, MTYPE_PDU_SESSION_RESOURCE_NOTIFY);
+  set_stats_message_type(actx->pinfo, MTYPE_PDU_SESSION_RESOURCE_NOTIFY);
 
 #.FN_HDR PDUSessionResourceReleaseCommand
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "PDUSessionResourceReleaseCommand");
+  set_message_label(actx, MTYPE_PDU_SESSION_RESOURCE_RELEASE_COMMAND);
+  set_stats_message_type(actx->pinfo, MTYPE_PDU_SESSION_RESOURCE_RELEASE_COMMAND);
 
 #.FN_HDR PDUSessionResourceReleaseResponse
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "PDUSessionResourceReleaseResponse");
+  set_message_label(actx, MTYPE_PDU_SESSION_RESOURCE_RELEASE_RESPONSE);
+  set_stats_message_type(actx->pinfo, MTYPE_PDU_SESSION_RESOURCE_RELEASE_RESPONSE);
 
 #.FN_HDR PDUSessionResourceSetupRequest
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "PDUSessionResourceSetupRequest");
+  set_message_label(actx, MTYPE_PDU_SESSION_RESOURCE_SETUP_REQUEST);
+  set_stats_message_type(actx->pinfo, MTYPE_PDU_SESSION_RESOURCE_SETUP_REQUEST);
 
 #.FN_HDR PDUSessionResourceSetupResponse
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "PDUSessionResourceSetupResponse");
+  set_message_label(actx, MTYPE_PDU_SESSION_RESOURCE_SETUP_RESPONSE);
+  set_stats_message_type(actx->pinfo, MTYPE_PDU_SESSION_RESOURCE_SETUP_RESPONSE);
 
 #.FN_HDR PrivateMessage
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "PrivateMessage");
+  set_message_label(actx, MTYPE_PRIVATE_MESSAGE);
+  set_stats_message_type(actx->pinfo, MTYPE_PRIVATE_MESSAGE);
 
 #.FN_HDR PWSCancelRequest
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "PWSCancelRequest");
+  set_message_label(actx, MTYPE_PWS_CANCEL_REQUEST);
+  set_stats_message_type(actx->pinfo, MTYPE_PWS_CANCEL_REQUEST);
 
 #.FN_HDR PWSCancelResponse
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "PWSCancelResponse");
+  set_message_label(actx, MTYPE_PWS_CANCEL_RESPONSE);
+  set_stats_message_type(actx->pinfo, MTYPE_PWS_CANCEL_RESPONSE);
 
 #.FN_HDR PWSFailureIndication
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "PWSFailureIndication");
+  set_message_label(actx, MTYPE_PWS_FAILURE_INDICATION);
+  set_stats_message_type(actx->pinfo, MTYPE_PWS_FAILURE_INDICATION);
 
 #.FN_HDR PWSRestartIndication
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "PWSRestartIndication");
+  set_message_label(actx, MTYPE_PWS_RESTART_INDICATION);
+  set_stats_message_type(actx->pinfo, MTYPE_PWS_RESTART_INDICATION);
 
 #.FN_HDR RANConfigurationUpdate
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "RANConfigurationUpdate");
+  set_message_label(actx, MTYPE_RAN_CONFIGURATION_UPDATE);
+  set_stats_message_type(actx->pinfo, MTYPE_RAN_CONFIGURATION_UPDATE);
 
 #.FN_HDR RANConfigurationUpdateAcknowledge
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "RANConfigurationUpdateAcknowledge");
+  set_message_label(actx, MTYPE_RAN_CONFIGURATION_UPDATE_ACK);
+  set_stats_message_type(actx->pinfo, MTYPE_RAN_CONFIGURATION_UPDATE_ACK);
 
 #.FN_HDR RANConfigurationUpdateFailure
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "RANConfigurationUpdateFailure");
+  set_message_label(actx, MTYPE_RAN_CONFIGURATION_UPDATE_FAILURE);
+  set_stats_message_type(actx->pinfo, MTYPE_RAN_CONFIGURATION_UPDATE_FAILURE);
 
 #.FN_HDR RANCPRelocationIndication
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "RANCPRelocationIndication");
+  set_message_label(actx, MTYPE_RAN_CP_RELOCATION_IND);
+  set_stats_message_type(actx->pinfo, MTYPE_RAN_CP_RELOCATION_IND);
 
 #.FN_HDR RerouteNASRequest
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "RerouteNASRequest");
+  set_message_label(actx, MTYPE_REROUTE_NAS_REQUEST);
+  set_stats_message_type(actx->pinfo, MTYPE_REROUTE_NAS_REQUEST);
 
 #.FN_HDR RetrieveUEInformation
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "RetrieveUEInformation");
+  set_message_label(actx, MTYPE_RETRIEVE_UE_INFORMATION);
+  set_stats_message_type(actx->pinfo, MTYPE_RETRIEVE_UE_INFORMATION);
 
 #.FN_HDR RRCInactiveTransitionReport
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "RRCInactiveTransitionReport");
+  set_message_label(actx, MTYPE_RRC_INACTIVE_TRANSITION_REPORT);
+  set_stats_message_type(actx->pinfo, MTYPE_RRC_INACTIVE_TRANSITION_REPORT);
 
 #.FN_HDR SecondaryRATDataUsageReport
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "SecondaryRATDataUsageReport");
+  set_message_label(actx, MTYPE_SECONDARY_RAT_DATA_USAGE_REPORT);
+  set_stats_message_type(actx->pinfo, MTYPE_SECONDARY_RAT_DATA_USAGE_REPORT);
 
 #.FN_HDR TraceFailureIndication
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "TraceFailureIndication");
+  set_message_label(actx, MTYPE_TRACE_FAILURE_IND);
+  set_stats_message_type(actx->pinfo, MTYPE_TRACE_FAILURE_IND);
 
 #.FN_HDR TraceStart
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "TraceStart");
+  set_message_label(actx, MTYPE_TRACE_START);
+  set_stats_message_type(actx->pinfo, MTYPE_TRACE_START);
 
 #.FN_HDR UEContextModificationRequest
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "UEContextModificationRequest");
+  set_message_label(actx, MTYPE_UE_CONTEXT_MODIFICATION_REQUEST);
+  set_stats_message_type(actx->pinfo, MTYPE_UE_CONTEXT_MODIFICATION_REQUEST);
 
 #.FN_HDR UEContextModificationResponse
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "UEContextModificationResponse");
+  set_message_label(actx, MTYPE_UE_CONTEXT_MODIFICATION_RESPONSE);
+  set_stats_message_type(actx->pinfo, MTYPE_UE_CONTEXT_MODIFICATION_RESPONSE);
 
 #.FN_HDR UEContextModificationFailure
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "UEContextModificationFailure");
+  set_message_label(actx, MTYPE_UE_CONTEXT_MODIFICATION_FAILURE);
+  set_stats_message_type(actx->pinfo, MTYPE_UE_CONTEXT_MODIFICATION_FAILURE);
 
 #.FN_HDR UEContextReleaseCommand
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "UEContextReleaseCommand");
+  set_message_label(actx, MTYPE_UE_CONTEXT_RELEASE_COMMAND);
+  set_stats_message_type(actx->pinfo, MTYPE_UE_CONTEXT_RELEASE_COMMAND);
 
 #.FN_HDR UEContextReleaseComplete
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "UEContextReleaseComplete");
+  set_message_label(actx, MTYPE_UE_CONTEXT_RELEASE_COMPLETE);
+  set_stats_message_type(actx->pinfo, MTYPE_UE_CONTEXT_RELEASE_COMPLETE);
 
 #.FN_HDR UEContextReleaseRequest
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "UEContextReleaseRequest");
+  set_message_label(actx, MTYPE_UE_CONTEXT_RELEASE_REQUEST);
+  set_stats_message_type(actx->pinfo, MTYPE_UE_CONTEXT_RELEASE_REQUEST);
 
 #.FN_HDR UEContextResumeRequest
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "UEContextResumeRequest");
+  set_message_label(actx, MTYPE_UE_CONTEXT_RESUME_REQUEST);
+  set_stats_message_type(actx->pinfo, MTYPE_UE_CONTEXT_RESUME_REQUEST);
 
 #.FN_HDR UEContextResumeResponse
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "UEContextResumeResponse");
+  set_message_label(actx, MTYPE_UE_CONTEXT_RESUME_RESPONSE);
+  set_stats_message_type(actx->pinfo, MTYPE_UE_CONTEXT_RESUME_RESPONSE);
 
 #.FN_HDR UEContextResumeFailure
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "UEContextResumeFailure");
+  set_message_label(actx, MTYPE_UE_CONTEXT_RESUME_FAILURE);
+  set_stats_message_type(actx->pinfo, MTYPE_UE_CONTEXT_RESUME_FAILURE);
 
 #.FN_HDR UEContextSuspendRequest
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "UEContextSuspendRequest");
+  set_message_label(actx, MTYPE_UE_CONTEXT_SUSPEND_REQUEST);
+  set_stats_message_type(actx->pinfo, MTYPE_UE_CONTEXT_SUSPEND_REQUEST);
 
 #.FN_HDR UEContextSuspendResponse
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "UEContextSuspendResponse");
+  set_message_label(actx, MTYPE_UE_CONTEXT_SUSPEND_RESPONSE);
+  set_stats_message_type(actx->pinfo, MTYPE_UE_CONTEXT_SUSPEND_RESPONSE);
 
 #.FN_HDR UEContextSuspendFailure
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "UEContextSuspendFailure");
+  set_message_label(actx, MTYPE_UE_CONTEXT_SUSPEND_FAILURE);
+  set_stats_message_type(actx->pinfo, MTYPE_UE_CONTEXT_SUSPEND_FAILURE);
 
 #.FN_HDR UEInformationTransfer
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "UEInformationTransfer");
+  set_message_label(actx, MTYPE_UE_INFORMATION_TRANSFER);
+  set_stats_message_type(actx->pinfo, MTYPE_UE_INFORMATION_TRANSFER);
 
 #.FN_HDR UERadioCapabilityCheckRequest
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "UERadioCapabilityCheckRequest");
+  set_message_label(actx, MTYPE_UE_RADIO_CAPABILITY_CHECK_REQUEST);
+  set_stats_message_type(actx->pinfo, MTYPE_UE_RADIO_CAPABILITY_CHECK_REQUEST);
 
 #.FN_HDR UERadioCapabilityCheckResponse
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "UERadioCapabilityCheckResponse");
+  set_message_label(actx, MTYPE_UE_RADIO_CAPABILITY_CHECK_RESPONSE);
+  set_stats_message_type(actx->pinfo, MTYPE_UE_RADIO_CAPABILITY_CHECK_RESPONSE);
 
 #.FN_HDR UERadioCapabilityIDMappingRequest
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "UERadioCapabilityIDMappingRequest");
+  set_message_label(actx, MTYPE_UE_RADIO_CAPABILITY_ID_MAPPING_REQUEST);
+  set_stats_message_type(actx->pinfo, MTYPE_UE_RADIO_CAPABILITY_ID_MAPPING_REQUEST);
 
 #.FN_HDR UERadioCapabilityIDMappingResponse
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "UERadioCapabilityIDMappingResponse");
+  set_message_label(actx, MTYPE_UE_RADIO_CAPABILITY_ID_MAPPING_RESPONSE);
+  set_stats_message_type(actx->pinfo, MTYPE_UE_RADIO_CAPABILITY_ID_MAPPING_RESPONSE);
 
 #.FN_HDR UERadioCapabilityInfoIndication
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "UERadioCapabilityInfoIndication");
+  set_message_label(actx, MTYPE_UE_RADIO_CAPABILITY_INFO_IND);
+  set_stats_message_type(actx->pinfo, MTYPE_UE_RADIO_CAPABILITY_INFO_IND);
 
 #.FN_HDR UETNLABindingReleaseRequest
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "UETNLABindingReleaseRequest");
+  set_message_label(actx, MTYPE_UE_TN_LAB_BINDING_RELEASE_REQUEST);
+  set_stats_message_type(actx->pinfo, MTYPE_UE_TN_LAB_BINDING_RELEASE_REQUEST);
 
 #.FN_HDR UplinkNASTransport
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "UplinkNASTransport");
+  set_message_label(actx, MTYPE_UPLINK_NAS_TRANSPORT);
+  set_stats_message_type(actx->pinfo, MTYPE_UPLINK_NAS_TRANSPORT);
 
 #.FN_HDR UplinkNonUEAssociatedNRPPaTransport
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "UplinkNonUEAssociatedNRPPaTransport");
+  set_message_label(actx, MTYPE_UPLINK_NON_UE_ASSOCIATED_NR_PPA_TRANSPORT);
+  set_stats_message_type(actx->pinfo, MTYPE_UPLINK_NON_UE_ASSOCIATED_NR_PPA_TRANSPORT);
 
 #.FN_HDR UplinkRANConfigurationTransfer
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "UplinkRANConfigurationTransfer");
+  set_message_label(actx, MTYPE_UPLINK_RAN_CONFIGURATION_TRANSFER);
+  set_stats_message_type(actx->pinfo, MTYPE_UPLINK_RAN_CONFIGURATION_TRANSFER);
 
 #.FN_HDR UplinkRANEarlyStatusTransfer
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "UplinkRANEarlyStatusTransfer");
+  set_message_label(actx, MTYPE_UPLINK_RAN_EARLY_STATUS_TRANSFER);
+  set_stats_message_type(actx->pinfo, MTYPE_UPLINK_RAN_EARLY_STATUS_TRANSFER);
 
 #.FN_HDR UplinkRANStatusTransfer
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "UplinkRANStatusTransfer");
+  set_message_label(actx, MTYPE_UPLINK_RAN_STATUS_TRANSFER);
+  set_stats_message_type(actx->pinfo, MTYPE_UPLINK_RAN_STATUS_TRANSFER);
 
 #.FN_HDR UplinkUEAssociatedNRPPaTransport
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "UplinkUEAssociatedNRPPaTransport");
+  set_message_label(actx, MTYPE_UPLINK_UE_ASSOCIATED_NR_PPA_TRANSPORT);
+  set_stats_message_type(actx->pinfo, MTYPE_UPLINK_UE_ASSOCIATED_NR_PPA_TRANSPORT);
 
 #.FN_HDR WriteReplaceWarningRequest
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "WriteReplaceWarningRequest");
+  set_message_label(actx, MTYPE_WRITE_REPLACE_WARNING_REQUEST);
+  set_stats_message_type(actx->pinfo, MTYPE_WRITE_REPLACE_WARNING_REQUEST);
 
 #.FN_HDR WriteReplaceWarningResponse
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "WriteReplaceWarningResponse");
+  set_message_label(actx, MTYPE_WRITE_REPLACE_WARNING_RESPONSE);
+  set_stats_message_type(actx->pinfo, MTYPE_WRITE_REPLACE_WARNING_RESPONSE);
 
 #.FN_HDR UplinkRIMInformationTransfer
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "UplinkRIMInformationTransfer");
+  set_message_label(actx, MTYPE_UPLINK_RIM_INFORMATION_TRANSFER);
+  set_stats_message_type(actx->pinfo, MTYPE_UPLINK_RIM_INFORMATION_TRANSFER);
 
 #.FN_HDR DownlinkRIMInformationTransfer
-  col_append_sep_str(actx->pinfo->cinfo, COL_INFO, NULL, "DownlinkRIMInformationTransfer");
+  set_message_label(actx, MTYPE_DOWNLINK_RIM_INFORMATION_TRANSFER);
+  set_stats_message_type(actx->pinfo, MTYPE_DOWNLINK_RIM_INFORMATION_TRANSFER);
 
 #
 # Editor modelines  -  https://www.wireshark.org/tools/modelines.html

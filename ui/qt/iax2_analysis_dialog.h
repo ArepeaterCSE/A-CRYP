@@ -56,7 +56,6 @@ signals:
     void goToPacket(int packet_num);
 
 protected slots:
-    void captureEvent(CaptureEvent e);
     virtual void updateWidgets();
 
 private slots:
@@ -129,16 +128,3 @@ private:
 };
 
 #endif // IAX2_ANALYSIS_DIALOG_H
-
-/*
- * Editor modelines
- *
- * Local Variables:
- * c-basic-offset: 4
- * tab-width: 8
- * indent-tabs-mode: nil
- * End:
- *
- * ex: set shiftwidth=4 tabstop=8 expandtab:
- * :indentSize=4:tabSize=8:noTabs=true:
- */

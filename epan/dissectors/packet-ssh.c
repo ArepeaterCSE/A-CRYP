@@ -49,6 +49,7 @@
 #include <wsutil/filesystem.h>
 #include <wsutil/wsgcrypt.h>
 #include <wsutil/curve25519.h>
+#include <wsutil/wslog.h>
 
 #include "packet-tcp.h"
 
@@ -190,6 +191,10 @@ static int hf_ssh_languages_client_to_server_length = -1;
 static int hf_ssh_languages_server_to_client_length = -1;
 static int hf_ssh_first_kex_packet_follows = -1;
 static int hf_ssh_kex_reserved = -1;
+static int hf_ssh_kex_hassh_algo = -1;
+static int hf_ssh_kex_hassh = -1;
+static int hf_ssh_kex_hasshserver_algo = -1;
+static int hf_ssh_kex_hasshserver = -1;
 
 /* Key exchange common elements */
 static int hf_ssh_hostkey_length = -1;
@@ -458,7 +463,7 @@ dissect_ssh(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U_)
 
     global_data = (struct ssh_flow_data *)conversation_get_proto_data(conversation, proto_ssh);
     if (!global_data) {
-        global_data = (struct ssh_flow_data *)wmem_alloc0(wmem_file_scope(), sizeof(struct ssh_flow_data));
+        global_data = wmem_new0(wmem_file_scope(), struct ssh_flow_data);
         global_data->version = SSH_VERSION_UNKNOWN;
         global_data->kex_specific_dissector = ssh_dissect_kex_dh;
         global_data->peer_data[CLIENT_PEER_DATA].mac_length = -1;
@@ -1174,7 +1179,7 @@ ssh_dissect_protocol(tvbuff_t *tvb, packet_info *pinfo,
     }
 
     col_append_sep_fstr(pinfo->cinfo, COL_INFO, NULL, "Protocol (%s)",
-            tvb_format_text(tvb, offset, protolen));
+            tvb_format_text(pinfo->pool, tvb, offset, protolen));
 
     // V_C / V_S (client and server identification strings) RFC4253 4.2
     // format: SSH-protoversion-softwareversion SP comments [CR LF not incl.]
@@ -1303,8 +1308,10 @@ ssh_dissect_key_init(tvbuff_t *tvb, int offset, proto_tree *tree,
 {
     int start_offset = offset;
     int payload_length;
+    wmem_strbuf_t *hassh_algo;
+    gchar  *hassh;
 
-    proto_item *tf;
+    proto_item *tf, *ti;
     proto_tree *key_init_tree;
 
     struct ssh_peer_data *peer_data = &global_data->peer_data[is_response];
@@ -1359,6 +1366,27 @@ ssh_dissect_key_init(tvbuff_t *tvb, int offset, proto_tree *tree,
         tvb, offset, 4, ENC_NA);
     offset+=4;
 
+    hassh_algo = wmem_strbuf_new(wmem_packet_scope(), "");
+    if(!is_response) {
+        wmem_strbuf_append_printf(hassh_algo, "%s;%s;%s;%s", peer_data->kex_proposal, peer_data->enc_proposals[CLIENT_TO_SERVER_PROPOSAL],
+                peer_data->mac_proposals[CLIENT_TO_SERVER_PROPOSAL], peer_data->comp_proposals[CLIENT_TO_SERVER_PROPOSAL]);
+        hassh = g_compute_checksum_for_string(G_CHECKSUM_MD5, wmem_strbuf_get_str(hassh_algo), wmem_strbuf_get_len(hassh_algo));
+        ti = proto_tree_add_string(key_init_tree, hf_ssh_kex_hassh_algo, tvb, offset, 0, wmem_strbuf_get_str(hassh_algo));
+        proto_item_set_generated(ti);
+        ti = proto_tree_add_string(key_init_tree, hf_ssh_kex_hassh, tvb, offset, 0, hassh);
+        proto_item_set_generated(ti);
+        g_free(hassh);
+    } else {
+        wmem_strbuf_append_printf(hassh_algo, "%s;%s;%s;%s", peer_data->kex_proposal, peer_data->enc_proposals[SERVER_TO_CLIENT_PROPOSAL],
+                peer_data->mac_proposals[SERVER_TO_CLIENT_PROPOSAL], peer_data->comp_proposals[SERVER_TO_CLIENT_PROPOSAL]);
+        hassh = g_compute_checksum_for_string(G_CHECKSUM_MD5, wmem_strbuf_get_str(hassh_algo), wmem_strbuf_get_len(hassh_algo));
+        ti = proto_tree_add_string(key_init_tree, hf_ssh_kex_hasshserver_algo, tvb, offset, 0, wmem_strbuf_get_str(hassh_algo));
+        proto_item_set_generated(ti);
+        ti = proto_tree_add_string(key_init_tree, hf_ssh_kex_hasshserver, tvb, offset, 0, hassh);
+        proto_item_set_generated(ti);
+        g_free(hassh);
+    }
+
     if (global_data->peer_data[CLIENT_PEER_DATA].kex_proposal &&
         global_data->peer_data[SERVER_PEER_DATA].kex_proposal &&
         !global_data->kex)
@@ -1411,7 +1439,7 @@ static void
 ssh_keylog_read_file(void)
 {
     if (!pref_keylog_file || !*pref_keylog_file) {
-        g_debug("no keylog file preference set");
+        ws_debug("no keylog file preference set");
         return;
     }
 
@@ -1423,7 +1451,7 @@ ssh_keylog_read_file(void)
     if (!ssh_keylog_file) {
         ssh_keylog_file = ws_fopen(pref_keylog_file, "r");
         if (!ssh_keylog_file) {
-            g_debug("ssh: failed to open key log file %s: %s",
+            ws_debug("ssh: failed to open key log file %s: %s",
                     pref_keylog_file, g_strerror(errno));
             return;
         }
@@ -1441,7 +1469,7 @@ ssh_keylog_read_file(void)
 
         if (!fgets(buf, sizeof(buf), ssh_keylog_file)) {
             if (ferror(ssh_keylog_file)) {
-                g_debug("Error while reading %s, closing it.", pref_keylog_file);
+                ws_debug("Error while reading %s, closing it.", pref_keylog_file);
                 ssh_keylog_reset();
             }
             break;
@@ -1454,14 +1482,14 @@ ssh_keylog_read_file(void)
 static void
 ssh_keylog_process_line(char *line)
 {
-    g_debug("ssh: process line: %s", line);
+    ws_debug("ssh: process line: %s", line);
 
     gchar **split = g_strsplit(line, " ", 2);
     gchar *key, *value;
     int key_len;
 
     if (g_strv_length(split) != 2) {
-        g_debug("ssh keylog: invalid format");
+        ws_debug("ssh keylog: invalid format");
         g_strfreev(split);
         return;
     }
@@ -1472,7 +1500,7 @@ ssh_keylog_process_line(char *line)
     if (!strcmp(key, "curve25519")) {
         key_len = 32;
     } else {
-        g_debug("ssh: key exchange method not supported");
+        ws_debug("ssh: key exchange method not supported");
         g_strfreev(split);
         return;
     }
@@ -1486,7 +1514,7 @@ ssh_keylog_process_line(char *line)
         hexbyte[1] = value[i * 2 + 1];
 
         if (!ws_hexstrtou8(hexbyte, NULL, &c)) {
-            g_debug("ssh: can't process key, invalid hex number: %s", hexbyte);
+            ws_debug("ssh: can't process key, invalid hex number: %s", hexbyte);
             g_free(converted);
             g_strfreev(split);
             return;
@@ -1527,18 +1555,18 @@ ssh_keylog_add_keys(guint8 *priv, guint priv_length, gchar *type_string)
 
     if (SSH_KEX_CURVE25519 == type) {
         if (crypto_scalarmult_curve25519_base(pub->data, priv)) {
-            g_debug("cannot compute curve25519 public key");
+            ws_debug("cannot compute curve25519 public key");
             return;
         }
     } else {
-        g_debug("key type %s not supported", type_string);
+        ws_debug("key type %s not supported", type_string);
         return;
     }
 
     if (!wmem_map_contains(ssh_kex_keys, pub)) {
         ssh_kex_key *value = ssh_kex_make_key(NULL, priv_length);
         if (!value) {
-            g_debug("invalid key length %u", priv_length);
+            ws_debug("invalid key length %u", priv_length);
             return;
         }
         memcpy(value->data, priv, priv_length);
@@ -1594,7 +1622,7 @@ ssh_read_e(tvbuff_t *tvb, int offset, struct ssh_flow_data *global_data)
     guint type = ssh_kex_type(global_data->kex);
     ssh_kex_pub_key *kex = ssh_kex_make_pub_key(NULL, length, type);
     if (!kex) {
-        g_debug("invalid key length %u", length);
+        ws_debug("invalid key length %u", length);
         return;
     }
     global_data->kex_e = kex;
@@ -1640,7 +1668,7 @@ ssh_keylog_compute_hash(tvbuff_t *tvb, int offset,
         priv = (ssh_kex_key *)wmem_map_lookup(ssh_kex_keys, &kex_f);
 
         if (!priv) {
-            g_debug("ssh decryption: private key not available");
+            ws_debug("ssh decryption: private key not available");
             return;
 
         // we have the server's private key
@@ -1690,12 +1718,12 @@ ssh_kex_shared_secret(ssh_kex_pub_key *pub, ssh_kex_key *priv)
 {
     ssh_kex_key *secret = ssh_kex_make_key(NULL, pub->length);
     if (!secret) {
-        g_debug("invalid key length %u", pub->length);
+        ws_debug("invalid key length %u", pub->length);
         return NULL;
     }
 
     if (crypto_scalarmult_curve25519(secret->data, priv->data, pub->data)) {
-        g_debug("curve25519: can't compute shared secret");
+        ws_debug("curve25519: can't compute shared secret");
         return NULL;
     }
 
@@ -1983,6 +2011,26 @@ proto_register_ssh(void)
         { &hf_ssh_kex_reserved,
           { "Reserved",  "ssh.kex.reserved",
             FT_BYTES, BASE_NONE, NULL, 0x0,
+            NULL, HFILL }},
+
+        { &hf_ssh_kex_hassh_algo,
+          { "hasshAlgorithms",  "ssh.kex.hassh_algorithms",
+            FT_STRING, BASE_NONE, NULL, 0x0,
+            NULL, HFILL }},
+
+        { &hf_ssh_kex_hassh,
+          { "hassh",  "ssh.kex.hassh",
+            FT_STRING, BASE_NONE, NULL, 0x0,
+            NULL, HFILL }},
+
+        { &hf_ssh_kex_hasshserver_algo,
+          { "hasshServerAlgorithms",  "ssh.kex.hasshserver_algorithms",
+            FT_STRING, BASE_NONE, NULL, 0x0,
+            NULL, HFILL }},
+
+        { &hf_ssh_kex_hasshserver,
+          { "hasshServer",  "ssh.kex.hasshserver",
+            FT_STRING, BASE_NONE, NULL, 0x0,
             NULL, HFILL }},
 
         { &hf_ssh_hostkey_length,

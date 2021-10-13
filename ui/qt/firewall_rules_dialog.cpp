@@ -189,7 +189,7 @@ void FirewallRulesDialog::on_buttonBox_clicked(QAbstractButton *button)
             }
 
             /* Save the directory name for future file dialogs. */
-            wsApp->setLastOpenDir(file_name.constData());
+            wsApp->setLastOpenDirFromFilename(file_name);
         }
     } else if (button == ui->buttonBox->button(QDialogButtonBox::Apply)) {
         if (ui->textBrowser->textCursor().hasSelection()) {
@@ -204,16 +204,3 @@ void FirewallRulesDialog::on_buttonBox_helpRequested()
 {
     wsApp->helpTopicAction(HELP_FIREWALL_DIALOG);
 }
-
-/*
- * Editor modelines
- *
- * Local Variables:
- * c-basic-offset: 4
- * tab-width: 8
- * indent-tabs-mode: nil
- * End:
- *
- * ex: set shiftwidth=4 tabstop=8 expandtab:
- * :indentSize=4:tabSize=8:noTabs=true:
- */

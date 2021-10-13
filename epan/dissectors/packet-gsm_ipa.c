@@ -136,6 +136,7 @@ static const value_string ipaccess_msgtype_vals[] = {
 	{ 0x08,		"PROXY REQUEST" },
 	{ 0x09,		"PROXY ACK" },
 	{ 0x0a,		"PROXY NACK" },
+	{ 0x0b,		"SSL INFO" },
 	{ 0,		NULL }
 };
 
@@ -149,6 +150,10 @@ static const value_string ipaccess_idtag_vals[] = {
 	{ 0x06,		"IP Address" },
 	{ 0x07,		"MAC Address" },
 	{ 0x08,		"Unit ID" },
+	{ 0x09,		"User Name" },
+	{ 0x0a,		"Password" },
+	{ 0x0b,		"Access Class" },
+	{ 0x0c,		"Application Protocol Version" },
 	{ 0,		NULL }
 };
 
@@ -350,7 +355,7 @@ dissect_ipa(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, gboolean is_udp
 						next_tvb, 0, len, ENC_ASCII|ENC_NA);
 			if (global_ipa_in_info == TRUE)
 				col_append_fstr(pinfo->cinfo, COL_INFO, "%s ",
-						tvb_get_stringz_enc(wmem_packet_scope(), next_tvb, 0, NULL, ENC_ASCII));
+						tvb_get_stringz_enc(pinfo->pool, next_tvb, 0, NULL, ENC_ASCII));
 			break;
 		default:
 			if (msg_type < ABISIP_RSL_MAX) {

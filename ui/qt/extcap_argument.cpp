@@ -32,11 +32,11 @@
 #include <QRegExp>
 
 #include <glib.h>
-#include <log.h>
 
 #include <extcap.h>
 #include <epan/prefs.h>
 #include <epan/prefs-int.h>
+#include <wsutil/wslog.h>
 #include <ui/qt/utils/color_utils.h>
 
 #include <extcap_parser.h>
@@ -61,7 +61,11 @@ QWidget * ExtArgTimestamp::createEditor(QWidget * parent)
             text = storeValue.trimmed();
     }
 
+#if QT_VERSION >= QT_VERSION_CHECK(5, 8, 0)
+    ts = QDateTime::fromSecsSinceEpoch(text.toInt());
+#else
     ts = QDateTime::fromTime_t(text.toInt());
+#endif
     tsBox = new QDateTimeEdit(ts, parent);
     tsBox->setDisplayFormat(QLocale::system().dateTimeFormat());
     tsBox->setCalendarPopup(true);
@@ -83,7 +87,11 @@ void ExtArgTimestamp::onDateTimeChanged(QDateTime t)
 
 QString ExtArgTimestamp::defaultValue()
 {
+#if QT_VERSION >= QT_VERSION_CHECK(5, 8, 0)
+    return QString::number(QDateTime::currentDateTime().toSecsSinceEpoch());
+#else
     return QString::number(QDateTime::currentDateTime().toTime_t());
+#endif
 }
 
 bool ExtArgTimestamp::isValid()
@@ -98,7 +106,11 @@ bool ExtArgTimestamp::isValid()
 
 QString ExtArgTimestamp::value()
 {
+#if QT_VERSION >= QT_VERSION_CHECK(5, 8, 0)
+    return QString::number(ts.toSecsSinceEpoch());
+#else
     return QString::number(ts.toTime_t());
+#endif
 }
 
 QString ExtArgTimestamp::prefValue()
@@ -530,7 +542,7 @@ QWidget * ExtArgNumber::createEditor(QWidget * parent)
                 guint tmp = extcap_complex_get_uint(_argument->range_start);
                 if (tmp > G_MAXINT)
                 {
-                    g_log(LOG_DOMAIN_CAPTURE, G_LOG_LEVEL_DEBUG, "Defined value for range_start of %s exceeds valid integer range", _argument->call);
+                    ws_log(LOG_DOMAIN_CAPTURE, LOG_LEVEL_DEBUG, "Defined value for range_start of %s exceeds valid integer range", _argument->call);
                     val = G_MAXINT;
                 }
                 else
@@ -541,7 +553,7 @@ QWidget * ExtArgNumber::createEditor(QWidget * parent)
         }
         if (_argument->arg_type == EXTCAP_ARG_UNSIGNED && textValidator->bottom() < 0)
         {
-            g_log(LOG_DOMAIN_CAPTURE, G_LOG_LEVEL_DEBUG, "%s sets negative bottom range for unsigned value, setting to 0", _argument->call);
+            ws_log(LOG_DOMAIN_CAPTURE, LOG_LEVEL_DEBUG, "%s sets negative bottom range for unsigned value, setting to 0", _argument->call);
             textValidator->setBottom(0);
         }
 
@@ -555,7 +567,7 @@ QWidget * ExtArgNumber::createEditor(QWidget * parent)
                 guint tmp = extcap_complex_get_uint(_argument->range_end);
                 if (tmp > G_MAXINT)
                 {
-                    g_log(LOG_DOMAIN_CAPTURE, G_LOG_LEVEL_DEBUG, "Defined value for range_end of %s exceeds valid integer range", _argument->call);
+                    ws_log(LOG_DOMAIN_CAPTURE, LOG_LEVEL_DEBUG, "Defined value for range_end of %s exceeds valid integer range", _argument->call);
                     val = G_MAXINT;
                 }
                 else
@@ -895,16 +907,3 @@ void ExtcapArgument::onBoolChanged(bool)
 {
     emit valueChanged();
 }
-
-/*
- * Editor modelines
- *
- * Local Variables:
- * c-basic-offset: 4
- * tab-width: 8
- * indent-tabs-mode: nil
- * End:
- *
- * ex: set shiftwidth=4 tabstop=8 expandtab:
- * :indentSize=4:tabSize=8:noTabs=true:
- */

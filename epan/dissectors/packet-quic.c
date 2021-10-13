@@ -15,12 +15,14 @@
  * https://tools.ietf.org/html/draft-ietf-quic-transport-33
  * https://tools.ietf.org/html/draft-ietf-quic-tls-33
  * https://tools.ietf.org/html/draft-ietf-quic-invariants-12
+ * https://tools.ietf.org/html/draft-ietf-quic-version-negotiation-03
  *
  * Extension:
  * https://tools.ietf.org/html/draft-ferrieuxhamchaoui-quic-lossbits-03
  * https://tools.ietf.org/html/draft-pauly-quic-datagram-05
  * https://tools.ietf.org/html/draft-huitema-quic-ts-02
  * https://tools.ietf.org/html/draft-iyengar-quic-delayed-ack-00
+ * https://tools.ietf.org/html/draft-deconinck-quic-multipath-06
  *
  * Currently supported QUIC version(s): draft-21, draft-22, draft-23, draft-24,
  * draft-25, draft-26, draft-27, draft-28, draft-29, draft-30, draft-31, draft-32,
@@ -38,6 +40,7 @@
  * - STREAM with sizes larger than 32 bit are unsupported. STREAM sizes can be
  *   up to 62 bit in QUIC, but the TVB and reassembly API is limited to 32 bit.
  * - Out-of-order and overlapping STREAM frame data is not handled.
+ * - "Follow QUIC Stream" doesn't work with STREAM IDs larger than 32 bit
  */
 
 #include <config.h>
@@ -125,6 +128,8 @@ static int hf_quic_stream_fin = -1;
 static int hf_quic_stream_len = -1;
 static int hf_quic_stream_off = -1;
 static int hf_quic_stream_stream_id = -1;
+static int hf_quic_stream_initiator = -1;
+static int hf_quic_stream_direction = -1;
 static int hf_quic_stream_offset = -1;
 static int hf_quic_stream_length = -1;
 static int hf_quic_stream_data = -1;
@@ -167,6 +172,23 @@ static int hf_quic_fragment_multiple_tails = -1;
 static int hf_quic_fragment_too_long_fragment = -1;
 static int hf_quic_fragment_error = -1;
 static int hf_quic_fragment_count = -1;
+static int hf_quic_mp_add_address_first_byte	= -1;
+static int hf_quic_mp_add_address_reserved = -1;
+static int hf_quic_mp_add_address_port_present = -1;
+static int hf_quic_mp_add_address_ip_version = -1;
+static int hf_quic_mp_add_address_id = -1;
+static int hf_quic_mp_add_address_sq_number = -1;
+static int hf_quic_mp_add_address_interface_type = -1;
+static int hf_quic_mp_add_address_ip_address = -1;
+static int hf_quic_mp_add_address_ip_address_v6 = -1;
+static int hf_quic_mp_add_address_port = -1;
+static int hf_quic_mp_uniflow_id = -1;
+static int hf_quic_mp_receiving_uniflows = -1;
+static int hf_quic_mp_active_sending_uniflows = -1;
+static int hf_quic_mp_add_local_address_id = -1;
+static int hf_quic_mp_uniflow_info_section = -1;
+static int hf_quic_mp_receiving_uniflow_info_section = -1;
+static int hf_quic_mp_active_sending_uniflows_info_section = -1;
 
 static expert_field ei_quic_connection_unknown = EI_INIT;
 static expert_field ei_quic_ft_unknown = EI_INIT;
@@ -180,6 +202,7 @@ static gint ett_quic_short_header = -1;
 static gint ett_quic_connection_info = -1;
 static gint ett_quic_ft = -1;
 static gint ett_quic_ftflags = -1;
+static gint ett_quic_ftid = -1;
 static gint ett_quic_fragments = -1;
 static gint ett_quic_fragment = -1;
 
@@ -312,6 +335,19 @@ typedef struct _quic_stream_state {
 } quic_stream_state;
 
 /**
+ * Data used to allow "Follow QUIC Stream" functionality
+ */
+typedef struct _quic_follow_stream {
+    guint32         num;
+    guint64         stream_id;
+} quic_follow_stream;
+
+typedef struct quic_follow_tap_data {
+    tvbuff_t *tvb;
+    guint64  stream_id;
+} quic_follow_tap_data_t;
+
+/**
  * State for a single QUIC connection, identified by one or more Destination
  * Connection IDs (DCID).
  */
@@ -344,6 +380,8 @@ typedef struct quic_info_data {
     dissector_handle_t app_handle;  /**< Application protocol handle (NULL if unknown). */
     wmem_map_t     *client_streams; /**< Map from Stream ID -> STREAM info (guint64 -> quic_stream_state), sent by the client. */
     wmem_map_t     *server_streams; /**< Map from Stream ID -> STREAM info (guint64 -> quic_stream_state), sent by the server. */
+    wmem_list_t    *streams_list;   /**< Ordered list of QUIC Stream ID in this connection (both directions). Used by "Follow QUIC Stream" functionality */
+    wmem_map_t     *streams_map;    /**< Map pinfo->num --> First stream in that frame (guint -> quic_follow_stream). Used by "Follow QUIC Stream" functionality */
     gquic_info_data_t *gquic_info; /**< GQUIC info for >Q050 flows. */
 } quic_info_data_t;
 
@@ -425,51 +463,62 @@ static inline gboolean is_quic_draft_max(guint32 version, guint8 max_version) {
     return draft_version && draft_version <= max_version;
 }
 
-const value_string quic_version_vals[] = {
-    { 0x00000000, "Version Negotiation" },
-    { 0x00000001, "1" },
+const range_string quic_version_vals[] = {
+    { 0x00000000, 0x00000000, "Version Negotiation" },
+    { 0x00000001, 0x00000001, "1" },
+    { 0x45474700, 0x454747ff, "Quant" },
+    { 0x50435130, 0x50435131, "Picoquic internal" },
+    { 0x50524f58, 0x50524f58, "Proxied QUIC (PROX)" },
     /* Versions QXXX < Q050 are dissected by Wireshark as GQUIC and not as QUIC.
        Nonetheless, some implementations report these values in "Version Negotiation"
        packets, so decode these fields */
-    { 0x51303433, "Google Q043" },
-    { 0x51303434, "Google Q044" },
-    { 0x51303436, "Google Q046" },
-    { 0x51303530, "Google Q050" },
-    { 0x54303530, "Google T050" },
-    { 0x54303531, "Google T051" },
-    { 0xfaceb001, "Facebook mvfst (draft-22)" },
-    { 0xfaceb002, "Facebook mvfst (draft-27)" },
-    { 0xfaceb00e, "Facebook mvfst (Experimental)" },
-    { 0xff000004, "draft-04" },
-    { 0xff000005, "draft-05" },
-    { 0xff000006, "draft-06" },
-    { 0xff000007, "draft-07" },
-    { 0xff000008, "draft-08" },
-    { 0xff000009, "draft-09" },
-    { 0xff00000a, "draft-10" },
-    { 0xff00000b, "draft-11" },
-    { 0xff00000c, "draft-12" },
-    { 0xff00000d, "draft-13" },
-    { 0xff00000e, "draft-14" },
-    { 0xff00000f, "draft-15" },
-    { 0xff000010, "draft-16" },
-    { 0xff000011, "draft-17" },
-    { 0xff000012, "draft-18" },
-    { 0xff000013, "draft-19" },
-    { 0xff000014, "draft-20" },
-    { 0xff000015, "draft-21" },
-    { 0xff000016, "draft-22" },
-    { 0xff000017, "draft-23" },
-    { 0xff000018, "draft-24" },
-    { 0xff000019, "draft-25" },
-    { 0xff00001a, "draft-26" },
-    { 0xff00001b, "draft-27" },
-    { 0xff00001c, "draft-28" },
-    { 0xff00001d, "draft-29" },
-    { 0xff00001e, "draft-30" },
-    { 0xff00001f, "draft-31" },
-    { 0xff000020, "draft-32" },
-    { 0, NULL }
+    { 0x51303433, 0x51303433, "Google Q043" },
+    { 0x51303434, 0x51303434, "Google Q044" },
+    { 0x51303436, 0x51303436, "Google Q046" },
+    { 0x51303530, 0x51303530, "Google Q050" },
+    { 0x51474f00, 0x51474fff, "QGO (QUIC GO)" },
+    { 0x54303530, 0x54303530, "Google T050" },
+    { 0x54303531, 0x54303531, "Google T051" },
+    { 0x91c17000, 0x91c170ff, "Quicly" },
+    { 0xabcd0000, 0xabcd000f, "MsQuic" },
+    { 0xf0f0f0f0, 0xf0f0f0ff, "ETH Zürich (Measurability experiments)" },
+    { 0xf0f0f1f0, 0xf0f0f1ff, "Telecom Italia (Measurability experiments)" },
+    { 0xf123f0c0, 0xf123f0cf, "MozQuic" },
+    { 0xfaceb001, 0xfaceb001, "Facebook mvfst (draft-22)" },
+    { 0xfaceb002, 0xfaceb002, "Facebook mvfst (draft-27)" },
+    { 0xfaceb003, 0xfaceb00d, "Facebook mvfst" },
+    { 0xfaceb00e, 0xfaceb00e, "Facebook mvfst (Experimental)" },
+    { 0xfaceb00f, 0xfaceb00f, "Facebook mvfst" },
+    { 0xff000004, 0xff000004, "draft-04" },
+    { 0xff000005, 0xff000005, "draft-05" },
+    { 0xff000006, 0xff000006, "draft-06" },
+    { 0xff000007, 0xff000007, "draft-07" },
+    { 0xff000008, 0xff000008, "draft-08" },
+    { 0xff000009, 0xff000009, "draft-09" },
+    { 0xff00000a, 0xff00000a, "draft-10" },
+    { 0xff00000b, 0xff00000b, "draft-11" },
+    { 0xff00000c, 0xff00000c, "draft-12" },
+    { 0xff00000d, 0xff00000d, "draft-13" },
+    { 0xff00000e, 0xff00000e, "draft-14" },
+    { 0xff00000f, 0xff00000f, "draft-15" },
+    { 0xff000010, 0xff000010, "draft-16" },
+    { 0xff000011, 0xff000011, "draft-17" },
+    { 0xff000012, 0xff000012, "draft-18" },
+    { 0xff000013, 0xff000013, "draft-19" },
+    { 0xff000014, 0xff000014, "draft-20" },
+    { 0xff000015, 0xff000015, "draft-21" },
+    { 0xff000016, 0xff000016, "draft-22" },
+    { 0xff000017, 0xff000017, "draft-23" },
+    { 0xff000018, 0xff000018, "draft-24" },
+    { 0xff000019, 0xff000019, "draft-25" },
+    { 0xff00001a, 0xff00001a, "draft-26" },
+    { 0xff00001b, 0xff00001b, "draft-27" },
+    { 0xff00001c, 0xff00001c, "draft-28" },
+    { 0xff00001d, 0xff00001d, "draft-29" },
+    { 0xff00001e, 0xff00001e, "draft-30" },
+    { 0xff00001f, 0xff00001f, "draft-31" },
+    { 0xff000020, 0xff000020, "draft-32" },
+    { 0, 0, NULL }
 };
 
 static const value_string quic_short_long_header_vals[] = {
@@ -497,41 +546,48 @@ static const value_string quic_long_packet_type_vals[] = {
 };
 
 /* https://github.com/quicwg/base-drafts/wiki/Temporary-IANA-Registry#quic-frame-types */
-#define FT_PADDING              0x00
-#define FT_PING                 0x01
-#define FT_ACK                  0x02
-#define FT_ACK_ECN              0x03
-#define FT_RESET_STREAM         0x04
-#define FT_STOP_SENDING         0x05
-#define FT_CRYPTO               0x06
-#define FT_NEW_TOKEN            0x07
-#define FT_STREAM_8             0x08
-#define FT_STREAM_9             0x09
-#define FT_STREAM_A             0x0a
-#define FT_STREAM_B             0x0b
-#define FT_STREAM_C             0x0c
-#define FT_STREAM_D             0x0d
-#define FT_STREAM_E             0x0e
-#define FT_STREAM_F             0x0f
-#define FT_MAX_DATA             0x10
-#define FT_MAX_STREAM_DATA      0x11
-#define FT_MAX_STREAMS_BIDI     0x12
-#define FT_MAX_STREAMS_UNI      0x13
-#define FT_DATA_BLOCKED         0x14
-#define FT_STREAM_DATA_BLOCKED  0x15
-#define FT_STREAMS_BLOCKED_BIDI 0x16
-#define FT_STREAMS_BLOCKED_UNI  0x17
-#define FT_NEW_CONNECTION_ID    0x18
-#define FT_RETIRE_CONNECTION_ID 0x19
-#define FT_PATH_CHALLENGE       0x1a
-#define FT_PATH_RESPONSE        0x1b
-#define FT_CONNECTION_CLOSE_TPT 0x1c
-#define FT_CONNECTION_CLOSE_APP 0x1d
-#define FT_HANDSHAKE_DONE       0x1e
-#define FT_DATAGRAM             0x30
-#define FT_DATAGRAM_LENGTH      0x31
-#define FT_ACK_FREQUENCY        0xAF
-#define FT_TIME_STAMP           0x02F5
+#define FT_PADDING                  0x00
+#define FT_PING                     0x01
+#define FT_ACK                      0x02
+#define FT_ACK_ECN                  0x03
+#define FT_RESET_STREAM             0x04
+#define FT_STOP_SENDING             0x05
+#define FT_CRYPTO                   0x06
+#define FT_NEW_TOKEN                0x07
+#define FT_STREAM_8                 0x08
+#define FT_STREAM_9                 0x09
+#define FT_STREAM_A                 0x0a
+#define FT_STREAM_B                 0x0b
+#define FT_STREAM_C                 0x0c
+#define FT_STREAM_D                 0x0d
+#define FT_STREAM_E                 0x0e
+#define FT_STREAM_F                 0x0f
+#define FT_MAX_DATA                 0x10
+#define FT_MAX_STREAM_DATA          0x11
+#define FT_MAX_STREAMS_BIDI         0x12
+#define FT_MAX_STREAMS_UNI          0x13
+#define FT_DATA_BLOCKED             0x14
+#define FT_STREAM_DATA_BLOCKED      0x15
+#define FT_STREAMS_BLOCKED_BIDI     0x16
+#define FT_STREAMS_BLOCKED_UNI      0x17
+#define FT_NEW_CONNECTION_ID        0x18
+#define FT_RETIRE_CONNECTION_ID     0x19
+#define FT_PATH_CHALLENGE           0x1a
+#define FT_PATH_RESPONSE            0x1b
+#define FT_CONNECTION_CLOSE_TPT     0x1c
+#define FT_CONNECTION_CLOSE_APP     0x1d
+#define FT_HANDSHAKE_DONE           0x1e
+#define FT_DATAGRAM                 0x30
+#define FT_MP_NEW_CONNECTION_ID     0x40
+#define FT_MP_RETIRE_CONNECTION_ID  0x41
+#define FT_MP_ACK                   0x42
+#define FT_MP_ACK_ECN               0x43
+#define FT_ADD_ADDRESS              0x44
+#define FT_REMOVE_ADDRESS           0x45
+#define FT_UNIFLOWS                 0x46
+#define FT_DATAGRAM_LENGTH          0x31
+#define FT_ACK_FREQUENCY            0xAF
+#define FT_TIME_STAMP               0x02F5
 
 static const range_string quic_frame_type_vals[] = {
     { 0x00, 0x00,   "PADDING" },
@@ -558,6 +614,12 @@ static const range_string quic_frame_type_vals[] = {
     { 0x1d, 0x1d,   "CONNECTION_CLOSE (Application)" },
     { 0x1e, 0x1e,   "HANDSHAKE_DONE" },
     { 0x30, 0x31,   "DATAGRAM" },
+    { 0x40, 0x40,   "MP_NEW_CONNECTION_ID" },
+    { 0x41, 0x41,   "MP_RETIRE_CONNECTION_ID" },
+    { 0x42, 0x43,   "MP_ACK" },
+    { 0x44, 0x44,   "ADD_ADDRESS" },
+    { 0x45, 0x45,   "REMOVE_ADDRESS" },
+    { 0x46, 0x46,   "UNIFLOWS" },
     { 0xaf, 0xaf,   "ACK_FREQUENCY" },
     { 0x02f5, 0x02f5, "TIME_STAMP" },
     { 0,    0,        NULL },
@@ -568,6 +630,9 @@ static const range_string quic_frame_type_vals[] = {
 #define FTFLAGS_STREAM_FIN 0x01
 #define FTFLAGS_STREAM_LEN 0x02
 #define FTFLAGS_STREAM_OFF 0x04
+
+#define FTFLAGS_STREAM_INITIATOR 0x01
+#define FTFLAGS_STREAM_DIRECTION 0x02
 
 static const range_string quic_transport_error_code_vals[] = {
     /* 0x00 - 0x3f Assigned via Standards Action or IESG Review policies. */
@@ -590,6 +655,7 @@ static const range_string quic_transport_error_code_vals[] = {
     { 0x0010, 0x0010, "NO_VIABLE_PATH" },
     { 0x0100, 0x01ff, "CRYPTO_ERROR" },
     /* 0x40 - 0x3fff Assigned via Specification Required policy. */
+    { 0x53F8, 0x53F8, "VERSION_NEGOTIATION_ERROR" },
     { 0, 0, NULL }
 };
 
@@ -601,10 +667,26 @@ static const value_string quic_packet_number_lengths[] = {
     { 0, NULL }
 };
 
+static const val64_string quic_frame_id_initiator[] = {
+    { 0, "Client-initiated" },
+    { 1, "Server-initiated" },
+    { 0, NULL }
+};
+
+static const val64_string quic_frame_id_direction[] = {
+    { 0, "Bidirectional" },
+    { 1, "Unidirectional" },
+    { 0, NULL }
+};
 
 static void
 quic_extract_header(tvbuff_t *tvb, guint8 *long_packet_type, guint32 *version,
                     quic_cid_t *dcid, quic_cid_t *scid);
+
+#ifdef HAVE_LIBGCRYPT_AEAD
+static void
+quic_streams_add(packet_info *pinfo, quic_info_data_t *quic_info, guint64 stream_id);
+#endif
 
 static void
 quic_hp_cipher_reset(quic_hp_cipher *hp_cipher)
@@ -1537,8 +1619,8 @@ void *quic_stream_get_proto_data(packet_info *pinfo, quic_stream_info *stream_in
 static int
 dissect_quic_frame_type(tvbuff_t *tvb, packet_info *pinfo, proto_tree *quic_tree, guint offset, quic_info_data_t *quic_info, gboolean from_server)
 {
-    proto_item *ti_ft, *ti_ftflags, *ti;
-    proto_tree *ft_tree, *ftflags_tree;
+    proto_item *ti_ft, *ti_ftflags, *ti_ftid, *ti;
+    proto_tree *ft_tree, *ftflags_tree, *ftid_tree;
     guint64 frame_type;
     gint32 lenft;
     guint   orig_offset = offset;
@@ -1570,14 +1652,29 @@ dissect_quic_frame_type(tvbuff_t *tvb, packet_info *pinfo, proto_tree *quic_tree
         }
         break;
         case FT_ACK:
-        case FT_ACK_ECN:{
+        case FT_ACK_ECN:
+        case FT_MP_ACK:
+        case FT_MP_ACK_ECN:{
             guint64 ack_range_count;
             gint32 lenvar;
 
-            if (frame_type == FT_ACK) {
-                col_append_fstr(pinfo->cinfo, COL_INFO, ", ACK");
-            } else {
-                col_append_fstr(pinfo->cinfo, COL_INFO, ", ACK_ECN");
+            switch(frame_type){
+                case FT_ACK:
+                    col_append_fstr(pinfo->cinfo, COL_INFO, ", ACK");
+                break;
+                case FT_ACK_ECN:
+                    col_append_fstr(pinfo->cinfo, COL_INFO, ", ACK_ECN");
+                break;
+                case FT_MP_ACK:
+                    col_append_fstr(pinfo->cinfo, COL_INFO, ", MP_ACK");
+                    proto_tree_add_item_ret_varint(ft_tree, hf_quic_mp_uniflow_id, tvb, offset, -1, ENC_VARINT_QUIC, NULL, &lenvar);
+                    offset += lenvar;
+                break;
+                case FT_MP_ACK_ECN:
+                    col_append_fstr(pinfo->cinfo, COL_INFO, ", MP_ACK_ECN");
+                    proto_tree_add_item_ret_varint(ft_tree, hf_quic_mp_uniflow_id, tvb, offset, -1, ENC_VARINT_QUIC, NULL, &lenvar);
+                    offset += lenvar;
+                break;
             }
 
             proto_tree_add_item_ret_varint(ft_tree, hf_quic_ack_largest_acknowledged, tvb, offset, -1, ENC_VARINT_QUIC, NULL, &lenvar);
@@ -1718,13 +1815,20 @@ dissect_quic_frame_type(tvbuff_t *tvb, packet_info *pinfo, proto_tree *quic_tree
             proto_tree_add_item(ftflags_tree, hf_quic_stream_off, tvb, offset, 1, ENC_NA);
             offset += 1;
 
-            proto_tree_add_item_ret_varint(ft_tree, hf_quic_stream_stream_id, tvb, offset, -1, ENC_VARINT_QUIC, &stream_id, &lenvar);
+            ti_ftid = proto_tree_add_item_ret_varint(ft_tree, hf_quic_stream_stream_id, tvb, offset, -1, ENC_VARINT_QUIC, &stream_id, &lenvar);
+            ftid_tree = proto_item_add_subtree(ti_ftid, ett_quic_ftid);
+            proto_tree_add_item_ret_varint(ftid_tree, hf_quic_stream_initiator, tvb, offset, -1, ENC_VARINT_QUIC, NULL, NULL);
+            proto_tree_add_item_ret_varint(ftid_tree, hf_quic_stream_direction, tvb, offset, -1, ENC_VARINT_QUIC, NULL, NULL);
             offset += lenvar;
 
             proto_item_append_text(ti_ft, " id=%" G_GINT64_MODIFIER "u", stream_id);
             col_append_fstr(pinfo->cinfo, COL_INFO, "(%" G_GINT64_MODIFIER "u)", stream_id);
 
             proto_item_append_text(ti_ft, " fin=%d", !!(frame_type & FTFLAGS_STREAM_FIN));
+
+            if (!PINFO_FD_VISITED(pinfo)) {
+                quic_streams_add(pinfo, quic_info, stream_id);
+            }
 
             if (frame_type & FTFLAGS_STREAM_OFF) {
                 proto_tree_add_item_ret_varint(ft_tree, hf_quic_stream_offset, tvb, offset, -1, ENC_VARINT_QUIC, &stream_offset, &lenvar);
@@ -1738,11 +1842,18 @@ dissect_quic_frame_type(tvbuff_t *tvb, packet_info *pinfo, proto_tree *quic_tree
             } else {
                 length = tvb_reported_length_remaining(tvb, offset);
             }
-            proto_item_append_text(ti_ft, " len=%" G_GINT64_MODIFIER "u uni=%d", length, !!(stream_id & 2U));
+            proto_item_append_text(ti_ft, " len=%" G_GINT64_MODIFIER "u dir=%s origin=%s", length,
+                                   val64_to_str_const(!!(stream_id & FTFLAGS_STREAM_DIRECTION), quic_frame_id_direction, "unknown"),
+                                   val64_to_str_const(!!(stream_id & FTFLAGS_STREAM_INITIATOR), quic_frame_id_initiator, "unknown"));
 
             proto_tree_add_item(ft_tree, hf_quic_stream_data, tvb, offset, (int)length, ENC_NA);
             if (have_tap_listener(quic_follow_tap)) {
-                tap_queue_packet(quic_follow_tap, pinfo, tvb_new_subset_length(tvb, offset, (int)length));
+                quic_follow_tap_data_t *follow_data = wmem_new0(wmem_packet_scope(), quic_follow_tap_data_t);
+
+                follow_data->tvb = tvb_new_subset_remaining(tvb, offset);
+                follow_data->stream_id = stream_id;
+
+                tap_queue_packet(quic_follow_tap, pinfo, follow_data);
             }
             quic_stream_state *stream = quic_get_stream_state(pinfo, quic_info, from_server, stream_id);
             quic_stream_info stream_info = {
@@ -1825,13 +1936,24 @@ dissect_quic_frame_type(tvbuff_t *tvb, packet_info *pinfo, proto_tree *quic_tree
             offset += len_streamid;
         }
         break;
-        case FT_NEW_CONNECTION_ID:{
+        case FT_NEW_CONNECTION_ID:
+        case FT_MP_NEW_CONNECTION_ID:{
             gint32 len_sequence;
             gint32 len_retire_prior_to;
             gint32 nci_length;
+            gint32 lenvar = 0;
             gboolean valid_cid = FALSE;
 
-            col_append_fstr(pinfo->cinfo, COL_INFO, ", NCI");
+            switch(frame_type){
+                case FT_NEW_CONNECTION_ID:
+                    col_append_fstr(pinfo->cinfo, COL_INFO, ", NCI");
+                 break;
+                case FT_MP_NEW_CONNECTION_ID:
+                    col_append_fstr(pinfo->cinfo, COL_INFO, ", MP_NCI");
+                    proto_tree_add_item_ret_varint(ft_tree, hf_quic_mp_uniflow_id, tvb, offset, -1, ENC_VARINT_QUIC, NULL, &lenvar);
+                    offset += lenvar;
+                 break;
+            }
 
             proto_tree_add_item_ret_varint(ft_tree, hf_quic_nci_sequence, tvb, offset, -1, ENC_VARINT_QUIC, NULL, &len_sequence);
             offset += len_sequence;
@@ -1861,8 +1983,22 @@ dissect_quic_frame_type(tvbuff_t *tvb, packet_info *pinfo, proto_tree *quic_tree
             offset += 16;
         }
         break;
-        case FT_RETIRE_CONNECTION_ID:{
+        case FT_RETIRE_CONNECTION_ID:
+        case FT_MP_RETIRE_CONNECTION_ID:{
             gint32 len_sequence;
+            gint32 lenvar;
+
+            switch(frame_type){
+                case FT_RETIRE_CONNECTION_ID:
+                    col_append_fstr(pinfo->cinfo, COL_INFO, ", RC");
+                break;
+                case FT_MP_RETIRE_CONNECTION_ID:
+                    col_append_fstr(pinfo->cinfo, COL_INFO, ", MP_RC");
+                    proto_tree_add_item_ret_varint(ft_tree, hf_quic_mp_uniflow_id, tvb, offset, -1, ENC_VARINT_QUIC, NULL, &lenvar);
+                    offset += lenvar;
+                break;
+            }
+
             proto_tree_add_item_ret_varint(ft_tree, hf_quic_rci_sequence, tvb, offset, -1, ENC_VARINT_QUIC, NULL, &len_sequence);
             offset += len_sequence;
         }
@@ -1965,6 +2101,125 @@ dissect_quic_frame_type(tvbuff_t *tvb, packet_info *pinfo, proto_tree *quic_tree
             proto_tree_add_item_ret_varint(ft_tree, hf_quic_ts, tvb, offset, -1, ENC_VARINT_QUIC, NULL, &length);
             offset += (guint32)length;
 
+        }
+        break;
+        case FT_ADD_ADDRESS:{
+            gint32 length;
+            guint64 config_bits;
+
+            col_append_fstr(pinfo->cinfo, COL_INFO, ", ADD_ADDRESS");
+
+            static int * const config_fields[] = {
+                &hf_quic_mp_add_address_reserved,
+                &hf_quic_mp_add_address_port_present,
+                &hf_quic_mp_add_address_ip_version,
+                NULL
+            };
+
+            proto_tree_add_bitmask_ret_uint64(ft_tree, tvb, offset, hf_quic_mp_add_address_first_byte, ett_quic, config_fields, ENC_BIG_ENDIAN, &config_bits);
+            offset += 1;
+
+            proto_tree_add_item(ft_tree, hf_quic_mp_add_address_id, tvb, offset, 1, ENC_NA);
+            offset += 1;
+
+            proto_tree_add_item_ret_varint(ft_tree, hf_quic_mp_add_address_sq_number, tvb, offset, -1, ENC_VARINT_QUIC, NULL, &length);
+            offset += (guint32)length;
+
+            proto_tree_add_item(ft_tree, hf_quic_mp_add_address_interface_type, tvb, offset, 1, ENC_NA);
+            offset += 1;
+
+            if ((config_bits & 0x06) == 0x06) {
+                ws_in6_addr addr;
+                tvb_get_ipv6(tvb, offset, &addr);
+                proto_tree_add_ipv6(ft_tree, hf_quic_mp_add_address_ip_address_v6, tvb, offset, 16, &addr);
+                offset += 16;
+            } else {
+                guint32 ip_config = tvb_get_ipv4(tvb, offset);
+                proto_tree_add_ipv4(ft_tree, hf_quic_mp_add_address_ip_address, tvb, offset, 4, ip_config);
+                offset += 4;
+            }
+
+            if ((config_bits & 0x10 ) == 0x10) {
+                proto_tree_add_item(ft_tree, hf_quic_mp_add_address_port, tvb, offset, 2, ENC_NA);
+                offset += 2;
+            }
+        }
+        break;
+        case FT_REMOVE_ADDRESS:{
+            gint32 length;
+
+            col_append_fstr(pinfo->cinfo, COL_INFO, ", REMOVE_ADDRESS");
+
+            proto_tree_add_item(ft_tree, hf_quic_mp_add_address_id, tvb, offset, 1, ENC_NA);
+            offset += 1;
+
+            proto_tree_add_item_ret_varint(ft_tree, hf_quic_mp_add_address_sq_number, tvb, offset, -1, ENC_VARINT_QUIC, NULL, &length);
+            offset += (guint32)length;
+        }
+        break;
+        case FT_UNIFLOWS:{
+            gint32 length;
+            gint32 len_receiving_uniflows;
+            gint32 len_active_sending_uniflows;
+            gint32 len_uniflow_id;
+
+            guint64 ret_receiving_uniflows;
+            guint64 ret_active_sending_uniflows;
+
+            col_append_fstr(pinfo->cinfo, COL_INFO, ", UNIFLOWS");
+
+            proto_tree_add_item_ret_varint(ft_tree, hf_quic_mp_add_address_sq_number, tvb, offset, -1, ENC_VARINT_QUIC, NULL, &length);
+            offset += (guint32)length;
+
+            proto_tree_add_item_ret_varint(ft_tree, hf_quic_mp_receiving_uniflows, tvb, offset, -1, ENC_VARINT_QUIC, &ret_receiving_uniflows, &len_receiving_uniflows);
+            offset += (guint32)len_receiving_uniflows;
+
+            proto_tree_add_item_ret_varint(ft_tree, hf_quic_mp_active_sending_uniflows, tvb, offset, -1, ENC_VARINT_QUIC, &ret_active_sending_uniflows, &len_active_sending_uniflows);
+            offset += (guint32)len_active_sending_uniflows;
+
+            proto_item *receiving_uniflows_ft;
+            proto_tree *receiving_uniflows_tree;
+
+            receiving_uniflows_ft = proto_tree_add_item(ft_tree, hf_quic_mp_receiving_uniflow_info_section , tvb, offset, 1, ENC_NA);
+            receiving_uniflows_tree = proto_item_add_subtree(receiving_uniflows_ft, ett_quic_ft);
+
+            for (guint64 i = 0; i < ret_receiving_uniflows; i++) {
+                proto_item *item_ft;
+                proto_tree *item_tree;
+
+                item_ft = proto_tree_add_item(receiving_uniflows_tree, hf_quic_mp_uniflow_info_section, tvb, offset, 1, ENC_NA);
+                item_tree = proto_item_add_subtree(item_ft, ett_quic_ft);
+
+                len_uniflow_id = 0;
+
+                proto_tree_add_item_ret_varint(item_tree, hf_quic_mp_uniflow_id, tvb, offset, -1, ENC_VARINT_QUIC, NULL, &len_uniflow_id);
+                offset += (guint32)len_uniflow_id;
+
+                proto_tree_add_item(item_tree, hf_quic_mp_add_local_address_id , tvb, offset, 1, ENC_NA);
+                offset += 1;
+            }
+
+            proto_item *active_sending_uniflows_ft;
+            proto_tree *active_sending_uniflows_tree;
+
+            active_sending_uniflows_ft = proto_tree_add_item(ft_tree, hf_quic_mp_active_sending_uniflows_info_section, tvb, offset, 1, ENC_NA);
+            active_sending_uniflows_tree = proto_item_add_subtree(active_sending_uniflows_ft, ett_quic_ft);
+
+            for (guint64 i = 0; i < ret_active_sending_uniflows; i++) {
+                proto_item *item_ft;
+                proto_tree *item_tree;
+
+                item_ft = proto_tree_add_item(active_sending_uniflows_tree, hf_quic_mp_uniflow_info_section, tvb, offset, 1, ENC_NA);
+                item_tree = proto_item_add_subtree(item_ft, ett_quic_ft);
+
+                len_uniflow_id = 0;
+
+                proto_tree_add_item_ret_varint(item_tree, hf_quic_mp_uniflow_id, tvb, offset, -1, ENC_VARINT_QUIC, NULL, &len_uniflow_id);
+                offset += (guint32)len_uniflow_id;
+
+                proto_tree_add_item(item_tree, hf_quic_mp_add_local_address_id , tvb, offset, 1, ENC_NA);
+                offset += 1;
+            }
         }
         break;
         default:
@@ -2481,9 +2736,13 @@ quic_get_1rtt_hp_cipher(packet_info *pinfo, quic_info_data_t *quic_info, gboolea
         const char *proto_name = tls_get_alpn(pinfo);
         if (proto_name) {
             quic_info->app_handle = dissector_get_string_handle(quic_proto_dissector_table, proto_name);
-            // If no specific handle is found, alias "h3-*" to "h3".
-            if (!quic_info->app_handle && g_str_has_prefix(proto_name, "h3-")) {
-                quic_info->app_handle = dissector_get_string_handle(quic_proto_dissector_table, "h3");
+            // If no specific handle is found, alias "h3-*" to "h3" and "doq-*" to "doq"
+            if (!quic_info->app_handle) {
+                if (g_str_has_prefix(proto_name, "h3-")) {
+                    quic_info->app_handle = dissector_get_string_handle(quic_proto_dissector_table, "h3");
+                } else if (g_str_has_prefix(proto_name, "doq-")) {
+                    quic_info->app_handle = dissector_get_string_handle(quic_proto_dissector_table, "doq");
+                }
             }
         }
     }
@@ -3134,13 +3393,23 @@ dissect_quic_short_header(tvbuff_t *tvb, packet_info *pinfo, proto_tree *quic_tr
     return offset;
 }
 
+void
+quic_proto_tree_add_version(tvbuff_t *tvb, proto_tree *tree, int hfindex, guint offset)
+{
+    guint32 version;
+    proto_item *ti;
+
+    ti = proto_tree_add_item_ret_uint(tree, hfindex, tvb, offset, 4, ENC_BIG_ENDIAN, &version);
+    if ((version & 0x0F0F0F0F) == 0x0a0a0a0a) {
+        proto_item_append_text(ti, " (GREASE)");
+    }
+}
+
 static int
 dissect_quic_version_negotiation(tvbuff_t *tvb, packet_info *pinfo, proto_tree *quic_tree, const quic_packet_info_t *quic_packet)
 {
     guint       offset = 0;
     quic_cid_t  dcid = {.len=0}, scid = {.len=0};
-    guint32 supported_version;
-    proto_item *ti;
 
     col_set_str(pinfo->cinfo, COL_INFO, "Version Negotiation");
 
@@ -3151,10 +3420,7 @@ dissect_quic_version_negotiation(tvbuff_t *tvb, packet_info *pinfo, proto_tree *
 
     /* Supported Version */
     while(tvb_reported_length_remaining(tvb, offset) > 0){
-        ti = proto_tree_add_item_ret_uint(quic_tree, hf_quic_supported_version, tvb, offset, 4, ENC_BIG_ENDIAN, &supported_version);
-        if ((supported_version & 0x0F0F0F0F) == 0x0a0a0a0a) {
-            proto_item_append_text(ti, " (GREASE)");
-        }
+        quic_proto_tree_add_version(tvb, quic_tree, hf_quic_supported_version, offset);
         offset += 4;
     }
 
@@ -3537,9 +3803,114 @@ quic_cleanup(void)
 }
 
 /* Follow QUIC Stream functionality {{{ */
+#ifdef HAVE_LIBGCRYPT_AEAD
+static void
+quic_streams_add(packet_info *pinfo, quic_info_data_t *quic_info, guint64 stream_id)
+{
+    /* List: ordered list of Stream IDs in this connection */
+    if (!quic_info->streams_list) {
+        quic_info->streams_list = wmem_list_new(wmem_file_scope());
+    }
+    if (!wmem_list_find(quic_info->streams_list, (void *)(stream_id))) {
+        wmem_list_insert_sorted(quic_info->streams_list, (void *)(stream_id),
+                                uint64_compare);
+    }
+
+    /* Map: first Stream ID for each UDP payload */
+    quic_follow_stream *stream;
+    if (!quic_info->streams_map) {
+        quic_info->streams_map = wmem_map_new(wmem_file_scope(), g_direct_hash, g_direct_equal);
+    }
+    stream = wmem_map_lookup(quic_info->streams_map, GUINT_TO_POINTER(pinfo->num));
+    if (!stream) {
+        stream = wmem_new0(wmem_file_scope(), quic_follow_stream);
+        stream->num = pinfo->num;
+        stream->stream_id = stream_id;
+        wmem_map_insert(quic_info->streams_map, GUINT_TO_POINTER(stream->num), stream);
+    }
+}
+#endif
+
+static quic_info_data_t *
+get_conn_by_number(guint conn_number)
+{
+    quic_info_data_t *conn;
+    wmem_list_frame_t *elem;
+
+    elem = wmem_list_head(quic_connections);
+    while (elem) {
+        conn = (quic_info_data_t *)wmem_list_frame_data(elem);
+        if (conn->number == conn_number)
+            return conn;
+        elem = wmem_list_frame_next(elem);
+    }
+    return NULL;
+}
+
+gboolean
+quic_get_stream_id_le(guint streamid, guint sub_stream_id, guint *sub_stream_id_out)
+{
+    quic_info_data_t *quic_info;
+    wmem_list_frame_t *curr_entry;
+    guint64 prev_stream_id;
+
+    quic_info = get_conn_by_number(streamid);
+    if (!quic_info) {
+        return FALSE;
+    }
+    if (!quic_info->streams_list) {
+        return FALSE;
+    }
+
+    prev_stream_id = G_MAXUINT64;
+    curr_entry = wmem_list_head(quic_info->streams_list);
+    while (curr_entry) {
+        if ((guint64)wmem_list_frame_data(curr_entry) > sub_stream_id &&
+            prev_stream_id != G_MAXUINT64) {
+            *sub_stream_id_out = (guint)prev_stream_id;
+            return TRUE;
+        }
+        prev_stream_id = (guint64)wmem_list_frame_data(curr_entry);
+        curr_entry = wmem_list_frame_next(curr_entry);
+    }
+
+    if (prev_stream_id != G_MAXUINT64) {
+        *sub_stream_id_out = (guint)prev_stream_id;
+        return TRUE;
+    }
+
+    return FALSE;
+}
+
+gboolean
+quic_get_stream_id_ge(guint streamid, guint sub_stream_id, guint *sub_stream_id_out)
+{
+    quic_info_data_t *quic_info;
+    wmem_list_frame_t *curr_entry;
+
+    quic_info = get_conn_by_number(streamid);
+    if (!quic_info) {
+        return FALSE;
+    }
+    if (!quic_info->streams_list) {
+        return FALSE;
+    }
+
+    curr_entry = wmem_list_head(quic_info->streams_list);
+    while (curr_entry) {
+        if ((guint64)wmem_list_frame_data(curr_entry) >= sub_stream_id) {
+            /* StreamIDs are 64 bits long in QUIC, but "Follow Stream" generic code uses guint variables */
+            *sub_stream_id_out = (guint)(guint64)wmem_list_frame_data(curr_entry);
+            return TRUE;
+        }
+        curr_entry = wmem_list_frame_next(curr_entry);
+    }
+
+    return FALSE;
+}
 
 static gchar *
-quic_follow_conv_filter(packet_info *pinfo, guint *stream, guint *sub_stream)
+quic_follow_conv_filter(epan_dissect_t *edt _U_, packet_info *pinfo, guint *stream, guint *sub_stream)
 {
     if (((pinfo->net_src.type == AT_IPv4 && pinfo->net_dst.type == AT_IPv4) ||
         (pinfo->net_src.type == AT_IPv6 && pinfo->net_dst.type == AT_IPv6))) {
@@ -3548,11 +3919,17 @@ quic_follow_conv_filter(packet_info *pinfo, guint *stream, guint *sub_stream)
         if (!conn) {
             return NULL;
         }
-        // XXX Look up stream ID for the current packet.
-        guint stream_id = 0;
-        *stream = conn->number;
-        *sub_stream = stream_id;
-        return g_strdup_printf("quic.connection.number eq %u and quic.stream.stream_id eq %u", conn->number, stream_id);
+
+        /* First Stream ID in the selected packet */
+        quic_follow_stream *s;
+        if (conn->streams_map) {
+	    s = wmem_map_lookup(conn->streams_map, GUINT_TO_POINTER(pinfo->num));
+            if (s) {
+                *stream = conn->number;
+                *sub_stream = (guint)s->stream_id;
+                return g_strdup_printf("quic.connection.number eq %u and quic.stream.stream_id eq %u", conn->number, *sub_stream);
+            }
+        }
     }
 
     return NULL;
@@ -3576,10 +3953,15 @@ quic_follow_address_filter(address *src_addr _U_, address *dst_addr _U_, int src
 static tap_packet_status
 follow_quic_tap_listener(void *tapdata, packet_info *pinfo, epan_dissect_t *edt _U_, const void *data)
 {
-    // TODO fix filtering for multiple streams, see
-    // https://gitlab.com/wireshark/wireshark/-/issues/16093
-    follow_tvb_tap_listener(tapdata, pinfo, NULL, data);
-    return TAP_PACKET_DONT_REDRAW;
+    follow_info_t *follow_info = (follow_info_t *)tapdata;
+    const quic_follow_tap_data_t *follow_data = (const quic_follow_tap_data_t *)data;
+
+    if (follow_info->substream_id != SUBSTREAM_UNUSED &&
+        follow_info->substream_id != follow_data->stream_id) {
+        return TAP_PACKET_DONT_REDRAW;
+    }
+
+    return follow_tvb_tap_listener(tapdata, pinfo, NULL, follow_data->tvb);
 }
 
 guint32 get_quic_connections_count(void)
@@ -3670,12 +4052,12 @@ proto_register_quic(void)
         },
         { &hf_quic_version,
           { "Version", "quic.version",
-            FT_UINT32, BASE_HEX, VALS(quic_version_vals), 0x0,
+            FT_UINT32, BASE_RANGE_STRING | BASE_HEX, RVALS(quic_version_vals), 0x0,
             NULL, HFILL }
         },
         { &hf_quic_supported_version,
           { "Supported Version", "quic.supported_version",
-            FT_UINT32, BASE_HEX, VALS(quic_version_vals), 0x0,
+            FT_UINT32, BASE_RANGE_STRING | BASE_HEX, RVALS(quic_version_vals), 0x0,
             NULL, HFILL }
         },
         { &hf_quic_vn_unused,
@@ -3697,6 +4079,91 @@ proto_register_quic(void)
           { "Spin Bit", "quic.spin_bit",
             FT_BOOLEAN, 8, NULL, 0x20,
             "Latency Spin Bit", HFILL }
+        },
+        { &hf_quic_mp_add_address_first_byte,
+          { "Config", "quic.mp_first_byte",
+            FT_UINT8, BASE_HEX, NULL, 0,
+            NULL, HFILL }
+        },
+        { &hf_quic_mp_add_address_reserved,
+          { "Reserved", "quic.mp_reserved_bit",
+            FT_UINT8, BASE_DEC, NULL, 0xE0,
+            NULL, HFILL }
+        },
+        { &hf_quic_mp_add_address_port_present,
+          { "Port presence", "quic.port_presence_bit",
+            FT_BOOLEAN, 8, NULL, 0x10,
+            "Must be 1", HFILL }
+        },
+        { &hf_quic_mp_add_address_ip_version,
+          { "IP Version", "quic.ip_version",
+            FT_UINT8, BASE_DEC, NULL, 0x0f,
+            NULL, HFILL }
+        },
+       { &hf_quic_mp_add_address_id,
+          { "Address ID", "quic.mp_address_id",
+            FT_UINT64, BASE_DEC, NULL, 0x0,
+            NULL, HFILL }
+        },
+       { &hf_quic_mp_add_address_sq_number,
+          { "Sequence Number", "quic.mp_sequence_number",
+            FT_UINT64, BASE_DEC, NULL, 0x0,
+            NULL, HFILL }
+        },
+       { &hf_quic_mp_add_address_interface_type,
+          { "Interface Type", "quic.mp_interface_type",
+            FT_UINT64, BASE_DEC, NULL, 0x0,
+            NULL, HFILL }
+        },
+       { &hf_quic_mp_add_address_ip_address,
+          { "IP Address", "quic.mp_ip_address",
+            FT_IPv4, BASE_NONE,
+            NULL, 0x0, NULL, HFILL }
+        },
+       { &hf_quic_mp_add_address_ip_address_v6,
+          { "IP Address", "quic.mp_ip_address_v6",
+            FT_IPv6, BASE_NONE,
+            NULL, 0x0, NULL, HFILL }
+        },
+        { &hf_quic_mp_add_address_port,
+          { "Port", "quic.mp_port",
+            FT_UINT32, BASE_DEC, NULL, 0x0,
+            NULL, HFILL }
+        },
+       { &hf_quic_mp_uniflow_id,
+          { "Uniflow ID", "quic.mp_uniflow_id",
+            FT_UINT64, BASE_DEC, NULL, 0x0,
+            NULL, HFILL }
+        },
+       { &hf_quic_mp_receiving_uniflows,
+          { "Receiving uniflows", "quic.mp_receiving_uniflows",
+            FT_UINT64, BASE_DEC, NULL, 0x0,
+            NULL, HFILL }
+        },
+       { &hf_quic_mp_active_sending_uniflows,
+          { "Active sending uniflows", "quic.mp_act_send_uf",
+            FT_UINT64, BASE_DEC, NULL, 0x0,
+            NULL, HFILL }
+        },
+       { &hf_quic_mp_receiving_uniflow_info_section,
+          { "Receiving uniflows", "quic.mp_receiving_uniflows_section",
+            FT_NONE, BASE_NONE, NULL, 0x0,
+            NULL, HFILL }
+        },
+       { &hf_quic_mp_active_sending_uniflows_info_section,
+          { "Active sending uniflows", "quic.mp_act_send_uf_section",
+            FT_NONE, BASE_NONE, NULL, 0x0,
+            NULL, HFILL }
+        },
+       { &hf_quic_mp_uniflow_info_section,
+          { "Uniflow Info Section", "quic.mp_uniflow_info_section",
+            FT_NONE, BASE_NONE, NULL, 0x0,
+            NULL, HFILL }
+        },
+       { &hf_quic_mp_add_local_address_id ,
+          { "Local address id", "quic.mp_add_local_address_id",
+            FT_UINT64, BASE_DEC, NULL, 0x0,
+            NULL, HFILL }
         },
         { &hf_quic_short_reserved,
           { "Reserved", "quic.short.reserved",
@@ -3892,6 +4359,16 @@ proto_register_quic(void)
         { &hf_quic_stream_stream_id,
           { "Stream ID", "quic.stream.stream_id",
             FT_UINT64, BASE_DEC, NULL, 0x0,
+            NULL, HFILL }
+        },
+        { &hf_quic_stream_initiator,
+          { "Stream initiator", "quic.stream.initiator",
+            FT_UINT64, BASE_DEC | BASE_VAL64_STRING, VALS64(quic_frame_id_initiator), FTFLAGS_STREAM_INITIATOR,
+            NULL, HFILL }
+        },
+        { &hf_quic_stream_direction,
+          { "Stream direction", "quic.stream.direction",
+            FT_UINT64, BASE_DEC | BASE_VAL64_STRING, VALS64(quic_frame_id_direction), FTFLAGS_STREAM_DIRECTION,
             NULL, HFILL }
         },
         { &hf_quic_stream_offset,
@@ -4128,6 +4605,7 @@ proto_register_quic(void)
         &ett_quic_connection_info,
         &ett_quic_ft,
         &ett_quic_ftflags,
+        &ett_quic_ftid,
         &ett_quic_fragments,
         &ett_quic_fragment,
     };

@@ -243,9 +243,6 @@ MulticastStatisticsDialog::MulticastStatisticsDialog(QWidget &parent, CaptureFil
     connect(this, SIGNAL(updateFilter(QString)),
             this, SLOT(updateMulticastParameters()));
 
-    connect(&cap_file_, SIGNAL(captureEvent(CaptureEvent)),
-            this, SLOT(captureEvent(CaptureEvent)));
-
     /* Register the tap listener */
     register_tap_listener_mcast_stream(tapinfo_);
 
@@ -449,17 +446,12 @@ void MulticastStatisticsDialog::fillTree()
     updateWidgets();
 }
 
-void MulticastStatisticsDialog::captureEvent(CaptureEvent e)
+void MulticastStatisticsDialog::captureFileClosing()
 {
-    if ((e.captureContext() == CaptureEvent::File) &&
-            (e.eventType() == CaptureEvent::Closing))
-    {
-        /* Remove the stream tap listener */
-        remove_tap_listener_mcast_stream(tapinfo_);
+    /* Remove the stream tap listener */
+    remove_tap_listener_mcast_stream(tapinfo_);
 
-        updateWidgets();
-        WiresharkDialog::captureFileClosing();
-    }
+    WiresharkDialog::captureFileClosing();
 }
 
 // Stat command + args
@@ -484,22 +476,13 @@ static stat_tap_ui multicast_statistics_ui = {
 };
 
 extern "C" {
+
+void register_tap_listener_qt_multicast_statistics(void);
+
 void
 register_tap_listener_qt_multicast_statistics(void)
 {
     register_stat_tap_ui(&multicast_statistics_ui, NULL);
 }
-}
 
-/*
- * Editor modelines
- *
- * Local Variables:
- * c-basic-offset: 4
- * tab-width: 8
- * indent-tabs-mode: nil
- * End:
- *
- * ex: set shiftwidth=4 tabstop=8 expandtab:
- * :indentSize=4:tabSize=8:noTabs=true:
- */
+}

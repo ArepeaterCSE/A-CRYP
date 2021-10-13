@@ -1,10 +1,13 @@
 include::attributes.adoc[]
 :stylesheet: ws.css
 :linkcss:
+:copycss: {stylesheet}
 
 = Wireshark {wireshark-version} Release Notes
 // Asciidoctor Syntax Quick Reference:
 // https://asciidoctor.org/docs/asciidoc-syntax-quick-reference/
+
+This is the first release candidate for Wireshark 3.6.
 
 == What is Wireshark?
 
@@ -13,113 +16,149 @@ It is used for troubleshooting, analysis, development and education.
 
 == What’s New
 
-// The Windows installers now ship with Npcap 1.31.
-// They previously shipped with Npcap 1.10.
+Many improvements have been made.
+See the “New and Updated Features” section below for more details.
 
-// The Windows installers now ship with USBPcap 1.5.X.0.
-// They previously shipped with USBPcap 1.5.4.0.
+// === Bug Fixes
 
-// The Windows installers now ship with Qt 5.15.2.
-// They previously shipped with Qt 5.12.1.
-
-=== Bug Fixes
-
-// The following vulnerabilities have been fixed:
-
-// * wssalink:2021-07[]
-// Foo dissector {crash,infinite loop,memory leak}.
-// wsbuglink:xxxxx[].
-// cveidlink:2021-xxxxx[].
-// Fixed in master: xxxxx
-// Fixed in release-3.4: xxxxx
-// Fixed in master-3.2: xxxxx
-// CVSS AV:N/AC:L/PR:N/UI:R/S:U/C:L/I:L/A:L
-// CWE-762: Mismatched Memory Management Routines
-
-The following bugs have been fixed:
+// The following bugs have been fixed:
 
 //* wsbuglink:5000[]
 //* wsbuglink:6000[Wireshark bug]
 //* cveidlink:2014-2486[]
-//* Wireshark exposed details your sordid redneck past, which were subsequently widely disseminated on social media.
-// cp /dev/null /tmp/buglist.txt ; for bugnumber in `git log v3.4.4rc0.. | gsed -e 's/\(close\|fix\|resolv\)[^ ]* #/\nclose #/gI' | grep ^close | sed -e 's/close.*#\([1-9][0-9]*\).*/\1/' | sort -V -u` ; do "$(git rev-parse --show-toplevel)/tools/gen-bugnote" $bugnumber; pbpaste >> /tmp/buglist.txt; done
-
-* TShark PDML output embeds "proto" elements within other "proto" elements wsbuglink:10588[].
-
-* Filter expressions comparing against single-octet hex strings where the hex digit string equals a protocol name don't work wsbuglink:12810[].
-
-* AMQP 0.9: dissector fails to handle Content-Body frame split across TCP packets wsbuglink:14217[].
-
-// * null wsbuglink:16874[].
-
-* IEEE 802.15.4: Missing check on "PAN ID Present" bit of the Multipurpose Frame Control field wsbuglink:17496[].
-
-* Wireshark ignored `some` character in filename when exporting SMB objects. wsbuglink:17530[].
-
-* tshark -z credentials: assertion failed:  (allocator->in_scope) wsbuglink:17576[].
-
-* IS-IS Extended IP Reachability Prefix-SID not decoded properly wsbuglink:17610[].
-
-* Error when reloading lua plugins with a capture file loaded via a custom lua file handler wsbuglink:17615[].
-
-* Absolute time UTC field filters are constructed incorrectly, don't match the packet wsbuglink:17617[].
-
-* GUI freezes when clicking on large (non-capture) file in File chooser wsbuglink:17620[].
-
-* Crash after selecting a different profile while capturing wsbuglink:17622[].
-
-* BT-DHT reports malformed packets that are actually uTP on same connection wsbuglink:17626[].
-
+//* Wireshark keeps banging out random chords on your piano and yelling “LIPS LIKE SUGUAR, SUGAR KISSES” because it was funny that one time at a party.
 
 === New and Updated Features
 
+The following features are new (or have been significantly updated) since version 3.4.0:
+
+* The Windows installers now ship with Npcap 1.55.
+//They previously shipped with Npcap 1.31.
+
+* A 64-bit Windows PortableApps package is now available.
+
+* A macOS Arm 64 (Apple Silicon) package is now available.
+
+* TCP conversations now support a completeness criteria, which facilitates the identification of TCP streams having any
+  of opening or closing handshakes, a payload, in any combination. It is accessed with the new tcp.completeness filter.
+
+* Protobuf fields that are not serialized on the wire (missing in capture files) can now be displayed with default values
+  by setting the new 'add_default_value' preference. The default values might be explicitly declared in 'proto2' files,
+  or false for bools, first value for enums, zero for numeric types.
+
+* Wireshark now supports reading Event Tracing for Windows (ETW). A new extcap named ETW reader is created that now can open an etl file,
+  convert all events in the file to DLT_ETW packets and write to a specified FIFO destination. Also, a new packet_etw dissector is
+  created to dissect DLT_ETW packets so Wireshark can display the DLT_ETW packet header, its message and packet_etw dissector
+  calls packet_mbim sub_dissector if its provider matches the MBIM provider GUID.
+
+* "Follow DCCP stream" feature to filter for and extract the contents of DCCP streams.
+
+* Wireshark now supports dissecting the rtp packet with OPUS payload.
+
+* Importing captures from text files is now also possible based on regular expressions. By specifying a regex capturing a single
+  packet including capturing groups for relevant fields a textfile can be converted to a libpcap capture file. Supported data
+  encodings are plain-hexadecimal, -octal, -binary and base64.
+  Also the timestamp format now allows the second-fractions to be placed anywhere in the timestamp and it will be stored with
+  nanosecond instead of microsecond precision.
+
+* Display filter literal strings can now be specified using raw string syntax,
+  identical to raw strings in the Python programming language. This is useful
+  to avoid the complexity of using two levels of character escapes with regular
+  expressions.
+
+* Significant RTP Player redesign and improvements (see Wireshark User Documentation,
+  https://www.wireshark.org/docs/wsug_html_chunked/ChTelPlayingCalls.html[Playing VoIP Calls] and
+  https://www.wireshark.org/docs/wsug_html_chunked/_rtp.html#ChTelRtpPlayer[RTP Player Window])
+** RTP Player can play many streams in row
+** UI is more responsive
+** RTP Player maintains playlist, other tools can add/remove streams to it
+** Every stream can be muted or routed to L/R channel for replay
+** Save audio is moved from RTP Analysis to RTP Player. RTP Player saves what was played. RTP Player can save in multichannel .au or .wav.
+** RTP Player added to menu Telephony>RTP>RTP Player
+
+* VoIP dialogs (VoIP Calls, RTP Streams, RTP Analysis, RTP Player, SIP Flows) are non-modal, can stay opened on background
+** Same tools are provided across all dialogs (Prepare Filter, Analyse, RTP Player ...)
+
+* Follow stream is now able to follow SIP calls based on their Call-ID value.
+
+* Follow stream YAML output format’s has been changed to add timestamps and peers information (for more details see the user’s guide,
+{wireshark-users-guide-url}/ChAdvFollowStreamSection.html[Following Protocol Streams])
+
+* IP fragments between public IPv4 addresses are now reassembled even if they have different VLAN IDs. Reassembly of IP fragments
+  where one endpoint is a private (RFC 1918 section 3) or link-local (RFC 3927) IPv4 address continues to take the VLAN ID into
+  account, as those addresses can be reused. To revert to the previous behavior and not reassemble fragments with different VLAN IDs,
+  turn on the "Enable stricter conversation tracking heuristics" top level protocol preference.
+
+* USB Link Layer reassembly has been added, which allows hardware captures to be analyzed at the same level as software captures.
+
+* TShark can now export TLS session keys with the --export-tls-session-keys option.
+
+* Wireshark participated in the Google Season of Docs 2020 and the User’s Guide has been extensively updated.
+
+* Format of export to CSV in RTP Stream Analysis dialog was slightly changed. First line of export contains names of columns as in other CSV exports.
+
+* Wireshark now supports the Turkish language.
+
+* The settings in the 'Import from Hex Dump' dialog is now stored in a profile import_hexdump.json file.
+
+* Reload Lua plugins has been improved to properly support FileHandler.
+
 // === Removed Features and Support
 
-//=== Removed Dissectors
+// === Removed Dissectors
 
-// === New File Format Decoding Support
+=== New File Format Decoding Support
 
-// [commaize]
-// --
-// --
+[commaize]
+--
+Vector Informatik Binary Log File (BLF)
+--
 
 === New Protocol Support
 
-There are no new protocols in this release.
+// Add one protocol per line between the -- delimiters in the format
+// "Full protocol name (Abbreviation)"
+[commaize]
+--
+5G Lawful Interception (5GLI)
+Bluetooth Link Manager Protocol (BT LMP)
+CBOR Object Signing and Encryption (COSE)
+E2 Application Protocol (E2AP)
+Event Tracing for Windows (ETW)
+EXtreme extra Eth Header (EXEH)
+High-Performance Connectivity Tracer (HiPerConTracer)
+ISO 10681
+Kerberos SPAKE
+Linux psample protocol
+Local Interconnect Network (LIN)
+Microsoft Task Scheduler Service
+O-RAN E2AP
+O-RAN fronthaul UC-plane (O-RAN)
+Opus Interactive Audio Codec (OPUS)
+PDU Transport Protocol
+R09.x (R09)
+RDP Dynamic Channel Protocol (DRDYNVC)
+RDP Graphic pipeline channel Protocol (EGFX)
+RDP Multi-transport (RDPMT)
+Real-Time Publish-Subscribe Virtual Transport (RTPS-VT)
+Real-Time Publish-Subscribe Wire Protocol (processed) (RTPS-PROC)
+Shared Memory Communications (SMC)
+Signal PDU
+SparkplugB
+State Synchronization Protocol (SSyncP)
+Tagged Image File Format (TIFF)
+TP-Link Smart Home Protocol
+UAVCAN/CAN
+UAVCAN DSDL
+UDP Remote Desktop Protocol (RDPUDP)
+Van Jacobson PPP compression (VJC)
+World of Warcraft World (WOWW)
+X2 xIRI payload (xIRI)
+--
 
 === Updated Protocol Support
 
-// Add one protocol per line between the -- delimiters.
-[commaize]
---
-AMQP
-Aruba IAP
-BGP
-BT-DHT
-CoAP
-DCERPC SPOOLSS
-Diameter
-EPL
-GSM A-bis OML
-GSM A-I/F COMMON
-GSM SIM
-IEEE 1905.1a
-IEEE 802.15.4
-IMAP
-InfiniBand
-ISIS LSP
-ISObus VT
-JPEG
-MP2T
-NORDIC_BLE
-QUIC
-RTCP
-SDP
-SMB
-TWAMP-Control
-USB HID
-VSS Monitoring
---
+Too many protocols have been updated to list here.
 
 === New and Updated Capture File Support
 
@@ -127,10 +166,7 @@ VSS Monitoring
 // Add one file type per line between the -- delimiters.
 [commaize]
 --
-CAM Inspector
-Ixia IxVeriWave
-pcapng
-USBDump
+Vector Informatik Binary Log File (BLF)
 --
 
 // === New and Updated Capture Interfaces support
@@ -169,7 +205,7 @@ and on the wireshark-users mailing list.
 Subscription information and archives for all of Wireshark’s mailing lists can be found on
 https://www.wireshark.org/lists/[the web site].
 
-Issues and feature requests can be reported on
+Bugs and feature requests can be reported on
 https://gitlab.com/wireshark/wireshark/-/issues[the issue tracker].
 
 // Official Wireshark training and certification are available from

@@ -16,9 +16,8 @@
 
 /* See wslua_file_common.c for details */
 
-#include "config.h"
-
 #include "wslua.h"
+#include <wiretap/wtap_opttypes.h>
 #include <wiretap/wtap-int.h>
 
 /* this is way overkill for this one member, but in case we need to add

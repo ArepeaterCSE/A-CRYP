@@ -1,13 +1,23 @@
 //v1.0, February 2014: Finished conversion from DocBook to AsciiDoc
 :doctype: book
 include::attributes.adoc[]
+
+// Electronic book attributes
+:author: Ulf Lamping, Graham Bloice
+:description: Wireshark Developer’s Guide
+:keywords: Wireshark Developer Guide
+ifdef::ebook-format-epub3[]
+:front-cover-image: wsdg_graphics/ws-dev-guide-cover.png
+:toc:
+endif::[]
+
 = Wireshark Developer’s Guide: Version {wireshark-version}
 
 // Attributes
 // XXX This should be surrounded by single quotes in the text. It’s
 // currently surrounded by plus signs for AsciiDoc compatibility.
 :dlt-glob: DLT_*
-:qt-lts-version: 5.12
+:qt-lts-version: 5.15
 :source-highlighter: coderay
 
 [[Preface]]

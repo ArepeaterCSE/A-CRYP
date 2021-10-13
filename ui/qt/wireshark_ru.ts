@@ -109,10 +109,10 @@
     </message>
     <message numerus="yes">
         <source>Copy Row(s)</source>
-        <translation>
-            <numerusform>Копировать Строку</numerusform>
-            <numerusform>Копировать Строку</numerusform>
-            <numerusform>Копировать Строку</numerusform>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
         </translation>
     </message>
 </context>
@@ -723,6 +723,10 @@
 <context>
     <name>ByteViewText</name>
     <message>
+        <source>Allow hover selection</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Show bytes as hexadecimal</source>
         <translation>Показать байты в шестнадцатеричной системе</translation>
     </message>
@@ -800,32 +804,6 @@
         <source>Automatically detect file type</source>
         <translation>Автоматически определять тип файла</translation>
     </message>
-    <message numerus="yes">
-        <source>%1, error after %Ln packet(s)</source>
-        <oldsource>%1, error after %2 packets</oldsource>
-        <translation type="vanished">
-            <numerusform>%1, ошибка после %Ln пакета</numerusform>
-            <numerusform>%1, ошибка после %Ln пакетов</numerusform>
-            <numerusform>%1, ошибка после %Ln пакетов</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%1, timed out at %Ln packet(s)</source>
-        <oldsource>%1, timed out at %2 packets</oldsource>
-        <translation type="vanished">
-            <numerusform>%1, тайм-аут при %Ln пакете</numerusform>
-            <numerusform>%1, тайм-аут при %Ln пакетах</numerusform>
-            <numerusform>%1, тайм-аут при %Ln пакетах</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%1, %Ln packet(s)</source>
-        <translation type="vanished">
-            <numerusform>%1, %Ln пакет</numerusform>
-            <numerusform>%1, %Ln пакетов</numerusform>
-            <numerusform>%1, %Ln пакетов</numerusform>
-        </translation>
-    </message>
     <message>
         <source>Prepend packets</source>
         <translation>Добавленные к началу пакеты</translation>
@@ -887,6 +865,14 @@
         <translation>Объединить Файл Захвата</translation>
     </message>
     <message>
+        <source>Unknown file type returned by save as dialog.</source>
+        <translation>Неизвестный тип файла возвращен диалоговым окном Save as.</translation>
+    </message>
+    <message>
+        <source>Please report this as a Wireshark issue at https://gitlab.com/wireshark/wireshark/-/issues.</source>
+        <translation>Пожалуйста, зарепортите этот баг https://gitlab.com/wireshark/wireshark/-/issues</translation>
+    </message>
+    <message>
         <source>directory</source>
         <translation>каталог</translation>
     </message>
@@ -901,26 +887,26 @@
     <message numerus="yes">
         <source>%1, error after %Ln data record(s)</source>
         <oldsource>%1, error after %Ln record(s)</oldsource>
-        <translation>
-            <numerusform>%1, ошибка после %Ln записи данных</numerusform>
-            <numerusform>%1, ошибка после %Ln записи данных</numerusform>
-            <numerusform>%1, ошибка после %Ln записи данных</numerusform>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>%1, timed out at %Ln data record(s)</source>
-        <translation>
-            <numerusform>%1, ошибка после %Ln записи данных</numerusform>
-            <numerusform>%1, тайм-аут при %Ln записях данных</numerusform>
-            <numerusform>%1, тайм-аут при %Ln записях данных</numerusform>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>%1, %Ln data record(s)</source>
-        <translation>
-            <numerusform>%1, %Ln запись данных</numerusform>
-            <numerusform>%1, %Ln записи данных</numerusform>
-            <numerusform>%1, %Ln записи данных</numerusform>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
         </translation>
     </message>
     <message>
@@ -1051,8 +1037,8 @@
         <translation>Тип связи</translation>
     </message>
     <message>
-        <source>Packet size limit</source>
-        <translation>Ограничение размера пакета</translation>
+        <source>Packet size limit (snaplen)</source>
+        <translation>Ограничение размера пакета (snaplen)</translation>
     </message>
     <message>
         <source>none</source>
@@ -1355,6 +1341,18 @@
 For example, use 1 hour to have a new file created every hour on the hour.</source>
         <translation>Переключить на следующий файл, когда время (настенных часов) превысит указанный интервал.
 Например, используйте 1 час, чтобы получить новый файл, который создаётся на 1 час каждый час работы.</translation>
+    </message>
+    <message>
+        <source>compression</source>
+        <translation>сжатие</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <translation>Нет</translation>
+    </message>
+    <message>
+        <source>gzip</source>
+        <translation>gzip</translation>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;After capturing has switched to the next file and the given number of files has exceeded, the oldest file will be removed.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
@@ -1739,7 +1737,7 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Поля</translation>
     </message>
     <message>
-        <source>Field Occurence</source>
+        <source>Field Occurrence</source>
         <translation>Вхождение Поля</translation>
     </message>
     <message>
@@ -2703,10 +2701,10 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     <message numerus="yes">
         <source>%Ln File(s) in Set</source>
         <oldsource>%1 File%2 in Set</oldsource>
-        <translation>
-            <numerusform>%Ln Файл в Наборе</numerusform>
-            <numerusform>%Ln Файл в Наборе</numerusform>
-            <numerusform>%Ln Файл в Наборе</numerusform>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
         </translation>
     </message>
 </context>
@@ -3092,22 +3090,6 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <source>Print</source>
         <translation>Печатать</translation>
     </message>
-    <message numerus="yes">
-        <source>%Ln client pkt(s), </source>
-        <translation type="vanished">
-            <numerusform>%Ln пакет клиента, </numerusform>
-            <numerusform>%Ln пакет клиента, </numerusform>
-            <numerusform>%Ln пакет клиента, </numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln server pkt(s), </source>
-        <translation type="vanished">
-            <numerusform>%Ln пакет сервера, </numerusform>
-            <numerusform>%Ln пакет сервера, </numerusform>
-            <numerusform>%Ln пакет сервера, </numerusform>
-        </translation>
-    </message>
     <message>
         <source>ASCII</source>
         <translation>ASCII</translation>
@@ -3150,26 +3132,26 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     </message>
     <message numerus="yes">
         <source>%Ln &lt;span style=&quot;color: %1; background-color:%2&quot;&gt;client&lt;/span&gt; pkt(s), </source>
-        <translation>
-            <numerusform>%Ln &lt;span style=&quot;color: %1; background-color:%2&quot;&gt;пакет &lt;/span&gt; клиента, </numerusform>
-            <numerusform>%Ln &lt;span style=&quot;color: %1; background-color:%2&quot;&gt;пакет &lt;/span&gt; клиента, </numerusform>
-            <numerusform>%Ln &lt;span style=&quot;color: %1; background-color:%2&quot;&gt;пакет &lt;/span&gt; клиента, </numerusform>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>%Ln &lt;span style=&quot;color: %1; background-color:%2&quot;&gt;server&lt;/span&gt; pkt(s), </source>
-        <translation>
-            <numerusform>%Ln &lt;span style=&quot;color: %1; background-color:%2&quot;&gt;пакет&lt;/span&gt; сервера, </numerusform>
-            <numerusform>%Ln &lt;span style=&quot;color: %1; background-color:%2&quot;&gt;пакет&lt;/span&gt; сервера, </numerusform>
-            <numerusform>%Ln &lt;span style=&quot;color: %1; background-color:%2&quot;&gt;пакет&lt;/span&gt; сервера, </numerusform>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>%Ln turn(s).</source>
-        <translation>
-            <numerusform>%Ln очередь.</numerusform>
-            <numerusform>%Ln очереди.</numerusform>
-            <numerusform>%Ln очереди.</numerusform>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
         </translation>
     </message>
     <message>
@@ -3200,13 +3182,37 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <source>Please make sure you have a %1 packet selected.</source>
         <translation>Пожалуйста, удостоверьтесь, что Вы выбрали пакет %1.</translation>
     </message>
+    <message>
+        <source>QUIC streams not found on the selected packet.</source>
+        <translation>Потоки QUIC не найдены для выбранного пакета.</translation>
+    </message>
     <message numerus="yes">
         <source>%Ln total sub stream(s).</source>
-        <translation>
-            <numerusform>%Ln подпоток(ов).</numerusform>
-            <numerusform>%Ln подпоток(ов).</numerusform>
-            <numerusform>%Ln подпоток(ов).</numerusform>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
         </translation>
+    </message>
+    <message numerus="yes">
+        <source>Total number of QUIC connections: %Ln</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Max QUIC Stream ID for the selected connection: %Ln</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>No streams</source>
+        <translation>Нет потоков</translation>
     </message>
     <message>
         <source>Entire conversation (%1)</source>
@@ -3234,10 +3240,10 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     </message>
     <message numerus="yes">
         <source>%Ln total stream(s).</source>
-        <translation>
-            <numerusform>%Ln поток.</numerusform>
-            <numerusform>%Ln всего потоков.</numerusform>
-            <numerusform>%Ln всего потоков.</numerusform>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
         </translation>
     </message>
     <message>
@@ -3348,7 +3354,7 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     <message>
         <source>Example GIF query packets have jumbo window sizes</source>
         <extracomment>These are pangrams. Feel free to replace with nonsense text that spans your alphabet. https://en.wikipedia.org/wiki/Pangram</extracomment>
-        <translation>Любя, съешь щипцы, — вздохнёт мэр, — кайф жгуч.</translation>
+        <translation>Любя, съешь щипцы,&#xa0;— вздохнёт мэр,&#xa0;— кайф жгуч.</translation>
     </message>
     <message>
         <source>Lazy badgers move unique waxy jellyfish packets</source>
@@ -3636,6 +3642,10 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Логарифмический масштаб</translation>
     </message>
     <message>
+        <source>Automatic Update</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Reset</source>
         <translation>Сброс</translation>
     </message>
@@ -3857,6 +3867,10 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>1 мс</translation>
     </message>
     <message>
+        <source>2 ms</source>
+        <translation>2 мс</translation>
+    </message>
+    <message>
         <source>5 ms</source>
         <translation>5 мс</translation>
     </message>
@@ -3865,8 +3879,32 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>10 мс</translation>
     </message>
     <message>
+        <source>20 ms</source>
+        <translation>20 мс</translation>
+    </message>
+    <message>
+        <source>50 ms</source>
+        <translation>50 мс</translation>
+    </message>
+    <message>
         <source>100 ms</source>
         <translation>100 мс</translation>
+    </message>
+    <message>
+        <source>200 ms</source>
+        <translation>200 мс</translation>
+    </message>
+    <message>
+        <source>500 ms</source>
+        <translation>500 мс</translation>
+    </message>
+    <message>
+        <source>2 sec</source>
+        <translation>2 с</translation>
+    </message>
+    <message>
+        <source>5 sec</source>
+        <translation>5 с</translation>
     </message>
     <message>
         <source>Wireshark I/O Graphs: %1</source>
@@ -4207,10 +4245,6 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
 <context>
     <name>ImportTextDialog</name>
     <message>
-        <source>Import From</source>
-        <translation>Импорт Из</translation>
-    </message>
-    <message>
         <source>File:</source>
         <translation>Файл:</translation>
     </message>
@@ -4226,6 +4260,14 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <source>Browse…</source>
         <oldsource>Browse...</oldsource>
         <translation>Открыть…</translation>
+    </message>
+    <message>
+        <source>Hex Dump</source>
+        <translation>Дамп Hex</translation>
+    </message>
+    <message>
+        <source>Import a standard hex dump as exported by Wireshark</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Offsets in the text file are in octal notation</source>
@@ -4256,6 +4298,54 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Десятичный</translation>
     </message>
     <message>
+        <source>Regular Expression</source>
+        <translation>Регулярное Выражение</translation>
+    </message>
+    <message>
+        <source>Import a file formatted according to a custom regular expression</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Packet format regular expression</source>
+        <translation>Регулярное выражение формата пакета</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Perl compatible regular expression capturing a single packet in the file with named groups identifieing data to import. Anchors ^ and $ also match before/after newlines &lt;/p&gt;&lt;p&gt;Required is only a data group, also supported are time, dir and seqno.&lt;/p&gt;&lt;p&gt;Regex flags: DUPNAMES, MULTILINE and NOEMPTY&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This is regexHintLabel, it will be set to default_regex_hint</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Data encoding:</source>
+        <translation>Кодирование данных:</translation>
+    </message>
+    <message>
+        <source>How data is encoded</source>
+        <translation>Как закодированы данные</translation>
+    </message>
+    <message>
+        <source>encodingRegexExample</source>
+        <translation>encodingRegexExample</translation>
+    </message>
+    <message>
+        <source>List of characters indicating incoming packets</source>
+        <translation>Список символов, показывающих входящие пакеты</translation>
+    </message>
+    <message>
+        <source>iI&lt;</source>
+        <translation>iI&lt;</translation>
+    </message>
+    <message>
+        <source>List of characters indicating outgoing packets</source>
+        <translation>Список символов, показывающих исходящие пакеты</translation>
+    </message>
+    <message>
+        <source>oO&gt;</source>
+        <translation>oO&gt;</translation>
+    </message>
+    <message>
         <source>Timestamp format:</source>
         <translation>Формат временной метки:</translation>
     </message>
@@ -4270,10 +4360,6 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     <message>
         <source>ExportPDU</source>
         <translation>ЭкспортPDU</translation>
-    </message>
-    <message>
-        <source>Payload</source>
-        <translation>Полезная Нагрузка</translation>
     </message>
     <message>
         <source>Maximum frame length:</source>
@@ -4292,8 +4378,24 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Никакой</translation>
     </message>
     <message>
+        <source>&lt;small&gt;&lt;i&gt;recommended regex:&lt;/small&gt;&lt;/i&gt;</source>
+        <translation>&lt;small&gt;&lt;i&gt;Рекомендуемое регулярное выражение:&lt;/small&gt;&lt;/i&gt;</translation>
+    </message>
+    <message>
         <source>The format in which to parse timestamps in the text file (e.g. %H:%M:%S.). Format specifiers are based on strptime(3)</source>
         <translation>Формат, в котором парсятся временные метки в текстовом файле (например, %H:%M:%S.). Спецификаторы формата базируются на strptime(3)</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;The format in which to parse timestamps in the text file (e.g. %H:%M:%S.%f).&lt;/p&gt;&lt;p&gt;Format specifiers are based on strptime(3) with the addition of %f for second fractions. The percision of %f is determined from it&apos;s length.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%H:%M:%S.%f</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>timestampExampleLabel</source>
+        <translation>timestampExampleLabel</translation>
     </message>
     <message>
         <source>Encapsulation Type:</source>
@@ -4302,6 +4404,10 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     <message>
         <source>Encapsulation type of the frames in the import capture file</source>
         <translation>Тип инкапсуляции кадров в импортируемом файле захвата</translation>
+    </message>
+    <message>
+        <source>Dissector</source>
+        <translation>Диссектор</translation>
     </message>
     <message>
         <source>The UDP, TCP or SCTP source port for each frame</source>
@@ -4408,8 +4514,20 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>IPv4</translation>
     </message>
     <message>
+        <source>The dissector to use for each frame</source>
+        <translation>Диссектор для использования для каждого пакета</translation>
+    </message>
+    <message>
         <source>The maximum size of the frames to write to the import capture file (max 256kiB)</source>
         <translation>Максимальный размер кадров для записи в импортируемый файл захвата (максимум 256 кбайт)</translation>
+    </message>
+    <message>
+        <source>Supported fields are data, dir, time, seqno</source>
+        <translation>Поддерживаемые поля: data, dir, time, seqno</translation>
+    </message>
+    <message>
+        <source>Missing capturing group data (use (?</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Import From Hex Dump</source>
@@ -4422,18 +4540,6 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     <message>
         <source>Import Text File</source>
         <translation>Импортировать Текстовый Файл</translation>
-    </message>
-    <message>
-        <source>Example: %1</source>
-        <translation>Пример: %1</translation>
-    </message>
-    <message>
-        <source>&lt;i&gt;(Wrong date format)&lt;/i&gt;</source>
-        <translation>&lt;i&gt;(Неверный формат даты)&lt;/i&gt;</translation>
-    </message>
-    <message>
-        <source>&lt;i&gt;(No format will be applied)&lt;/i&gt;</source>
-        <translation>&lt;i&gt;(Формат не будет применён)&lt;/i&gt;</translation>
     </message>
 </context>
 <context>
@@ -5500,6 +5606,10 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Показывать определение столбца в контекстом меню столбца</translation>
     </message>
     <message>
+        <source>Enable mouse-over colorization</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Status Bar settings:</source>
         <translation>Настройки Строки Статуса:</translation>
     </message>
@@ -5528,7 +5638,7 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     </message>
     <message>
         <source>MAC Statistics</source>
-        <translation>Статистика MAC</translation>
+        <translation>Статистика MAC </translation>
     </message>
 </context>
 <context>
@@ -6030,10 +6140,10 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     <message numerus="yes">
         <source>%Ln byte(s)</source>
         <oldsource>, %1 bytes</oldsource>
-        <translation>
-            <numerusform>%Ln байт</numerusform>
-            <numerusform>%Ln байт</numerusform>
-            <numerusform>%Ln байт</numerusform>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
         </translation>
     </message>
     <message>
@@ -6238,6 +6348,10 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>&amp;Редактирование</translation>
     </message>
     <message>
+        <source>Packet Comments</source>
+        <translation>Комментарии к Пакету</translation>
+    </message>
+    <message>
         <source>Main Toolbar</source>
         <translation>Главная Панель Инструментов</translation>
     </message>
@@ -6308,10 +6422,6 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     <message>
         <source>Website</source>
         <translation>Веб-сайт</translation>
-    </message>
-    <message>
-        <source>FAQ&apos;s</source>
-        <translation>ЧАВО</translation>
     </message>
     <message>
         <source>Downloads</source>
@@ -6526,6 +6636,10 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Фильтр Диалога</translation>
     </message>
     <message>
+        <source>Reliable Server Pooling (RSerPool)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Osmux</source>
         <translation>Osmux</translation>
     </message>
@@ -6541,6 +6655,10 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     <message>
         <source>Help contents</source>
         <translation>Содержание системы помощи</translation>
+    </message>
+    <message>
+        <source>FAQs</source>
+        <translation>ЧАВО</translation>
     </message>
     <message>
         <source>Next Packet in Conversation</source>
@@ -6741,10 +6859,6 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Сдвинуть или  изменить временные маркеры пакета</translation>
     </message>
     <message>
-        <source>Add or change a packet comment</source>
-        <translation>Добавить или изменить комментарий к пакету</translation>
-    </message>
-    <message>
         <source>Delete All Packet Comments</source>
         <translation>Удалить Все Комментарии к Пакету</translation>
     </message>
@@ -6821,6 +6935,10 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Масштабирование Окна TCP</translation>
     </message>
     <message>
+        <source>DCCP Stream</source>
+        <translation>Поток DCCP</translation>
+    </message>
+    <message>
         <source>TLS Stream</source>
         <translation>Поток TLS</translation>
     </message>
@@ -6835,6 +6953,10 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     <message>
         <source>QUIC Stream</source>
         <translation>Поток QUIC</translation>
+    </message>
+    <message>
+        <source>SIP Call</source>
+        <translation>SIP-звонок</translation>
     </message>
     <message>
         <source>Time Sequence (tcptrace)</source>
@@ -7013,6 +7135,22 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Статистика сообщений UCP</translation>
     </message>
     <message>
+        <source>F1AP</source>
+        <translation>F1AP</translation>
+    </message>
+    <message>
+        <source>F1AP Messages</source>
+        <translation>Сообщения F1AP</translation>
+    </message>
+    <message>
+        <source>NGAP</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>NGAP Messages</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Change the way packets are dissected</source>
         <translation>Выбрать способ, по которому проанализированы пакеты </translation>
     </message>
@@ -7169,6 +7307,14 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Показать Дисплейный Фильтр…</translation>
     </message>
     <message>
+        <source>REGISTER_STAT_GROUP_RSERPOOL</source>
+        <translation>REGISTER_STAT_GROUP_RSERPOOL</translation>
+    </message>
+    <message>
+        <source>Start of &quot;REGISTER_STAT_GROUP_RSERPOOL&quot;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>No GSM statistics registered</source>
         <translation>Нет зарегистрированной статистики GSM</translation>
     </message>
@@ -7179,10 +7325,6 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     <message>
         <source>No MTP3 statistics registered</source>
         <translation>Нет зарегистрированной статистики MTP3</translation>
-    </message>
-    <message>
-        <source>Stream Analysis</source>
-        <translation>Анализ Потока</translation>
     </message>
     <message>
         <source>IAX2 Stream Analysis</source>
@@ -7303,10 +7445,6 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     <message>
         <source>Time Shift…</source>
         <translation>Временной Сдвиг…</translation>
-    </message>
-    <message>
-        <source>Packet Comment…</source>
-        <translation>Комментарии к Пакету…</translation>
     </message>
     <message>
         <source>&amp;Preferences…</source>
@@ -7612,6 +7750,18 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <source>New Coloring Rule…</source>
         <oldsource>New Conversation Rule…</oldsource>
         <translation>Новое Цветовое Правило…</translation>
+    </message>
+    <message>
+        <source>RTP Stream Analysis for selected stream. Press CTRL key for adding reverse stream too.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>RTP Player</source>
+        <translation>RTP-плейер</translation>
+    </message>
+    <message>
+        <source>Play selected stream. Press CTRL key for playing reverse stream too.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>IA&amp;X2 Stream Analysis</source>
@@ -7925,6 +8075,18 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Невозможно перебросить файлы во время захвата.</translation>
     </message>
     <message>
+        <source>Unknown file type returned by merge dialog.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Please report this as a Wireshark issue at https://gitlab.com/wireshark/wireshark/-/issues.</source>
+        <translation>Пожалуйста, зарепортите этот баг https://gitlab.com/wireshark/wireshark/-/issues</translation>
+    </message>
+    <message>
+        <source>Unknown file type returned by export dialog.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Do you want to stop the capture and save the captured packets%1?</source>
         <translation>Хотите остановить захват и сохранить захваченные пакеты %1?</translation>
     </message>
@@ -7949,6 +8111,18 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <source>Quit &amp;without Saving</source>
         <oldsource>Quit without Saving</oldsource>
         <translation>Выйти &amp;без Сохранения</translation>
+    </message>
+    <message>
+        <source>There is no &quot;rtp.ssrc&quot; field in this version of Wireshark.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Please select an RTPv2 packet with an SSRC value</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>SSRC value not found.</source>
+        <translation>Величина SSRC не найдена.</translation>
     </message>
     <message>
         <source>Show or hide the toolbar</source>
@@ -8000,15 +8174,6 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <source>No Keys</source>
         <translation>Нет Ключей</translation>
     </message>
-    <message numerus="yes">
-        <source>Export SSL Session Keys (%Ln key(s))</source>
-        <oldsource>Export SSL Session Keys (%1 key%2</oldsource>
-        <translation type="vanished">
-            <numerusform>Экспортировать Ключи Сессии SSL (%Ln ключ)</numerusform>
-            <numerusform>Экспортировать Ключи Сессии SSL (%Ln ключ)</numerusform>
-            <numerusform>Экспортировать Ключи Сессии SSL (%Ln ключ)</numerusform>
-        </translation>
-    </message>
     <message>
         <source>Raw data (*.bin *.dat *.raw);;All Files (</source>
         <translation>Данные Raw (*.bin *.dat *.raw);;Все Файлы (</translation>
@@ -8050,8 +8215,43 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Неправильный фильтр захвата.</translation>
     </message>
     <message>
+        <source>(empty comment)</source>
+        <comment>placeholder for empty comment</comment>
+        <translation>(пустой комментарий)</translation>
+    </message>
+    <message>
+        <source>Add New Comment…</source>
+        <translation>Добавить Новый Комментарий…</translation>
+    </message>
+    <message>
+        <source>Edit &quot;%1&quot;</source>
+        <comment>edit packet comment</comment>
+        <translation>Редактировать &quot;%1&quot;</translation>
+    </message>
+    <message>
+        <source>Delete &quot;%1&quot;</source>
+        <comment>delete packet comment</comment>
+        <translation>Удалить &quot;%1&quot;</translation>
+    </message>
+    <message>
+        <source>Delete packet comments</source>
+        <translation>Удалить комментарии к пакету</translation>
+    </message>
+    <message numerus="yes">
+        <source>Delete comments from %n packet(s)</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
         <source> before starting a new capture</source>
         <translation>перед стартом нового захвата</translation>
+    </message>
+    <message>
+        <source> before reloading Lua plugins</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Please wait while Wireshark is initializing…</source>
@@ -8063,10 +8263,10 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     </message>
     <message numerus="yes">
         <source>Export TLS Session Keys (%Ln key(s))</source>
-        <translation>
-            <numerusform>Экспортировать Ключи Сессии TLS (%Ln ключ)</numerusform>
-            <numerusform>Экспортировать Ключи Сессии TLS (%Ln ключ)</numerusform>
-            <numerusform>Экспортировать Ключи Сессии TLS (%Ln ключ)</numerusform>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
         </translation>
     </message>
     <message>
@@ -8092,6 +8292,10 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     <message>
         <source>The &quot;%1&quot; column already exists as &quot;%2&quot;.</source>
         <translation>Столбец &quot;%1&quot; уже существует как &quot;%2&quot;.</translation>
+    </message>
+    <message>
+        <source>RTP packet search failed</source>
+        <translation>Неудачный поиск пакета RTP</translation>
     </message>
     <message>
         <source>No Interface Selected.</source>
@@ -8503,8 +8707,12 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
 <context>
     <name>PacketCommentDialog</name>
     <message>
-        <source>Packet %1 Comment</source>
-        <translation>Пакет %1 Комментарий</translation>
+        <source>Edit Packet Comment</source>
+        <translation>Редактировать Комментарий к Пакету</translation>
+    </message>
+    <message>
+        <source>Add Packet Comment</source>
+        <translation>Добавить Комментарий к Пакету</translation>
     </message>
 </context>
 <context>
@@ -8929,6 +9137,14 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Печатать каждый пакет на новой странице</translation>
     </message>
     <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Print capture file information on each page&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Capture information header</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Use the &amp;quot;+&amp;quot; and &amp;quot;-&amp;quot; keys to zoom the preview in and out. Use the &amp;quot;0&amp;quot; key to reset the zoom level.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Используйте &amp;quot;+&amp;quot; и &amp;quot;-&amp;quot; клавиши для увеличения и уменьшения масштаба предварительного просмотра. Используйте &amp;quot;0&amp;quot; клавишу для сброса масштаба.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -9018,19 +9234,11 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Выбрать zip файл для экспорта</translation>
     </message>
     <message numerus="yes">
-        <source>… %Ln selected personal profile(s)</source>
-        <translation type="vanished">
-            <numerusform>… %Ln выбранного личного профиля</numerusform>
-            <numerusform>… %Ln выбранного личного профиля</numerusform>
-            <numerusform>… %Ln выбранного личного профиля</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
         <source>%Ln selected personal profile(s)</source>
-        <translation>
-            <numerusform>%Ln выбранный личный профиль</numerusform>
-            <numerusform>%Ln выбранный личный профиль</numerusform>
-            <numerusform>%Ln выбранный личный профиль</numerusform>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
         </translation>
     </message>
     <message>
@@ -9051,10 +9259,10 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     </message>
     <message numerus="yes">
         <source>%Ln profile(s) exported</source>
-        <translation>
-            <numerusform>%Ln профиль экспортирован</numerusform>
-            <numerusform>%Ln профиль экспортирован</numerusform>
-            <numerusform>%Ln профиль экспортирован</numerusform>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
         </translation>
     </message>
     <message>
@@ -9095,18 +9303,18 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     </message>
     <message numerus="yes">
         <source>%Ln profile(s) imported</source>
-        <translation>
-            <numerusform>%Ln профиль импортирован</numerusform>
-            <numerusform>%Ln профиль импортирован</numerusform>
-            <numerusform>%Ln профилей импортирован</numerusform>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>, %Ln profile(s) skipped</source>
-        <translation>
-            <numerusform>, %Ln профиль пропущен</numerusform>
-            <numerusform>, %Ln профилей пропущено</numerusform>
-            <numerusform>, %Ln профилей пропущено</numerusform>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
         </translation>
     </message>
     <message>
@@ -9261,6 +9469,14 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     <message>
         <source>Packet details</source>
         <translation>Подробная информация о пакете</translation>
+    </message>
+    <message>
+        <source>Not a field or protocol</source>
+        <translation>Это не поле/протокол</translation>
+    </message>
+    <message>
+        <source>No field reference available for text labels.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Expand Subtrees</source>
@@ -10273,14 +10489,6 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Диалог</translation>
     </message>
     <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-size:medium; font-weight:600;&quot;&gt;Forward&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-size:medium; font-weight:600;&quot;&gt;Reverse&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-size:medium; font-weight:600;&quot;&gt;Вперёд&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-size:medium; font-weight:600;&quot;&gt;Назад&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>Forward</source>
-        <translation>Вперёд</translation>
-    </message>
-    <message>
         <source>Packet</source>
         <translation>Пакет</translation>
     </message>
@@ -10314,165 +10522,104 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Статус</translation>
     </message>
     <message>
-        <source>Reverse</source>
-        <translation>Назад</translation>
+        <source>Stream %1</source>
+        <translation>Поток %1</translation>
+    </message>
+    <message>
+        <source>Stream %1 Jitter</source>
+        <translation>Джиттер Потока %1</translation>
+    </message>
+    <message>
+        <source>Stream %1 Difference</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stream %1 Delta</source>
+        <translation>Дельта Потока %1</translation>
+    </message>
+    <message>
+        <source> %1 streams, </source>
+        <translation>%1 потоки,</translation>
+    </message>
+    <message>
+        <source>Save one stream CSV</source>
+        <translation>Сохранить CSV одного потока</translation>
+    </message>
+    <message>
+        <source>Save all stream&apos;s CSV</source>
+        <translation>Сохранить CSV всех потоков</translation>
+    </message>
+    <message>
+        <source>&amp;Analyze</source>
+        <translation>&amp;Анализ</translation>
+    </message>
+    <message>
+        <source>Open the analysis window for the selected stream(s)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&amp;Set List</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&amp;Add to List</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&amp;Remove from List</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Replace existing list in RTP Analysis Dialog with new one</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Add new set to existing list in RTP Analysis Dialog</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Remove selected streams from list in RTP Analysis Dialog</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Graph</source>
         <translation>График</translation>
     </message>
     <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Show or hide forward jitter values.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Показать или скрыть значения прямого джиттера.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>Forward Jitter</source>
-        <translation>Прямой Джиттер</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Show or hide forward difference values.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Показать или скрыть значения прямого отклонения.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>Forward Difference</source>
-        <translation>Прямое Отклонение</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Show or hide forward delta values.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Показать или скрыть значения прямой дельты.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>Forward Delta</source>
-        <translation>Прямая Дельта</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Show or hide reverse jitter values.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Показать или скрыть значения обратного джиттера.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>Reverse Jitter</source>
-        <translation>Обратный Джиттер</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Show or hide reverse difference values.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Показать или скрыть значения обратного отклонения.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>Reverse Difference</source>
-        <translation>Обратное Отклонение</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Show or hide reverse delta values.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Показать или скрыть значения обратной дельты.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>Reverse Delta</source>
-        <translation>Обратная Дельта</translation>
-    </message>
-    <message>
         <source>&lt;small&gt;&lt;i&gt;A hint.&lt;/i&gt;&lt;/small&gt;</source>
         <translation>&lt;small&gt;&lt;i&gt;Совет.&lt;/i&gt;&lt;/small&gt;</translation>
     </message>
     <message>
-        <source>Unsynchronized Forward and Reverse Audio</source>
-        <translation>Несинхронизированное Прямое и Обратное Аудио</translation>
+        <source>&amp;Export</source>
+        <translation>&amp;Экспорт</translation>
     </message>
     <message>
-        <source>Stream Synchronized Forward and Reverse Audio</source>
-        <translation>Синхронизированный Поток Прямого и Обратного Аудио</translation>
-    </message>
-    <message>
-        <source>Save the audio data for both channels synchronized to start of earlier stream.</source>
-        <translation>Сохранить аудиоданные для обоих каналов синхронизировано со стартом более раннего потока.</translation>
-    </message>
-    <message>
-        <source>Stream Synchronized Forward Stream Audio</source>
-        <translation>Поток Синхронизирован с Прямым Потоком Аудио</translation>
-    </message>
-    <message>
-        <source>Save the forward stream audio data synchronized to start of earlier stream.</source>
-        <translation>Сохранить аудиоданные прямого потока, синхронизированного  со стартом более раннего потока.</translation>
-    </message>
-    <message>
-        <source>Stream Synchronized Reverse Stream Audio</source>
-        <translation>Поток Синхронизирован с Обратным Потоком Аудио</translation>
-    </message>
-    <message>
-        <source>Save the reverse stream audio data synchronized to start of earlier stream.</source>
-        <translation>Сохранить аудиоданные обратного потока, синхронизированного  со стартом более раннего потока.</translation>
-    </message>
-    <message>
-        <source>File Synchronized Forward and Reverse Audio</source>
-        <translation>Файл Синхронизированного Прямого и Обратного Аудио</translation>
-    </message>
-    <message>
-        <source>Save the audio data for both channels synchronized to start of file.</source>
-        <translation>Сохранить аудиоданные для обоих каналов синхронизировано с началом файла.</translation>
-    </message>
-    <message>
-        <source>File Synchronized Forward Stream Audio</source>
-        <translation>Файл Синхронизирован с Прямым Потоком Аудио</translation>
-    </message>
-    <message>
-        <source>Save the forward stream audio data synchronized to start of file.</source>
-        <translation>Сохранить аудиоданные прямого потока, синхронизированного с началом файла.</translation>
-    </message>
-    <message>
-        <source>File Synchronized Reverse Stream Audio</source>
-        <translation>Файл Синхронизирован с Обратным Потоком Аудио</translation>
-    </message>
-    <message>
-        <source>Save the reverse stream audio data synchronized to start of file.</source>
-        <translation>Сохранить аудиоданные обратного потока, синхронизированного с началом файла.</translation>
-    </message>
-    <message>
-        <source>Save the unsynchronized audio data for both channels.</source>
-        <oldsource>Save the audio data for both channels.</oldsource>
-        <translation>Сохранить несинхронизированные аудиоданные для обоих каналов.</translation>
-    </message>
-    <message>
-        <source>Unsynchronized Forward Stream Audio</source>
-        <oldsource>Forward Stream Audio</oldsource>
-        <translation>Несинхронизированный Прямой Поток Аудио</translation>
-    </message>
-    <message>
-        <source>Save the unsynchronized forward stream audio data.</source>
-        <oldsource>Save the forward stream audio data.</oldsource>
-        <translation>Сохранить несинхронизированные аудиоданные прямого потока.</translation>
-    </message>
-    <message>
-        <source>Unsynchronized Reverse Stream Audio</source>
-        <oldsource>Reverse Stream Audio</oldsource>
-        <translation>Несинхронизированный Обратный Поток Аудио</translation>
-    </message>
-    <message>
-        <source>Save the unsynchronized reverse stream audio data.</source>
-        <oldsource>Save the reverse stream audio data.</oldsource>
-        <translation>Сохранить несинхронизированные аудиоданные обратного потока.</translation>
+        <source>Open export menu</source>
+        <translation>Открыть меню экспорта</translation>
     </message>
     <message>
         <source>CSV</source>
         <translation>CSV</translation>
     </message>
     <message>
-        <source>Save both tables as CSV.</source>
-        <translation>Сохранить обе таблицы как CSV.</translation>
+        <source>Save tables as CSV.</source>
+        <translation>Сохранить таблицы как CSV.</translation>
     </message>
     <message>
-        <source>Forward Stream CSV</source>
-        <translation>Прямой Поток CSV</translation>
+        <source>Current Tab Stream CSV</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Save the forward table as CSV.</source>
-        <translation>Сохранить прямую таблицу как CSV.</translation>
+        <source>Save the table on the current tab as CSV.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Reverse Stream CSV</source>
-        <translation>Обратный Поток CSV</translation>
+        <source>All Tab Streams CSV</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Save the reverse table as CSV.</source>
-        <translation>Сохранить обратную таблицу как CSV.</translation>
+        <source>Save the table from all tabs as CSV.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Save Graph</source>
@@ -10507,84 +10654,40 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>N</translation>
     </message>
     <message>
-        <source>RTP Stream Analysis</source>
-        <translation>Анализ Потока RTP</translation>
+        <source>Prepare &amp;Filter</source>
+        <translation>Подготовить &amp;Фильтр</translation>
     </message>
     <message>
-        <source>Unable to save RTP data.</source>
-        <translation>Невозможно сохранить данные RTP.</translation>
+        <source>Prepare a filter matching the selected stream(s).</source>
+        <translation type="unfinished">Подготовить фильтр, соответствующий выбранному потоку (потокам).</translation>
+    </message>
+    <message>
+        <source>&amp;Current Tab</source>
+        <translation>&amp;Текущая Закладка</translation>
+    </message>
+    <message>
+        <source>Prepare a filter matching current tab.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&amp;All Tabs</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Prepare a filter matching all tabs.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>RTP Stream Analysis</source>
+        <translation>Анализ Потока RTP</translation>
     </message>
     <message>
         <source>Save Graph As…</source>
         <translation>Сохранить График Как…</translation>
     </message>
     <message>
-        <source>Can&apos;t synchronize when only one channel is selected</source>
-        <translation>Невозможно синхронизировать, если выбран лишь один канал</translation>
-    </message>
-    <message>
-        <source>None of channels was selected</source>
-        <translation>Не выбран ни один канал</translation>
-    </message>
-    <message>
-        <source>Save forward and reverse stream audio</source>
-        <translation>Сохранить прямой и обратный аудиопотоки</translation>
-    </message>
-    <message>
-        <source>Raw (*.raw)</source>
-        <translation>Raw (*.raw)</translation>
-    </message>
-    <message>
-        <source>Saving %1…</source>
-        <translation>Сохранение %1…</translation>
-    </message>
-    <message>
-        <source>Analyzing RTP</source>
-        <translation>Анализируем RTP</translation>
-    </message>
-    <message>
-        <source>Information</source>
-        <translation>Информация</translation>
-    </message>
-    <message>
-        <source>Save was interrupted</source>
-        <translation>Сохранение было прервано</translation>
-    </message>
-    <message>
-        <source>Save or read of file was failed during saving</source>
-        <translation>Сохранение или чтение файла не удалось при сохранении</translation>
-    </message>
-    <message>
-        <source>Codec is not supported, file is incomplete</source>
-        <translation>Кодек не поддерживается, файл не полон</translation>
-    </message>
-    <message>
-        <source>Codec rate is not supported, file is incomplete</source>
-        <translation>Битрейт кодека не поддерживается, файл не полон</translation>
-    </message>
-    <message>
-        <source>Unknown error occured</source>
-        <translation>Произошла неизвестная ошибка</translation>
-    </message>
-    <message>
-        <source>SSRC value not found.</source>
-        <translation>Значение SSRC не найдено.</translation>
-    </message>
-    <message>
-        <source>No streams found.</source>
-        <translation>Потоки не найдены.</translation>
-    </message>
-    <message>
-        <source>%1 streams found.</source>
-        <translation>%1 потоки найдены.</translation>
-    </message>
-    <message>
         <source> G: Go to packet, N: Next problem packet</source>
         <translation> G: Перейти к пакету, N: Следующий проблемный пакет</translation>
-    </message>
-    <message>
-        <source>No Audio</source>
-        <translation>Нет Аудио</translation>
     </message>
     <message>
         <source>Portable Document Format (*.pdf)</source>
@@ -10603,80 +10706,12 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>JPEG File Interchange Format (*.jpeg *.jpg)</translation>
     </message>
     <message>
-        <source>Can&apos;t save in a file: Wrong length of captured packets.</source>
-        <translation>Невозможно сохранить в файл: Неверная длина захваченных пакетов.</translation>
-    </message>
-    <message>
-        <source>Can&apos;t save in a file: RTP data with padding.</source>
-        <translation>Невозможно сохранить в файл: данные RTP с переполнением.</translation>
-    </message>
-    <message>
-        <source>Can&apos;t save in a file: File I/O problem.</source>
-        <translation>Невозможно сохранить в файл: проблемы файлового ввода/вывода.</translation>
-    </message>
-    <message>
-        <source>Can&apos;t save in a file: Not all data in all packets was captured.</source>
-        <translation>Невозможно сохранить в файл: Не все данные во всех пакетах были захвачены.</translation>
-    </message>
-    <message>
-        <source>Save forward stream audio</source>
-        <translation>Сохранить прямой аудиопоток</translation>
-    </message>
-    <message>
-        <source>Save reverse stream audio</source>
-        <translation>Сохранить обратный аудиопоток</translation>
-    </message>
-    <message>
-        <source>Sun Audio (*.au)</source>
-        <translation>Sun Audio (*.au)</translation>
-    </message>
-    <message>
-        <source>Warning</source>
-        <translation>Предупреждение</translation>
-    </message>
-    <message>
-        <source>Unable to save in that format</source>
-        <translation>Невозможно сохранить в этом формате</translation>
-    </message>
-    <message>
-        <source>Unable to save %1</source>
-        <translation>Невозможно сохранить %1</translation>
-    </message>
-    <message>
-        <source>Error</source>
-        <translation>Ошибка</translation>
-    </message>
-    <message>
-        <source>Save forward stream CSV</source>
-        <translation>Сохранить прямой поток CSV</translation>
-    </message>
-    <message>
-        <source>Save reverse stream CSV</source>
-        <translation>Сохранить обратный поток CSV</translation>
-    </message>
-    <message>
-        <source>Save CSV</source>
-        <translation>Сохранить CSV</translation>
-    </message>
-    <message>
         <source>Comma-separated values (*.csv)</source>
         <translation>Значения, разделённые запятой (*.csv)</translation>
-    </message>
-    <message>
-        <source>There is no &quot;rtp.ssrc&quot; field in this version of Wireshark.</source>
-        <translation>Поле &quot;rtp.ssrc&quot; отсутствует в этой версии Wireshark.</translation>
-    </message>
-    <message>
-        <source>Please select an RTPv2 packet with an SSRC value</source>
-        <translation>Пожалуйста, выберите пакет RTPv2 со значением SSRC</translation>
     </message>
 </context>
 <context>
     <name>RtpAudioStream</name>
-    <message>
-        <source>RTP stream is empty or codec is unsupported.</source>
-        <translation>Поток RTP пуст или кодек не поддерживается.</translation>
-    </message>
     <message>
         <source>%1 does not support PCM at %2. Preferred format is %3</source>
         <translation>%1 не поддерживает PCM в %2. Предпочтителен формат %3</translation>
@@ -10725,66 +10760,44 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Временной Промежуток (с)</translation>
     </message>
     <message>
-        <source>Sample Rate (Hz)</source>
-        <translation>Скорость сэмплинга (Гц)</translation>
-    </message>
-    <message>
         <source>Payloads</source>
         <translation>Полезная Нагрузка</translation>
-    </message>
-    <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;
-
-&lt;h3&gt;Valuable and amazing time-saving keyboard shortcuts&lt;/h3&gt;
-&lt;table&gt;&lt;tbody&gt;
-
-&lt;tr&gt;&lt;th&gt;+&lt;/th&gt;&lt;td&gt;Zoom in&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;-&lt;/th&gt;&lt;td&gt;Zoom out&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;0&lt;/th&gt;&lt;td&gt;Reset graph to its initial state&lt;/td&gt;&lt;/th&gt;
-
-&lt;tr&gt;&lt;th&gt;→&lt;/th&gt;&lt;td&gt;Move right 10 pixels&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;←&lt;/th&gt;&lt;td&gt;Move left 10 pixels&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;→&lt;/th&gt;&lt;td&gt;Move right 1 pixel&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;←&lt;/th&gt;&lt;td&gt;Move left 1 pixel&lt;/td&gt;&lt;/th&gt;
-
-&lt;tr&gt;&lt;th&gt;g&lt;/th&gt;&lt;td&gt;Go to packet under cursor&lt;/td&gt;&lt;/th&gt;
-
-&lt;tr&gt;&lt;th&gt;z&lt;/th&gt;&lt;td&gt;Toggle mouse drag / zoom&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;t&lt;/th&gt;&lt;td&gt;Toggle capture / session time origin&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;Space&lt;/th&gt;&lt;td&gt;Toggle crosshairs&lt;/td&gt;&lt;/th&gt;
-
-&lt;/tbody&gt;&lt;/table&gt;
-&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;
-
-&lt;h3&gt;Полезные, удобные и экономящие время комбинации клавиш&lt;/h3&gt;
-&lt;table&gt;&lt;tbody&gt;
-
-&lt;tr&gt;&lt;th&gt;+&lt;/th&gt;&lt;td&gt;Увеличить масштаб&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;-&lt;/th&gt;&lt;td&gt;Уменьшить масштаб&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;0&lt;/th&gt;&lt;td&gt;Вернуть график к его исходному состоянию&lt;/td&gt;&lt;/th&gt;
-
-&lt;tr&gt;&lt;th&gt;→&lt;/th&gt;&lt;td&gt;Переместить вправо на 10 пикселов&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;←&lt;/th&gt;&lt;td&gt;Переместить влево на 10 пикселов&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;→&lt;/th&gt;Переместить вправо на 1 пиксел&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;&lt;i&gt;Shift+&lt;/i&gt;←&lt;/th&gt;&lt;td&gt;Переместить влево на 1 пиксел&lt;/td&gt;&lt;/th&gt;
-
-&lt;tr&gt;&lt;th&gt;g&lt;/th&gt;&lt;td&gt;Перейти к пакету под курсором&lt;/td&gt;&lt;/th&gt;
-
-&lt;tr&gt;&lt;th&gt;z&lt;/th&gt;&lt;td&gt;Переключить мышь на перетягивание / масштаб&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;t&lt;/th&gt;&lt;td&gt;Переключить начальное время захвата / сессии&lt;/td&gt;&lt;/th&gt;
-&lt;tr&gt;&lt;th&gt;Пробел&lt;/th&gt;&lt;td&gt;Переключить перекрестье&lt;/td&gt;&lt;/th&gt;
-
-&lt;/tbody&gt;&lt;/table&gt;
-&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <source>&lt;small&gt;&lt;i&gt;No audio&lt;/i&gt;&lt;/small&gt;</source>
         <translation>&lt;small&gt;&lt;i&gt;Нет аудио&lt;/i&gt;&lt;/small&gt;</translation>
     </message>
     <message>
+        <source>Start playback of all unmuted streams</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pause/unpause playback</source>
+        <translation>Пауза/продолжение проигрывания</translation>
+    </message>
+    <message>
+        <source>Stop playback</source>
+        <translation>Остановить проигрывание</translation>
+    </message>
+    <message>
+        <source>Enable/disable skipping of silence during playback</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Min silence:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Minimum silence duration to skip in seconds</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Output Device:</source>
         <translation>Выходное Устройство:</translation>
+    </message>
+    <message>
+        <source>Output Audio Rate:</source>
+        <translation>Рейт Исходящего Аудио:</translation>
     </message>
     <message>
         <source>Jitter Buffer:</source>
@@ -10836,6 +10849,46 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Время Дня</translation>
     </message>
     <message>
+        <source>&amp;Export</source>
+        <translation>&amp;Экспорт</translation>
+    </message>
+    <message>
+        <source>Export audio of all unmuted selected channels or export payload of one channel.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>From &amp;cursor</source>
+        <translation>От &amp;курсора</translation>
+    </message>
+    <message>
+        <source>Save audio data started at the cursor</source>
+        <translation>Сохранить аудио данные, начиная с позиции курсора</translation>
+    </message>
+    <message>
+        <source>&amp;Stream Synchronized Audio</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Save audio data synchronized to start of the earliest stream.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&amp;File Synchronized Audio</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Save audio data synchronized to start of the capture file.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&amp;Payload</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Save RTP payload of selected stream.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Reset Graph</source>
         <translation>Сбросить График</translation>
     </message>
@@ -10844,56 +10897,176 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Сбросить график в его исходное состояние.</translation>
     </message>
     <message>
-        <source>0</source>
-        <translation>0</translation>
+        <source>Go To Setup Packet</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Go to setup packet of stream currently under the cursor</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Mute</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Mute selected streams</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Unmute</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Unmute selected streams</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Invert muting of selected streams</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Route audio to left channel of selected streams</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Route audio to left and right channel of selected streams</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Route audio to right channel of selected streams</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Remove Streams</source>
+        <translation>Убрать Потоки</translation>
+    </message>
+    <message>
+        <source>Remove selected streams from the list</source>
+        <translation>Убрать выбранные потоки из списка</translation>
+    </message>
+    <message>
+        <source>All</source>
+        <translation>Все</translation>
+    </message>
+    <message>
+        <source>Select all</source>
+        <translation>Выбрать все</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <translation>Никакой</translation>
+    </message>
+    <message>
+        <source>Clear selection</source>
+        <translation>Очистить выбор</translation>
+    </message>
+    <message>
+        <source>Invert</source>
+        <translation>Инвертировать</translation>
+    </message>
+    <message>
+        <source>Invert selection</source>
+        <translation>Инвертировать выбор</translation>
+    </message>
+    <message>
+        <source>Play/Pause</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Start playing or pause playing</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Стоп</translation>
+    </message>
+    <message>
+        <source>Stop playing</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>I&amp;naudible streams</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select/Deselect inaudible streams</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Inaudible streams</source>
+        <translation>Потоки, не содержащие звука</translation>
+    </message>
+    <message>
+        <source>&amp;Select</source>
+        <translation>&amp;Выбор</translation>
+    </message>
+    <message>
+        <source>Select inaudible streams</source>
+        <translation>Выбрать потоки, не содержащие звука</translation>
+    </message>
+    <message>
+        <source>&amp;Deselect</source>
+        <translation>&amp;Отменить выбор</translation>
+    </message>
+    <message>
+        <source>Deselect inaudible streams</source>
+        <translation>Отменить выбор потоков, не содержащих звука </translation>
+    </message>
+    <message>
+        <source>Prepare &amp;Filter</source>
+        <translation>Подготовить &amp;Фильтр</translation>
+    </message>
+    <message>
+        <source>Prepare a filter matching the selected stream(s).</source>
+        <translation type="unfinished">Подготовить фильтр, соответствующий выбранному потоку (потокам).</translation>
+    </message>
+    <message>
+        <source>R&amp;efresh streams</source>
+        <translation>О&amp;бновить потоки</translation>
+    </message>
+    <message>
+        <source>Read captured packets from capture in progress to player</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Zoom In</source>
         <translation>Увеличить Масштаб</translation>
     </message>
     <message>
-        <source>+</source>
-        <translation>+</translation>
+        <source>SR (Hz)</source>
+        <translation>Sample Rate (Гц)</translation>
+    </message>
+    <message>
+        <source>Sample rate of codec</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>PR (Hz)</source>
+        <translation>Play Rate (Гц)</translation>
+    </message>
+    <message>
+        <source>Play rate of decoded audio (depends e. g. on selected sound card)</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Zoom Out</source>
         <translation>Уменьшить Масштаб</translation>
     </message>
     <message>
-        <source>-</source>
-        <translation>-</translation>
-    </message>
-    <message>
         <source>Move Left 10 Pixels</source>
         <translation>Переместить Влево на 10 Пикселов</translation>
-    </message>
-    <message>
-        <source>Left</source>
-        <translation>Влево</translation>
     </message>
     <message>
         <source>Move Right 10 Pixels</source>
         <translation>Переместить Вправо на 10 Пикселов</translation>
     </message>
     <message>
-        <source>Right</source>
-        <translation>Вправо</translation>
-    </message>
-    <message>
         <source>Move Left 1 Pixels</source>
         <translation>Переместить Влево на 1 Пиксел</translation>
     </message>
     <message>
-        <source>Shift+Left</source>
-        <translation>Shift+Влево</translation>
-    </message>
-    <message>
         <source>Move Right 1 Pixels</source>
         <translation>Переместить Вправо на 1 Пиксел</translation>
-    </message>
-    <message>
-        <source>Shift+Right</source>
-        <translation>Shift+Вправо</translation>
     </message>
     <message>
         <source>Go To Packet Under Cursor</source>
@@ -10904,52 +11077,76 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Перейти к пакету, находящемуся под курсором</translation>
     </message>
     <message>
-        <source>G</source>
-        <translation>G</translation>
+        <source>Play the stream</source>
+        <translation>Проиграть Поток</translation>
     </message>
     <message>
-        <source>Drag / Zoom</source>
-        <translation>Перетянуть / Изменить Масштаб</translation>
+        <source>To Left</source>
+        <translation>Левый канал</translation>
     </message>
     <message>
-        <source>Toggle mouse drag / zoom behavior</source>
-        <translation>Переключать режим работы мыши: перетягивание / масштаб</translation>
+        <source>Left + Right</source>
+        <translation>Левый + Правый </translation>
     </message>
     <message>
-        <source>Z</source>
-        <translation>Z</translation>
+        <source>To Right</source>
+        <translation>Правый канал</translation>
     </message>
     <message>
-        <source>Capture / Session Time Origin</source>
-        <translation>Время Начала Захвата / Сессии</translation>
-    </message>
-    <message>
-        <source>Toggle capture / session time origin</source>
-        <translation>Переключить Время Начала Захвата / Сессии</translation>
-    </message>
-    <message>
-        <source>T</source>
-        <translation>T</translation>
-    </message>
-    <message>
-        <source>Crosshairs</source>
-        <translation>Перекрестия</translation>
-    </message>
-    <message>
-        <source>Toggle crosshairs</source>
-        <translation>Переключить перекрестия</translation>
-    </message>
-    <message>
-        <source>Space</source>
-        <translation>Пробел</translation>
+        <source>Invert Muting</source>
+        <translation>Инвертировать выключение звука</translation>
     </message>
     <message>
         <source>No devices available</source>
         <translation>Нет доступных устройств</translation>
     </message>
     <message>
-        <source>Play Streams</source>
-        <translation>Проиграть Потоки</translation>
+        <source>Select</source>
+        <translation>Выбрать</translation>
+    </message>
+    <message>
+        <source>Audio Routing</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&amp;Play Streams</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Open RTP player dialog</source>
+        <translation>Открыть диалоговое окно RTP-плейера</translation>
+    </message>
+    <message>
+        <source>&amp;Set playlist</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Replace existing playlist in RTP Player with new one</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&amp;Add to playlist</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Add new set to existing playlist in RTP Player</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&amp;Remove from playlist</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Remove selected streams from playlist in RTP Player</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No Audio</source>
+        <translation>Нет Аудио</translation>
+    </message>
+    <message>
+        <source>Decoding streams...</source>
+        <translation>Декодирование потоков...</translation>
     </message>
     <message>
         <source>Out of Sequence</source>
@@ -10968,16 +11165,100 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Вставленная Заглушка</translation>
     </message>
     <message>
+        <source>Double click on cell to change audio routing</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 streams</source>
+        <translation>%1 потоки</translation>
+    </message>
+    <message>
+        <source>, %1 selected</source>
+        <translation>, %1 выбрано</translation>
+    </message>
+    <message>
+        <source>, %1 not muted</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>, start: %1. Double click on graph to set start of playback.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>, start: %1, cursor: %2. Press &quot;G&quot; to go to packet %3. Double click on graph to set start of playback.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Playback of stream %1 failed!</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Automatic</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>WAV (*.wav)</source>
+        <translation>WAV (*.wav)</translation>
+    </message>
+    <message>
+        <source>Sun Audio (*.au)</source>
+        <translation>Sun Audio (*.au)</translation>
+    </message>
+    <message>
+        <source>Save audio</source>
+        <translation>Сохранить аудио</translation>
+    </message>
+    <message>
+        <source>Raw (*.raw)</source>
+        <translation>Raw (*.raw)</translation>
+    </message>
+    <message>
+        <source>Save payload</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Warning</source>
+        <translation>Предупреждение</translation>
+    </message>
+    <message>
+        <source>No stream selected or none of selected streams provide audio</source>
+        <translation>Потоки не выбраны или ни один выбранный поток не поддерживает аудио</translation>
+    </message>
+    <message>
+        <source>Error</source>
+        <translation>Ошибка</translation>
+    </message>
+    <message>
+        <source>All selected streams must use same play rate. Manual set of Output Audio Rate might help.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No streams are suitable for save</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Save failed!</source>
+        <translation>Сбой сохранения!</translation>
+    </message>
+    <message>
+        <source>Can&apos;t write header of AU file</source>
+        <translation>Невозможно записать заголовок AU-файла</translation>
+    </message>
+    <message>
+        <source>Can&apos;t write header of WAV file</source>
+        <translation>Невозможно записать заголовок WAV-файла</translation>
+    </message>
+    <message>
+        <source>Payload save works with just one audio stream.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Double click to change audio routing</source>
         <translation>Щелкните дважды, чтобы изменить аудио прохождение</translation>
     </message>
     <message>
-        <source>Start: %1. Double click to set start of playback.</source>
-        <translation>Начало: %1. Двойной клик, чтобы установить начало воспроизведения.</translation>
-    </message>
-    <message>
-        <source>Start: %1, cursor: %2. Press &quot;G&quot; to go to packet %3. Double click to set start of playback.</source>
-        <translation>Начало: %1, курсор: %2. Нажмите &quot;G&quot;, чтобы перейти к пакету %3. Двойной клик, чтобы установить начало воспроизведения.</translation>
+        <source>Preparing to play...</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Unknown</source>
@@ -11009,6 +11290,14 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     <message>
         <source>SSRC</source>
         <translation>SSRC</translation>
+    </message>
+    <message>
+        <source>Start Time</source>
+        <translation>Время Старта</translation>
+    </message>
+    <message>
+        <source>Duration</source>
+        <translation>Длительность</translation>
     </message>
     <message>
         <source>Payload</source>
@@ -11043,16 +11332,84 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>&lt;small&gt;&lt;i&gt;Совет.&lt;/i&gt;&lt;/small&gt;</translation>
     </message>
     <message>
-        <source>Find Reverse</source>
-        <translation>Искать В Обратном Направлении</translation>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Only show conversations matching the current display filter&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Показывать только диалоги, соответствующие текущему дисплейному фильтру&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>Limit to display filter</source>
+        <translation>Ограничить соответственно дисплейному фильтру</translation>
+    </message>
+    <message>
+        <source>Time of Day</source>
+        <translation>Время Дня</translation>
+    </message>
+    <message>
+        <source>Find &amp;Reverse</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Prepare &amp;Filter</source>
+        <translation>Подготовить &amp;Фильтр</translation>
+    </message>
+    <message>
+        <source>&amp;Export</source>
+        <translation>&amp;Экспорт</translation>
+    </message>
+    <message>
+        <source>&amp;Analyze</source>
+        <translation>&amp;Анализ</translation>
+    </message>
+    <message>
+        <source>Open the analysis window for the selected stream(s) and add it to it</source>
+        <translation>Открыть окно анализа для выбранных потоков и добавить их в него</translation>
     </message>
     <message>
         <source>Find the reverse stream matching the selected forward stream.</source>
         <translation>Искать обратный поток, соответствующий выбранному прямому потоку.</translation>
     </message>
     <message>
+        <source>Min Delta (ms)</source>
+        <translation>Минимальная Дельта (мс)</translation>
+    </message>
+    <message>
+        <source>Mean Delta (ms)</source>
+        <translation>Средняя Дельта (мс)</translation>
+    </message>
+    <message>
+        <source>Min Jitter</source>
+        <translation>Минимальный Джиттер</translation>
+    </message>
+    <message>
+        <source>All forward/reverse stream actions</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>R</source>
         <translation>R</translation>
+    </message>
+    <message>
+        <source>Find All &amp;Pairs</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select all streams which are paired in forward/reverse relation</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Shift+R</source>
+        <translation>Shift+R</translation>
+    </message>
+    <message>
+        <source>Find Only &amp;Singles</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Find all streams which don&apos;t have paired reverse stream</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Ctrl+R</source>
+        <translation>Ctrl+R</translation>
     </message>
     <message>
         <source>Mark Packets</source>
@@ -11067,12 +11424,28 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>M</translation>
     </message>
     <message>
-        <source>Select None</source>
-        <translation>Не Выбрано</translation>
+        <source>All</source>
+        <translation>Все</translation>
     </message>
     <message>
-        <source>Undo stream selection.</source>
-        <translation>Отменить выбор потока.</translation>
+        <source>Select all</source>
+        <translation>Выбрать все</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Clear selection</source>
+        <translation type="unfinished">Очистить выбор</translation>
+    </message>
+    <message>
+        <source>Invert</source>
+        <translation>Инвертировать</translation>
+    </message>
+    <message>
+        <source>Invert selection</source>
+        <translation>Инвертировать выбор</translation>
     </message>
     <message>
         <source>Go To Setup</source>
@@ -11087,20 +11460,12 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>G</translation>
     </message>
     <message>
-        <source>Prepare Filter</source>
-        <translation>Подготовить Фильтр</translation>
-    </message>
-    <message>
         <source>Prepare a filter matching the selected stream(s).</source>
         <translation>Подготовить фильтр, соответствующий выбранному потоку (потокам).</translation>
     </message>
     <message>
         <source>P</source>
         <translation>P</translation>
-    </message>
-    <message>
-        <source>Export As RTPDump</source>
-        <translation>Экспортировать как дамп RTP</translation>
     </message>
     <message>
         <source>Export the stream payload as rtpdump</source>
@@ -11111,12 +11476,16 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>E</translation>
     </message>
     <message>
-        <source>Analyze</source>
-        <translation>Анализировать</translation>
+        <source>A</source>
+        <translation>А</translation>
     </message>
     <message>
-        <source>Open the analysis window for the selected stream(s)</source>
-        <translation>Открыть окно анализа для выбранного потока (потоков)</translation>
+        <source>Cop&amp;y</source>
+        <translation>Коп&amp;ировать</translation>
+    </message>
+    <message>
+        <source>Open copy menu</source>
+        <translation>Открыть меню копирования</translation>
     </message>
     <message>
         <source>Copy as CSV</source>
@@ -11139,12 +11508,8 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Потоки RTP</translation>
     </message>
     <message>
-        <source>Export…</source>
-        <translation>Экспорт…</translation>
-    </message>
-    <message>
-        <source>Copy</source>
-        <translation>Копировать</translation>
+        <source>Select</source>
+        <translation>Выбор</translation>
     </message>
     <message>
         <source>as CSV</source>
@@ -11517,10 +11882,6 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>График Байтов</translation>
     </message>
     <message>
-        <source>Complete list of IP Addresses as provided in the INIT Chunk</source>
-        <translation>Полный Список IP-адресов, как предусмотрено в блоке INIT</translation>
-    </message>
-    <message>
         <source>Requested Number of Inbound Streams:</source>
         <translation>Запрошенное Число Входных Потоков:</translation>
     </message>
@@ -11537,6 +11898,10 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Минимальное Число Входных Потоков:</translation>
     </message>
     <message>
+        <source>Complete List of IP addresses from INIT Chunk:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Minimum Number of Outbound Streams:</source>
         <translation>Минимальное Число Исходящих Потоков:</translation>
     </message>
@@ -11549,16 +11914,12 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Конечная точка 2</translation>
     </message>
     <message>
+        <source>Complete List of IP addresses from INIT_ACK Chunk:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Provided Number of Outbound Streams:</source>
         <translation>Поддерживаемое Число Исходящих Потоков:</translation>
-    </message>
-    <message>
-        <source>Complete list of IP Addresses as provided in the INIT-ACK Chunk</source>
-        <translation>Полный Список IP-адресов, как предусмотрено в блоке INIT-ACK</translation>
-    </message>
-    <message>
-        <source>Graph a_rwnd</source>
-        <translation>График a_rwnd</translation>
     </message>
     <message>
         <source>SCTP Analyse Association: %1 Port1 %2 Port2 %3</source>
@@ -11577,16 +11938,16 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Невозможно найти Ассоциацию SCTP с id: %1</translation>
     </message>
     <message>
-        <source>Complete list of IP-Addresses as provided in the INIT-Chunk</source>
-        <translation>Полный список IP-адресов, как предусмотрено в INIT-Chunk</translation>
+        <source>Complete list of IP addresses from INIT Chunk:</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Complete list of IP-Addresses as provided in the INITACK-Chunk</source>
-        <translation>Полный список IP-адресов, как предусмотрено в INITACK-Chunk</translation>
+        <source>Complete list of IP addresses from INIT_ACK Chunk:</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>List of used IP-Addresses</source>
-        <translation>Список использованных IP-адресов</translation>
+        <source>List of Used IP Addresses</source>
+        <translation>Список Использованных IP-Адресов</translation>
     </message>
     <message>
         <source>Used Number of Inbound Streams:</source>
@@ -12003,27 +12364,23 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Комментарий</translation>
     </message>
     <message>
-        <source>Save As…</source>
-        <translation>Сохранить Как…</translation>
-    </message>
-    <message>
         <source>No data</source>
         <translation>Нет данных</translation>
     </message>
     <message numerus="yes">
         <source>%Ln node(s)</source>
-        <translation>
-            <numerusform>%Ln узел</numerusform>
-            <numerusform>%Ln узлы</numerusform>
-            <numerusform>%Ln узлы</numerusform>
+        <translation type="unfinished">
+            <numerusform>%Ln node</numerusform>
+            <numerusform>%Ln nodes</numerusform>
+            <numerusform></numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>%Ln item(s)</source>
-        <translation>
-            <numerusform>%Ln пункт</numerusform>
-            <numerusform>%Ln пункты</numerusform>
-            <numerusform>%Ln пункты</numerusform>
+        <translation type="unfinished">
+            <numerusform>%Ln item</numerusform>
+            <numerusform>%Ln items</numerusform>
+            <numerusform></numerusform>
         </translation>
     </message>
     <message>
@@ -12159,12 +12516,32 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Сброс Диаграммы</translation>
     </message>
     <message>
+        <source>Reset &amp;Diagram</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Reset the diagram to its initial state.</source>
         <translation>Сброс диаграммы в её исходное состояние.</translation>
     </message>
     <message>
         <source>0</source>
         <translation>0</translation>
+    </message>
+    <message>
+        <source>&amp;Reset Diagram</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Reset the diagram to its initial state</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&amp;Export</source>
+        <translation>&amp;Экспорт</translation>
+    </message>
+    <message>
+        <source>Export diagram</source>
+        <translation>Экспорт диаграммы</translation>
     </message>
     <message>
         <source>Zoom In</source>
@@ -12302,6 +12679,30 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <source>P</source>
         <translation>P</translation>
     </message>
+    <message>
+        <source>Select RTP Stream</source>
+        <translation>Выбрать поток RTP</translation>
+    </message>
+    <message>
+        <source>Select RTP stream in RTP Streams dialog</source>
+        <translation>Выбрать поток RTP в диалоге RTP пакеты</translation>
+    </message>
+    <message>
+        <source>S</source>
+        <translation>S</translation>
+    </message>
+    <message>
+        <source>Deselect RTP Stream</source>
+        <translation>Отменить выбор потока RTP</translation>
+    </message>
+    <message>
+        <source>Deselect RTP stream in RTP Streams dialog</source>
+        <translation>Отменить выбор потока RTP в диалоге RTP пакеты</translation>
+    </message>
+    <message>
+        <source>D</source>
+        <translation>D</translation>
+    </message>
 </context>
 <context>
     <name>ShortcutListModel</name>
@@ -12354,10 +12755,10 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     </message>
     <message numerus="yes">
         <source>Frame %1, %2, %Ln byte(s).</source>
-        <translation>
-            <numerusform>Кадр %1, %2, %Ln байт.</numerusform>
-            <numerusform>Кадр %1, %2, %Ln байты.</numerusform>
-            <numerusform>Кадр %1, %2, %Ln байты.</numerusform>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
         </translation>
     </message>
     <message>
@@ -12371,6 +12772,10 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     <message>
         <source>Compressed</source>
         <translation>Сжато</translation>
+    </message>
+    <message>
+        <source>Hex Digits</source>
+        <translation>Шестнадцатиричные Символы</translation>
     </message>
     <message>
         <source>Quoted-Printable</source>
@@ -12438,10 +12843,10 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     </message>
     <message numerus="yes">
         <source>Displaying %Ln byte(s).</source>
-        <translation>
-            <numerusform>Показ %Ln байта.</numerusform>
-            <numerusform>Показ %Ln байтов.</numerusform>
-            <numerusform>Показ %Ln байтов.</numerusform>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
         </translation>
     </message>
     <message>
@@ -13428,16 +13833,84 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>&lt;small&gt;&lt;/small&gt;</translation>
     </message>
     <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Only show conversations matching the current display filter&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Показывать только диалоги, соответствующие текущему дисплейному фильтру&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>Limit to display filter</source>
+        <translation>Ограничить соответственно дисплейному фильтру </translation>
+    </message>
+    <message>
         <source>Time of Day</source>
         <translation>Время Дня</translation>
     </message>
     <message>
-        <source>Select &amp;All</source>
-        <translation>Выбрать &amp;Все</translation>
+        <source>Flow &amp;Sequence</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Select all calls</source>
-        <translation>Выбрать все звонки</translation>
+        <source>Show flow sequence for selected call(s).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Prepare &amp;Filter</source>
+        <translation type="unfinished">Подготовить &amp;Фильтр</translation>
+    </message>
+    <message>
+        <source>Prepare a filter matching the selected calls(s).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cop&amp;y</source>
+        <translation>Коп&amp;ировать</translation>
+    </message>
+    <message>
+        <source>Open copy menu</source>
+        <translation>Открыть меню копирования</translation>
+    </message>
+    <message>
+        <source>All</source>
+        <translation>Все</translation>
+    </message>
+    <message>
+        <source>Select all</source>
+        <translation>Выбрать все</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <translation>Никакой</translation>
+    </message>
+    <message>
+        <source>Invert</source>
+        <translation>Инвертировать</translation>
+    </message>
+    <message>
+        <source>Invert selection</source>
+        <translation>Инвертировать выбор</translation>
+    </message>
+    <message>
+        <source>Select related RTP streams</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select RTP streams related to selected calls in RTP Streams dialog</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>S</source>
+        <translation>S</translation>
+    </message>
+    <message>
+        <source>Deselect related RTP Streams</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>D</source>
+        <translation>D</translation>
+    </message>
+    <message>
+        <source>Clear selection</source>
+        <translation>Очистить выбор</translation>
     </message>
     <message>
         <source>Display time as time of day</source>
@@ -13468,18 +13941,6 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>Звонки VoIP</translation>
     </message>
     <message>
-        <source>Prepare Filter</source>
-        <translation>Подготовить Фильтр</translation>
-    </message>
-    <message>
-        <source>Flow Sequence</source>
-        <translation>Последовательность Потоков</translation>
-    </message>
-    <message>
-        <source>Copy</source>
-        <translation>Копировать</translation>
-    </message>
-    <message>
         <source>as CSV</source>
         <translation>как CSV</translation>
     </message>
@@ -13488,8 +13949,8 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>как YAML</translation>
     </message>
     <message>
-        <source>No Audio</source>
-        <translation>Нет Аудио</translation>
+        <source>Select</source>
+        <translation>Выбор</translation>
     </message>
 </context>
 <context>
@@ -13675,10 +14136,10 @@ a:hover {
     </message>
     <message numerus="yes">
         <source>%n interface(s) shown, %1 hidden</source>
-        <translation>
-            <numerusform>%n интерфейс показан, %1 скрыт</numerusform>
-            <numerusform>%n интерфейсов показано, %1 скрыто</numerusform>
-            <numerusform>%n интерфейсов показано, %1 скрыто</numerusform>
+        <translation type="unfinished">
+            <numerusform>%n interface shown, %1 hidden</numerusform>
+            <numerusform>%n interfaces shown, %1 hidden</numerusform>
+            <numerusform></numerusform>
         </translation>
     </message>
     <message>

@@ -174,16 +174,11 @@ bool ColoringRulesDialog::isValidFilter(QString filter, QString * error)
 {
     dfilter_t *dfp = NULL;
     gchar *err_msg;
+
     if (dfilter_compile(filter.toUtf8().constData(), &dfp, &err_msg)) {
-        GPtrArray *depr = NULL;
-        if (dfp) {
-            depr = dfilter_deprecated_tokens(dfp);
-        }
-        if (! depr) {
-            return true;
-        }
+        dfilter_free(dfp);
+        return true;
     }
-    dfilter_free(dfp);
 
     if (err_msg)
     {
@@ -480,16 +475,3 @@ void ColoringRulesDialog::on_buttonBox_helpRequested()
 {
     wsApp->helpTopicAction(HELP_COLORING_RULES_DIALOG);
 }
-
-/*
- * Editor modelines
- *
- * Local Variables:
- * c-basic-offset: 4
- * tab-width: 8
- * indent-tabs-mode: nil
- * End:
- *
- * ex: set shiftwidth=4 tabstop=8 expandtab:
- * :indentSize=4:tabSize=8:noTabs=true:
- */

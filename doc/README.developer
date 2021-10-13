@@ -381,15 +381,15 @@ as to avoid collisions with other names - this might be more of an issue
 on Windows, as it appears to #define names such as DELETE and
 OPTIONAL.
 
-Don't use the "numbered argument" feature that many UNIX printf's
+Don't use the "positional parameters" extension that many UNIX printf's
 implement, e.g.:
 
-    g_snprintf(add_string, 30, " - (%1$d) (0x%1$04x)", value);
+    snprintf(add_string, 30, " - (%1$d) (0x%1$04x)", value);
 
 as not all UNIX printf's implement it, and Windows printf doesn't appear
 to implement it.  Use something like
 
-    g_snprintf(add_string, 30, " - (%d) (0x%04x)", value, value);
+    snprintf(add_string, 30, " - (%d) (0x%04x)", value, value);
 
 instead.
 
@@ -399,9 +399,13 @@ Don't use
 
 as that's not supported by all compilers.
 
-snprintf() -> g_snprintf()
-snprintf() is not available on all platforms, so it's a good idea to use the
-g_snprintf() function declared by <glib.h> instead.
+Prefer the C99 output functions from <stdio.h> instead of their GLib
+replacements (note that positional format parameters are not part of C99).
+In the past we used to recommend using g_snprintf() and g_vsnprintf()
+instead but since Visual Studio 2015 native C99 implementations are
+available on all platforms we support. These are optimized better than
+the gnulib (GLib) implementation and on hot codepaths that can be a
+noticeable difference in execution speed.
 
 tmpnam() -> mkstemp()
 tmpnam is insecure and should not be used any more. Wireshark brings its
@@ -432,7 +436,7 @@ Do not use functions such as strcat() or strcpy().
 A lot of work has been done to remove the existing calls to these functions and
 we do not want any new callers of these functions.
 
-Instead use g_snprintf() since that function will if used correctly prevent
+Instead use snprintf() since that function will if used correctly prevent
 buffer overflows for large strings.
 
 Be sure that all pointers passed to %s specifiers in format strings are non-
@@ -448,7 +452,7 @@ instead allocate a buffer dynamically using the string-specific or plain wmem
 routines (see README.wmem) such as
 
    wmem_strbuf_t *strbuf;
-   strbuf = wmem_strbuf_new(wmem_packet_scope(), "");
+   strbuf = wmem_strbuf_new(pinfo->pool, "");
    wmem_strbuf_append_printf(strbuf, ...
 
 or
@@ -456,10 +460,10 @@ or
    char *buffer=NULL;
    ...
    #define MAX_BUFFER 1024
-   buffer=wmem_alloc(wmem_packet_scope(), MAX_BUFFER);
+   buffer=wmem_alloc(pinfo->pool, MAX_BUFFER);
    buffer[0]='\0';
    ...
-   g_snprintf(buffer, MAX_BUFFER, ...
+   snprintf(buffer, MAX_BUFFER, ...
 
 This avoids the stack from being corrupted in case there is a bug in your code
 that accidentally writes beyond the end of the buffer.
@@ -487,7 +491,7 @@ instead write the code as
   static void
   foo_to_str(char **buffer, ...
     #define MAX_BUFFER x
-    *buffer=wmem_alloc(wmem_packet_scope(), MAX_BUFFER);
+    *buffer=wmem_alloc(pinfo->pool, MAX_BUFFER);
     <fill in *buffer>
   }
   ...
@@ -529,13 +533,42 @@ packets without crashing or looping infinitely.
 Here are some suggestions for making code more robust in the face
 of incorrectly-formed packets:
 
-Do *NOT* use "g_assert()" or "g_assert_not_reached()" in dissectors.
+Do *NOT* use "ws_assert()" or "ws_assert_not_reached()" with input data in dissectors.
 *NO* value in a packet's data should be considered "wrong" in the sense
 that it's a problem with the dissector if found; if it cannot do
 anything else with a particular value from a packet's data, the
 dissector should put into the protocol tree an indication that the
 value is invalid, and should return.  The "expert" mechanism should be
 used for that purpose.
+
+Use assertions to catch logic errors in your program. A failed assertion
+indicates a bug in the code. Use ws_assert() instead of g_assert() to
+test a logic condition. Note that ws_assert() will be removed with
+WS_DISABLE_ASSERT. Therefore assertions should not have any side-effects,
+otherwise the program may behave inconsistently.
+
+Use ws_assert_not_reached() instead of g_assert_not_reached() for
+unreachable error conditions. For example if (and only if) you know
+'myvar' can only have the values 1 and 2 do:
+    switch(myvar) {
+    case 1:
+        (...)
+        break;
+    case 2:
+        (...)
+        break;
+    default:
+        ws_assert_not_reached();
+        break;
+    }
+
+For dissectors use DISSECTOR_ASSERT() and DISSECTOR_ASSERT_NOT_REACHED()
+instead, with the same caveats as above.
+
+You should continue to use g_assert_true(), g_assert_cmpstr(), etc for
+"test code", such as unit testing. These assertions are always active.
+See the GLib Testing API documentation for the details on each of those
+functions.
 
 If there is a case where you are checking not for an invalid data item
 in the packet, but for a bug in the dissector (for example, an
@@ -643,12 +676,12 @@ should be stored in a 32-bit variable, such as an "int"; if you store it
 in an 8-bit or 16-bit variable, you run the risk of the variable
 overflowing.
 
-sprintf() -> g_snprintf()
+sprintf() -> snprintf()
 Prevent yourself from using the sprintf() function, as it does not test the
 length of the given output buffer and might be writing into unintended memory
 areas. This function is one of the main causes of security problems like buffer
 exploits and many other bugs that are very hard to find. It's much better to
-use the g_snprintf() function declared by <glib.h> instead.
+use the snprintf() function declared by <stdio.h> instead.
 
 You should test your dissector against incorrectly-formed packets.  This
 can be done using the randpkt and editcap utilities that come with the
@@ -682,43 +715,36 @@ ws_, wslua_, wmem_ and wtap_.
 
 5. White space convention.
 
+Most of the C and C++ files in Wireshark use 4-space or 2-space indentation.
+When creating new files you are you are strongly encouraged to use 4-space
+indentation for source code in order to ensure consistency between files.
+
 Please avoid using tab expansions different from 8 column widths, as not all
-text editors in use by the developers support this. For a detailed
-discussion of tabs, spaces, and indentation, see
+text editors in use by the developers support this. For a detailed discussion
+of tabs, spaces, and indentation, see
 
     http://www.jwz.org/doc/tabs-vs-spaces.html
 
-Most of the files in Wireshark tend to use 2-space or 4-space indentation. When
-creating a new file you are free to choose an indentation logic but you are
-encouraged to use 4-space indentation for C/C++ source to keep inconsistency
-between files to a minimum.
+We use EditorConfig (http://editorconfig.org) files to provide formatting
+hints. Most editors and IDEs support EditorConfig, either directly or via
+a plugin. If yours requires a plugin we encourage you to install it. Our
+default EditorConfig indentation style for C and C++ files is 4 spaces.
 
-Each file should have a short comment (modelines) on the indentation logic at
-the end of the file. See
+Many files also have a short comment (modelines) on the indentation logic at
+the end of the file. This was required in the past but has been superseded by
+EditorConfig. See
 
     https://www.wireshark.org/tools/modelines.html
 
-for guidance.
-
-A complementary and arguably better alternative to modelines is
-EditorConfig (http://editorconfig.org). The default EditorConfig indentation
-style is defined in the .editorconfig file placed on the root of the project
-source code tree (4-space indentation for C). One advantage of following the
-default style is that no additional EditorConfig settings are required for new
-files. If your file does not follow this style please add a file-specific
-setting overriding the default style to a separate .editorconfig configuration
-file placed in the source file directory.
-
-Some IDEs and text editors have built-in EditorConfig support and many more
-have plugins available (links at http://editorconfig.org).
+for more information.
 
 Please do not leave trailing whitespace (spaces/tabs) on lines.
 
-When editing an existing file, try following the existing indentation
-logic and even if it very tempting, never ever use a restyler/reindenter
-utility on an existing file.  If you run across wildly varying
-indentation styles within the same file, it might be helpful to send a
-note to wireshark-dev for guidance.
+Quite a bit of our source code has varying indentation styles. When editing an
+existing file, try following the existing indentation logic. If you wish to
+convert a file to 4 space indentation, please do so in its own commit and be
+sure to remove its .editorconfig entry so that the default setting takes
+effect.
 
 6. Compiler warnings
 
@@ -729,10 +755,29 @@ to avoid warnings at all.
 The compiler flags in the Makefiles are set to "treat warnings as errors",
 so your code won't even compile when warnings occur.
 
-7. Miscellaneous notes
+7. General observatons about architecture
+
+One day we might conceivably wish to load dissectors on demand and do other
+more sophisticated kinds of unit test. Plus other scenarios not immediately
+obvious. For this to be possible it is important that the code in epan/ does
+not depend on code in epan/dissectors, i.e it is possible to compile epan
+without linking with dissector code. It helps to view dissectors as clients
+of an API provided by epan (libwireshark being constituted by two distinct
+components "epan" and "dissectors" bundled together, plus other bits and
+pieces). The reverse is not* true; epan should not be the client of an API
+provided by dissectors.
+
+The main way this separation of concerns is achieved is by using runtime
+registration interfaces in epan for dissectors, preferences, etc. that are
+dynamic and do not have any dissector routines hard coded. Naturally this
+is also an essential component of a plugin system (libwireshark has plugins
+for taps, dissectors and an experimental interface to augment dissection with
+new extension languages).
+
+8. Miscellaneous notes
 
 Each commit in your branch corresponds to a different VCSVERSION string
-automatically defined in the header 'version.h' during the build. If you happen
+automatically defined in the header 'vcs_version.h' during the build. If you happen
 to find it convenient to disable this feature it can be done using:
 
     touch .git/wireshark-disable-versioning

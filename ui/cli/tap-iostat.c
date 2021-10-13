@@ -17,6 +17,7 @@
 #include <epan/tap.h>
 #include <epan/stat_tap_ui.h>
 #include "globals.h"
+#include <wsutil/ws_assert.h>
 
 #define CALC_TYPE_FRAMES 0
 #define CALC_TYPE_BYTES  1
@@ -115,7 +116,7 @@ iostat_packet(void *arg, packet_info *pinfo, epan_dissect_t *edt, const void *du
     *  struct will be created for it. */
     rt = relative_time;
     while (rt >= it->start_time + parent->interval) {
-        it->next = (io_stat_item_t *)g_malloc(sizeof(io_stat_item_t));
+        it->next = g_new(io_stat_item_t, 1);
         it->next->prev = it;
         it->next->next = NULL;
         it = it->next;
@@ -195,7 +196,7 @@ iostat_packet(void *arg, packet_info *pinfo, epan_dissect_t *edt, const void *du
                      * "Can't happen"; see the checks
                      * in register_io_tap().
                      */
-                    g_assert_not_reached();
+                    ws_assert_not_reached();
                     break;
                 }
             }
@@ -271,7 +272,7 @@ iostat_packet(void *arg, packet_info *pinfo, epan_dissect_t *edt, const void *du
                      * "Can't happen"; see the checks
                      * in register_io_tap().
                      */
-                    g_assert_not_reached();
+                    ws_assert_not_reached();
                     break;
                 }
             }
@@ -340,7 +341,7 @@ iostat_packet(void *arg, packet_info *pinfo, epan_dissect_t *edt, const void *du
                      * "Can't happen"; see the checks
                      * in register_io_tap().
                      */
-                    g_assert_not_reached();
+                    ws_assert_not_reached();
                     break;
                 }
             }
@@ -399,7 +400,7 @@ iostat_packet(void *arg, packet_info *pinfo, epan_dissect_t *edt, const void *du
                      * "Can't happen"; see the checks
                      * in register_io_tap().
                      */
-                    g_assert_not_reached();
+                    ws_assert_not_reached();
                     break;
                 }
             }
@@ -572,7 +573,7 @@ iostat_draw(void *arg)
     mit = (io_stat_item_t *)arg;
     iot = mit->parent;
     num_cols = iot->num_cols;
-    col_w = (column_width *)g_malloc(sizeof(column_width) * num_cols);
+    col_w = g_new(column_width, num_cols);
     fmts = (char **)g_malloc(sizeof(char *) * num_cols);
     duration = ((guint64)cfile.elapsed_time.secs * G_GUINT64_CONSTANT(1000000)) +
                 (guint64)((cfile.elapsed_time.nsecs + 500) / 1000);
@@ -1423,7 +1424,7 @@ iostat_init(const char *opt_arg, void *userdata _U_)
         break;
     }
 
-    io = (io_stat_t *)g_malloc(sizeof(io_stat_t));
+    io = g_new(io_stat_t, 1);
 
     /* If interval is 0, calculate statistics over the whole file by setting the interval to
     *  G_MAXUINT64 */
@@ -1484,10 +1485,10 @@ iostat_init(const char *opt_arg, void *userdata _U_)
         }
     }
 
-    io->items     = (io_stat_item_t *)g_malloc(sizeof(io_stat_item_t) * io->num_cols);
+    io->items     = g_new(io_stat_item_t, io->num_cols);
     io->filters   = (const char **)g_malloc(sizeof(char *) * io->num_cols);
-    io->max_vals  = (guint64 *)g_malloc(sizeof(guint64) * io->num_cols);
-    io->max_frame = (guint32 *)g_malloc(sizeof(guint32) * io->num_cols);
+    io->max_vals  = g_new(guint64, io->num_cols);
+    io->max_frame = g_new(guint32, io->num_cols);
 
     for (i=0; i<io->num_cols; i++) {
         io->max_vals[i]  = 0;
@@ -1514,7 +1515,7 @@ iostat_init(const char *opt_arg, void *userdata _U_)
                     register_io_tap(io, i, NULL);
             } else {
                 filter = (gchar *)g_malloc((pos-str)+1);
-                g_strlcpy( filter, str, (gsize) ((pos-str)+1));
+                (void) g_strlcpy( filter, str, (gsize) ((pos-str)+1));
                 filter = g_strstrip(filter);
                 register_io_tap(io, i, (char *) filter);
             }
@@ -1538,16 +1539,3 @@ register_tap_listener_iostat(void)
 {
     register_stat_tap_ui(&iostat_ui, NULL);
 }
-
-/*
- * Editor modelines  -  https://www.wireshark.org/tools/modelines.html
- *
- * Local variables:
- * c-basic-offset: 4
- * tab-width: 8
- * indent-tabs-mode: nil
- * End:
- *
- * vi: set shiftwidth=4 tabstop=8 expandtab:
- * :indentSize=4:tabSize=8:noTabs=true:
- */

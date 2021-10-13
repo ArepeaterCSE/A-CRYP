@@ -10,6 +10,7 @@
 
 #include "syntax-tree.h"
 #include "sttype-function.h"
+#include <wsutil/ws_assert.h>
 
 typedef struct {
 	guint32		magic;
@@ -24,7 +25,7 @@ function_new(gpointer funcdef)
 {
 	function_t		*stfuncrec;
 
-	g_assert(funcdef != NULL);
+	ws_assert(funcdef != NULL);
 
 	stfuncrec = g_new(function_t, 1);
 
@@ -51,6 +52,33 @@ function_dup(gconstpointer data)
 	return (gpointer) stfuncrec;
 }
 
+static char *
+function_tostr(const void *data)
+{
+	const function_t *stfuncrec = (const function_t *)data;
+	const df_func_def_t *def = stfuncrec->funcdef;
+	GSList *params = stfuncrec->params;
+	GString *repr = g_string_new("");
+	char *s;
+
+	ws_assert(def);
+
+	g_string_printf(repr, "%s(", def->name);
+	while (params != NULL) {
+		ws_assert(params->data);
+		s = stnode_tostr(params->data);
+		g_string_append(repr, s);
+		g_free(s);
+		params = params->next;
+		if (params != NULL) {
+			g_string_append(repr, ", ");
+		}
+	}
+	g_string_append_c(repr, ')');
+
+	return g_string_free(repr, FALSE);
+}
+
 static void
 slist_stnode_free(gpointer data)
 {
@@ -67,7 +95,7 @@ static void
 function_free(gpointer value)
 {
 	function_t	*stfuncrec = (function_t*)value;
-	assert_magic(stfuncrec, FUNCTION_MAGIC);
+	ws_assert_magic(stfuncrec, FUNCTION_MAGIC);
 	st_funcparams_free(stfuncrec->params);
 	g_free(stfuncrec);
 }
@@ -81,7 +109,7 @@ sttype_function_set_params(stnode_t *node, GSList *params)
 	function_t	*stfuncrec;
 
 	stfuncrec = (function_t*)stnode_data(node);
-	assert_magic(stfuncrec, FUNCTION_MAGIC);
+	ws_assert_magic(stfuncrec, FUNCTION_MAGIC);
 
 	stfuncrec->params = params;
 }
@@ -93,7 +121,7 @@ sttype_function_funcdef(stnode_t *node)
 	function_t	*stfuncrec;
 
 	stfuncrec = (function_t*)stnode_data(node);
-	assert_magic(stfuncrec, FUNCTION_MAGIC);
+	ws_assert_magic(stfuncrec, FUNCTION_MAGIC);
 	return stfuncrec->funcdef;
 }
 
@@ -104,7 +132,7 @@ sttype_function_params(stnode_t *node)
 	function_t	*stfuncrec;
 
 	stfuncrec = (function_t*)stnode_data(node);
-	assert_magic(stfuncrec, FUNCTION_MAGIC);
+	ws_assert_magic(stfuncrec, FUNCTION_MAGIC);
 	return stfuncrec->params;
 }
 
@@ -117,7 +145,8 @@ sttype_register_function(void)
 		"FUNCTION",
 		function_new,
 		function_free,
-		function_dup
+		function_dup,
+		function_tostr
 	};
 
 	sttype_register(&function_type);

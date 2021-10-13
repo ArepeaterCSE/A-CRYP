@@ -32,6 +32,9 @@
 // - Add recent settings and context menu items to show/hide the offset.
 // - Add a UTF-8 and possibly UTF-xx option to the ASCII display.
 // - Move more common metrics to DataPrinter.
+// - Pre-draw all of our characters and paint our display using pixmap
+//   copying? That would make this behave like a terminal screen, which
+//   is what we ultimately want.
 
 Q_DECLARE_METATYPE(bytes_view_type)
 Q_DECLARE_METATYPE(bytes_encoding_type)
@@ -55,7 +58,8 @@ ByteViewText::ByteViewText(const QByteArray &data, packet_char_enc encoding, QWi
     show_ascii_(true),
     row_width_(recent.gui_bytes_view == BYTES_HEX ? 16 : 8),
     font_width_(0),
-    line_height_(0)
+    line_height_(0),
+    allow_hover_selection_(false)
 {
     layout_->setCacheEnabled(true);
 
@@ -79,6 +83,13 @@ ByteViewText::~ByteViewText()
 
 void ByteViewText::createContextMenu()
 {
+
+    action_allow_hover_selection_ = ctx_menu_.addAction(tr("Allow hover selection"));
+    action_allow_hover_selection_->setCheckable(true);
+    action_allow_hover_selection_->setChecked(true);
+    connect(action_allow_hover_selection_, &QAction::toggled, this, &ByteViewText::toggleHoverAllowed);
+    ctx_menu_.addSeparator();
+
     QActionGroup * copy_actions = DataPrinter::copyActions(this);
     ctx_menu_.addActions(copy_actions->actions());
     ctx_menu_.addSeparator();
@@ -116,8 +127,16 @@ void ByteViewText::createContextMenu()
     connect(encoding_actions, &QActionGroup::triggered, this, &ByteViewText::setCharacterEncoding);
 }
 
+void ByteViewText::toggleHoverAllowed(bool checked)
+{
+    allow_hover_selection_ = ! checked;
+}
+
 void ByteViewText::updateContextMenu()
 {
+
+    action_allow_hover_selection_->setChecked(recent.gui_allow_hover_selection);
+
     switch (recent.gui_bytes_view) {
     case BYTES_HEX:
         action_bytes_hex_->setChecked(true);
@@ -182,15 +201,11 @@ void ByteViewText::setMonospaceFont(const QFont &mono_font)
 {
     QFont int_font(mono_font);
 
-    const QFontMetrics fm(int_font);
-    font_width_ = fm.boundingRect('M').width();
-
     setFont(int_font);
     viewport()->setFont(int_font);
     layout_->setFont(int_font);
 
-    // We should probably use ProtoTree::rowHeight.
-    line_height_ = fontMetrics().height();
+    updateLayoutMetrics();
 
     updateScrollbars();
     viewport()->update();
@@ -207,6 +222,8 @@ void ByteViewText::updateByteViewSettings()
 
 void ByteViewText::paintEvent(QPaintEvent *)
 {
+    updateLayoutMetrics();
+
     QPainter painter(viewport());
     painter.translate(-horizontalScrollBar()->value() * font_width_, 0);
 
@@ -314,7 +331,8 @@ void ByteViewText::mousePressEvent (QMouseEvent *event) {
 
 void ByteViewText::mouseMoveEvent(QMouseEvent *event)
 {
-    if (marked_byte_offset_ >= 0) {
+    if (marked_byte_offset_ >= 0 || allow_hover_selection_ || 
+        (!allow_hover_selection_ && event->modifiers() & Qt::ControlModifier)) {
         return;
     }
 
@@ -340,6 +358,13 @@ void ByteViewText::contextMenuEvent(QContextMenuEvent *event)
 // Private
 
 const int ByteViewText::separator_interval_ = DataPrinter::separatorInterval();
+
+void ByteViewText::updateLayoutMetrics()
+{
+    font_width_  = stringWidth("M");
+    // We might want to match ProtoTree::rowHeight.
+    line_height_ = fontMetrics().height();
+}
 
 int ByteViewText::stringWidth(const QString &line)
 {
@@ -494,17 +519,9 @@ void ByteViewText::drawLine(QPainter *painter, const int offset, const int row_y
     addFormatRange(fmt_list, 0, offsetChars(), offset_mode);
 
     layout_->clearLayout();
-#if QT_VERSION >= QT_VERSION_CHECK(5, 6, 0)
     layout_->clearFormats();
-#else
-    layout_->clearAdditionalFormats();
-#endif
     layout_->setText(line);
-#if QT_VERSION >= QT_VERSION_CHECK(5, 6, 0)
     layout_->setFormats(fmt_list.toVector());
-#else
-    layout_->setAdditionalFormats(fmt_list);
-#endif
     layout_->beginLayout();
     QTextLine tl = layout_->createLine();
     tl.setLineWidth(totalPixels());
@@ -705,16 +722,3 @@ void ByteViewText::setCharacterEncoding(QAction *action)
 
     emit byteViewSettingsChanged();
 }
-
-/*
- * Editor modelines
- *
- * Local Variables:
- * c-basic-offset: 4
- * tab-width: 8
- * indent-tabs-mode: nil
- * End:
- *
- * ex: set shiftwidth=4 tabstop=8 expandtab:
- * :indentSize=4:tabSize=8:noTabs=true:
- */

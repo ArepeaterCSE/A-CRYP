@@ -19,7 +19,7 @@
 #include <epan/expert.h>
 #include <epan/strutil.h>
 #include <epan/proto_data.h>
-#include <wmem/wmem_map.h>
+#include <epan/wmem_scopes.h>
 
 #include "packet-ipx.h"
 #include "packet-tcp.h"
@@ -8387,7 +8387,7 @@ proto_register_ndps(void)
             NULL, HFILL }},
 
         { &hf_ndps_attribute_value,
-          { "Value",    "ndps.attribue_value",
+          { "Value",    "ndps.attribute_value",
             FT_UINT32,    BASE_HEX,   NULL,   0x0,
             NULL, HFILL }},
 

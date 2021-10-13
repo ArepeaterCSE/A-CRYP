@@ -144,6 +144,7 @@ void OverlayScrollBar::resizeEvent(QResizeEvent *event)
 
     child_sb_.move(packet_map_width_, 0);
     child_sb_.resize(child_sb_.sizeHint().width(), height());
+    child_sb_.setPageStep(height());
 }
 
 void OverlayScrollBar::paintEvent(QPaintEvent *event)
@@ -248,16 +249,3 @@ void OverlayScrollBar::mouseReleaseEvent(QMouseEvent *event)
         setValue((clicked_packet * packet_to_sb_value) + top_pad);
     }
 }
-
-/*
- * Editor modelines
- *
- * Local Variables:
- * c-basic-offset: 4
- * tab-width: 8
- * indent-tabs-mode: nil
- * End:
- *
- * ex: set shiftwidth=4 tabstop=8 expandtab:
- * :indentSize=4:tabSize=8:noTabs=true:
- */
