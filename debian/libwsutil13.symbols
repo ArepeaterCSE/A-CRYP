@@ -1,4 +1,4 @@
-libwsutil.so.12 libwsutil12 #MINVER#
+libwsutil.so.13 libwsutil13 #MINVER#
  Dot11DecryptWepDecrypt@Base 2.5.0
  Eax_Decrypt@Base 1.12.0~rc1
  adler32_bytes@Base 1.12.0~rc1
@@ -8,6 +8,10 @@ libwsutil.so.12 libwsutil12 #MINVER#
  ascii_strdown_inplace@Base 1.10.0
  ascii_strup_inplace@Base 1.10.0
  bitswap_buf_inplace@Base 1.12.0~rc1
+ bytes_to_hexstr@Base 3.5.0
+ bytes_to_hexstr_punct@Base 3.5.0
+ bytes_to_str_max@Base 3.5.0
+ bytes_to_str_punct_max@Base 3.5.0
  codec_decode@Base 3.1.0
  codec_get_channels@Base 3.1.0
  codec_get_frequency@Base 3.1.0
@@ -61,6 +65,9 @@ libwsutil.so.12 libwsutil12 #MINVER#
  decrypt_xtea_le_ecb@Base 2.5.0
  delete_persconffile_profile@Base 1.12.0~rc1
  deregister_codec@Base 3.1.0
+ dword_to_hex@Base 3.5.1
+ dword_to_hex_punct@Base 3.5.1
+ eui64_to_str@Base 3.5.1
  file_exists@Base 1.12.0~rc1
  file_needs_reopen@Base 3.0.6
  file_open_error_message@Base 1.12.0~rc1
@@ -69,7 +76,7 @@ libwsutil.so.12 libwsutil12 #MINVER#
  filetime_to_nstime@Base 2.0.0
  find_codec@Base 3.1.0
  find_last_pathname_separator@Base 1.12.0~rc1
- format_size@Base 1.10.0
+ format_size_wmem@Base 3.5.0
  free_progdirs@Base 2.3.0
  get_basename@Base 1.12.0~rc1
  get_copyright_info@Base 1.99.0
@@ -80,6 +87,7 @@ libwsutil.so.12 libwsutil12 #MINVER#
  get_datafile_path@Base 1.12.0~rc1
  get_dirname@Base 1.12.0~rc1
  get_extcap_dir@Base 1.99.0
+ get_friendly_program_name@Base 3.5.0
  get_global_profiles_dir@Base 1.12.0~rc1
  get_os_version_info@Base 1.99.0
  get_persconffile_path@Base 1.12.0~rc1
@@ -94,7 +102,12 @@ libwsutil.so.12 libwsutil12 #MINVER#
  get_progfile_dir@Base 1.12.0~rc1
  get_resource_usage@Base 2.3.0
  get_systemfile_dir@Base 1.12.0~rc1
+ guint32_to_str_buf@Base 3.5.1
+ guint64_to_str_buf@Base 3.5.1
+ guint8_to_hex@Base 3.5.1
  has_global_profiles@Base 1.12.0~rc1
+ hex64_to_str_back_len@Base 3.5.1
+ hex_to_str_back_len@Base 3.5.1
  hkdf_expand@Base 2.5.1
  ieee80211_chan_to_mhz@Base 1.99.7
  ieee80211_mhz_to_chan@Base 1.99.7
@@ -102,8 +115,16 @@ libwsutil.so.12 libwsutil12 #MINVER#
  init_process_policies@Base 1.10.0
  init_progfile_dir@Base 1.12.0~rc1
  init_report_message@Base 2.3.0
+ int64_to_str_back@Base 3.5.1
+ int_to_str_back@Base 3.5.1
+ ip6_to_str@Base 3.5.1
+ ip6_to_str_buf@Base 3.5.1
+ ip_to_str@Base 3.5.1
+ ip_to_str_buf@Base 3.5.1
+ ipxnet_to_str_punct@Base 3.5.1
  is_default_profile@Base 1.12.0~rc1
  isdigit_string@Base 1.10.0
+ iso8601_to_nstime@Base 3.5.0
  isprint_string@Base 1.10.0
  isprint_utf8_string@Base 2.6.1
  json_decode_string_inplace@Base 2.9.0
@@ -120,6 +141,9 @@ libwsutil.so.12 libwsutil12 #MINVER#
  json_dumper_value_string@Base 2.9.0
  json_dumper_value_va_list@Base 2.9.1
  json_dumper_write_base64@Base 2.9.1
+ json_get_array@Base 3.5.0
+ json_get_array_index@Base 3.5.0
+ json_get_array_len@Base 3.5.0
  json_get_double@Base 3.1.0
  json_get_object@Base 3.1.0
  json_get_string@Base 3.1.0
@@ -147,6 +171,8 @@ libwsutil.so.12 libwsutil12 #MINVER#
  nstime_sum@Base 1.12.0~rc1
  nstime_to_msec@Base 1.12.0~rc1
  nstime_to_sec@Base 1.12.0~rc1
+ oct64_to_str_back@Base 3.5.1
+ oct_to_str_back@Base 3.5.1
  please_report_bug@Base 3.1.0
  please_report_bug_short@Base 3.1.0
  plugins_cleanup@Base 2.3.0
@@ -155,10 +181,18 @@ libwsutil.so.12 libwsutil12 #MINVER#
  plugins_get_descriptions@Base 1.12.0~rc1
  printable_char_or_period@Base 1.99.0
  profile_exists@Base 1.12.0~rc1
+ profile_register_persconffile@Base 3.5.1
  profile_store_persconffiles@Base 1.12.0~rc1
+ qword_to_hex@Base 3.5.1
+ qword_to_hex_punct@Base 3.5.1
  register_codec@Base 3.1.0
  relinquish_special_privs_perm@Base 1.10.0
  rename_persconffile_profile@Base 1.12.0~rc1
+ report_cfile_close_failure@Base 3.5.0
+ report_cfile_dump_open_failure@Base 3.5.0
+ report_cfile_open_failure@Base 3.5.0
+ report_cfile_read_failure@Base 3.5.0
+ report_cfile_write_failure@Base 3.5.0
  report_failure@Base 1.12.0~rc1
  report_open_failure@Base 1.12.0~rc1
  report_read_failure@Base 1.12.0~rc1
@@ -181,14 +215,129 @@ libwsutil.so.12 libwsutil12 #MINVER#
  started_with_special_privs@Base 1.10.0
  test_for_directory@Base 1.12.0~rc1
  test_for_fifo@Base 1.12.0~rc1
+ tm_is_valid@Base 3.5.0
  type_util_gdouble_to_guint64@Base 1.10.0
  type_util_guint64_to_gdouble@Base 1.10.0
+ uint64_compare@Base 3.5.0
+ uint64_to_str_back@Base 3.5.1
+ uint64_to_str_back_len@Base 3.5.1
+ uint_to_str_back@Base 3.5.1
+ uint_to_str_back_len@Base 3.5.1
  ulaw2linear@Base 1.12.0~rc1
+ unix_epoch_to_nstime@Base 3.5.0
  update_adler32@Base 1.12.0~rc1
  update_crc10_by_bytes@Base 1.10.0
+ wmem_alloc0@Base 3.5.0
+ wmem_alloc@Base 3.5.0
+ wmem_allocator_new@Base 3.5.0
+ wmem_array_append@Base 3.5.0
+ wmem_array_bzero@Base 3.5.0
+ wmem_array_get_count@Base 3.5.0
+ wmem_array_get_raw@Base 3.5.0
+ wmem_array_grow@Base 3.5.0
+ wmem_array_index@Base 3.5.0
+ wmem_array_new@Base 3.5.0
+ wmem_array_set_null_terminator@Base 3.5.0
+ wmem_array_sized_new@Base 3.5.0
+ wmem_array_sort@Base 3.5.0
+ wmem_array_try_index@Base 3.5.0
+ wmem_ascii_strdown@Base 3.5.0
+ wmem_cleanup@Base 3.5.0
+ wmem_destroy_allocator@Base 3.5.0
+ wmem_destroy_array@Base 3.5.0
+ wmem_destroy_list@Base 3.5.0
+ wmem_double_hash@Base 3.5.0
+ wmem_enter_scope@Base 3.5.0
+ wmem_free@Base 3.5.0
+ wmem_free_all@Base 3.5.0
+ wmem_gc@Base 3.5.0
+ wmem_in_scope@Base 3.5.0
+ wmem_init@Base 3.5.0
+ wmem_int64_hash@Base 3.5.0
+ wmem_itree_find_intervals@Base 3.5.0
+ wmem_itree_insert@Base 3.5.0
+ wmem_itree_is_empty@Base 3.5.0
+ wmem_itree_new@Base 3.5.0
+ wmem_leave_scope@Base 3.5.0
+ wmem_list_append@Base 3.5.0
+ wmem_list_count@Base 3.5.0
+ wmem_list_find@Base 3.5.0
+ wmem_list_find_custom@Base 3.5.0
+ wmem_list_foreach@Base 3.5.0
+ wmem_list_frame_data@Base 3.5.0
+ wmem_list_frame_next@Base 3.5.0
+ wmem_list_frame_prev@Base 3.5.0
+ wmem_list_head@Base 3.5.0
+ wmem_list_insert_sorted@Base 3.5.0
+ wmem_list_new@Base 3.5.0
+ wmem_list_prepend@Base 3.5.0
+ wmem_list_remove@Base 3.5.0
+ wmem_list_remove_frame@Base 3.5.0
+ wmem_list_tail@Base 3.5.0
+ wmem_map_contains@Base 3.5.0
+ wmem_map_foreach@Base 3.5.0
+ wmem_map_get_keys@Base 3.5.0
+ wmem_map_insert@Base 3.5.0
+ wmem_map_lookup@Base 3.5.0
+ wmem_map_lookup_extended@Base 3.5.0
+ wmem_map_new@Base 3.5.0
+ wmem_map_new_autoreset@Base 3.5.0
+ wmem_map_remove@Base 3.5.0
+ wmem_map_size@Base 3.5.0
+ wmem_map_steal@Base 3.5.0
+ wmem_memdup@Base 3.5.0
+ wmem_realloc@Base 3.5.0
+ wmem_register_callback@Base 3.5.0
+ wmem_stack_peek@Base 3.5.0
+ wmem_stack_pop@Base 3.5.0
+ wmem_str_hash@Base 3.5.0
+ wmem_strbuf_append@Base 3.5.0
+ wmem_strbuf_append_c@Base 3.5.0
+ wmem_strbuf_append_len@Base 3.5.0
+ wmem_strbuf_append_printf@Base 3.5.0
+ wmem_strbuf_append_unichar@Base 3.5.0
+ wmem_strbuf_append_vprintf@Base 3.5.0
+ wmem_strbuf_destroy@Base 3.5.0
+ wmem_strbuf_finalize@Base 3.5.0
+ wmem_strbuf_get_len@Base 3.5.0
+ wmem_strbuf_get_str@Base 3.5.0
+ wmem_strbuf_new@Base 3.5.0
+ wmem_strbuf_sized_new@Base 3.5.0
+ wmem_strbuf_truncate@Base 3.5.0
+ wmem_strconcat@Base 3.5.0
+ wmem_strdup@Base 3.5.0
+ wmem_strdup_printf@Base 3.5.0
+ wmem_strdup_vprintf@Base 3.5.0
+ wmem_strjoin@Base 3.5.0
+ wmem_strjoinv@Base 3.5.0
+ wmem_strndup@Base 3.5.0
+ wmem_strong_hash@Base 3.5.0
+ wmem_strsplit@Base 3.5.0
+ wmem_tree_count@Base 3.5.0
+ wmem_tree_destroy@Base 3.5.0
+ wmem_tree_foreach@Base 3.5.0
+ wmem_tree_insert32@Base 3.5.0
+ wmem_tree_insert32_array@Base 3.5.0
+ wmem_tree_insert_string@Base 3.5.0
+ wmem_tree_is_empty@Base 3.5.0
+ wmem_tree_lookup32@Base 3.5.0
+ wmem_tree_lookup32_array@Base 3.5.0
+ wmem_tree_lookup32_array_le@Base 3.5.0
+ wmem_tree_lookup32_le@Base 3.5.0
+ wmem_tree_lookup_string@Base 3.5.0
+ wmem_tree_new@Base 3.5.0
+ wmem_tree_new_autoreset@Base 3.5.0
+ wmem_tree_remove_string@Base 3.5.0
+ wmem_tree_remove32@Base 3.5.0
+ wmem_unregister_callback@Base 3.5.0
+ word_to_hex@Base 3.5.1
+ word_to_hex_npad@Base 3.5.1
+ word_to_hex_punct@Base 3.5.1
+ write_file_binary_mode@Base 3.5.0
  ws_add_crash_info@Base 1.10.0
  ws_ascii_strnatcasecmp@Base 1.99.1
  ws_ascii_strnatcmp@Base 1.99.1
+ ws_assert_failed@Base 3.5.0
  ws_base32_decode@Base 2.3.0
  ws_basestrtou16@Base 2.9.0
  ws_basestrtou32@Base 2.9.0
@@ -202,6 +351,9 @@ libwsutil.so.12 libwsutil12 #MINVER#
  ws_buffer_remove_start@Base 1.99.0
  ws_cleanup_sockets@Base 3.1.0
  ws_cmac_buffer@Base 3.1.0
+ ws_getopt@Base 3.5.1
+ ws_getopt_long@Base 3.5.1
+ ws_getopt_long_only@Base 3.5.1
  ws_buffer_cleanup@Base 2.3.0
  ws_hexstrtou16@Base 2.3.0
  ws_hexstrtou32@Base 2.3.0
@@ -214,8 +366,37 @@ libwsutil.so.12 libwsutil12 #MINVER#
  ws_inet_pton4@Base 2.1.2
  ws_inet_pton6@Base 2.1.2
  ws_init_sockets@Base 3.1.0
+ ws_log@Base 3.5.0
+ ws_log_add_custom_file@Base 3.5.0
+ ws_log_buffer_full@Base 3.5.1
+ ws_log_default_writer@Base 3.5.0
+ ws_log_full@Base 3.5.0
+ ws_log_get_level@Base 3.5.0
+ ws_log_init@Base 3.5.0
+ ws_log_init_with_writer@Base 3.5.0
+ ws_log_init_with_writer_and_data@Base 3.5.0
+ ws_log_level_to_string@Base 3.5.0
+ ws_log_msg_is_active@Base 3.5.0
+ ws_log_parse_args@Base 3.5.0
+ ws_log_print_usage@Base 3.5.0
+ ws_log_set_debug_filter@Base 3.5.0
+ ws_log_set_domain_filter@Base 3.5.0
+ ws_log_set_noisy_filter@Base 3.5.0
+ ws_log_set_fatal@Base 3.5.0
+ ws_log_set_fatal_str@Base 3.5.0
+ ws_log_set_level@Base 3.5.0
+ ws_log_set_level_str@Base 3.5.0
+ ws_log_write_always_full@Base 3.5.0
+ ws_logv@Base 3.5.0
+ ws_logv_full@Base 3.5.0
  ws_mempbrk_compile@Base 1.99.4
  ws_mempbrk_exec@Base 1.99.4
+ ws_optarg@Base 3.5.1
+ ws_opterr@Base 3.5.1
+ ws_optind@Base 3.5.1
+ ws_optopt@Base 3.5.1
+ ws_optpos@Base 3.5.1
+ ws_optreset@Base 3.5.1
  ws_pipe_close@Base 2.6.5
  ws_pipe_data_available@Base 2.5.0
  ws_pipe_init@Base 2.5.1
