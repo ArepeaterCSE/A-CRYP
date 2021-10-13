@@ -835,6 +835,7 @@ static gint ett_rtcp_mcptt_participant_ref = -1;
 static gint ett_rtcp_mcptt_eci = -1;
 static gint ett_rtcp_mccp_tmgi = -1;
 
+static expert_field ei_rtcp_not_final_padding = EI_INIT;
 static expert_field ei_rtcp_bye_reason_not_padded = EI_INIT;
 static expert_field ei_rtcp_xr_block_length_bad = EI_INIT;
 static expert_field ei_rtcp_roundtrip_delay = EI_INIT;
@@ -851,6 +852,7 @@ static expert_field ei_rtcp_mcptt_location_type = EI_INIT;
 static expert_field ei_rtcp_appl_extra_bytes = EI_INIT;
 static expert_field ei_rtcp_appl_not_ascii = EI_INIT;
 static expert_field ei_rtcp_appl_non_conformant = EI_INIT;
+static expert_field ei_rtcp_appl_non_zero_pad = EI_INIT;
 
 /* Main dissection function */
 static int dissect_rtcp( tvbuff_t *tvb, packet_info *pinfo,
@@ -933,7 +935,7 @@ void srtcp_add_address( packet_info *pinfo,
      * Update the conversation data.
      */
     p_conv_data->setup_method_set = TRUE;
-    g_strlcpy(p_conv_data->setup_method, setup_method, MAX_RTCP_SETUP_METHOD_SIZE);
+    (void) g_strlcpy(p_conv_data->setup_method, setup_method, MAX_RTCP_SETUP_METHOD_SIZE);
     p_conv_data->setup_frame_number = setup_frame_number;
     p_conv_data->srtcp_info = srtcp_info;
 }
@@ -1275,8 +1277,8 @@ dissect_rtcp_rtpfb_transport_cc( tvbuff_t *tvb, int offset, packet_info *pinfo, 
     proto_tree_add_item_ret_uint( fci_tree, hf_rtcp_rtpfb_transport_cc_fci_pkt_stats_cnt, tvb, offset, 2, ENC_BIG_ENDIAN, &pkt_count );
     offset += 2;
 
-    delta_array   = wmem_alloc0_array( wmem_packet_scope(), gint8, pkt_count );
-    pkt_seq_array = wmem_alloc0_array( wmem_packet_scope(), gint16, pkt_count );
+    delta_array   = wmem_alloc0_array( pinfo->pool, gint8, pkt_count );
+    pkt_seq_array = wmem_alloc0_array( pinfo->pool, gint16, pkt_count );
 
     /* reference time */
     proto_tree_add_item( fci_tree, hf_rtcp_rtpfb_transport_cc_fci_ref_time, tvb, offset, 3, ENC_BIG_ENDIAN );
@@ -1351,7 +1353,7 @@ dissect_rtcp_rtpfb_transport_cc( tvbuff_t *tvb, int offset, packet_info *pinfo, 
         }
         else
         {
-            wmem_strbuf_t* status = wmem_strbuf_new(wmem_packet_scope(), "|");
+            wmem_strbuf_t* status = wmem_strbuf_new(pinfo->pool, "|");
 
             /* Status Vector Chunk, first bit is one */
             if ( !(chunk & 0x4000) )
@@ -1509,7 +1511,7 @@ dissect_rtcp_rtpfb_transport_cc( tvbuff_t *tvb, int offset, packet_info *pinfo, 
         *padding_set = 0;  /* consume RTCP padding here */
     }
 
-    /* delta_array / pkt_seq_array will be freed out of wmem_packet_scope*/
+    /* delta_array / pkt_seq_array will be freed out of pinfo->pool */
     delta_array = NULL;
     pkt_seq_array = NULL;
 
@@ -1869,7 +1871,7 @@ dissect_rtcp_app_poc1(tvbuff_t* tvb, packet_info* pinfo, int offset, proto_tree*
             if (item_len != 8) /* SHALL be 8 */
                 return offset;
 
-            proto_tree_add_item_ret_time_string(PoC1_tree, hf_rtcp_app_poc1_request_ts, tvb, offset, 8, ENC_TIME_NTP | ENC_BIG_ENDIAN, wmem_packet_scope(), &buff);
+            proto_tree_add_item_ret_time_string(PoC1_tree, hf_rtcp_app_poc1_request_ts, tvb, offset, 8, ENC_TIME_NTP | ENC_BIG_ENDIAN, pinfo->pool, &buff);
 
             offset += 8;
 
@@ -1982,7 +1984,7 @@ dissect_rtcp_app_poc1(tvbuff_t* tvb, packet_info* pinfo, int offset, proto_tree*
         offset++;
 
         col_append_fstr(pinfo->cinfo, COL_INFO, " CNAME=\"%s\"",
-            tvb_get_string_enc(wmem_packet_scope(), tvb, offset, item_len, ENC_ASCII));
+            tvb_get_string_enc(pinfo->pool, tvb, offset, item_len, ENC_ASCII));
 
         offset += item_len;
         packet_len = packet_len - item_len - 1;
@@ -2013,7 +2015,7 @@ dissect_rtcp_app_poc1(tvbuff_t* tvb, packet_info* pinfo, int offset, proto_tree*
             offset++;
 
             col_append_fstr(pinfo->cinfo, COL_INFO, " DISPLAY-NAME=\"%s\"",
-                tvb_get_string_enc(wmem_packet_scope(), tvb, offset, item_len, ENC_ASCII));
+                tvb_get_string_enc(pinfo->pool, tvb, offset, item_len, ENC_ASCII));
 
             offset += item_len;
             packet_len = packet_len - item_len - 1;
@@ -2460,232 +2462,237 @@ dissect_rtcp_app_mcpt(tvbuff_t* tvb, packet_info* pinfo, int offset, proto_tree*
         if ((1 + len_len + mcptt_fld_len) % 4) {
             padding = (4 - ((1 + len_len + mcptt_fld_len) % 4));
         }
-
-        /* Field Value */
-        switch (mcptt_fld_id) {
-        case 0:
-            /* Floor Priority */
-            proto_tree_add_item(sub_tree, hf_rtcp_mcptt_priority, tvb, offset, 2, ENC_BIG_ENDIAN);
-            offset += 2;
-            break;
-        case 1:
-            /* Duration */
-            proto_tree_add_item(sub_tree, hf_rtcp_mcptt_duration, tvb, offset, 2, ENC_BIG_ENDIAN);
-            offset += 2;
-            break;
-        case 2:
-        {
-            /* Reject Cause */
-            guint32 cause = 0;
-            switch (rtcp_subtype) {
+        if (mcptt_fld_len != 0) {
+            /* Field Value */
+            switch (mcptt_fld_id) {
+            case 0:
+                /* Floor Priority */
+                proto_tree_add_item(sub_tree, hf_rtcp_mcptt_priority, tvb, offset, 2, ENC_BIG_ENDIAN);
+                offset += 2;
+                break;
+            case 1:
+                /* Duration */
+                proto_tree_add_item(sub_tree, hf_rtcp_mcptt_duration, tvb, offset, 2, ENC_BIG_ENDIAN);
+                offset += 2;
+                break;
+            case 2:
+            {
+                /* Reject Cause */
+                guint32 cause = 0;
+                switch (rtcp_subtype) {
+                case 3:
+                    /* Floor deny */
+                    proto_tree_add_item_ret_uint(sub_tree, hf_rtcp_mcptt_rej_cause_floor_deny, tvb, offset, 2, ENC_BIG_ENDIAN, &cause);
+                    col_append_fstr(pinfo->cinfo, COL_INFO, " - %s",
+                        val_to_str_const(cause, rtcp_mcptt_rej_cause_floor_deny_vals, "Unknown"));
+                    break;
+                case 6:
+                    /* Floor revoke */
+                    proto_tree_add_item_ret_uint(sub_tree, hf_rtcp_mcptt_rej_cause_floor_revoke, tvb, offset, 2, ENC_BIG_ENDIAN, &cause);
+                    col_append_fstr(pinfo->cinfo, COL_INFO, " - %s",
+                        val_to_str_const(cause, rtcp_mcptt_rej_cause_floor_deny_vals, "Unknown"));
+                    break;
+                default:
+                    proto_tree_add_item(sub_tree, hf_rtcp_mcptt_rej_cause, tvb, offset, 2, ENC_BIG_ENDIAN);
+                    break;
+                }
+                offset += 2;
+                /* If the length field is set to '2', there is no <Reject Phrase> value in the Reject Cause field */
+                if (mcptt_fld_len == 2) {
+                    break;
+                }
+                /* Reject Phrase */
+                proto_tree_add_item(sub_tree, hf_rtcp_sdes_type, tvb, offset, 1, ENC_BIG_ENDIAN);
+                offset += 1;
+                proto_tree_add_item(sub_tree, hf_rtcp_sdes_length, tvb, offset, 1, ENC_BIG_ENDIAN);
+                offset += 1;
+                proto_tree_add_item(sub_tree, hf_rtcp_mcptt_rej_phrase, tvb, offset, mcptt_fld_len - 4, ENC_UTF_8 | ENC_NA);
+                offset += (mcptt_fld_len - 4);
+                break;
+            }
             case 3:
-                /* Floor deny */
-                proto_tree_add_item_ret_uint(sub_tree, hf_rtcp_mcptt_rej_cause_floor_deny, tvb, offset, 2, ENC_BIG_ENDIAN, &cause);
-                col_append_fstr(pinfo->cinfo, COL_INFO, " - %s",
-                    val_to_str_const(cause, rtcp_mcptt_rej_cause_floor_deny_vals, "Unknown"));
+                /* Queue Info*/
+                proto_tree_add_item(sub_tree, hf_rtcp_mcptt_queue_pos_inf, tvb, offset, 1, ENC_BIG_ENDIAN);
+                offset += 1;
+                proto_tree_add_item(sub_tree, hf_rtcp_mcptt_queue_pri_lev, tvb, offset, 1, ENC_BIG_ENDIAN);
+                offset += 1;
+                break;
+            case 4:
+            case 106:
+                /* Granted Party's Identity */
+                proto_tree_add_item(sub_tree, hf_rtcp_mcptt_granted_partys_id, tvb, offset, mcptt_fld_len, ENC_UTF_8 | ENC_NA);
+                offset += mcptt_fld_len;
+                break;
+            case 5:
+                /* Permission to Request the Floor */
+                proto_tree_add_item(sub_tree, hf_rtcp_mcptt_perm_to_req_floor, tvb, offset, 2, ENC_BIG_ENDIAN);
+                offset += 2;
                 break;
             case 6:
-                /* Floor revoke */
-                proto_tree_add_item_ret_uint(sub_tree, hf_rtcp_mcptt_rej_cause_floor_revoke, tvb, offset, 2, ENC_BIG_ENDIAN, &cause);
-                col_append_fstr(pinfo->cinfo, COL_INFO, " - %s",
-                    val_to_str_const(cause, rtcp_mcptt_rej_cause_floor_deny_vals, "Unknown"));
+                /* User ID */
+                proto_tree_add_item(sub_tree, hf_rtcp_mcptt_user_id, tvb, offset, mcptt_fld_len, ENC_UTF_8 | ENC_NA);
+                offset += mcptt_fld_len;
                 break;
-            default:
-                proto_tree_add_item(sub_tree, hf_rtcp_mcptt_rej_cause, tvb, offset, 2, ENC_BIG_ENDIAN);
+            case 7:
+                /* Queue Size */
+                proto_tree_add_item(sub_tree, hf_rtcp_mcptt_queue_size, tvb, offset, 2, ENC_BIG_ENDIAN);
+                offset += 2;
                 break;
-            }
-            offset += 2;
-            /* If the length field is set to '2', there is no <Reject Phrase> value in the Reject Cause field */
-            if (mcptt_fld_len == 2) {
+            case 8:
+                /* Message Sequence-Number */
+                proto_tree_add_item(sub_tree, hf_rtcp_mcptt_msg_seq_num, tvb, offset, 2, ENC_BIG_ENDIAN);
+                offset += 2;
                 break;
-            }
-            /* Reject Phrase */
-            proto_tree_add_item(sub_tree, hf_rtcp_sdes_type, tvb, offset, 1, ENC_BIG_ENDIAN);
-            offset += 1;
-            proto_tree_add_item(sub_tree, hf_rtcp_sdes_length, tvb, offset, 1, ENC_BIG_ENDIAN);
-            offset += 1;
-            proto_tree_add_item(sub_tree, hf_rtcp_mcptt_rej_phrase, tvb, offset, mcptt_fld_len-4, ENC_UTF_8 | ENC_NA);
-            offset += (mcptt_fld_len - 4);
-            break;
-        }
-        case 3:
-            /* Queue Info*/
-            proto_tree_add_item(sub_tree, hf_rtcp_mcptt_queue_pos_inf, tvb, offset, 1, ENC_BIG_ENDIAN);
-            offset += 1;
-            proto_tree_add_item(sub_tree, hf_rtcp_mcptt_queue_pri_lev, tvb, offset, 1, ENC_BIG_ENDIAN);
-            offset += 1;
-            break;
-        case 4:
-        case 106:
-            /* Granted Party's Identity */
-            proto_tree_add_item(sub_tree, hf_rtcp_mcptt_granted_partys_id, tvb, offset, mcptt_fld_len, ENC_UTF_8 | ENC_NA);
-            offset += mcptt_fld_len;
-            break;
-        case 5:
-            /* Permission to Request the Floor */
-            proto_tree_add_item(sub_tree, hf_rtcp_mcptt_perm_to_req_floor, tvb, offset, 2, ENC_BIG_ENDIAN);
-            offset += 2;
-            break;
-        case 6:
-            /* User ID */
-            proto_tree_add_item(sub_tree, hf_rtcp_mcptt_user_id, tvb, offset, mcptt_fld_len, ENC_UTF_8 | ENC_NA);
-            offset += mcptt_fld_len;
-            break;
-        case 7:
-            /* Queue Size */
-            proto_tree_add_item(sub_tree, hf_rtcp_mcptt_queue_size, tvb, offset, 2, ENC_BIG_ENDIAN);
-            offset += 2;
-            break;
-        case 8:
-            /* Message Sequence-Number */
-            proto_tree_add_item(sub_tree, hf_rtcp_mcptt_msg_seq_num, tvb, offset, 2, ENC_BIG_ENDIAN);
-            offset += 2;
-            break;
-        case 9:
-            /* Queued User ID */
-            proto_tree_add_item(sub_tree, hf_rtcp_mcptt_queued_user_id, tvb, offset, mcptt_fld_len, ENC_UTF_8 | ENC_NA);
-            offset += mcptt_fld_len;
-            break;
-        case 10:
-            /* Source */
-            proto_tree_add_item(sub_tree, hf_rtcp_mcptt_source, tvb, offset, 2, ENC_BIG_ENDIAN);
-            offset += 2;
-            break;
-        case 11:
-        {
-            guint32 fld_len, num_ref;
-            int rem_len = mcptt_fld_len;
-            proto_tree* part_tree;
-            /* Track Info */
-            proto_tree_add_item(sub_tree, hf_rtcp_mcptt_queueing_cap, tvb, offset, 1, ENC_BIG_ENDIAN);
-            offset += 1;
-            rem_len -= 1;
-            proto_tree_add_item_ret_uint(sub_tree, hf_rtcp_mcptt_part_type_len, tvb, offset, 1, ENC_BIG_ENDIAN, &fld_len);
-            offset += 1;
-            rem_len -= 1;
-            proto_tree_add_item(sub_tree, hf_rtcp_mcptt_participant_type, tvb, offset, fld_len, ENC_UTF_8 | ENC_NA);
-            offset += fld_len;
-            rem_len -= fld_len;
-            if (rem_len > 0) {
-                num_ref = 1;
-                /* Floor Participant Reference */
-                while (rem_len > 0) {
-                    part_tree = proto_tree_add_subtree_format(sub_tree, tvb, offset, 4, ett_rtcp_mcptt_participant_ref, NULL, "Floor Participant Reference %u", num_ref);
-                    proto_tree_add_item(part_tree, hf_rtcp_mcptt_participant_ref, tvb, offset, 4, ENC_BIG_ENDIAN);
-                    offset += 4;
-                    rem_len -= 4;
-                    num_ref++;
-                }
-            }
-            break;
-        }
-        case 12:
-            /* Message Type */
-            proto_tree_add_item(sub_tree, hf_rtcp_mcptt_msg_type, tvb, offset, 1, ENC_NA);
-            offset += 1;
-            proto_tree_add_item(sub_tree, hf_rtcp_spare16, tvb, offset, 1, ENC_NA);
-            offset += 1;
-            break;
-        case 13:
-        {
-            /* Floor Indicator */
-            guint32 floor_ind;
-            proto_tree_add_item_ret_uint(sub_tree, hf_rtcp_mcptt_floor_ind, tvb, offset, 2, ENC_BIG_ENDIAN, &floor_ind);
-            col_append_fstr(pinfo->cinfo, COL_INFO, " - %s",
-                val_to_str_const(floor_ind, mcptt_floor_ind_vals, "Unknown"));
-            offset += 2;
-            break;
-        }
-        case 14:
-            /* SSRC */
-            proto_tree_add_item(sub_tree, hf_rtcp_mcptt_ssrc, tvb, offset, 4, ENC_BIG_ENDIAN);
-            offset += 4;
-            proto_tree_add_item(sub_tree, hf_rtcp_spare16, tvb, offset, 2, ENC_BIG_ENDIAN);
-            offset += 2;
-            break;
-        case 15:
-            /* List of Granted Users */
-        {
-            guint32 num_users, user_id_len;
-            /* No of users */
-            proto_tree_add_item_ret_uint(sub_tree, hf_rtcp_mcptt_num_users, tvb, offset, 1, ENC_BIG_ENDIAN, &num_users);
-            offset += 1;
-            while (num_users > 0) {
-                proto_tree_add_item_ret_uint(sub_tree, hf_rtcp_mcptt_user_id_len, tvb, offset, 1, ENC_BIG_ENDIAN, &user_id_len);
+            case 9:
+                /* Queued User ID */
+                proto_tree_add_item(sub_tree, hf_rtcp_mcptt_queued_user_id, tvb, offset, mcptt_fld_len, ENC_UTF_8 | ENC_NA);
+                offset += mcptt_fld_len;
+                break;
+            case 10:
+                /* Source */
+                proto_tree_add_item(sub_tree, hf_rtcp_mcptt_source, tvb, offset, 2, ENC_BIG_ENDIAN);
+                offset += 2;
+                break;
+            case 11:
+            {
+                guint32 fld_len, num_ref;
+                int rem_len = mcptt_fld_len;
+                proto_tree* part_tree;
+                /* Track Info */
+                proto_tree_add_item(sub_tree, hf_rtcp_mcptt_queueing_cap, tvb, offset, 1, ENC_BIG_ENDIAN);
                 offset += 1;
-                proto_tree_add_item(sub_tree, hf_rtcp_mcptt_user_id, tvb, offset, user_id_len, ENC_UTF_8 | ENC_NA);
-                offset += user_id_len;
-                num_users--;
+                rem_len -= 1;
+                proto_tree_add_item_ret_uint(sub_tree, hf_rtcp_mcptt_part_type_len, tvb, offset, 1, ENC_BIG_ENDIAN, &fld_len);
+                offset += 1;
+                rem_len -= 1;
+                proto_tree_add_item(sub_tree, hf_rtcp_mcptt_participant_type, tvb, offset, fld_len, ENC_UTF_8 | ENC_NA);
+                offset += fld_len;
+                rem_len -= fld_len;
+                if (rem_len > 0) {
+                    num_ref = 1;
+                    /* Floor Participant Reference */
+                    while (rem_len > 0) {
+                        part_tree = proto_tree_add_subtree_format(sub_tree, tvb, offset, 4, ett_rtcp_mcptt_participant_ref, NULL, "Floor Participant Reference %u", num_ref);
+                        proto_tree_add_item(part_tree, hf_rtcp_mcptt_participant_ref, tvb, offset, 4, ENC_BIG_ENDIAN);
+                        offset += 4;
+                        rem_len -= 4;
+                        num_ref++;
+                    }
+                }
+                break;
             }
-            break;
-        }
-        case 16:
-            /* List of SSRCs */
-        {
-            guint32 num_ssrc;
-            /* Number of SSRCs*/
-            proto_tree_add_item_ret_uint(sub_tree, hf_rtcp_mcptt_num_ssrc, tvb, offset, 1, ENC_BIG_ENDIAN, &num_ssrc);
-            offset += 1;
-            proto_tree_add_item(sub_tree, hf_rtcp_spare16, tvb, offset, 2, ENC_BIG_ENDIAN);
-            offset += 2;
-
-            while (num_ssrc > 0) {
+            case 12:
+                /* Message Type */
+                proto_tree_add_item(sub_tree, hf_rtcp_mcptt_msg_type, tvb, offset, 1, ENC_NA);
+                offset += 1;
+                proto_tree_add_item(sub_tree, hf_rtcp_spare16, tvb, offset, 1, ENC_NA);
+                offset += 1;
+                break;
+            case 13:
+            {
+                /* Floor Indicator */
+                guint32 floor_ind;
+                proto_tree_add_item_ret_uint(sub_tree, hf_rtcp_mcptt_floor_ind, tvb, offset, 2, ENC_BIG_ENDIAN, &floor_ind);
+                col_append_fstr(pinfo->cinfo, COL_INFO, " - %s",
+                    val_to_str_const(floor_ind, mcptt_floor_ind_vals, "Unknown"));
+                offset += 2;
+                break;
+            }
+            case 14:
+                /* SSRC */
                 proto_tree_add_item(sub_tree, hf_rtcp_mcptt_ssrc, tvb, offset, 4, ENC_BIG_ENDIAN);
                 offset += 4;
-                num_ssrc--;
-            }
-            break;
-        }
-        case 17:
-            /* Functional Alias */
-            proto_tree_add_item(sub_tree, hf_rtcp_mcptt_func_alias, tvb, offset, mcptt_fld_len, ENC_UTF_8 | ENC_NA);
-            offset += mcptt_fld_len;
-            break;
-
-        case 18:
-            /* List of Functional Aliases */
-        {
-            guint32 num_fas, fa_len;
-            /* No of FAs */
-            proto_tree_add_item_ret_uint(sub_tree, hf_rtcp_mcptt_num_fas, tvb, offset, 1, ENC_BIG_ENDIAN, &num_fas);
-            offset += 1;
-            while (num_fas > 0) {
-                proto_tree_add_item_ret_uint(sub_tree, hf_rtcp_mcptt_fa_len, tvb, offset, 1, ENC_BIG_ENDIAN, &fa_len);
+                proto_tree_add_item(sub_tree, hf_rtcp_spare16, tvb, offset, 2, ENC_BIG_ENDIAN);
+                offset += 2;
+                break;
+            case 15:
+                /* List of Granted Users */
+            {
+                guint32 num_users, user_id_len;
+                /* No of users */
+                proto_tree_add_item_ret_uint(sub_tree, hf_rtcp_mcptt_num_users, tvb, offset, 1, ENC_BIG_ENDIAN, &num_users);
                 offset += 1;
-                proto_tree_add_item(sub_tree, hf_rtcp_mcptt_func_alias, tvb, offset, fa_len, ENC_UTF_8 | ENC_NA);
-                offset += fa_len;
-                num_fas--;
+                while (num_users > 0) {
+                    proto_tree_add_item_ret_uint(sub_tree, hf_rtcp_mcptt_user_id_len, tvb, offset, 1, ENC_BIG_ENDIAN, &user_id_len);
+                    offset += 1;
+                    proto_tree_add_item(sub_tree, hf_rtcp_mcptt_user_id, tvb, offset, user_id_len, ENC_UTF_8 | ENC_NA);
+                    offset += user_id_len;
+                    num_users--;
+                }
+                break;
             }
-            break;
-        }
+            case 16:
+                /* List of SSRCs */
+            {
+                guint32 num_ssrc;
+                /* Number of SSRCs*/
+                proto_tree_add_item_ret_uint(sub_tree, hf_rtcp_mcptt_num_ssrc, tvb, offset, 1, ENC_BIG_ENDIAN, &num_ssrc);
+                offset += 1;
+                proto_tree_add_item(sub_tree, hf_rtcp_spare16, tvb, offset, 2, ENC_BIG_ENDIAN);
+                offset += 2;
 
-        case 19:
-            /* Location */
-            offset = dissect_rtcp_mcptt_location_ie(tvb, pinfo, offset, sub_tree, mcptt_fld_len);
-            break;
-        case 20:
-            /* List of Locations */
-        {
-            guint32 num_loc;
-            /* Number of SSRCs*/
-            proto_tree_add_item_ret_uint(sub_tree, hf_rtcp_mcptt_num_loc, tvb, offset, 1, ENC_BIG_ENDIAN, &num_loc);
-            offset += 1;
+                while (num_ssrc > 0) {
+                    proto_tree_add_item(sub_tree, hf_rtcp_mcptt_ssrc, tvb, offset, 4, ENC_BIG_ENDIAN);
+                    offset += 4;
+                    num_ssrc--;
+                }
+                break;
+            }
+            case 17:
+                /* Functional Alias */
+                proto_tree_add_item(sub_tree, hf_rtcp_mcptt_func_alias, tvb, offset, mcptt_fld_len, ENC_UTF_8 | ENC_NA);
+                offset += mcptt_fld_len;
+                break;
 
-            while (num_loc > 0) {
+            case 18:
+                /* List of Functional Aliases */
+            {
+                guint32 num_fas, fa_len;
+                /* No of FAs */
+                proto_tree_add_item_ret_uint(sub_tree, hf_rtcp_mcptt_num_fas, tvb, offset, 1, ENC_BIG_ENDIAN, &num_fas);
+                offset += 1;
+                while (num_fas > 0) {
+                    proto_tree_add_item_ret_uint(sub_tree, hf_rtcp_mcptt_fa_len, tvb, offset, 1, ENC_BIG_ENDIAN, &fa_len);
+                    offset += 1;
+                    proto_tree_add_item(sub_tree, hf_rtcp_mcptt_func_alias, tvb, offset, fa_len, ENC_UTF_8 | ENC_NA);
+                    offset += fa_len;
+                    num_fas--;
+                }
+                break;
+            }
+
+            case 19:
+                /* Location */
                 offset = dissect_rtcp_mcptt_location_ie(tvb, pinfo, offset, sub_tree, mcptt_fld_len);
-                num_loc--;
-            }
-            break;
-        }
+                break;
+            case 20:
+                /* List of Locations */
+            {
+                guint32 num_loc;
+                /* Number of SSRCs*/
+                proto_tree_add_item_ret_uint(sub_tree, hf_rtcp_mcptt_num_loc, tvb, offset, 1, ENC_BIG_ENDIAN, &num_loc);
+                offset += 1;
 
-        default:
-            expert_add_info(pinfo, ti, &ei_rtcp_mcptt_unknown_fld);
-            proto_tree_add_item(sub_tree, hf_rtcp_mcptt_fld_val, tvb, offset, mcptt_fld_len, ENC_NA);
-            offset += mcptt_fld_len;
-            break;
+                while (num_loc > 0) {
+                    offset = dissect_rtcp_mcptt_location_ie(tvb, pinfo, offset, sub_tree, mcptt_fld_len);
+                    num_loc--;
+                }
+                break;
+            }
+
+            default:
+                expert_add_info(pinfo, ti, &ei_rtcp_mcptt_unknown_fld);
+                proto_tree_add_item(sub_tree, hf_rtcp_mcptt_fld_val, tvb, offset, mcptt_fld_len, ENC_NA);
+                offset += mcptt_fld_len;
+                break;
+            }
         }
         if (padding) {
-            proto_tree_add_item(sub_tree, hf_rtcp_app_data_padding, tvb, offset, padding, ENC_BIG_ENDIAN);
+            guint32 data;
+            proto_tree_add_item_ret_uint(sub_tree, hf_rtcp_app_data_padding, tvb, offset, padding, ENC_BIG_ENDIAN, &data);
+            if (data != 0) {
+                proto_tree_add_expert(sub_tree, pinfo, &ei_rtcp_appl_non_zero_pad, tvb, offset, padding);
+            }
             offset += padding;
         }
         packet_len -= offset - start_offset;
@@ -2859,7 +2866,7 @@ dissect_rtcp_app( tvbuff_t *tvb,packet_info *pinfo, int offset, proto_tree *tree
     /* Application Name (ASCII) */
     is_ascii = tvb_ascii_isprint(tvb, offset, 4);
     if (is_ascii) {
-        proto_tree_add_item_ret_string(tree, hf_rtcp_name_ascii, tvb, offset, 4, ENC_ASCII | ENC_NA, wmem_packet_scope(), &ascii_name);
+        proto_tree_add_item_ret_string(tree, hf_rtcp_name_ascii, tvb, offset, 4, ENC_ASCII | ENC_NA, pinfo->pool, &ascii_name);
     } else {
         proto_tree_add_expert(tree, pinfo, &ei_rtcp_appl_not_ascii, tvb, offset, 4);
     }
@@ -4271,7 +4278,7 @@ static void add_roundtrip_delay_info(tvbuff_t *tvb, packet_info *pinfo, proto_tr
     /* Report delay in INFO column */
     col_append_fstr(pinfo->cinfo, COL_INFO,
                     " (roundtrip delay <-> %s = %dms, using frame %u)  ",
-                    address_to_str(wmem_packet_scope(), &pinfo->net_src), delay, frame);
+                    address_to_str(pinfo->pool, &pinfo->net_src), delay, frame);
 }
 
 static int
@@ -4301,6 +4308,7 @@ dissect_rtcp( tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U
     proto_item       *ti;
     proto_tree       *rtcp_tree           = NULL;
     guint             padding_set         = 0;
+    proto_item       *padding_item        = NULL;
     gint              offset              = 0;
     gint              total_packet_length = 0;
     guint             padding_offset      = 0;
@@ -4327,7 +4335,7 @@ dissect_rtcp( tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U
             srtcp_offset = tvb_reported_length_remaining(tvb, offset) - srtcp_info->auth_tag_len - srtcp_info->mki_len - 4;
             /* It has been setup as SRTCP, but skip to the SRTCP E field at the end
                to see if this particular packet is encrypted or not. The E bit is the MSB. */
-            srtcp_index = tvb_get_ntohl(tvb,srtcp_offset);
+            srtcp_index = tvb_bytes_exist(tvb, srtcp_offset, 4) ? tvb_get_ntohl(tvb, srtcp_offset) : 0;
             e_bit = (srtcp_index & 0x80000000) ? TRUE : FALSE;
             srtcp_index &= 0x7fffffff;
 
@@ -4386,6 +4394,11 @@ dissect_rtcp( tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U
             show_setup_info(tvb, pinfo, rtcp_tree);
         }
 
+        if (padding_set)
+        {
+            /* Padding can't yet be set, since there is another packet */
+            expert_add_info(pinfo, padding_item, &ei_rtcp_not_final_padding);
+        }
 
         temp_byte = tvb_get_guint8( tvb, offset );
 
@@ -4394,8 +4407,8 @@ dissect_rtcp( tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U
         padding_set = RTCP_PADDING( temp_byte );
         padding_offset = offset + packet_length - 1;
 
-        proto_tree_add_boolean( rtcp_tree, hf_rtcp_padding, tvb,
-                                offset, 1, temp_byte );
+        padding_item = proto_tree_add_boolean( rtcp_tree, hf_rtcp_padding, tvb,
+                                               offset, 1, temp_byte );
         elem_count = RTCP_COUNT( temp_byte );
 
         switch ( packet_type ) {
@@ -6551,7 +6564,7 @@ proto_register_rtcp(void)
                 FT_UINT16,
                 BASE_DEC,
                 NULL,
-                0x1ff,
+                0x01ff,
                 NULL, HFILL
             }
         },
@@ -7299,7 +7312,7 @@ proto_register_rtcp(void)
             &hf_rtcp_psfb_ms_vsre_aspect_ratio_bitmask,
             {
                 "Aspect Ratio Bitmask",
-                "rtcp.psfb.ms.vsr.entry.apsect_ratio",
+                "rtcp.psfb.ms.vsr.entry.aspect_ratio",
                 FT_UINT8,
                 BASE_HEX,
                 NULL,
@@ -7311,7 +7324,7 @@ proto_register_rtcp(void)
             &hf_rtcp_psfb_ms_vsre_aspect_ratio_4by3,
             {
                 "Aspect Ratio 4 by 3",
-                "rtcp.psfb.ms.vsr.entry.apsect_ratio_4by3",
+                "rtcp.psfb.ms.vsr.entry.aspect_ratio_4by3",
                 FT_BOOLEAN,
                 8,
                 NULL,
@@ -7323,7 +7336,7 @@ proto_register_rtcp(void)
             &hf_rtcp_psfb_ms_vsre_aspect_ratio_16by9,
             {
                 "Aspect Ratio 16 by 9",
-                "rtcp.psfb.ms.vsr.entry.apsect_ratio_16by9",
+                "rtcp.psfb.ms.vsr.entry.aspect_ratio_16by9",
                 FT_BOOLEAN,
                 8,
                 NULL,
@@ -7335,7 +7348,7 @@ proto_register_rtcp(void)
             &hf_rtcp_psfb_ms_vsre_aspect_ratio_1by1,
             {
                 "Aspect Ratio 1 by 1",
-                "rtcp.psfb.ms.vsr.entry.apsect_ratio_1by1",
+                "rtcp.psfb.ms.vsr.entry.aspect_ratio_1by1",
                 FT_BOOLEAN,
                 8,
                 NULL,
@@ -7347,7 +7360,7 @@ proto_register_rtcp(void)
             &hf_rtcp_psfb_ms_vsre_aspect_ratio_3by4,
             {
                 "Aspect Ratio 3 by 4",
-                "rtcp.psfb.ms.vsr.entry.apsect_ratio_3by4",
+                "rtcp.psfb.ms.vsr.entry.aspect_ratio_3by4",
                 FT_BOOLEAN,
                 8,
                 NULL,
@@ -7359,7 +7372,7 @@ proto_register_rtcp(void)
             &hf_rtcp_psfb_ms_vsre_aspect_ratio_9by16,
             {
                 "Aspect Ratio 9 by 16",
-                "rtcp.psfb.ms.vsr.entry.apsect_ratio_9by16",
+                "rtcp.psfb.ms.vsr.entry.aspect_ratio_9by16",
                 FT_BOOLEAN,
                 8,
                 NULL,
@@ -7371,7 +7384,7 @@ proto_register_rtcp(void)
             &hf_rtcp_psfb_ms_vsre_aspect_ratio_20by3,
             {
                 "Aspect Ratio 20 by 3",
-                "rtcp.psfb.ms.vsr.entry.apsect_ratio_20by3",
+                "rtcp.psfb.ms.vsr.entry.aspect_ratio_20by3",
                 FT_BOOLEAN,
                 8,
                 NULL,
@@ -7705,7 +7718,7 @@ proto_register_rtcp(void)
         },
         { &hf_rtcp_mcptt_ssrc,
             { "SSRC", "rtcp.app_data.mcptt.rtcp",
-            FT_UINT48, BASE_DEC, NULL, 0xffffffff00000,
+            FT_UINT32, BASE_DEC, NULL, 0x0,
             NULL, HFILL }
         },
         { &hf_rtcp_mcptt_num_users,
@@ -7899,6 +7912,7 @@ proto_register_rtcp(void)
     };
 
     static ei_register_info ei[] = {
+        { &ei_rtcp_not_final_padding, { "rtcp.not_final_padding", PI_PROTOCOL, PI_WARN, "Padding flag set on not final packet (see RFC3550, section 6.4.1)", EXPFILL }},
         { &ei_rtcp_bye_reason_not_padded, { "rtcp.bye_reason_not_padded", PI_MALFORMED, PI_WARN, "Reason string is not NULL padded (see RFC3550, section 6.6)", EXPFILL }},
         { &ei_rtcp_xr_block_length_bad, { "rtcp.invalid_block_length", PI_PROTOCOL, PI_WARN, "Invalid block length, should be 2", EXPFILL }},
         { &ei_rtcp_roundtrip_delay, { "rtcp.roundtrip-delay.expert", PI_SEQUENCE, PI_NOTE, "RTCP round-trip delay detected (%d ms)", EXPFILL }},
@@ -7915,6 +7929,7 @@ proto_register_rtcp(void)
         { &ei_rtcp_appl_extra_bytes, { "rtcp.appl.extra_bytes", PI_PROTOCOL, PI_ERROR, "Extra bytes detected", EXPFILL }},
         { &ei_rtcp_appl_not_ascii, { "rtcp.appl.not_ascii", PI_PROTOCOL, PI_ERROR, "Application name is not a string", EXPFILL }},
         { &ei_rtcp_appl_non_conformant, { "rtcp.appl.non_conformant", PI_PROTOCOL, PI_ERROR, "Data not according to standards", EXPFILL }},
+        { &ei_rtcp_appl_non_zero_pad, { "rtcp.appl.non_zero_pad", PI_PROTOCOL, PI_ERROR, "Non zero padding detected, faulty encoding?", EXPFILL }},
     };
 
     module_t *rtcp_module;

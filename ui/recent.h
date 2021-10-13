@@ -100,6 +100,7 @@ typedef struct recent_settings_tag {
     bytes_view_type gui_bytes_view;
     bytes_encoding_type gui_bytes_encoding;
     gboolean    gui_packet_diagram_field_values;
+    gboolean    gui_allow_hover_selection;
 
     search_in_type  gui_search_in;
     search_char_set_type gui_search_char_set;
@@ -281,16 +282,3 @@ extern void recent_add_remote_host(gchar *host, struct remote_host *rh);
 #endif /* __cplusplus */
 
 #endif /* recent.h */
-
-/*
- * Editor modelines  -  https://www.wireshark.org/tools/modelines.html
- *
- * Local Variables:
- * c-basic-offset: 4
- * tab-width: 8
- * indent-tabs-mode: nil
- * End:
- *
- * ex: set shiftwidth=4 tabstop=8 expandtab:
- * :indentSize=4:tabSize=8:noTabs=true:
- */

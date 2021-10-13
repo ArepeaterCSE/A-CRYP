@@ -34,6 +34,7 @@
 #include <wsutil/str_util.h>
 #include <wsutil/wsgcrypt.h>
 #include <wsutil/pint.h>
+#include <wsutil/ws_assert.h>
 
 #include "packet-tcp.h"
 #include "packet-ip.h"
@@ -41,6 +42,7 @@
 
 void proto_register_tcp(void);
 void proto_reg_handoff_tcp(void);
+static void conversation_completeness_fill(gchar*, guint32);
 
 static int tcp_tap = -1;
 static int tcp_follow_tap = -1;
@@ -103,6 +105,22 @@ enum mptcp_dsn_conversion {
     DSN_CONV_NONE
 } ;
 
+#define MPTCP_TCPRST_FLAG_T_PRESENT     0x1
+#define MPTCP_TCPRST_FLAG_W_PRESENT     0x2
+#define MPTCP_TCPRST_FLAG_V_PRESENT     0x4
+#define MPTCP_TCPRST_FLAG_U_PRESENT     0x8
+
+static const value_string mp_tcprst_reasons[] = {
+        { 0x0, "Unspecified error" },
+        { 0x1, "MPTCP-specific error" },
+        { 0x2, "Lack of resources" },
+        { 0x3, "Administratively prohibited" },
+        { 0x4, "Too much outstanding data" },
+        { 0x5, "Unacceptable performance" },
+        { 0x6, "Middlebox interference" },
+        { 0, NULL },
+};
+
 static gint tcp_default_window_scaling = (gint)WindowScaling_NotKnown;
 
 static int proto_tcp = -1;
@@ -122,6 +140,7 @@ static int proto_tcp_option_cc = -1;
 static int proto_tcp_option_cc_new = -1;
 static int proto_tcp_option_cc_echo = -1;
 static int proto_tcp_option_md5 = -1;
+static int proto_tcp_option_ao = -1;
 static int proto_tcp_option_scps = -1;
 static int proto_tcp_option_snack = -1;
 static int proto_tcp_option_scpsrec = -1;
@@ -139,6 +158,7 @@ static int hf_tcp_srcport = -1;
 static int hf_tcp_dstport = -1;
 static int hf_tcp_port = -1;
 static int hf_tcp_stream = -1;
+static int hf_tcp_completeness = -1;
 static int hf_tcp_seq = -1;
 static int hf_tcp_seq_abs = -1;
 static int hf_tcp_nxtseq = -1;
@@ -208,6 +228,9 @@ static int hf_tcp_option_timestamp_tsval = -1;
 static int hf_tcp_option_timestamp_tsecr = -1;
 static int hf_tcp_option_cc = -1;
 static int hf_tcp_option_md5_digest = -1;
+static int hf_tcp_option_ao_keyid = -1;
+static int hf_tcp_option_ao_rnextkeyid = -1;
+static int hf_tcp_option_ao_mac = -1;
 static int hf_tcp_option_qs_rate = -1;
 static int hf_tcp_option_qs_ttl_diff = -1;
 static int hf_tcp_option_exp_data = -1;
@@ -248,6 +271,7 @@ static int hf_tcp_option_mptcp_flags = -1;
 static int hf_tcp_option_mptcp_backup_flag = -1;
 static int hf_tcp_option_mptcp_checksum_flag = -1;
 static int hf_tcp_option_mptcp_B_flag = -1;
+static int hf_tcp_option_mptcp_C_flag = -1;
 static int hf_tcp_option_mptcp_H_v0_flag = -1;
 static int hf_tcp_option_mptcp_H_v1_flag = -1;
 static int hf_tcp_option_mptcp_F_flag = -1;
@@ -255,7 +279,13 @@ static int hf_tcp_option_mptcp_m_flag = -1;
 static int hf_tcp_option_mptcp_M_flag = -1;
 static int hf_tcp_option_mptcp_a_flag = -1;
 static int hf_tcp_option_mptcp_A_flag = -1;
-static int hf_tcp_option_mptcp_reserved_flag = -1;
+static int hf_tcp_option_mptcp_U_flag = -1;
+static int hf_tcp_option_mptcp_V_flag = -1;
+static int hf_tcp_option_mptcp_W_flag = -1;
+static int hf_tcp_option_mptcp_T_flag = -1;
+static int hf_tcp_option_mptcp_tcprst_reason = -1;
+static int hf_tcp_option_mptcp_reserved_v0_flag = -1;
+static int hf_tcp_option_mptcp_reserved_v1_flag = -1;
 static int hf_tcp_option_mptcp_subtype = -1;
 static int hf_tcp_option_mptcp_version = -1;
 static int hf_tcp_option_mptcp_reserved = -1;
@@ -287,7 +317,6 @@ static int hf_mptcp_stream = -1;
 static int hf_mptcp_expected_token = -1;
 static int hf_mptcp_analysis = -1;
 static int hf_mptcp_analysis_master = -1;
-static int hf_mptcp_analysis_subflows_stream_id = -1;
 static int hf_mptcp_analysis_subflows = -1;
 static int hf_mptcp_number_of_removed_addresses = -1;
 static int hf_mptcp_related_mapping = -1;
@@ -360,6 +389,7 @@ static gint ett_tcp_opt_rvbd_trpy_flags = -1;
 static gint ett_tcp_opt_echo = -1;
 static gint ett_tcp_opt_cc = -1;
 static gint ett_tcp_opt_md5 = -1;
+static gint ett_tcp_opt_ao = -1;
 static gint ett_tcp_opt_qs = -1;
 static gint ett_tcp_opt_recbound = -1;
 static gint ett_tcp_opt_scpscor = -1;
@@ -399,6 +429,8 @@ static expert_field ei_tcp_connection_synack = EI_INIT;
 static expert_field ei_tcp_connection_syn = EI_INIT;
 static expert_field ei_tcp_connection_fin = EI_INIT;
 static expert_field ei_tcp_connection_rst = EI_INIT;
+static expert_field ei_tcp_connection_fin_active = EI_INIT;
+static expert_field ei_tcp_connection_fin_passive = EI_INIT;
 static expert_field ei_tcp_checksum_ffff = EI_INIT;
 static expert_field ei_tcp_checksum_bad = EI_INIT;
 static expert_field ei_tcp_urgent_pointer_non_zero = EI_INIT;
@@ -433,6 +465,15 @@ static gboolean tcp_no_subdissector_on_error = TRUE;
  */
 static gboolean tcp_exp_options_with_magic = TRUE;
 
+/*
+ * This flag indicates which of Fast Retransmission or Out-of-Order
+ * interpretation should supersede when analyzing an ambiguous packet as
+ * things are not always clear. The user is authorized to change this
+ * behavior.
+ * When set, we keep the historical interpretation (Fast RT > OOO)
+ */
+static gboolean tcp_fastrt_precedence = TRUE;
+
 /* Process info, currently discovered via IPFIX */
 static gboolean tcp_display_process_info = FALSE;
 
@@ -458,6 +499,7 @@ static gboolean tcp_display_process_info = FALSE;
 #define TCPOPT_CORREXP          23      /* SCPS Corruption Experienced */
 #define TCPOPT_QS               27      /* RFC4782 Quick-Start Response */
 #define TCPOPT_USER_TO          28      /* RFC5482 User Timeout Option */
+#define TCPOPT_AO               29      /* RFC5925 The TCP Authentication Option */
 #define TCPOPT_MPTCP            30      /* RFC6824 Multipath TCP */
 #define TCPOPT_TFO              34      /* RFC7413 TCP Fast Open Cookie */
 #define TCPOPT_EXP_FD           0xfd    /* Experimental, reserved */
@@ -503,6 +545,17 @@ static gboolean tcp_display_process_info = FALSE;
 #define TCPOPT_MPTCP_MP_PRIO       0x5    /* Multipath TCP Change Subflow Priority */
 #define TCPOPT_MPTCP_MP_FAIL       0x6    /* Multipath TCP Fallback */
 #define TCPOPT_MPTCP_MP_FASTCLOSE  0x7    /* Multipath TCP Fast Close */
+#define TCPOPT_MPTCP_MP_TCPRST     0x8    /* Multipath TCP Reset */
+
+/*
+ *     Conversation Completeness values
+ */
+#define TCP_COMPLETENESS_SYNSENT    0x01  /* TCP SYN SENT */
+#define TCP_COMPLETENESS_SYNACK     0x02  /* TCP SYN ACK  */
+#define TCP_COMPLETENESS_ACK        0x04  /* TCP ACK      */
+#define TCP_COMPLETENESS_DATA       0x08  /* TCP data     */
+#define TCP_COMPLETENESS_FIN        0x10  /* TCP FIN      */
+#define TCP_COMPLETENESS_RST        0x20  /* TCP RST      */
 
 static const true_false_string tcp_option_user_to_granularity = {
   "Minutes", "Seconds"
@@ -538,7 +591,7 @@ static const value_string tcp_option_kind_vs[] = {
     { 26, "TCP Compression Filter" },
     { TCPOPT_QS, "Quick-Start Response" },
     { TCPOPT_USER_TO, "User Timeout Option" },
-    { 29, "TCP Authentication Option" },
+    { TCPOPT_AO, "The TCP Authentication Option" },
     { TCPOPT_MPTCP, "Multipath TCP" },
     { TCPOPT_TFO, "TCP Fast Open Cookie" },
     { TCPOPT_RVBD_PROBE, "Riverbed Probe" },
@@ -579,6 +632,7 @@ static const value_string mptcp_subtype_vs[] = {
     { TCPOPT_MPTCP_MP_PRIO, "Change Subflow Priority" },
     { TCPOPT_MPTCP_MP_FAIL, "TCP Fallback" },
     { TCPOPT_MPTCP_MP_FASTCLOSE, "Fast Close" },
+    { TCPOPT_MPTCP_MP_TCPRST, "TCP Reset" },
     { 0, NULL }
 };
 
@@ -604,15 +658,16 @@ static int * const tcp_option_mptcp_capable_v0_flags[] = {
   &hf_tcp_option_mptcp_checksum_flag,
   &hf_tcp_option_mptcp_B_flag,
   &hf_tcp_option_mptcp_H_v0_flag,
-  &hf_tcp_option_mptcp_reserved_flag,
+  &hf_tcp_option_mptcp_reserved_v0_flag,
   NULL
 };
 
 static int * const tcp_option_mptcp_capable_v1_flags[] = {
   &hf_tcp_option_mptcp_checksum_flag,
   &hf_tcp_option_mptcp_B_flag,
+  &hf_tcp_option_mptcp_C_flag,
   &hf_tcp_option_mptcp_H_v1_flag,
-  &hf_tcp_option_mptcp_reserved_flag,
+  &hf_tcp_option_mptcp_reserved_v1_flag,
   NULL
 };
 
@@ -630,17 +685,25 @@ static int * const tcp_option_mptcp_dss_flags[] = {
   NULL
 };
 
+static int * const tcp_option_mptcp_tcprst_flags[] = {
+  &hf_tcp_option_mptcp_U_flag,
+  &hf_tcp_option_mptcp_V_flag,
+  &hf_tcp_option_mptcp_W_flag,
+  &hf_tcp_option_mptcp_T_flag,
+  NULL
+};
+
 static const unit_name_string units_64bit_version = { " (64bits version)", NULL };
 
 
-static const char *
+static char *
 tcp_flags_to_str(wmem_allocator_t *scope, const struct tcpheader *tcph)
 {
     static const char flags[][4] = { "FIN", "SYN", "RST", "PSH", "ACK", "URG", "ECN", "CWR", "NS" };
     const int maxlength = 64; /* upper bounds, max 53B: 8 * 3 + 2 + strlen("Reserved") + 9 * 2 + 1 */
 
     char *pbuf;
-    const char *buf;
+    char *buf;
 
     int i;
 
@@ -666,10 +729,10 @@ tcp_flags_to_str(wmem_allocator_t *scope, const struct tcpheader *tcph)
 
     return buf;
 }
-static const char *
-tcp_flags_to_str_first_letter(const struct tcpheader *tcph)
+static char *
+tcp_flags_to_str_first_letter(wmem_allocator_t *scope, const struct tcpheader *tcph)
 {
-    wmem_strbuf_t *buf = wmem_strbuf_new(wmem_packet_scope(), "");
+    wmem_strbuf_t *buf = wmem_strbuf_new(scope, "");
     unsigned i;
     const unsigned flags_count = 12;
     const char first_letters[] = "RRRNCEUAPRSF";
@@ -882,7 +945,7 @@ tcp_seq_analysis_packet( void *ptr, packet_info *pinfo, epan_dissect_t *edt _U_,
 {
     seq_analysis_info_t *sainfo = (seq_analysis_info_t *) ptr;
     const struct tcpheader *tcph = (const struct tcpheader *)tcp_info;
-    const char* flags;
+    char* flags;
     seq_analysis_item_t *sai = sequence_analysis_create_sai_with_addresses(pinfo, sainfo);
 
     if (!sai)
@@ -902,7 +965,7 @@ tcp_seq_analysis_packet( void *ptr, packet_info *pinfo, epan_dissect_t *edt _U_,
         sai->frame_label = g_strdup(flags);
     }
 
-    wmem_free(NULL, (void*)flags);
+    wmem_free(NULL, flags);
 
     if (tcph->th_flags & TH_ACK)
         sai->comment = g_strdup_printf("Seq = %u Ack = %u",tcph->th_seq, tcph->th_ack);
@@ -919,7 +982,7 @@ tcp_seq_analysis_packet( void *ptr, packet_info *pinfo, epan_dissect_t *edt _U_,
 }
 
 
-gchar *tcp_follow_conv_filter(packet_info *pinfo, guint *stream, guint *sub_stream _U_)
+gchar *tcp_follow_conv_filter(epan_dissect_t *edt _U_, packet_info *pinfo, guint *stream, guint *sub_stream _U_)
 {
     conversation_t *conv;
     struct tcp_analysis *tcpd;
@@ -986,7 +1049,7 @@ typedef struct tcp_follow_tap_data
  * missing segments before them).
  */
 static gboolean
-check_follow_fragments(follow_info_t *follow_info, gboolean is_server, guint32 acknowledged, guint32 packet_num)
+check_follow_fragments(follow_info_t *follow_info, gboolean is_server, guint32 acknowledged, guint32 packet_num, gboolean use_ack)
 {
     GList *fragment_entry;
     follow_record_t *fragment, *follow_record;
@@ -1030,6 +1093,7 @@ check_follow_fragments(follow_info_t *follow_info, gboolean is_server, guint32 a
 
                     follow_record->is_server = is_server;
                     follow_record->packet_num = fragment->packet_num;
+                    follow_record->abs_ts = fragment->abs_ts;
                     follow_record->seq = follow_info->seq[is_server] + new_frag_size;
 
                     follow_record->data = g_byte_array_append(g_byte_array_new(),
@@ -1063,7 +1127,7 @@ check_follow_fragments(follow_info_t *follow_info, gboolean is_server, guint32 a
         }
     }
 
-    if( GT_SEQ(acknowledged, lowest_seq) ) {
+    if( use_ack && GT_SEQ(acknowledged, lowest_seq) ) {
         /* There are frames missing in the capture file that were seen
          * by the receiving host. Add dummy stream chunk with the data
          * "[xxx bytes missing in capture file]".
@@ -1075,7 +1139,7 @@ check_follow_fragments(follow_info_t *follow_info, gboolean is_server, guint32 a
         follow_record = g_new0(follow_record_t,1);
 
         follow_record->data = g_byte_array_append(g_byte_array_new(),
-                                                  dummy_str,
+                                                  (guchar*)dummy_str,
                                                   (guint)strlen(dummy_str)+1);
         g_free(dummy_str);
         follow_record->is_server = is_server;
@@ -1121,7 +1185,7 @@ follow_tcp_tap_listener(void *tapdata, packet_info *pinfo,
     * seen by the receiving host (Fixes bug 592).
     */
     if (follow_info->fragments[!is_server] != NULL) {
-        while (check_follow_fragments(follow_info, !is_server, follow_data->tcph->th_ack, pinfo->fd->num));
+        while (check_follow_fragments(follow_info, !is_server, follow_data->tcph->th_ack, pinfo->fd->num, TRUE));
     }
 
     /*
@@ -1163,6 +1227,7 @@ follow_tcp_tap_listener(void *tapdata, packet_info *pinfo,
     follow_record = g_new0(follow_record_t, 1);
     follow_record->is_server = is_server;
     follow_record->packet_num = pinfo->fd->num;
+    follow_record->abs_ts = pinfo->fd->abs_ts;
     follow_record->seq = sequence;  /* start of fragment, used by check_follow_fragments. */
     follow_record->data = g_byte_array_append(g_byte_array_new(),
                                               tvb_get_ptr(follow_data->tvb, data_offset, data_length),
@@ -1175,7 +1240,7 @@ follow_tcp_tap_listener(void *tapdata, packet_info *pinfo,
         follow_info->payload = g_list_prepend(follow_info->payload, follow_record);
 
         /* done with the packet, see if it caused a fragment to fit */
-        while(check_follow_fragments(follow_info, is_server, 0, pinfo->fd->num));
+        while(check_follow_fragments(follow_info, is_server, 0, pinfo->fd->num, FALSE));
     } else {
         /* Out of order packet (more preceding segments are expected). */
         follow_info->fragments[is_server] = g_list_append(follow_info->fragments[is_server], follow_record);
@@ -1195,29 +1260,15 @@ static int exp_pdu_tcp_dissector_data_populate_data(packet_info *pinfo _U_, void
 {
     struct tcpinfo* dissector_data = (struct tcpinfo*)data;
 
-    tlv_buffer[0] = 0;
-    tlv_buffer[1] = EXP_PDU_TAG_TCP_INFO_DATA;
-    tlv_buffer[2] = 0;
-    tlv_buffer[3] = EXP_PDU_TCP_INFO_DATA_LEN; /* tag length */
-    tlv_buffer[4] = 0;
-    tlv_buffer[5] = EXP_PDU_TCP_INFO_VERSION;
-    tlv_buffer[6] = (dissector_data->seq & 0xff000000) >> 24;
-    tlv_buffer[7] = (dissector_data->seq & 0x00ff0000) >> 16;
-    tlv_buffer[8] = (dissector_data->seq & 0x0000ff00) >> 8;
-    tlv_buffer[9] = (dissector_data->seq & 0x000000ff);
-    tlv_buffer[10] = (dissector_data->nxtseq & 0xff000000) >> 24;
-    tlv_buffer[11] = (dissector_data->nxtseq & 0x00ff0000) >> 16;
-    tlv_buffer[12] = (dissector_data->nxtseq & 0x0000ff00) >> 8;
-    tlv_buffer[13] = (dissector_data->nxtseq & 0x000000ff);
-    tlv_buffer[14] = (dissector_data->lastackseq & 0xff000000) >> 24;
-    tlv_buffer[15] = (dissector_data->lastackseq & 0x00ff0000) >> 16;
-    tlv_buffer[16] = (dissector_data->lastackseq & 0x0000ff00) >> 8;
-    tlv_buffer[17] = (dissector_data->lastackseq & 0x000000ff);
+    phton16(&tlv_buffer[0], EXP_PDU_TAG_TCP_INFO_DATA);
+    phton16(&tlv_buffer[2], EXP_PDU_TCP_INFO_DATA_LEN); /* tag length */
+    phton16(&tlv_buffer[4], EXP_PDU_TCP_INFO_VERSION);
+    phton32(&tlv_buffer[6], dissector_data->seq);
+    phton32(&tlv_buffer[10], dissector_data->nxtseq);
+    phton32(&tlv_buffer[14], dissector_data->lastackseq);
     tlv_buffer[18] = dissector_data->is_reassembled;
-    tlv_buffer[19] = (dissector_data->flags & 0xff00) >> 8;
-    tlv_buffer[20] = (dissector_data->flags & 0x00ff);
-    tlv_buffer[21] = (dissector_data->urgent_pointer & 0xff00) >> 8;
-    tlv_buffer[22] = (dissector_data->urgent_pointer & 0x00ff);
+    phton16(&tlv_buffer[19], dissector_data->flags);
+    phton16(&tlv_buffer[21], dissector_data->urgent_pointer);
 
     return exp_pdu_tcp_dissector_data_size(pinfo, data);
 }
@@ -1328,6 +1379,71 @@ handle_export_pdu_conversation(packet_info *pinfo, tvbuff_t *tvb, int src_port, 
     }
 }
 
+/*
+ * display the TCP Conversation Completeness
+ * we of course pay much attention on complete conversations but also incomplete ones which
+ * have a regular start, as in practice we are often looking for such thing
+ */
+static void conversation_completeness_fill(gchar *buf, guint32 value)
+{
+    switch(value) {
+        case TCP_COMPLETENESS_SYNSENT:
+            g_snprintf(buf, ITEM_LABEL_LENGTH, "Incomplete, SYN_SENT (%u)", value);
+            break;
+        case (TCP_COMPLETENESS_SYNSENT|
+              TCP_COMPLETENESS_SYNACK):
+            g_snprintf(buf, ITEM_LABEL_LENGTH, "Incomplete, CLIENT_ESTABLISHED (%u)", value);
+            break;
+        case (TCP_COMPLETENESS_SYNSENT|
+              TCP_COMPLETENESS_SYNACK|
+              TCP_COMPLETENESS_ACK):
+            g_snprintf(buf, ITEM_LABEL_LENGTH, "Incomplete, ESTABLISHED (%u)", value);
+            break;
+        case (TCP_COMPLETENESS_SYNSENT|
+              TCP_COMPLETENESS_SYNACK|
+              TCP_COMPLETENESS_ACK|
+              TCP_COMPLETENESS_DATA):
+            g_snprintf(buf, ITEM_LABEL_LENGTH, "Incomplete, DATA (%u)", value);
+            break;
+        case (TCP_COMPLETENESS_SYNSENT|
+              TCP_COMPLETENESS_SYNACK|
+              TCP_COMPLETENESS_ACK|
+              TCP_COMPLETENESS_DATA|
+              TCP_COMPLETENESS_FIN):
+        case (TCP_COMPLETENESS_SYNSENT|
+              TCP_COMPLETENESS_SYNACK|
+              TCP_COMPLETENESS_ACK|
+              TCP_COMPLETENESS_DATA|
+              TCP_COMPLETENESS_RST):
+        case (TCP_COMPLETENESS_SYNSENT|
+              TCP_COMPLETENESS_SYNACK|
+              TCP_COMPLETENESS_ACK|
+              TCP_COMPLETENESS_DATA|
+              TCP_COMPLETENESS_FIN|
+              TCP_COMPLETENESS_RST):
+            g_snprintf(buf, ITEM_LABEL_LENGTH, "Complete, WITH_DATA (%u)", value);
+            break;
+        case (TCP_COMPLETENESS_SYNSENT|
+              TCP_COMPLETENESS_SYNACK|
+              TCP_COMPLETENESS_ACK|
+              TCP_COMPLETENESS_FIN):
+        case (TCP_COMPLETENESS_SYNSENT|
+              TCP_COMPLETENESS_SYNACK|
+              TCP_COMPLETENESS_ACK|
+              TCP_COMPLETENESS_RST):
+        case (TCP_COMPLETENESS_SYNSENT|
+              TCP_COMPLETENESS_SYNACK|
+              TCP_COMPLETENESS_ACK|
+              TCP_COMPLETENESS_FIN|
+              TCP_COMPLETENESS_RST):
+            g_snprintf(buf, ITEM_LABEL_LENGTH, "Complete, NO_DATA (%u)", value);
+            break;
+        default:
+            g_snprintf(buf, ITEM_LABEL_LENGTH, "Incomplete (%u)", value);
+            break;
+    }
+}
+
 /* TCP structs and definitions */
 
 /* **************************************************************************
@@ -1336,6 +1452,7 @@ handle_export_pdu_conversation(packet_info *pinfo, tvbuff_t *tvb, int src_port, 
 static gboolean tcp_analyze_seq           = TRUE;
 static gboolean tcp_relative_seq          = TRUE;
 static gboolean tcp_track_bytes_in_flight = TRUE;
+static gboolean tcp_bif_seq_based         = FALSE;
 static gboolean tcp_calculate_ts          = TRUE;
 
 static gboolean tcp_analyze_mptcp                   = TRUE;
@@ -1463,6 +1580,8 @@ init_tcp_conversation_data(packet_info *pinfo)
     tcpd->flow2.push_bytes_sent = 0;
     tcpd->flow1.push_set_last = FALSE;
     tcpd->flow2.push_set_last = FALSE;
+    tcpd->flow1.closing_initiator = FALSE;
+    tcpd->flow2.closing_initiator = FALSE;
     tcpd->stream = tcp_stream_count++;
     tcpd->server_port = 0;
 
@@ -1757,7 +1876,7 @@ pdu_store_sequencenumber_of_next_pdu(packet_info *pinfo, guint32 seq, guint32 nx
     msp->last_frame_time=pinfo->abs_ts;
     msp->flags=0;
     wmem_tree_insert32(multisegment_pdus, seq, (void *)msp);
-    /*g_warning("pdu_store_sequencenumber_of_next_pdu: seq %u", seq);*/
+    /*ws_warning("pdu_store_sequencenumber_of_next_pdu: seq %u", seq);*/
     return msp;
 }
 
@@ -2012,7 +2131,7 @@ tcp_analyze_sequence_number(packet_info *pinfo, guint32 seq, guint32 ack, guint3
      */
     if( seglen>0
     &&  tcpd->rev->win_scale!=-1
-    &&  (seq+seglen)==(tcpd->rev->tcp_analyze_seq_info->lastack+(tcpd->rev->window<<(tcpd->rev->win_scale==-2?0:tcpd->rev->win_scale)))
+    &&  (seq+seglen)==(tcpd->rev->tcp_analyze_seq_info->lastack+(tcpd->rev->window<<(tcpd->rev->is_first_ack?0:(tcpd->rev->win_scale==-2?0:tcpd->rev->win_scale))))
     &&  (flags&(TH_SYN|TH_FIN|TH_RST))==0 ) {
         if(!tcpd->ta) {
             tcp_analyze_get_acked_struct(pinfo->num, seq, ack, TRUE, tcpd);
@@ -2070,13 +2189,19 @@ tcp_analyze_sequence_number(packet_info *pinfo, guint32 seq, guint32 ack, guint3
     &&  seq==tcpd->fwd->tcp_analyze_seq_info->nextseq
     &&  ack==tcpd->fwd->tcp_analyze_seq_info->lastack
     &&  (flags&(TH_SYN|TH_FIN|TH_RST))==0 ) {
-        tcpd->fwd->tcp_analyze_seq_info->dupacknum++;
-        if(!tcpd->ta) {
-            tcp_analyze_get_acked_struct(pinfo->num, seq, ack, TRUE, tcpd);
-        }
-        tcpd->ta->flags|=TCP_A_DUPLICATE_ACK;
-        tcpd->ta->dupack_num=tcpd->fwd->tcp_analyze_seq_info->dupacknum;
-        tcpd->ta->dupack_frame=tcpd->fwd->tcp_analyze_seq_info->lastnondupack;
+
+        /* MPTCP tolerates duplicate acks in some circumstances, see RFC 8684 4. */
+        if(tcpd->mptcp_analysis && (tcpd->mptcp_analysis->mp_operations!=tcpd->fwd->mp_operations)) {
+            /* just ignore this DUPLICATE ACK */
+        } else {
+            tcpd->fwd->tcp_analyze_seq_info->dupacknum++;
+            if(!tcpd->ta) {
+                tcp_analyze_get_acked_struct(pinfo->num, seq, ack, TRUE, tcpd);
+            }
+            tcpd->ta->flags|=TCP_A_DUPLICATE_ACK;
+            tcpd->ta->dupack_num=tcpd->fwd->tcp_analyze_seq_info->dupacknum;
+            tcpd->ta->dupack_frame=tcpd->fwd->tcp_analyze_seq_info->lastnondupack;
+       }
     }
 
 
@@ -2142,48 +2267,6 @@ finished_fwd:
             seq_not_advanced = FALSE;
         }
 
-        /* If there were >=2 duplicate ACKs in the reverse direction
-         * (there might be duplicate acks missing from the trace)
-         * and if this sequence number matches those ACKs
-         * and if the packet occurs within 20ms of the last
-         * duplicate ack
-         * then this is a fast retransmission
-         */
-        t=(pinfo->abs_ts.secs-tcpd->rev->tcp_analyze_seq_info->lastacktime.secs)*1000000000;
-        t=t+(pinfo->abs_ts.nsecs)-tcpd->rev->tcp_analyze_seq_info->lastacktime.nsecs;
-        if( seq_not_advanced
-        &&  tcpd->rev->tcp_analyze_seq_info->dupacknum>=2
-        &&  tcpd->rev->tcp_analyze_seq_info->lastack==seq
-        &&  t<20000000 ) {
-            if(!tcpd->ta) {
-                tcp_analyze_get_acked_struct(pinfo->num, seq, ack, TRUE, tcpd);
-            }
-            tcpd->ta->flags|=TCP_A_FAST_RETRANSMISSION;
-            goto finished_checking_retransmission_type;
-        }
-
-        /* If the segment came relatively close since the segment with the highest
-         * seen sequence number and it doesn't look like a retransmission
-         * then it is an OUT-OF-ORDER segment.
-         */
-        t=(pinfo->abs_ts.secs-tcpd->fwd->tcp_analyze_seq_info->nextseqtime.secs)*1000000000;
-        t=t+(pinfo->abs_ts.nsecs)-tcpd->fwd->tcp_analyze_seq_info->nextseqtime.nsecs;
-        if (tcpd->ts_first_rtt.nsecs == 0 && tcpd->ts_first_rtt.secs == 0) {
-            ooo_thres = 3000000;
-        } else {
-            ooo_thres = tcpd->ts_first_rtt.nsecs + tcpd->ts_first_rtt.secs*1000000000;
-        }
-
-        if( seq_not_advanced // XXX is this neccessary?
-        && t < ooo_thres
-        && tcpd->fwd->tcp_analyze_seq_info->nextseq != seq + seglen ) {
-            if(!tcpd->ta) {
-                tcp_analyze_get_acked_struct(pinfo->num, seq, ack, TRUE, tcpd);
-            }
-            tcpd->ta->flags|=TCP_A_OUT_OF_ORDER;
-            goto finished_checking_retransmission_type;
-        }
-
         /* Check for spurious retransmission. If the current seq + segment length
          * is less than or equal to the current lastack, the packet contains
          * duplicate data and may be considered spurious.
@@ -2198,14 +2281,84 @@ finished_fwd:
             goto finished_checking_retransmission_type;
         }
 
+        gboolean precedence_count = tcp_fastrt_precedence;
+        do {
+            switch(precedence_count) {
+                case TRUE:
+                    /* If there were >=2 duplicate ACKs in the reverse direction
+                     * (there might be duplicate acks missing from the trace)
+                     * and if this sequence number matches those ACKs
+                     * and if the packet occurs within 20ms of the last
+                     * duplicate ack
+                     * then this is a fast retransmission
+                     */
+                    t=(pinfo->abs_ts.secs-tcpd->rev->tcp_analyze_seq_info->lastacktime.secs)*1000000000;
+                    t=t+(pinfo->abs_ts.nsecs)-tcpd->rev->tcp_analyze_seq_info->lastacktime.nsecs;
+                    if( seq_not_advanced
+                    &&  tcpd->rev->tcp_analyze_seq_info->dupacknum>=2
+                    &&  tcpd->rev->tcp_analyze_seq_info->lastack==seq
+                    &&  t<20000000 ) {
+                        if(!tcpd->ta) {
+                            tcp_analyze_get_acked_struct(pinfo->num, seq, ack, TRUE, tcpd);
+                        }
+                        tcpd->ta->flags|=TCP_A_FAST_RETRANSMISSION;
+                        goto finished_checking_retransmission_type;
+                    }
+                    precedence_count=!precedence_count;
+                    break;
+
+                case FALSE:
+                    /* If the segment came relatively close since the segment with the highest
+                     * seen sequence number and it doesn't look like a retransmission
+                     * then it is an OUT-OF-ORDER segment.
+                     */
+                    t=(pinfo->abs_ts.secs-tcpd->fwd->tcp_analyze_seq_info->nextseqtime.secs)*1000000000;
+                    t=t+(pinfo->abs_ts.nsecs)-tcpd->fwd->tcp_analyze_seq_info->nextseqtime.nsecs;
+                    if (tcpd->ts_first_rtt.nsecs == 0 && tcpd->ts_first_rtt.secs == 0) {
+                        ooo_thres = 3000000;
+                    } else {
+                        ooo_thres = tcpd->ts_first_rtt.nsecs + tcpd->ts_first_rtt.secs*1000000000;
+                    }
+
+                    if( seq_not_advanced // XXX is this neccessary?
+                    && t < ooo_thres
+                    && tcpd->fwd->tcp_analyze_seq_info->nextseq != seq + seglen ) {
+                        if(!tcpd->ta) {
+                            tcp_analyze_get_acked_struct(pinfo->num, seq, ack, TRUE, tcpd);
+                        }
+                        tcpd->ta->flags|=TCP_A_OUT_OF_ORDER;
+                        goto finished_checking_retransmission_type;
+                    }
+                    precedence_count=!precedence_count;
+                    break;
+            }
+        } while (precedence_count!=tcp_fastrt_precedence) ;
+
         if (seq_not_advanced) {
             /* Then it has to be a generic retransmission */
             if(!tcpd->ta) {
                 tcp_analyze_get_acked_struct(pinfo->num, seq, ack, TRUE, tcpd);
             }
             tcpd->ta->flags|=TCP_A_RETRANSMISSION;
+
+            /*
+             * worst case scenario: if we don't have better than a recent packet,
+             * use it as the reference for RTO
+             */
             nstime_delta(&tcpd->ta->rto_ts, &pinfo->abs_ts, &tcpd->fwd->tcp_analyze_seq_info->nextseqtime);
             tcpd->ta->rto_frame=tcpd->fwd->tcp_analyze_seq_info->nextseqframe;
+
+            /*
+             * better case scenario: if we have a list of the previous unacked packets,
+             * go back to the eldest one, which in theory is likely to be the one retransmitted here.
+             * It's not always the perfect match, particularly when original captured packet used LSO
+             */
+            ual = tcpd->fwd->tcp_analyze_seq_info->segments;
+            while(ual) {
+                nstime_delta(&tcpd->ta->rto_ts, &pinfo->abs_ts, &ual->ts );
+                tcpd->ta->rto_frame=ual->frame;
+                ual=ual->next;
+            }
         }
     }
 
@@ -2261,6 +2414,10 @@ finished_checking_retransmission_type:
     tcpd->fwd->tcp_analyze_seq_info->lastacktime.secs=pinfo->abs_ts.secs;
     tcpd->fwd->tcp_analyze_seq_info->lastacktime.nsecs=pinfo->abs_ts.nsecs;
 
+    /* remember the MPTCP operations if any */
+    if( tcpd->mptcp_analysis ) {
+        tcpd->fwd->mp_operations=tcpd->mptcp_analysis->mp_operations;
+    }
 
     /* if there were any flags set for this segment we need to remember them
      * we only remember the flags for the very last segment though.
@@ -2322,53 +2479,94 @@ finished_checking_retransmission_type:
 
     /* how many bytes of data are there in flight after this frame
      * was sent
+     * The historical evaluation is done from the payload seen in the
+     * segments captured. Another method deduced from the SEQ numbers
+     * is introduced with issue 7703, but not used by default now. The
+     * method is chosen by the user preference tcp_bif_seq_based.
      */
-    ual=tcpd->fwd->tcp_analyze_seq_info->segments;
-    if (tcp_track_bytes_in_flight && seglen!=0 && ual && tcpd->fwd->valid_bif) {
-        guint32 first_seq, last_seq, in_flight;
+    if(tcp_track_bytes_in_flight) {
+        guint32 in_flight, delivered = 0;
+        /*
+         * "don't repeat yourself" boolean, for the shared part
+         * between both methods
+         */
+        gboolean dry_bif_handling = FALSE;
 
-        first_seq = ual->seq - tcpd->fwd->base_seq;
-        last_seq = ual->nextseq - tcpd->fwd->base_seq;
-        while (ual) {
-            if ((ual->nextseq-tcpd->fwd->base_seq)>last_seq) {
-                last_seq = ual->nextseq-tcpd->fwd->base_seq;
+        /*
+         * historical calculation method based on payloads, which is
+         * by now still the default.
+         */
+        if(!tcp_bif_seq_based) {
+            ual=tcpd->fwd->tcp_analyze_seq_info->segments;
+
+            if (seglen!=0 && ual && tcpd->fwd->valid_bif) {
+                guint32 first_seq, last_seq;
+
+                dry_bif_handling = TRUE;
+
+                first_seq = ual->seq - tcpd->fwd->base_seq;
+                last_seq = ual->nextseq - tcpd->fwd->base_seq;
+                while (ual) {
+                    if ((ual->nextseq-tcpd->fwd->base_seq)>last_seq) {
+                        last_seq = ual->nextseq-tcpd->fwd->base_seq;
+                    }
+                    if ((ual->seq-tcpd->fwd->base_seq)<first_seq) {
+                        first_seq = ual->seq-tcpd->fwd->base_seq;
+                    }
+                    ual = ual->next;
+                }
+                in_flight = last_seq-first_seq;
             }
-            if ((ual->seq-tcpd->fwd->base_seq)<first_seq) {
-                first_seq = ual->seq-tcpd->fwd->base_seq;
+        } else { /* calculation based on SEQ numbers (see issue 7703) */
+            if (seglen!=0 && tcpd->fwd->tcp_analyze_seq_info && tcpd->fwd->valid_bif) {
+
+                dry_bif_handling = TRUE;
+
+                in_flight = tcpd->fwd->tcp_analyze_seq_info->nextseq
+                          - tcpd->rev->tcp_analyze_seq_info->lastack;
             }
-            ual = ual->next;
         }
-        in_flight = last_seq-first_seq;
+        if(dry_bif_handling) {
+            /* subtract any SACK block */
+            if(tcpd->rev->tcp_analyze_seq_info->num_sack_ranges > 0) {
+                int i;
+                for(i = 0; i<tcpd->rev->tcp_analyze_seq_info->num_sack_ranges; i++) {
+                    delivered += (tcpd->rev->tcp_analyze_seq_info->sack_right_edge[i+1] -
+                                  tcpd->rev->tcp_analyze_seq_info->sack_left_edge[i+1]);
+                }
+                in_flight -= delivered;
+            }
 
-        if (in_flight>0 && in_flight<2000000000) {
+            if (in_flight>0 && in_flight<2000000000) {
+                if(!tcpd->ta) {
+                    tcp_analyze_get_acked_struct(pinfo->num, seq, ack, TRUE, tcpd);
+                }
+                tcpd->ta->bytes_in_flight = in_flight;
+                /* Decrement in_flight bytes by one when we have a SYN or FIN bit
+                 * flag set as it is only virtual.
+                 */
+                if (flags&(TH_SYN|TH_FIN))  {
+                    tcpd->ta->bytes_in_flight -= 1;
+		    }
+            }
+
+            if((flags & TH_PUSH) && !tcpd->fwd->push_set_last) {
+              tcpd->fwd->push_bytes_sent += seglen;
+              tcpd->fwd->push_set_last = TRUE;
+            } else if ((flags & TH_PUSH) && tcpd->fwd->push_set_last) {
+              tcpd->fwd->push_bytes_sent = seglen;
+              tcpd->fwd->push_set_last = TRUE;
+            } else if (tcpd->fwd->push_set_last) {
+              tcpd->fwd->push_bytes_sent = seglen;
+              tcpd->fwd->push_set_last = FALSE;
+            } else {
+              tcpd->fwd->push_bytes_sent += seglen;
+            }
             if(!tcpd->ta) {
-                tcp_analyze_get_acked_struct(pinfo->num, seq, ack, TRUE, tcpd);
+              tcp_analyze_get_acked_struct(pinfo->fd->num, seq, ack, TRUE, tcpd);
             }
-            tcpd->ta->bytes_in_flight = in_flight;
-            /* Decrement in_flight bytes by one when we have a SYN or FIN bit
-             * flag set as it is only virtual.
-             */
-            if (flags&(TH_SYN|TH_FIN))  {
-                tcpd->ta->bytes_in_flight -= 1;
-		}
+            tcpd->ta->push_bytes_sent = tcpd->fwd->push_bytes_sent;
         }
-
-        if((flags & TH_PUSH) && !tcpd->fwd->push_set_last) {
-          tcpd->fwd->push_bytes_sent += seglen;
-          tcpd->fwd->push_set_last = TRUE;
-        } else if ((flags & TH_PUSH) && tcpd->fwd->push_set_last) {
-          tcpd->fwd->push_bytes_sent = seglen;
-          tcpd->fwd->push_set_last = TRUE;
-        } else if (tcpd->fwd->push_set_last) {
-          tcpd->fwd->push_bytes_sent = seglen;
-          tcpd->fwd->push_set_last = FALSE;
-        } else {
-          tcpd->fwd->push_bytes_sent += seglen;
-        }
-        if(!tcpd->ta) {
-          tcp_analyze_get_acked_struct(pinfo->fd->num, seq, ack, TRUE, tcpd);
-        }
-        tcpd->ta->push_bytes_sent = tcpd->fwd->push_bytes_sent;
     }
 
 }
@@ -2616,28 +2814,21 @@ mptcp_cryptodata_sha256(const guint64 key, guint32 *token, guint64 *idsn)
 
 /* Print formatted list of tcp stream ids that are part of the connection */
 static void
-mptcp_analysis_add_subflows(packet_info *pinfo _U_,  tvbuff_t *tvb,
+mptcp_analysis_add_subflows(packet_info *pinfo,  tvbuff_t *tvb,
     proto_tree *parent_tree, struct mptcp_analysis* mptcpd)
 {
     wmem_list_frame_t *it;
-    proto_tree *tree;
     proto_item *item;
 
-    item=proto_tree_add_item(parent_tree, hf_mptcp_analysis_subflows, tvb, 0, 0, ENC_NA);
-    proto_item_set_generated(item);
-
-    tree=proto_item_add_subtree(item, ett_mptcp_analysis_subflows);
+    wmem_strbuf_t *val = wmem_strbuf_new(pinfo->pool, "");
 
     /* for the analysis, we set each subflow tcp stream id */
     for(it = wmem_list_head(mptcpd->subflows); it != NULL; it = wmem_list_frame_next(it)) {
         struct tcp_analysis *sf = (struct tcp_analysis *)wmem_list_frame_data(it);
-        proto_item *subflow_item;
-        subflow_item=proto_tree_add_uint(tree, hf_mptcp_analysis_subflows_stream_id, tvb, 0, 0, sf->stream);
-        proto_item_set_hidden(subflow_item);
-
-        proto_item_append_text(item, " %d", sf->stream);
+        wmem_strbuf_append_printf(val, "%u ", sf->stream);
     }
 
+    item = proto_tree_add_string(parent_tree, hf_mptcp_analysis_subflows, tvb, 0, 0, wmem_strbuf_get_str(val));
     proto_item_set_generated(item);
 }
 
@@ -2656,7 +2847,7 @@ mptcp_map_relssn_to_rawdsn(mptcp_dss_mapping_t *mapping, guint32 relssn, guint64
 
 /* Add duplicated data */
 static mptcp_dsn2packet_mapping_t *
-mptcp_add_duplicated_dsn(packet_info *pinfo _U_, proto_tree *tree, tvbuff_t *tvb, struct mptcp_subflow *subflow,
+mptcp_add_duplicated_dsn(packet_info *pinfo, proto_tree *tree, tvbuff_t *tvb, struct mptcp_subflow *subflow,
 guint64 rawdsn64low, guint64 rawdsn64high
 )
 {
@@ -2666,7 +2857,7 @@ guint64 rawdsn64low, guint64 rawdsn64high
     proto_item *item = NULL;
 
     results = wmem_itree_find_intervals(subflow->dsn2packet_map,
-                    wmem_packet_scope(),
+                    pinfo->pool,
                     rawdsn64low,
                     rawdsn64high
                     );
@@ -2745,7 +2936,7 @@ mptcp_analysis_dsn_lookup(packet_info *pinfo , tvbuff_t *tvb,
         guint32 seglen = tcph->th_seglen;
 
         results = wmem_itree_find_intervals(tcpd->fwd->mptcp_subflow->ssn2dsn_mappings,
-                    wmem_packet_scope(),
+                    pinfo->pool,
                     ssn_low,
                     (seglen) ? ssn_low + seglen - 1 : ssn_low
                     );
@@ -2879,6 +3070,42 @@ mptcp_add_analysis_subtree(packet_info *pinfo, tvbuff_t *tvb, proto_tree *parent
     }
 
     proto_item_set_generated(item);
+
+    /* store the TCP Options related to MPTCP then we will avoid false DUP ACKs later */
+    guint8 nbOptionsChanged = 0;
+    if((tcpd->mptcp_analysis->mp_operations&(0x01))!=tcph->th_mptcp->mh_mpc) {
+        tcpd->mptcp_analysis->mp_operations |= 0x01;
+        nbOptionsChanged++;
+    }
+    if((tcpd->mptcp_analysis->mp_operations&(0x02))!=tcph->th_mptcp->mh_join) {
+        tcpd->mptcp_analysis->mp_operations |= 0x02;
+        nbOptionsChanged++;
+    }
+    if((tcpd->mptcp_analysis->mp_operations&(0x04))!=tcph->th_mptcp->mh_dss) {
+        tcpd->mptcp_analysis->mp_operations |= 0x04;
+        nbOptionsChanged++;
+    }
+    if((tcpd->mptcp_analysis->mp_operations&(0x08))!=tcph->th_mptcp->mh_add) {
+        tcpd->mptcp_analysis->mp_operations |= 0x08;
+        nbOptionsChanged++;
+    }
+    if((tcpd->mptcp_analysis->mp_operations&(0x10))!=tcph->th_mptcp->mh_remove) {
+        tcpd->mptcp_analysis->mp_operations |= 0x10;
+        nbOptionsChanged++;
+    }
+    if((tcpd->mptcp_analysis->mp_operations&(0x20))!=tcph->th_mptcp->mh_prio) {
+        tcpd->mptcp_analysis->mp_operations |= 0x20;
+        nbOptionsChanged++;
+    }
+    if((tcpd->mptcp_analysis->mp_operations&(0x40))!=tcph->th_mptcp->mh_fail) {
+        tcpd->mptcp_analysis->mp_operations |= 0x40;
+        nbOptionsChanged++;
+    }
+    if((tcpd->mptcp_analysis->mp_operations&(0x80))!=tcph->th_mptcp->mh_fastclose) {
+        tcpd->mptcp_analysis->mp_operations |= 0x80;
+        nbOptionsChanged++;
+    }
+    /* we could track MPTCP option changes here, with nbOptionsChanged */
 
     item = proto_tree_add_uint(tree, hf_mptcp_stream, tvb, 0, 0, mptcpd->stream);
     proto_item_set_generated(item);
@@ -3085,7 +3312,7 @@ desegment_tcp(tvbuff_t *tvb, packet_info *pinfo, int offset,
     proto_item *item;
     struct tcp_multisegment_pdu *msp;
     gboolean cleared_writable = col_get_writable(pinfo->cinfo, COL_PROTOCOL);
-    const gboolean reassemble_ooo = tcp_desegment && tcp_reassemble_out_of_order;
+    const gboolean reassemble_ooo = tcp_analyze_seq && tcp_desegment && tcp_reassemble_out_of_order;
 
 again:
     ipfd_head = NULL;
@@ -3206,16 +3433,22 @@ again:
          * and random access dissection). Retransmitted segments that are part
          * of a MSP should already be passed only once to subdissectors due to
          * the "reassembled_in" check below.
-         * The following should also check for TCP_A_SPURIOUS_RETRANSMISSION to
-         * address bug 10289.
          */
-        if((tcpd->ta) && ((tcpd->ta->flags&TCP_A_RETRANSMISSION) == TCP_A_RETRANSMISSION)){
-            const char* str = "Retransmitted ";
-            nbytes = tvb_reported_length_remaining(tvb, offset);
-            proto_tree_add_bytes_format(tcp_tree, hf_tcp_segment_data, tvb, offset,
-                nbytes, NULL, "%sTCP segment data (%u byte%s)", str, nbytes,
-                plurality(nbytes, "", "s"));
-            return;
+        if(tcpd->ta) {
+            /* Spurious Retransmission is the most obvious case to handle, just ignore it.
+             * See issue 10289
+             */
+            if((tcpd->ta->flags&TCP_A_SPURIOUS_RETRANSMISSION) == TCP_A_SPURIOUS_RETRANSMISSION) {
+                return;
+            }
+            if((tcpd->ta->flags&TCP_A_RETRANSMISSION) == TCP_A_RETRANSMISSION) {
+                const char* str = "Retransmitted ";
+                nbytes = tvb_reported_length_remaining(tvb, offset);
+                proto_tree_add_bytes_format(tcp_tree, hf_tcp_segment_data, tvb, offset,
+                    nbytes, NULL, "%sTCP segment data (%u byte%s)", str, nbytes,
+                    plurality(nbytes, "", "s"));
+                return;
+            }
         }
         /* Else, find the most previous PDU starting before this sequence number */
         if (!msp) {
@@ -3280,7 +3513,7 @@ again:
         }
     }
 
-    if (msp && msp->seq <= seq && msp->nxtpdu > seq) {
+    if (msp && LE_SEQ(msp->seq, seq) && GT_SEQ(msp->nxtpdu, seq)) {
         int len;
 
         if (!PINFO_FD_VISITED(pinfo)) {
@@ -3295,7 +3528,10 @@ again:
             /* The dissector asked for the entire segment */
             len = tvb_captured_length_remaining(tvb, offset);
         } else {
-            len = MIN(nxtseq, msp->nxtpdu) - seq;
+            /* Wraparound is possible, so subtraction does not
+             * distribute across MIN(x, y)
+             */
+            len = MIN(nxtseq - seq, msp->nxtpdu - seq);
         }
         last_fragment_len = len;
 
@@ -3488,6 +3724,17 @@ again:
                     msp->flags |= MSP_FLAGS_REASSEMBLE_ENTIRE_SEGMENT;
                 } else if (pinfo->desegment_len == DESEGMENT_UNTIL_FIN) {
                     tcpd->fwd->flags |= TCP_FLOW_REASSEMBLE_UNTIL_FIN;
+                    /* This is not the first segment, and we thought the
+                     * reassembly would be done now, but now know we must
+                     * desgment until FIN. (E.g., HTTP Response with headers
+                     * split across segments, and no Content-Length or
+                     * Transfer-Encoding (RFC 7230, Section 3.3.3, case 7.)
+                     * For the same reasons as below when we encounter
+                     * DESEGMENT_UNTIL_FIN on the first segment, give
+                     * msp->nxtpdu a big (but not too big) offset so reassembly
+                     * will pick up the segments later.
+                     */
+                    msp->nxtpdu = msp->seq + 0x40000000;
                 } else {
                     if (seq + last_fragment_len >= msp->nxtpdu) {
                         /* This is the segment (overlapping) the end of the MSP. */
@@ -4033,7 +4280,7 @@ dissect_tcpopt_exp(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* da
     proto_item *item;
     proto_tree *exp_tree;
     guint16 magic;
-    int offset = 0, optlen = tvb_reported_length(tvb);
+    gint offset = 0, optlen = tvb_reported_length(tvb);
 
     item = proto_tree_add_item(tree, proto_tcp_option_exp, tvb, offset, -1, ENC_NA);
     exp_tree = proto_item_add_subtree(item, ett_tcp_option_exp);
@@ -4178,12 +4425,26 @@ dissect_tcpopt_sack(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* d
     int sackoffset;
     int optlen = tvb_reported_length(tvb);
 
-    if(tcp_analyze_seq && tcp_relative_seq) {
+    /*
+     * SEQ analysis is the condition for both relative analysis obviously,
+     * and SACK handling for the in-flight update
+     */
+    if(tcp_analyze_seq) {
         /* find(or create if needed) the conversation for this tcp session */
         tcpd=get_tcp_conversation_data(NULL,pinfo);
 
         if (tcpd) {
-            base_ack=tcpd->rev->base_seq;
+            if (tcp_relative_seq) {
+                base_ack=tcpd->rev->base_seq;
+            }
+
+            /*
+             * initialize the number of SACK blocks to 0, it will be
+             * updated some lines later
+             */
+            if (tcp_track_bytes_in_flight && tcpd->fwd->tcp_analyze_seq_info) {
+                tcpd->fwd->tcp_analyze_seq_info->num_sack_ranges = 0;
+            }
         }
     }
 
@@ -4225,6 +4486,13 @@ dissect_tcpopt_sack(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* d
         tcp_info_append_uint(pinfo, "SRE", rightedge);
         num_sack_ranges++;
 
+        /* Store blocks for BiF analysis */
+        if (tcp_analyze_seq && tcpd->fwd->tcp_analyze_seq_info && tcp_track_bytes_in_flight && num_sack_ranges < MAX_TCP_SACK_RANGES) {
+            tcpd->fwd->tcp_analyze_seq_info->num_sack_ranges = num_sack_ranges;
+            tcpd->fwd->tcp_analyze_seq_info->sack_left_edge[num_sack_ranges] = leftedge;
+            tcpd->fwd->tcp_analyze_seq_info->sack_right_edge[num_sack_ranges] = rightedge;
+        }
+
         /* Update tap info */
         if (tcph != NULL && (tcph->num_sack_ranges < MAX_TCP_SACK_RANGES)) {
             tcph->sack_left_edge[tcph->num_sack_ranges] = leftedge;
@@ -4235,6 +4503,7 @@ dissect_tcpopt_sack(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* d
         proto_item_append_text(field_tree, " %u-%u", leftedge, rightedge);
         offset += 8;
     }
+
 
     /* Show number of SACK ranges in this option as a generated field */
     tf = proto_tree_add_uint(field_tree, hf_tcp_option_sack_range_count,
@@ -4455,6 +4724,7 @@ get_or_create_mptcpd_from_key(struct tcp_analysis* tcpd, tcp_flow_t *fwd, guint8
 
     DISSECTOR_ASSERT(fwd->mptcp_subflow->meta);
 
+    fwd->mptcp_subflow->meta->version = version;
     fwd->mptcp_subflow->meta->key = key;
     fwd->mptcp_subflow->meta->static_flags |= MPTCP_META_HAS_KEY;
     fwd->mptcp_subflow->meta->base_dsn = expected_idsn;
@@ -4523,7 +4793,7 @@ dissect_tcpopt_mptcp(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* 
     struct mptcpheader* mph = tcph->th_mptcp;
 
     if(!mph) {
-        mph = wmem_new0(wmem_packet_scope(), struct mptcpheader);
+        mph = wmem_new0(pinfo->pool, struct mptcpheader);
         tcph->th_mptcp = mph;
     }
 
@@ -4665,6 +4935,13 @@ dissect_tcpopt_mptcp(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* 
                     offset += 4;
 
                     mptcpd = mptcp_get_meta_from_token(tcpd, tcpd->rev, mph->mh_token);
+                    if (tcpd->fwd->mptcp_subflow->meta->version == 1) {
+                        mptcp_meta_flow_t *tmp = tcpd->fwd->mptcp_subflow->meta;
+
+                        /* if the negotiated version is v1 the first key was exchanged on SYN/ACK packet: we must swap the meta */
+                        tcpd->fwd->mptcp_subflow->meta = tcpd->rev->mptcp_subflow->meta;
+                        tcpd->rev->mptcp_subflow->meta = tmp;
+                    }
 
                     proto_tree_add_item_ret_uint(mptcp_tree, hf_tcp_option_mptcp_sender_rand, tvb, offset,
                             4, ENC_BIG_ENDIAN, &tcpd->fwd->mptcp_subflow->nonce);
@@ -4815,6 +5092,7 @@ dissect_tcpopt_mptcp(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* 
             break;
 
         case TCPOPT_MPTCP_ADD_ADDR:
+            mph->mh_add = TRUE;
             ipver = tvb_get_guint8(tvb, offset) & 0x0F;
             if (ipver == 4 || ipver == 6)
                 proto_tree_add_item(mptcp_tree,
@@ -4853,6 +5131,7 @@ dissect_tcpopt_mptcp(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* 
             break;
 
         case TCPOPT_MPTCP_REMOVE_ADDR:
+            mph->mh_remove = TRUE;
             item = proto_tree_add_uint(mptcp_tree, hf_mptcp_number_of_removed_addresses, tvb, start_offset+2,
                 1, optlen - 3);
             proto_item_set_generated(item);
@@ -4865,6 +5144,7 @@ dissect_tcpopt_mptcp(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* 
             break;
 
         case TCPOPT_MPTCP_MP_PRIO:
+            mph->mh_prio = TRUE;
             proto_tree_add_bitmask(mptcp_tree, tvb, offset, hf_tcp_option_mptcp_flags,
                          ett_tcp_option_mptcp, tcp_option_mptcp_join_flags,
                          ENC_BIG_ENDIAN);
@@ -4895,6 +5175,16 @@ dissect_tcpopt_mptcp(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* 
             proto_tree_add_item(mptcp_tree,
                     hf_tcp_option_mptcp_recv_key, tvb, offset, 8, ENC_BIG_ENDIAN);
             mph->mh_key = tvb_get_ntoh64(tvb,offset);
+            break;
+
+        case TCPOPT_MPTCP_MP_TCPRST:
+            mph->mh_tcprst = TRUE;
+            proto_tree_add_bitmask(mptcp_tree, tvb, offset, hf_tcp_option_mptcp_flags,
+                                   ett_tcp_option_mptcp, tcp_option_mptcp_tcprst_flags,
+                                   ENC_BIG_ENDIAN);
+            offset += 1;
+            proto_tree_add_item(mptcp_tree, hf_tcp_option_mptcp_tcprst_reason, tvb,  offset, 1,
+                                ENC_BIG_ENDIAN);
             break;
 
         default:
@@ -4973,6 +5263,42 @@ dissect_tcpopt_md5(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* da
 
     proto_tree_add_item(field_tree, hf_tcp_option_md5_digest, tvb,
                         offset + 2, optlen - 2, ENC_NA);
+
+    return tvb_captured_length(tvb);
+}
+
+static int
+dissect_tcpopt_ao(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U_)
+{
+    proto_tree *field_tree;
+    proto_item *item;
+    proto_item *length_item;
+    int offset = 0, optlen = tvb_reported_length(tvb);
+
+    item = proto_tree_add_item(tree, proto_tcp_option_ao, tvb, offset, -1, ENC_NA);
+    field_tree = proto_item_add_subtree(item, ett_tcp_opt_ao);
+
+    col_append_lstr(pinfo->cinfo, COL_INFO, "TCP AO", COL_ADD_LSTR_TERMINATOR);
+    proto_tree_add_item(field_tree, hf_tcp_option_kind, tvb,
+                        offset, 1, ENC_BIG_ENDIAN);
+    length_item = proto_tree_add_item(field_tree, hf_tcp_option_len, tvb,
+                                      offset + 1, 1, ENC_BIG_ENDIAN);
+
+    if (optlen < 4) {
+        expert_add_info_format(pinfo, length_item, &ei_tcp_opt_len_invalid,
+                               "option length should be >= than 4");
+        return tvb_captured_length(tvb);
+    }
+
+    proto_tree_add_item(field_tree, hf_tcp_option_ao_keyid, tvb,
+                        offset + 2, 1, ENC_NA);
+
+    proto_tree_add_item(field_tree, hf_tcp_option_ao_rnextkeyid, tvb,
+                        offset + 3, 1, ENC_NA);
+
+    if (optlen > 4)
+        proto_tree_add_item(field_tree, hf_tcp_option_ao_mac, tvb,
+                            offset + 4, optlen - 4, ENC_NA);
 
     return tvb_captured_length(tvb);
 }
@@ -5389,7 +5715,7 @@ rvbd_probe_decode_version_type(const guint8 vt, guint8 *ver, guint8 *type)
 static void
 rvbd_probe_resp_add_info(proto_item *pitem, packet_info *pinfo, tvbuff_t *tvb, int ip_offset, guint16 port)
 {
-    proto_item_append_text(pitem, ", Server Steelhead: %s:%u", tvb_ip_to_str(tvb, ip_offset), port);
+    proto_item_append_text(pitem, ", Server Steelhead: %s:%u", tvb_ip_to_str(pinfo->pool, tvb, ip_offset), port);
 
     col_prepend_fstr(pinfo->cinfo, COL_INFO, "SA+, ");
 }
@@ -5458,7 +5784,7 @@ dissect_tcpopt_rvbd_probe(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, v
                                 offset + PROBE_V1_APPLI_VERSION_OFFSET, 2,
                                 ENC_BIG_ENDIAN);
 
-            proto_item_append_text(pitem, ", CSH IP: %s", tvb_ip_to_str(tvb, offset + PROBE_V1_PROBER_OFFSET));
+            proto_item_append_text(pitem, ", CSH IP: %s", tvb_ip_to_str(pinfo->pool, tvb, offset + PROBE_V1_PROBER_OFFSET));
 
             option_data = (rvbd_option_data*)p_get_proto_data(pinfo->pool, pinfo, proto_tcp_option_rvbd_probe, pinfo->curr_layer_num);
             if (option_data == NULL)
@@ -5678,8 +6004,8 @@ dissect_tcpopt_rvbd_trpy(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, vo
                         tvb, offset + TRPY_DST_PORT_OFFSET, 2, ENC_BIG_ENDIAN);
 
     proto_item_append_text(pitem, " %s:%u -> %s:%u",
-                           tvb_ip_to_str(tvb, offset + TRPY_SRC_ADDR_OFFSET), sport,
-                           tvb_ip_to_str(tvb, offset + TRPY_DST_ADDR_OFFSET), dport);
+                           tvb_ip_to_str(pinfo->pool, tvb, offset + TRPY_SRC_ADDR_OFFSET), sport,
+                           tvb_ip_to_str(pinfo->pool, tvb, offset + TRPY_DST_ADDR_OFFSET), dport);
 
     /* Client port only set on SYN: optlen == 18 */
     if ((flags & RVBD_FLAGS_TRPY_OOB) && (optlen > TCPOLEN_RVBD_TRPY_MIN))
@@ -5752,7 +6078,7 @@ tcp_dissect_options(tvbuff_t *tvb, int offset, guint length, int eol,
                     nop_count = 0;
                 }
             } else {
-                g_assert_not_reached();
+                DISSECTOR_ASSERT_NOT_REACHED();
             }
 
             field_item = proto_tree_add_item(opt_tree, local_proto, tvb, offset, 1, ENC_NA);
@@ -5763,7 +6089,7 @@ tcp_dissect_options(tvbuff_t *tvb, int offset, guint length, int eol,
         } else {
             option_dissector = dissector_get_uint_handle(tcp_option_table, opt);
             if (option_dissector == NULL) {
-                name = wmem_strdup_printf(wmem_packet_scope(), "Unknown (0x%02x)", opt);
+                name = wmem_strdup_printf(pinfo->pool, "Unknown (0x%02x)", opt);
                 option_dissector = tcp_opt_unknown_handle;
             } else {
                 name = dissector_handle_get_short_name(option_dissector);
@@ -6123,7 +6449,7 @@ dissect_tcp(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U_)
     proto_item *options_item, *hide_seqack_abs_item;
     proto_tree *options_tree;
     int        offset = 0;
-    const char *flags_str, *flags_str_first_letter;
+    char       *flags_str, *flags_str_first_letter;
     guint      optlen;
     guint32    nxtseq = 0;
     guint      reported_len;
@@ -6143,8 +6469,10 @@ dissect_tcp(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U_)
     proto_item *item;
     proto_tree *checksum_tree;
     gboolean    icmp_ip = FALSE;
+    guint8     conversation_completeness = 0;
+    gboolean   conversation_is_new = FALSE;
 
-    tcph = wmem_new0(wmem_packet_scope(), struct tcpheader);
+    tcph = wmem_new0(pinfo->pool, struct tcpheader);
     tcph->th_sport = tvb_get_ntohs(tvb, offset);
     tcph->th_dport = tvb_get_ntohs(tvb, offset + 2);
     copy_address_shallow(&tcph->ip_src, &pinfo->src);
@@ -6158,8 +6486,8 @@ dissect_tcp(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U_)
         ti = proto_tree_add_item(tree, proto_tcp, tvb, 0, -1, ENC_NA);
         if (tcp_summary_in_tree) {
             proto_item_append_text(ti, ", Src Port: %s, Dst Port: %s",
-                    port_with_resolution_to_str(wmem_packet_scope(), PT_TCP, tcph->th_sport),
-                    port_with_resolution_to_str(wmem_packet_scope(), PT_TCP, tcph->th_dport));
+                    port_with_resolution_to_str(pinfo->pool, PT_TCP, tcph->th_sport),
+                    port_with_resolution_to_str(pinfo->pool, PT_TCP, tcph->th_dport));
         }
         tcp_tree = proto_item_add_subtree(ti, ett_tcp);
         p_add_proto_data(pinfo->pool, pinfo, proto_tcp, pinfo->curr_layer_num, tcp_tree);
@@ -6229,6 +6557,8 @@ dissect_tcp(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U_)
         conv = conversation_new(pinfo->num, &pinfo->src,
                      &pinfo->dst, ENDPOINT_TCP,
                      pinfo->srcport, pinfo->destport, 0);
+        /* we need to know when a conversation is new then we initialize the completeness correctly */
+        conversation_is_new = TRUE;
     }
     tcpd=get_tcp_conversation_data(conv,pinfo);
 
@@ -6250,6 +6580,9 @@ dissect_tcp(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U_)
 
             conv=conversation_new(pinfo->num, &pinfo->src, &pinfo->dst, ENDPOINT_TCP, pinfo->srcport, pinfo->destport, 0);
             tcpd=get_tcp_conversation_data(conv,pinfo);
+
+            /* As above, a new conversation starting with a SYN implies conversation completeness value 1 */
+            tcpd->conversation_completeness = 1;
         }
         if(!tcpd->ta)
             tcp_analyze_get_acked_struct(pinfo->num, tcph->th_seq, tcph->th_ack, TRUE, tcpd);
@@ -6277,6 +6610,9 @@ dissect_tcp(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U_)
         {
             conv = other_conv;
             tcpd=get_tcp_conversation_data(conv,pinfo);
+
+            /* the retrieved conversation might have a different base_seq (issue 16944) */
+            tcpd->fwd->base_seq = tcph->th_seq;
         }
 
         if(!tcpd->ta)
@@ -6288,10 +6624,19 @@ dissect_tcp(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U_)
         item = proto_tree_add_uint(tcp_tree, hf_tcp_stream, tvb, offset, 0, tcpd->stream);
         proto_item_set_generated(item);
 
+        /* Display the completeness of this TCP conversation */
+        item = proto_tree_add_uint(tcp_tree, hf_tcp_completeness, NULL, 0, 0, tcpd->conversation_completeness);
+        proto_item_set_generated(item);
+
         /* Copy the stream index into the header as well to make it available
          * to tap listeners.
          */
         tcph->th_stream = tcpd->stream;
+
+        /* initialize the SACK blocks seen to 0 */
+        if(tcp_analyze_seq && tcpd->fwd->tcp_analyze_seq_info) {
+            tcpd->fwd->tcp_analyze_seq_info->num_sack_ranges = 0;
+        }
     }
 
     /* Do we need to calculate timestamps relative to the tcp-stream? */
@@ -6371,8 +6716,8 @@ dissect_tcp(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U_)
     } else
         tcph->th_have_seglen = FALSE;
 
-    flags_str = tcp_flags_to_str(wmem_packet_scope(), tcph);
-    flags_str_first_letter = tcp_flags_to_str_first_letter(tcph);
+    flags_str = tcp_flags_to_str(pinfo->pool, tcph);
+    flags_str_first_letter = tcp_flags_to_str_first_letter(pinfo->pool, tcph);
 
     col_append_lstr(pinfo->cinfo, COL_INFO,
         " [", flags_str, "]",
@@ -6407,12 +6752,53 @@ dissect_tcp(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U_)
                         tcph->th_hlen, TCPH_MIN_LEN);
         if (tree) {
             tf = proto_tree_add_uint_bits_format_value(tcp_tree, hf_tcp_hdr_len, tvb, (offset + 12) << 3, 4, tcph->th_hlen,
-                                                       "%u bytes (%u)", tcph->th_hlen, tcph->th_hlen >> 2);
+                                                       ENC_BIG_ENDIAN, "%u bytes (%u)", tcph->th_hlen, tcph->th_hlen >> 2);
             expert_add_info_format(pinfo, tf, &ei_tcp_bogus_header_length,
                                    "Bogus TCP header length (%u, must be at least %u)", tcph->th_hlen, TCPH_MIN_LEN);
         }
         return offset+12;
     }
+
+    /* initialize or move forward the conversation completeness */
+    if(tcpd) {
+      if(conversation_is_new) { /* pure SYN must be sought in new conversations only */
+        if((tcph->th_flags&(TH_SYN|TH_ACK))==TH_SYN) {
+          conversation_completeness |= TCP_COMPLETENESS_SYNSENT;
+          if(tcph->th_seglen > 0) { /* TCP Fast Open */
+            conversation_completeness |= TCP_COMPLETENESS_DATA;
+          }
+        }
+      }
+      else {
+          conversation_completeness  = tcpd->conversation_completeness ;
+
+          /* SYN-ACK */
+          if((tcph->th_flags&(TH_SYN|TH_ACK))==(TH_SYN|TH_ACK)) {
+              conversation_completeness |= TCP_COMPLETENESS_SYNACK;
+          }
+
+          /* ACKs */
+          if((tcph->th_flags&(TH_SYN|TH_ACK))==(TH_ACK)) {
+              if(tcph->th_seglen>0) { /* transporting some data */
+                  conversation_completeness |= TCP_COMPLETENESS_DATA;
+              }
+              else { /* pure ACK */
+                  conversation_completeness |= TCP_COMPLETENESS_ACK;
+              }
+          }
+
+          /* FIN-ACK */
+          if((tcph->th_flags&(TH_FIN|TH_ACK))==(TH_FIN|TH_ACK)) {
+              conversation_completeness |= TCP_COMPLETENESS_FIN;
+          }
+
+          /* RST */
+          if(tcph->th_flags&(TH_RST)) {
+              conversation_completeness |= TCP_COMPLETENESS_RST;
+          }
+      }
+    }
+    tcpd->conversation_completeness = conversation_completeness;
 
     if (tcp_summary_in_tree) {
         if(tcph->th_flags&TH_ACK) {
@@ -6465,10 +6851,9 @@ dissect_tcp(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U_)
     if (tree) {
         // This should be consistent with ip.hdr_len.
         proto_tree_add_uint_bits_format_value(tcp_tree, hf_tcp_hdr_len, tvb, (offset + 12) << 3, 4, tcph->th_hlen,
-            "%u bytes (%u)", tcph->th_hlen, tcph->th_hlen>>2);
+            ENC_BIG_ENDIAN, "%u bytes (%u)", tcph->th_hlen, tcph->th_hlen>>2);
         tf = proto_tree_add_uint_format(tcp_tree, hf_tcp_flags, tvb, offset + 12, 2,
                                         tcph->th_flags, "Flags: 0x%03x (%s)", tcph->th_flags, flags_str);
-        proto_item_set_bits_offset_len(tf, 4, 12);
         field_tree = proto_item_add_subtree(tf, ett_tcp_flags);
         proto_tree_add_boolean(field_tree, hf_tcp_flags_res, tvb, offset + 12, 1, tcph->th_flags);
         proto_tree_add_boolean(field_tree, hf_tcp_flags_ns, tvb, offset + 12, 1, tcph->th_flags);
@@ -6547,10 +6932,21 @@ dissect_tcp(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U_)
                 tcpd->fwd->maxnextseq = tcph->th_seq + 1;
             }
         }
+        /* Initiliaze the is_first_ack */
+        tcpd->fwd->is_first_ack = TRUE;
     }
     if(tcph->th_flags & TH_FIN) {
         /* XXX - find a way to know the server port and output only that one */
         expert_add_info(pinfo, tf_fin, &ei_tcp_connection_fin);
+
+        /* Track closing initiator.
+           If it was not already closed by the reverse flow, it means we are the first */
+        if(!tcpd->rev->closing_initiator) {
+            tcpd->fwd->closing_initiator = TRUE;
+            expert_add_info(pinfo, tf, &ei_tcp_connection_fin_active);
+        } else {
+            expert_add_info(pinfo, tf, &ei_tcp_connection_fin_passive);
+        }
     }
     if(tcph->th_flags & TH_RST)
         /* XXX - find a way to know the server port and output only that one */
@@ -6569,6 +6965,17 @@ dissect_tcp(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U_)
          * RTT time
          */
         nstime_delta(&(tcpd->ts_first_rtt), &(pinfo->abs_ts), &(tcpd->ts_mru_syn));
+    }
+
+    /*
+     * Remember if we have already seen at least one ACK,
+     * then we can neutralize the Window Scale side-effect at the beginning (issue 14690)
+     */
+    if(tcp_analyze_seq
+            && (tcph->th_flags & (TH_SYN|TH_ACK)) == TH_ACK) {
+        if(tcpd->fwd->is_first_ack) {
+            tcpd->fwd->is_first_ack = FALSE;
+        }
     }
 
     /* Supply the sequence number of the first byte and of the first byte
@@ -6729,20 +7136,6 @@ dissect_tcp(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U_)
 
     tcph->num_sack_ranges = 0;
 
-    /* handle TCP seq# analysis, print any extra SEQ/ACK data for this segment*/
-    if(tcp_analyze_seq) {
-        guint32 use_seq = tcph->th_seq;
-        guint32 use_ack = tcph->th_ack;
-        /* May need to recover absolute values here... */
-        if (tcp_relative_seq) {
-            use_seq += tcpd->fwd->base_seq;
-            if (tcph->th_flags & TH_ACK) {
-                use_ack += tcpd->rev->base_seq;
-            }
-        }
-        tcp_print_sequence_number_analysis(pinfo, tvb, tcp_tree, tcpd, use_seq, use_ack);
-    }
-
     /* handle conversation timestamps */
     if(tcp_calculate_ts) {
         tcp_print_timestamps(pinfo, tvb, tcp_tree, tcpd, tcppd);
@@ -6769,6 +7162,20 @@ dissect_tcp(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U_)
             }
         }
 
+    }
+
+    /* handle TCP seq# analysis, print any extra SEQ/ACK data for this segment*/
+    if(tcp_analyze_seq) {
+        guint32 use_seq = tcph->th_seq;
+        guint32 use_ack = tcph->th_ack;
+        /* May need to recover absolute values here... */
+        if (tcp_relative_seq) {
+            use_seq += tcpd->fwd->base_seq;
+            if (tcph->th_flags & TH_ACK) {
+                use_ack += tcpd->rev->base_seq;
+            }
+        }
+        tcp_print_sequence_number_analysis(pinfo, tvb, tcp_tree, tcpd, use_seq, use_ack);
     }
 
     if(!pinfo->fd->visited) {
@@ -6807,7 +7214,7 @@ dissect_tcp(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U_)
 
     if (tcph->th_have_seglen) {
         if(have_tap_listener(tcp_follow_tap)) {
-            tcp_follow_tap_data_t* follow_data = wmem_new0(wmem_packet_scope(), tcp_follow_tap_data_t);
+            tcp_follow_tap_data_t* follow_data = wmem_new0(pinfo->pool, tcp_follow_tap_data_t);
 
             follow_data->tvb = tvb_new_subset_remaining(tvb, offset);
             follow_data->tcph = tcph;
@@ -6975,6 +7382,11 @@ proto_register_tcp(void)
         { &hf_tcp_stream,
         { "Stream index",       "tcp.stream", FT_UINT32, BASE_DEC, NULL, 0x0,
             NULL, HFILL }},
+
+        { &hf_tcp_completeness,
+        { "Conversation completeness",       "tcp.completeness", FT_UINT8,
+            BASE_CUSTOM, CF_FUNC(conversation_completeness_fill), 0x0,
+            "The completeness of the conversation capture", HFILL }},
 
         { &hf_tcp_seq,
         { "Sequence Number",        "tcp.seq", FT_UINT32, BASE_DEC, NULL, 0x0,
@@ -7275,6 +7687,10 @@ proto_register_tcp(void)
           { "Extensibility", "tcp.options.mptcp.extensibility.flag", FT_UINT8,
             BASE_DEC, NULL, 0x40, NULL, HFILL}},
 
+        { &hf_tcp_option_mptcp_C_flag,
+          { "Do not attempt to establish new subflows to this address and port", "tcp.options.mptcp.nomoresubflows.flag", FT_UINT8,
+            BASE_DEC, NULL, 0x20, NULL, HFILL}},
+
         { &hf_tcp_option_mptcp_H_v0_flag,
           { "Use HMAC-SHA1", "tcp.options.mptcp.sha1.flag", FT_UINT8,
             BASE_DEC, NULL, 0x01, NULL, HFILL}},
@@ -7303,9 +7719,33 @@ proto_register_tcp(void)
           { "Data ACK is present", "tcp.options.mptcp.dataackpresent.flag", FT_UINT8,
             BASE_DEC, NULL, MPTCP_DSS_FLAG_DATA_ACK_PRESENT, NULL, HFILL}},
 
-        { &hf_tcp_option_mptcp_reserved_flag,
+        { &hf_tcp_option_mptcp_reserved_v0_flag,
           { "Reserved", "tcp.options.mptcp.reserved.flag", FT_UINT8,
             BASE_HEX, NULL, 0x3E, NULL, HFILL}},
+
+        { &hf_tcp_option_mptcp_reserved_v1_flag,
+          { "Reserved", "tcp.options.mptcp.reserved.flag", FT_UINT8,
+            BASE_HEX, NULL, 0x1E, NULL, HFILL}},
+
+        { &hf_tcp_option_mptcp_U_flag,
+          { "Flag U", "tcp.options.mptcp.flag_U.flag", FT_BOOLEAN,
+            4, TFS(&tfs_set_notset), MPTCP_TCPRST_FLAG_U_PRESENT, NULL, HFILL}},
+
+        { &hf_tcp_option_mptcp_V_flag,
+          { "Flag V", "tcp.options.mptcp.flag_V.flag", FT_BOOLEAN,
+            4, TFS(&tfs_set_notset), MPTCP_TCPRST_FLAG_V_PRESENT, NULL, HFILL}},
+
+        { &hf_tcp_option_mptcp_W_flag,
+          { "Flag W", "tcp.options.mptcp.flag_W.flag", FT_BOOLEAN,
+            4, TFS(&tfs_set_notset), MPTCP_TCPRST_FLAG_W_PRESENT, NULL, HFILL}},
+
+        { &hf_tcp_option_mptcp_T_flag,
+          { "Transient", "tcp.options.mptcp.flag_T.flag", FT_BOOLEAN,
+            4, TFS(&tfs_set_notset), MPTCP_TCPRST_FLAG_T_PRESENT, NULL, HFILL}},
+
+        { &hf_tcp_option_mptcp_tcprst_reason,
+          { "TCPRST Reason", "tcp.options.mptcp.rst_reason", FT_UINT8,
+            BASE_HEX, VALS(mp_tcprst_reasons), 0x0, "Multipath TCPRST Reason Code", HFILL}},
 
         { &hf_tcp_option_mptcp_address_id,
           { "Address ID", "tcp.options.mptcp.addrid", FT_UINT8,
@@ -7385,6 +7825,18 @@ proto_register_tcp(void)
 
         { &hf_tcp_option_md5_digest,
           { "MD5 digest", "tcp.options.md5.digest", FT_BYTES, BASE_NONE,
+            NULL, 0x0, NULL, HFILL}},
+
+        { &hf_tcp_option_ao_keyid,
+          { "AO KeyID", "tcp.options.ao.keyid", FT_UINT8, BASE_DEC,
+            NULL, 0x0, NULL, HFILL}},
+
+        { &hf_tcp_option_ao_rnextkeyid,
+          { "AO RNextKeyID", "tcp.options.ao.rnextkeyid", FT_UINT8, BASE_DEC,
+            NULL, 0x0, NULL, HFILL}},
+
+        { &hf_tcp_option_ao_mac,
+          { "AO MAC", "tcp.options.ao.mac", FT_BYTES, BASE_NONE,
             NULL, 0x0, NULL, HFILL}},
 
         { &hf_tcp_option_qs_rate,
@@ -7714,6 +8166,7 @@ proto_register_tcp(void)
         &ett_tcp_opt_echo,
         &ett_tcp_opt_cc,
         &ett_tcp_opt_md5,
+        &ett_tcp_opt_ao,
         &ett_tcp_opt_qs,
         &ett_tcp_analysis_faults,
         &ett_tcp_analysis,
@@ -7773,6 +8226,8 @@ proto_register_tcp(void)
         { &ei_tcp_analysis_tfo_syn, { "tcp.analysis.tfo_syn", PI_SEQUENCE, PI_NOTE, "TCP SYN with TFO Cookie", EXPFILL }},
         { &ei_tcp_analysis_tfo_ack, { "tcp.analysis.tfo_ack", PI_SEQUENCE, PI_NOTE, "TCP SYN-ACK accepting TFO data", EXPFILL }},
         { &ei_tcp_analysis_tfo_ignored, { "tcp.analysis.tfo_ignored", PI_SEQUENCE, PI_NOTE, "TCP SYN-ACK ignoring TFO data", EXPFILL }},
+        { &ei_tcp_connection_fin_active, { "tcp.connection.fin_active", PI_SEQUENCE, PI_NOTE, "This frame initiates the connection closing", EXPFILL }},
+        { &ei_tcp_connection_fin_passive, { "tcp.connection.fin_passive", PI_SEQUENCE, PI_NOTE, "This frame undergoes the connection closing", EXPFILL }},
         { &ei_tcp_scps_capable, { "tcp.analysis.zero_window_probe_ack", PI_SEQUENCE, PI_NOTE, "Connection establish request (SYN-ACK): SCPS Capabilities Negotiated", EXPFILL }},
         { &ei_tcp_option_sack_dsack, { "tcp.options.sack.dsack", PI_SEQUENCE, PI_WARN, "D-SACK Sequence", EXPFILL }},
         { &ei_tcp_option_snack_sequence, { "tcp.options.snack.sequence", PI_SEQUENCE, PI_NOTE, "SNACK Sequence", EXPFILL }},
@@ -7832,10 +8287,6 @@ proto_register_tcp(void)
           { "Subflow expected IDSN", "mptcp.expected_idsn", FT_UINT64,
             BASE_DEC|BASE_UNIT_STRING, &units_64bit_version, 0x0, NULL, HFILL}},
 
-        { &hf_mptcp_analysis_subflows_stream_id,
-          { "List subflow Stream IDs", "mptcp.analysis.subflows.streamid", FT_UINT16,
-            BASE_DEC, NULL, 0x0, NULL, HFILL}},
-
         { &hf_mptcp_analysis,
           { "MPTCP analysis",   "mptcp.analysis", FT_NONE, BASE_NONE, NULL, 0x0,
             "This frame has some of the MPTCP analysis shown", HFILL }},
@@ -7853,7 +8304,7 @@ proto_register_tcp(void)
             "This was retransmitted on another subflow", HFILL }},
 
         { &hf_mptcp_analysis_subflows,
-          { "TCP subflow stream id(s):", "mptcp.analysis.subflows", FT_NONE, BASE_NONE, NULL, 0x0,
+          { "TCP subflow stream id(s)", "mptcp.analysis.subflows", FT_STRING, BASE_NONE, NULL, 0x0,
             "List all TCP connections mapped to this MPTCP connection", HFILL }},
 
         { &hf_mptcp_stream,
@@ -7913,6 +8364,7 @@ proto_register_tcp(void)
     proto_tcp_option_cc = proto_register_protocol_in_name_only("TCP Option - CC", "CC", "tcp.options.cc", proto_tcp, FT_BYTES);
     proto_tcp_option_cc_new = proto_register_protocol_in_name_only("TCP Option - CC.NEW", "CC.NEW", "tcp.options.ccnew", proto_tcp, FT_BYTES);
     proto_tcp_option_cc_echo = proto_register_protocol_in_name_only("TCP Option - CC.ECHO", "CC.ECHO", "tcp.options.ccecho", proto_tcp, FT_BYTES);
+    proto_tcp_option_ao = proto_register_protocol_in_name_only("TCP Option - TCP AO", "TCP AO", "tcp.options.ao", proto_tcp, FT_BYTES);
     proto_tcp_option_md5 = proto_register_protocol_in_name_only("TCP Option - TCP MD5 signature", "TCP MD5 signature", "tcp.options.md5", proto_tcp, FT_BYTES);
     proto_tcp_option_scps = proto_register_protocol_in_name_only("TCP Option - SCPS capabilities", "SCPS capabilities", "tcp.options.scps", proto_tcp, FT_BYTES);
     proto_tcp_option_snack = proto_register_protocol_in_name_only("TCP Option - Selective Negative Acknowledgment", "Selective Negative Acknowledgment", "tcp.options.snack", proto_tcp, FT_BYTES);
@@ -7972,6 +8424,11 @@ proto_register_tcp(void)
         "To use this option you must also enable \"Analyze TCP sequence numbers\". "
         "This takes a lot of memory but allows you to track how much data are in flight at a time and graphing it in io-graphs",
         &tcp_track_bytes_in_flight);
+    prefs_register_bool_preference(tcp_module, "bif_seq_based",
+        "Evaluate bytes in flight based on sequence numbers",
+        "Evaluate BiF on actual sequence numbers or use the historical method based on payloads (default). "
+        "This option has no effect if not used with \"Track number of bytes in flight\". ",
+        &tcp_bif_seq_based);
     prefs_register_bool_preference(tcp_module, "calculate_timestamps",
         "Calculate conversation timestamps",
         "Calculate timestamps relative to the first frame and the previous frame in the tcp conversation",
@@ -7984,6 +8441,10 @@ proto_register_tcp(void)
         "Ignore TCP Timestamps in summary",
         "Do not place the TCP Timestamps in the summary line",
         &tcp_ignore_timestamps);
+    prefs_register_bool_preference(tcp_module, "fastrt_supersedes_ooo",
+        "Fast Retransmission supersedes Out-of-Order interpretation",
+        "When interpreting ambiguous packets, give precedence to Fast Retransmission or OOO ",
+        &tcp_fastrt_precedence);
 
     prefs_register_bool_preference(tcp_module, "no_subdissector_on_error",
         "Do not call subdissectors for error packets",
@@ -8078,6 +8539,7 @@ proto_reg_handoff_tcp(void)
     dissector_add_uint("tcp.option", TCPOPT_CCNEW, create_dissector_handle( dissect_tcpopt_cc, proto_tcp_option_cc_new ));
     dissector_add_uint("tcp.option", TCPOPT_CCECHO, create_dissector_handle( dissect_tcpopt_cc, proto_tcp_option_cc_echo ));
     dissector_add_uint("tcp.option", TCPOPT_MD5, create_dissector_handle( dissect_tcpopt_md5, proto_tcp_option_md5 ));
+    dissector_add_uint("tcp.option", TCPOPT_AO, create_dissector_handle( dissect_tcpopt_ao, proto_tcp_option_ao ));
     dissector_add_uint("tcp.option", TCPOPT_SCPS, create_dissector_handle( dissect_tcpopt_scps, proto_tcp_option_scps ));
     dissector_add_uint("tcp.option", TCPOPT_SNACK, create_dissector_handle( dissect_tcpopt_snack, proto_tcp_option_snack ));
     dissector_add_uint("tcp.option", TCPOPT_RECBOUND, create_dissector_handle( dissect_tcpopt_recbound, proto_tcp_option_scpsrec ));

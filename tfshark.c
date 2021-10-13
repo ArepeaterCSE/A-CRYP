@@ -11,21 +11,17 @@
 
 #include <config.h>
 
+#define WS_LOG_DOMAIN  LOG_DOMAIN_MAIN
+
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
 #include <locale.h>
 #include <limits.h>
 
-#ifdef HAVE_GETOPT_H
-#include <getopt.h>
-#endif
+#include <wsutil/ws_getopt.h>
 
 #include <errno.h>
-
-#ifndef HAVE_GETOPT_LONG
-#include "wsutil/wsgetopt.h"
-#endif
 
 #include <glib.h>
 
@@ -34,13 +30,16 @@
 
 #include <ui/clopts_common.h>
 #include <ui/cmdarg_err.h>
+#include <ui/exit_codes.h>
 #include <ui/urls.h>
 #include <wsutil/filesystem.h>
 #include <wsutil/file_util.h>
 #include <wsutil/privileges.h>
 #include <wsutil/report_message.h>
+#include <wsutil/wslog.h>
+#include <wsutil/ws_assert.h>
 #include <cli_main.h>
-#include <version_info.h>
+#include <ui/version_info.h>
 
 #include "globals.h"
 #include <epan/timestamp.h>
@@ -58,6 +57,7 @@
 #include "ui/util.h"
 #include "ui/decode_as_utils.h"
 #include "ui/dissect_opts.h"
+#include "ui/failure_message.h"
 #include <epan/epan_dissect.h>
 #include <epan/tap.h>
 #include <epan/stat_tap_ui.h>
@@ -67,18 +67,14 @@
 #include <wiretap/wtap-int.h>
 #include <wiretap/file_wrappers.h>
 
-#include "log.h"
 #include <epan/funnel.h>
 
 #ifdef HAVE_PLUGINS
 #include <wsutil/plugins.h>
 #endif
 
-#define INVALID_OPTION 1
+/* Additional exit codes */
 #define NO_FILE_SPECIFIED 1
-#define INIT_ERROR 2
-#define INVALID_FILTER 2
-#define OPEN_ERROR 2
 
 capture_file cfile;
 
@@ -129,12 +125,8 @@ static gboolean write_finale(void);
 static const char *cf_open_error_message(int err, gchar *err_info,
     gboolean for_writing, int file_type);
 
-static void failure_warning_message(const char *msg_format, va_list ap);
-static void open_failure_message(const char *filename, int err,
-    gboolean for_writing);
-static void read_failure_message(const char *filename, int err);
-static void write_failure_message(const char *filename, int err);
-static void failure_message_cont(const char *msg_format, va_list ap);
+static void tfshark_cmdarg_err(const char *msg_format, va_list ap);
+static void tfshark_cmdarg_err_cont(const char *msg_format, va_list ap);
 
 static GHashTable *output_only_tables = NULL;
 
@@ -210,6 +202,8 @@ print_usage(FILE *output)
   fprintf(output, "  -X <key>:<value>         eXtension options, see the man page for details\n");
   fprintf(output, "  -z <statistics>          various statistics, see the man page for details\n");
 
+  ws_log_print_usage(output);
+
   fprintf(output, "\n");
   fprintf(output, "Miscellaneous:\n");
   fprintf(output, "  -h                       display this help and exit\n");
@@ -251,31 +245,6 @@ glossary_option_help(void)
 }
 
 static void
-tfshark_log_handler (const gchar *log_domain, GLogLevelFlags log_level,
-    const gchar *message, gpointer user_data)
-{
-  /* ignore log message, if log_level isn't interesting based
-     upon the console log preferences.
-     If the preferences haven't been loaded yet, display the
-     message anyway.
-
-     The default console_log_level preference value is such that only
-       ERROR, CRITICAL and WARNING level messages are processed;
-       MESSAGE, INFO and DEBUG level messages are ignored.
-
-     XXX: Aug 07, 2009: Prior tshark g_log code was hardwired to process only
-           ERROR and CRITICAL level messages so the current code is a behavioral
-           change.  The current behavior is the same as in Wireshark.
-  */
-  if (prefs_loaded && (log_level & G_LOG_LEVEL_MASK & prefs.console_log_level) == 0) {
-    return;
-  }
-
-  g_log_default_handler(log_domain, log_level, message, user_data);
-
-}
-
-static void
 print_current_user(void) {
   gchar *cur_user, *cur_group;
 
@@ -305,9 +274,9 @@ main(int argc, char *argv[])
 {
   char                *init_progfile_dir_error;
   int                  opt;
-  static const struct option long_options[] = {
-    {"help", no_argument, NULL, 'h'},
-    {"version", no_argument, NULL, 'v'},
+  static const struct ws_option long_options[] = {
+    {"help", ws_no_argument, NULL, 'h'},
+    {"version", ws_no_argument, NULL, 'v'},
     {0, 0, 0, 0 }
   };
   gboolean             arg_error = FALSE;
@@ -323,7 +292,6 @@ main(int argc, char *argv[])
   dfilter_t           *dfcode = NULL;
   gchar               *err_msg;
   e_prefs             *prefs_p;
-  int                  log_flags;
   gchar               *output_only = NULL;
 
 /*
@@ -348,6 +316,18 @@ main(int argc, char *argv[])
 #define OPTSTRING "+2C:d:e:E:hK:lo:O:qQr:R:S:t:T:u:vVxX:Y:z:"
 
   static const char    optstring[] = OPTSTRING;
+  static const struct report_message_routines tfshark_report_routines = {
+    failure_message,
+    failure_message,
+    open_failure_message,
+    read_failure_message,
+    write_failure_message,
+    cfile_open_failure_message,
+    cfile_dump_open_failure_message,
+    cfile_read_failure_message,
+    cfile_write_failure_message,
+    cfile_close_failure_message
+  };
 
   /*
    * Set the C-language locale to the native environment and set the
@@ -359,7 +339,13 @@ main(int argc, char *argv[])
   setlocale(LC_ALL, "");
 #endif
 
-  cmdarg_err_init(failure_warning_message, failure_message_cont);
+  cmdarg_err_init(tfshark_cmdarg_err, tfshark_cmdarg_err_cont);
+
+  /* Initialize log handler early so we can have proper logging during startup. */
+  ws_log_init("tfshark", vcmdarg_err);
+
+  /* Early logging command-line initialization. */
+  ws_log_parse_args(&argc, argv, vcmdarg_err, INVALID_OPTION);
 
 #ifdef _WIN32
   create_app_running_mutex();
@@ -405,20 +391,20 @@ main(int argc, char *argv[])
    * arguments we can't handle until after initializing libwireshark,
    * and then process them after initializing libwireshark?
    */
-  opterr = 0;
+  ws_opterr = 0;
 
-  while ((opt = getopt_long(argc, argv, optstring, long_options, NULL)) != -1) {
+  while ((opt = ws_getopt_long(argc, argv, optstring, long_options, NULL)) != -1) {
     switch (opt) {
     case 'C':        /* Configuration Profile */
-      if (profile_exists (optarg, FALSE)) {
-        set_profile_name (optarg);
+      if (profile_exists (ws_optarg, FALSE)) {
+        set_profile_name (ws_optarg);
       } else {
-        cmdarg_err("Configuration Profile \"%s\" does not exist", optarg);
+        cmdarg_err("Configuration Profile \"%s\" does not exist", ws_optarg);
         return 1;
       }
       break;
     case 'O':        /* Only output these protocols */
-      output_only = g_strdup(optarg);
+      output_only = g_strdup(ws_optarg);
       /* FALLTHROUGH */
     case 'V':        /* Verbose */
       print_details = TRUE;
@@ -432,7 +418,7 @@ main(int argc, char *argv[])
       print_packet_info = TRUE;
       break;
     case 'X':
-      ex_opt_add(optarg);
+      ex_opt_add(ws_optarg);
       break;
     default:
       break;
@@ -448,32 +434,24 @@ main(int argc, char *argv[])
   if (print_summary == -1)
     print_summary = (print_details || print_hex) ? FALSE : TRUE;
 
-/** Send All g_log messages to our own handler **/
-
-  log_flags =
-                    G_LOG_LEVEL_ERROR|
-                    G_LOG_LEVEL_CRITICAL|
-                    G_LOG_LEVEL_WARNING|
-                    G_LOG_LEVEL_MESSAGE|
-                    G_LOG_LEVEL_INFO|
-                    G_LOG_LEVEL_DEBUG|
-                    G_LOG_FLAG_FATAL|G_LOG_FLAG_RECURSION;
-
-  g_log_set_handler(NULL,
-                    (GLogLevelFlags)log_flags,
-                    tfshark_log_handler, NULL /* user_data */);
-  g_log_set_handler(LOG_DOMAIN_MAIN,
-                    (GLogLevelFlags)log_flags,
-                    tfshark_log_handler, NULL /* user_data */);
-
-  init_report_message(failure_warning_message, failure_warning_message,
-                      open_failure_message, read_failure_message,
-                      write_failure_message);
+  init_report_message("tfshark", &tfshark_report_routines);
 
   timestamp_set_type(TS_RELATIVE);
   timestamp_set_precision(TS_PREC_AUTO);
   timestamp_set_seconds_type(TS_SECONDS_DEFAULT);
 
+  /*
+   * Libwiretap must be initialized before libwireshark is, so that
+   * dissection-time handlers for file-type-dependent blocks can
+   * register using the file type/subtype value for the file type.
+   *
+   * XXX - TFShark shouldn't use libwiretap, as it's a file dissector
+   * and should read all files as raw bytes and then try to dissect them.
+   * It needs to handle file types its own way, because we would want
+   * to support dissecting file-type-specific blocks when dissecting
+   * capture files, but that mechanism should support plugins for
+   * other files, too, if *their* formats are extensible.
+   */
   wtap_init(TRUE);
 
   /* Register all dissectors; we must do this before checking for the
@@ -481,7 +459,7 @@ main(int argc, char *argv[])
      dissectors, and we must do it before we read the preferences, in
      case any dissectors register preferences. */
   if (!epan_init(NULL, NULL, TRUE)) {
-    exit_status = INIT_ERROR;
+    exit_status = INIT_FAILED;
     goto clean_exit;
   }
 
@@ -494,9 +472,6 @@ main(int argc, char *argv[])
 
   /* XXX Disable tap registration for now until we can get tfshark set up with
    * its own set of taps and the necessary registration function etc.
-#ifdef HAVE_PLUGINS
-  register_all_plugin_tap_listeners();
-#endif
   register_all_tap_listeners();
   */
 
@@ -569,29 +544,17 @@ main(int argc, char *argv[])
   output_fields = output_fields_new();
 
   /*
-   * To reset the options parser, set optreset to 1 on platforms that
-   * have optreset (documented in *BSD and macOS, apparently present but
-   * not documented in Solaris - the Illumos repository seems to
-   * suggest that the first Solaris getopt_long(), at least as of 2004,
-   * was based on the NetBSD one, it had optreset) and set optind to 1,
-   * and set optind to 0 otherwise (documented as working in the GNU
-   * getopt_long().  Setting optind to 0 didn't originally work in the
-   * NetBSD one, but that was added later - we don't want to depend on
-   * it if we have optreset).
+   * To reset the options parser, set ws_optreset to 1 and set ws_optind to 1.
    *
-   * Also reset opterr to 1, so that error messages are printed by
+   * Also reset ws_opterr to 1, so that error messages are printed by
    * getopt_long().
    */
-#ifdef HAVE_OPTRESET
-  optreset = 1;
-  optind = 1;
-#else
-  optind = 0;
-#endif
-  opterr = 1;
+  ws_optreset = 1;
+  ws_optind = 1;
+  ws_opterr = 1;
 
   /* Now get our args */
-  while ((opt = getopt_long(argc, argv, optstring, long_options, NULL)) != -1) {
+  while ((opt = ws_getopt_long(argc, argv, optstring, long_options, NULL)) != -1) {
     switch (opt) {
     case '2':        /* Perform two pass analysis */
       perform_two_pass_analysis = TRUE;
@@ -601,12 +564,12 @@ main(int argc, char *argv[])
       break;
     case 'e':
       /* Field entry */
-      output_fields_add(output_fields, optarg);
+      output_fields_add(output_fields, ws_optarg);
       break;
     case 'E':
       /* Field option */
-      if (!output_fields_set_option(output_fields, optarg)) {
-        cmdarg_err("\"%s\" is not a valid field output option=value pair.", optarg);
+      if (!output_fields_set_option(output_fields, ws_optarg)) {
+        cmdarg_err("\"%s\" is not a valid field output option=value pair.", ws_optarg);
         output_fields_list_options(stderr);
         exit_status = INVALID_OPTION;
         goto clean_exit;
@@ -648,13 +611,13 @@ main(int argc, char *argv[])
     {
       char *errmsg = NULL;
 
-      switch (prefs_set_pref(optarg, &errmsg)) {
+      switch (prefs_set_pref(ws_optarg, &errmsg)) {
 
       case PREFS_SET_OK:
         break;
 
       case PREFS_SET_SYNTAX_ERR:
-        cmdarg_err("Invalid -o flag \"%s\"%s%s", optarg,
+        cmdarg_err("Invalid -o flag \"%s\"%s%s", ws_optarg,
             errmsg ? ": " : "", errmsg ? errmsg : "");
         g_free(errmsg);
         return 1;
@@ -662,7 +625,7 @@ main(int argc, char *argv[])
 
       case PREFS_SET_NO_SUCH_PREF:
       case PREFS_SET_OBSOLETE:
-        cmdarg_err("-o flag \"%s\" specifies unknown preference", optarg);
+        cmdarg_err("-o flag \"%s\" specifies unknown preference", ws_optarg);
         exit_status = INVALID_OPTION;
         goto clean_exit;
         break;
@@ -677,35 +640,35 @@ main(int argc, char *argv[])
       really_quiet = TRUE;
       break;
     case 'r':        /* Read capture file x */
-      cf_name = g_strdup(optarg);
+      cf_name = g_strdup(ws_optarg);
       break;
     case 'R':        /* Read file filter */
-      rfilter = optarg;
+      rfilter = ws_optarg;
       break;
     case 'S':        /* Set the line Separator to be printed between packets */
-      separator = g_strdup(optarg);
+      separator = g_strdup(ws_optarg);
       break;
     case 'T':        /* printing Type */
-      if (strcmp(optarg, "text") == 0) {
+      if (strcmp(ws_optarg, "text") == 0) {
         output_action = WRITE_TEXT;
         print_format = PR_FMT_TEXT;
-      } else if (strcmp(optarg, "ps") == 0) {
+      } else if (strcmp(ws_optarg, "ps") == 0) {
         output_action = WRITE_TEXT;
         print_format = PR_FMT_PS;
-      } else if (strcmp(optarg, "pdml") == 0) {
+      } else if (strcmp(ws_optarg, "pdml") == 0) {
         output_action = WRITE_XML;
         print_details = TRUE;   /* Need details */
         print_summary = FALSE;  /* Don't allow summary */
-      } else if (strcmp(optarg, "psml") == 0) {
+      } else if (strcmp(ws_optarg, "psml") == 0) {
         output_action = WRITE_XML;
         print_details = FALSE;  /* Don't allow details */
         print_summary = TRUE;   /* Need summary */
-      } else if (strcmp(optarg, "fields") == 0) {
+      } else if (strcmp(ws_optarg, "fields") == 0) {
         output_action = WRITE_FIELDS;
         print_details = TRUE;   /* Need full tree info */
         print_summary = FALSE;  /* Don't allow summary */
       } else {
-        cmdarg_err("Invalid -T parameter \"%s\"; it must be one of:", optarg);                   /* x */
+        cmdarg_err("Invalid -T parameter \"%s\"; it must be one of:", ws_optarg);                   /* x */
         cmdarg_err_cont("\t\"fields\" The values of fields specified with the -e option, in a form\n"
                         "\t         specified by the -E option.\n"
                         "\t\"pdml\"   Packet Details Markup Language, an XML-based format for the\n"
@@ -742,7 +705,7 @@ main(int argc, char *argv[])
       /* already processed; just ignore it now */
       break;
     case 'Y':
-      dfilter = optarg;
+      dfilter = ws_optarg;
       break;
     case 'z':
       /* We won't call the init function for the stat this soon
@@ -750,13 +713,13 @@ main(int argc, char *argv[])
          by the preferences set callback) from being used as
          part of a tap filter.  Instead, we just add the argument
          to a list of stat arguments. */
-      if (strcmp("help", optarg) == 0) {
+      if (strcmp("help", ws_optarg) == 0) {
         fprintf(stderr, "tfshark: The available statistics for the \"-z\" option are:\n");
         list_stat_cmd_args();
         goto clean_exit;
       }
-      if (!process_stat_cmd_arg(optarg)) {
-        cmdarg_err("Invalid -z argument \"%s\"; it must be one of:", optarg);
+      if (!process_stat_cmd_arg(ws_optarg)) {
+        cmdarg_err("Invalid -z argument \"%s\"; it must be one of:", ws_optarg);
         list_stat_cmd_args();
         exit_status = INVALID_OPTION;
         goto clean_exit;
@@ -770,7 +733,7 @@ main(int argc, char *argv[])
     case LONGOPT_ENABLE_HEURISTIC: /* enable heuristic dissection of protocol */
     case LONGOPT_DISABLE_HEURISTIC: /* disable heuristic dissection of protocol */
     case LONGOPT_ENABLE_PROTOCOL: /* enable dissection of protocol (that is disabled by default) */
-      if (!dissect_opts_handle_opt(opt, optarg)) {
+      if (!dissect_opts_handle_opt(opt, ws_optarg)) {
         exit_status = INVALID_OPTION;
         goto clean_exit;
       }
@@ -806,14 +769,14 @@ main(int argc, char *argv[])
 
   /* If no display filter has been specified, and there are still command-
      line arguments, treat them as the tokens of a display filter. */
-  if (optind < argc) {
+  if (ws_optind < argc) {
     if (dfilter != NULL) {
       cmdarg_err("Display filters were specified both with \"-Y\" "
           "and with additional command-line arguments.");
       exit_status = INVALID_OPTION;
       goto clean_exit;
     }
-    dfilter = get_args_as_string(argc, argv, optind);
+    dfilter = get_args_as_string(argc, argv, ws_optind);
   }
 
   /* if "-q" wasn't specified, we should print packet information */
@@ -907,7 +870,7 @@ main(int argc, char *argv[])
         break;
 
       default:
-        g_assert_not_reached();
+        ws_assert_not_reached();
       }
     }
   }
@@ -1250,7 +1213,7 @@ local_wtap_read(capture_file *cf, wtap_rec *file_rec _U_, int *err, gchar **err_
      * but the read routine didn't set this packet's
      * encapsulation type.
      */
-    g_assert(wth->rec.rec_header.packet_header.pkt_encap != WTAP_ENCAP_PER_PACKET);
+    ws_assert(wth->rec.rec_header.packet_header.pkt_encap != WTAP_ENCAP_PER_PACKET);
 #endif
 
     return TRUE; /* success */
@@ -1658,7 +1621,7 @@ write_preamble(capture_file *cf)
     return !ferror(stdout);
 
   default:
-    g_assert_not_reached();
+    ws_assert_not_reached();
     return FALSE;
   }
 }
@@ -1958,7 +1921,7 @@ print_packet(capture_file *cf, epan_dissect_t *edt)
         write_psml_columns(edt, stdout, FALSE);
         return !ferror(stdout);
       case WRITE_FIELDS: /*No non-verbose "fields" format */
-        g_assert_not_reached();
+        ws_assert_not_reached();
         break;
       }
     }
@@ -2020,7 +1983,7 @@ write_finale(void)
     return !ferror(stdout);
 
   default:
-    g_assert_not_reached();
+    ws_assert_not_reached();
     return FALSE;
   }
 }
@@ -2222,11 +2185,10 @@ cf_open_error_message(int err, gchar *err_info _U_, gboolean for_writing,
 }
 
 /*
- * General errors and warnings are reported with an console message
- * in TFShark.
+ * Report an error in command-line arguments.
  */
 static void
-failure_warning_message(const char *msg_format, va_list ap)
+tfshark_cmdarg_err(const char *msg_format, va_list ap)
 {
   fprintf(stderr, "tfshark: ");
   vfprintf(stderr, msg_format, ap);
@@ -2234,41 +2196,10 @@ failure_warning_message(const char *msg_format, va_list ap)
 }
 
 /*
- * Open/create errors are reported with an console message in TFShark.
- */
-static void
-open_failure_message(const char *filename, int err, gboolean for_writing)
-{
-  fprintf(stderr, "tfshark: ");
-  fprintf(stderr, file_open_error_message(err, for_writing), filename);
-  fprintf(stderr, "\n");
-}
-
-/*
- * Read errors are reported with an console message in TFShark.
- */
-static void
-read_failure_message(const char *filename, int err)
-{
-  cmdarg_err("An error occurred while reading from the file \"%s\": %s.",
-          filename, g_strerror(err));
-}
-
-/*
- * Write errors are reported with an console message in TFShark.
- */
-static void
-write_failure_message(const char *filename, int err)
-{
-  cmdarg_err("An error occurred while writing to the file \"%s\": %s.",
-          filename, g_strerror(err));
-}
-
-/*
  * Report additional information for an error in command-line arguments.
  */
 static void
-failure_message_cont(const char *msg_format, va_list ap)
+tfshark_cmdarg_err_cont(const char *msg_format, va_list ap)
 {
   vfprintf(stderr, msg_format, ap);
   fprintf(stderr, "\n");

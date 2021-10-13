@@ -3565,7 +3565,7 @@ proto_register_capwap_control(void)
         },
         { &hf_capwap_control_header_msg_type_enterprise_nbr,
             { "Message Type (Enterprise Number)", "capwap.control.header.message_type.enterprise_number",
-              FT_UINT32, BASE_ENTERPRISES, STRINGS_ENTERPRISES, 0x0,
+              FT_UINT24, BASE_ENTERPRISES, STRINGS_ENTERPRISES, 0x0,
               NULL, HFILL }
         },
         { &hf_capwap_control_header_msg_type_enterprise_specific,
@@ -4717,12 +4717,12 @@ proto_register_capwap_control(void)
         },
         { &hf_capwap_msg_element_type_ieee80211_station_session_key_flags_a,
             { "Flag A", "capwap.control.message_element.ieee80211_station_session_key.flags_a",
-              FT_BOOLEAN, 1, NULL, 0x2000,
+              FT_BOOLEAN, 16, NULL, 0x2000,
               NULL, HFILL }
         },
         { &hf_capwap_msg_element_type_ieee80211_station_session_key_flags_c,
             { "Flag C", "capwap.control.message_element.ieee80211_station_session_key.flags_c",
-              FT_BOOLEAN, 1, NULL, 0x1000,
+              FT_BOOLEAN, 16, NULL, 0x1000,
               NULL, HFILL }
         },
         { &hf_capwap_msg_element_type_ieee80211_station_session_key_pairwire_tsc,
@@ -5438,7 +5438,7 @@ proto_register_capwap_control(void)
         },
         { &hf_capwap_fortinet_mesh_eth_bridge_enable,
             { "Mesh Eth Bridge Enable", "capwap.control.fortinet.mesh_eth_bridge.enable",
-              FT_UINT32, BASE_DEC, NULL, 0x0,
+              FT_UINT8, BASE_DEC, NULL, 0x0,
               NULL, HFILL }
         },
         { &hf_capwap_fortinet_mesh_eth_bridge_type,
@@ -5459,7 +5459,7 @@ proto_register_capwap_control(void)
         { &hf_capwap_fortinet_txpwr,
             { "TX Power", "capwap.control.fortinet.tx_power",
               FT_UINT16, BASE_DEC, NULL, 0x0,
-              "In Pourcentage", HFILL }
+              "In Percentage", HFILL }
         },
         { &hf_capwap_fortinet_wids_enable_rid,
             { "Radio ID", "capwap.control.fortinet.wids_enable.rid",

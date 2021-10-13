@@ -33,9 +33,13 @@ for FILE in $COMMIT_FILES; do
     then
         continue
     fi
-    # capture-wpcap.c: this compiles, and is compiled,
+    # extcap/{etwdump.c,etl.c,etw_message.c}: those compile, and are compiled,
     # only on Windows
-    if test \( "$FILE_BASENAME" = "capture-wpcap.c" \)
+    # The same applies to capture-wpcap.c
+    if test \( "$FILE_BASENAME" = "etwdump.c" -o \
+               "$FILE_BASENAME" = "etl.c" -o \
+               "$FILE_BASENAME" = "etw_message.c" -o \
+               "$FILE_BASENAME" = "capture-wpcap.c" \)
     then
         continue
     fi

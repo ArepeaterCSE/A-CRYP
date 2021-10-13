@@ -1,4 +1,4 @@
--- ﻿3GPP TS 38.331 V16.2.0 (2020-09)
+-- 3GPP TS 38.331 V16.6.0 (2021-09)
 
 NR-RRC-Definitions DEFINITIONS AUTOMATIC TAGS ::=
 
@@ -707,7 +707,7 @@ RRCReconfiguration-v1610-IEs ::=        SEQUENCE {
     dedicatedPosSysInfoDelivery-r16         OCTET STRING (CONTAINING PosSystemInformation-r16-IEs)               OPTIONAL, -- Need N
     sl-ConfigDedicatedNR-r16                CHOICE {release NULL, setup SL-ConfigDedicatedNR-r16}                              OPTIONAL, -- Need M
     sl-ConfigDedicatedEUTRA-Info-r16        CHOICE {release NULL, setup SL-ConfigDedicatedEUTRA-Info-r16}                      OPTIONAL, -- Need M
-    smtc-r16                                SSB-MTC                                                              OPTIONAL, -- Need S
+    targetCellSMTC-SCG-r16                  SSB-MTC                                                              OPTIONAL, -- Need S
     nonCriticalExtension                    SEQUENCE {}                                                          OPTIONAL
 }
 
@@ -794,6 +794,11 @@ RRCReconfigurationComplete-v1560-IEs ::=    SEQUENCE {
 RRCReconfigurationComplete-v1610-IEs ::=    SEQUENCE {
     ue-MeasurementsAvailable-r16                UE-MeasurementsAvailable-r16                                            OPTIONAL,
     needForGapsInfoNR-r16                       NeedForGapsInfoNR-r16                                                   OPTIONAL,
+    nonCriticalExtension                        RRCReconfigurationComplete-v1640-IEs                                    OPTIONAL
+}
+
+RRCReconfigurationComplete-v1640-IEs ::=    SEQUENCE {
+    uplinkTxDirectCurrentTwoCarrierList-r16     UplinkTxDirectCurrentTwoCarrierList-r16                                 OPTIONAL,
     nonCriticalExtension                        SEQUENCE {}                                                             OPTIONAL
 }
 
@@ -844,6 +849,11 @@ RRCRelease-v1540-IEs ::=            SEQUENCE {
 RRCRelease-v1610-IEs ::=            SEQUENCE {
     voiceFallbackIndication-r16        ENUMERATED {true}                             OPTIONAL, -- Need N
     measIdleConfig-r16                 CHOICE {release NULL, setup MeasIdleConfigDedicated-r16}    OPTIONAL, -- Need M
+    nonCriticalExtension               RRCRelease-v1650-IEs                          OPTIONAL
+}
+
+RRCRelease-v1650-IEs ::=            SEQUENCE {
+    mpsPriorityIndication-r16          ENUMERATED {true}                             OPTIONAL, -- Cond Redirection2
     nonCriticalExtension               SEQUENCE {}                                   OPTIONAL
 }
 
@@ -997,7 +1007,12 @@ RRCResumeComplete-v1610-IEs ::=         SEQUENCE {
     mobilityHistoryAvail-r16                ENUMERATED {true}                                                       OPTIONAL,
     mobilityState-r16                       ENUMERATED {normal, medium, high, spare}                                OPTIONAL,
     needForGapsInfoNR-r16                   NeedForGapsInfoNR-r16                                                   OPTIONAL,
-    nonCriticalExtension                    SEQUENCE{}                                                              OPTIONAL
+    nonCriticalExtension                    RRCResumeComplete-v1640-IEs                                             OPTIONAL
+}
+
+RRCResumeComplete-v1640-IEs ::=         SEQUENCE {
+    uplinkTxDirectCurrentTwoCarrierList-r16 UplinkTxDirectCurrentTwoCarrierList-r16                                 OPTIONAL,
+    nonCriticalExtension                    SEQUENCE {}                                                             OPTIONAL
 }
 
 -- TAG-RRCRESUMECOMPLETE-STOP
@@ -1193,8 +1208,8 @@ SCGFailureInformationEUTRA-v1590-IEs ::=  SEQUENCE {
 FailureReportSCG-EUTRA ::=                       SEQUENCE {
     failureType                                           ENUMERATED {
                                                                        t313-Expiry, randomAccessProblem,rlc-MaxNumRetx,
-                                                                             scg-ChangeFailure,scg-lbtFailure-r16,
-                                                                             beamFailureRecoveryFailure-r16, t312-Expiry-r16, spare},
+                                                                             scg-ChangeFailure, spare4,
+                                                                             spare3, spare2, spare1},
     measResultFreqListMRDC                             MeasResultFreqListFailMRDC                                                   OPTIONAL,
     measResultSCG-FailureMRDC                         OCTET STRING                                                         OPTIONAL,
     ...,
@@ -1296,10 +1311,19 @@ SIB1-v1610-IEs ::=               SEQUENCE {
     idleModeMeasurementsEUTRA-r16    ENUMERATED{true}                                                   OPTIONAL,  -- Need R
     idleModeMeasurementsNR-r16       ENUMERATED{true}                                                   OPTIONAL,  -- Need R
     posSI-SchedulingInfo-r16         PosSI-SchedulingInfo-r16                                           OPTIONAL,  -- Need R
+    nonCriticalExtension             SIB1-v1630-IEs                                                     OPTIONAL
+}
+
+SIB1-v1630-IEs ::=               SEQUENCE {
+    uac-BarringInfo-v1630            SEQUENCE {
+        uac-AC1-SelectAssistInfo-r16     SEQUENCE (SIZE (2..maxPLMN)) OF UAC-AC1-SelectAssistInfo-r16
+    }                                                                                                   OPTIONAL,  -- Need R
     nonCriticalExtension             SEQUENCE {}                                                        OPTIONAL
 }
 
 UAC-AccessCategory1-SelectionAssistanceInfo ::=    ENUMERATED {a, b, c}
+
+UAC-AC1-SelectAssistInfo-r16 ::=     ENUMERATED {a, b, c, notConfigured}
 
 -- TAG-SIB1-STOP
 -- TAG-SIDELINKUEINFORMATIONNR-START
@@ -1546,7 +1570,7 @@ ReducedMaxCCs-r16 ::=               SEQUENCE {
 SL-UE-AssistanceInformationNR-r16 ::= SEQUENCE (SIZE (1..maxNrofTrafficPattern-r16)) OF SL-TrafficPatternInfo-r16
 
 SL-TrafficPatternInfo-r16::=          SEQUENCE {
-    trafficPeriodicity-r16                ENUMERATED {ms20,ms50, ms100, ms200, ms300, ms400, ms500, ms600, ms700, ms800, ms900, ms1000},
+    trafficPeriodicity-r16                ENUMERATED {ms20, ms50, ms100, ms200, ms300, ms400, ms500, ms600, ms700, ms800, ms900, ms1000},
     timingOffset-r16                      INTEGER (0..10239),
     messageSize-r16                       BIT STRING (SIZE (8)),
     sl-QoS-FlowIdentity-r16               SL-QoS-FlowIdentity-r16
@@ -1566,7 +1590,7 @@ UECapabilityEnquiry ::=             SEQUENCE {
 UECapabilityEnquiry-IEs ::=         SEQUENCE {
     ue-CapabilityRAT-RequestList        UE-CapabilityRAT-RequestList,
     lateNonCriticalExtension            OCTET STRING                                                            OPTIONAL,
-    ue-CapabilityEnquiryExt             OCTET STRING (CONTAINING UECapabilityEnquiry-v1560-IEs)                 OPTIONAL
+    ue-CapabilityEnquiryExt             OCTET STRING (CONTAINING UECapabilityEnquiry-v1560-IEs)                 OPTIONAL --  Need N
 }
 
 UECapabilityEnquiry-v1560-IEs ::=   SEQUENCE {
@@ -1665,7 +1689,8 @@ LogMeasInfo-r16 ::=                  SEQUENCE {
         measResultNeighCellListNR            MeasResultListLogging2NR-r16        OPTIONAL,
         measResultNeighCellListEUTRA         MeasResultList2EUTRA-r16            OPTIONAL
     },
-    anyCellSelectionDetected-r16         ENUMERATED {true}                   OPTIONAL
+    anyCellSelectionDetected-r16         ENUMERATED {true}                   OPTIONAL,
+    ...
 }
 
 ConnEstFailReport-r16 ::=            SEQUENCE {
@@ -1712,10 +1737,11 @@ RA-Report-r16 ::=                    SEQUENCE {
             carrierFreq-r16                      ARFCN-ValueNR
         }
     },
-    ra-InformationCommon-r16             RA-InformationCommon-r16,
+    ra-InformationCommon-r16             RA-InformationCommon-r16                         OPTIONAL,
     raPurpose-r16                        ENUMERATED {accessRelated, beamFailureRecovery, reconfigurationWithSync, ulUnSynchronized,
                                                     schedulingRequestFailure, noPUCCHResourceAvailable, requestForOtherSI,
-                                                    spare9, spare8, spare7, spare6, spare5, spare4, spare3, spare2, spare1}
+                                                    spare9, spare8, spare7, spare6, spare5, spare4, spare3, spare2, spare1},
+    ...
 }
 
 RA-InformationCommon-r16 ::=         SEQUENCE {
@@ -1728,10 +1754,16 @@ RA-InformationCommon-r16 ::=         SEQUENCE {
     msg1-SubcarrierSpacingCFRA-r16       SubcarrierSpacing                                OPTIONAL,
     msg1-FDM-r16                         ENUMERATED {one, two, four, eight}               OPTIONAL,
     msg1-FDMCFRA-r16                     ENUMERATED {one, two, four, eight}               OPTIONAL,
-    perRAInfoList-r16                    PerRAInfoList-r16
+    perRAInfoList-r16                    PerRAInfoList-r16,
+    ...,
+    [[
+    perRAInfoListExt-v1660               PerRAInfoListExt-v1660                           OPTIONAL
+    ]]
 }
 
 PerRAInfoList-r16 ::= SEQUENCE (SIZE (1..200)) OF PerRAInfo-r16
+
+PerRAInfoListExt-v1660 ::= SEQUENCE (SIZE (1..200)) OF PerRACSI-RSInfoExt-v1660
 
 PerRAInfo-r16 ::=                    CHOICE {
     perRASSBInfoList-r16                 PerRASSBInfo-r16,
@@ -1747,6 +1779,10 @@ PerRASSBInfo-r16 ::=                 SEQUENCE {
 PerRACSI-RSInfo-r16 ::=              SEQUENCE {
     csi-RS-Index-r16                     CSI-RS-Index,
     numberOfPreamblesSentOnCSI-RS-r16    INTEGER (1..200)
+}
+
+PerRACSI-RSInfoExt-v1660 ::=         SEQUENCE {
+    csi-RS-Index-v1660                   INTEGER (1..96)                     OPTIONAL
 }
 
 PerRAAttemptInfoList-r16 ::=         SEQUENCE (SIZE (1..200)) OF PerRAAttemptInfo-r16
@@ -1789,7 +1825,7 @@ RLF-Report-r16 ::=                   CHOICE {
             nrReconnectCellId-r16                CGI-Info-Logging-r16,
             eutraReconnectCellId-r16             CGI-InfoEUTRALogging
         }                                                                                        OPTIONAL,
-        timeUntilReconnection-16             TimeUntilReconnection-16                            OPTIONAL,
+        timeUntilReconnection-r16            TimeUntilReconnection-r16                           OPTIONAL,
         reestablishmentCellId-r16            CGI-Info-Logging-r16                                OPTIONAL,
         timeConnFailure-r16                  INTEGER (0..1023)                                   OPTIONAL,
         timeSinceFailure-r16                 TimeSinceFailure-r16,
@@ -1800,7 +1836,10 @@ RLF-Report-r16 ::=                   CHOICE {
         locationInfo-r16                     LocationInfo-r16                                    OPTIONAL,
         noSuitableCellFound-r16              ENUMERATED {true}                                   OPTIONAL,
         ra-InformationCommon-r16             RA-InformationCommon-r16                            OPTIONAL,
-        ...
+        ...,
+        [[
+        csi-rsRLMConfigBitmap-v1650          BIT STRING (SIZE (96))                              OPTIONAL
+        ]]
     },
     eutra-RLF-Report-r16                 SEQUENCE {
         failedPCellId-EUTRA                  CGI-InfoEUTRALogging,
@@ -1857,7 +1896,7 @@ TimeSinceFailure-r16 ::= INTEGER (0..172800)
 
 MobilityHistoryReport-r16 ::= VisitedCellInfoList-r16
 
-TimeUntilReconnection-16 ::= INTEGER (0..172800)
+TimeUntilReconnection-r16 ::= INTEGER (0..172800)
 
 -- TAG-UEINFORMATIONRESPONSE-STOP
 -- TAG-ULDEDICATEDMESSAGESEGMENT-START
@@ -1936,7 +1975,7 @@ ULInformationTransferMRDC-IEs::=           SEQUENCE {
 -- TAG-SETUPRELEASE-START
 
 -- WS modification: asn2wrs does not support this syntax; replace all occurrences
--- CHOICE {release NULL, setup  ElementTypeParam } ::= CHOICE {
+-- CHOICE {release NULL, setup ElementTypeParam } ::= CHOICE {
 --     release         NULL,
 --     setup           ElementTypeParam
 -- }
@@ -2313,7 +2352,7 @@ SL-EUTRA-AnchorCarrierFreqList-r16 ::= SEQUENCE (SIZE (1..maxFreqSL-EUTRA-r16)) 
 
 SIB13-r16 ::=                       SEQUENCE {
     sl-V2X-ConfigCommon-r16             OCTET STRING,
-    sl-Bandwidth-r16                    OCTET STRING,
+    dummy                               OCTET STRING,
     tdd-Config-r16                      OCTET STRING,
     lateNonCriticalExtension            OCTET STRING                          OPTIONAL,
     ...
@@ -2383,7 +2422,7 @@ PosSI-SchedulingInfo-r16 ::=               SEQUENCE {
     posSchedulingInfoList-r16                  SEQUENCE (SIZE (1..maxSI-Message)) OF PosSchedulingInfo-r16,
     posSI-RequestConfig-r16                        SI-RequestConfig                                 OPTIONAL,  -- Cond MSG-1
     posSI-RequestConfigSUL-r16                     SI-RequestConfig                                 OPTIONAL,  -- Cond SUL-MSG-1
-	...
+    ...
 }
 
 PosSchedulingInfo-r16 ::= SEQUENCE {
@@ -2465,7 +2504,7 @@ ARFCN-ValueUTRA-FDD-r16 ::=                INTEGER (0..16383)
 AvailabilityCombinationsPerCell-r16 ::=     SEQUENCE {
     availabilityCombinationsPerCellIndex-r16     AvailabilityCombinationsPerCellIndex-r16,
     iab-DU-CellIdentity-r16                      CellIdentity,
-    positionInDCI-AI-r16                         INTEGER(0..maxAI-DCI-PayloadSize-r16-1)                              OPTIONAL, -- Need M
+    positionInDCI-AI-r16                         INTEGER(0..maxAI-DCI-PayloadSize-1-r16)                              OPTIONAL, -- Need M
     availabilityCombinations-r16                 SEQUENCE (SIZE (1..maxNrofAvailabilityCombinationsPerSet-r16)) OF AvailabilityCombination-r16,
     ...
 }
@@ -2477,7 +2516,7 @@ AvailabilityCombination-r16 ::=         SEQUENCE {
     resourceAvailability-r16                SEQUENCE (SIZE (1..maxNrofResourceAvailabilityPerCombination-r16)) OF INTEGER (0..7)
 }
 
-AvailabilityCombinationId-r16 ::=       INTEGER (0..maxNrofAvailabilityCombinationsPerSet-r16-1)
+AvailabilityCombinationId-r16 ::=       INTEGER (0..maxNrofAvailabilityCombinationsPerSet-1-r16)
 
 -- TAG-AVAILABILITYCOMBINATIONSPERCELL-STOP
 -- TAG-AVAILABILITYINDICATOR-START
@@ -2520,7 +2559,10 @@ BeamFailureRecoveryConfig ::=       SEQUENCE {
     ]],
     [[
     ra-PrioritizationTwoStep-r16        RA-Prioritization                                                         OPTIONAL, -- Need R
-    candidateBeamRSListExt-v1610        CHOICE {release NULL, setup CandidateBeamRSListExt-r16 }                                OPTIONAL -- Need M
+    candidateBeamRSListExt-v1610        CHOICE {release NULL, setup CandidateBeamRSListExt-r16 }                                OPTIONAL  -- Need M
+    ]],
+    [[
+    spCell-BFR-CBRA-r16                 ENUMERATED {true}                                                         OPTIONAL  -- Need R
     ]]
 }
 
@@ -2575,18 +2617,6 @@ BetaOffsets ::=                     SEQUENCE {
 }
 
 -- TAG-BETAOFFSETS-STOP
--- TAG-BHRLCCHANNELCONFIG-START
-
-BH-RLC-ChannelConfig-r16::=      SEQUENCE {
-    bh-LogicalChannelIdentity-r16    BH-LogicalChannelIdentity-r16     OPTIONAL,   -- Cond LCH-SetupOnly
-    bh-RLC-ChannelID-r16             BH-RLC-ChannelID-r16,
-    reestablishRLC-r16               ENUMERATED {true}                 OPTIONAL,   -- Need N
-    rlc-Config-r16                   RLC-Config                        OPTIONAL,   -- Cond LCH-Setup
-    mac-LogicalChannelConfig-r16     LogicalChannelConfig              OPTIONAL,   -- Cond LCH-Setup
-    ...
-}
-
--- TAG-BHRLCCHANNELCONFIG-STOP
 -- TAG-BHLOGICALCHANNELIDENTITY-START
 
 BH-LogicalChannelIdentity-r16 ::=    CHOICE {
@@ -2600,6 +2630,18 @@ BH-LogicalChannelIdentity-r16 ::=    CHOICE {
 BH-LogicalChannelIdentity-Ext-r16 ::=   INTEGER (320.. maxLC-ID-Iab-r16)
 
 -- TAG-BHLOGICALCHANNELIDENTITYEXT-STOP
+-- TAG-BHRLCCHANNELCONFIG-START
+
+BH-RLC-ChannelConfig-r16::=      SEQUENCE {
+    bh-LogicalChannelIdentity-r16    BH-LogicalChannelIdentity-r16     OPTIONAL,   -- Cond LCH-SetupOnly
+    bh-RLC-ChannelID-r16             BH-RLC-ChannelID-r16,
+    reestablishRLC-r16               ENUMERATED {true}                 OPTIONAL,   -- Need N
+    rlc-Config-r16                   RLC-Config                        OPTIONAL,   -- Cond LCH-Setup
+    mac-LogicalChannelConfig-r16     LogicalChannelConfig              OPTIONAL,   -- Cond LCH-Setup
+    ...
+}
+
+-- TAG-BHRLCCHANNELCONFIG-STOP
 -- TAG-BHRLCCHANNELID-START
 
 BH-RLC-ChannelID-r16 ::=    BIT STRING (SIZE (16))
@@ -2624,7 +2666,6 @@ BWP ::=                             SEQUENCE {
     subcarrierSpacing                   SubcarrierSpacing,
     cyclicPrefix                        ENUMERATED { extended }                                                 OPTIONAL    -- Need R
 }
-
 
 -- TAG-BWP-STOP
 -- TAG-BWP-DOWNLINK-START
@@ -2741,7 +2782,7 @@ ConfiguredGrantConfigType2DeactivationStateList-r16  ::=
 -- TAG-CELLACCESSRELATEDINFO-START
 
 CellAccessRelatedInfo   ::=         SEQUENCE {
-    plmn-IdentityList                   PLMN-IdentityInfoList,
+    plmn-IdentityInfoList               PLMN-IdentityInfoList,
     cellReservedForOtherUse             ENUMERATED {true}             OPTIONAL,   -- Need R
     ...,
     [[
@@ -2811,6 +2852,9 @@ CellGroupConfig ::=                        SEQUENCE {
     simultaneousSpatial-UpdatedList2-r16       SEQUENCE (SIZE (1..maxNrofServingCellsTCI-r16)) OF ServCellIndex        OPTIONAL,   -- Need R
     uplinkTxSwitchingOption-r16                ENUMERATED {switchedUL, dualUL}                                         OPTIONAL,   -- Need R
     uplinkTxSwitchingPowerBoosting-r16         ENUMERATED {enabled}                                                    OPTIONAL    -- Need R
+    ]],
+    [[
+    reportUplinkTxDirectCurrentTwoCarrier-r16  ENUMERATED {true}                                                       OPTIONAL    -- Need N
     ]]
 }
 
@@ -2919,6 +2963,9 @@ CGI-InfoNR ::=                    SEQUENCE {
     ...,
     [[
     npn-IdentityInfoList-r16            NPN-IdentityInfoList-r16            OPTIONAL
+    ]],
+    [[
+    cellReservedForOtherUse-r16         ENUMERATED {true}                   OPTIONAL
     ]]
 }
 
@@ -3120,7 +3167,7 @@ ConfiguredGrantConfig ::=           SEQUENCE {
     configuredGrantTimer                INTEGER (1..64)                                                         OPTIONAL,   -- Need R
     rrc-ConfiguredUplinkGrant           SEQUENCE {
         timeDomainOffset                    INTEGER (0..5119),
-        timeDomainAllocation                INTEGER  (0..15),
+        timeDomainAllocation                INTEGER (0..15),
         frequencyDomainAllocation           BIT STRING (SIZE(18)),
         antennaPort                         INTEGER (0..31),
         dmrs-SeqInitialization              INTEGER (0..1)                                                          OPTIONAL,   -- Need R
@@ -3146,9 +3193,9 @@ ConfiguredGrantConfig ::=           SEQUENCE {
     cg-nrofPUSCH-InSlot-r16                 INTEGER (1..7)                                              OPTIONAL,   -- Need R
     cg-nrofSlots-r16                        INTEGER (1..40)                                             OPTIONAL,   -- Need R
     cg-StartingOffsets-r16                  CG-StartingOffsets-r16                                      OPTIONAL,   -- Need R
-    cg-UCI-Multiplexing                     ENUMERATED {enabled}                                        OPTIONAL,   -- Need R
+    cg-UCI-Multiplexing-r16                 ENUMERATED {enabled}                                        OPTIONAL,   -- Need R
     cg-COT-SharingOffset-r16                INTEGER (1..39)                                             OPTIONAL,   -- Need R
-    betaOffsetCG-UCI-r16                    INTEGER (0.. 31)                                            OPTIONAL,   -- Need R
+    betaOffsetCG-UCI-r16                    INTEGER (0..31)                                            OPTIONAL,   -- Need R
     cg-COT-SharingList-r16                  SEQUENCE (SIZE (1..1709)) OF CG-COT-Sharing-r16             OPTIONAL,   -- Need R
     harq-ProcID-Offset-r16                  INTEGER (0..15)                                             OPTIONAL,   -- Need M
     harq-ProcID-Offset2-r16                 INTEGER (0..15)                                             OPTIONAL,   -- Need M
@@ -3170,8 +3217,8 @@ CG-UCI-OnPUSCH ::= CHOICE {
 CG-COT-Sharing-r16 ::= CHOICE {
     noCOT-Sharing-r16                   NULL,
     cot-Sharing-r16                     SEQUENCE {
-         duration-r16                       INTEGER (1.. 39),
-         offset-r16                         INTEGER (1.. 39),
+         duration-r16                       INTEGER (1..39),
+         offset-r16                         INTEGER (1..39),
          channelAccessPriority-r16          INTEGER (1..4)
     }
 }
@@ -3186,12 +3233,12 @@ CG-StartingOffsets-r16 ::= SEQUENCE {
 -- TAG-CONFIGUREDGRANTCONFIG-STOP
 -- TAG-CONFIGUREDGRANTCONFIGINDEX-START
 
-ConfiguredGrantConfigIndex-r16 ::= INTEGER (0.. maxNrofConfiguredGrantConfig-r16-1)
+ConfiguredGrantConfigIndex-r16 ::= INTEGER (0.. maxNrofConfiguredGrantConfig-1-r16)
 
 -- TAG-CONFIGUREDGRANTCONFIGINDEX-STOP
 -- TAG-CONFIGUREDGRANTCONFIGINDEXMAC-START
 
-ConfiguredGrantConfigIndexMAC-r16 ::= INTEGER (0.. maxNrofConfiguredGrantConfigMAC-r16-1)
+ConfiguredGrantConfigIndexMAC-r16 ::= INTEGER (0.. maxNrofConfiguredGrantConfigMAC-1-r16)
 
 -- TAG-CONFIGUREDGRANTCONFIGINDEXMAC-STOP
 -- TAG-CONNESTFAILURECONTROL-START
@@ -4024,7 +4071,7 @@ LogicalChannelConfig ::=            SEQUENCE {
         bucketSizeDuration                  ENUMERATED {ms5, ms10, ms20, ms50, ms100, ms150, ms300, ms500, ms1000,
                                                             spare7, spare6, spare5, spare4, spare3,spare2, spare1},
         allowedServingCells                 SEQUENCE (SIZE (1..maxNrofServingCells-1)) OF ServCellIndex
-                                                                                                                OPTIONAL,   -- PDCP-CADuplication
+                                                                                                            OPTIONAL,   -- Cond PDCP-CADuplication
         allowedSCS-List                     SEQUENCE (SIZE (1..maxSCSs)) OF SubcarrierSpacing                   OPTIONAL,   -- Need R
         maxPUSCH-Duration                   ENUMERATED {ms0p02, ms0p04, ms0p0625, ms0p125, ms0p25, ms0p5, spare2, spare1}
                                                                                                                 OPTIONAL,   -- Need R
@@ -4036,7 +4083,7 @@ LogicalChannelConfig ::=            SEQUENCE {
         ...,
         bitRateQueryProhibitTimer       ENUMERATED {s0, s0dot4, s0dot8, s1dot6, s3, s6, s12, s30}               OPTIONAL,    -- Need R
         [[
-        allowedCG-List-r16                  SEQUENCE (SIZE (0.. maxNrofConfiguredGrantConfigMAC-r16-1)) OF ConfiguredGrantConfigIndexMAC-r16
+        allowedCG-List-r16                  SEQUENCE (SIZE (0.. maxNrofConfiguredGrantConfigMAC-1-r16)) OF ConfiguredGrantConfigIndexMAC-r16
                                                                                                                 OPTIONAL,   -- Need S
         allowedPHY-PriorityIndex-r16        ENUMERATED {p0, p1}                                                 OPTIONAL    -- Need S
         ]]
@@ -4074,6 +4121,10 @@ MAC-CellGroupConfig ::=             SEQUENCE {
     lch-BasedPrioritization-r16         ENUMERATED {enabled}                                            OPTIONAL,   -- Need R
     schedulingRequestID-BFR-SCell-r16   SchedulingRequestId                                             OPTIONAL,   -- Need R
     drx-ConfigSecondaryGroup-r16        CHOICE {release NULL, setup DRX-ConfigSecondaryGroup }                       OPTIONAL    -- Need M
+    ]],
+    [[
+    enhancedSkipUplinkTxDynamic-r16     ENUMERATED {true}                                               OPTIONAL,   -- Need R
+    enhancedSkipUplinkTxConfigured-r16  ENUMERATED {true}                                               OPTIONAL    -- Need R
     ]]
 }
 
@@ -4275,7 +4326,7 @@ RSSI-ResourceConfigCLI-r16 ::=      SEQUENCE {
     ...
 }
 
-RSSI-ResourceId-r16 ::=             INTEGER (0.. maxNrofCLI-RSSI-Resources-r16-1)
+RSSI-ResourceId-r16 ::=             INTEGER (0.. maxNrofCLI-RSSI-Resources-1-r16)
 
 RSSI-PeriodicityAndOffset-r16 ::=   CHOICE {
     sl10                                INTEGER(0..9),
@@ -4370,7 +4421,6 @@ ReferenceSignalConfig::=            SEQUENCE {
 }
 
 SSB-ConfigMobility::=               SEQUENCE {
-
     ssb-ToMeasure                           CHOICE {release NULL, setup SSB-ToMeasure }                              OPTIONAL,   -- Need M
     deriveSSB-IndexFromCell             BOOLEAN,
     ss-RSSI-Measurement                         SS-RSSI-Measurement                                     OPTIONAL,   -- Need M
@@ -4816,7 +4866,7 @@ MsgA-PUSCH-Resource-r16 ::=                    SEQUENCE {
     nrofPRBs-PerMsgA-PO-r16                        INTEGER (1..32),
     nrofMsgA-PO-FDM-r16                            ENUMERATED {one, two, four, eight},
     msgA-IntraSlotFrequencyHopping-r16             ENUMERATED {enabled}                                          OPTIONAL, -- Need R
-    msgA-HoppingBits-r16                           BIT STRING (SIZE(2))                                          OPTIONAL, -- Need R
+    msgA-HoppingBits-r16                           BIT STRING (SIZE(2))                                          OPTIONAL, -- Cond FreqHopConfigured
     msgA-DMRS-Config-r16                           MsgA-DMRS-Config-r16,
     nrofDMRS-Sequences-r16                         INTEGER (1..2),
     msgA-Alpha-r16                                 ENUMERATED {alpha0, alpha04, alpha05, alpha06,
@@ -4898,7 +4948,7 @@ NPN-Identity-r16 ::=             CHOICE {
         cag-IdentityList-r16             SEQUENCE (SIZE (1..maxNPN-r16)) OF CAG-IdentityInfo-r16
     },
     snpn-r16                         SEQUENCE {
-        plmn-Identity                    PLMN-Identity,
+        plmn-Identity-r16                PLMN-Identity,
         nid-List-r16                     SEQUENCE (SIZE (1..maxNPN-r16)) OF NID-r16
     }
 }
@@ -4922,7 +4972,7 @@ NPN-IdentityInfo-r16 ::=         SEQUENCE {
     ranac-r16                        RAN-AreaCode                                                OPTIONAL,       -- Need R
     cellIdentity-r16                 CellIdentity,
     cellReservedForOperatorUse-r16   ENUMERATED {reserved, notReserved},
-    iab-Support-r16                  ENUMERATED {true}                                           OPTIONAL,       -- Need R
+    iab-Support-r16                  ENUMERATED {true}                                           OPTIONAL,       -- Need S
     ...
 }
 
@@ -5025,8 +5075,8 @@ PDCCH-Config ::=                    SEQUENCE {
     tpc-SRS                             CHOICE {release NULL, setup SRS-TPC-CommandConfig}                            OPTIONAL,   -- Need M
     ...,
     [[
-    controlResourceSetToAddModList2-r16 SEQUENCE (SIZE (1..2)) OF ControlResourceSet                     OPTIONAL,   -- Need N
-    controlResourceSetToReleaseList-r16 SEQUENCE (SIZE (1..5)) OF ControlResourceSetId-r16               OPTIONAL,   -- Need N
+    controlResourceSetToAddModListSizeExt-v1610 SEQUENCE (SIZE (1..2)) OF ControlResourceSet             OPTIONAL,   -- Need N
+    controlResourceSetToReleaseListSizeExt-r16 SEQUENCE (SIZE (1..5)) OF ControlResourceSetId-r16        OPTIONAL,   -- Need N
     searchSpacesToAddModListExt-r16     SEQUENCE(SIZE (1..10)) OF SearchSpaceExt-r16                     OPTIONAL,   -- Need N
     uplinkCancellation-r16              CHOICE {release NULL, setup UplinkCancellation-r16 }                          OPTIONAL,   -- Need M
     monitoringCapabilityConfig-r16      ENUMERATED { r15monitoringcapability,r16monitoringcapability }   OPTIONAL,   -- Need M
@@ -5240,9 +5290,9 @@ PDSCH-Config ::=                        SEQUENCE {
 
     -- Start of the parameters for DCI format 1_2 introduced in V16.1.0
     antennaPortsFieldPresenceDCI-1-2-r16            ENUMERATED {enabled}                                        OPTIONAL,   -- Need S
-    aperiodicZP-CSI-RS-ResourceSetsToAddModListDCI-1-2-r16  SEQUENCE (SIZE (1..maxNrofZP-CSI-RS-ResourceSets)) OF ZP-CSI-RS-ResourceSet                                                                                            
+    aperiodicZP-CSI-RS-ResourceSetsToAddModListDCI-1-2-r16  SEQUENCE (SIZE (1..maxNrofZP-CSI-RS-ResourceSets)) OF ZP-CSI-RS-ResourceSet
                                                                                                                 OPTIONAL,   -- Need N
-    aperiodicZP-CSI-RS-ResourceSetsToReleaseListDCI-1-2-r16 SEQUENCE (SIZE (1..maxNrofZP-CSI-RS-ResourceSets)) OF ZP-CSI-RS-ResourceSetId                                                                                                
+    aperiodicZP-CSI-RS-ResourceSetsToReleaseListDCI-1-2-r16 SEQUENCE (SIZE (1..maxNrofZP-CSI-RS-ResourceSets)) OF ZP-CSI-RS-ResourceSetId
                                                                                                                 OPTIONAL,   -- Need N
     dmrs-DownlinkForPDSCH-MappingTypeA-DCI-1-2-r16  CHOICE {release NULL, setup DMRS-DownlinkConfig }                        OPTIONAL,   -- Need M
     dmrs-DownlinkForPDSCH-MappingTypeB-DCI-1-2-r16  CHOICE {release NULL, setup DMRS-DownlinkConfig }                        OPTIONAL,   -- Need M
@@ -5275,6 +5325,9 @@ PDSCH-Config ::=                        SEQUENCE {
     dataScramblingIdentityPDSCH2-r16         INTEGER (0..1023)                                                  OPTIONAL,   -- Need R
     pdsch-TimeDomainAllocationList-r16       CHOICE {release NULL, setup PDSCH-TimeDomainResourceAllocationList-r16 }        OPTIONAL,   -- Need M
     repetitionSchemeConfig-r16               CHOICE {release NULL, setup RepetitionSchemeConfig-r16}                         OPTIONAL    -- Need M
+    ]],
+    [[
+    repetitionSchemeConfig-v1630             CHOICE {release NULL, setup RepetitionSchemeConfig-v1630}                       OPTIONAL    -- Need M
     ]]
 }
 
@@ -5309,7 +5362,7 @@ PDSCH-ServingCellConfig ::=             SEQUENCE {
     processingType2Enabled                  BOOLEAN                                                        OPTIONAL    -- Need M
     ]],
     [[
-    pdsch-CodeBlockGroupTransmissionList-r16 CHOICE {release NULL, setup PDSCH-CodeBlockGroupTransmissionList-r16 }     OPTIONAL   -- Need M
+    pdsch-CodeBlockGroupTransmissionList-r16 CHOICE {release NULL, setup PDSCH-CodeBlockGroupTransmissionList-r16 }     OPTIONAL    -- Need M
     ]]
 }
 
@@ -5551,20 +5604,20 @@ PUCCH-Config ::=                        SEQUENCE {
     dl-DataToUL-ACK-DCI-1-2-r16             CHOICE {release NULL, setup DL-DataToUL-ACK-DCI-1-2-r16}                           OPTIONAL, -- Need M
     numberOfBitsForPUCCH-ResourceIndicatorDCI-1-2-r16  INTEGER (0..3)                                             OPTIONAL, -- Need R
     dmrs-UplinkTransformPrecodingPUCCH-r16  ENUMERATED {enabled}                                                  OPTIONAL,  -- Cond PI2-BPSK
-    spatialRelationInfoToAddModList2-r16    SEQUENCE (SIZE (1..maxNrofSpatialRelationInfosDiff-r16)) OF PUCCH-SpatialRelationInfo
+    spatialRelationInfoToAddModListSizeExt-v1610    SEQUENCE (SIZE (1..maxNrofSpatialRelationInfosDiff-r16)) OF PUCCH-SpatialRelationInfo
                                                                                                                   OPTIONAL, -- Need N
-    spatialRelationInfoToReleaseList2-r16   SEQUENCE (SIZE (1..maxNrofSpatialRelationInfosDiff-r16)) OF PUCCH-SpatialRelationInfoId
+    spatialRelationInfoToReleaseListSizeExt-v1610   SEQUENCE (SIZE (1..maxNrofSpatialRelationInfosDiff-r16)) OF PUCCH-SpatialRelationInfoId
                                                                                                                   OPTIONAL, -- Need N
-    spatialRelationInfoToAddModListExt-r16  SEQUENCE (SIZE (1..maxNrofSpatialRelationInfos-r16)) OF PUCCH-SpatialRelationInfoExt-r16
+    spatialRelationInfoToAddModListExt-v1610  SEQUENCE (SIZE (1..maxNrofSpatialRelationInfos-r16)) OF PUCCH-SpatialRelationInfoExt-r16
                                                                                                                   OPTIONAL, -- Need N
-    spatialRelationInfoToReleaseList-r16    SEQUENCE (SIZE (1..maxNrofSpatialRelationInfos-r16)) OF
+    spatialRelationInfoToReleaseListExt-v1610    SEQUENCE (SIZE (1..maxNrofSpatialRelationInfos-r16)) OF
                                                                             PUCCH-SpatialRelationInfoId-r16       OPTIONAL, -- Need N
     resourceGroupToAddModList-r16           SEQUENCE (SIZE (1..maxNrofPUCCH-ResourceGroups-r16)) OF PUCCH-ResourceGroup-r16
                                                                                                                   OPTIONAL, -- Need N
     resourceGroupToReleaseList-r16          SEQUENCE (SIZE (1..maxNrofPUCCH-ResourceGroups-r16)) OF PUCCH-ResourceGroupId-r16
                                                                                                                   OPTIONAL, -- Need N
     sps-PUCCH-AN-List-r16                   CHOICE {release NULL, setup SPS-PUCCH-AN-List-r16 }                                OPTIONAL,  -- Need M
-    schedulingRequestResourceToAddModList-v1610   SEQUENCE (SIZE (1..maxNrofSR-Resources)) OF SchedulingRequestResourceConfig-v1610
+    schedulingRequestResourceToAddModListExt-v1610   SEQUENCE (SIZE (1..maxNrofSR-Resources)) OF SchedulingRequestResourceConfigExt-v1610
                                                                                                                   OPTIONAL -- Need N
     ]]
 }
@@ -5757,7 +5810,7 @@ PUCCH-SpatialRelationInfoExt-r16 ::=       SEQUENCE {
     ...
 }
 
-PUCCH-SRS ::= 	SEQUENCE {
+PUCCH-SRS ::=                       SEQUENCE {
     resource                            SRS-ResourceId,
     uplinkBWP                           BWP-Id
 }
@@ -5845,7 +5898,7 @@ PUSCH-Config ::=                        SEQUENCE {
     -- End of the parameters for DCI format 0_1 introduced in V16.1.0
     invalidSymbolPattern-r16                    InvalidSymbolPattern-r16                                  OPTIONAL,   -- Need S
     pusch-PowerControl-v1610                CHOICE {release NULL, setup PUSCH-PowerControl-v1610}                       OPTIONAL,   -- Need M
-    ul-FullPowerTransmission-r16            ENUMERATED {fullpower, fullpowerMode1, fullpoweMode2}         OPTIONAL,   -- Need R
+    ul-FullPowerTransmission-r16            ENUMERATED {fullpower, fullpowerMode1, fullpowerMode2}         OPTIONAL,   -- Need R
     pusch-TimeDomainAllocationListForMultiPUSCH-r16  CHOICE {release NULL, setup PUSCH-TimeDomainResourceAllocationList-r16 }
                                                                                                           OPTIONAL,  --  Need M
     numberOfInvalidSymbolsForDL-UL-Switching-r16        INTEGER (1..4)                                    OPTIONAL    -- Cond RepTypeB2
@@ -5950,9 +6003,9 @@ SRI-PUSCH-PowerControl ::=          SEQUENCE {
 SRI-PUSCH-PowerControlId ::=        INTEGER (0..maxNrofSRI-PUSCH-Mappings-1)
 
 PUSCH-PowerControl-v1610 ::=        SEQUENCE {
-    pathlossReferenceRSToAddModList2-r16   SEQUENCE (SIZE (1..maxNrofPUSCH-PathlossReferenceRSsDiff-r16)) OF PUSCH-PathlossReferenceRS-r16
+    pathlossReferenceRSToAddModListSizeExt-v1610   SEQUENCE (SIZE (1..maxNrofPUSCH-PathlossReferenceRSsDiff-r16)) OF PUSCH-PathlossReferenceRS-r16
                                                                                                                 OPTIONAL, -- Need N
-    pathlossReferenceRSToReleaseList2-r16  SEQUENCE (SIZE (1..maxNrofPUSCH-PathlossReferenceRSsDiff-r16)) OF PUSCH-PathlossReferenceRS-Id-v1610
+    pathlossReferenceRSToReleaseListSizeExt-v1610  SEQUENCE (SIZE (1..maxNrofPUSCH-PathlossReferenceRSsDiff-r16)) OF PUSCH-PathlossReferenceRS-Id-v1610
                                                                                                                 OPTIONAL, -- Need N
     p0-PUSCH-SetList-r16                SEQUENCE (SIZE (1..maxNrofSRI-PUSCH-Mappings)) OF P0-PUSCH-Set-r16      OPTIONAL, -- Need R
     olpc-ParameterSet                   SEQUENCE {
@@ -6012,7 +6065,7 @@ PUSCH-TimeDomainResourceAllocationList-r16 ::=  SEQUENCE (SIZE(1..maxNrofUL-Allo
 PUSCH-TimeDomainResourceAllocation-r16 ::=  SEQUENCE {
     k2-r16                                     INTEGER(0..32)          OPTIONAL,   -- Need S
     puschAllocationList-r16                    SEQUENCE (SIZE(1..maxNrofMultiplePUSCHs-r16)) OF PUSCH-Allocation-r16,
-	...
+...
 }
 
 PUSCH-Allocation-r16 ::=  SEQUENCE {
@@ -6185,7 +6238,7 @@ GroupB-ConfiguredTwoStepRA-r16 ::=                       SEQUENCE {
     ra-MsgA-SizeGroupA                                   ENUMERATED {b56, b144, b208, b256, b282, b480, b640, b800,
                                                                      b1000, b72, spare6, spare5, spare4, spare3, spare2, spare1},
     messagePowerOffsetGroupB                             ENUMERATED {minusinfinity, dB0, dB5, dB8, dB10, dB12, dB15, dB18},
-    numberofRA-PreamblesGroupA                           INTEGER (1..64)
+    numberOfRA-PreamblesGroupA                           INTEGER (1..64)
 }
 
 -- TAG-RACH-CONFIGCOMMONTWOSTEPRA-STOP
@@ -6244,7 +6297,7 @@ CFRA-SSB-Resource ::=           SEQUENCE {
     ra-PreambleIndex                INTEGER (0..63),
     ...,
     [[
-    msgA-PUSCH-resource-Index-r16   INTEGER (0..3071)     OPTIONAL  -- Cond 2StepCFRA
+    msgA-PUSCH-Resource-Index-r16   INTEGER (0..3071)     OPTIONAL  -- Cond 2StepCFRA
     ]]
 
 }
@@ -6337,7 +6390,7 @@ DRB-ToAddMod ::=                        SEQUENCE {
     pdcp-Config                             PDCP-Config                                             OPTIONAL,   -- Cond PDCP
     ...,
     [[
-    daps-Config-r16                         ENUMERATED{true}                                        OPTIONAL     --Need N
+    daps-Config-r16                         ENUMERATED{true}                                        OPTIONAL    -- Cond DAPS
     ]]
 }
 DRB-ToReleaseList ::=                   SEQUENCE (SIZE (1..maxDRB)) OF DRB-Identity
@@ -6464,14 +6517,23 @@ RepetitionSchemeConfig-r16 ::= CHOICE {
     slotBased-r16                      CHOICE {release NULL, setup SlotBased-r16 }
 }
 
-FDM-TDM-r16 ::=                    SEQUENCE {
+RepetitionSchemeConfig-v1630 ::=   SEQUENCE {
+    slotBased-v1630                    CHOICE {release NULL, setup SlotBased-v1630 }
+}
+
+FDM-TDM-r16 ::=                SEQUENCE {
     repetitionScheme-r16           ENUMERATED {fdmSchemeA, fdmSchemeB,tdmSchemeA },
     startingSymbolOffsetK-r16      INTEGER (0..7)                                    OPTIONAL  -- Need R
 }
 
-SlotBased-r16 ::=                  SEQUENCE {
-    tciMapping-r16                 ENUMERATED {cyclicMapping, sequenticalMapping},
-    sequenceOffsetforRV-r16        INTEGER (1..3)
+SlotBased-r16 ::=              SEQUENCE {
+    tciMapping-r16                 ENUMERATED {cyclicMapping, sequentialMapping},
+    sequenceOffsetForRV-r16        INTEGER (1..3)
+}
+
+SlotBased-v1630 ::=            SEQUENCE {
+    tciMapping-r16                 ENUMERATED {cyclicMapping, sequentialMapping},
+    sequenceOffsetForRV-r16        INTEGER (0)
 }
 
 -- TAG-REPETITIONSCHEMECONFIG-STOP
@@ -6551,9 +6613,13 @@ EventTriggerConfigInterRAT ::=              SEQUENCE {
     ...,
     [[
     reportQuantityUTRA-FDD-r16          MeasReportQuantityUTRA-FDD-r16         OPTIONAL   -- Need R
+    ]],
+    [[
+    includeCommonLocationInfo-r16       ENUMERATED {true}                                              OPTIONAL,   -- Need R
+    includeBT-Meas-r16                  CHOICE {release NULL, setup BT-NameList-r16}                                 OPTIONAL,   -- Need M
+    includeWLAN-Meas-r16                CHOICE {release NULL, setup WLAN-NameList-r16}                               OPTIONAL,   -- Need M
+    includeSensor-Meas-r16              CHOICE {release NULL, setup Sensor-NameList-r16}                             OPTIONAL    -- Need M
     ]]
-
-
 }
 
 PeriodicalReportConfigInterRAT ::=              SEQUENCE {
@@ -6564,6 +6630,12 @@ PeriodicalReportConfigInterRAT ::=              SEQUENCE {
     ...,
     [[
     reportQuantityUTRA-FDD-r16                      MeasReportQuantityUTRA-FDD-r16         OPTIONAL   -- Need R
+    ]],
+    [[
+    includeCommonLocationInfo-r16       ENUMERATED {true}                                              OPTIONAL,   -- Need R
+    includeBT-Meas-r16                  CHOICE {release NULL, setup BT-NameList-r16}                                 OPTIONAL,   -- Need M
+    includeWLAN-Meas-r16                CHOICE {release NULL, setup WLAN-NameList-r16}                               OPTIONAL,   -- Need M
+    includeSensor-Meas-r16              CHOICE {release NULL, setup Sensor-NameList-r16}                             OPTIONAL    -- Need M
     ]]
 }
 
@@ -7068,7 +7140,7 @@ SchedulingRequestResourceConfig ::=     SEQUENCE {
     resource                                PUCCH-ResourceId                                                OPTIONAL    -- Need M
 }
 
-SchedulingRequestResourceConfig-v1610 ::=   SEQUENCE {
+SchedulingRequestResourceConfigExt-v1610 ::=   SEQUENCE {
     phy-PriorityIndex-r16                       ENUMERATED {p0, p1}                                         OPTIONAL,   -- Need M
     ...
 }
@@ -7250,8 +7322,8 @@ CipheringAlgorithm ::=              ENUMERATED {
 -- TAG-SECURITYALGORITHMCONFIG-STOP
 -- TAG-SEMISTATICCHANNELACCESSCONFIG-START
 
-SemiStaticChannelAccessConfig ::=    SEQUENCE {
-    period                               ENUMERATED {ms1, ms2, ms2dot5, ms4, ms5, ms10}
+SemiStaticChannelAccessConfig-r16 ::=    SEQUENCE {
+    period                                   ENUMERATED {ms1, ms2, ms2dot5, ms4, ms5, ms10}
 }
 
 -- TAG-SEMISTATICCHANNELACCESSCONFIG-STOP
@@ -7292,7 +7364,7 @@ ServingCellConfig ::=               SEQUENCE {
                                                     ms840, ms1280, spare2,spare1}       OPTIONAL,   -- Cond ServingCellWithoutPUCCH
     crossCarrierSchedulingConfig        CrossCarrierSchedulingConfig                                            OPTIONAL,   -- Need M
     tag-Id                              TAG-Id,
-    dummy                               ENUMERATED {enabled}                                                    OPTIONAL,   -- Need R
+    dummy1                              ENUMERATED {enabled}                                                    OPTIONAL,   -- Need R
     pathlossReferenceLinking            ENUMERATED {spCell, sCell}                                              OPTIONAL,   -- Cond SCellOnly
     servingCellMO                       MeasObjectId                                                            OPTIONAL,   -- Cond MeasObject
     ...,
@@ -7303,7 +7375,7 @@ ServingCellConfig ::=               SEQUENCE {
     downlinkChannelBW-PerSCS-List       SEQUENCE (SIZE (1..maxSCSs)) OF SCS-SpecificCarrier                     OPTIONAL    -- Need S
     ]],
     [[
-    supplementaryUplinkRelease          ENUMERATED {true}                                                       OPTIONAL,   -- Need N
+    supplementaryUplinkRelease-r16      ENUMERATED {true}                                                       OPTIONAL,   -- Need N
     tdd-UL-DL-ConfigurationDedicated-IAB-MT-r16    TDD-UL-DL-ConfigDedicated-IAB-MT-r16                         OPTIONAL,   -- Cond TDD_IAB
     dormantBWP-Config-r16               CHOICE {release NULL, setup DormantBWP-Config-r16 }                                  OPTIONAL,   -- Need M
     ca-SlotOffset-r16                   CHOICE {
@@ -7312,10 +7384,10 @@ ServingCellConfig ::=               SEQUENCE {
         refSCS60KHz                         INTEGER (-10..10),
         refSCS120KHz                        INTEGER (-20..20)
     }                                                                                                           OPTIONAL,   -- Cond AsyncCA
-    channelAccessConfig-r16             CHOICE {release NULL, setup ChannelAccessConfig-r16 }                                OPTIONAL,   -- Need M
+    dummy2                              CHOICE {release NULL, setup DummyJ }                                                 OPTIONAL,   -- Need M
     intraCellGuardBandsDL-List-r16      SEQUENCE (SIZE (1..maxSCSs)) OF IntraCellGuardBandsPerSCS-r16           OPTIONAL,   -- Need S
     intraCellGuardBandsUL-List-r16      SEQUENCE (SIZE (1..maxSCSs)) OF IntraCellGuardBandsPerSCS-r16           OPTIONAL,   -- Need S
-    csi-RS-ValidationWith-DCI-r16       ENUMERATED {enabled}                                                    OPTIONAL,   -- Need R
+    csi-RS-ValidationWithDCI-r16       ENUMERATED {enabled}                                                    OPTIONAL,   -- Need R
     lte-CRS-PatternList1-r16            CHOICE {release NULL, setup LTE-CRS-PatternList-r16 }                                OPTIONAL,   -- Need M
     lte-CRS-PatternList2-r16            CHOICE {release NULL, setup LTE-CRS-PatternList-r16 }                                OPTIONAL,   -- Need M
     crs-RateMatch-PerCORESETPoolIndex-r16  ENUMERATED {enabled}                                                 OPTIONAL,   -- Need R
@@ -7324,6 +7396,10 @@ ServingCellConfig ::=               SEQUENCE {
     enableBeamSwitchTiming-r16          ENUMERATED {true}                                                       OPTIONAL,   -- Need R
     cbg-TxDiffTBsProcessingType1-r16    ENUMERATED {enabled}                                                    OPTIONAL,   -- Need R
     cbg-TxDiffTBsProcessingType2-r16    ENUMERATED {enabled}                                                    OPTIONAL    -- Need R
+    ]],
+    [[
+    directionalCollisionHandling-r16    ENUMERATED {enabled}                                                    OPTIONAL,   -- Need R
+    channelAccessConfig-r16             CHOICE {release NULL, setup ChannelAccessConfig-r16 }                                OPTIONAL    -- Need M
     ]]
 }
 
@@ -7349,11 +7425,20 @@ UplinkConfig ::=                    SEQUENCE {
     ]]
 }
 
-ChannelAccessConfig-r16 ::=            SEQUENCE {
+DummyJ ::=                          SEQUENCE {
     maxEnergyDetectionThreshold-r16         INTEGER(-85..-52),
     energyDetectionThresholdOffset-r16      INTEGER (-20..-13),
-    ul-toDL-COT-SharingED-Threshold-r16     INTEGER (-85..-52)    OPTIONAL,   -- Need R
-    absenceOfAnyOtherTechnology-r16         ENUMERATED {true}     OPTIONAL    -- Need R
+    ul-toDL-COT-SharingED-Threshold-r16     INTEGER (-85..-52)                                                  OPTIONAL,   -- Need R
+    absenceOfAnyOtherTechnology-r16         ENUMERATED {true}                                                   OPTIONAL    -- Need R
+}
+
+ChannelAccessConfig-r16 ::=         SEQUENCE {
+    energyDetectionConfig-r16           CHOICE {
+        maxEnergyDetectionThreshold-r16         INTEGER (-85..-52),
+        energyDetectionThresholdOffset-r16      INTEGER (-13..20)
+    }                                                                                                           OPTIONAL,   -- Need R
+    ul-toDL-COT-SharingED-Threshold-r16         INTEGER (-85..-52)                                              OPTIONAL,   -- Need R
+    absenceOfAnyOtherTechnology-r16             ENUMERATED {true}                                               OPTIONAL    -- Need R
 }
 
 IntraCellGuardBandsPerSCS-r16 ::=      SEQUENCE {
@@ -7415,7 +7500,7 @@ ServingCellConfigCommon ::=         SEQUENCE {
     [[
     channelAccessMode-r16               CHOICE {
         dynamic                             NULL,
-        semiStatic                          SemiStaticChannelAccessConfig
+        semiStatic                          SemiStaticChannelAccessConfig-r16
     }                                                                                                       OPTIONAL, -- Cond SharedSpectrum
     discoveryBurstWindowLength-r16          ENUMERATED {ms0dot5, ms1, ms2, ms3, ms4, ms5}                   OPTIONAL, -- Need R
     ssb-PositionQCL-r16                     SSB-PositionQCL-Relation-r16                                    OPTIONAL, -- Cond SharedSpectrum
@@ -7442,7 +7527,7 @@ ServingCellConfigCommonSIB ::=      SEQUENCE {
     [[
     channelAccessMode-r16               CHOICE {
         dynamic                             NULL,
-        semiStatic                          SemiStaticChannelAccessConfig
+        semiStatic                          SemiStaticChannelAccessConfig-r16
     }                                                                                               OPTIONAL, -- Cond SharedSpectrum
     discoveryBurstWindowLength-r16      ENUMERATED {ms0dot5, ms1, ms2, ms3, ms4, ms5}               OPTIONAL, -- Need R
     highSpeedConfig-r16                 HighSpeedConfig-r16                                         OPTIONAL  -- Need R
@@ -7550,11 +7635,17 @@ SlotFormatIndicator ::=     SEQUENCE {
     ...,
     [[
     availableRB-SetsToAddModList-r16  SEQUENCE (SIZE(1..maxNrofAggregatedCellsPerCellGroup)) OF AvailableRB-SetsPerCell-r16   OPTIONAL, -- Need N
-    availableRB-SetsToRelease-r16     SEQUENCE (SIZE(1..maxNrofAggregatedCellsPerCellGroup)) OF ServCellIndex                 OPTIONAL, -- Need N
+    availableRB-SetsToReleaseList-r16 SEQUENCE (SIZE(1..maxNrofAggregatedCellsPerCellGroup)) OF ServCellIndex                 OPTIONAL, -- Need N
     switchTriggerToAddModList-r16     SEQUENCE (SIZE(1..4)) OF SearchSpaceSwitchTrigger-r16                                   OPTIONAL, -- Need N
     switchTriggerToReleaseList-r16    SEQUENCE (SIZE(1..4)) OF ServCellIndex                                                  OPTIONAL, -- Need N
     co-DurationsPerCellToAddModList-r16 SEQUENCE (SIZE(1..maxNrofAggregatedCellsPerCellGroup)) OF CO-DurationsPerCell-r16     OPTIONAL, -- Need N
     co-DurationsPerCellToReleaseList-r16 SEQUENCE (SIZE(1..maxNrofAggregatedCellsPerCellGroup)) OF ServCellIndex              OPTIONAL  -- Need N
+    ]],
+    [[
+    switchTriggerToAddModListSizeExt-r16   SEQUENCE (SIZE(1..maxNrofAggregatedCellsPerCellGroupMinus4-r16)) OF
+        SearchSpaceSwitchTrigger-r16  OPTIONAL, -- Need N
+    switchTriggerToReleaseListSizeExt-r16  SEQUENCE (SIZE(1.. maxNrofAggregatedCellsPerCellGroupMinus4-r16)) OF
+        ServCellIndex                 OPTIONAL  -- Need N
     ]]
 }
 
@@ -7614,7 +7705,7 @@ SPS-Config ::=                  SEQUENCE {
 -- TAG-SPS-CONFIG-STOP
 -- TAG-SPS-CONFIGINDEX-START
 
-SPS-ConfigIndex-r16             ::= INTEGER (0.. maxNrofSPS-Config-r16-1)
+SPS-ConfigIndex-r16             ::= INTEGER (0.. maxNrofSPS-Config-1-r16)
 
 -- TAG-SPS-CONFIGINDEX-STOP
 -- TAG-SPS-PUCCH-AN-START
@@ -7820,7 +7911,7 @@ SRS-PosResource-r16::=                  SEQUENCE {
             cyclicShift-n2-r16                      INTEGER (0..7)
         },
         n4-r16                                  SEQUENCE {
-            combOffset-n4-16                        INTEGER (0..3),
+            combOffset-n4-r16                        INTEGER (0..3),
             cyclicShift-n4-r16                      INTEGER (0..11)
         },
         n8-r16                                  SEQUENCE {
@@ -8256,8 +8347,8 @@ UplinkCancellation-r16 ::=           SEQUENCE {
 
 CI-ConfigurationPerServingCell-r16 ::=   SEQUENCE {
     servingCellId                            ServCellIndex,
-    positionInDCI-r16                        INTEGER (0..maxCI-DCI-PayloadSize-r16-1),
-    positionInDCI-ForSUL-r16                 INTEGER (0..maxCI-DCI-PayloadSize-r16-1)                             OPTIONAL,   -- Cond SUL-Only
+    positionInDCI-r16                        INTEGER (0..maxCI-DCI-PayloadSize-1-r16),
+    positionInDCI-ForSUL-r16                 INTEGER (0..maxCI-DCI-PayloadSize-1-r16)                             OPTIONAL,   -- Cond SUL-Only
     ci-PayloadSize-r16                       ENUMERATED {n1, n2, n4, n5, n7, n8, n10, n14, n16, n20, n28, n32, n35, n42, n56, n112},
     timeFrequencyRegion-r16                  SEQUENCE {
         timeDurationForCI-r16                    ENUMERATED {n2, n4, n7, n14}                                      OPTIONAL,   -- Cond SymbolPeriodicity
@@ -8308,6 +8399,32 @@ UplinkTxDirectCurrentBWP ::=            SEQUENCE {
 }
 
 -- TAG-UPLINKTXDIRECTCURRENTLIST-STOP
+-- TAG-UPLINKTXDIRECTCURRENTTWOCARRIERLIST-START
+
+UplinkTxDirectCurrentTwoCarrierList-r16 ::=   SEQUENCE (SIZE (1..maxNrofTxDC-TwoCarrier-r16)) OF UplinkTxDirectCurrentTwoCarrier-r16
+
+UplinkTxDirectCurrentTwoCarrier-r16 ::=       SEQUENCE {
+    carrierOneInfo-r16                            UplinkTxDirectCurrentCarrierInfo-r16,
+    carrierTwoInfo-r16                            UplinkTxDirectCurrentCarrierInfo-r16,
+    singlePA-TxDirectCurrent-r16                  UplinkTxDirectCurrentTwoCarrierInfo-r16,
+    secondPA-TxDirectCurrent-r16                  UplinkTxDirectCurrentTwoCarrierInfo-r16            OPTIONAL
+}
+
+UplinkTxDirectCurrentCarrierInfo-r16 ::=      SEQUENCE {
+    servCellIndex-r16                             ServCellIndex,
+    servCellInfo-r16                              CHOICE {
+        bwp-Id-r16                                    BWP-Id,
+        deactivatedCarrier-r16                        ENUMERATED {deactivated}
+    }
+}
+
+UplinkTxDirectCurrentTwoCarrierInfo-r16 ::=   SEQUENCE {
+    referenceCarrierIndex-r16                     ServCellIndex,
+    shift7dot5kHz-r16                             BOOLEAN,
+    txDirectCurrentLocation-r16                   INTEGER (0..3301)
+}
+
+-- TAG-UPLINKTXDIRECTCURRENTTWOCARRIERLIST-STOP
 -- TAG-ZP-CSI-RS-RESOURCE-START
 
 ZP-CSI-RS-Resource ::=              SEQUENCE {
@@ -8358,7 +8475,19 @@ BandCombinationList-v1590 ::=       SEQUENCE (SIZE (1..maxBandComb)) OF BandComb
 
 BandCombinationList-v1610 ::=       SEQUENCE (SIZE (1..maxBandComb)) OF BandCombination-v1610
 
+BandCombinationList-v1630 ::=       SEQUENCE (SIZE (1..maxBandComb)) OF BandCombination-v1630
+
+BandCombinationList-v1640 ::=       SEQUENCE (SIZE (1..maxBandComb)) OF BandCombination-v1640
+
+BandCombinationList-v1650 ::=       SEQUENCE (SIZE (1..maxBandComb)) OF BandCombination-v1650
+
 BandCombinationList-UplinkTxSwitch-r16 ::= SEQUENCE (SIZE (1..maxBandComb)) OF BandCombination-UplinkTxSwitch-r16
+
+BandCombinationList-UplinkTxSwitch-v1630 ::= SEQUENCE (SIZE (1..maxBandComb)) OF BandCombination-UplinkTxSwitch-v1630
+
+BandCombinationList-UplinkTxSwitch-v1640 ::= SEQUENCE (SIZE (1..maxBandComb)) OF BandCombination-UplinkTxSwitch-v1640
+
+BandCombinationList-UplinkTxSwitch-v1650 ::= SEQUENCE (SIZE (1..maxBandComb)) OF BandCombination-UplinkTxSwitch-v1650
 
 BandCombination ::=                 SEQUENCE {
     bandList                            SEQUENCE (SIZE (1..maxSimultaneousBands)) OF BandParameters,
@@ -8378,17 +8507,6 @@ BandCombination-v1540::=            SEQUENCE {
 BandCombination-v1550 ::=           SEQUENCE {
     ca-ParametersNR-v1550               CA-ParametersNR-v1550
 }
-
-BandCombination-v1610 ::=          SEQUENCE {
-    bandList-v1610                      SEQUENCE (SIZE (1..maxSimultaneousBands)) OF BandParameters-v1610  OPTIONAL,
-        ca-ParametersNR-v1610               CA-ParametersNR-v1610                  OPTIONAL,
-        ca-ParametersNRDC-v1610             CA-ParametersNRDC-v1610                OPTIONAL,
-        powerClass-v1610                    ENUMERATED {pc1dot5}                   OPTIONAL,
-        powerClassNRPart-r16                ENUMERATED {pc1, pc2, pc3, pc5}        OPTIONAL,
-        featureSetCombinationDAPS-r16       FeatureSetCombinationId                OPTIONAL,
-        mrdc-Parameters-v1620               MRDC-Parameters-v1620                  OPTIONAL
-}
-
 BandCombination-v1560::=            SEQUENCE {
     ne-DC-BC                                ENUMERATED {supported}                 OPTIONAL,
     ca-ParametersNRDC                       CA-ParametersNRDC                      OPTIONAL,
@@ -8409,6 +8527,35 @@ BandCombination-v1590::=            SEQUENCE {
     mrdc-Parameters-v1590                      MRDC-Parameters-v1590
 }
 
+BandCombination-v1610 ::=          SEQUENCE {
+    bandList-v1610                      SEQUENCE (SIZE (1..maxSimultaneousBands)) OF BandParameters-v1610  OPTIONAL,
+        ca-ParametersNR-v1610               CA-ParametersNR-v1610                  OPTIONAL,
+        ca-ParametersNRDC-v1610             CA-ParametersNRDC-v1610                OPTIONAL,
+        powerClass-v1610                    ENUMERATED {pc1dot5}                   OPTIONAL,
+        powerClassNRPart-r16                ENUMERATED {pc1, pc2, pc3, pc5}        OPTIONAL,
+        featureSetCombinationDAPS-r16       FeatureSetCombinationId                OPTIONAL,
+        mrdc-Parameters-v1620               MRDC-Parameters-v1620                  OPTIONAL
+}
+
+BandCombination-v1630 ::=                   SEQUENCE {
+    ca-ParametersNR-v1630                       CA-ParametersNR-v1630                                             OPTIONAL,
+    ca-ParametersNRDC-v1630                     CA-ParametersNRDC-v1630                                           OPTIONAL,
+    mrdc-Parameters-v1630                       MRDC-Parameters-v1630                                             OPTIONAL,
+    supportedTxBandCombListPerBC-Sidelink-r16   BIT STRING (SIZE (1..maxBandComb))                                OPTIONAL,
+    supportedRxBandCombListPerBC-Sidelink-r16   BIT STRING (SIZE (1..maxBandComb))                                OPTIONAL,
+    scalingFactorTxSidelink-r16                 SEQUENCE (SIZE (1..maxBandComb)) OF ScalingFactorSidelink-r16     OPTIONAL,
+    scalingFactorRxSidelink-r16                 SEQUENCE (SIZE (1..maxBandComb)) OF ScalingFactorSidelink-r16     OPTIONAL
+}
+
+BandCombination-v1640 ::=                   SEQUENCE {
+    ca-ParametersNR-v1640                       CA-ParametersNR-v1640                                             OPTIONAL,
+    ca-ParametersNRDC-v1640                     CA-ParametersNRDC-v1640                                           OPTIONAL
+}
+
+BandCombination-v1650 ::=          SEQUENCE {
+    ca-ParametersNRDC-v1650             CA-ParametersNRDC-v1650                 OPTIONAL
+}
+
 BandCombination-UplinkTxSwitch-r16 ::= SEQUENCE {
     bandCombination-r16                 BandCombination,
     bandCombination-v1540               BandCombination-v1540                      OPTIONAL,
@@ -8421,6 +8568,18 @@ BandCombination-UplinkTxSwitch-r16 ::= SEQUENCE {
     uplinkTxSwitching-OptionSupport-r16 ENUMERATED {switchedUL, dualUL, both}      OPTIONAL,
     uplinkTxSwitching-PowerBoosting-r16 ENUMERATED {supported}                     OPTIONAL,
     ...
+}
+
+BandCombination-UplinkTxSwitch-v1630 ::=    SEQUENCE {
+    bandCombination-v1630                       BandCombination-v1630              OPTIONAL
+}
+
+BandCombination-UplinkTxSwitch-v1640 ::=    SEQUENCE {
+    bandCombination-v1640                       BandCombination-v1640              OPTIONAL
+}
+
+BandCombination-UplinkTxSwitch-v1650 ::= SEQUENCE {
+    bandCombination-v1650               BandCombination-v1650                      OPTIONAL
 }
 
 ULTxSwitchingBandPair-r16 ::=       SEQUENCE {
@@ -8466,16 +8625,18 @@ BandParameters-v1610 ::=         SEQUENCE {
     }                                                                              OPTIONAL
 }
 
--- TAG-BANDCOMBINATIONLIST-STOP
--- TAG-BANDCOMBINATIONLISTSIDELINK-START
+ScalingFactorSidelink-r16 ::=       ENUMERATED {f0p4, f0p75, f0p8, f1}
 
-BandParametersSidelink-r16 ::= SEQUENCE {
-    freqBandSidelink-r16            FreqBandIndicatorNR
-}
+-- TAG-BANDCOMBINATIONLIST-STOP
+-- TAG-BANDCOMBINATIONLISTSIDELINKEUTRANR-START
 
 BandCombinationListSidelinkEUTRA-NR-r16 ::= SEQUENCE (SIZE (1..maxBandComb)) OF BandCombinationParametersSidelinkEUTRA-NR-r16
 
+BandCombinationListSidelinkEUTRA-NR-v1630 ::= SEQUENCE (SIZE (1..maxBandComb)) OF BandCombinationParametersSidelinkEUTRA-NR-v1630
+
 BandCombinationParametersSidelinkEUTRA-NR-r16 ::= SEQUENCE (SIZE (1..maxSimultaneousBands)) OF BandParametersSidelinkEUTRA-NR-r16
+
+BandCombinationParametersSidelinkEUTRA-NR-v1630 ::= SEQUENCE (SIZE (1..maxSimultaneousBands)) OF BandParametersSidelinkEUTRA-NR-v1630
 
 BandParametersSidelinkEUTRA-NR-r16 ::= CHOICE {
     eutra                                  SEQUENCE {
@@ -8487,7 +8648,20 @@ BandParametersSidelinkEUTRA-NR-r16 ::= CHOICE {
     }
 }
 
--- TAG-BANDCOMBINATIONLISTSIDELINK-STOP
+BandParametersSidelinkEUTRA-NR-v1630 ::= CHOICE {
+    eutra                                    NULL,
+    nr                                       SEQUENCE {
+        tx-Sidelink-r16                          ENUMERATED {supported}                          OPTIONAL,
+        rx-Sidelink-r16                          ENUMERATED {supported}                          OPTIONAL,
+        sl-CrossCarrierScheduling-r16            ENUMERATED {supported}                          OPTIONAL
+    }
+}
+
+BandParametersSidelink-r16 ::= SEQUENCE {
+    freqBandSidelink-r16           FreqBandIndicatorNR
+}
+
+-- TAG-BANDCOMBINATIONLISTSIDELINKEUTRANR-STOP
 -- TAG-CA-BANDWIDTHCLASSEUTRA-START
 
 CA-BandwidthClassEUTRA ::=          ENUMERATED {a, b, c, d, e, f, ...}
@@ -8557,7 +8731,7 @@ CA-ParametersNR-v1610 ::=           SEQUENCE {
      -- R1 9-4: MsgA operation in a band combination including SUL
     msgA-SUL-r16                                      ENUMERATED {supported}        OPTIONAL,
     -- R1 10-9c: Joint search space group switching across multiple cells
-    jointSearchSpaceGroupSwitchingAcrossCells-r16     ENUMERATED {supported}        OPTIONAL,
+    jointSearchSpaceSwitchAcrossCells-r16             ENUMERATED {supported}        OPTIONAL,
     -- R1 14-5: Half-duplex UE behaviour in TDD CA for same SCS
     half-DuplexTDD-CA-SameSCS-r16                     ENUMERATED {supported}        OPTIONAL,
     -- R1 18-4: SCell dormancy within active time
@@ -8624,6 +8798,68 @@ CA-ParametersNR-v1610 ::=           SEQUENCE {
     codebookComboParametersAdditionPerBC-r16          CodebookComboParametersAdditionPerBC-r16    OPTIONAL
 }
 
+CA-ParametersNR-v1630 ::= SEQUENCE {
+    -- R1 22-5b: Simultaneous transmission of SRS for antenna switching and SRS for CB/NCB /BM for inter-band UL CA
+    -- R1 22-5d: Simultaneous transmission of SRS for antenna switching for inter-band UL CA
+    simulTX-SRS-AntSwitchingInterBandUL-CA-r16        SimulSRS-ForAntennaSwitching-r16            OPTIONAL,
+    -- R4 8-5: supported beam management type for inter-band CA
+    beamManagementType-r16                            ENUMERATED {ibm, cbm}                       OPTIONAL,
+    -- R4 7-3a: UL frequency separation class with aggregate BW and Gap BW
+    intraBandFreqSeparationUL-AggBW-GapBW-r16         ENUMERATED {classI, classII, classIII}      OPTIONAL,
+    -- RAN 89: Case B in case of Inter-band CA with non-aligned frame boundaries
+    interCA-NonAlignedFrame-B-r16                     ENUMERATED {supported}                      OPTIONAL
+}
+
+CA-ParametersNR-v1640 ::= SEQUENCE {
+    -- R4 7-5: Support of reporting UL Tx DC locations for uplink intra-band CA.
+    uplinkTxDC-TwoCarrierReport-r16                               ENUMERATED {supported}          OPTIONAL,
+    -- RAN 22-6: Support of up to 3 different numerologies in the same NR PUCCH group for NR part of EN-DC, NGEN-DC, NE-DC and NR-CA
+    -- where UE is not configured with two NR PUCCH groups
+    maxUpTo3Diff-NumerologiesConfigSinglePUCCH-grp-r16            PUCCH-Grp-CarrierTypes-r16      OPTIONAL,
+    -- RAN 22-6a: Support of up to 4 different numerologies in the same NR PUCCH group for NR part of EN-DC, NGEN-DC, NE-DC and NR-CA
+    -- where UE is not configured with two NR PUCCH groups
+    maxUpTo4Diff-NumerologiesConfigSinglePUCCH-grp-r16            PUCCH-Grp-CarrierTypes-r16      OPTIONAL,
+    -- RAN 22-7: Support two PUCCH groups for NR-CA with 3 or more bands with at least two carrier types
+    twoPUCCH-Grp-ConfigurationsList-r16 SEQUENCE (SIZE (1..maxTwoPUCCH-Grp-ConfigList-r16)) OF TwoPUCCH-Grp-Configurations-r16 OPTIONAL,
+    -- R1 22-7a: Different numerology across NR PUCCH groups
+    diffNumerologyAcrossPUCCH-Group-CarrierTypes-r16              ENUMERATED {supported}          OPTIONAL,
+    -- R1 22-7b: Different numerologies across NR carriers within the same NR PUCCH group, with PUCCH on a carrier of smaller SCS
+    diffNumerologyWithinPUCCH-GroupSmallerSCS-CarrierTypes-r16    ENUMERATED {supported}          OPTIONAL,
+    -- R1 22-7c: Different numerologies across NR carriers within the same NR PUCCH group, with PUCCH on a carrier of larger SCS
+    diffNumerologyWithinPUCCH-GroupLargerSCS-CarrierTypes-r16     ENUMERATED {supported}          OPTIONAL,
+    -- R1 11-2f: add the replicated FGs of 11-2a/c with restriction for non-aligned span case
+    -- with DL CA with Rel-16 PDCCH monitoring capability on all the serving cells
+    pdcch-MonitoringCA-NonAlignedSpan-r16                         INTEGER (2..16)                 OPTIONAL,
+    -- R1 11-2g: add the replicated FGs of 11-2a/c with restriction for non-aligned span case
+    pdcch-BlindDetectionCA-Mixed-NonAlignedSpan-r16               SEQUENCE {
+        pdcch-BlindDetectionCA1-r16                                   INTEGER (1..15),
+        pdcch-BlindDetectionCA2-r16                                   INTEGER (1..15)
+    }                                                                                             OPTIONAL
+}
+
+SimulSRS-ForAntennaSwitching-r16 ::= SEQUENCE {
+    supportSRS-xTyR-xLessThanY-r16       ENUMERATED {supported}                     OPTIONAL,
+    supportSRS-xTyR-xEqualToY-r16        ENUMERATED {supported}                     OPTIONAL,
+    supportSRS-AntennaSwitching-r16      ENUMERATED {supported}                     OPTIONAL
+}
+
+TwoPUCCH-Grp-Configurations-r16 ::=  SEQUENCE {
+    pucch-PrimaryGroupMapping-r16        TwoPUCCH-Grp-ConfigParams-r16,
+    pucch-SecondaryGroupMapping-r16      TwoPUCCH-Grp-ConfigParams-r16
+}
+
+TwoPUCCH-Grp-ConfigParams-r16 ::=    SEQUENCE {
+    pucch-GroupMapping-r16               PUCCH-Grp-CarrierTypes-r16,
+    pucch-TX-r16                         PUCCH-Grp-CarrierTypes-r16
+}
+
+PUCCH-Grp-CarrierTypes-r16 ::=       SEQUENCE {
+    fr1-NonSharedTDD-r16                 ENUMERATED {supported}                     OPTIONAL,
+    fr1-SharedTDD-r16                    ENUMERATED {supported}                     OPTIONAL,
+    fr1-NonSharedFDD-r16                 ENUMERATED {supported}                     OPTIONAL,
+    fr2-r16                              ENUMERATED {supported}                     OPTIONAL
+}
+
 -- TAG-CA-PARAMETERSNR-STOP
 -- TAG-CA-PARAMETERS-NRDC-START
 
@@ -8643,6 +8879,19 @@ CA-ParametersNRDC-v1610 ::= SEQUENCE {
     -- R1 18-1b: Dynamic power sharing between MCG and SCG cells of same FR for NR dual connectivity
     intraFR-NR-DC-DynamicPwrSharing-r16      ENUMERATED {short, long}       OPTIONAL,
     asyncNRDC-r16                            ENUMERATED {supported}         OPTIONAL
+}
+
+CA-ParametersNRDC-v1630 ::=                         SEQUENCE {
+     ca-ParametersNR-ForDC-v1610                 CA-ParametersNR-v1610                        OPTIONAL,
+     ca-ParametersNR-ForDC-v1630                 CA-ParametersNR-v1630                        OPTIONAL
+}
+
+CA-ParametersNRDC-v1640 ::=                  SEQUENCE {
+    ca-ParametersNR-ForDC-v1640                  CA-ParametersNR-v1640                        OPTIONAL
+}
+
+CA-ParametersNRDC-v1650 ::=                  SEQUENCE {
+    supportedCellGrouping-r16                    BIT STRING (SIZE (1..maxCellGroupings-r16))  OPTIONAL
 }
 
 -- TAG-CA-PARAMETERS-NRDC-STOP
@@ -8716,7 +8965,7 @@ CodebookParametersAddition-r16 ::=      SEQUENCE {
         -- R1 16-3a-3: Support of rank 3,4
         rank3-4-r16                            ENUMERATED {supported}      OPTIONAL,
         -- R1 16-3a-4: CBSR with soft amplitude restriction
-        softAmpRestriction-r16                 ENUMERATED {supported}      OPTIONAL
+        amplitudeSubsetRestriction-r16         ENUMERATED {supported}      OPTIONAL
     }                                                                      OPTIONAL,
     etype2-PS-r16                          SEQUENCE {
         -- R1 16-3b Regular eType 2 R=1 PortSelection
@@ -8866,7 +9115,7 @@ FeatureSetDownlink ::=                  SEQUENCE {
 
     intraBandFreqSeparationDL               FreqSeparationClass                                                     OPTIONAL,
     scalingFactor                           ENUMERATED {f0p4, f0p75, f0p8}                                          OPTIONAL,
-    crossCarrierScheduling-OtherSCS         ENUMERATED {supported}                                                  OPTIONAL,
+    dummy8                                  ENUMERATED {supported}                                                  OPTIONAL,
     scellWithoutSSB                         ENUMERATED {supported}                                                  OPTIONAL,
     csi-RS-MeasSCellWithoutSSB              ENUMERATED {supported}                                                  OPTIONAL,
     dummy1                                  ENUMERATED {supported}                                                  OPTIONAL,
@@ -8921,19 +9170,19 @@ FeatureSetDownlink-v15a0 ::= SEQUENCE {
 
 FeatureSetDownlink-v1610 ::=   SEQUENCE {
     -- R1 22-4e/4f/4g/4h: CBG based reception for DL with unicast PDSCH(s) per slot per CC with UE processing time Capability 1
-    cbgPDSCH-ProcessingType1-NumberOfTB-PerSlot    SEQUENCE {
-        scs-15kHz        ENUMERATED {one, upto2, upto4, upto7} OPTIONAL,
-        scs-30kHz        ENUMERATED {one, upto2, upto4, upto7} OPTIONAL,
-        scs-60kHz        ENUMERATED {one, upto2, upto4, upto7} OPTIONAL,
-        scs-120kHz       ENUMERATED {one, upto2, upto4, upto7} OPTIONAL
+    cbgPDSCH-ProcessingType1-DifferentTB-PerSlot-r16   SEQUENCE {
+        scs-15kHz-r16        ENUMERATED {one, upto2, upto4, upto7} OPTIONAL,
+        scs-30kHz-r16        ENUMERATED {one, upto2, upto4, upto7} OPTIONAL,
+        scs-60kHz-r16        ENUMERATED {one, upto2, upto4, upto7} OPTIONAL,
+        scs-120kHz-r16       ENUMERATED {one, upto2, upto4, upto7} OPTIONAL
     } OPTIONAL,
 
     -- R1 22-3e/3f/3g/3h: CBG based reception for DL with unicast PDSCH(s) per slot per CC with UE processing time Capability 2
-    cbgPDSCH-ProcessingType2-NumberOfTB-PerSlot    SEQUENCE {
-        scs-15kHz        ENUMERATED {one, upto2, upto4, upto7} OPTIONAL,
-        scs-30kHz        ENUMERATED {one, upto2, upto4, upto7} OPTIONAL,
-        scs-60kHz        ENUMERATED {one, upto2, upto4, upto7} OPTIONAL,
-        scs-120kHz       ENUMERATED {one, upto2, upto4, upto7} OPTIONAL
+    cbgPDSCH-ProcessingType2-DifferentTB-PerSlot-r16   SEQUENCE {
+        scs-15kHz-r16        ENUMERATED {one, upto2, upto4, upto7} OPTIONAL,
+        scs-30kHz-r16        ENUMERATED {one, upto2, upto4, upto7} OPTIONAL,
+        scs-60kHz-r16        ENUMERATED {one, upto2, upto4, upto7} OPTIONAL,
+        scs-120kHz-r16       ENUMERATED {one, upto2, upto4, upto7} OPTIONAL
     } OPTIONAL,
     intraFreqDAPS-r16                  SEQUENCE {
         intraFreqDiffSCS-DAPS-r16          ENUMERATED {supported}            OPTIONAL,
@@ -9092,6 +9341,12 @@ FeatureSets ::=    SEQUENCE {
     featureSetsDownlink-v1610           SEQUENCE (SIZE (1..maxDownlinkFeatureSets)) OF FeatureSetDownlink-v1610         OPTIONAL,
     featureSetsUplink-v1610             SEQUENCE (SIZE (1..maxUplinkFeatureSets)) OF FeatureSetUplink-v1610             OPTIONAL,
     featureSetDownlinkPerCC-v1620       SEQUENCE (SIZE (1..maxPerCC-FeatureSets)) OF FeatureSetDownlinkPerCC-v1620      OPTIONAL
+    ]],
+    [[
+    featureSetsUplink-v1630             SEQUENCE (SIZE (1..maxUplinkFeatureSets)) OF FeatureSetUplink-v1630             OPTIONAL
+    ]],
+    [[
+    featureSetsUplink-v1640             SEQUENCE (SIZE (1..maxUplinkFeatureSets)) OF FeatureSetUplink-v1640             OPTIONAL
     ]]
 }
 
@@ -9101,7 +9356,7 @@ FeatureSets ::=    SEQUENCE {
 FeatureSetUplink ::=                SEQUENCE {
     featureSetListPerUplinkCC           SEQUENCE (SIZE (1.. maxNrofServingCells)) OF FeatureSetUplinkPerCC-Id,
     scalingFactor                       ENUMERATED {f0p4, f0p75, f0p8}                                          OPTIONAL,
-    crossCarrierScheduling-OtherSCS     ENUMERATED {supported}                                                  OPTIONAL,
+    dummy3                              ENUMERATED {supported}                                                  OPTIONAL,
     intraBandFreqSeparationUL           FreqSeparationClass                                                     OPTIONAL,
     searchSpaceSharingCA-UL             ENUMERATED {supported}                                                  OPTIONAL,
     dummy1                              DummyI                                                                  OPTIONAL,
@@ -9141,30 +9396,30 @@ FeatureSetUplink-v1610 ::=       SEQUENCE {
     -- R1 11-7a: UL cancelation scheme for cross-carrier
     ul-CancellationCrossCarrier-r16      ENUMERATED {supported}                    OPTIONAL,
     -- R1 16-5c: The maximum number of SRS resources in one SRS resource set with usage set to 'codebook' for Mode 2
-    ul-FullPwrMode2-MaxSRS-ResInSet      ENUMERATED {n1, n2, n4}                   OPTIONAL,
+    ul-FullPwrMode2-MaxSRS-ResInSet-r16  ENUMERATED {n1, n2, n4}                   OPTIONAL,
 
     -- R1 22-4a/4b/4c/4d: CBG based transmission for UL with unicast PUSCH(s) per slot per CC with UE processing time Capability 1
-    cbgPUSCH-ProcessingType1-DifferentTB-PerSlot    SEQUENCE {
-        scs-15kHz        ENUMERATED {one-pusch, upto2, upto4, upto7}               OPTIONAL,
-        scs-30kHz        ENUMERATED {one-pusch, upto2, upto4, upto7}               OPTIONAL,
-        scs-60kHz        ENUMERATED {one-pusch, upto2, upto4, upto7}               OPTIONAL,
-        scs-120kHz       ENUMERATED {one-pusch, upto2, upto4, upto7}               OPTIONAL
+    cbgPUSCH-ProcessingType1-DifferentTB-PerSlot-r16    SEQUENCE {
+        scs-15kHz-r16        ENUMERATED {one-pusch, upto2, upto4, upto7}               OPTIONAL,
+        scs-30kHz-r16        ENUMERATED {one-pusch, upto2, upto4, upto7}               OPTIONAL,
+        scs-60kHz-r16        ENUMERATED {one-pusch, upto2, upto4, upto7}               OPTIONAL,
+        scs-120kHz-r16       ENUMERATED {one-pusch, upto2, upto4, upto7}               OPTIONAL
      } OPTIONAL,
 
     -- R1 22-3a/3b/3c/3d: CBG based transmission for UL with unicast PUSCH(s) per slot per CC with UE processing time Capability 2
-    cbgPUSCH-ProcessingType2-DifferentTB-PerSlot    SEQUENCE {
-        scs-15kHz        ENUMERATED {one-pusch, upto2, upto4, upto7}               OPTIONAL,
-        scs-30kHz        ENUMERATED {one-pusch, upto2, upto4, upto7}               OPTIONAL,
-        scs-60kHz        ENUMERATED {one-pusch, upto2, upto4, upto7}               OPTIONAL,
-        scs-120kHz       ENUMERATED {one-pusch, upto2, upto4, upto7}               OPTIONAL
+    cbgPUSCH-ProcessingType2-DifferentTB-PerSlot-r16    SEQUENCE {
+        scs-15kHz-r16        ENUMERATED {one-pusch, upto2, upto4, upto7}               OPTIONAL,
+        scs-30kHz-r16        ENUMERATED {one-pusch, upto2, upto4, upto7}               OPTIONAL,
+        scs-60kHz-r16        ENUMERATED {one-pusch, upto2, upto4, upto7}               OPTIONAL,
+        scs-120kHz-r16       ENUMERATED {one-pusch, upto2, upto4, upto7}               OPTIONAL
      } OPTIONAL,
     supportedSRS-PosResources-r16              SRS-AllPosResources-r16             OPTIONAL,
     intraFreqDAPS-UL-r16                             SEQUENCE {
-        intraFreqMultiUL-TransmissionDAPS-r16            ENUMERATED {supported}    OPTIONAL,
+        dummy                                            ENUMERATED {supported}    OPTIONAL,
         intraFreqTwoTAGs-DAPS-r16                        ENUMERATED {supported}    OPTIONAL,
-        intraFreqSemiStaticPowerSharingDAPS-Mode1-r16    ENUMERATED {supported}    OPTIONAL,
-        intraFreqSemiStaticPowerSharingDAPS-Mode2-r16    ENUMERATED {supported}    OPTIONAL,
-        intraFreqDynamicPowerSharingDAPS-r16             ENUMERATED {short, long}  OPTIONAL
+        dummy1                                           ENUMERATED {supported}    OPTIONAL,
+        dummy2                                           ENUMERATED {supported}    OPTIONAL,
+        dummy3                                           ENUMERATED {short, long}  OPTIONAL
     }                                                                              OPTIONAL,
     intraBandFreqSeparationUL-v1620                  FreqSeparationClassUL-v1620   OPTIONAL,
 
@@ -9182,15 +9437,11 @@ FeatureSetUplink-v1610 ::=       SEQUENCE {
     -- R1 11-3f: 2 PUCCH transmissions in the same subslot for a single 2*7-symbol HARQ-ACK codebooks which are not covered by 11-3d and
     -- 11-3e
     twoPUCCH-Type4-r16                    ENUMERATED {supported}                   OPTIONAL,
-    -- R1 11-3g: SR/HARQ-ACK multiplexing at most once per subslot using a PUCCH (or HARQ-ACK piggybacked on a PUSCH) when SR/HARQ-ACK
+    -- R1 11-3g: SR/HARQ-ACK multiplexing once per subslot using a PUCCH (or HARQ-ACK piggybacked on a PUSCH) when SR/HARQ-ACK
     -- are supposed to be sent with different starting symbols in a subslot
     mux-SR-HARQ-ACK-r16                   ENUMERATED {supported}                   OPTIONAL,
-    -- R1 11-4: Two HARQ-ACK codebooks with up to one sub-slot based HARQ-ACK codebook (i.e. slot-based + slot-based, or slot-based +
-    -- sub-slot based) simultaneously constructed for supporting  HARQ-ACK codebooks with different priorities at a UE
-    twoHARQ-ACK-Codebook-type1-r16        ENUMERATED {supported}                   OPTIONAL,
-    -- R1 11-4a: Two sub-slot based HARQ-ACK codebooks simultaneously constructed for supporting HARQ-ACK codebooks with different
-    -- priorities at a UE
-    twoHARQ-ACK-Codebook-type2-r16        ENUMERATED {supported}                   OPTIONAL,
+    dummy1                                ENUMERATED {supported}                   OPTIONAL,
+    dummy2                                ENUMERATED {supported}                   OPTIONAL,
     -- R1 11-4c: 2 PUCCH of format 0 or 2 for two HARQ-ACK codebooks with one 7*2-symbol sub-slot based HARQ-ACK codebook
     twoPUCCH-Type5-r16                    ENUMERATED {supported}                   OPTIONAL,
     -- R1 11-4d: 2 PUCCH of format 0 or 2 in consecutive symbols for two HARQ-ACK codebooks with one 2*7-symbol sub-slot based HARQ-ACK
@@ -9235,6 +9486,44 @@ FeatureSetUplink-v1610 ::=       SEQUENCE {
         fourPortsNonCoherent-r16              ENUMERATED{g0, g1, g2, g3}               OPTIONAL,
         fourPortsPartialCoherent-r16          ENUMERATED{g0, g1, g2, g3, g4, g5, g6}   OPTIONAL
     }                                                                                  OPTIONAL
+}
+
+FeatureSetUplink-v1630 ::=       SEQUENCE {
+    -- R1 22-8: For SRS for CB PUSCH and antenna switching on FR1 with symbol level offset for aperiodic SRS transmission
+    offsetSRS-CB-PUSCH-Ant-Switch-fr1-r16                       ENUMERATED {supported}                   OPTIONAL,
+    -- R1 22-8a: PDCCH monitoring on any span of up to 3 consecutive OFDM symbols of a slot and constrained timeline for SRS for CB
+    -- PUSCH and antenna switching on FR1
+    offsetSRS-CB-PUSCH-PDCCH-MonitorSingleOcc-fr1-r16           ENUMERATED {supported}                   OPTIONAL,
+    -- R1 22-8b: For type 1 CSS with dedicated RRC configuration, type 3 CSS, and UE-SS, monitoring occasion can be any OFDM symbol(s)
+    -- of a slot for Case 2 and constrained timeline for SRS for CB PUSCH and antenna switching on FR1
+    offsetSRS-CB-PUSCH-PDCCH-MonitorAnyOccWithoutGap-fr1-r16    ENUMERATED {supported}                   OPTIONAL,
+    -- R1 22-8c: For type 1 CSS with dedicated RRC configuration, type 3 CSS, and UE-SS, monitoring occasion can be any OFDM symbol(s)
+    -- of a slot for Case 2 with a DCI gap and constrained timeline for SRS for CB PUSCH and antenna switching on FR1
+    offsetSRS-CB-PUSCH-PDCCH-MonitorAnyOccWithGap-fr1-r16       ENUMERATED {supported}                   OPTIONAL,
+    dummy                                                       ENUMERATED {supported}                   OPTIONAL,
+    -- R1 22-9: Cancellation of PUCCH, PUSCH or PRACH with a DCI scheduling a PDSCH or CSI-RS or a DCI format 2_0 for SFI
+    partialCancellationPUCCH-PUSCH-PRACH-TX-r16                 ENUMERATED {supported}                   OPTIONAL
+}
+
+FeatureSetUplink-v1640 ::=              SEQUENCE {
+   -- R1 11-4: Two HARQ-ACK codebooks with up to one sub-slot based HARQ-ACK codebook (i.e. slot-based + slot-based, or slot-based +
+    -- sub-slot based) simultaneously constructed for supporting HARQ-ACK codebooks with different priorities at a UE
+    twoHARQ-ACK-Codebook-type1-r16          SubSlot-Config-r16      OPTIONAL,
+    -- R1 11-4a: Two sub-slot based HARQ-ACK codebooks simultaneously constructed for supporting HARQ-ACK codebooks with different
+    -- priorities at a UE
+    twoHARQ-ACK-Codebook-type2-r16          SubSlot-Config-r16      OPTIONAL,
+    -- R1 22-8d: All PDCCH monitoring occasion can be any OFDM symbol(s) of a slot for Case 2 with a span gap and constrained timeline
+    -- for SRS for CB PUSCH and antenna switching on FR1
+    offsetSRS-CB-PUSCH-PDCCH-MonitorAnyOccWithSpanGap-fr1-r16 SEQUENCE {
+        scs-15kHz-r16                                 ENUMERATED {set1, set2, set3}                             OPTIONAL,
+        scs-30kHz-r16                                 ENUMERATED {set1, set2, set3}                             OPTIONAL,
+        scs-60kHz-r16                                 ENUMERATED {set1, set2, set3}                             OPTIONAL
+    }                                                                                                           OPTIONAL
+}
+
+SubSlot-Config-r16 ::=                  SEQUENCE {
+    sub-SlotConfig-NCP-r16                  ENUMERATED {n4,n5,n6,n7}              OPTIONAL,
+    sub-SlotConfig-ECP-r16                  ENUMERATED {n4,n5,n6}                 OPTIONAL
 }
 
 SRS-AllPosResources-r16 ::=               SEQUENCE {
@@ -9344,7 +9633,7 @@ AggregatedBandwidth ::=         ENUMERATED {mhz50, mhz100, mhz150, mhz200, mhz25
 -- TAG-FREQBANDLIST-STOP
 -- TAG-FREQSEPARATIONCLASS-START
 
-FreqSeparationClass ::= ENUMERATED { mhz800, mhz1200, mhz1400, ...}
+FreqSeparationClass ::= ENUMERATED { mhz800, mhz1200, mhz1400, ..., mhz400-v1650, mhz600-v1650}
 
 FreqSeparationClassDL-v1620 ::= ENUMERATED {mhz1000, mhz1600, mhz1800, mhz2000, mhz2200, mhz2400}
 
@@ -9363,6 +9652,11 @@ HighSpeedParameters-r16 ::= SEQUENCE {
     demodulationEnhancement-r16      ENUMERATED {supported}   OPTIONAL
 }
 
+HighSpeedParameters-v1650 ::= CHOICE {
+    intraNR-MeasurementEnhancement-r16       ENUMERATED {supported},
+    interRAT-MeasurementEnhancement-r16      ENUMERATED {supported}
+}
+
 -- TAG-HIGHSPEEDPARAMETERS-STOP
 -- TAG-IMS-PARAMETERS-START
 
@@ -9379,7 +9673,7 @@ IMS-ParametersCommon ::=   SEQUENCE {
     voiceOverSCG-BearerEUTRA-5GC        ENUMERATED {supported}                OPTIONAL
     ]],
     [[
-    voiceFallbackIndicationEPS-r16         ENUMERATED {supported}                    OPTIONAL
+    voiceFallbackIndicationEPS-r16       ENUMERATED {supported}                   OPTIONAL
     ]]
 }
 
@@ -9473,6 +9767,12 @@ MAC-ParametersCommon ::=    SEQUENCE {
     -- R4 8-1: MPE
     tdd-MPE-P-MPR-Reporting-r16              ENUMERATED {supported}     OPTIONAL,
     lcid-ExtensionIAB-r16                    ENUMERATED {supported}     OPTIONAL
+    ]],
+    [[
+    spCell-BFR-CBRA-r16                      ENUMERATED {supported}     OPTIONAL
+    ]],
+    [[
+    srs-ResourceId-Ext-r16                   ENUMERATED {supported}     OPTIONAL
     ]]
 }
 
@@ -9499,6 +9799,10 @@ MAC-ParametersXDD-Diff ::=  SEQUENCE {
     ...,
     [[
     secondaryDRX-Group-r16                  ENUMERATED {supported}     OPTIONAL
+    ]],
+    [[
+    enhancedSkipUplinkTxDynamic-r16         ENUMERATED {supported}     OPTIONAL,
+    enhancedSkipUplinkTxConfigured-r16      ENUMERATED {supported}     OPTIONAL
     ]]
 }
 
@@ -9557,7 +9861,7 @@ MeasAndMobParametersCommon ::=          SEQUENCE {
     maxNumberCLI-SRS-RSRP-r16               ENUMERATED {n4, n8, n16, n32}           OPTIONAL,
     maxNumberPerSlotCLI-SRS-RSRP-r16        ENUMERATED {n2, n4, n8}                 OPTIONAL,
     mfbi-IAB-r16                            ENUMERATED {supported}                  OPTIONAL,
-    multipleNS-And-Pmax-IAB-r16             ENUMERATED {supported}                  OPTIONAL,
+    dummy                                   ENUMERATED {supported}                  OPTIONAL,
     nr-CGI-Reporting-NPN-r16                ENUMERATED {supported}                  OPTIONAL,
     idleInactiveEUTRA-MeasReport-r16        ENUMERATED {supported}                  OPTIONAL,
     idleInactive-ValidityArea-r16           ENUMERATED {supported}                  OPTIONAL,
@@ -9583,7 +9887,7 @@ MeasAndMobParametersXDD-Diff ::=        SEQUENCE {
     sftd-MeasNR-Neigh-DRX                   ENUMERATED {supported}                  OPTIONAL
     ]],
     [[
-    handoverUTRA-FDD-r16                    ENUMERATED {supported}                  OPTIONAL
+    dummy                                   ENUMERATED {supported}                  OPTIONAL
     ]]
 }
 
@@ -9610,14 +9914,17 @@ MeasAndMobParametersFRX-Diff ::=            SEQUENCE {
     nr-AutonomousGaps-ENDC-r16                  ENUMERATED {supported}              OPTIONAL,
     nr-AutonomousGaps-NEDC-r16                  ENUMERATED {supported}              OPTIONAL,
     nr-AutonomousGaps-NRDC-r16                  ENUMERATED {supported}              OPTIONAL,
-    handoverUTRA-FDD-r16                        ENUMERATED {supported}              OPTIONAL,
+    dummy                                       ENUMERATED {supported}              OPTIONAL,
     cli-RSSI-Meas-r16                           ENUMERATED {supported}              OPTIONAL,
     cli-SRS-RSRP-Meas-r16                       ENUMERATED {supported}              OPTIONAL,
-    interFrequencyMeas-Nogap-r16                ENUMERATED {supported}              OPTIONAL,
+    interFrequencyMeas-NoGap-r16                ENUMERATED {supported}              OPTIONAL,
     simultaneousRxDataSSB-DiffNumerology-Inter-r16  ENUMERATED {supported}          OPTIONAL,
     idleInactiveNR-MeasReport-r16               ENUMERATED {supported}              OPTIONAL,
     -- R4 6-2: Support of beam level Early Measurement Reporting
     idleInactiveNR-MeasBeamReport-r16           ENUMERATED {supported}              OPTIONAL
+    ]],
+    [[
+    increasedNumberofCSIRSPerMO-r16             ENUMERATED {supported}              OPTIONAL
     ]]
 }
 
@@ -9765,7 +10072,7 @@ MIMO-ParametersPerBand ::=          SEQUENCE {
         maxNumberCSI-IM-NZP-IMR-res-mem-r16 ENUMERATED {n8, n16, n32, n64, n128},
         supportedCSI-RS-Density-CMR-r16     ENUMERATED {one, three, oneAndThree},
         maxNumberAperiodicCSI-RS-Res-r16    ENUMERATED {n2, n4, n8, n16, n32, n64},
-        supportedSNIR-meas-r16              ENUMERATED {ssbWithCSI-IM, ssbWithNZP-IMR, csirsWithNZP-IMR, csi-RSWithoutIMR}  OPTIONAL
+        supportedSINR-meas-r16              ENUMERATED {ssbWithCSI-IM, ssbWithNZP-IMR, csirsWithNZP-IMR, csi-RSWithoutIMR}  OPTIONAL
     }                                                                                                              OPTIONAL,
     -- R1 16-1a-2: Non-group based L1-SINR reporting
     nonGroupSINR-reporting-r16              ENUMERATED {n1, n2, n4}                                                OPTIONAL,
@@ -9775,7 +10082,7 @@ MIMO-ParametersPerBand ::=          SEQUENCE {
     multiDCI-multiTRP-Parameters-r16        SEQUENCE {
         -- R1 16-2a-0: Overlapping PDSCHs in time and fully overlapping in frequency and time
         overlapPDSCHsFullyFreqTime-r16          INTEGER (1..2)                                                     OPTIONAL,
-        -- R1 16-2a-1: Overlapping PDSCHs in time and partially overlapping in frequency and time
+        -- R1 16-2a-1: Overlapping PDSCHs in time and partially overlapping in frequency and time
         overlapPDSCHsInTimePartiallyFreq-r16    ENUMERATED {supported}                                             OPTIONAL,
         -- R1 16-2a-2: Out of order operation for DL
         outOfOrderOperationDL-r16               SEQUENCE {
@@ -9804,7 +10111,7 @@ MIMO-ParametersPerBand ::=          SEQUENCE {
     supportFDM-SchemeA-r16                      ENUMERATED {supported}                                             OPTIONAL,
     -- R1 16-2b-3a: Single-DCI based FDMSchemeB CW soft combining
     supportCodeWordSoftCombining-r16            ENUMERATED {supported}                                             OPTIONAL,
-    -- R1 16-2b-4: Single-DCI based TDMSchemeA	
+    -- R1 16-2b-4: Single-DCI based TDMSchemeA
     supportTDM-SchemeA-r16                      ENUMERATED {kb3, kb5, kb10, kb20, noRestriction}                   OPTIONAL,
     -- R1 16-2b-5: Single-DCI based inter-slot TDM
     supportInter-slotTDM-r16                    SEQUENCE {
@@ -9834,9 +10141,28 @@ MIMO-ParametersPerBand ::=          SEQUENCE {
         scs-60kHz-r16                               ENUMERATED {sym224, sym336}                                    OPTIONAL,
         scs-120kHz-r16                              ENUMERATED {sym224, sym336}                                    OPTIONAL
     }                                                                                                              OPTIONAL
+    ]],
+    [[
+    -- R1 16-1a-4: Semi-persistent L1-SINR report on PUCCH
+    semi-PersistentL1-SINR-Report-PUCCH-r16     SEQUENCE {
+        supportReportFormat1-2OFDM-syms-r16         ENUMERATED {supported}                                     OPTIONAL,
+        supportReportFormat4-14OFDM-syms-r16        ENUMERATED {supported}                                     OPTIONAL
+    }                                                                                                          OPTIONAL,
+    -- R1 16-1a-5: Semi-persistent L1-SINR report on PUSCH
+    semi-PersistentL1-SINR-Report-PUSCH-r16     ENUMERATED {supported}                                         OPTIONAL
+    ]],
+    [[
+    -- R1 16-1h: Support of 64 configured PUCCH spatial relations
+    spatialRelations-v1640                      SEQUENCE {
+        maxNumberConfiguredSpatialRelations-v1640   ENUMERATED {n96, n128, n160, n192, n224, n256, n288, n320}
+    }                                                                                                          OPTIONAL,
+    -- R1 16-1i: Support of 64 configured candidate beam RSs for BFR
+    support64CandidateBeamRS-BFR-r16            ENUMERATED {supported}                                         OPTIONAL
+    ]],
+    [[
+    -- R1 16-2a-9: Interpretation of maxNumberMIMO-LayersPDSCH for multi-DCI based mTRP
+    maxMIMO-LayersForMulti-DCI-mTRP-r16         ENUMERATED {supported}                                         OPTIONAL
     ]]
-
-
 }
 
 DummyG ::=                          SEQUENCE {
@@ -9982,6 +10308,17 @@ MRDC-Parameters-v1620 ::=    SEQUENCE {
     tdm-restrictionDualTX-FDD-endc-r16   ENUMERATED {supported}                          OPTIONAL
 }
 
+MRDC-Parameters-v1630 ::= 	SEQUENCE {
+    -- R4 2-20 Maximum uplink duty cycle for FDD+TDD EN-DC power class 2
+    maxUplinkDutyCycle-interBandENDC-FDD-TDD-PC2-r16  SEQUENCE {
+        maxUplinkDutyCycle-FDD-TDD-EN-DC1-r16             ENUMERATED {n30, n40, n50, n60, n70, n80, n90, n100}    OPTIONAL,
+        maxUplinkDutyCycle-FDD-TDD-EN-DC2-r16             ENUMERATED {n30, n40, n50, n60, n70, n80, n90, n100}    OPTIONAL
+    }                                                                                                             OPTIONAL,
+
+    -- R4 2-19 FDD-FDD or TDD-TDD inter-band MR-DC with overlapping or partially overlapping DL spectrum
+    interBandMRDC-WithOverlapDL-Bands-r16       ENUMERATED {supported}                   OPTIONAL
+}
+
 -- TAG-MRDC-PARAMETERS-STOP
 -- TAG-NRDC-PARAMETERS-START
 
@@ -9992,12 +10329,17 @@ NRDC-Parameters ::=                 SEQUENCE {
     tdd-Add-UE-NRDC-Capabilities        UE-MRDC-CapabilityAddXDD-Mode               OPTIONAL,
     fr1-Add-UE-NRDC-Capabilities        UE-MRDC-CapabilityAddFRX-Mode               OPTIONAL,
     fr2-Add-UE-NRDC-Capabilities        UE-MRDC-CapabilityAddFRX-Mode               OPTIONAL,
-    lateNonCriticalExtension            OCTET STRING                                OPTIONAL,
+    dummy2                              OCTET STRING                                OPTIONAL,
     dummy                               SEQUENCE {}                                 OPTIONAL
 }
 
 NRDC-Parameters-v1570 ::=           SEQUENCE {
     sfn-SyncNRDC                        ENUMERATED {supported}                      OPTIONAL
+}
+
+NRDC-Parameters-v15c0 ::=           SEQUENCE {
+    pdcp-DuplicationSplitSRB            ENUMERATED {supported}                      OPTIONAL,
+    pdcp-DuplicationSplitDRB            ENUMERATED {supported}                      OPTIONAL
 }
 
 NRDC-Parameters-v1610 ::=           SEQUENCE {
@@ -10180,7 +10522,7 @@ Phy-ParametersCommon ::=            SEQUENCE {
 
     -- R1 18-9: Usage of the PDSCH starting time for HARQ-ACK type 2 codebook
     type2-HARQ-ACK-Codebook-r16                 ENUMERATED {supported}              OPTIONAL,
-    -- R1 16-1g-1: Resources for beam management, pathloss measurement, BFD, RLM and new beam identification across frequency ranges
+    -- R1 16-1g-1: Resources for beam management, pathloss measurement, BFD, RLM and new beam identification across frequency ranges
     maxTotalResourcesForAcrossFreqRanges-r16    SEQUENCE {
         maxNumberResWithinSlotAcrossCC-AcrossFR-r16 ENUMERATED {n2, n4, n8, n12, n16, n32, n64, n128}        OPTIONAL,
         maxNumberResAcrossCC-AcrossFR-r16           ENUMERATED {n2, n4, n8, n12, n16, n32, n40, n48, n64, n72, n80, n96, n128, n256}
@@ -10197,6 +10539,29 @@ Phy-ParametersCommon ::=            SEQUENCE {
         type1-r16                                   ENUMERATED {us100, us200},
         type2-r16                                   ENUMERATED {us200, us400, us800, us1000}
     }                                                                               OPTIONAL
+    ]],
+    [[
+    targetSMTC-SCG-r16                          ENUMERATED {supported}              OPTIONAL,
+    supportRepetitionZeroOffsetRV-r16           ENUMERATED {supported}              OPTIONAL,
+    -- R1 11-12: in-order CBG-based re-transmission
+    cbg-TransInOrderPUSCH-UL-r16                ENUMERATED {supported}              OPTIONAL
+    ]],
+    [[
+    -- R4 6-3: Dormant BWP switching on multiple CCs RRM requirements
+    bwp-SwitchingMultiDormancyCCs-r16           CHOICE {
+        type1-r16                                   ENUMERATED {us100, us200},
+        type2-r16                                   ENUMERATED {us200, us400, us800, us1000}
+    }                                                                               OPTIONAL,
+    -- R1 16-2a-8: Indicates that retransmission scheduled by a different CORESETPoolIndex for multi-DCI multi-TRP is not supported.
+    supportRetx-Diff-CoresetPool-Multi-DCI-TRP-r16               ENUMERATED {notSupported}          OPTIONAL,
+    -- R1 22-10: Support of pdcch-MonitoringAnyOccasionsWithSpanGap in case of cross-carrier scheduling with different SCSs
+    pdcch-MonitoringAnyOccasionsWithSpanGapCrossCarrierSch-r16   ENUMERATED {mode2, mode3}          OPTIONAL
+    ]],
+    [[
+    -- R1 16-1j-1: Support of 2 port CSI-RS for new beam identification
+    newBeamIdentifications2PortCSI-RS-r16       ENUMERATED {supported}              OPTIONAL,
+    -- R1 16-1j-2: Support of 2 port CSI-RS for pathloss estimation
+    pathlossEstimation2PortCSI-RS-r16           ENUMERATED {supported}              OPTIONAL
     ]]
 }
 
@@ -10294,7 +10659,7 @@ Phy-ParametersFRX-Diff ::=                  SEQUENCE {
     maxLayersMIMO-Adaptation-r16                ENUMERATED {supported}                      OPTIONAL,
     -- R1 12-5: Configuration of aggregation factor per SPS configuration
     aggregationFactorSPS-DL-r16                 ENUMERATED {supported}                      OPTIONAL,
-    -- R1 16-1g: Resources for beam management, pathloss measurement, BFD, RLM and new beam identification
+    -- R1 16-1g: Resources for beam management, pathloss measurement, BFD, RLM and new beam identification
     maxTotalResourcesForOneFreqRange-r16        SEQUENCE {
         maxNumberResWithinSlotAcrossCC-OneFR-r16    ENUMERATED {n2, n4, n8, n12, n16, n32, n64, n128}    OPTIONAL,
         maxNumberResAcrossCC-OneFR-r16              ENUMERATED {n2, n4, n8, n12, n16, n32, n40, n48, n64, n72, n80, n96, n128, n256}
@@ -10302,6 +10667,13 @@ Phy-ParametersFRX-Diff ::=                  SEQUENCE {
     }                                           OPTIONAL,
     -- R1 16-7: Extension of the maximum number of configured aperiodic CSI report settings
     csi-ReportFrameworkExt-r16                  CSI-ReportFrameworkExt-r16                  OPTIONAL
+    ]],
+    [[
+    twoTCI-Act-servingCellInCC-List-r16         ENUMERATED {supported}                      OPTIONAL
+    ]],
+    [[
+    -- R1 22-11: Support of ‘cri-RI-CQI’ report without non-PMI-PortIndication
+    cri-RI-CQI-WithoutNon-PMI-PortInd-r16       ENUMERATED {supported}                      OPTIONAL
     ]]
 }
 
@@ -10360,6 +10732,54 @@ NAICS-Capability-Entry ::=          SEQUENCE {
 }
 
 -- TAG-PHY-PARAMETERSMRDC-STOP
+-- TAG-PHY-PARAMETERSSHAREDSPECTRUMCHACCESS-START
+
+Phy-ParametersSharedSpectrumChAccess-r16 ::=    SEQUENCE {
+    -- 10-32 (1-2): SS block based SINR measurement (SS-SINR) for unlicensed spectrum
+    ss-SINR-Meas-r16                                ENUMERATED {supported}                      OPTIONAL,
+    -- 10-33 (2-32a): Semi-persistent CSI report on PUCCH for unlicensed spectrum
+    sp-CSI-ReportPUCCH-r16                          ENUMERATED {supported}                      OPTIONAL,
+    -- 10-33a (2-32b): Semi-persistent CSI report on PUSCH for unlicensed spectrum
+    sp-CSI-ReportPUSCH-r16                          ENUMERATED {supported}                      OPTIONAL,
+    -- 10-34 (3-6): Dynamic SFI monitoring for unlicensed spectrum
+    dynamicSFI-r16                                  ENUMERATED {supported}                      OPTIONAL,
+    -- 10-35c (4-19c): SR/HARQ-ACK/CSI multiplexing once per slot using a PUCCH (or HARQ-ACK/CSI piggybacked on a PUSCH) when SR/HARQ-
+    -- ACK/CSI are supposed to be sent with different starting symbols in a slot for unlicensed spectrum
+    -- 10-35 (4-19): SR/HARQ-ACK/CSI multiplexing once per slot using a PUCCH (or HARQ-ACK/CSI piggybacked on a PUSCH) when SR/HARQ-
+    -- ACK/CSI are supposed to be sent with the same starting symbol on the PUCCH resources in a slot for unlicensed spectrum
+    mux-SR-HARQ-ACK-CSI-PUCCH-OncePerSlot-r16       SEQUENCE {
+        sameSymbol-r16                                  ENUMERATED {supported}                  OPTIONAL,
+        diffSymbol-r16                                  ENUMERATED {supported}                  OPTIONAL
+    }                                                                                           OPTIONAL,
+    -- 10-35a (4-19a): Overlapping PUCCH resources have different starting symbols in a slot for unlicensed spectrum
+    mux-SR-HARQ-ACK-PUCCH-r16                       ENUMERATED {supported}                      OPTIONAL,
+    -- 10-35b (4-19b): SR/HARQ-ACK/CSI multiplexing more than once per slot using a PUCCH (or HARQ-ACK/CSI piggybacked on a PUSCH) when
+    -- SR/HARQ ACK/CSI are supposed to be sent with the same or different starting symbol in a slot for unlicensed spectrum
+    mux-SR-HARQ-ACK-CSI-PUCCH-MultiPerSlot-r16      ENUMERATED {supported}                      OPTIONAL,
+    -- 10-36 (4-28): HARQ-ACK multiplexing on PUSCH with different PUCCH/PUSCH starting OFDM symbols for unlicensed spectrum
+    mux-HARQ-ACK-PUSCH-DiffSymbol-r16               ENUMERATED {supported}                      OPTIONAL,
+    -- 10-37 (4-23): Repetitions for PUCCH format 1, 3, and 4 over multiple slots with K = 2, 4, 8 for unlicensed spectrum
+    pucch-Repetition-F1-3-4-r16                     ENUMERATED {supported}                      OPTIONAL,
+    -- 10-38 (5-14): Type 1 configured PUSCH repetitions over multiple slots for unlicensed spectrum
+    type1-PUSCH-RepetitionMultiSlots-r16            ENUMERATED {supported}                      OPTIONAL,
+    -- 10-39 (5-16): Type 2 configured PUSCH repetitions over multiple slots for unlicensed spectrum
+    type2-PUSCH-RepetitionMultiSlots-r16            ENUMERATED {supported}                      OPTIONAL,
+    -- 10-40 (5-17): PUSCH repetitions over multiple slots for unlicensed spectrum
+    pusch-RepetitionMultiSlots-r16                  ENUMERATED {supported}                      OPTIONAL,
+    -- 10-40a (5-17a): PDSCH repetitions over multiple slots for unlicensed spectrum
+    pdsch-RepetitionMultiSlots-r16                  ENUMERATED {supported}                      OPTIONAL,
+    -- 10-41 (5-18): DL SPS
+    downlinkSPS-r16                                 ENUMERATED {supported}                      OPTIONAL,
+    -- 10-42 (5-19): Type 1 Configured UL grant
+    configuredUL-GrantType1-r16                     ENUMERATED {supported}                      OPTIONAL,
+    -- 10-43 (5-20): Type 2 Configured UL grant
+    configuredUL-GrantType2-r16                     ENUMERATED {supported}                      OPTIONAL,
+    -- 10-44 (5-21): Pre-emption indication for DL
+    pre-EmptIndication-DL-r16                       ENUMERATED {supported}                      OPTIONAL,
+    ...
+}
+
+-- TAG-PHY-PARAMETERSSHAREDSPECTRUMCHACCESS-STOP
 -- TAG-POWSAV-PARAMETERS-START
 
 PowSav-Parameters-r16 ::=         SEQUENCE {
@@ -10425,7 +10845,24 @@ RF-Parameters ::=                                   SEQUENCE {
     supportedBandCombinationList-v1610                  BandCombinationList-v1610                   OPTIONAL,
     supportedBandCombinationListSidelinkEUTRA-NR-r16    BandCombinationListSidelinkEUTRA-NR-r16     OPTIONAL,
     supportedBandCombinationList-UplinkTxSwitch-r16     BandCombinationList-UplinkTxSwitch-r16      OPTIONAL
+    ]],
+    [[
+    supportedBandCombinationList-v1630                  BandCombinationList-v1630                   OPTIONAL,
+    supportedBandCombinationListSidelinkEUTRA-NR-v1630  BandCombinationListSidelinkEUTRA-NR-v1630   OPTIONAL,
+    supportedBandCombinationList-UplinkTxSwitch-v1630   BandCombinationList-UplinkTxSwitch-v1630    OPTIONAL
+    ]],
+    [[
+    supportedBandCombinationList-v1640                  BandCombinationList-v1640                   OPTIONAL,
+    supportedBandCombinationList-UplinkTxSwitch-v1640   BandCombinationList-UplinkTxSwitch-v1640    OPTIONAL
+    ]],
+    [[
+    supportedBandCombinationList-v1650                  BandCombinationList-v1650                   OPTIONAL,
+    supportedBandCombinationList-UplinkTxSwitch-v1650   BandCombinationList-UplinkTxSwitch-v1650    OPTIONAL
+    ]],
+    [[
+    extendedBand-n77-r16                                ENUMERATED {supported}                      OPTIONAL
     ]]
+
 }
 
 BandNR ::=                          SEQUENCE {
@@ -10570,6 +11007,31 @@ BandNR ::=                          SEQUENCE {
     simulSRS-TransWithinBand-r16            ENUMERATED {n2}                         OPTIONAL,
     trs-AdditionalBandwidth-r16             ENUMERATED {trs-AddBW-Set1, trs-AddBW-Set2}  OPTIONAL,
     handoverIntraF-IAB-r16                  ENUMERATED {supported}                  OPTIONAL
+    ]],
+    [[
+    -- R1 22-5a: Simultaneous transmission of SRS for antenna switching and SRS for CB/NCB /BM for intra-band UL CA
+    -- R1 22-5c: Simultaneous transmission of SRS for antenna switching and SRS for antenna switching for intra-band UL CA
+    simulTX-SRS-AntSwitchingIntraBandUL-CA-r16  SimulSRS-ForAntennaSwitching-r16            OPTIONAL,
+    -- R1 10: NR-unlicensed
+    sharedSpectrumChAccessParamsPerBand-v1630   SharedSpectrumChAccessParamsPerBand-v1630   OPTIONAL
+    ]],
+    [[
+    handoverUTRA-FDD-r16                      ENUMERATED {supported}                       OPTIONAL,
+    -- R4 7-4: Report the shorter transient capability supported by the UE: 2, 4 or 7us
+    enhancedUL-TransientPeriod-r16            ENUMERATED {us2, us4, us7}                   OPTIONAL,
+    sharedSpectrumChAccessParamsPerBand-v1640 SharedSpectrumChAccessParamsPerBand-v1640    OPTIONAL
+    ]],
+    [[
+    type1-PUSCH-RepetitionMultiSlots-v1650    ENUMERATED {supported}                       OPTIONAL,
+    type2-PUSCH-RepetitionMultiSlots-v1650    ENUMERATED {supported}                       OPTIONAL,
+    pusch-RepetitionMultiSlots-v1650          ENUMERATED {supported}                       OPTIONAL,
+    configuredUL-GrantType1-v1650             ENUMERATED {supported}                       OPTIONAL,
+    configuredUL-GrantType2-v1650             ENUMERATED {supported}                       OPTIONAL,
+    sharedSpectrumChAccessParamsPerBand-v1650 SharedSpectrumChAccessParamsPerBand-v1650    OPTIONAL
+    ]],
+    [[
+    enhancedSkipUplinkTxConfigured-v1660      ENUMERATED {supported}                       OPTIONAL,
+    enhancedSkipUplinkTxDynamic-v1660         ENUMERATED {supported}                       OPTIONAL
     ]]
 }
 
@@ -10613,6 +11075,16 @@ RF-ParametersMRDC ::=                   SEQUENCE {
     supportedBandCombinationList-v1610      BandCombinationList-v1610                       OPTIONAL,
     supportedBandCombinationListNEDC-Only-v1610   BandCombinationList-v1610                 OPTIONAL,
     supportedBandCombinationList-UplinkTxSwitch-r16 BandCombinationList-UplinkTxSwitch-r16  OPTIONAL
+    ]],
+    [[
+    supportedBandCombinationList-v1630                  BandCombinationList-v1630                   OPTIONAL,
+    supportedBandCombinationListNEDC-Only-v1630         BandCombinationList-v1630                   OPTIONAL,
+    supportedBandCombinationList-UplinkTxSwitch-v1630   BandCombinationList-UplinkTxSwitch-v1630    OPTIONAL
+    ]],
+    [[
+    supportedBandCombinationList-v1640                  BandCombinationList-v1640                   OPTIONAL,
+    supportedBandCombinationListNEDC-Only-v1640         BandCombinationList-v1640                   OPTIONAL,
+    supportedBandCombinationList-UplinkTxSwitch-v1640   BandCombinationList-UplinkTxSwitch-v1640    OPTIONAL
     ]]
 }
 
@@ -10761,7 +11233,26 @@ BandSidelink-r16 ::=  SEQUENCE {
     lowSE-64QAM-MCS-TableSidelink-r16             ENUMERATED {supported}                            OPTIONAL,
     --15-15
     enb-sync-Sidelink-r16                         ENUMERATED {supported}                            OPTIONAL,
-    ...
+    ...,
+    [[
+    --15-3
+    sl-TransmissionMode2-r16                      SEQUENCE {
+        harq-TxProcessModeTwoSidelink-r16              ENUMERATED {n8, n16},
+        scs-CP-PatternTxSidelinkModeTwo-r16           ENUMERATED {supported}                        OPTIONAL,
+        dl-openLoopPC-Sidelink-r16                    ENUMERATED {supported}                        OPTIONAL
+    }                                                                                               OPTIONAL,
+    --15-5
+    congestionControlSidelink-r16                 SEQUENCE {
+        cbr-ReportSidelink-r16                        ENUMERATED {supported}                        OPTIONAL,
+        cbr-CR-TimeLimitSidelink-r16                  ENUMERATED {time1, time2}
+    }                                                                                               OPTIONAL,
+    --15-22
+    fewerSymbolSlotSidelink-r16                   ENUMERATED {supported}                            OPTIONAL,
+    --15-23
+    sl-openLoopPC-RSRP-ReportSidelink-r16         ENUMERATED {supported}                            OPTIONAL,
+    --13-1
+    sl-Rx-256QAM-r16                              ENUMERATED {supported}                            OPTIONAL
+    ]]
 }
 
 -- TAG-SIDELINKPARAMETERS-STOP
@@ -10865,7 +11356,16 @@ UE-CapabilityRequestFilterCommon ::=            SEQUENCE {
         type2-PortSelection-r16        ENUMERATED {true}                                    OPTIONAL     -- Need N
     }                                                                                   OPTIONAL,    -- Need N
     uplinkTxSwitchRequest-r16      ENUMERATED {true}                                    OPTIONAL     -- Need N
+    ]],
+    [[
+    requestedCellGrouping-r16      SEQUENCE (SIZE (1..maxCellGroupings-r16)) OF CellGrouping-r16    OPTIONAL    -- Cond NRDC
     ]]
+}
+
+CellGrouping-r16 ::=    SEQUENCE {
+    mcg-r16                 SEQUENCE (SIZE (1..maxBands)) OF FreqBandIndicatorNR,
+    scg-r16                 SEQUENCE (SIZE (1..maxBands)) OF FreqBandIndicatorNR,
+    mode-r16                ENUMERATED {sync, async}
 }
 
 -- TAG-UE-CAPABILITYREQUESTFILTERCOMMON-STOP
@@ -10932,7 +11432,7 @@ GeneralParametersMRDC-XDD-Diff ::= SEQUENCE {
     splitSRB-WithOneUL-Path             ENUMERATED {supported}                                                          OPTIONAL,
     splitDRB-withUL-Both-MCG-SCG        ENUMERATED {supported}                                                          OPTIONAL,
     srb3                                ENUMERATED {supported}                                                          OPTIONAL,
-    v2x-EUTRA                           ENUMERATED {supported}                                                          OPTIONAL,
+    dummy                               ENUMERATED {supported}                                                          OPTIONAL,
     ...
 }
 
@@ -10957,11 +11457,11 @@ UE-NR-Capability ::=            SEQUENCE {
     fr2-Add-UE-NR-Capabilities      UE-NR-CapabilityAddFRX-Mode                                           OPTIONAL,
     featureSets                     FeatureSets                                                           OPTIONAL,
     featureSetCombinations          SEQUENCE (SIZE (1..maxFeatureSetCombinations)) OF FeatureSetCombination         OPTIONAL,
-
-    lateNonCriticalExtension        OCTET STRING                                                          OPTIONAL,
+    lateNonCriticalExtension        OCTET STRING (CONTAINING UE-NR-Capability-v15c0)                      OPTIONAL,
     nonCriticalExtension            UE-NR-Capability-v1530                                                OPTIONAL
 }
 
+-- Regular non-critical extensions:
 UE-NR-Capability-v1530 ::=               SEQUENCE {
     fdd-Add-UE-NR-Capabilities-v1530         UE-NR-CapabilityAddXDD-Mode-v1530                            OPTIONAL,
     tdd-Add-UE-NR-Capabilities-v1530         UE-NR-CapabilityAddXDD-Mode-v1530                            OPTIONAL,
@@ -10998,6 +11498,14 @@ UE-NR-Capability-v1570 ::=               SEQUENCE {
     nonCriticalExtension                    UE-NR-Capability-v1610                                        OPTIONAL
 }
 
+-- Late non-critical extensions:
+UE-NR-Capability-v15c0 ::=               SEQUENCE {
+    nrdc-Parameters-v15c0                    NRDC-Parameters-v15c0                                        OPTIONAL,
+    partialFR2-FallbackRX-Req                ENUMERATED {true}                                            OPTIONAL,
+    nonCriticalExtension                     SEQUENCE {}                                                  OPTIONAL
+}
+
+-- Regular non-critical extensions:
 UE-NR-Capability-v1610 ::=               SEQUENCE {
     inDeviceCoexInd-r16                     ENUMERATED {supported}                                        OPTIONAL,
     dl-DedicatedMessageSegmentation-r16     ENUMERATED {supported}                                        OPTIONAL,
@@ -11019,7 +11527,19 @@ UE-NR-Capability-v1610 ::=               SEQUENCE {
     ue-BasedPerfMeas-Parameters-r16         UE-BasedPerfMeas-Parameters-r16                               OPTIONAL,
     son-Parameters-r16                      SON-Parameters-r16                                            OPTIONAL,
     onDemandSIB-Connected-r16               ENUMERATED {supported}                                        OPTIONAL,
-    nonCriticalExtension                    SEQUENCE {}                                                   OPTIONAL
+    nonCriticalExtension                    UE-NR-Capability-v1640                                        OPTIONAL
+}
+
+UE-NR-Capability-v1640 ::=               SEQUENCE {
+    redirectAtResumeByNAS-r16               ENUMERATED {supported}                                        OPTIONAL,
+    phy-ParametersSharedSpectrumChAccess-r16  Phy-ParametersSharedSpectrumChAccess-r16                    OPTIONAL,
+    nonCriticalExtension                    UE-NR-Capability-v1650                                        OPTIONAL
+}
+
+UE-NR-Capability-v1650 ::=               SEQUENCE {
+    mpsPriorityIndication-r16                ENUMERATED {supported}                                       OPTIONAL,
+    highSpeedParameters-v1650                HighSpeedParameters-v1650                                    OPTIONAL,
+    nonCriticalExtension                     SEQUENCE {}                                                  OPTIONAL
 }
 
 UE-NR-CapabilityAddXDD-Mode ::=         SEQUENCE {
@@ -11073,7 +11593,7 @@ SharedSpectrumChAccessParamsPerBand-r16 ::=           SEQUENCE {
     -- R1 10-2e: SIB1 reception on unlicensed cell
     sib1-Acquisition-r16                                ENUMERATED {supported}            OPTIONAL,
     -- R1 10-2f: Support monitoring of extended RAR window
-    extendedRAR-Window-r16                              ENUMERATED {supported}            OPTIONAL,
+    extRA-ResponseWindow-r16                            ENUMERATED {supported}            OPTIONAL,
     -- R1 10-2g: SSB-based BFD/CBD for dynamic channel access mode
     ssb-BFD-CBD-dynamicChannelAccess-r16                ENUMERATED {supported}            OPTIONAL,
     -- R1 10-2h: SSB-based BFD/CBD for semi-static channel access mode
@@ -11103,11 +11623,11 @@ SharedSpectrumChAccessParamsPerBand-r16 ::=           SEQUENCE {
     -- R1 10-8: Type B PDSCH length {3, 5, 6, 8, 9, 10, 11, 12, 13} without DMRS shift due to CRS collision
     typeB-PDSCH-length-r16                              ENUMERATED {supported}            OPTIONAL,
     -- R1 10-9: Search space set group switching with explicit DCI 2_0 bit field trigger or with implicit PDCCH decoding with DCI 2_0 monitoring
-    searchSpaceSetGroupSwitchingwithDCI-r16             ENUMERATED {supported}            OPTIONAL,
-    -- R1 10-9b: Search space set group switching with implicit PDCCH decoding without DCI 2_0 monitoring FFS:per band or per UE
-    searchSpaceSetGroupSwitchingwithoutDCI-r16          ENUMERATED {supported}            OPTIONAL,
+    searchSpaceSwitchWithDCI-r16                        ENUMERATED {supported}            OPTIONAL,
+    -- R1 10-9b: Search space set group switching with implicit PDCCH decoding without DCI 2_0 monitoring
+    searchSpaceSwitchWithoutDCI-r16                     ENUMERATED {supported}            OPTIONAL,
     -- R1 10-9d: Support Search space set group switching capability 2
-    searchSpaceSetGroupSwitchingcapability2-r16         ENUMERATED {supported}            OPTIONAL,
+    searchSpaceSwitchCapability2-r16                    ENUMERATED {supported}            OPTIONAL,
     -- R1 10-14: Non-numerical PDSCH to HARQ-ACK timing
     non-numericalPDSCH-HARQ-timing-r16                  ENUMERATED {supported}            OPTIONAL,
     -- R1 10-15: Enhanced dynamic HARQ codebook
@@ -11118,8 +11638,7 @@ SharedSpectrumChAccessParamsPerBand-r16 ::=           SEQUENCE {
     multiPUSCH-UL-grant-r16                             ENUMERATED {supported}            OPTIONAL,
     -- R1 10-26: CSI-RS based RLM for NR-U
     csi-RS-RLM-r16                                      ENUMERATED {supported}            OPTIONAL,
-    -- R1 10-26a: CSI-RS based RRM for NR-U
-    csi-RS-RRM-r16                                     ENUMERATED {supported}            OPTIONAL,
+    dummy                                              ENUMERATED {supported}            OPTIONAL,
     -- R1 10-31: Support of P/SP-CSI-RS reception with CSI-RS-ValidationWith-DCI-r16 configured
     periodicAndSemi-PersistentCSI-RS-r16                ENUMERATED {supported}            OPTIONAL,
     -- R1 10-3: PRB interlace mapping for PUSCH
@@ -11140,6 +11659,31 @@ SharedSpectrumChAccessParamsPerBand-r16 ::=           SEQUENCE {
     mux-CG-UCI-HARQ-ACK-r16                             ENUMERATED {supported}            OPTIONAL,
     -- R1 10-28: Configured grant with Rel-16 enhanced resource configuration
     cg-resourceConfig-r16                               ENUMERATED {supported}            OPTIONAL
+}
+
+SharedSpectrumChAccessParamsPerBand-v1630 ::=       SEQUENCE {
+    -- R4 4-1: DL reception in intra-carrier guardband
+    dl-ReceptionIntraCellGuardband-r16                  ENUMERATED {supported}            OPTIONAL,
+    -- R4 4-2: DL reception when gNB does not transmit on all RB sets of a carrier as a result of LBT
+    dl-ReceptionLBT-subsetRB-r16                        ENUMERATED {supported}            OPTIONAL
+}
+
+SharedSpectrumChAccessParamsPerBand-v1640 ::=       SEQUENCE {
+    -- 10-26b(1-4): CSI-RS based RRM measurement with associated SS-block
+    csi-RSRP-AndRSRQ-MeasWithSSB-r16                     ENUMERATED {supported}              OPTIONAL,
+    -- 10-26c(1-5): CSI-RS based RRM measurement without associated SS-block
+    csi-RSRP-AndRSRQ-MeasWithoutSSB-r16                 ENUMERATED {supported}               OPTIONAL,
+    -- 10-26d(1-6): CSI-RS based RS-SINR measurement
+    csi-SINR-Meas-r16                                      ENUMERATED {supported}               OPTIONAL,
+    -- 10-26e(1-8): RLM based on a mix of SS block and CSI-RS signals within active BWP
+    ssb-AndCSI-RS-RLM-r16                                 ENUMERATED {supported}               OPTIONAL,
+    -- 10-26f(1-9): CSI-RS based contention free RA for HO
+    csi-RS-CFRA-ForHO-r16                                 ENUMERATED {supported}               OPTIONAL
+}
+
+SharedSpectrumChAccessParamsPerBand-v1650 ::=       SEQUENCE {
+    -- Extension of R1 10-9 capability to configure up to 16 instead of 4 cells or cell groups, respectively
+    extendedSearchSpaceSwitchWithDCI-r16                ENUMERATED {supported}               OPTIONAL
 }
 
 -- TAG-SHAREDSPECTRUMCHACCESSPARAMSPERBAND-STOP
@@ -11275,7 +11819,7 @@ IAB-IP-AddressIndex-r16 ::= INTEGER (1..maxIAB-IP-Address-r16)
 -- TAG-IABIPADDRESSINDEX-STOP
 -- TAG-IAB-IP-USAGE-START
 
-IAB-IP-Usage-r16 ::= ENUMERATED {f1-c, f1-U, non-F1, spare}
+IAB-IP-Usage-r16 ::= ENUMERATED {f1-C, f1-U, non-F1, spare}
 
 -- TAG-IAB-IP-USAGE-STOP
 -- TAG-LOGGINGDURATION-START
@@ -11560,6 +12104,8 @@ SL-BWP-PoolConfigCommon-r16 ::=      SEQUENCE {
 
 SL-CBR-PriorityTxConfigList-r16 ::= SEQUENCE (SIZE (1..8)) OF SL-PriorityTxConfigIndex-r16
 
+SL-CBR-PriorityTxConfigList-v1650 ::= SEQUENCE (SIZE (1..8)) OF SL-PriorityTxConfigIndex-v1650
+
 SL-PriorityTxConfigIndex-r16 ::=    SEQUENCE {
     sl-PriorityThreshold-r16             INTEGER (1..8)                                                   OPTIONAL,    -- Need M
     sl-DefaultTxConfigIndex-r16          INTEGER (0..maxCBR-Level-1-r16)                                  OPTIONAL,    -- Need M
@@ -11567,7 +12113,11 @@ SL-PriorityTxConfigIndex-r16 ::=    SEQUENCE {
     sl-Tx-ConfigIndexList-r16            SEQUENCE (SIZE (1.. maxCBR-Level-r16)) OF SL-TxConfigIndex-r16   OPTIONAL     -- Need M
 }
 
-SL-TxConfigIndex-r16 ::=             INTEGER (0..maxTxConfig-1-r16)
+SL-PriorityTxConfigIndex-v1650 ::=  SEQUENCE {
+    sl-MCS-RangeList-r16                SEQUENCE (SIZE (1..maxCBR-Level-r16)) OF SL-MinMaxMCS-List-r16    OPTIONAL     -- Need M
+}
+
+SL-TxConfigIndex-r16 ::=            INTEGER (0..maxTxConfig-1-r16)
 
 -- TAG-SL-CBR-PRIORITYTXCONFIGLIST-STOP
 -- TAG-SL-CBR-COMMONTXCONFIGLIST-START
@@ -11594,7 +12144,7 @@ SL-ConfigDedicatedNR-r16 ::=         SEQUENCE {
     sl-RadioBearerToReleaseList-r16      SEQUENCE (SIZE (1..maxNrofSLRB-r16)) OF SLRB-Uu-ConfigIndex-r16        OPTIONAL,    -- Need N
     sl-RadioBearerToAddModList-r16       SEQUENCE (SIZE (1..maxNrofSLRB-r16)) OF SL-RadioBearerConfig-r16       OPTIONAL,    -- Need N
     sl-MeasConfigInfoToReleaseList-r16   SEQUENCE (SIZE (1..maxNrofSL-Dest-r16)) OF SL-DestinationIndex-r16     OPTIONAL,    -- Need N
-    sl-MeasConfigInfoToAddModList-r16    SEQUENCE (SIZE (1..maxNrofSL-Dest-r16)) OF SL-MeasConfigInfo-r16       OPTIONAL,    -- Need M
+    sl-MeasConfigInfoToAddModList-r16    SEQUENCE (SIZE (1..maxNrofSL-Dest-r16)) OF SL-MeasConfigInfo-r16       OPTIONAL,    -- Need N
     t400-r16                             ENUMERATED {ms100, ms200, ms300, ms400, ms600, ms1000, ms1500, ms2000} OPTIONAL,    -- Need M
     ...
 }
@@ -11622,7 +12172,7 @@ SL-ConfiguredGrantConfig-r16 ::=           SEQUENCE {
     sl-ConfigIndexCG-r16                       SL-ConfigIndexCG-r16,
     sl-PeriodCG-r16                            SL-PeriodCG-r16                                                       OPTIONAL, -- Need M
     sl-NrOfHARQ-Processes-r16                  INTEGER (1..16)                                                       OPTIONAL, -- Need M
-    sl-HARQ-ProcID-offset-r16                  INTEGER (1..16)                                                       OPTIONAL, -- Need M
+    sl-HARQ-ProcID-offset-r16                  INTEGER (0..15)                                                       OPTIONAL, -- Need M
     sl-CG-MaxTransNumList-r16                  SL-CG-MaxTransNumList-r16                                             OPTIONAL, -- Need M
     rrc-ConfiguredSidelinkGrant-r16            SEQUENCE {
         sl-TimeResourceCG-Type1-r16                INTEGER (0..496)                                                  OPTIONAL, -- Need M
@@ -11634,10 +12184,13 @@ SL-ConfiguredGrantConfig-r16 ::=           SEQUENCE {
         sl-ResourcePoolID-r16                      SL-ResourcePoolID-r16                                             OPTIONAL, -- Need M
         sl-TimeReferenceSFN-Type1-r16              ENUMERATED {sfn512}                                               OPTIONAL  -- Need S
     }                                                                                                                OPTIONAL, -- Need M
-    ...
+    ...,
+    [[
+    sl-N1PUCCH-AN-Type2-r16                    PUCCH-ResourceId                                                      OPTIONAL  -- Need M
+    ]]
 }
 
-SL-ConfigIndexCG-r16 ::=          INTEGER (1..maxNrofCG-SL-r16)
+SL-ConfigIndexCG-r16 ::=          INTEGER (0..maxNrofCG-SL-1-r16)
 
 SL-CG-MaxTransNumList-r16 ::=     SEQUENCE (SIZE (1..8)) OF SL-CG-MaxTransNum-r16
 
@@ -11701,7 +12254,7 @@ SL-LogicalChannelConfig-r16 ::=            SEQUENCE {
                                                spare7, spare6, spare5, spare4, spare3,spare2, spare1},
     sl-ConfiguredGrantType1Allowed-r16         ENUMERATED {true}                                                        OPTIONAL,   -- Need R
     sl-HARQ-FeedbackEnabled-r16                ENUMERATED {enabled, disabled }                                          OPTIONAL,   -- Need R
-    sl-AllowedCG-List-r16                      SEQUENCE (SIZE (0.. maxNrofCG-SL-r16-1)) OF SL-ConfigIndexCG-r16
+    sl-AllowedCG-List-r16                      SEQUENCE (SIZE (0.. maxNrofCG-SL-1-r16)) OF SL-ConfigIndexCG-r16
                                                                                                                         OPTIONAL,   -- Need R
     sl-AllowedSCS-List-r16                     SEQUENCE (SIZE (1..maxSCSs)) OF SubcarrierSpacing                        OPTIONAL,   -- Need R
     sl-MaxPUSCH-Duration-r16                   ENUMERATED {ms0p02, ms0p04, ms0p0625, ms0p125, ms0p25, ms0p5, spare2, spare1}
@@ -11811,7 +12364,11 @@ SL-PSSCH-TxConfig-r16 ::=        SEQUENCE {
                                                 kmph140, kmph160, kmph180, kmph200},
     sl-ParametersAboveThres-r16      SL-PSSCH-TxParameters-r16,
     sl-ParametersBelowThres-r16      SL-PSSCH-TxParameters-r16,
-    ...
+    ...,
+    [[
+    sl-ParametersAboveThres-v1650    SL-MinMaxMCS-List-r16                               OPTIONAL,    -- Need R
+    sl-ParametersBelowThres-v1650    SL-MinMaxMCS-List-r16                               OPTIONAL     -- Need R
+    ]]
 }
 
 
@@ -11950,7 +12507,7 @@ SL-ResourcePool-r16 ::=            SEQUENCE {
     sl-PSFCH-Config-r16                CHOICE {release NULL, setup SL-PSFCH-Config-r16 }                                  OPTIONAL,   -- Need M
     sl-SyncAllowed-r16                 SL-SyncAllowed-r16                                                    OPTIONAL,   -- Need M
     sl-SubchannelSize-r16              ENUMERATED {n10, n12, n15, n20, n25, n50, n75, n100}                  OPTIONAL,   -- Need M
-    sl-TimeResource-r16                INTEGER (10..160)                                                     OPTIONAL,   -- Need M
+    dummy                              INTEGER (10..160)                                                     OPTIONAL,   -- Need M
     sl-StartRB-Subchannel-r16          INTEGER (0..265)                                                      OPTIONAL,   -- Need M
     sl-NumSubchannel-r16               INTEGER (1..27)                                                       OPTIONAL,   -- Need M
     sl-Additional-MCS-Table-r16        ENUMERATED {qam256, qam64LowSE, qam256-qam64LowSE }                   OPTIONAL,   -- Need M
@@ -11973,7 +12530,10 @@ SL-ResourcePool-r16 ::=            SEQUENCE {
     sl-PowerControl-r16                SL-PowerControl-r16                                                   OPTIONAL,   -- Need M
     sl-TxPercentageList-r16            SL-TxPercentageList-r16                                               OPTIONAL,   -- Need M
     sl-MinMaxMCS-List-r16              SL-MinMaxMCS-List-r16                                                 OPTIONAL,   -- Need M
-    ...
+    ...,
+    [[
+    sl-TimeResource-r16                BIT STRING (SIZE (10..160))                                           OPTIONAL    -- Need M
+    ]]
 }
 
 SL-ZoneConfigMCR-r16 ::=               SEQUENCE {
@@ -12025,14 +12585,17 @@ SL-PTRS-Config-r16 ::=                 SEQUENCE {
 
 SL-UE-SelectedConfigRP-r16 ::=         SEQUENCE {
     sl-CBR-PriorityTxConfigList-r16        SL-CBR-PriorityTxConfigList-r16                                  OPTIONAL,   -- Need M
-    sl-ThresPSSCH-RSRP-List-r16            SL-ThresPSSCH-RSRP-List-r16                                       OPTIONAL,   -- Need M
+    sl-Thres-RSRP-List-r16                 SL-Thres-RSRP-List-r16                                            OPTIONAL,   -- Need M
     sl-MultiReserveResource-r16            ENUMERATED {enabled}                                              OPTIONAL,   -- Need M
     sl-MaxNumPerReserve-r16                ENUMERATED {n2, n3}                                               OPTIONAL,   -- Need M
     sl-SensingWindow-r16                   ENUMERATED {ms100, ms1100}                                        OPTIONAL,   -- Need M
     sl-SelectionWindowList-r16             SL-SelectionWindowList-r16                                        OPTIONAL,   -- Need M
     sl-ResourceReservePeriodList-r16       SEQUENCE (SIZE (1..16)) OF SL-ResourceReservePeriod-r16           OPTIONAL,   -- Need M
     sl-RS-ForSensing-r16                   ENUMERATED {pscch, pssch},
-    ...
+    ...,
+    [[
+    sl-CBR-PriorityTxConfigList-v1650      SL-CBR-PriorityTxConfigList-v1650                                 OPTIONAL    -- Need M
+    ]]
 }
 
 SL-ResourceReservePeriod-r16 ::=       CHOICE {
@@ -12119,15 +12682,17 @@ SL-ScheduledConfig-r16 ::=                   SEQUENCE {
     sl-CS-RNTI-r16                               RNTI-Value                                               OPTIONAL,    -- Need M
     sl-PSFCH-ToPUCCH-r16                         SEQUENCE (SIZE (1..8)) OF INTEGER (0..15)                OPTIONAL,    -- Need M
     sl-ConfiguredGrantConfigList-r16             SL-ConfiguredGrantConfigList-r16                         OPTIONAL,    -- Need M
-    ...
+    ...,
+    [[
+    sl-DCI-ToSL-Trans-r16                        SEQUENCE (SIZE (1..8)) OF INTEGER (1..32)                OPTIONAL     -- Need M
+    ]]
 }
 
 MAC-MainConfigSL-r16 ::=                     SEQUENCE {
     sl-BSR-Config-r16                            BSR-Config                                           OPTIONAL,    -- Need M
-    ul-PrioritizationThres-r16                   INTEGER (1..16)                                      OPTIONAL,    -- Cond SLThreshold
-    sl-PrioritizationThres-r16                   INTEGER (1..8)                                       OPTIONAL,    -- Cond ULThreshold
+    ul-PrioritizationThres-r16                   INTEGER (1..16)                                      OPTIONAL,    -- Need M
+    sl-PrioritizationThres-r16                   INTEGER (1..8)                                       OPTIONAL,    -- Need M
     ...
-
 }
 
 SL-ConfiguredGrantConfigList-r16 ::=       SEQUENCE {
@@ -12151,7 +12716,7 @@ SL-SDAP-Config-r16 ::=                  SEQUENCE {
 
 SL-MappedQoS-FlowsListDedicated-r16 ::= SEQUENCE {
     sl-MappedQoS-FlowsToAddList-r16         SEQUENCE (SIZE (1..maxNrofSL-QFIs-r16)) OF SL-QoS-FlowIdentity-r16  OPTIONAL,    -- Need N
-    sl-MappedQoS-FlowsToReleaseList-16      SEQUENCE (SIZE (1..maxNrofSL-QFIs-r16)) OF SL-QoS-FlowIdentity-r16  OPTIONAL     -- Need N
+    sl-MappedQoS-FlowsToReleaseList-r16      SEQUENCE (SIZE (1..maxNrofSL-QFIs-r16)) OF SL-QoS-FlowIdentity-r16  OPTIONAL     -- Need N
 }
 
 -- TAG-SL-SDAP-CONFIG-STOP
@@ -12185,13 +12750,13 @@ SL-SSB-TimeAllocation-r16 ::=          SEQUENCE {
 }
 
 -- TAG-SL-SYNCCONFIG-STOP
--- TAG-SL-THRESPSSCH-RSRP-LIST-START
+-- TAG-SL-THRES-RSRP-LIST-START
 
-SL-ThresPSSCH-RSRP-List-r16 ::=    SEQUENCE (SIZE (64)) OF SL-ThresPSSCH-RSRP-r16
+SL-Thres-RSRP-List-r16 ::=    SEQUENCE (SIZE (64)) OF SL-Thres-RSRP-r16
 
-SL-ThresPSSCH-RSRP-r16 ::=         INTEGER (0..66)
+SL-Thres-RSRP-r16 ::=         INTEGER (0..66)
 
--- TAG-SL-THRESPSSCH-RSRP-LIST-STOP
+-- TAG-SL-THRES-RSRP-LIST-STOP
 -- TAG-SL-TXPOWER-START
 
 SL-TxPower-r16 ::=                    CHOICE{
@@ -12234,13 +12799,15 @@ SLRB-Uu-ConfigIndex-r16 ::=                    INTEGER (1..maxNrofSLRB-r16)
 -- TAG-MULTIPLICITY-AND-TYPE-CONSTRAINT-DEFINITIONS-START
 
 maxAI-DCI-PayloadSize-r16               INTEGER ::= 128      --Maximum size of the DCI payload scrambled with ai-RNTI
-maxAI-DCI-PayloadSize-r16-1             INTEGER ::= 127      --Maximum size of the DCI payload scrambled with ai-RNTI minus 1
+maxAI-DCI-PayloadSize-1-r16             INTEGER ::= 127      --Maximum size of the DCI payload scrambled with ai-RNTI minus 1
 maxBandComb                             INTEGER ::= 65536   -- Maximum number of DL band combinations
 maxBandsUTRA-FDD-r16                    INTEGER ::= 64      -- Maximum number of bands listed in UTRA-FDD UE caps
 maxBH-RLC-ChannelID-r16                 INTEGER ::= 65536   -- Maximum value of BH RLC Channel ID
 maxBT-IdReport-r16                      INTEGER ::= 32      -- Maximum number of Bluetooth IDs to report
 maxBT-Name-r16                          INTEGER ::= 4       -- Maximum number of Bluetooth name
 maxCAG-Cell-r16                         INTEGER ::= 16      -- Maximum number of NR CAG cell ranges in SIB3, SIB4
+maxTwoPUCCH-Grp-ConfigList-r16          INTEGER ::= 32      -- Maximum number of supported configuration(s) of {primary PUCCH group
+                                                            -- config, secondary PUCCH group config}
 maxCBR-Config-r16                       INTEGER ::= 8       -- Maximum number of CBR range configurations for sidelink communication
                                                             -- congestion control
 maxCBR-Config-1-r16                     INTEGER ::= 7       -- Maximum number of CBR range configurations for sidelink communication
@@ -12248,6 +12815,7 @@ maxCBR-Config-1-r16                     INTEGER ::= 7       -- Maximum number of
 maxCBR-Level-r16                        INTEGER ::= 16      -- Maximum nuber of CBR levels
 maxCBR-Level-1-r16                      INTEGER ::= 15      -- Maximum number of CBR levels minus 1
 maxCellBlack                            INTEGER ::= 16      -- Maximum number of NR blacklisted cell ranges in SIB3, SIB4
+maxCellGroupings-r16                    INTEGER ::= 32      -- Maximum number of cell groupings for NR-DC
 maxCellHistory-r16                      INTEGER ::= 16      -- Maximum number of visited cells reported
 maxCellInter                            INTEGER ::= 16      -- Maximum number of inter-Freq cells listed in SIB4
 maxCellIntra                            INTEGER ::= 16      -- Maximum number of intra-Freq cells listed in SIB3
@@ -12267,14 +12835,14 @@ maxFreqIdle-r16                         INTEGER ::= 8       -- Maximum number of
 maxNrofServingCells                     INTEGER ::= 32      -- Max number of serving cells (SpCells + SCells)
 maxNrofServingCells-1                   INTEGER ::= 31      -- Max number of serving cells (SpCell + SCells) per cell group
 maxNrofAggregatedCellsPerCellGroup      INTEGER ::= 16
+maxNrofAggregatedCellsPerCellGroupMinus4-r16   INTEGER ::= 12
 maxNrofDUCells-r16                      INTEGER ::= 512     -- Max number of cells configured on the collocated IAB-DU
-maxNrofAssociatedDUCellsPerMT-r16       INTEGER ::= 65535
 maxNrofAvailabilityCombinationsPerSet-r16   INTEGER ::= 512 -- Max number of AvailabilityCombinationId used in the DCI format 2_5
-maxNrofAvailabilityCombinationsPerSet-r16-1 INTEGER ::= 511 -- Max number of AvailabilityCombinationId used in the DCI format 2_5 minus 1
+maxNrofAvailabilityCombinationsPerSet-1-r16 INTEGER ::= 511 -- Max number of AvailabilityCombinationId used in the DCI format 2_5 minus 1
 maxNrofSCells                           INTEGER ::= 31      -- Max number of secondary serving cells per cell group
 maxNrofCellMeas                         INTEGER ::= 32      -- Maximum number of entries in each of the cell lists in a measurement object
 maxNrofCG-SL-r16                        INTEGER ::= 8       -- Max number of sidelink configured grant
-maxNrofCG-SL-r16-1                      INTEGER ::= 7       -- Max number of sidelink configured grant minus 1
+maxNrofCG-SL-1-r16                      INTEGER ::= 7       -- Max number of sidelink configured grant minus 1
 maxNrofSS-BlocksToAverage               INTEGER ::= 16      -- Max number for the (max) number of SS blocks to average to determine cell measurement
 maxNrofCondCells-r16                    INTEGER ::= 8       -- Max number of conditional candidate SpCells
 maxNrofCSI-RS-ResourcesToAverage        INTEGER ::= 16      -- Max number for the (max) number of CSI-RS to average to determine cell measurement
@@ -12318,8 +12886,8 @@ maxNrofReportConfigPerAperiodicTrigger  INTEGER ::= 16      -- Maximum number of
 maxNrofNZP-CSI-RS-Resources             INTEGER ::= 192     -- Maximum number of Non-Zero-Power (NZP) CSI-RS resources
 maxNrofNZP-CSI-RS-Resources-1           INTEGER ::= 191     -- Maximum number of Non-Zero-Power (NZP) CSI-RS resources minus 1
 maxNrofNZP-CSI-RS-ResourcesPerSet       INTEGER ::= 64      -- Maximum number of NZP CSI-RS resources per resource set
-maxNrofNZP-CSI-RS-ResourceSets          INTEGER ::= 64      -- Maximum number of NZP CSI-RS resources per cell
-maxNrofNZP-CSI-RS-ResourceSets-1        INTEGER ::= 63      -- Maximum number of NZP CSI-RS resources per cell minus 1
+maxNrofNZP-CSI-RS-ResourceSets          INTEGER ::= 64      -- Maximum number of NZP CSI-RS resource sets per cell
+maxNrofNZP-CSI-RS-ResourceSets-1        INTEGER ::= 63      -- Maximum number of NZP CSI-RS resource sets per cell minus 1
 maxNrofNZP-CSI-RS-ResourceSetsPerConfig INTEGER ::= 16      -- Maximum number of resource sets per resource configuration
 maxNrofNZP-CSI-RS-ResourcesPerConfig    INTEGER ::= 128     -- Maximum number of resources per resource configuration
 maxNrofZP-CSI-RS-Resources              INTEGER ::= 32      -- Maximum number of Zero-Power (ZP) CSI-RS resources
@@ -12327,11 +12895,11 @@ maxNrofZP-CSI-RS-Resources-1            INTEGER ::= 31      -- Maximum number of
 maxNrofZP-CSI-RS-ResourceSets-1         INTEGER ::= 15
 maxNrofZP-CSI-RS-ResourcesPerSet        INTEGER ::= 16
 maxNrofZP-CSI-RS-ResourceSets           INTEGER ::= 16
-maxNrofCSI-IM-Resources                 INTEGER ::= 32      -- Maximum number of CSI-IM resources. See CSI-IM-ResourceMax in 38.214.
-maxNrofCSI-IM-Resources-1               INTEGER ::= 31      -- Maximum number of CSI-IM resources minus 1. See CSI-IM-ResourceMax in 38.214.
-maxNrofCSI-IM-ResourcesPerSet           INTEGER ::= 8       -- Maximum number of CSI-IM resources per set. See CSI-IM-ResourcePerSetMax in 38.214
-maxNrofCSI-IM-ResourceSets              INTEGER ::= 64      -- Maximum number of NZP CSI-IM resources per cell
-maxNrofCSI-IM-ResourceSets-1            INTEGER ::= 63      -- Maximum number of NZP CSI-IM resources per cell minus 1
+maxNrofCSI-IM-Resources                 INTEGER ::= 32      -- Maximum number of CSI-IM resources
+maxNrofCSI-IM-Resources-1               INTEGER ::= 31      -- Maximum number of CSI-IM resources minus 1
+maxNrofCSI-IM-ResourcesPerSet           INTEGER ::= 8       -- Maximum number of CSI-IM resources per set
+maxNrofCSI-IM-ResourceSets              INTEGER ::= 64      -- Maximum number of NZP CSI-IM resource sets per cell
+maxNrofCSI-IM-ResourceSets-1            INTEGER ::= 63      -- Maximum number of NZP CSI-IM resource sets per cell minus 1
 maxNrofCSI-IM-ResourceSetsPerConfig     INTEGER ::= 16      -- Maximum number of CSI IM resource sets per resource configuration
 maxNrofCSI-SSB-ResourcePerSet           INTEGER ::= 64      -- Maximum number of SSB resources in a resource set
 maxNrofCSI-SSB-ResourceSets             INTEGER ::= 64      -- Maximum number of CSI SSB resource sets per cell
@@ -12354,8 +12922,8 @@ maxNrofObjectId                         INTEGER ::= 64      -- Maximum number of
 maxNrofPageRec                          INTEGER ::= 32      -- Maximum number of page records
 maxNrofPCI-Ranges                       INTEGER ::= 8       -- Maximum number of PCI ranges
 maxPLMN                                 INTEGER ::= 12      -- Maximum number of PLMNs broadcast and reported by UE at establisghment
-maxNrofCSI-RS-ResourcesRRM              INTEGER ::= 96      -- Maximum number of CSI-RS resources for an RRM measurement object
-maxNrofCSI-RS-ResourcesRRM-1            INTEGER ::= 95      -- Maximum number of CSI-RS resources for an RRM measurement object minus 1
+maxNrofCSI-RS-ResourcesRRM              INTEGER ::= 96      -- Maximum number of CSI-RS resources per cell for an RRM measurement object
+maxNrofCSI-RS-ResourcesRRM-1            INTEGER ::= 95      -- Maximum number of CSI-RS resources per cell for an RRM measurement object minus 1
 maxNrofMeasId                           INTEGER ::= 64      -- Maximum number of configured measurements
 maxNrofQuantityConfig                   INTEGER ::= 2       -- Maximum number of quantity configurations
 maxNrofCSI-RS-CellsRRM                  INTEGER ::= 96      -- Maximum number of cells with CSI-RS resources for an RRM measurement object
@@ -12374,7 +12942,7 @@ maxNrofSRS-ResourceSets-1               INTEGER ::= 15      -- Maximum number of
 maxNrofSRS-PosResourceSets-r16          INTEGER ::= 16      -- Maximum number of SRS Positioning resource sets in a BWP.
 maxNrofSRS-PosResourceSets-1-r16        INTEGER ::= 15      -- Maximum number of SRS Positioning resource sets in a BWP minus 1.
 maxNrofSRS-Resources                    INTEGER ::= 64      -- Maximum number of SRS resources.
-maxNrofSRS-Resources-1                  INTEGER ::= 63      -- Maximum number of SRS resources in an SRS resource set minus 1.
+maxNrofSRS-Resources-1                  INTEGER ::= 63      -- Maximum number of SRS resources minus 1.
 maxNrofSRS-PosResources-r16             INTEGER ::= 64      -- Maximum number of SRS Positioning resources.
 maxNrofSRS-PosResources-1-r16           INTEGER ::= 63      -- Maximum number of SRS Positioning resources in an SRS Positioning
                                                             -- resource set minus 1.
@@ -12466,7 +13034,7 @@ maxSIB                                  INTEGER::= 32       -- Maximum number of
 maxSI-Message                           INTEGER::= 32       -- Maximum number of SI messages
 maxPO-perPF                             INTEGER ::= 4       -- Maximum number of paging occasion per paging frame
 maxAccessCat-1                          INTEGER ::= 63      -- Maximum number of Access Categories minus 1
-maxBarringInfoSet                       INTEGER ::= 8       -- Maximum number of Access Categories
+maxBarringInfoSet                       INTEGER ::= 8       -- Maximum number of access control parameter sets
 maxCellEUTRA                            INTEGER ::= 8       -- Maximum number of E-UTRA cells in SIB list
 maxEUTRA-Carrier                        INTEGER ::= 8       -- Maximum number of E-UTRA carriers in SIB list
 maxPLMNIdentities                       INTEGER ::= 8       -- Maximum number of PLMN identites in RAN area configurations
@@ -12490,7 +13058,7 @@ maxNrofP0-PUSCH-Set-r16                 INTEGER ::= 2       -- Maximum number of
 maxOnDemandSIB-r16                      INTEGER ::= 8       -- Maximum number of SIB(s) that can be requested on-demand
 maxOnDemandPosSIB-r16                   INTEGER ::= 32      -- Maximum number of posSIB(s) that can be requested on-demand
 maxCI-DCI-PayloadSize-r16               INTEGER ::= 126     -- Maximum number of the DCI size for CI
-maxCI-DCI-PayloadSize-r16-1             INTEGER ::= 125     -- Maximum number of the DCI size for CI minus 1
+maxCI-DCI-PayloadSize-1-r16             INTEGER ::= 125     -- Maximum number of the DCI size for CI minus 1
 maxWLAN-Id-Report-r16                   INTEGER ::= 32      -- Maximum number of WLAN IDs to report
 maxWLAN-Name-r16                        INTEGER ::= 4       -- Maximum number of WLAN name
 maxRAReport-r16                         INTEGER ::= 8       -- Maximum number of RA procedures information to be included in the RA report
@@ -12498,20 +13066,20 @@ maxTxConfig-r16                         INTEGER ::= 64      -- Maximum number of
 maxTxConfig-1-r16                       INTEGER ::= 63      -- Maximum number of sidelink transmission parameters configurations minus 1
 maxPSSCH-TxConfig-r16                   INTEGER ::= 16      -- Maximum number of PSSCH TX configurations
 maxNrofCLI-RSSI-Resources-r16           INTEGER ::= 64      -- Maximum number of CLI-RSSI resources for UE
-maxNrofCLI-RSSI-Resources-r16-1         INTEGER ::= 63      -- Maximum number of CLI-RSSI resources for UE minus 1
-maxNrofCLI-SRS-Resources-r16             INTEGER ::= 32      -- Maximum number of SRS resources for CLI measurement for UE
+maxNrofCLI-RSSI-Resources-1-r16         INTEGER ::= 63      -- Maximum number of CLI-RSSI resources for UE minus 1
+maxNrofCLI-SRS-Resources-r16            INTEGER ::= 32      -- Maximum number of SRS resources for CLI measurement for UE
 maxCLI-Report-r16                       INTEGER ::= 8
 maxNrofConfiguredGrantConfig-r16        INTEGER ::= 12      -- Maximum number of configured grant configurations per BWP
-maxNrofConfiguredGrantConfig-r16-1      INTEGER ::= 11      -- Maximum number of configured grant configurations per BWP minus 1
+maxNrofConfiguredGrantConfig-1-r16      INTEGER ::= 11      -- Maximum number of configured grant configurations per BWP minus 1
 maxNrofCG-Type2DeactivationState        INTEGER ::= 16      -- Maximum number of deactivation state for type 2 configured grants per BWP
-maxNrofConfiguredGrantConfigMAC-r16     INTEGER ::= 32      -- Maximum number of configured grant configurations per MAC entity
-maxNrofConfiguredGrantConfigMAC-r16-1   INTEGER ::= 31      -- Maximum number of configured grant configurations per MAC entity minus 1
+maxNrofConfiguredGrantConfigMAC-1-r16   INTEGER ::= 31      -- Maximum number of configured grant configurations per MAC entity minus 1
 maxNrofSPS-Config-r16                   INTEGER ::= 8       -- Maximum number of SPS configurations per BWP
-maxNrofSPS-Config-r16-1                 INTEGER ::= 7       -- Maximum number of SPS configurations per BWP minus 1
+maxNrofSPS-Config-1-r16                 INTEGER ::= 7       -- Maximum number of SPS configurations per BWP minus 1
 maxNrofSPS-DeactivationState            INTEGER ::= 16      -- Maximum number of deactivation state for SPS per BWP
 maxNrofDormancyGroups                   INTEGER ::= 5       --
 maxNrofPUCCH-ResourceGroups-1-r16       INTEGER ::= 3       --
 maxNrofServingCellsTCI-r16              INTEGER ::= 32      -- Maximum number of serving cells in simultaneousTCI-UpdateList
+maxNrofTxDC-TwoCarrier-r16              INTEGER ::= 64      -- Maximum number of UL Tx DC locations reported by the UE for 2CC uplink CA
 
 -- TAG-MULTIPLICITY-AND-TYPE-CONSTRAINT-DEFINITIONS-STOP
 

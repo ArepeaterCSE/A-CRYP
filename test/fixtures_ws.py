@@ -63,7 +63,9 @@ def program_path(request):
     '''
     curdir_run = os.path.join(os.curdir, 'run')
     if sys.platform == 'win32':
-        curdir_run = os.path.join(curdir_run, 'RelWithDebInfo')
+        curdir_run_config = os.path.join(curdir_run, 'RelWithDebInfo')
+        if os.path.exists(curdir_run_config):
+            curdir_run = curdir_run_config
     paths = (
         request.config.getoption('--program-path', default=None),
         os.environ.get('WS_BIN_PATH'),
@@ -182,6 +184,7 @@ def features(cmd_tshark, make_env):
         have_gnutls='with GnuTLS' in tshark_v,
         have_pkcs11='and PKCS #11 support' in tshark_v,
         have_brotli='with brotli' in tshark_v,
+        have_plugins='binary plugins supported' in tshark_v,
     )
 
 
@@ -195,6 +198,7 @@ def dirs():
         config_dir=os.path.join(this_dir, 'config'),
         key_dir=os.path.join(this_dir, 'keys'),
         lua_dir=os.path.join(this_dir, 'lua'),
+        protobuf_lang_files_dir=os.path.join(this_dir, 'protobuf_lang_files'),
         tools_dir=os.path.join(this_dir, '..', 'tools'),
     )
 

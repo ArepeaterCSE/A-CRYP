@@ -70,6 +70,7 @@ void proto_reg_handoff_ipv6(void);
 #define IP6OPT_QUICKSTART               0x26    /* 00 1 00110 =  38 */
 #define IP6OPT_PMTU                     0x30    /* 00 1 10000 =  48 */
 #define IP6OPT_EXP_3E                   0x3E    /* 00 1 11110 =  62 */
+#define IP6OPT_TPF                      0x41    /* 01 0 00001 =  65 */
 #define IP6OPT_EXP_5E                   0x5E    /* 01 0 11110 =  94 */
 #define IP6OPT_RPL                      0x63    /* 01 1 00011 =  99 */
 #define IP6OPT_MPL                      0x6D    /* 01 1 01101 = 109 */
@@ -111,6 +112,7 @@ static int proto_ipv6_routing_rt0               = -1;
 static int proto_ipv6_routing_mipv6             = -1;
 static int proto_ipv6_routing_rpl               = -1;
 static int proto_ipv6_routing_srh               = -1;
+static int proto_ipv6_routing_crh               = -1;
 
 static int hf_ipv6_version                      = -1;
 static int hf_ip_version                        = -1;
@@ -123,7 +125,7 @@ static int hf_ipv6_nxt                          = -1;
 static int hf_ipv6_hlim                         = -1;
 static int hf_ipv6_src                          = -1;
 static int hf_ipv6_src_host                     = -1;
-static int hf_ipv6_src_sa_mac                   = -1;
+static int hf_ipv6_src_slaac_mac                = -1;
 static int hf_ipv6_src_isatap_ipv4              = -1;
 static int hf_ipv6_src_6to4_gateway_ipv4        = -1;
 static int hf_ipv6_src_6to4_sla_id              = -1;
@@ -133,7 +135,7 @@ static int hf_ipv6_src_teredo_client_ipv4       = -1;
 static int hf_ipv6_src_embed_ipv4               = -1;
 static int hf_ipv6_dst                          = -1;
 static int hf_ipv6_dst_host                     = -1;
-static int hf_ipv6_dst_sa_mac                   = -1;
+static int hf_ipv6_dst_slaac_mac                = -1;
 static int hf_ipv6_dst_isatap_ipv4              = -1;
 static int hf_ipv6_dst_6to4_gateway_ipv4        = -1;
 static int hf_ipv6_dst_6to4_sla_id              = -1;
@@ -143,7 +145,7 @@ static int hf_ipv6_dst_teredo_client_ipv4       = -1;
 static int hf_ipv6_dst_embed_ipv4               = -1;
 static int hf_ipv6_addr                         = -1;
 static int hf_ipv6_host                         = -1;
-static int hf_ipv6_sa_mac                       = -1;
+static int hf_ipv6_slaac_mac                    = -1;
 static int hf_ipv6_isatap_ipv4                  = -1;
 static int hf_ipv6_6to4_gateway_ipv4            = -1;
 static int hf_ipv6_6to4_sla_id                  = -1;
@@ -189,6 +191,7 @@ static int hf_ipv6_opt_qs_ttl_diff              = -1;
 static int hf_ipv6_opt_qs_unused                = -1;
 static int hf_ipv6_opt_qs_nonce                 = -1;
 static int hf_ipv6_opt_qs_reserved              = -1;
+static int hf_ipv6_opt_tpf_information          = -1;
 static int hf_ipv6_opt_mipv6_home_address       = -1;
 static int hf_ipv6_opt_rpl_flag                 = -1;
 static int hf_ipv6_opt_rpl_flag_o               = -1;
@@ -264,6 +267,11 @@ static int hf_ipv6_routing_srh_last_entry       = -1;
 static int hf_ipv6_routing_srh_flags            = -1;
 static int hf_ipv6_routing_srh_tag              = -1;
 static int hf_ipv6_routing_srh_addr             = -1;
+
+static int hf_ipv6_routing_crh16_current_sid      = -1;
+static int hf_ipv6_routing_crh32_current_sid      = -1;
+static int hf_ipv6_routing_crh16_segment_id     = -1;
+static int hf_ipv6_routing_crh32_segment_id     = -1;
 
 static int hf_geoip_country             = -1;
 static int hf_geoip_country_iso         = -1;
@@ -553,6 +561,7 @@ static const value_string ipv6_opt_type_vals[] = {
     { IP6OPT_QUICKSTART,    "Quick-Start"                   },
     { IP6OPT_PMTU,          "Path MTU Option"               },
     { IP6OPT_EXP_3E,        "Experimental (0x3E)"           },
+    { IP6OPT_TPF,           "Tunnel Payload Forwarding (TPF) Information" },
     { IP6OPT_EXP_5E,        "Experimental (0x5E)"           },
     { IP6OPT_RPL,           "RPL Option"                    },
     { IP6OPT_MPL,           "MPL Option"                    },
@@ -569,7 +578,7 @@ static const value_string ipv6_opt_type_vals[] = {
     { IP6OPT_EXP_FE,        "Experimental (0xFE)"           },
     { 0, NULL }
 };
-value_string_ext ipv6_opt_type_vals_ext = VALUE_STRING_EXT_INIT(ipv6_opt_type_vals);
+static value_string_ext ipv6_opt_type_vals_ext = VALUE_STRING_EXT_INIT(ipv6_opt_type_vals);
 
 static const value_string ipv6_opt_rtalert_vals[] = {
     { IP6OPT_RTALERT_MLD,       "MLD"            },
@@ -622,6 +631,7 @@ static const gint _ipv6_opt_type_hdr[][2] = {
     { IP6OPT_SMF_DPD,       IPv6_OPT_HDR_HBH },
     { IP6OPT_PDM,           IPv6_OPT_HDR_DST },
     { IP6OPT_QUICKSTART,    IPv6_OPT_HDR_HBH },
+    { IP6OPT_TPF,           IPv6_OPT_HDR_DST },
     { IP6OPT_RPL,           IPv6_OPT_HDR_HBH },
     { IP6OPT_MPL,           IPv6_OPT_HDR_HBH },
     { IP6OPT_ILNP_NONCE,    IPv6_OPT_HDR_DST },
@@ -651,6 +661,8 @@ enum {
     IPv6_RT_HEADER_MOBILE_IP       = 2,
     IPv6_RT_HEADER_RPL             = 3,
     IPv6_RT_HEADER_SEGMENT_ROUTING = 4,
+    IPv6_RT_HEADER_COMPACT_16      = 5,
+    IPv6_RT_HEADER_COMPACT_32      = 6,
     IPv6_RT_HEADER_EXP1            = 253,
     IPv6_RT_HEADER_EXP2            = 254
 };
@@ -662,6 +674,8 @@ static const value_string routing_header_type[] = {
     { IPv6_RT_HEADER_MOBILE_IP,         "Type 2 Routing"   },
     { IPv6_RT_HEADER_RPL,               "RPL Source Route" },
     { IPv6_RT_HEADER_SEGMENT_ROUTING,   "Segment Routing"  },
+    { IPv6_RT_HEADER_COMPACT_16,        "Compact Routing Header 16"  },
+    { IPv6_RT_HEADER_COMPACT_32,        "Compact Routing Header 32"  },
     { IPv6_RT_HEADER_EXP1,              "Experiment 1"     },
     { IPv6_RT_HEADER_EXP2,              "Experiment 2"     },
     { 0, NULL }
@@ -716,12 +730,12 @@ capture_ipv6_exthdr(const guchar *pd, int offset, int len, capture_packet_info_t
 }
 
 static void
-add_geoip_info_entry(proto_tree *tree, tvbuff_t *tvb, gint offset, const ws_in6_addr *ip6, int isdst)
+add_geoip_info_entry(proto_tree *tree, packet_info *pinfo, tvbuff_t *tvb, gint offset, const ws_in6_addr *ip6, int isdst)
 {
     const mmdb_lookup_t *lookup = maxmind_db_lookup_ipv6(ip6);
     if (!lookup->found) return;
 
-    wmem_strbuf_t *summary = wmem_strbuf_new(wmem_packet_scope(), "");
+    wmem_strbuf_t *summary = wmem_strbuf_new(pinfo->pool, "");
     if (lookup->city) {
         wmem_strbuf_append(summary, lookup->city);
     }
@@ -807,10 +821,10 @@ add_geoip_info_entry(proto_tree *tree, tvbuff_t *tvb, gint offset, const ws_in6_
 }
 
 static void
-add_geoip_info(proto_tree *tree, tvbuff_t *tvb, gint offset, const ws_in6_addr *src, const ws_in6_addr *dst)
+add_geoip_info(proto_tree *tree, packet_info *pinfo, tvbuff_t *tvb, gint offset, const ws_in6_addr *src, const ws_in6_addr *dst)
 {
-    add_geoip_info_entry(tree, tvb, offset, src, FALSE);
-    add_geoip_info_entry(tree, tvb, offset, dst, TRUE);
+    add_geoip_info_entry(tree, pinfo, tvb, offset, src, FALSE);
+    add_geoip_info_entry(tree, pinfo, tvb, offset, dst, TRUE);
 }
 
 /* Returns TRUE if reassembled */
@@ -854,14 +868,14 @@ ipv6_reassemble_do(tvbuff_t **tvb_ptr, gint *offset_ptr, packet_info *pinfo, pro
 }
 
 static proto_item *
-_proto_tree_add_ipv6_vector_address(proto_tree *tree, int hfindex, tvbuff_t *tvb, gint start,
+_proto_tree_add_ipv6_vector_address(proto_tree *tree, packet_info *pinfo, int hfindex, tvbuff_t *tvb, gint start,
                             gint length, const ws_in6_addr *value_ptr, int idx)
 {
     address addr;
     gchar *str;
 
     set_address_ipv6(&addr, value_ptr);
-    str = address_with_resolution_to_str(wmem_packet_scope(), &addr);
+    str = address_with_resolution_to_str(pinfo->pool, &addr);
     return proto_tree_add_ipv6_format(tree, hfindex, tvb, start, length,
                         value_ptr, "Address[%d]: %s", idx, str);
 }
@@ -892,7 +906,7 @@ dissect_routing6_rt0(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *
 
     for (idx = 1; idx <= rt0_addr_count; idx++) {
         addr = tvb_get_ptr_ipv6(tvb, offset);
-        ti = _proto_tree_add_ipv6_vector_address(tree, hf_ipv6_routing_src_addr, tvb,
+        ti = _proto_tree_add_ipv6_vector_address(tree, pinfo, hf_ipv6_routing_src_addr, tvb,
                             offset, IPv6_ADDR_SIZE, addr, idx);
         offset += IPv6_ADDR_SIZE;
         if (in6_addr_is_multicast(addr)) {
@@ -930,7 +944,7 @@ dissect_routing6_mipv6(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void
     }
 
     addr = tvb_get_ptr_ipv6(tvb, offset);
-    ti = _proto_tree_add_ipv6_vector_address(tree, hf_ipv6_routing_mipv6_home_address, tvb,
+    ti = _proto_tree_add_ipv6_vector_address(tree, pinfo, hf_ipv6_routing_mipv6_home_address, tvb,
                         offset, IPv6_ADDR_SIZE, addr, 1);
     if (in6_addr_is_multicast(addr)) {
         expert_add_info(pinfo, ti, &ei_ipv6_src_route_list_multicast_addr);
@@ -1019,7 +1033,7 @@ dissect_routing6_rpl(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *
         offset += 4;
 
         if (g_ipv6_rpl_srh_strict_rfc_checking)
-            rpl_addr_vector = wmem_array_sized_new(wmem_packet_scope(), IPv6_ADDR_SIZE, rpl_addr_count);
+            rpl_addr_vector = wmem_array_sized_new(pinfo->pool, IPv6_ADDR_SIZE, rpl_addr_count);
 
         /* We use cmprI for internal (e.g.: not last) address for how many bytes to elide, so actual bytes present = 16-CmprI */
         for (idx = 1; idx <= rpl_addr_count; idx++) {
@@ -1031,7 +1045,7 @@ dissect_routing6_rpl(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *
             /* Display Full Address */
             memcpy(&rpl_fulladdr, ip6_dst_addr, IPv6_ADDR_SIZE);
             tvb_memcpy(tvb, &rpl_fulladdr.bytes[16-cmprX], offset, cmprX);
-            ti = _proto_tree_add_ipv6_vector_address(tree, hf_ipv6_routing_rpl_fulladdr, tvb,
+            ti = _proto_tree_add_ipv6_vector_address(tree, pinfo, hf_ipv6_routing_rpl_fulladdr, tvb,
                                 offset, cmprX, &rpl_fulladdr, idx);
             proto_item_set_generated(ti);
             offset += cmprX;
@@ -1105,7 +1119,7 @@ dissect_routing6_srh(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *
 
     for (unsigned i = 0; i < addr_count; i++) {
         addr_offset = offset + i * IPv6_ADDR_SIZE;
-        _proto_tree_add_ipv6_vector_address(tree, hf_ipv6_routing_srh_addr, tvb,
+        _proto_tree_add_ipv6_vector_address(tree, pinfo, hf_ipv6_routing_srh_addr, tvb,
                 addr_offset, IPv6_ADDR_SIZE, tvb_get_ptr_ipv6(tvb, addr_offset), i);
     }
 
@@ -1114,6 +1128,84 @@ dissect_routing6_srh(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *
     return tvb_captured_length(tvb);
 }
 
+/* Compact Routing Header 16 (Type 5) and  Compact Routing Header 32 (Type 6).
+    https://tools.ietf.org/html/draft-bonica-6man-comp-rtg-hdr-23. */
+static int dissect_routing6_crh(tvbuff_t* tvb, packet_info* pinfo, proto_tree* tree, void* data)
+{
+    int offset, minimum_crh_length;
+    gint sid;
+
+    unsigned sid_count;
+    unsigned octets_per_sid;
+    unsigned sids_beyond_first_word;
+    unsigned sids_per_word;
+    struct ws_rthdr* rt = (struct ws_rthdr*)data;
+    gboolean is_crh16 = rt->hdr.ip6r_type == IPv6_RT_HEADER_COMPACT_16;
+    guint8 segments_left = rt->hdr.ip6r_segleft;
+
+    /* Compute the minimum CRH length measured in 8-octet units, not including
+    the first 8 octets */
+    minimum_crh_length = -1;
+    switch (rt->hdr.ip6r_type) {
+    case IPv6_RT_HEADER_COMPACT_16:
+        octets_per_sid = 2;
+        sids_per_word = 4;
+        sid_count = rt->hdr.ip6r_len * 4 + 2;
+        if (segments_left <= 2)
+            minimum_crh_length = 0;
+        sids_beyond_first_word = segments_left - 2;
+        break;
+    case IPv6_RT_HEADER_COMPACT_32:
+        octets_per_sid = 4;
+        sids_per_word = 2;
+        sid_count = rt->hdr.ip6r_len * 2 + 1;
+        if (segments_left <= 1)
+            minimum_crh_length = 0;
+        sids_beyond_first_word = segments_left - 1;
+        break;
+    default:
+        DISSECTOR_ASSERT_NOT_REACHED();
+    }
+    if (minimum_crh_length) {
+        minimum_crh_length = sids_beyond_first_word / sids_per_word;
+        if (sids_beyond_first_word % sids_per_word)
+            minimum_crh_length++;
+    }
+    if (minimum_crh_length > rt->hdr.ip6r_len) {
+        expert_add_info_format(pinfo, rt->ti_len, &ei_ipv6_routing_invalid_length,
+            "IPv6 Compact Routing Header minimum length must not exceed header length (%u)",
+            rt->hdr.ip6r_len);
+    }
+
+    offset = 0;
+    if (is_crh16) {
+        proto_item* current_sid_item = proto_tree_add_item(tree, hf_ipv6_routing_crh16_current_sid,
+            tvb, offset + (octets_per_sid * segments_left), octets_per_sid, ENC_BIG_ENDIAN);
+        proto_item_set_generated(current_sid_item);
+    } else {
+        proto_item* current_sid_item = proto_tree_add_item(tree, hf_ipv6_routing_crh32_current_sid,
+            tvb, offset + (octets_per_sid * segments_left), octets_per_sid, ENC_BIG_ENDIAN);
+        proto_item_set_generated(current_sid_item);
+    }
+    sid = is_crh16 ? tvb_get_guint16(tvb, offset, ENC_BIG_ENDIAN)
+                   : tvb_get_guint32(tvb, offset, ENC_BIG_ENDIAN);
+    proto_tree* segment_ids
+        = proto_tree_add_subtree(tree, tvb, 0, -1, 0, NULL, "Segment Identifiers");
+    for (unsigned i = 0; i < sid_count && sid; i++) {
+        if (is_crh16) {
+            proto_tree_add_uint_format(segment_ids, hf_ipv6_routing_crh16_segment_id, tvb, offset,
+                octets_per_sid, sid, "SID[%d] = %d", i, sid);
+        } else {
+            proto_tree_add_uint_format(segment_ids, hf_ipv6_routing_crh32_segment_id, tvb, offset,
+                octets_per_sid, sid, "SID[%d] = %d", i, sid);
+        }
+        offset += octets_per_sid;
+        sid = is_crh16 ? tvb_get_guint16(tvb, offset, ENC_BIG_ENDIAN)
+                       : tvb_get_guint32(tvb, offset, ENC_BIG_ENDIAN);
+    }
+
+    return tvb_captured_length(tvb);
+}
 
 /*
     +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -1528,6 +1620,31 @@ dissect_opt_quickstart(tvbuff_t *tvb, gint offset, packet_info *pinfo, proto_tre
     default:
         break;
     }
+
+    return offset;
+}
+
+/*
+ * Tunnel Payload Forwarding Option for IPv6
+ *
+      0                   1                   2                   3
+      0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+                                     +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+                                     |  Option Type  | Option Length |
+     +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+     |                        TPF Information                        |
+     +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+*/
+static gint
+dissect_opt_tpf(tvbuff_t *tvb, gint offset, packet_info *pinfo, proto_tree *opt_tree,
+                        struct opt_proto_item *opt_ti, guint8 opt_len)
+{
+    if (opt_len != 4) {
+        expert_add_info_format(pinfo, opt_ti->len, &ei_ipv6_opt_invalid_len,
+                "TPF: Invalid Length (%u bytes)", opt_len);
+    }
+    proto_tree_add_item(opt_tree, hf_ipv6_opt_tpf_information, tvb, offset, 4, ENC_BIG_ENDIAN);
+    offset += 4;
 
     return offset;
 }
@@ -1985,6 +2102,9 @@ dissect_opts(tvbuff_t *tvb, int offset, proto_tree *tree, packet_info *pinfo, ws
         case IP6OPT_QUICKSTART:
             offset = dissect_opt_quickstart(tvb, offset, pinfo, opt_tree, &opt_ti, opt_len, iph);
             break;
+        case IP6OPT_TPF:
+            offset = dissect_opt_tpf(tvb, offset, pinfo, opt_tree, &opt_ti, opt_len);
+            break;
         case IP6OPT_CALIPSO:
             offset = dissect_opt_calipso(tvb, offset, pinfo, opt_tree, &opt_ti, opt_len);
             break;
@@ -2097,7 +2217,7 @@ ipv6_get_jumbo_plen(tvbuff_t *tvb, gint offset)
 }
 
 static void
-add_ipv6_address(proto_tree *tree, tvbuff_t *tvb, int offset,
+add_ipv6_address(packet_info *pinfo, proto_tree *tree, tvbuff_t *tvb, int offset,
                         gint hf_addr, gint hf_host)
 {
     address addr;
@@ -2109,7 +2229,7 @@ add_ipv6_address(proto_tree *tree, tvbuff_t *tvb, int offset,
     proto_item_set_hidden(ti);
 
     set_address_ipv6_tvb(&addr, tvb, offset);
-    name = address_to_display(wmem_packet_scope(), &addr);
+    name = address_to_display(pinfo->pool, &addr);
 
     ti = proto_tree_add_string(tree, hf_host, tvb, offset, IPv6_ADDR_SIZE, name);
     proto_item_set_generated(ti);
@@ -2174,21 +2294,21 @@ add_ipv6_address_teredo(proto_tree *tree, tvbuff_t *tvb, int offset,
 
 /* RFC 4291 appendix A */
 static void
-add_ipv6_address_slaac(proto_tree *tree, tvbuff_t *tvb, int offset, gint hf_slaac)
+add_ipv6_address_slaac(packet_info *pinfo, proto_tree *tree, tvbuff_t *tvb, int offset, gint hf_slaac)
 {
     if (!(tvb_get_guint8(tvb, offset + 8) & 0x02) ||
                             !(tvb_get_ntohs(tvb, offset + 11) == 0xfffe)) {
         return;
     }
 
-    guint8 *mac_addr = (guint8 *)wmem_alloc(wmem_packet_scope(), 6);
+    guint8 *mac_addr = (guint8 *)wmem_alloc(pinfo->pool, 6);
     tvb_memcpy(tvb, mac_addr, offset + 8, 3);
     tvb_memcpy(tvb, mac_addr+3, offset + 13, 3);
     mac_addr[0] &= ~0x02;
 
     struct { gint mac; } hf[2] = {
         { hf_slaac },
-        { hf_ipv6_sa_mac }
+        { hf_ipv6_slaac_mac }
     };
     proto_item *ti;
     for (int i = 0; i < 2; i++) {
@@ -2293,7 +2413,6 @@ dissect_ipv6(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U_
     /* !!! warning: (4-bit) version, (6-bit) DSCP, (2-bit) ECN and (20-bit) Flow */
     ti = proto_tree_add_item(ipv6_tree, hf_ipv6_tclass, tvb,
                         offset + IP6H_CTL_VFC, 4, ENC_BIG_ENDIAN);
-    proto_item_set_bits_offset_len(ti, 4, 8);
     ip6_tcls = tvb_get_bits8(tvb, (offset + IP6H_CTL_VFC) * 8 + 4, 8);
     proto_item_append_text(ti, " (DSCP: %s, ECN: %s)",
                         val_to_str_ext_const(IPDSFIELD_DSCP(ip6_tcls), &dscp_short_vals_ext, "Unknown"),
@@ -2309,9 +2428,8 @@ dissect_ipv6(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U_
     col_add_str(pinfo->cinfo, COL_DSCP_VALUE,
                 val_to_str_ext(IPDSFIELD_DSCP(ip6_tcls), &dscp_short_vals_ext, "%u"));
 
-    ti = proto_tree_add_item_ret_uint(ipv6_tree, hf_ipv6_flow, tvb,
+    proto_tree_add_item_ret_uint(ipv6_tree, hf_ipv6_flow, tvb,
                         offset + IP6H_CTL_FLOW + 1, 3, ENC_BIG_ENDIAN, &ip6_flow);
-    proto_item_set_bits_offset_len(ti, 4, 20);
 
     ip6_plen = tvb_get_guint16(tvb, offset + IP6H_CTL_PLEN, ENC_BIG_ENDIAN);
 
@@ -2341,13 +2459,13 @@ dissect_ipv6(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U_
     ip6_hlim = tvb_get_guint8(tvb, offset + IP6H_CTL_HLIM);
 
     /* Source address */
-    add_ipv6_address(ipv6_tree, tvb, offset + IP6H_SRC, hf_ipv6_src, hf_ipv6_src_host);
+    add_ipv6_address(pinfo, ipv6_tree, tvb, offset + IP6H_SRC, hf_ipv6_src, hf_ipv6_src_host);
     ip6_src = tvb_get_ptr_ipv6(tvb, offset + IP6H_SRC);
     alloc_address_wmem_ipv6(pinfo->pool, &pinfo->net_src, ip6_src);
     copy_address_shallow(&pinfo->src, &pinfo->net_src);
 
     /* Destination address */
-    add_ipv6_address(ipv6_tree, tvb, offset + IP6H_DST, hf_ipv6_dst, hf_ipv6_dst_host);
+    add_ipv6_address(pinfo, ipv6_tree, tvb, offset + IP6H_DST, hf_ipv6_dst, hf_ipv6_dst_host);
     ip6_dst = tvb_get_ptr_ipv6(tvb, offset + IP6H_DST);
     alloc_address_wmem_ipv6(pinfo->pool, &pinfo->net_dst, ip6_dst);
     copy_address_shallow(&pinfo->dst, &pinfo->net_dst);
@@ -2355,8 +2473,8 @@ dissect_ipv6(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U_
     if (tree) {
         if (ipv6_summary_in_tree) {
             proto_item_append_text(ipv6_item, ", Src: %s, Dst: %s",
-                    address_with_resolution_to_str(wmem_packet_scope(), &pinfo->src),
-                    address_with_resolution_to_str(wmem_packet_scope(), &pinfo->dst));
+                    address_with_resolution_to_str(pinfo->pool, &pinfo->src),
+                    address_with_resolution_to_str(pinfo->pool, &pinfo->dst));
         }
 
         /* Add the different items for the address */
@@ -2370,8 +2488,8 @@ dissect_ipv6(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U_
         add_ipv6_address_teredo(ipv6_tree, tvb, offset + IP6H_DST,
                 hf_ipv6_dst_teredo_server_ipv4, hf_ipv6_dst_teredo_port, hf_ipv6_dst_teredo_client_ipv4);
 
-        add_ipv6_address_slaac(ipv6_tree, tvb, offset + IP6H_SRC, hf_ipv6_src_sa_mac);
-        add_ipv6_address_slaac(ipv6_tree, tvb, offset + IP6H_DST, hf_ipv6_dst_sa_mac);
+        add_ipv6_address_slaac(pinfo, ipv6_tree, tvb, offset + IP6H_SRC, hf_ipv6_src_slaac_mac);
+        add_ipv6_address_slaac(pinfo, ipv6_tree, tvb, offset + IP6H_DST, hf_ipv6_dst_slaac_mac);
 
         add_ipv6_address_isatap(ipv6_tree, tvb, offset + IP6H_SRC, hf_ipv6_src_isatap_ipv4);
         add_ipv6_address_isatap(ipv6_tree, tvb, offset + IP6H_DST, hf_ipv6_dst_isatap_ipv4);
@@ -2380,7 +2498,7 @@ dissect_ipv6(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U_
         add_ipv6_address_embed_ipv4(ipv6_tree, tvb, offset + IP6H_DST, hf_ipv6_dst_embed_ipv4);
 
         if (ipv6_use_geoip) {
-            add_geoip_info(ipv6_tree, tvb, offset, ip6_src, ip6_dst);
+            add_geoip_info(ipv6_tree, pinfo, tvb, offset, ip6_src, ip6_dst);
         }
     }
 
@@ -2408,15 +2526,15 @@ dissect_ipv6(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U_
     }
 
     /* Fill in IP header fields for subdissectors */
-    iph = wmem_new0(wmem_packet_scope(), ws_ip6);
+    iph = wmem_new0(pinfo->pool, ws_ip6);
     iph->ip6_ver = 6;
     iph->ip6_tc = ip6_tcls;
     iph->ip6_flw = ip6_flow;
     iph->ip6_len = plen;
     iph->ip6_nxt = ip6_nxt;
     iph->ip6_hop = ip6_hlim;
-    alloc_address_wmem_ipv6(wmem_packet_scope(), &iph->ip6_src, ip6_src);
-    alloc_address_wmem_ipv6(wmem_packet_scope(), &iph->ip6_dst, ip6_dst);
+    alloc_address_wmem_ipv6(pinfo->pool, &iph->ip6_src, ip6_src);
+    alloc_address_wmem_ipv6(pinfo->pool, &iph->ip6_dst, ip6_dst);
 
     /* Shared state between IPv6 header and extensions. */
     ipv6_pinfo_t  *ipv6_pinfo = wmem_new0(pinfo->pool, ipv6_pinfo_t);
@@ -2528,7 +2646,7 @@ proto_register_ipv6(void)
         },
         { &hf_ipv6_flow,
             { "Flow Label", "ipv6.flow",
-                FT_UINT32, BASE_HEX, NULL, 0x000FFFFF,
+                FT_UINT24, BASE_HEX, NULL, 0x0FFFFF,
                 NULL, HFILL }
         },
         { &hf_ipv6_plen,
@@ -2556,10 +2674,10 @@ proto_register_ipv6(void)
                 FT_STRING, BASE_NONE, NULL, 0x0,
                 "Source IPv6 Host", HFILL }
         },
-        { &hf_ipv6_src_sa_mac,
-            { "Source SA MAC", "ipv6.src_sa_mac",
+        { &hf_ipv6_src_slaac_mac,
+            { "Source SLAAC MAC", "ipv6.src_slaac_mac",
                 FT_ETHER, BASE_NONE, NULL, 0x0,
-                "Source IPv6 Stateless Autoconfiguration MAC Address", HFILL }
+                "Source IPv6 Stateless Address Autoconfiguration (SLAAC) 48-bit MAC Identifier", HFILL }
         },
         { &hf_ipv6_src_isatap_ipv4,
             { "Source ISATAP IPv4", "ipv6.src_isatap_ipv4",
@@ -2606,10 +2724,10 @@ proto_register_ipv6(void)
                 FT_STRING, BASE_NONE, NULL, 0x0,
                 "Destination IPv6 Host", HFILL }
         },
-        { &hf_ipv6_dst_sa_mac,
-            { "Destination SA MAC", "ipv6.dst_sa_mac",
+        { &hf_ipv6_dst_slaac_mac,
+            { "Destination SLAAC MAC", "ipv6.dst_slaac_mac",
                 FT_ETHER, BASE_NONE, NULL, 0x0,
-                "Destination IPv6 Stateless Autoconfiguration MAC Address", HFILL }
+                "Destination IPv6 Stateless Address Autoconfiguration (SLAAC) 48-bit MAC Identifier", HFILL }
         },
         { &hf_ipv6_dst_isatap_ipv4,
             { "Destination ISATAP IPv4", "ipv6.dst_isatap_ipv4",
@@ -2656,10 +2774,10 @@ proto_register_ipv6(void)
                 FT_STRING, BASE_NONE, NULL, 0x0,
                 NULL, HFILL }
         },
-        { &hf_ipv6_sa_mac,
-            { "SA MAC", "ipv6.sa_mac",
+        { &hf_ipv6_slaac_mac,
+            { "SLAAC MAC", "ipv6.slaac_mac",
                 FT_ETHER, BASE_NONE, NULL, 0x0,
-                "IPv6 Stateless Autoconfiguration MAC Address", HFILL }
+                "IPv6 Stateless Address Autoconfiguration (SLAAC) 48-bit MAC Identifier", HFILL }
         },
         { &hf_ipv6_isatap_ipv4,
             { "ISATAP IPv4", "ipv6.isatap_ipv4",
@@ -3003,6 +3121,11 @@ proto_register_ipv6(void)
                 FT_UINT32, BASE_HEX, NULL, 0x0003,
                 NULL, HFILL }
         },
+        { &hf_ipv6_opt_tpf_information,
+            { "TPF Information", "ipv6.opt.tpf_information",
+                FT_UINT32, BASE_HEX, NULL, 0x0,
+                "Tunnel Payload Forwarding Information", HFILL }
+        },
         { &hf_ipv6_opt_mipv6_home_address,
             { "MIPv6 Home Address", "ipv6.opt.mipv6.home_address",
                 FT_IPv6, BASE_NONE, NULL, 0x0,
@@ -3345,6 +3468,28 @@ proto_register_ipv6(void)
             { "Address", "ipv6.routing.srh.addr",
                 FT_IPv6, BASE_NONE, NULL, 0x0,
                 "Segment address", HFILL }
+        },
+
+        /* Compact Routing Header */
+        { &hf_ipv6_routing_crh16_current_sid,
+            { "Current SID", "ipv6.routing.crh16.current_sid",
+                FT_UINT16, BASE_DEC, NULL, 0x0,
+                "Value of the current Segment ID", HFILL }
+        },
+        { &hf_ipv6_routing_crh32_current_sid,
+            { "Current SID", "ipv6.routing.crh32.current_sid",
+                FT_UINT32, BASE_DEC, NULL, 0x0,
+                "Value of the current Segment ID", HFILL }
+        },
+        { &hf_ipv6_routing_crh16_segment_id,
+            { "Segment ID", "ipv6.routing.crh16.sid",
+                FT_UINT16, BASE_DEC, NULL, 0x0,
+                "Segment address", HFILL }
+        },
+        { &hf_ipv6_routing_crh32_segment_id,
+            { "Segment ID", "ipv6.routing.crh32.sid",
+                FT_UINT32, BASE_DEC, NULL, 0x0,
+                "Segment address", HFILL }
         }
     };
 
@@ -3573,6 +3718,7 @@ proto_register_ipv6(void)
     proto_ipv6_routing_mipv6 = proto_register_protocol_in_name_only("IPv6 Routing Type - Type 2", "Type 2", "ipv6.routing.type.mipv6", proto_ipv6, FT_BYTES);
     proto_ipv6_routing_rpl = proto_register_protocol_in_name_only("IPv6 Routing Type - RPL Source Route", "RPL Source Route", "ipv6.routing.type.mipv6", proto_ipv6, FT_BYTES);
     proto_ipv6_routing_srh = proto_register_protocol_in_name_only("IPv6 Routing Types - Segment Routing", "Segment Routing", "ipv6.routing.type.srh", proto_ipv6, FT_BYTES);
+    proto_ipv6_routing_crh = proto_register_protocol_in_name_only("IPv6 Routing Types - Compact Routing", "Compact Routing", "ipv6.routing.type.crh", proto_ipv6, FT_BYTES);
 
     proto_ipv6_fraghdr = proto_register_protocol("Fragment Header for IPv6", "IPv6 Fragment", "ipv6.fraghdr");
     proto_register_field_array(proto_ipv6_fraghdr, hf_ipv6_fraghdr, array_length(hf_ipv6_fraghdr));
@@ -3716,6 +3862,9 @@ proto_reg_handoff_ipv6(void)
     dissector_add_uint("ipv6.routing.type", IPv6_RT_HEADER_RPL, h);
     h = create_dissector_handle(dissect_routing6_srh, proto_ipv6_routing_srh);
     dissector_add_uint("ipv6.routing.type", IPv6_RT_HEADER_SEGMENT_ROUTING, h);
+    h = create_dissector_handle(dissect_routing6_crh, proto_ipv6_routing_crh);
+    dissector_add_uint("ipv6.routing.type", IPv6_RT_HEADER_COMPACT_16, h);
+    dissector_add_uint("ipv6.routing.type", IPv6_RT_HEADER_COMPACT_32, h);
 }
 
 /*

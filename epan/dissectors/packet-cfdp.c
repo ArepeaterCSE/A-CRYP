@@ -13,10 +13,10 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
+#include "config.h"
 
 #include <stdio.h>
 
-#include "config.h"
 #include <epan/packet.h>
 #include <epan/expert.h>
 #include "packet-dtn.h"
@@ -1532,7 +1532,7 @@ dissect_cfdp_as_subtree(tvbuff_t *tvb,  packet_info *pinfo, proto_tree *tree, in
 
     if ( cfdp_data_end>(guint)offset ) {
         proto_tree_add_string(cfdp_header_tree, hf_cfdp_file_data_pdu, tvb, offset, cfdp_data_len,
-                              wmem_strdup_printf(wmem_packet_scope(), "<%d bytes>", cfdp_data_len));
+                              wmem_strdup_printf(pinfo->pool, "<%d bytes>", cfdp_data_len));
     }
     return;
 }
@@ -1753,7 +1753,7 @@ proto_register_cfdp(void)
         },
         { &hf_cfdp_trans_stat_2,
             { "Transaction status", "cfdp.trans_stat_2_b",
-            FT_UINT8, BASE_DEC, VALS(cfdp_trans_stat_ack), 0x6000,
+            FT_UINT8, BASE_DEC, VALS(cfdp_trans_stat_ack), 0x60,
             NULL, HFILL }
         },
         { &hf_cfdp_file_checksum,
@@ -1904,7 +1904,7 @@ proto_register_cfdp(void)
         },
         { &hf_cfdp_suspension_ind,
             {"Suspension indicator", "cfdp.suspension_ind_b",
-            FT_UINT8, BASE_DEC, VALS(cfdp_suspension_ind), 0x8000,
+            FT_UINT8, BASE_DEC, VALS(cfdp_suspension_ind), 0x80,
             NULL, HFILL}
         },
 

@@ -86,6 +86,7 @@ static int hf_catapult_dct2000_rlc_mui = -1;
 static int hf_catapult_dct2000_rlc_cnf = -1;
 static int hf_catapult_dct2000_rlc_discard_req = -1;
 static int hf_catapult_dct2000_carrier_type = -1;
+static int hf_catapult_dct2000_cell_group = -1;
 static int hf_catapult_dct2000_carrier_id = -1;
 
 static int hf_catapult_dct2000_lte_ccpri_opcode = -1;
@@ -120,6 +121,7 @@ static gboolean catapult_dct2000_try_sctpprim_heuristic = TRUE;
 static gboolean catapult_dct2000_dissect_lte_rrc = TRUE;
 static gboolean catapult_dct2000_dissect_mac_lte_oob_messages = TRUE;
 static gboolean catapult_dct2000_dissect_old_protocol_names = FALSE;
+static gboolean catapult_dct2000_use_protocol_name_as_dissector_name = FALSE;
 
 /* Protocol subtree. */
 static int ett_catapult_dct2000 = -1;
@@ -288,8 +290,10 @@ enum LTE_or_NR {
 };
 
 static const value_string carrier_type_vals[] = {
-    { 1,        "LTE"},
-    { 2,        "NR"},
+    { 0,        "LTE"},
+    { 1,        "CatM"},
+    { 2,        "NBIoT"},
+    { 3,        "NR"},
     { 0,     NULL}
 };
 
@@ -306,6 +310,9 @@ static dissector_handle_t mac_lte_handle;
 static dissector_handle_t rlc_lte_handle;
 static dissector_handle_t pdcp_lte_handle;
 static dissector_handle_t catapult_dct2000_handle;
+static dissector_handle_t nrup_handle;
+
+static dissector_handle_t mac_nr_handle;
 
 static dissector_handle_t look_for_dissector(const char *protocol_name);
 static guint parse_outhdr_string(const guchar *outhdr_string, gint outhdr_length, guint *outhdr_values);
@@ -999,15 +1006,21 @@ static void dissect_rrc_lte_nr(tvbuff_t *tvb, gint offset,
         offset++;
     }
 
-
     /* Optional Carrier Type */
     if (tvb_get_guint8(tvb, offset)==0x20) {
-        offset++;
+        offset += 2;
         proto_tree_add_item(tree, hf_catapult_dct2000_carrier_type,
                             tvb, offset, 1, ENC_BIG_ENDIAN);
-        offset += (1+tvb_get_guint8(tvb, offset));
+        offset++;
     }
 
+    /* Optional Cell Group */
+    if (tvb_get_guint8(tvb, offset)==0x22) {
+        offset += 2;
+        proto_tree_add_item(tree, hf_catapult_dct2000_cell_group,
+                            tvb, offset, 1, ENC_BIG_ENDIAN);
+        offset++;
+    }
 
     if (opcode == 0x07) {
         /* Data_Ind_UE_SM - 1 byte MAC */
@@ -1428,6 +1441,14 @@ static dissector_handle_t look_for_dissector(const char *protocol_name)
     else
     if (strncmp(protocol_name, "x2ap_r", 6) == 0) {
         return find_dissector("x2ap");
+    }
+    else
+    if (strncmp(protocol_name, "xnap_r1", 7) == 0) {
+        return find_dissector("xnap");
+    }
+    else
+    if (strncmp(protocol_name, "ngap_r1", 7) == 0) {
+        return find_dissector("ngap");
     }
 
     /* Only check really old names to convert if preference is checked */
@@ -2064,7 +2085,7 @@ static void dissect_tty_lines(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tre
         int linelen = tvb_find_line_end_unquoted(tvb, offset, -1, &next_offset);
 
         /* Extract & add the string. */
-        char *string = (char*)tvb_get_string_enc(wmem_packet_scope(), tvb, offset, linelen, ENC_ASCII);
+        char *string = (char*)tvb_get_string_enc(pinfo->pool, tvb, offset, linelen, ENC_ASCII);
         if (g_ascii_isprint(string[0])) {
             /* If the first byte of the string is printable ASCII treat as string... */
             proto_tree_add_string_format(tty_tree, hf_catapult_dct2000_tty_line,
@@ -2078,7 +2099,7 @@ static void dissect_tty_lines(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tre
             char *hex_string;
             int tty_string_length = tvb_reported_length_remaining(tvb, offset);
             int hex_string_length = 1+(2*tty_string_length)+1;
-            hex_string = (char *)wmem_alloc(wmem_packet_scope(), hex_string_length);
+            hex_string = (char *)wmem_alloc(pinfo->pool, hex_string_length);
 
             idx = g_snprintf(hex_string, hex_string_length, "$");
 
@@ -2222,6 +2243,20 @@ static void check_for_oob_mac_lte_events(packet_info *pinfo, tvbuff_t *tvb, prot
     call_dissector_only(mac_lte_handle, tvb, pinfo, tree, NULL);
 }
 
+static guint8
+hex_from_char(gchar c)
+{
+    if ((c >= '0') && (c <= '9')) {
+        return c - '0';
+    }
+
+    if ((c >= 'a') && (c <= 'f')) {
+        return 0x0a + (c - 'a');
+    }
+
+    /* Not a valid hex string character */
+    return 0xff;
+}
 
 /*****************************************/
 /* Main dissection function.             */
@@ -2694,7 +2729,7 @@ dissect_catapult_dct2000(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, vo
 
                 /* Show comment string */
                 string_ti = proto_tree_add_item_ret_string(dct2000_tree, hf_catapult_dct2000_comment, tvb,
-                                                offset, tvb_reported_length_remaining(tvb, offset), ENC_ASCII|ENC_NA, wmem_packet_scope(), &string);
+                                                offset, tvb_reported_length_remaining(tvb, offset), ENC_ASCII|ENC_NA, pinfo->pool, &string);
                 col_append_str(pinfo->cinfo, COL_INFO, string);
 
                 if (catapult_dct2000_dissect_mac_lte_oob_messages) {
@@ -2711,6 +2746,123 @@ dissect_catapult_dct2000(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, vo
                                           "%s", string);
                 }
 
+
+                /* Look for logged MAC-NR PDU */
+                /* Example contents would be:
+                    $Debug  - NRMAC PDU: direction=0 rntiType=3 rnti=8495 ueid=1 SN=0 SFN=0 length=22 $40111212121212121212121212121212121212121212
+                */
+                int dir, rntiType, rnti, ueid, sn, sfn, length;
+
+                if ((sscanf(string, "L1_App: NRMAC PDU: direction=%d rntiType=%d rnti=%d ueid=%d SN=%d  SFN=%d length=%d $",
+                            &dir, &rntiType, &rnti, &ueid, &sn, &sfn, &length) == 7) ||
+                    (sscanf(string, "NRMAC PDU: direction=%d rntiType=%d rnti=%d ueid=%d SN=%d  SFN=%d length=%d $",
+                            &dir, &rntiType, &rnti, &ueid, &sn, &sfn, &length) == 7))
+                {
+                    struct mac_nr_info *p_mac_nr_info;
+
+                    /* Only need to set info once per session? */
+                    /* p_mac_nr_info = get_mac_nr_proto_data(pinfo); */
+
+                    /* Allocate & zero struct */
+                    p_mac_nr_info = wmem_new0(wmem_file_scope(), struct mac_nr_info);
+
+                    /* Populate the struct from outhdr values */
+                    p_mac_nr_info->radioType = FDD_RADIO;
+
+                    /* Map internal RNTI type -> Wireshark #defines from packet-mac-nr.h */
+                    switch (rntiType) {
+                        case 2:
+                            p_mac_nr_info->rntiType = P_RNTI;
+                            break;
+                        case 3:
+                            p_mac_nr_info->rntiType = RA_RNTI;
+                            break;
+                        case 4:
+                            p_mac_nr_info->rntiType = C_RNTI; /* temp C-RNTI */
+                            break;
+                        case 5:
+                            p_mac_nr_info->rntiType = C_RNTI;
+                            break;
+                        default:
+                            p_mac_nr_info->rntiType = NO_RNTI;
+                            break;
+                    }
+
+                    p_mac_nr_info->direction = dir;
+                    p_mac_nr_info->rnti = rnti;
+                    // 0xFFFF trumps logged rntiType...
+                    if (rnti == 65535) {
+                        p_mac_nr_info->rntiType = SI_RNTI;
+                    }
+                    p_mac_nr_info->ueid = ueid;
+
+                    p_mac_nr_info->phr_type2_othercell = FALSE;
+
+                    p_mac_nr_info->length = length;
+
+                    /* Store info in packet */
+                    set_mac_nr_proto_data(pinfo, p_mac_nr_info);
+
+                    /* Payload is from $ to end of string */
+                    int data_offset = 0;
+                    for (unsigned int n=0; n < strlen(string); n++) {
+                        if (string[n] == '$') {
+                            data_offset = n;
+                            break;
+                        }
+                    }
+
+                    /* Convert data to hex. */
+                    char *mac_data = (char *)wmem_alloc(pinfo->pool, 2 + (strlen(string)-data_offset)/2);
+                    int idx, m;
+                    for (idx=0, m=data_offset+1; string[m] != '\0'; m+=2, idx++) {
+                        mac_data[idx] = (hex_from_char(string[m]) << 4) + hex_from_char(string[m+1]);
+                    }
+
+                    /* Create tvb */
+                    tvbuff_t *mac_nr_tvb = tvb_new_real_data(mac_data, idx, idx);
+                    add_new_data_source(pinfo, mac_nr_tvb, "MAC-NR Payload");
+                    /* Call the dissector! */
+                    call_dissector_only(mac_nr_handle, mac_nr_tvb, pinfo, tree, NULL);
+                }
+
+                /* Look for logged NRUP PDU */
+                const char *nrup_pattern = "NRUP PDU: ";
+                char *start = strstr(string, nrup_pattern);
+                if (start) {
+                    int off = 0;
+
+                    while (start[off] && start[off] != '$') {
+                        off++;
+                    }
+
+                    const char *payload = &start[off+1];
+
+                    /* Convert data to hex. */
+                    #define MAX_NRUP_DATA_LENGTH 200
+                    static guint8 nrup_data[MAX_NRUP_DATA_LENGTH];
+                    int idx, m;
+
+                    /* The rest (or all) is data! */
+                    length = (int)strlen(payload) / 2;
+                    for (m=0, idx=0; payload[m] != '\0' && idx < MAX_NRUP_DATA_LENGTH-4; m+=2, idx++) {
+                        nrup_data[idx] = (hex_from_char(payload[m]) << 4) + hex_from_char(payload[m+1]);
+                    }
+                    /* Pad out to nearest 4 bytes if necessary. */
+                    if (length % 4 != 0) {
+                        for (int p=length % 4; p < 4; p++) {
+                            nrup_data[length++] = '\0';
+                        }
+                    }
+
+                    /* Create separate NRUP tvb */
+                    tvbuff_t *nrup_tvb = tvb_new_real_data(nrup_data, length, length);
+                    add_new_data_source(pinfo, nrup_tvb, "NRUP Payload");
+
+                    /* Call the dissector! */
+                    call_dissector_only(nrup_handle, nrup_tvb, pinfo, tree, NULL);
+                }
+
                 return tvb_captured_length(tvb);
             }
 
@@ -2721,7 +2873,7 @@ dissect_catapult_dct2000(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, vo
 
                 /* Show sprint string */
                 proto_tree_add_item_ret_string(dct2000_tree, hf_catapult_dct2000_sprint, tvb,
-                                                offset, tvb_reported_length_remaining(tvb, offset), ENC_ASCII|ENC_NA, wmem_packet_scope(), &string);
+                                                offset, tvb_reported_length_remaining(tvb, offset), ENC_ASCII|ENC_NA, pinfo->pool, &string);
                 col_append_str(pinfo->cinfo, COL_INFO, string);
 
                 return tvb_captured_length(tvb);
@@ -3025,16 +3177,23 @@ dissect_catapult_dct2000(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, vo
                 }
             }
 
-            /* Last chance: is there a (private) registered protocol of the form
+            /* Next chance: is there a (private) registered protocol of the form
                "dct2000.protocol" ? */
             if (protocol_handle == 0) {
                 /* TODO: only look inside if a preference enabled? */
                 char dotted_protocol_name[128];
                 /* N.B. avoiding g_snprintf(), which was slow */
-                g_strlcpy(dotted_protocol_name, "dct2000.", 128);
-                g_strlcpy(dotted_protocol_name+8, protocol_name, 128-8);
+                (void) g_strlcpy(dotted_protocol_name, "dct2000.", 128);
+                (void) g_strlcpy(dotted_protocol_name+8, protocol_name, 128-8);
                 protocol_handle = find_dissector(dotted_protocol_name);
             }
+
+            /* Last resort: Allow any PDU to be dissected if the protocol matches with
+               a dissector name */
+            if ( !protocol_handle && catapult_dct2000_use_protocol_name_as_dissector_name) {
+                protocol_handle = find_dissector(protocol_name);
+            }
+
 
             break;
 
@@ -3100,6 +3259,9 @@ void proto_reg_handoff_catapult_dct2000(void)
     mac_lte_handle = find_dissector("mac-lte");
     rlc_lte_handle = find_dissector("rlc-lte");
     pdcp_lte_handle = find_dissector("pdcp-lte");
+
+    mac_nr_handle = find_dissector("mac-nr");
+    nrup_handle = find_dissector("nrup");
 }
 
 /****************************************/
@@ -3385,7 +3547,13 @@ void proto_register_catapult_dct2000(void)
         },
         { &hf_catapult_dct2000_carrier_type,
             { "Carrier Type",
-              "dct2000.carrier-type", FT_UINT8, BASE_NONE, VALS(carrier_type_vals), 0x0,
+              "dct2000.carrier-type", FT_UINT8, BASE_DEC, VALS(carrier_type_vals), 0x0,
+              NULL, HFILL
+            }
+        },
+        { &hf_catapult_dct2000_cell_group,
+            { "Cell Group",
+              "dct2000.cell-group", FT_UINT8, BASE_DEC, NULL, 0x0,
               NULL, HFILL
             }
         },
@@ -3523,8 +3691,7 @@ void proto_register_catapult_dct2000(void)
               "dct2000.number-of-padding-bits", FT_UINT8, BASE_DEC, NULL, 0x0,
               NULL, HFILL
             }
-        },
-
+        }
     };
 
     static gint *ett[] =
@@ -3608,6 +3775,16 @@ void proto_register_catapult_dct2000(void)
                                    "When set, look for some older protocol names so that"
                                    "they may be matched with wireshark dissectors.",
                                    &catapult_dct2000_dissect_old_protocol_names);
+
+    /* Determines if the protocol field in the DCT2000 shall be used to lookup for disector*/
+    prefs_register_bool_preference(catapult_dct2000_module, "use_protocol_name_as_dissector_name",
+                                   "Look for a dissector using the protocol name in the "
+                                   "DCT2000 record",
+                                   "When set, if there is a Wireshark dissector matching "
+                                   "the protocol name, it will parse the PDU using "
+                                   "that dissector. This may be slow, so should be "
+                                   "disabled unless you are using this feature.",
+                                   &catapult_dct2000_use_protocol_name_as_dissector_name);
 }
 
 /*

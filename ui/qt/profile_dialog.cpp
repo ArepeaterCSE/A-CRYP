@@ -735,7 +735,7 @@ QString ProfileDialog::lastOpenDir()
 void ProfileDialog::storeLastDir(QString dir)
 {
     if (wsApp && dir.length() > 0)
-        wsApp->setLastOpenDir(dir.toUtf8().constData());
+        wsApp->setLastOpenDir(qUtf8Printable(dir));
 }
 
 void ProfileDialog::resetTreeView()
@@ -773,16 +773,3 @@ void ProfileDialog::resetTreeView()
         pd_ui_->profileTreeView->header()->setSectionResizeMode(ProfileModel::COL_NAME, QHeaderView::Stretch);
     }
 }
-
-/*
- * Editor modelines
- *
- * Local Variables:
- * c-basic-offset: 4
- * tab-width: 8
- * indent-tabs-mode: nil
- * End:
- *
- * ex: set shiftwidth=4 tabstop=8 expandtab:
- * :indentSize=4:tabSize=8:noTabs=true:
- */

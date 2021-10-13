@@ -378,7 +378,7 @@ rlc_channel_create(enum rlc_mode mode, packet_info *pinfo, struct atm_phdr *atm)
     struct rlc_channel *ch;
     int rv;
 
-    ch = (struct rlc_channel *)g_malloc0(sizeof(struct rlc_channel));
+    ch = g_new0(struct rlc_channel, 1);
     rv = rlc_channel_assign(ch, mode, pinfo, atm);
 
     if (rv != 0) {
@@ -423,7 +423,7 @@ rlc_sdu_create(void)
 {
     struct rlc_sdu *sdu;
 
-    sdu = (struct rlc_sdu *)wmem_alloc0(wmem_file_scope(), sizeof(struct rlc_sdu));
+    sdu = wmem_new0(wmem_file_scope(), struct rlc_sdu);
     return sdu;
 }
 
@@ -484,7 +484,7 @@ rlc_frag_create(tvbuff_t *tvb, enum rlc_mode mode, packet_info *pinfo,
 {
     struct rlc_frag *frag;
 
-    frag = (struct rlc_frag *)wmem_alloc0(wmem_file_scope(), sizeof(struct rlc_frag));
+    frag = wmem_new0(wmem_file_scope(), struct rlc_frag);
     rlc_frag_assign(frag, mode, pinfo, seq, li, atm);
     rlc_frag_assign_data(frag, tvb, offset, length);
 
@@ -960,6 +960,7 @@ reassemble_sequence(struct rlc_frag ** frags, struct rlc_seqlist * endlist,
 
 /* Reset the specified channel's reassembly data, useful for when a sequence
  * resets on transport channel swap. */
+/* TODO: not currently called */
 void
 rlc_reset_channel(enum rlc_mode mode, guint8 rbid, guint8 dir, guint32 ueid,
                   struct atm_phdr *atm)
@@ -1302,7 +1303,7 @@ rlc_is_duplicate(enum rlc_mode mode, packet_info *pinfo, guint16 seq,
     }
     if(is_unseen) {
         /* Add to list for the first time this frame is checked */
-        seq_new = (struct rlc_seq *)wmem_alloc0(wmem_file_scope(), sizeof(struct rlc_seq));
+        seq_new = wmem_new0(wmem_file_scope(), struct rlc_seq);
         *seq_new = seq_item;
         seq_new->arrival = pinfo->abs_ts;
         list->list = g_list_append(list->list, seq_new); /* insert in order of arrival */
@@ -1412,7 +1413,7 @@ translate_hex_key(gchar * char_key){
     int i,j;
     guint8 * key_in;
 
-    key_in = wmem_alloc0(wmem_packet_scope(), sizeof(guint8)*16);
+    key_in = wmem_alloc0(pinfo->pool, sizeof(guint8)*16);
     j= (int)(strlen(char_key)/2)-1;
     /*Translate "hex-string" into a byte aligned block */
     for(i = (int)strlen(char_key); i> 0; i-=2 ){
@@ -1455,7 +1456,7 @@ rlc_decipher_tvb(tvbuff_t *tvb, packet_info *pinfo, guint32 counter, guint8 rbid
 
     /*Fix the key into a byte block*/
     /*TODO: This should be done in a preferences callback function*/
-    out = wmem_alloc0(wmem_packet_scope(), strlen(global_rlc_kasumi_key)+1);
+    out = wmem_alloc0(pinfo->pool, strlen(global_rlc_kasumi_key)+1);
     memcpy(out,global_rlc_kasumi_key,strlen(global_rlc_kasumi_key));    /*Copy from prefrence const pointer*/
     key_in = translate_hex_key(out);    /*Translation*/
 
@@ -1603,7 +1604,7 @@ rlc_decipher(tvbuff_t *tvb, packet_info * pinfo, proto_tree * tree, fp_info * fp
             if(!tree){
                 /*Preserve counter value for next dissection round*/
                 guint32 * ciph;
-                ciph = (guint32 *)g_malloc(sizeof(guint32)*2);
+                ciph = g_new(guint32, 2);
                 ciph[0] = ps_counter[rlcinf->rbid[pos]][0];
                 ciph[1] = ps_counter[rlcinf->rbid[pos]][1];
                 g_tree_insert(counter_map, GINT_TO_POINTER((gint)pinfo->num), ciph);
@@ -1643,7 +1644,7 @@ rlc_decipher(tvbuff_t *tvb, packet_info * pinfo, proto_tree * tree, fp_info * fp
 
             if(!tree){/*Preserve counter for second packet analysis run*/
                 guint32 * ciph;
-                ciph = (guint32 *)g_malloc(sizeof(guint32)*2);
+                ciph = g_new(guint32, 2);
                 ciph[0] = ps_counter[rlcinf->rbid[pos]][0];
                 ciph[1] = ps_counter[rlcinf->rbid[pos]][1];
                 g_tree_insert(counter_map, GINT_TO_POINTER((gint)pinfo->num+1), ciph);
@@ -2089,7 +2090,7 @@ dissect_rlc_status(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, guin
                 bitmap_tree = proto_tree_add_subtree(sufi_tree, tvb, bit_offset/8, (gint)len, ett_rlc_bitmap, &ti, "Decoded bitmap:");
                 col_append_str(pinfo->cinfo, COL_INFO, " BITMAP=(");
 
-                buff = (gchar *)wmem_alloc(wmem_packet_scope(), BUFF_SIZE);
+                buff = (gchar *)wmem_alloc(pinfo->pool, BUFF_SIZE);
                 for (i=0; i<len; i++) {
                     bits = tvb_get_bits8(tvb, bit_offset, 8);
                     for (l=0, j=0; l<8; l++) {

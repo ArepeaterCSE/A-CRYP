@@ -16,7 +16,7 @@
 #include "ui/capture_globals.h"
 #include "ui/urls.h"
 
-#include "version_info.h"
+#include "ui/version_info.h"
 
 #include "welcome_page.h"
 #include <ui_welcome_page.h>
@@ -128,7 +128,7 @@ void WelcomePage::interfaceListChanged()
     welcome_ui_->btnInterfaceType->setMenu(welcome_ui_->interfaceFrame->getSelectionMenu());
 }
 
-void WelcomePage::appInitialized()
+void WelcomePage::setReleaseLabel()
 {
     // XXX Add a "check for updates" link?
     QString full_release;
@@ -152,6 +152,11 @@ void WelcomePage::appInitialized()
     // also add a link to the download page.
 #endif
     welcome_ui_->fullReleaseLabel->setText(full_release);
+}
+
+void WelcomePage::appInitialized()
+{
+    setReleaseLabel();
 
 #ifdef HAVE_LIBPCAP
     welcome_ui_->captureFilterComboBox->lineEdit()->setText(global_capture_opts.default_options.cfilter);
@@ -344,6 +349,7 @@ void WelcomePage::changeEvent(QEvent* event)
             welcome_ui_->retranslateUi(this);
             welcome_ui_->flavorBanner->setText(flavor_);
             interfaceListChanged();
+            setReleaseLabel();
             break;
         default:
             break;
@@ -524,16 +530,3 @@ void WelcomePage::on_recentLabel_clicked()
 {
     wsApp->doTriggerMenuItem(WiresharkApplication::FileOpenDialog);
 }
-
-/*
- * Editor modelines
- *
- * Local Variables:
- * c-basic-offset: 4
- * tab-width: 8
- * indent-tabs-mode: nil
- * End:
- *
- * ex: set shiftwidth=4 tabstop=8 expandtab:
- * :indentSize=4:tabSize=8:noTabs=true:
- */

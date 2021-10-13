@@ -446,7 +446,7 @@ const value_string tighter_cap_level_vals[] = {
     { 0, NULL}
 };
 
-const value_string cs_to_ps_srvcc_geran_to_utra_vals[] = {
+static const value_string cs_to_ps_srvcc_geran_to_utra_vals[] = {
     { 0, "CS to PS SRVCC from GERAN to UMTS FDD and 1.28 Mcps TDD not supported" },
     { 1, "CS to PS SRVCC from GERAN to UMTS FDD supported" },
     { 2, "CS to PS SRVCC from GERAN to UMTS 1.28 Mcps TDD supported" },
@@ -454,7 +454,7 @@ const value_string cs_to_ps_srvcc_geran_to_utra_vals[] = {
     { 0, NULL}
 };
 
-const value_string cs_to_ps_srvcc_geran_to_eutra_vals[] = {
+static const value_string cs_to_ps_srvcc_geran_to_eutra_vals[] = {
     { 0, "CS to PS SRVCC from GERAN to E-UTRA FDD and TDD not supported" },
     { 1, "CS to PS SRVCC from GERAN to E-UTRA FDD supported" },
     { 2, "CS to PS SRVCC from GERAN to E-UTRA TDD supported" },
@@ -759,6 +759,7 @@ static int hf_gsm_a_mobile_network_code = -1;
 int hf_3gpp_tmsi = -1;
 
 static int ett_gsm_a_plmn = -1;
+static int ett_gsm_a_poly_pnt = -1;
 
 static expert_field ei_gsm_a_extraneous_data = EI_INIT;
 static expert_field ei_gsm_a_unknown_element = EI_INIT;
@@ -826,13 +827,12 @@ static const value_string dir_of_alt_vals[] = {
 
 typedef guint16 (**elem_func_hander)(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo, guint32 offset, guint len, gchar *add_string, int string_len);
 
-void
+int
 dissect_geographical_description(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree) {
 
     proto_item *lat_item, *long_item, *major_item, *minor_item, *alt_item, *uncer_item, *loc_uri_item;
     /*proto_tree *subtree; */
-    guint8      type_of_shape;
-    /*guint8 no_of_points;*/
+    guint32      type_of_shape;
     int         offset = 0;
     int         length;
     guint8      value;
@@ -850,11 +850,11 @@ dissect_geographical_description(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tr
      * The Location Estimate field is composed of 1 or more octets with an internal structure
      * according to section 7 in [23.032].
      */
-    proto_tree_add_item(tree, hf_gsm_a_geo_loc_type_of_shape, tvb, 0, 1, ENC_BIG_ENDIAN);
-    if (length < 2)
-        return;
-    type_of_shape = tvb_get_guint8(tvb,offset)>>4;
+    proto_tree_add_item_ret_uint(tree, hf_gsm_a_geo_loc_type_of_shape, tvb, 0, 1, ENC_BIG_ENDIAN, &type_of_shape);
     offset++;
+    if (length < 2) {
+        return length;
+    }
     switch (type_of_shape) {
     case ELLIPSOID_POINT:
         /* Ellipsoid Point */
@@ -869,32 +869,32 @@ dissect_geographical_description(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tr
     case ELLIPSOID_ARC:
         /* Ellipsoid Arc */
         if (length < 4)
-            return;
+            return length;
         proto_tree_add_item(tree, hf_gsm_a_geo_loc_sign_of_lat, tvb, offset, 1, ENC_BIG_ENDIAN);
 
         uvalue32  = tvb_get_ntoh24(tvb,offset);
         /* convert degrees (X/0x7fffff) * 90 = degrees */
         lat_item = proto_tree_add_item(tree, hf_gsm_a_geo_loc_deg_of_lat, tvb, offset, 3, ENC_BIG_ENDIAN);
-        deg_lat_str = wmem_strdup_printf(wmem_packet_scope(), "%s%.5f",
+        deg_lat_str = wmem_strdup_printf(pinfo->pool, "%s%.5f",
             (uvalue32 & 0x00800000) ? "-" : "",
             ((double)(uvalue32 & 0x7fffff)/8388607.0) * 90);
         proto_item_append_text(lat_item, " (%s degrees)", deg_lat_str);
         loc_offset = offset;
+        offset = offset + 3;
         if (length < 7)
-            return;
-        offset    = offset + 3;
+            return offset;
         svalue32   = tvb_get_ntoh24(tvb,offset);
         svalue32 |= (svalue32 & 0x800000) ? 0xff000000 : 0x00000000;
         long_item = proto_tree_add_item(tree, hf_gsm_a_geo_loc_deg_of_long, tvb, offset, 3, ENC_BIG_ENDIAN);
         /* (X/0xffffff) *360 = degrees */
-        deg_lon_str = wmem_strdup_printf(wmem_packet_scope(), "%.5f",
+        deg_lon_str = wmem_strdup_printf(pinfo->pool, "%.5f",
             ((double)svalue32/16777215.0) * 360);
         proto_item_append_text(long_item, " (%s degrees)", deg_lon_str);
         offset = offset + 3;
         if (type_of_shape == ELLIPSOID_POINT_WITH_UNCERT_CIRC) {
             /* Ellipsoid Point with uncertainty Circle */
             if (length < 8)
-                return;
+                return offset;
             /* Uncertainty code */
             value = tvb_get_guint8(tvb,offset)&0x7f;
             uncer_item = proto_tree_add_item(tree, hf_gsm_a_geo_loc_uncertainty_code, tvb, offset, 1, ENC_BIG_ENDIAN);
@@ -985,35 +985,65 @@ dissect_geographical_description(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tr
             /* Confidence */
             proto_tree_add_item(tree, hf_gsm_a_geo_loc_confidence, tvb, offset, 1, ENC_BIG_ENDIAN);
         }
-        osm_uri = wmem_strdup_printf(wmem_packet_scope(), "https://www.openstreetmap.org/?mlat=%s&mlon=%s&zoom=12", deg_lat_str, deg_lon_str);
+        osm_uri = wmem_strdup_printf(pinfo->pool, "https://www.openstreetmap.org/?mlat=%s&mlon=%s&zoom=12", deg_lat_str, deg_lon_str);
         loc_uri_item = proto_tree_add_string(tree, hf_gsm_a_geo_loc_osm_uri, tvb, loc_offset, 6, osm_uri);
         proto_item_set_url(loc_uri_item);
         proto_item_set_generated(loc_uri_item);
 
         break;
     case POLYGON:                   /* Polygon */
+    {
         /* Number of points */
-        proto_tree_add_item(tree, hf_gsm_a_geo_loc_no_of_points, tvb, offset, 1, ENC_BIG_ENDIAN);
-#if 0
-        no_of_points = tvb_get_guint8(tvb,offset)&0x0f;
-        while ( no_of_points > 0) {
-            offset++;
+        guint32 no_of_points;
+        guint point_no = 0;
+        proto_tree* sub_tree;
+        proto_item *ti;
 
+        proto_tree_add_item_ret_uint(tree, hf_gsm_a_geo_loc_no_of_points, tvb, 0, 1, ENC_BIG_ENDIAN, &no_of_points);
+        /* offset increased with 1 after reading of shape abowe*/
+        while (no_of_points > 0) {
+            point_no++;
+            sub_tree = proto_tree_add_subtree_format(tree, tvb, offset, 6,
+                ett_gsm_a_poly_pnt, &ti, "Polygon point %u", point_no);
+            proto_tree_add_item(sub_tree, hf_gsm_a_geo_loc_sign_of_lat, tvb, offset, 1, ENC_BIG_ENDIAN);
+
+            uvalue32 = tvb_get_ntoh24(tvb, offset);
+            /* convert degrees (X/0x7fffff) * 90 = degrees */
+            lat_item = proto_tree_add_item(sub_tree, hf_gsm_a_geo_loc_deg_of_lat, tvb, offset, 3, ENC_BIG_ENDIAN);
+            deg_lat_str = wmem_strdup_printf(pinfo->pool, "%s%.5f",
+                (uvalue32 & 0x00800000) ? "-" : "",
+                ((double)(uvalue32 & 0x7fffff) / 8388607.0) * 90);
+            proto_item_append_text(lat_item, " (%s degrees)", deg_lat_str);
+            loc_offset = offset;
+            offset = offset + 3;
+            svalue32 = tvb_get_ntoh24(tvb, offset);
+            svalue32 |= (svalue32 & 0x800000) ? 0xff000000 : 0x00000000;
+            long_item = proto_tree_add_item(sub_tree, hf_gsm_a_geo_loc_deg_of_long, tvb, offset, 3, ENC_BIG_ENDIAN);
+            /* (X/0xffffff) *360 = degrees */
+            deg_lon_str = wmem_strdup_printf(pinfo->pool, "%.5f",
+                ((double)svalue32 / 16777215.0) * 360);
+            proto_item_append_text(long_item, " (%s degrees)", deg_lon_str);
+            offset = offset + 3;
             no_of_points--;
+
+            osm_uri = wmem_strdup_printf(pinfo->pool, "https://www.openstreetmap.org/?mlat=%s&mlon=%s&zoom=12", deg_lat_str, deg_lon_str);
+            loc_uri_item = proto_tree_add_string(tree, hf_gsm_a_geo_loc_osm_uri, tvb, loc_offset, 6, osm_uri);
+            proto_item_set_url(loc_uri_item);
+            proto_item_set_generated(loc_uri_item);
         }
-#endif
+    }
         break;
     case HIGH_ACC_ELLIPSOID_PNT_WITH_UNCERT_ELLIPSE:
         loc_offset = offset;
-        lat_item = proto_tree_add_item_ret_uint(tree, hf_gsm_a_geo_loc_high_acc_deg_of_lat, tvb, offset, 4, ENC_BIG_ENDIAN, &uvalue32);
-        deg_lat_str = wmem_strdup_printf(wmem_packet_scope(), "%s%.5f",
-            (uvalue32 & 0x80000000) ? "-" : "",
-            ((double)(uvalue32 & 0x7fffffff) / 2147483647.0) * 90);
+        lat_item = proto_tree_add_item_ret_int(tree, hf_gsm_a_geo_loc_high_acc_deg_of_lat, tvb, offset, 4, ENC_BIG_ENDIAN, &svalue32);
+        deg_lat_str = wmem_strdup_printf(pinfo->pool, "%s%.5f",
+            (svalue32 & 0x80000000) ? "-" : "",
+            ((double)(svalue32 & 0x7fffffff) / 2147483647.0) * 90);
         proto_item_append_text(lat_item, " (%s degrees)", deg_lat_str);
         offset += 4;
-        long_item = proto_tree_add_item_ret_uint(tree, hf_gsm_a_geo_loc_high_acc_deg_of_long, tvb, offset, 4, ENC_BIG_ENDIAN, &svalue32);
-        deg_lon_str = wmem_strdup_printf(wmem_packet_scope(), "%s%.5f",
-            (uvalue32 & 0x80000000) ? "-" : "",
+        long_item = proto_tree_add_item_ret_int(tree, hf_gsm_a_geo_loc_high_acc_deg_of_long, tvb, offset, 4, ENC_BIG_ENDIAN, &svalue32);
+        deg_lon_str = wmem_strdup_printf(pinfo->pool, "%s%.5f",
+            (svalue32 & 0x80000000) ? "-" : "",
             ((double)svalue32 / 2147483647.0) * 180);
         proto_item_append_text(long_item, " (%s degrees)", deg_lon_str);
 
@@ -1032,28 +1062,33 @@ dissect_geographical_description(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tr
         /* Confidence */
         proto_tree_add_item(tree, hf_gsm_a_geo_loc_confidence, tvb, offset, 1, ENC_BIG_ENDIAN);
         offset++;
-        osm_uri = wmem_strdup_printf(wmem_packet_scope(), "https://www.openstreetmap.org/?mlat=%s&mlon=%s&zoom=12", deg_lat_str, deg_lon_str);
+        osm_uri = wmem_strdup_printf(pinfo->pool, "https://www.openstreetmap.org/?mlat=%s&mlon=%s&zoom=12", deg_lat_str, deg_lon_str);
         loc_uri_item = proto_tree_add_string(tree, hf_gsm_a_geo_loc_osm_uri, tvb, loc_offset, 6, osm_uri);
         proto_item_set_url(loc_uri_item);
         proto_item_set_generated(loc_uri_item);
 
         break;
     case HIGH_ACC_ELLIPSOID_PNT_WITH_ALT_AND_UNCERT_ELLIPSOID:
-        lat_item = proto_tree_add_item_ret_uint(tree, hf_gsm_a_geo_loc_high_acc_deg_of_lat, tvb, offset, 4, ENC_BIG_ENDIAN, &uvalue32);
-        deg_lat_str = wmem_strdup_printf(wmem_packet_scope(), "%s%.5f",
-            (uvalue32 & 0x80000000) ? "-" : "",
-            ((double)(uvalue32 & 0x7fffffff) / 2147483647.0) * 90);
+        lat_item = proto_tree_add_item_ret_int(tree, hf_gsm_a_geo_loc_high_acc_deg_of_lat, tvb, offset, 4, ENC_BIG_ENDIAN, &svalue32);
+        deg_lat_str = wmem_strdup_printf(pinfo->pool, "%s%.5f",
+            (svalue32 & 0x80000000) ? "-" : "",
+            ((double)(svalue32 & 0x7fffffff) / 2147483647.0) * 90);
         proto_item_append_text(lat_item, " (%s degrees)", deg_lat_str);
         offset += 4;
-        long_item = proto_tree_add_item_ret_uint(tree, hf_gsm_a_geo_loc_high_acc_deg_of_long, tvb, offset, 4, ENC_BIG_ENDIAN, &svalue32);
-        deg_lon_str = wmem_strdup_printf(wmem_packet_scope(), "%s%.5f",
-            (uvalue32 & 0x80000000) ? "-" : "",
+        long_item = proto_tree_add_item_ret_int(tree, hf_gsm_a_geo_loc_high_acc_deg_of_long, tvb, offset, 4, ENC_BIG_ENDIAN, &svalue32);
+        deg_lon_str = wmem_strdup_printf(pinfo->pool, "%s%.5f",
+            (svalue32 & 0x80000000) ? "-" : "",
             ((double)svalue32 / 2147483647.0) * 180);
         proto_item_append_text(long_item, " (%s degrees)", deg_lon_str);
         offset += 4;
 
-        /* High accuracy altitude*/
-        proto_tree_add_item(tree, hf_gsm_a_geo_loc_high_acc_alt, tvb, offset, 3, ENC_BIG_ENDIAN);
+        /* High accuracy altitude
+         * High accuracy altitude is encoded as a number N between -64000 and 1280000 using 2's complement binary on 22 bits.
+         */
+
+        alt_item = proto_tree_add_item_ret_int(tree, hf_gsm_a_geo_loc_high_acc_alt, tvb, offset, 3, ENC_BIG_ENDIAN, &svalue32);
+        /* double z = pow(double x, double y);*/
+        proto_item_append_text(alt_item, " (%.1f m)", (double)svalue32 * pow(2,-7));
         offset += 3;
 
         /* High accuracy uncertainty semi-major*/
@@ -1073,7 +1108,9 @@ dissect_geographical_description(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tr
         offset++;
 
         /* High accuracy uncertenty altitude */
-        proto_tree_add_item(tree, hf_gsm_a_geo_loc_high_acc_uncertainty_alt, tvb, offset, 1, ENC_BIG_ENDIAN);
+        value = tvb_get_guint8(tvb, offset) & 0x7f;
+        alt_item = proto_tree_add_item(tree, hf_gsm_a_geo_loc_high_acc_uncertainty_alt, tvb, offset, 1, ENC_BIG_ENDIAN);
+        proto_item_append_text(alt_item, " (%.1f m)", 45 * (pow(1.025, (double)value) - 1));
         offset++;
 
         /* Vertical confidence*/
@@ -1084,7 +1121,7 @@ dissect_geographical_description(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tr
     default:
         break;
     }
-
+    return offset;
 }
 
 /* TS 23.032
@@ -1418,7 +1455,7 @@ guint16 elem_tlv(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo, guint8 iei
             {
                 gchar *a_add_string;
 
-                a_add_string = (gchar *)wmem_alloc(wmem_packet_scope(), 1024);
+                a_add_string = (gchar *)wmem_alloc(pinfo->pool, 1024);
                 a_add_string[0] = '\0';
                 consumed =
                 (*elem_funcs[idx])(tvb, subtree, pinfo, curr_offset + 2,
@@ -1510,7 +1547,7 @@ guint16 elem_telv(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo, guint8 ie
             {
                 gchar *a_add_string;
 
-                a_add_string = (gchar*)wmem_alloc(wmem_packet_scope(), 1024);
+                a_add_string = (gchar*)wmem_alloc(pinfo->pool, 1024);
                 a_add_string[0] = '\0';
                 consumed =
                 (*elem_funcs[idx])(tvb, subtree, pinfo, curr_offset + 1 + lengt_length,
@@ -1590,7 +1627,7 @@ guint16 elem_tlv_e(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo, guint8 i
             {
                 gchar *a_add_string;
 
-                a_add_string = (gchar*)wmem_alloc(wmem_packet_scope(), 1024);
+                a_add_string = (gchar*)wmem_alloc(pinfo->pool, 1024);
                 a_add_string[0] = '\0';
                 consumed =
                 (*elem_funcs[idx])(tvb, subtree, pinfo, curr_offset + 1 + 2,
@@ -1664,7 +1701,7 @@ guint16 elem_tv(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo, guint8 iei,
         {
             gchar *a_add_string;
 
-            a_add_string = (gchar*)wmem_alloc(wmem_packet_scope(), 1024);
+            a_add_string = (gchar*)wmem_alloc(pinfo->pool, 1024);
             a_add_string[0] = '\0';
             consumed = (*elem_funcs[idx])(tvb, subtree, pinfo, curr_offset + 1, -1, a_add_string, 1024);
 
@@ -1737,7 +1774,7 @@ guint16 elem_tv_short(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo, guint
         {
             gchar *a_add_string;
 
-            a_add_string = (gchar*)wmem_alloc(wmem_packet_scope(), 1024);
+            a_add_string = (gchar*)wmem_alloc(pinfo->pool, 1024);
             a_add_string[0] = '\0';
             consumed = (*elem_funcs[idx])(tvb, subtree, pinfo, curr_offset, RIGHT_NIBBLE, a_add_string, 1024);
 
@@ -1841,7 +1878,7 @@ elem_lv(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo, gint pdu_type, int 
         {
             gchar *a_add_string;
 
-            a_add_string = (gchar*)wmem_alloc(wmem_packet_scope(), 1024);
+            a_add_string = (gchar*)wmem_alloc(pinfo->pool, 1024);
             a_add_string[0] = '\0';
             consumed =
                 (*elem_funcs[idx])(tvb, subtree, pinfo, curr_offset + 1,
@@ -1907,7 +1944,7 @@ guint16 elem_lv_e(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo, gint pdu_
         {
             gchar *a_add_string;
 
-            a_add_string = (gchar*)wmem_alloc(wmem_packet_scope(), 1024);
+            a_add_string = (gchar*)wmem_alloc(pinfo->pool, 1024);
             a_add_string[0] = '\0';
             consumed =
                 (*elem_funcs[idx])(tvb, subtree, pinfo, curr_offset + 2,
@@ -1963,7 +2000,7 @@ guint16 elem_v(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo, gint pdu_typ
                 elem_ett[idx], &item, "%s%s", elem_name,
                 (name_add == NULL) || (name_add[0] == '\0') ? "" : name_add);
 
-        a_add_string= (gchar*)wmem_alloc(wmem_packet_scope(), 1024);
+        a_add_string= (gchar*)wmem_alloc(pinfo->pool, 1024);
         a_add_string[0] = '\0';
         consumed = (*elem_funcs[idx])(tvb, subtree, pinfo, curr_offset, -1, a_add_string, 1024);
         if (a_add_string[0] != '\0')
@@ -2010,7 +2047,7 @@ guint16 elem_v_short(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo, gint p
 
     subtree = proto_tree_add_subtree(tree, tvb, curr_offset, 0, elem_ett[idx], &item, elem_name);
 
-    a_add_string= (gchar*)wmem_alloc(wmem_packet_scope(), 1024);
+    a_add_string= (gchar*)wmem_alloc(pinfo->pool, 1024);
     a_add_string[0] = '\0';
 
     if (elem_funcs[idx] == NULL)
@@ -2292,7 +2329,7 @@ de_mid(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo, guint32 offset, guin
 
         if((oct & 0x07) == 3){
             /* imeisv */
-            digit_str = tvb_bcd_dig_to_wmem_packet_str(tvb ,curr_offset , len - (curr_offset - offset), NULL, TRUE);
+            digit_str = tvb_bcd_dig_to_str(pinfo->pool, tvb ,curr_offset , len - (curr_offset - offset), NULL, TRUE);
             proto_tree_add_string_format(tree,
                 hf_gsm_a_imeisv,
                 tvb, curr_offset, len - (curr_offset - offset),
@@ -2332,7 +2369,7 @@ de_mid(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo, guint32 offset, guin
         if (curr_offset - offset >= len) /* Sanity check */
             return (curr_offset - offset);
 
-        digit_str = tvb_bcd_dig_to_wmem_packet_str(tvb, curr_offset, len - (curr_offset - offset), NULL, TRUE);
+        digit_str = tvb_bcd_dig_to_str(pinfo->pool, tvb, curr_offset, len - (curr_offset - offset), NULL, TRUE);
 
         proto_tree_add_string_format(tree,
             hf_gsm_a_imei,
@@ -3448,7 +3485,7 @@ de_cn_common_gsm_map_nas_sys_info(tvbuff_t *tvb, proto_tree *tree, packet_info *
 /*
  * [3] 10.5.1.12.2 CS domain specific system information
  */
-const true_false_string gsm_a_att_value = {
+static const true_false_string gsm_a_att_value = {
     "MSs shall apply IMSI attach and detach procedure",
     "MSs shall not apply IMSI attach and detach procedure"
 };
@@ -3474,12 +3511,12 @@ de_cs_domain_spec_sys_info(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo, 
 /*
  * [3] 10.5.1.12.3 PS domain specific system information
  */
-const true_false_string gsm_a_nmo_1_value = {
+static const true_false_string gsm_a_nmo_1_value = {
     "Network Mode of Operation I is used for MS configured for NMO_I_Behaviour",
     "Network Mode of Operation indicated in Bit 1 (NMO) is used for MS configured for NMO_I_Behaviour"
 };
 
-const true_false_string gsm_a_nmo_value = {
+static const true_false_string gsm_a_nmo_value = {
     "Network Mode of Operation II",
     "Network Mode of Operation I"
 };
@@ -3656,6 +3693,14 @@ static void gsm_a_stat_init(stat_tap_table_ui* new_stat, const char *table_title
     items[COUNT_COLUMN].type = TABLE_ITEM_UINT;
     items[COUNT_COLUMN].value.uint_value = 0;
 
+    table = stat_tap_find_table(new_stat, table_title);
+    if (table) {
+        if (new_stat->stat_tap_reset_table_cb) {
+            new_stat->stat_tap_reset_table_cb(table);
+        }
+        return;
+    }
+
     table = stat_tap_init_table(table_title, num_fields, 0, NULL);
     stat_tap_add_table(new_stat, table);
 
@@ -3743,13 +3788,12 @@ gsm_a_stat_packet(void *tapdata, const void *gatr_ptr, guint8 pdu_type, int prot
     const gsm_a_tap_rec_t *gatr = (const gsm_a_tap_rec_t *) gatr_ptr;
     stat_tap_table* table;
     stat_tap_table_item_type* msg_data;
-    guint i = 0;
 
     if (gatr->pdu_type != pdu_type) return TAP_PACKET_DONT_REDRAW;
     if (pdu_type == BSSAP_PDU_TYPE_DTAP && (int)gatr->protocol_disc != protocol_disc) return TAP_PACKET_DONT_REDRAW;
     if (pdu_type == GSM_A_PDU_TYPE_SACCH && gatr->protocol_disc != 0) return TAP_PACKET_DONT_REDRAW;
 
-    table = g_array_index(stat_data->stat_tap_data->tables, stat_tap_table*, i);
+    table = g_array_index(stat_data->stat_tap_data->tables, stat_tap_table*, 0);
     msg_data = stat_tap_get_field_data(table, gatr->message_type, COUNT_COLUMN);
     msg_data->value.uint_value++;
     stat_tap_set_field_data(table, gatr->message_type, COUNT_COLUMN, msg_data);
@@ -4056,7 +4100,7 @@ proto_register_gsm_a_common(void)
     { &hf_gsm_a_att,
         { "ATT", "gsm_a.att",
         FT_BOOLEAN, 8, TFS(&gsm_a_att_value), 0x01,
-        "ttach-detach allowed", HFILL }
+        "Attach-detach allowed", HFILL }
     },
     { &hf_gsm_a_nmo_1,
         { "NMO I", "gsm_a.nmo_1",
@@ -4685,27 +4729,27 @@ proto_register_gsm_a_common(void)
     },
     { &hf_gsm_a_geo_loc_high_acc_deg_of_lat,
         { "High accuracy degrees of latitude", "gsm_a.gad.hig_acc_deg_of_lat",
-        FT_UINT32, BASE_DEC, NULL, 0x0,
+        FT_INT32, BASE_DEC, NULL, 0x0,
         NULL, HFILL }
     },
     { &hf_gsm_a_geo_loc_high_acc_deg_of_long,
         { "High accuracy degrees of longitude", "gsm_a.gad.high_acc_deg_of_long",
-        FT_UINT32, BASE_DEC, NULL, 0x0,
+        FT_INT32, BASE_DEC, NULL, 0x0,
         NULL, HFILL }
     },
     { &hf_gsm_a_geo_loc_high_acc_uncertainty_semi_major,
         { "High accuracy uncertainty semi-major", "gsm_a.gad.high_acc_uncertainty_semi_major",
-        FT_UINT8, BASE_DEC, NULL, 0x7f,
+        FT_UINT8, BASE_DEC, NULL, 0x0,
         NULL, HFILL }
     },
     { &hf_gsm_a_geo_loc_high_acc_uncertainty_semi_minor,
         { "High accuracy uncertainty semi-minor", "gsm_a.gad.high_acc_uncertainty_semi_minor",
-        FT_UINT8, BASE_DEC, NULL, 0x7f,
+        FT_UINT8, BASE_DEC, NULL, 0x0,
         NULL, HFILL }
     },
     { &hf_gsm_a_geo_loc_high_acc_alt,
         { "High accuracy altitude", "gsm_a.gad.high_acc_alt",
-        FT_UINT24, BASE_DEC, NULL, 0x3fffff,
+        FT_INT24, BASE_DEC, NULL, 0x3fffff,
         NULL, HFILL }
     },
     { &hf_gsm_a_velocity_type,
@@ -4807,7 +4851,7 @@ proto_register_gsm_a_common(void)
     };
 
     /* Setup protocol subtree array */
-#define NUM_INDIVIDUAL_ELEMS    1
+#define NUM_INDIVIDUAL_ELEMS    2
     static gint *ett[NUM_INDIVIDUAL_ELEMS +
             NUM_GSM_COMMON_ELEM];
 
@@ -4851,7 +4895,7 @@ proto_register_gsm_a_common(void)
         gsm_a_dtap_mm_stat_init,
         gsm_a_dtap_mm_stat_packet,
         gsm_a_stat_reset,
-        NULL,
+        gsm_a_stat_free_table_item,
         NULL,
         sizeof(gsm_a_stat_fields)/sizeof(stat_tap_table_item), gsm_a_stat_fields,
         sizeof(gsm_a_stat_params)/sizeof(tap_param), gsm_a_stat_params,
@@ -4867,7 +4911,7 @@ proto_register_gsm_a_common(void)
         gsm_a_dtap_rr_stat_init,
         gsm_a_dtap_rr_stat_packet,
         gsm_a_stat_reset,
-        NULL,
+        gsm_a_stat_free_table_item,
         NULL,
         sizeof(gsm_a_stat_fields)/sizeof(stat_tap_table_item), gsm_a_stat_fields,
         sizeof(gsm_a_stat_params)/sizeof(tap_param), gsm_a_stat_params,
@@ -4883,7 +4927,7 @@ proto_register_gsm_a_common(void)
         gsm_a_dtap_cc_stat_init,
         gsm_a_dtap_cc_stat_packet,
         gsm_a_stat_reset,
-        NULL,
+        gsm_a_stat_free_table_item,
         NULL,
         sizeof(gsm_a_stat_fields)/sizeof(stat_tap_table_item), gsm_a_stat_fields,
         sizeof(gsm_a_stat_params)/sizeof(tap_param), gsm_a_stat_params,
@@ -4899,7 +4943,7 @@ proto_register_gsm_a_common(void)
         gsm_a_dtap_gmm_stat_init,
         gsm_a_dtap_gmm_stat_packet,
         gsm_a_stat_reset,
-        NULL,
+        gsm_a_stat_free_table_item,
         NULL,
         sizeof(gsm_a_stat_fields)/sizeof(stat_tap_table_item), gsm_a_stat_fields,
         sizeof(gsm_a_stat_params)/sizeof(tap_param), gsm_a_stat_params,
@@ -4915,7 +4959,7 @@ proto_register_gsm_a_common(void)
         gsm_a_dtap_sm_stat_init,
         gsm_a_dtap_sm_stat_packet,
         gsm_a_stat_reset,
-        NULL,
+        gsm_a_stat_free_table_item,
         NULL,
         sizeof(gsm_a_stat_fields)/sizeof(stat_tap_table_item), gsm_a_stat_fields,
         sizeof(gsm_a_stat_params)/sizeof(tap_param), gsm_a_stat_params,
@@ -4931,7 +4975,7 @@ proto_register_gsm_a_common(void)
         gsm_a_dtap_sms_stat_init,
         gsm_a_dtap_sms_stat_packet,
         gsm_a_stat_reset,
-        NULL,
+        gsm_a_stat_free_table_item,
         NULL,
         sizeof(gsm_a_stat_fields)/sizeof(stat_tap_table_item), gsm_a_stat_fields,
         sizeof(gsm_a_stat_params)/sizeof(tap_param), gsm_a_stat_params,
@@ -4947,7 +4991,7 @@ proto_register_gsm_a_common(void)
         gsm_a_dtap_tp_stat_init,
         gsm_a_dtap_tp_stat_packet,
         gsm_a_stat_reset,
-        NULL,
+        gsm_a_stat_free_table_item,
         NULL,
         sizeof(gsm_a_stat_fields)/sizeof(stat_tap_table_item), gsm_a_stat_fields,
         sizeof(gsm_a_stat_params)/sizeof(tap_param), gsm_a_stat_params,
@@ -4963,7 +5007,7 @@ proto_register_gsm_a_common(void)
         gsm_a_dtap_ss_stat_init,
         gsm_a_dtap_ss_stat_packet,
         gsm_a_stat_reset,
-        NULL,
+        gsm_a_stat_free_table_item,
         NULL,
         sizeof(gsm_a_stat_fields)/sizeof(stat_tap_table_item), gsm_a_stat_fields,
         sizeof(gsm_a_stat_params)/sizeof(tap_param), gsm_a_stat_params,
@@ -4979,7 +5023,7 @@ proto_register_gsm_a_common(void)
         gsm_a_sacch_rr_stat_init,
         gsm_a_sacch_rr_stat_packet,
         gsm_a_stat_reset,
-        NULL,
+        gsm_a_stat_free_table_item,
         NULL,
         sizeof(gsm_a_stat_fields)/sizeof(stat_tap_table_item), gsm_a_stat_fields,
         sizeof(gsm_a_stat_params)/sizeof(tap_param), gsm_a_stat_params,
@@ -4990,6 +5034,7 @@ proto_register_gsm_a_common(void)
     last_offset = NUM_INDIVIDUAL_ELEMS;
 
     ett[0] = &ett_gsm_a_plmn;
+    ett[1] = &ett_gsm_a_poly_pnt;
     for (i=0; i < NUM_GSM_COMMON_ELEM; i++, last_offset++)
     {
         ett_gsm_common_elem[i] = -1;

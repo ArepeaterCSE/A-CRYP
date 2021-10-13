@@ -3,7 +3,7 @@
  * X2 Application Protocol (X2AP);
  * 3GPP TS 36.423 packet dissection
  * Copyright 2007-2014, Anders Broman <anders.broman@ericsson.com>
- * Copyright 2016-2020, Pascal Quantin <pascal@wireshark.org>
+ * Copyright 2016-2021, Pascal Quantin <pascal@wireshark.org>
  *
  * Wireshark - Network traffic analyzer
  * By Gerald Combs <gerald@wireshark.org>
@@ -12,7 +12,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  *
  * Ref:
- * 3GPP TS 36.423 V16.3.0 (2020-09)
+ * 3GPP TS 36.423 V16.7.0 (2021-10)
  */
 
 #include "config.h"
@@ -188,8 +188,7 @@ typedef enum {
   RRC_CONTAINER_TYPE_PDCP_C_PDU,
   RRC_CONTAINER_TYPE_NR_UE_MEAS_REPORT,
   RRC_CONTAINER_TYPE_FAST_MCG_RECOVERY_SgNB_TO_MeNB,
-  RRC_CONTAINER_TYPE_FAST_MCG_RECOVERY_MeNB_TO_SgNB,
-  RRC_CONTAINER_TYPE_IAB_INFO
+  RRC_CONTAINER_TYPE_FAST_MCG_RECOVERY_MeNB_TO_SgNB
 } rrc_container_type_e;
 
 enum{
@@ -203,6 +202,7 @@ struct x2ap_private_data {
   guint32 protocol_ie_id;
   guint32 message_type;
   rrc_container_type_e rrc_container_type;
+  e212_number_type_t number_type;
 };
 
 enum {

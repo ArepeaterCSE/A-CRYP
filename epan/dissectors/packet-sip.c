@@ -35,6 +35,10 @@
 #include <epan/uat.h>
 #include <epan/strutil.h>
 #include <epan/to_str.h>
+#include <epan/follow.h>
+#include <epan/conversation.h>
+#include <epan/addr_resolv.h>
+#include <epan/epan_dissect.h>
 
 #include <wsutil/str_util.h>
 #include <wsutil/strtoi.h>
@@ -61,6 +65,7 @@
 void proto_register_sip(void);
 
 static gint sip_tap = -1;
+static gint sip_follow_tap = -1;
 static gint exported_pdu_tap = -1;
 static dissector_handle_t sip_handle;
 static dissector_handle_t sip_tcp_handle;
@@ -1594,7 +1599,7 @@ static void
 sip_proto_set_format_text(const proto_tree *tree, proto_item *item, tvbuff_t *tvb, int offset, int length)
 {
     if (tree != item && item && PTREE_DATA(item)->visible)
-        proto_item_set_text(item, "%s", tvb_format_text(tvb, offset, length));
+        proto_item_set_text(item, "%s", tvb_format_text(wmem_packet_scope(), tvb, offset, length));
 }
 /*
  * XXXX If/when more parameters are added consider doing something similar to what's done in
@@ -2852,7 +2857,7 @@ static void dissect_sip_via_header(tvbuff_t *tvb, proto_tree *tree, gint start_o
                             if(dec_p_off > 0){
                                 value = tvb_get_string_enc(wmem_packet_scope(), tvb,
                                     parameter_name_end + 1, dec_p_off - parameter_name_end, ENC_UTF_8 | ENC_NA);
-                                ts.secs = (guint32)strtoul(value, NULL, 10);
+                                ts.secs = (time_t)strtoul(value, NULL, 10);
                                 value = tvb_get_string_enc(wmem_packet_scope(), tvb,
                                     dec_p_off + 1, current_offset - parameter_name_end - 1, ENC_UTF_8 | ENC_NA);
                                 ts.nsecs = (guint32)strtoul(value, NULL, 10) * 1000;
@@ -3039,7 +3044,7 @@ static void dissect_sip_session_id_header(tvbuff_t *tvb, proto_tree *tree, gint 
  *  gstn-location          = "gstn-location" EQUAL (token / quoted-string)
  *
  */
-static void dissect_sip_p_access_network_info_header(tvbuff_t *tvb, proto_tree *tree, gint start_offset, gint line_end_offset)
+void dissect_sip_p_access_network_info_header(tvbuff_t *tvb, proto_tree *tree, gint start_offset, gint line_end_offset)
 {
 
     gint  current_offset, semi_colon_offset, length, par_name_end_offset, equals_offset;
@@ -3496,7 +3501,7 @@ dissect_sip_common(tvbuff_t *tvb, int offset, int remaining_length, packet_info 
         const gchar *proto_name;
         void *tmp;
 
-        /* For SIP messages with other sip messages embeded in the body, dont export those individually.
+        /* For SIP messages with other sip messages embeded in the body, don't export those individually.
          * E.g. if we are called from the mime_multipart dissector don't export the message.
          */
         cur = wmem_list_frame_prev(wmem_list_tail(pinfo->layers));
@@ -3517,22 +3522,22 @@ dissect_sip_common(tvbuff_t *tvb, int offset, int remaining_length, packet_info 
         descr = is_known_request ? "Request" : "Unknown request";
         col_add_lstr(pinfo->cinfo, COL_INFO,
                      descr, ": ",
-                     tvb_format_text(tvb, offset, linelen - SIP2_HDR_LEN - 1),
+                     tvb_format_text(pinfo->pool, tvb, offset, linelen - SIP2_HDR_LEN - 1),
                      COL_ADD_LSTR_TERMINATOR);
         DPRINT(("got %s: %s", descr,
-                tvb_format_text(tvb, offset, linelen - SIP2_HDR_LEN - 1)));
+                tvb_format_text(pinfo->pool, tvb, offset, linelen - SIP2_HDR_LEN - 1)));
         break;
 
     case STATUS_LINE:
         descr = "Status";
         col_add_lstr(pinfo->cinfo, COL_INFO,
                      "Status: ",
-                     tvb_format_text(tvb, offset + SIP2_HDR_LEN + 1, linelen - SIP2_HDR_LEN - 1),
+                     tvb_format_text(pinfo->pool, tvb, offset + SIP2_HDR_LEN + 1, linelen - SIP2_HDR_LEN - 1),
                      COL_ADD_LSTR_TERMINATOR);
         stat_info->reason_phrase = tvb_get_string_enc(wmem_packet_scope(), tvb, offset + SIP2_HDR_LEN + 5,
                                                       linelen - (SIP2_HDR_LEN + 5),ENC_UTF_8|ENC_NA);
         DPRINT(("got Response: %s",
-                tvb_format_text(tvb, offset + SIP2_HDR_LEN + 1, linelen - SIP2_HDR_LEN - 1)));
+                tvb_format_text(pinfo->pool, tvb, offset + SIP2_HDR_LEN + 1, linelen - SIP2_HDR_LEN - 1)));
         break;
 
     case OTHER_LINE:
@@ -3571,7 +3576,7 @@ dissect_sip_common(tvbuff_t *tvb, int offset, int remaining_length, packet_info 
         if (sip_tree) {
             reqresp_tree = proto_tree_add_subtree_format(sip_tree, tvb, offset, next_offset,
                                      ett_sip_reqresp, NULL, "%s line: %s", descr,
-                                     tvb_format_text(tvb, offset, linelen));
+                                     tvb_format_text(pinfo->pool, tvb, offset, linelen));
             /* XXX: Is adding to 'reqresp_tree as intended ? Changed from original 'sip_tree' */
             proto_tree_add_item(reqresp_tree, hf_sip_continuation, tvb, offset, -1, ENC_NA);
         }
@@ -3585,6 +3590,9 @@ dissect_sip_common(tvbuff_t *tvb, int offset, int remaining_length, packet_info 
                                  remaining_length, ENC_UTF_8|ENC_NA);
     proto_item_set_text(th, "Message Header");
     hdr_tree = proto_item_add_subtree(th, ett_sip_hdr);
+
+    if (have_tap_listener(sip_follow_tap))
+        tap_queue_packet(sip_follow_tap, pinfo, tvb);
 
     /*
      * Process the headers - if we're not building a protocol tree,
@@ -3670,7 +3678,7 @@ dissect_sip_common(tvbuff_t *tvb, int offset, int remaining_length, packet_info 
                     proto_item *ti_c;
                     proto_tree *ti_tree = proto_tree_add_subtree(hdr_tree, tvb,
                                                          offset, next_offset - offset, ett_sip_ext_hdr, &ti_c,
-                                                         tvb_format_text(tvb, offset, linelen));
+                                                         tvb_format_text(pinfo->pool, tvb, offset, linelen));
 
                     ext_hdr_handle = dissector_get_string_handle(ext_hdr_subdissector_table, header_name);
                     if (ext_hdr_handle != NULL) {
@@ -4066,7 +4074,7 @@ dissect_sip_common(tvbuff_t *tvb, int offset, int remaining_length, packet_info 
                             return offset - orig_offset;
                         }
                         else {
-                            g_strlcpy(cseq_method, value+sub_value_offset, MAX_CSEQ_METHOD_SIZE);
+                            (void) g_strlcpy(cseq_method, value+sub_value_offset, MAX_CSEQ_METHOD_SIZE);
 
                             /* Add CSeq method to the tree */
                             if (cseq_tree)
@@ -4165,7 +4173,7 @@ dissect_sip_common(tvbuff_t *tvb, int offset, int remaining_length, packet_info 
                         proto_item *gen_item;
 
                         /* Store the Call-id */
-                        g_strlcpy(call_id, value, MAX_CALL_ID_SIZE);
+                        (void) g_strlcpy(call_id, value, MAX_CALL_ID_SIZE);
                         stat_info->tap_call_id = wmem_strdup(wmem_packet_scope(), call_id);
 
                         /* Add 'Call-id' string item to tree */
@@ -5192,7 +5200,7 @@ tvb_raw_text_add(tvbuff_t *tvb, int offset, int length, proto_tree *tree)
             if (global_sip_raw_text_without_crlf)
                 str = tvb_format_text_wsp(wmem_packet_scope(), tvb, offset, linelen);
             else
-                str = tvb_format_text(tvb, offset, linelen);
+                str = tvb_format_text(wmem_packet_scope(), tvb, offset, linelen);
             proto_tree_add_string_format(raw_tree, hf_sip_raw_line, tvb, offset, linelen,
                              str,
                              "%s",
@@ -5254,7 +5262,7 @@ guint sip_is_packet_resend(packet_info *pinfo,
     /* No packet entry found, consult global hash table */
 
     /* Prepare the key */
-    g_strlcpy(key.call_id, call_id, MAX_CALL_ID_SIZE);
+    (void) g_strlcpy(key.call_id, call_id, MAX_CALL_ID_SIZE);
 
     /*  We're only using these addresses locally (for the hash lookup) so
      *  there is no need to make a (g_malloc'd) copy of them.
@@ -5283,7 +5291,7 @@ guint sip_is_packet_resend(packet_info *pinfo,
         if (cseq_number != p_val->cseq)
         {
             p_val->cseq = cseq_number;
-            g_strlcpy(p_val->method, cseq_method, MAX_CSEQ_METHOD_SIZE);
+            (void) g_strlcpy(p_val->method, cseq_method, MAX_CSEQ_METHOD_SIZE);
             p_val->transaction_state = nothing_seen;
             p_val->frame_number = 0;
             if (line_type == REQUEST_LINE)
@@ -5312,7 +5320,7 @@ guint sip_is_packet_resend(packet_info *pinfo,
         }
 
         p_val->cseq = cseq_number;
-        g_strlcpy(p_val->method, cseq_method, MAX_CSEQ_METHOD_SIZE);
+        (void) g_strlcpy(p_val->method, cseq_method, MAX_CSEQ_METHOD_SIZE);
         p_val->transaction_state = nothing_seen;
         if (line_type == REQUEST_LINE)
         {
@@ -5453,7 +5461,7 @@ guint sip_find_request(packet_info *pinfo,
     /* No packet entry found, consult global hash table */
 
     /* Prepare the key */
-    g_strlcpy(key.call_id, call_id, MAX_CALL_ID_SIZE);
+    (void) g_strlcpy(key.call_id, call_id, MAX_CALL_ID_SIZE);
 
     /* Looking for matching request, so reverse addresses for this lookup */
     set_address(&key.dest_address, pinfo->net_src.type, pinfo->net_src.len,
@@ -5567,7 +5575,7 @@ guint sip_find_invite(packet_info *pinfo,
     /* No packet entry found, consult global hash table */
 
     /* Prepare the key */
-    g_strlcpy(key.call_id, call_id, MAX_CALL_ID_SIZE);
+    (void) g_strlcpy(key.call_id, call_id, MAX_CALL_ID_SIZE);
 
     /* Looking for matching INVITE */
     set_address(&key.dest_address, pinfo->net_dst.type, pinfo->net_dst.len,
@@ -5810,15 +5818,13 @@ static stat_tap_table_item sip_stat_fields[] = {
 static void sip_stat_init(stat_tap_table_ui* new_stat)
 {
     /* XXX Should we have a single request + response table instead? */
+    const char *req_table_name = "SIP Requests";
+    const char *resp_table_name = "SIP Responses";
     int num_fields = sizeof(sip_stat_fields)/sizeof(stat_tap_table_item);
-    stat_tap_table *req_table = stat_tap_init_table("SIP Requests", num_fields, 0, NULL);
-    stat_tap_table *resp_table = stat_tap_init_table("SIP Responses", num_fields, 0, NULL);
+    stat_tap_table *req_table;
+    stat_tap_table *resp_table;
     stat_tap_table_item_type items[sizeof(sip_stat_fields)/sizeof(stat_tap_table_item)];
     guint i;
-
-    stat_tap_add_table(new_stat, resp_table);
-    stat_tap_add_table(new_stat, req_table);
-
 
     // These values are fixed for all entries.
     items[REQ_RESP_METHOD_COLUMN].type = TABLE_ITEM_STRING;
@@ -5833,19 +5839,39 @@ static void sip_stat_init(stat_tap_table_ui* new_stat)
     items[MAX_SETUP_COLUMN].type = TABLE_ITEM_FLOAT;
     items[MAX_SETUP_COLUMN].value.float_value = 0.0f;
 
-    // For req_table, first column value is method.
-    for (i = 1; i < array_length(sip_methods); i++) {
-        items[REQ_RESP_METHOD_COLUMN].value.string_value = g_strdup(sip_methods[i]);
-        stat_tap_init_table_row(req_table, i-1, num_fields, items);
+    req_table = stat_tap_find_table(new_stat, req_table_name);
+    if (req_table) {
+        if (new_stat->stat_tap_reset_table_cb)
+            new_stat->stat_tap_reset_table_cb(req_table);
+    }
+    else {
+        req_table = stat_tap_init_table(req_table_name, num_fields, 0, NULL);
+        stat_tap_add_table(new_stat, req_table);
+
+        // For req_table, first column value is method.
+        for (i = 1; i < array_length(sip_methods); i++) {
+            items[REQ_RESP_METHOD_COLUMN].value.string_value = g_strdup(sip_methods[i]);
+            stat_tap_init_table_row(req_table, i-1, num_fields, items);
+        }
     }
 
-    // For responses entries, first column gets code and description.
-    for (i = 1; sip_response_code_vals[i].strptr; i++) {
-        unsigned response_code = sip_response_code_vals[i].value;
-        items[REQ_RESP_METHOD_COLUMN].value.string_value =
+    resp_table = stat_tap_find_table(new_stat, resp_table_name);
+    if (resp_table) {
+        if (new_stat->stat_tap_reset_table_cb)
+            new_stat->stat_tap_reset_table_cb(resp_table);
+    }
+    else {
+        resp_table = stat_tap_init_table(resp_table_name, num_fields, 0, NULL);
+        stat_tap_add_table(new_stat, resp_table);
+
+        // For responses entries, first column gets code and description.
+        for (i = 1; sip_response_code_vals[i].strptr; i++) {
+            unsigned response_code = sip_response_code_vals[i].value;
+            items[REQ_RESP_METHOD_COLUMN].value.string_value =
                 g_strdup_printf("%u %s", response_code, sip_response_code_vals[i].strptr);
-        items[REQ_RESP_METHOD_COLUMN].user_data.uint_value = response_code;
-        stat_tap_init_table_row(resp_table, i-1, num_fields, items);
+            items[REQ_RESP_METHOD_COLUMN].user_data.uint_value = response_code;
+            stat_tap_init_table_row(resp_table, i-1, num_fields, items);
+        }
     }
 }
 
@@ -5988,6 +6014,36 @@ sip_stat_free_table_item(stat_tap_table* table _U_, guint row _U_, guint column,
     g_free((char*)field_data->value.string_value);
     field_data->value.string_value = NULL;
 }
+
+static gchar *sip_follow_conv_filter(epan_dissect_t *edt, packet_info *pinfo _U_, guint *stream _U_, guint *sub_stream _U_)
+{
+    gchar *filter = NULL;
+
+    /* Extract si.Call-ID from decoded tree in edt */
+    if (edt != NULL) {
+        int hfid = proto_registrar_get_id_byname("sip.Call-ID");
+        GPtrArray *gp = proto_find_first_finfo(edt->tree, hfid);
+        if (gp != NULL && gp->len != 0) {
+            filter = g_strdup_printf("sip.Call-ID == \"%s\"", (gchar *)fvalue_get(&((field_info *)gp->pdata[0])->value));
+        }
+        g_ptr_array_free(gp, TRUE);
+    } else {
+        filter = g_strdup_printf("sip.Call-ID");
+    }
+
+    return filter;
+}
+
+static gchar *sip_follow_index_filter(guint stream _U_, guint sub_stream _U_)
+{
+    return NULL;
+}
+
+static gchar *sip_follow_address_filter(address *src_addr _U_, address *dst_addr _U_, int src_port _U_, int dst_port _U_)
+{
+    return NULL;
+}
+
 
 /* Register the protocol with Wireshark */
 void proto_register_sip(void)
@@ -7599,6 +7655,7 @@ void proto_register_sip(void)
     heur_subdissector_list = register_heur_dissector_list("sip", proto_sip);
     /* Register for tapping */
     sip_tap = register_tap("sip");
+    sip_follow_tap = register_tap("sip_follow");
 
     ext_hdr_subdissector_table = register_dissector_table("sip.hdr", "SIP Extension header", proto_sip, FT_STRING, BASE_NONE);
 
@@ -7614,6 +7671,8 @@ void proto_register_sip(void)
     ws_mempbrk_compile(&pbrk_addr_end, "[] \t:;");
     ws_mempbrk_compile(&pbrk_via_param_end, "\t;, ");
 
+    register_follow_stream(proto_sip, "sip_follow", sip_follow_conv_filter, sip_follow_index_filter, sip_follow_address_filter,
+                           udp_port_to_display, follow_tvb_tap_listener);
 }
 
 void
@@ -7652,6 +7711,8 @@ proto_reg_handoff_sip(void)
 
     dissector_add_uint("acdr.tls_application_port", 5061, sip_handle);
     dissector_add_uint("acdr.tls_application", TLS_APP_SIP, sip_handle);
+    dissector_add_string("protobuf_field", "adc.sip.ResponsePDU.body", sip_handle);
+    dissector_add_string("protobuf_field", "adc.sip.RequestPDU.body", sip_handle);
 
     exported_pdu_tap = find_tap_id(EXPORT_PDU_TAP_NAME_LAYER_7);
 }

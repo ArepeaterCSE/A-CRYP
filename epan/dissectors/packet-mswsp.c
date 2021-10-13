@@ -757,7 +757,7 @@ static struct message_data *find_or_create_message_data(struct mswsp_ct *conv_da
 	result = g_slist_find_custom(conv_data->GSL_message_data,
 								 &to_find, (GCompareFunc)msg_data_find);
 	if (!result) {
-		msg_data = (struct message_data *)wmem_alloc(wmem_file_scope(), sizeof(struct message_data));
+		msg_data = wmem_new(wmem_file_scope(), struct message_data);
 		*msg_data = to_find;
 		conv_data->GSL_message_data = g_slist_prepend(conv_data->GSL_message_data, msg_data);
 	} else {
@@ -2960,7 +2960,7 @@ static void get_name_from_fullpropspec(struct CFullPropSpec *v, char *out, int b
 	if (id_str) {
 		g_snprintf(dest, bufsize, "%s", id_str);
 	} else {
-		guid_str = guids_get_guid_name(&v->guid);
+		guid_str = guids_get_guid_name(&v->guid, wmem_packet_scope());
 		if (guid_str) {
 			g_snprintf(dest, bufsize, "\"%s\"", guid_str);
 		} else {
@@ -3029,7 +3029,7 @@ static int parse_guid(tvbuff_t *tvb, int offset, proto_tree *tree, e_guid_t *gui
 
 	tvb_get_letohguid(tvb, offset, guid);
 	guid_str =  guid_to_str(wmem_packet_scope(), guid);
-	name = guids_get_guid_name(guid);
+	name = guids_get_guid_name(guid, wmem_packet_scope());
 
 	tr = proto_tree_add_subtree_format(tree, tvb, offset, 16, ett_GUID, NULL, "%s: %s {%s}", text, name ? name : "", guid_str);
 
@@ -3044,7 +3044,7 @@ static int parse_guid(tvbuff_t *tvb, int offset, proto_tree *tree, e_guid_t *gui
 	offset += 1;
 	proto_tree_add_item(tr, hf_mswsp_guid_time_clock_low, tvb, offset, 1, ENC_LITTLE_ENDIAN);
 	offset += 1;
-	bytes = bytestring_to_str(wmem_packet_scope(), &guid->data4[2], 6, ':');
+	bytes = bytes_to_str_punct(wmem_packet_scope(), &guid->data4[2], 6, ':');
 	proto_tree_add_string(tr, hf_mswsp_guid_node, tvb, offset, 6, bytes);
 
 	offset += 6;
@@ -3395,7 +3395,7 @@ static int parse_CFullPropSpec(tvbuff_t *tvb, int offset, proto_tree *parent_tre
 	if (id_str) {
 		proto_item_append_text(item, ": %s", id_str);
 	} else {
-		guid_str = guids_get_guid_name(&v->guid);
+		guid_str = guids_get_guid_name(&v->guid, wmem_packet_scope());
 		if (guid_str) {
 			proto_item_append_text(item, ": \"%s\"", guid_str);
 		} else {
@@ -6452,7 +6452,7 @@ proto_register_mswsp(void)
 			&hf_mswsp_bool_options_cursor,
 			{
 				"Cursor", "mswsp.CPMCreateQuery.RowSetProperties.uBooleanOptions.cursor", FT_UINT32,
-				BASE_HEX, VALS(cursor_vals), 0x0000000007, "Cursor Type", HFILL
+				BASE_HEX, VALS(cursor_vals), 0x00000007, "Cursor Type", HFILL
 			}
 		},
 		{

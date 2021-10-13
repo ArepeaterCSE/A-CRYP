@@ -188,7 +188,7 @@ CaptureOptionsDialog::CaptureOptionsDialog(QWidget *parent) :
     // in which they were provided
     ui->interfaceTree->sortByColumn(-1, Qt::AscendingOrder);
     ui->interfaceTree->setItemDelegateForColumn(col_interface_, &interface_item_delegate_);
-    ui->interfaceTree->setItemDelegateForColumn(col_traffic_, new SparkLineDelegate());
+    ui->interfaceTree->setItemDelegateForColumn(col_traffic_, new SparkLineDelegate(this));
     ui->interfaceTree->setItemDelegateForColumn(col_link_, &interface_item_delegate_);
 
     ui->interfaceTree->setItemDelegateForColumn(col_snaplen_, &interface_item_delegate_);
@@ -205,6 +205,8 @@ CaptureOptionsDialog::CaptureOptionsDialog(QWidget *parent) :
     interface_item_delegate_.setTree(ui->interfaceTree);
 
     ui->filenameLineEdit->setPlaceholderText(tr("Leave blank to use a temporary file"));
+
+    ui->rbCompressionNone->setChecked(true);
 
     // Changes in interface selections or capture filters should be propagated
     // to the main welcome screen where they will be applied to the global
@@ -412,7 +414,7 @@ void CaptureOptionsDialog::interfaceItemChanged(QTreeWidgetItem *item, int colum
                                        device->remote_opts.remote_host_opts.auth_password);
         }
     #endif
-        caps = capture_get_if_capabilities(device->name, monitor_mode, auth_str, NULL, main_window_update);
+        caps = capture_get_if_capabilities(device->name, monitor_mode, auth_str, NULL, NULL, main_window_update);
         g_free(auth_str);
 
         if (caps != Q_NULLPTR) {
@@ -482,6 +484,9 @@ void CaptureOptionsDialog::on_gbNewFileAuto_toggled(bool checked)
     ui->stopMBCheckBox->setEnabled(checked?false:true);
     ui->stopMBSpinBox->setEnabled(checked?false:true);
     ui->stopMBComboBox->setEnabled(checked?false:true);
+    ui->gbCompression->setEnabled(checked);
+    ui->rbCompressionNone->setEnabled(checked);
+    ui->rbCompressionGzip->setEnabled(checked);
 }
 
 void CaptureOptionsDialog::on_cbUpdatePacketsRT_toggled(bool checked)
@@ -1089,6 +1094,17 @@ bool CaptureOptionsDialog::saveOptionsToPreferences()
 #endif
         }
     }
+
+    g_free(global_capture_opts.compress_type);
+
+    if (ui->rbCompressionNone->isChecked() )  {
+        global_capture_opts.compress_type = NULL;
+    } else if (ui->rbCompressionGzip->isChecked() )  {
+        global_capture_opts.compress_type = qstring_strdup("gzip");
+    }  else {
+        global_capture_opts.compress_type = NULL;
+    }
+
     prefs_main_write();
     return true;
 }
@@ -1370,16 +1386,3 @@ void InterfaceTreeDelegate::bufferSizeChanged(int value)
 #endif
 
 #endif /* HAVE_LIBPCAP */
-
-/*
- * Editor modelines
- *
- * Local Variables:
- * c-basic-offset: 4
- * tab-width: 8
- * indent-tabs-mode: nil
- * End:
- *
- * ex: set shiftwidth=4 tabstop=8 expandtab:
- * :indentSize=4:tabSize=8:noTabs=true:
- */

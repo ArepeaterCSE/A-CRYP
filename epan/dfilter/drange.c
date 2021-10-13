@@ -12,6 +12,7 @@
 #include "config.h"
 
 #include "drange.h"
+#include <wsutil/ws_assert.h>
 
 /* drange_node constructor */
 drange_node*
@@ -54,28 +55,28 @@ drange_node_free(drange_node* drnode)
 gint
 drange_node_get_start_offset(drange_node* drnode)
 {
-    g_assert(drnode->ending != DRANGE_NODE_END_T_UNINITIALIZED);
+    ws_assert(drnode->ending != DRANGE_NODE_END_T_UNINITIALIZED);
     return drnode->start_offset;
 }
 
 gint
 drange_node_get_length(drange_node* drnode)
 {
-    g_assert(drnode->ending == DRANGE_NODE_END_T_LENGTH);
+    ws_assert(drnode->ending == DRANGE_NODE_END_T_LENGTH);
     return drnode->length;
 }
 
 gint
 drange_node_get_end_offset(drange_node* drnode)
 {
-    g_assert(drnode->ending == DRANGE_NODE_END_T_OFFSET);
+    ws_assert(drnode->ending == DRANGE_NODE_END_T_OFFSET);
     return drnode->end_offset;
 }
 
 drange_node_end_t
 drange_node_get_ending(drange_node* drnode)
 {
-    g_assert(drnode->ending != DRANGE_NODE_END_T_UNINITIALIZED);
+    ws_assert(drnode->ending != DRANGE_NODE_END_T_UNINITIALIZED);
     return drnode->ending;
 }
 
@@ -219,6 +220,40 @@ void
 drange_foreach_drange_node(drange_t * dr, GFunc func, gpointer funcdata)
 {
     g_slist_foreach(dr->range_list,func,funcdata);
+}
+
+static void
+_sprint_drange_node(GString *repr, drange_node *rn)
+{
+    if (rn->ending == DRANGE_NODE_END_T_TO_THE_END)
+        g_string_append_printf(repr, "%d:",
+                            rn->start_offset);
+    else if(rn->ending == DRANGE_NODE_END_T_OFFSET)
+        g_string_append_printf(repr, "%d-%d",
+                            rn->start_offset, rn->end_offset);
+    else if (rn->ending == DRANGE_NODE_END_T_LENGTH)
+        g_string_append_printf(repr, "%d:%d",
+                            rn->start_offset, rn->length);
+    else
+        g_string_append_printf(repr, "%d/%d/%d/U",
+                            rn->start_offset, rn->length, rn->end_offset);
+}
+
+char *
+drange_tostr(drange_t *dr)
+{
+    GString *repr = g_string_new("");
+    GSList *range_list = dr->range_list;
+
+    while (range_list) {
+        _sprint_drange_node(repr, (drange_node *)(range_list->data));
+        range_list = g_slist_next(range_list);
+        if (range_list != NULL) {
+            g_string_append_c(repr, ',');
+        }
+    }
+
+    return g_string_free(repr, FALSE);
 }
 
 /*

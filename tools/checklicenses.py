@@ -70,6 +70,9 @@ PATH_SPECIFIC_ALLOWED_LICENSES = {
     'wimaxasncp/dictionary.dtd': [
         'UNKNOWN',
     ],
+    'CONTRIBUTING.md': [
+        'UNKNOWN',
+    ],
     'doc/': [
         'UNKNOWN',
     ],
@@ -97,7 +100,7 @@ PATH_SPECIFIC_ALLOWED_LICENSES = {
     'epan/except.h': [
         'UNKNOWN',
     ],
-    # Generated header files by lex/yacc/whatever
+    # Generated header files by lex/lemon/whatever
     'epan/dtd_grammar.h': [
         'UNKNOWN',
     ],
@@ -117,7 +120,7 @@ PATH_SPECIFIC_ALLOWED_LICENSES = {
     'plugins/mate/mate_grammar.h': [
         'UNKNOWN',
     ],
-    'version.h': [
+    'vcs_version.h': [
         'UNKNOWN',
     ],
     # Special IDL license that appears to be compatible as far as I (not a

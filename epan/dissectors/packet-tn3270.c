@@ -7,6 +7,9 @@
  *    http://publib.boulder.ibm.com/cgi-bin/bookmgr_OS390/BOOKS/CN7P4000
  *      (dead, not archived on the Wayback Machine)
  *    http://bitsavers.trailing-edge.com/pdf/ibm/3174/GA23-0059-07_3270_Data_Stream_Programmers_Reference_199206.pdf
+ *      (some weird format)
+ *    http://bitsavers.trailing-edge.com/pdf/ibm/3270/GA23-0059-07_3270_Data_Stream_Programmers_Reference_199206.pdf
+ *      (straightforward scanned PDF, with OCR so searching might work)
  *    (Paragraph references in the comments in this file (e.g., 6.15) are to the above document)
  *
  *  3174 Establishment Controller Functional Description
@@ -4715,7 +4718,7 @@ dissect_structured_fields(proto_tree *tn3270_tree, packet_info *pinfo, tvbuff_t 
     }
 
     /* Not found */
-    sf_id_str = wmem_strdup_printf(wmem_packet_scope(), "Unknown [%0*x]", sf_id_len*2, sf_id);
+    sf_id_str = wmem_strdup_printf(pinfo->pool, "Unknown [%0*x]", sf_id_len*2, sf_id);
     display_sf_hdr(tn3270_tree, tvb, offset, sf_length,
                    sf_length, sf_id_len, sf_id_str);
     offset += sf_length;
@@ -5752,7 +5755,7 @@ proto_register_tn3270(void)
          NULL, HFILL }
     },
     { &hf_tn3270_load_format_storage_operand,
-      {  "Operand:",
+      {  "Operand",
          "tn3270.load_format_storage_operand",
          FT_UINT8, BASE_HEX, VALS(vals_load_storage_format_operand), 0x0,
          NULL, HFILL }
@@ -5953,7 +5956,7 @@ proto_register_tn3270(void)
     /* 5.19 - Read Partition */
     { &hf_tn3270_read_partition_operation_type,
       {  "Read Partition Operation Type",
-         "tn3270.read_partition_reqtyp",
+         "tn3270.read_partition_optyp",
          FT_UINT8, BASE_HEX, VALS(vals_read_partition_operation_type), 0x0,
          NULL, HFILL }
     },

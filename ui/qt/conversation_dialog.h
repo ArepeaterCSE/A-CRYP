@@ -52,8 +52,9 @@ public:
     explicit ConversationDialog(QWidget &parent, CaptureFile &cf, int cli_proto_id = -1, const char *filter = NULL);
     ~ConversationDialog();
 
-public slots:
+protected:
     void captureFileClosing();
+    void captureFileClosed();
 
 signals:
     void filterAction(QString filter, FilterAction::Action action, FilterAction::ActionType type);
@@ -82,16 +83,3 @@ private slots:
 void init_conversation_table(struct register_ct* ct, const char *filter);
 
 #endif // CONVERSATION_DIALOG_H
-
-/*
- * Editor modelines
- *
- * Local Variables:
- * c-basic-offset: 4
- * tab-width: 8
- * indent-tabs-mode: nil
- * End:
- *
- * ex: set shiftwidth=4 tabstop=8 expandtab:
- * :indentSize=4:tabSize=8:noTabs=true:
- */

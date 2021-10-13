@@ -12,15 +12,15 @@
 
 #include <config.h>
 
+#define WS_LOG_DOMAIN  LOG_DOMAIN_MAIN
+
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
 #include <locale.h>
 #include <limits.h>
 
-#ifdef HAVE_GETOPT_H
-#include <getopt.h>
-#endif
+#include <wsutil/ws_getopt.h>
 
 #include <errno.h>
 
@@ -32,10 +32,6 @@
 #include <signal.h>
 #endif
 
-#ifndef HAVE_GETOPT_LONG
-#include "wsutil/wsgetopt.h"
-#endif
-
 #include <glib.h>
 
 #include <epan/exceptions.h>
@@ -43,6 +39,7 @@
 
 #include <ui/clopts_common.h>
 #include <ui/cmdarg_err.h>
+#include <ui/exit_codes.h>
 #include <ui/urls.h>
 #include <wsutil/filesystem.h>
 #include <wsutil/file_util.h>
@@ -50,10 +47,11 @@
 #include <wsutil/privileges.h>
 #include <wsutil/report_message.h>
 #include <wsutil/please_report_bug.h>
+#include <wsutil/wslog.h>
+#include <wsutil/ws_assert.h>
 #include <cli_main.h>
-#include <version_info.h>
+#include <ui/version_info.h>
 #include <wiretap/wtap_opttypes.h>
-#include <wiretap/pcapng.h>
 
 #include "globals.h"
 #include <epan/timestamp.h>
@@ -80,6 +78,7 @@
 #include "ui/cli/tap-exportobject.h"
 #include "ui/tap_export_pdu.h"
 #include "ui/dissect_opts.h"
+#include "ui/ssl_key_export.h"
 #include "ui/failure_message.h"
 #if defined(HAVE_LIBSMI)
 #include "epan/oids.h"
@@ -97,23 +96,23 @@
 
 #include "capture_opts.h"
 
-#include "caputils/capture-pcap-util.h"
+#include "capture/capture-pcap-util.h"
 
 #ifdef HAVE_LIBPCAP
-#include "caputils/capture_ifinfo.h"
+#include "capture/capture_ifinfo.h"
 #ifdef _WIN32
-#include "caputils/capture-wpcap.h"
+#include "capture/capture-wpcap.h"
 #endif /* _WIN32 */
-#include <capchild/capture_session.h>
-#include <capchild/capture_sync.h>
+#include <capture/capture_session.h>
+#include <capture/capture_sync.h>
 #include <ui/capture_info.h>
 #endif /* HAVE_LIBPCAP */
-#include "log.h"
 #include <epan/funnel.h>
 
 #include <wsutil/str_util.h>
 #include <wsutil/utf8_entities.h>
 #include <wsutil/json_dumper.h>
+#include <wsutil/wslog.h>
 #ifdef _WIN32
 #include <wsutil/win32-utils.h>
 #endif
@@ -124,29 +123,17 @@
 #include <wsutil/plugins.h>
 #endif
 
-/* Exit codes */
-#define INVALID_OPTION 1
-#define INVALID_INTERFACE 2
-#define INVALID_FILE 2
-#define INVALID_FILTER 2
-#define INVALID_EXPORT 2
-#define INVALID_CAPABILITY 2
-#define INVALID_TAP 2
-#define INVALID_DATA_LINK 2
-#define INVALID_TIMESTAMP_TYPE 2
-#define INVALID_CAPTURE 2
-#define INIT_FAILED 2
+/* Additional exit codes */
+#define INVALID_EXPORT          2
+#define INVALID_TAP             2
+#define INVALID_CAPTURE         2
 
 #define LONGOPT_EXPORT_OBJECTS          LONGOPT_BASE_APPLICATION+1
 #define LONGOPT_COLOR                   LONGOPT_BASE_APPLICATION+2
 #define LONGOPT_NO_DUPLICATE_KEYS       LONGOPT_BASE_APPLICATION+3
 #define LONGOPT_ELASTIC_MAPPING_FILTER  LONGOPT_BASE_APPLICATION+4
-
-#if 0
-#define tshark_debug(...) g_warning(__VA_ARGS__)
-#else
-#define tshark_debug(...)
-#endif
+#define LONGOPT_EXPORT_TLS_SESSION_KEYS LONGOPT_BASE_APPLICATION+5
+#define LONGOPT_CAPTURE_COMMENT         LONGOPT_BASE_APPLICATION+6
 
 capture_file cfile;
 
@@ -163,12 +150,13 @@ static gboolean epan_auto_reset = FALSE;
  * The way the packet decode is to be written.
  */
 typedef enum {
-  WRITE_TEXT,   /* summary or detail text */
-  WRITE_XML,    /* PDML or PSML */
-  WRITE_FIELDS, /* User defined list of fields */
-  WRITE_JSON,   /* JSON */
-  WRITE_JSON_RAW,   /* JSON only raw hex */
-  WRITE_EK      /* JSON bulk insert to Elasticsearch */
+  WRITE_NONE,     /* dummy initial state */
+  WRITE_TEXT,     /* summary or detail text */
+  WRITE_XML,      /* PDML or PSML */
+  WRITE_FIELDS,   /* User defined list of fields */
+  WRITE_JSON,     /* JSON */
+  WRITE_JSON_RAW, /* JSON only raw hex */
+  WRITE_EK        /* JSON bulk insert to Elasticsearch */
   /* Add CSV and the like here */
 } output_action_e;
 
@@ -200,6 +188,9 @@ static json_dumper jdumper;
 
 /* The line separator used between packets, changeable via the -S option */
 static const char *separator = "";
+
+/* Per-file comments to be added to the output file. */
+static GPtrArray *capture_comments = NULL;
 
 static gboolean prefs_loaded = FALSE;
 
@@ -260,14 +251,24 @@ static gboolean write_preamble(capture_file *cf);
 static gboolean print_packet(capture_file *cf, epan_dissect_t *edt);
 static gboolean write_finale(void);
 
-static void failure_warning_message(const char *msg_format, va_list ap);
-static void open_failure_message(const char *filename, int err,
-    gboolean for_writing);
-static void read_failure_message(const char *filename, int err);
-static void write_failure_message(const char *filename, int err);
-static void failure_message_cont(const char *msg_format, va_list ap);
+static void tshark_cmdarg_err(const char *msg_format, va_list ap);
+static void tshark_cmdarg_err_cont(const char *msg_format, va_list ap);
 
 static GHashTable *output_only_tables = NULL;
+
+static void
+list_capture_types(void) {
+  GArray *writable_type_subtypes;
+
+  fprintf(stderr, "tshark: The available capture file types for the \"-F\" flag are:\n");
+  writable_type_subtypes = wtap_get_writable_file_types_subtypes(FT_SORT_BY_NAME);
+  for (guint i = 0; i < writable_type_subtypes->len; i++) {
+    int ft = g_array_index(writable_type_subtypes, int, i);
+    fprintf(stderr, "    %s - %s\n", wtap_file_type_subtype_name(ft),
+            wtap_file_type_subtype_description(ft));
+  }
+  g_array_free(writable_type_subtypes, TRUE);
+}
 
 struct string_elem {
   const char *sstr;   /* The short string */
@@ -290,38 +291,22 @@ string_elem_print(gpointer data)
 }
 
 static void
-list_capture_types(void) {
-  int                 i;
-  struct string_elem *captypes;
-  GSList             *list = NULL;
-
-  captypes = g_new(struct string_elem, WTAP_NUM_FILE_TYPES_SUBTYPES);
-
-  fprintf(stderr, "tshark: The available capture file types for the \"-F\" flag are:\n");
-  for (i = 0; i < WTAP_NUM_FILE_TYPES_SUBTYPES; i++) {
-    if (wtap_dump_can_open(i)) {
-      captypes[i].sstr = wtap_file_type_subtype_short_string(i);
-      captypes[i].lstr = wtap_file_type_subtype_string(i);
-      list = g_slist_insert_sorted(list, &captypes[i], string_compare);
-    }
-  }
-  g_slist_free_full(list, string_elem_print);
-  g_free(captypes);
-}
-
-static void
 list_read_capture_types(void) {
-  int                 i;
+  guint               i;
+  size_t              num_file_types;
   struct string_elem *captypes;
   GSList             *list = NULL;
   const char *magic = "Magic-value-based";
   const char *heuristic = "Heuristics-based";
 
-  /* this is a hack, but WTAP_NUM_FILE_TYPES_SUBTYPES is always >= number of open routines so we're safe */
-  captypes = g_new(struct string_elem, WTAP_NUM_FILE_TYPES_SUBTYPES);
+  /* How many readable file types are there? */
+  num_file_types = 0;
+  for (i = 0; open_routines[i].name != NULL; i++)
+    num_file_types++;
+  captypes = g_new(struct string_elem, num_file_types);
 
   fprintf(stderr, "tshark: The available read file types for the \"-X read_format:\" option are:\n");
-  for (i = 0; open_routines[i].name != NULL; i++) {
+  for (i = 0; i < num_file_types && open_routines[i].name != NULL; i++) {
     captypes[i].sstr = open_routines[i].name;
     captypes[i].lstr = (open_routines[i].type == OPEN_INFO_MAGIC) ? magic : heuristic;
     list = g_slist_insert_sorted(list, &captypes[i], string_compare);
@@ -411,7 +396,8 @@ print_usage(FILE *output)
   fprintf(output, "  -Y <display filter>, --display-filter <display filter>\n");
   fprintf(output, "                           packet displaY filter in Wireshark display filter\n");
   fprintf(output, "                           syntax\n");
-  fprintf(output, "  -n                       disable all name resolutions (def: all enabled)\n");
+  fprintf(output, "  -n                       disable all name resolutions (def: \"mNd\" enabled, or\n");
+  fprintf(output, "                           as set in preferences)\n");
   fprintf(output, "  -N <name resolve flags>  enable specific name resolution(s): \"mnNtdv\"\n");
   fprintf(output, "  -d %s ...\n", DECODE_AS_ARG_TEMPLATE);
   fprintf(output, "                           \"Decode As\", see the man page for details\n");
@@ -432,7 +418,7 @@ print_usage(FILE *output)
   fprintf(output, "  -w <outfile|->           write packets to a pcapng-format file named \"outfile\"\n");
   fprintf(output, "                           (or '-' for stdout)\n");
   fprintf(output, "  --capture-comment <comment>\n");
-  fprintf(output, "                           set the capture file comment, if supported\n");
+  fprintf(output, "                           add a capture file comment, if supported\n");
   fprintf(output, "  -C <config profile>      start with specified configuration profile\n");
   fprintf(output, "  -F <output file type>    set the output file type, default is pcapng\n");
   fprintf(output, "                           an empty \"-F\" option will list the file types\n");
@@ -475,6 +461,8 @@ print_usage(FILE *output)
   fprintf(output, "  --export-objects <protocol>,<destdir>\n");
   fprintf(output, "                           save exported objects for a protocol to a directory\n");
   fprintf(output, "                           named \"destdir\"\n");
+  fprintf(output, "  --export-tls-session-keys <keyfile>\n");
+  fprintf(output, "                           export TLS Session Keys to a file named \"keyfile\"\n");
   fprintf(output, "  --color                  color output text similarly to the Wireshark GUI,\n");
   fprintf(output, "                           requires a terminal with 24-bit color support\n");
   fprintf(output, "                           Also supplies color attributes to pdml and psml formats\n");
@@ -484,6 +472,8 @@ print_usage(FILE *output)
   fprintf(output, "                           values\n");
   fprintf(output, "  --elastic-mapping-filter <protocols> If -G elastic-mapping is specified, put only the\n");
   fprintf(output, "                           specified protocols within the mapping file\n");
+
+  ws_log_print_usage(output);
 
   fprintf(output, "\n");
   fprintf(output, "Miscellaneous:\n");
@@ -534,31 +524,6 @@ glossary_option_help(void)
   fprintf(output, "  -G defaultprefs          dump default preferences and exit\n");
   fprintf(output, "  -G folders               dump about:folders\n");
   fprintf(output, "\n");
-}
-
-static void
-tshark_log_handler (const gchar *log_domain, GLogLevelFlags log_level,
-    const gchar *message, gpointer user_data)
-{
-  /* ignore log message, if log_level isn't interesting based
-     upon the console log preferences.
-     If the preferences haven't been loaded yet, display the
-     message anyway.
-
-     The default console_log_level preference value is such that only
-       ERROR, CRITICAL and WARNING level messages are processed;
-       MESSAGE, INFO and DEBUG level messages are ignored.
-
-     XXX: Aug 07, 2009: Prior tshark g_log code was hardwired to process only
-           ERROR and CRITICAL level messages so the current code is a behavioral
-           change.  The current behavior is the same as in Wireshark.
-  */
-  if (prefs_loaded && (log_level & G_LOG_LEVEL_MASK & prefs.console_log_level) == 0) {
-    return;
-  }
-
-  g_log_default_handler(log_domain, log_level, message, user_data);
-
 }
 
 static void
@@ -710,17 +675,31 @@ int
 main(int argc, char *argv[])
 {
   char                *err_msg;
+  static const struct report_message_routines tshark_report_routines = {
+    failure_message,
+    failure_message,
+    open_failure_message,
+    read_failure_message,
+    write_failure_message,
+    cfile_open_failure_message,
+    cfile_dump_open_failure_message,
+    cfile_read_failure_message,
+    cfile_write_failure_message,
+    cfile_close_failure_message
+  };
   int                  opt;
-  static const struct option long_options[] = {
-    {"help", no_argument, NULL, 'h'},
-    {"version", no_argument, NULL, 'v'},
+  static const struct ws_option long_options[] = {
+    {"help", ws_no_argument, NULL, 'h'},
+    {"version", ws_no_argument, NULL, 'v'},
     LONGOPT_CAPTURE_COMMON
     LONGOPT_DISSECT_COMMON
-    {"print", no_argument, NULL, 'P'},
-    {"export-objects", required_argument, NULL, LONGOPT_EXPORT_OBJECTS},
-    {"color", no_argument, NULL, LONGOPT_COLOR},
-    {"no-duplicate-keys", no_argument, NULL, LONGOPT_NO_DUPLICATE_KEYS},
-    {"elastic-mapping-filter", required_argument, NULL, LONGOPT_ELASTIC_MAPPING_FILTER},
+    {"print", ws_no_argument, NULL, 'P'},
+    {"export-objects", ws_required_argument, NULL, LONGOPT_EXPORT_OBJECTS},
+    {"export-tls-session-keys", ws_required_argument, NULL, LONGOPT_EXPORT_TLS_SESSION_KEYS},
+    {"color", ws_no_argument, NULL, LONGOPT_COLOR},
+    {"no-duplicate-keys", ws_no_argument, NULL, LONGOPT_NO_DUPLICATE_KEYS},
+    {"elastic-mapping-filter", ws_required_argument, NULL, LONGOPT_ELASTIC_MAPPING_FILTER},
+    {"capture-comment", ws_required_argument, NULL, LONGOPT_CAPTURE_COMMENT},
     {0, 0, 0, 0 }
   };
   gboolean             arg_error = FALSE;
@@ -734,27 +713,26 @@ main(int argc, char *argv[])
   volatile int         exit_status = EXIT_SUCCESS;
 #ifdef HAVE_LIBPCAP
   int                  caps_queries = 0;
-  gboolean             start_capture = FALSE;
   GList               *if_list;
-  gchar               *err_str;
+  gchar               *err_str, *err_str_secondary;
   struct bpf_program   fcode;
 #else
   gboolean             capture_option_specified = FALSE;
   volatile int         max_packet_count = 0;
 #endif
-  volatile int         out_file_type = WTAP_FILE_TYPE_SUBTYPE_PCAPNG;
+  volatile int         out_file_type = WTAP_FILE_TYPE_SUBTYPE_UNKNOWN;
   volatile gboolean    out_file_name_res = FALSE;
   volatile int         in_file_type = WTAP_TYPE_AUTO;
   gchar               *volatile cf_name = NULL;
   gchar               *rfilter = NULL;
-  gchar               *dfilter = NULL;
+  gchar               *volatile dfilter = NULL;
   dfilter_t           *rfcode = NULL;
   dfilter_t           *dfcode = NULL;
   e_prefs             *prefs_p;
-  int                  log_flags;
   gchar               *output_only = NULL;
   gchar               *volatile pdu_export_arg = NULL;
   char                *volatile exp_pdu_filename = NULL;
+  const gchar         *volatile tls_session_keys_file = NULL;
   exp_pdu_t            exp_pdu_tap_data;
   const gchar*         elastic_mapping_filter = NULL;
 
@@ -791,9 +769,15 @@ main(int argc, char *argv[])
   setlocale(LC_ALL, "");
 #endif
 
-  tshark_debug("tshark started with %d args", argc);
+  cmdarg_err_init(tshark_cmdarg_err, tshark_cmdarg_err_cont);
 
-  cmdarg_err_init(failure_warning_message, failure_message_cont);
+  /* Initialize log handler early so we can have proper logging during startup. */
+  ws_log_init("tshark", vcmdarg_err);
+
+  /* Early logging command-line initialization. */
+  ws_log_parse_args(&argc, argv, vcmdarg_err, INVALID_OPTION);
+
+  ws_debug("tshark started with %d args", argc);
 
 #ifdef _WIN32
   create_app_running_mutex();
@@ -857,21 +841,21 @@ main(int argc, char *argv[])
    * arguments we can't handle until after initializing libwireshark,
    * and then process them after initializing libwireshark?
    */
-  opterr = 0;
+  ws_opterr = 0;
 
-  while ((opt = getopt_long(argc, argv, optstring, long_options, NULL)) != -1) {
+  while ((opt = ws_getopt_long(argc, argv, optstring, long_options, NULL)) != -1) {
     switch (opt) {
     case 'C':        /* Configuration Profile */
-      if (profile_exists (optarg, FALSE)) {
-        set_profile_name (optarg);
+      if (profile_exists (ws_optarg, FALSE)) {
+        set_profile_name (ws_optarg);
       } else {
-        cmdarg_err("Configuration Profile \"%s\" does not exist", optarg);
+        cmdarg_err("Configuration Profile \"%s\" does not exist", ws_optarg);
         exit_status = INVALID_OPTION;
         goto clean_exit;
       }
       break;
     case 'G':
-      if (g_str_has_suffix(optarg, "prefs") || strcmp(optarg, "folders") == 0) {
+      if (g_str_has_suffix(ws_optarg, "prefs") || strcmp(ws_optarg, "folders") == 0) {
         has_extcap_options = TRUE;
       }
       break;
@@ -879,7 +863,7 @@ main(int argc, char *argv[])
       has_extcap_options = TRUE;
       break;
     case 'o':
-      if (g_str_has_prefix(optarg, "extcap.")) {
+      if (g_str_has_prefix(ws_optarg, "extcap.")) {
         has_extcap_options = TRUE;
       }
       break;
@@ -888,10 +872,10 @@ main(int argc, char *argv[])
       print_summary = TRUE;
       break;
     case 'r':        /* Read capture file x */
-      cf_name = g_strdup(optarg);
+      cf_name = g_strdup(ws_optarg);
       break;
     case 'O':        /* Only output these protocols */
-      output_only = g_strdup(optarg);
+      output_only = g_strdup(ws_optarg);
       /* FALLTHROUGH */
     case 'V':        /* Verbose */
       print_details = TRUE;
@@ -905,10 +889,10 @@ main(int argc, char *argv[])
       print_packet_info = TRUE;
       break;
     case 'X':
-      ex_opt_add(optarg);
+      ex_opt_add(ws_optarg);
       break;
     case LONGOPT_ELASTIC_MAPPING_FILTER:
-      elastic_mapping_filter = optarg;
+      elastic_mapping_filter = ws_optarg;
       break;
     default:
       break;
@@ -923,36 +907,7 @@ main(int argc, char *argv[])
   }
 #endif /* HAVE_LUA */
 
-/** Send All g_log messages to our own handler **/
-
-  log_flags =
-                    G_LOG_LEVEL_ERROR|
-                    G_LOG_LEVEL_CRITICAL|
-                    G_LOG_LEVEL_WARNING|
-                    G_LOG_LEVEL_MESSAGE|
-                    G_LOG_LEVEL_INFO|
-                    G_LOG_LEVEL_DEBUG|
-                    G_LOG_FLAG_FATAL|G_LOG_FLAG_RECURSION;
-
-  g_log_set_handler(NULL,
-                    (GLogLevelFlags)log_flags,
-                    tshark_log_handler, NULL /* user_data */);
-  g_log_set_handler(LOG_DOMAIN_MAIN,
-                    (GLogLevelFlags)log_flags,
-                    tshark_log_handler, NULL /* user_data */);
-
-#ifdef HAVE_LIBPCAP
-  g_log_set_handler(LOG_DOMAIN_CAPTURE,
-                    (GLogLevelFlags)log_flags,
-                    tshark_log_handler, NULL /* user_data */);
-  g_log_set_handler(LOG_DOMAIN_CAPTURE_CHILD,
-                    (GLogLevelFlags)log_flags,
-                    tshark_log_handler, NULL /* user_data */);
-#endif
-
-  init_report_message(failure_warning_message, failure_warning_message,
-                      open_failure_message, read_failure_message,
-                      write_failure_message);
+  init_report_message("TShark", &tshark_report_routines);
 
 #ifdef HAVE_LIBPCAP
   capture_opts_init(&global_capture_opts);
@@ -966,6 +921,11 @@ main(int argc, char *argv[])
   timestamp_set_precision(TS_PREC_AUTO);
   timestamp_set_seconds_type(TS_SECONDS_DEFAULT);
 
+  /*
+   * Libwiretap must be initialized before libwireshark is, so that
+   * dissection-time handlers for file-type-dependent blocks can
+   * register using the file type/subtype value for the file type.
+   */
   wtap_init(TRUE);
 
   /* Register all dissectors; we must do this before checking for the
@@ -980,16 +940,7 @@ main(int argc, char *argv[])
   /* Register all tap listeners; we do this before we parse the arguments,
      as the "-z" argument can specify a registered tap. */
 
-  /* we register the plugin taps before the other taps because
-     stats_tree taps plugins will be registered as tap listeners
-     by stats_tree_stat.c and need to registered before that */
-#ifdef HAVE_PLUGINS
-  register_all_plugin_tap_listeners();
-#endif
-  /* Register all tap listeners. */
-  for (tap_reg_t *t = tap_reg_listener; t->cb_func != NULL; t++) {
-    t->cb_func();
-  }
+  register_all_tap_listeners(tap_reg_listener);
 
   /*
    * An empty cf_name indicates that we're capturing, and we might
@@ -1079,7 +1030,7 @@ main(int argc, char *argv[])
     goto clean_exit;
   }
 
-  tshark_debug("tshark reading settings");
+  ws_debug("tshark reading settings");
 
   /* Load libwireshark settings from the current profile. */
   prefs_p = epan_load_settings();
@@ -1096,29 +1047,17 @@ main(int argc, char *argv[])
   output_fields = output_fields_new();
 
   /*
-   * To reset the options parser, set optreset to 1 on platforms that
-   * have optreset (documented in *BSD and macOS, apparently present but
-   * not documented in Solaris - the Illumos repository seems to
-   * suggest that the first Solaris getopt_long(), at least as of 2004,
-   * was based on the NetBSD one, it had optreset) and set optind to 1,
-   * and set optind to 0 otherwise (documented as working in the GNU
-   * getopt_long().  Setting optind to 0 didn't originally work in the
-   * NetBSD one, but that was added later - we don't want to depend on
-   * it if we have optreset).
+   * To reset the options parser, set ws_optreset to 1 and set ws_optind to 1.
    *
-   * Also reset opterr to 1, so that error messages are printed by
+   * Also reset ws_opterr to 1, so that error messages are printed by
    * getopt_long().
    */
-#ifdef HAVE_OPTRESET
-  optreset = 1;
-  optind = 1;
-#else
-  optind = 0;
-#endif
-  opterr = 1;
+  ws_optreset = 1;
+  ws_optind = 1;
+  ws_opterr = 1;
 
   /* Now get our args */
-  while ((opt = getopt_long(argc, argv, optstring, long_options, NULL)) != -1) {
+  while ((opt = ws_getopt_long(argc, argv, optstring, long_options, NULL)) != -1) {
     switch (opt) {
     case '2':        /* Perform two pass analysis */
       if(epan_auto_reset){
@@ -1132,7 +1071,7 @@ main(int argc, char *argv[])
         cmdarg_err("-M does not support two pass analysis.");
         arg_error=TRUE;
       }
-      epan_auto_reset_count = get_positive_int(optarg, "epan reset count");
+      epan_auto_reset_count = get_positive_int(ws_optarg, "epan reset count");
       epan_auto_reset = TRUE;
       break;
     case 'a':        /* autostop criteria */
@@ -1150,13 +1089,13 @@ main(int argc, char *argv[])
 #endif
     case 's':        /* Set the snapshot (capture) length */
     case 'y':        /* Set the pcap data link type */
-    case  LONGOPT_NUM_CAP_COMMENT: /* add a capture comment */
 #ifdef CAN_SET_CAPTURE_BUFFER_SIZE
     case 'B':        /* Buffer size */
 #endif
+    case LONGOPT_COMPRESS_TYPE:        /* compress type */
       /* These are options only for packet capture. */
 #ifdef HAVE_LIBPCAP
-      exit_status = capture_opts_add_opt(&global_capture_opts, opt, optarg, &start_capture);
+      exit_status = capture_opts_add_opt(&global_capture_opts, opt, ws_optarg);
       if (exit_status != 0) {
         goto clean_exit;
       }
@@ -1167,18 +1106,18 @@ main(int argc, char *argv[])
       break;
     case 'c':        /* Stop after x packets */
 #ifdef HAVE_LIBPCAP
-      exit_status = capture_opts_add_opt(&global_capture_opts, opt, optarg, &start_capture);
+      exit_status = capture_opts_add_opt(&global_capture_opts, opt, ws_optarg);
       if (exit_status != 0) {
         goto clean_exit;
       }
 #else
-      max_packet_count = get_positive_int(optarg, "packet count");
+      max_packet_count = get_positive_int(ws_optarg, "packet count");
 #endif
       break;
     case 'w':        /* Write to file x */
-      output_file_name = g_strdup(optarg);
+      output_file_name = g_strdup(ws_optarg);
 #ifdef HAVE_LIBPCAP
-      exit_status = capture_opts_add_opt(&global_capture_opts, opt, optarg, &start_capture);
+      exit_status = capture_opts_add_opt(&global_capture_opts, opt, ws_optarg);
       if (exit_status != 0) {
         goto clean_exit;
       }
@@ -1211,21 +1150,21 @@ main(int argc, char *argv[])
       break;
     case 'e':
       /* Field entry */
-      output_fields_add(output_fields, optarg);
+      output_fields_add(output_fields, ws_optarg);
       break;
     case 'E':
       /* Field option */
-      if (!output_fields_set_option(output_fields, optarg)) {
-        cmdarg_err("\"%s\" is not a valid field output option=value pair.", optarg);
+      if (!output_fields_set_option(output_fields, ws_optarg)) {
+        cmdarg_err("\"%s\" is not a valid field output option=value pair.", ws_optarg);
         output_fields_list_options(stderr);
         exit_status = INVALID_OPTION;
         goto clean_exit;
       }
       break;
     case 'F':
-      out_file_type = wtap_short_string_to_file_type_subtype(optarg);
+      out_file_type = wtap_name_to_file_type_subtype(ws_optarg);
       if (out_file_type < 0) {
-        cmdarg_err("\"%s\" isn't a valid capture file type", optarg);
+        cmdarg_err("\"%s\" isn't a valid capture file type", ws_optarg);
         list_capture_types();
         exit_status = INVALID_OPTION;
         goto clean_exit;
@@ -1235,30 +1174,30 @@ main(int argc, char *argv[])
       if (protocolfilter) {
         cmdarg_err("-j or -J was already specified! Overwriting previous protocol filter");
       }
-      protocolfilter = wmem_strsplit(wmem_epan_scope(), optarg, " ", -1);
+      protocolfilter = wmem_strsplit(wmem_epan_scope(), ws_optarg, " ", -1);
       break;
     case 'J':
       if (protocolfilter) {
         cmdarg_err("-j or -J was already specified! Overwriting previous protocol filter");
       }
       protocolfilter_flags = PF_INCLUDE_CHILDREN;
-      protocolfilter = wmem_strsplit(wmem_epan_scope(), optarg, " ", -1);
+      protocolfilter = wmem_strsplit(wmem_epan_scope(), ws_optarg, " ", -1);
       break;
     case 'W':        /* Select extra information to save in our capture file */
       /* This is patterned after the -N flag which may not be the best idea. */
-      if (strchr(optarg, 'n')) {
+      if (strchr(ws_optarg, 'n')) {
         out_file_name_res = TRUE;
       } else {
-        cmdarg_err("Invalid -W argument \"%s\"; it must be one of:", optarg);
+        cmdarg_err("Invalid -W argument \"%s\"; it must be one of:", ws_optarg);
         cmdarg_err_cont("\t'n' write network address resolution information (pcapng only)");
         exit_status = INVALID_OPTION;
         goto clean_exit;
       }
       break;
     case 'H':        /* Read address to name mappings from a hosts file */
-      if (! add_hosts_file(optarg))
+      if (! add_hosts_file(ws_optarg))
       {
-        cmdarg_err("Can't read host entries from \"%s\"", optarg);
+        cmdarg_err("Can't read host entries from \"%s\"", ws_optarg);
         exit_status = INVALID_OPTION;
         goto clean_exit;
       }
@@ -1317,13 +1256,13 @@ main(int argc, char *argv[])
     {
       char *errmsg = NULL;
 
-      switch (prefs_set_pref(optarg, &errmsg)) {
+      switch (prefs_set_pref(ws_optarg, &errmsg)) {
 
       case PREFS_SET_OK:
         break;
 
       case PREFS_SET_SYNTAX_ERR:
-        cmdarg_err("Invalid -o flag \"%s\"%s%s", optarg,
+        cmdarg_err("Invalid -o flag \"%s\"%s%s", ws_optarg,
             errmsg ? ": " : "", errmsg ? errmsg : "");
         g_free(errmsg);
         exit_status = INVALID_OPTION;
@@ -1332,7 +1271,7 @@ main(int argc, char *argv[])
 
       case PREFS_SET_NO_SUCH_PREF:
       case PREFS_SET_OBSOLETE:
-        cmdarg_err("-o flag \"%s\" specifies unknown preference", optarg);
+        cmdarg_err("-o flag \"%s\" specifies unknown preference", ws_optarg);
         exit_status = INVALID_OPTION;
         goto clean_exit;
         break;
@@ -1350,53 +1289,59 @@ main(int argc, char *argv[])
       /* already processed; just ignore it now */
       break;
     case 'R':        /* Read file filter */
-      rfilter = optarg;
+      rfilter = ws_optarg;
       break;
     case 'P':
         /* already processed; just ignore it now */
         break;
     case 'S':        /* Set the line Separator to be printed between packets */
-      separator = optarg;
+      separator = ws_optarg;
       break;
     case 'T':        /* printing Type */
+      /* output_action has been already set. It means multiple -T. */
+      if (output_action > WRITE_NONE) {
+        cmdarg_err("Multiple -T parameters are unsupported");
+        exit_status = INVALID_OPTION;
+        goto clean_exit;
+      }
       print_packet_info = TRUE;
-      if (strcmp(optarg, "text") == 0) {
+      if (strcmp(ws_optarg, "text") == 0) {
         output_action = WRITE_TEXT;
         print_format = PR_FMT_TEXT;
-      } else if (strcmp(optarg, "tabs") == 0) {
+      } else if (strcmp(ws_optarg, "tabs") == 0) {
         output_action = WRITE_TEXT;
         print_format = PR_FMT_TEXT;
         delimiter_char = "\t";
-      } else if (strcmp(optarg, "ps") == 0) {
+      } else if (strcmp(ws_optarg, "ps") == 0) {
         output_action = WRITE_TEXT;
         print_format = PR_FMT_PS;
-      } else if (strcmp(optarg, "pdml") == 0) {
+      } else if (strcmp(ws_optarg, "pdml") == 0) {
         output_action = WRITE_XML;
         print_details = TRUE;   /* Need details */
         print_summary = FALSE;  /* Don't allow summary */
-      } else if (strcmp(optarg, "psml") == 0) {
+      } else if (strcmp(ws_optarg, "psml") == 0) {
         output_action = WRITE_XML;
         print_details = FALSE;  /* Don't allow details */
         print_summary = TRUE;   /* Need summary */
-      } else if (strcmp(optarg, "fields") == 0) {
+      } else if (strcmp(ws_optarg, "fields") == 0) {
         output_action = WRITE_FIELDS;
         print_details = TRUE;   /* Need full tree info */
         print_summary = FALSE;  /* Don't allow summary */
-      } else if (strcmp(optarg, "json") == 0) {
+      } else if (strcmp(ws_optarg, "json") == 0) {
         output_action = WRITE_JSON;
         print_details = TRUE;   /* Need details */
         print_summary = FALSE;  /* Don't allow summary */
-      } else if (strcmp(optarg, "ek") == 0) {
+      } else if (strcmp(ws_optarg, "ek") == 0) {
         output_action = WRITE_EK;
         if (!print_summary)
           print_details = TRUE;
-      } else if (strcmp(optarg, "jsonraw") == 0) {
+      } else if (strcmp(ws_optarg, "jsonraw") == 0) {
         output_action = WRITE_JSON_RAW;
         print_details = TRUE;   /* Need details */
         print_summary = FALSE;  /* Don't allow summary */
       }
       else {
-        cmdarg_err("Invalid -T parameter \"%s\"; it must be one of:", optarg);                   /* x */
+        cmdarg_err("Invalid -T parameter \"%s\"; it must be one of:", ws_optarg);                   /* x */
         cmdarg_err_cont("\t\"fields\"  The values of fields specified with the -e option, in a form\n"
                         "\t          specified by the -E option.\n"
                         "\t\"pdml\"    Packet Details Markup Language, an XML-based format for the\n"
@@ -1430,12 +1375,12 @@ main(int argc, char *argv[])
       }
       break;
     case 'U':        /* Export PDUs to file */
-        if (strcmp(optarg, "") == 0 || strcmp(optarg, "?") == 0) {
+        if (strcmp(ws_optarg, "") == 0 || strcmp(ws_optarg, "?") == 0) {
             list_export_pdu_taps();
             exit_status = INVALID_OPTION;
             goto clean_exit;
         }
-        pdu_export_arg = g_strdup(optarg);
+        pdu_export_arg = g_strdup(ws_optarg);
         break;
     case 'v':         /* Show version and exit */
       show_version();
@@ -1461,7 +1406,7 @@ main(int argc, char *argv[])
       /* already processed; just ignore it now */
       break;
     case 'Y':
-      dfilter = optarg;
+      dfilter = g_strdup(ws_optarg);
       break;
     case 'z':
       /* We won't call the init function for the stat this soon
@@ -1469,14 +1414,14 @@ main(int argc, char *argv[])
          by the preferences set callback) from being used as
          part of a tap filter.  Instead, we just add the argument
          to a list of stat arguments. */
-      if (strcmp("help", optarg) == 0) {
+      if (strcmp("help", ws_optarg) == 0) {
         fprintf(stderr, "tshark: The available statistics for the \"-z\" option are:\n");
         list_stat_cmd_args();
         exit_status = EXIT_SUCCESS;
         goto clean_exit;
       }
-      if (!process_stat_cmd_arg(optarg)) {
-        cmdarg_err("Invalid -z argument \"%s\"; it must be one of:", optarg);
+      if (!process_stat_cmd_arg(ws_optarg)) {
+        cmdarg_err("Invalid -z argument \"%s\"; it must be one of:", ws_optarg);
         list_stat_cmd_args();
         exit_status = INVALID_OPTION;
         goto clean_exit;
@@ -1492,22 +1437,25 @@ main(int argc, char *argv[])
     case LONGOPT_ENABLE_HEURISTIC: /* enable heuristic dissection of protocol */
     case LONGOPT_DISABLE_HEURISTIC: /* disable heuristic dissection of protocol */
     case LONGOPT_ENABLE_PROTOCOL: /* enable dissection of protocol (that is disabled by default) */
-      if (!dissect_opts_handle_opt(opt, optarg)) {
+      if (!dissect_opts_handle_opt(opt, ws_optarg)) {
         exit_status = INVALID_OPTION;
         goto clean_exit;
       }
       break;
     case LONGOPT_EXPORT_OBJECTS:   /* --export-objects */
-      if (strcmp("help", optarg) == 0) {
+      if (strcmp("help", ws_optarg) == 0) {
         fprintf(stderr, "tshark: The available export object types for the \"--export-objects\" option are:\n");
         eo_list_object_types();
         exit_status = EXIT_SUCCESS;
         goto clean_exit;
       }
-      if (!eo_tap_opt_add(optarg)) {
+      if (!eo_tap_opt_add(ws_optarg)) {
         exit_status = INVALID_OPTION;
         goto clean_exit;
       }
+      break;
+    case LONGOPT_EXPORT_TLS_SESSION_KEYS:   /* --export-tls-session-keys */
+      tls_session_keys_file = ws_optarg;
       break;
     case LONGOPT_COLOR: /* print in color where appropriate */
       dissect_color = TRUE;
@@ -1516,9 +1464,15 @@ main(int argc, char *argv[])
       no_duplicate_keys = TRUE;
       node_children_grouper = proto_node_group_children_by_json_key;
       break;
+    case LONGOPT_CAPTURE_COMMENT:  /* capture comment */
+      if (capture_comments == NULL) {
+        capture_comments = g_ptr_array_new_with_free_func(g_free);
+      }
+      g_ptr_array_add(capture_comments, g_strdup(ws_optarg));
+      break;
     default:
     case '?':        /* Bad flag - print usage message */
-      switch(optopt) {
+      switch(ws_optopt) {
       case 'F':
         list_capture_types();
         break;
@@ -1530,6 +1484,14 @@ main(int argc, char *argv[])
       break;
     }
   }
+
+  /* set the default output action to TEXT */
+  if (output_action == WRITE_NONE)
+    output_action = WRITE_TEXT;
+
+  /* set the default file type to pcapng */
+  if (out_file_type == WTAP_FILE_TYPE_SUBTYPE_UNKNOWN)
+    out_file_type = wtap_pcapng_file_type_subtype();
 
   /*
    * Print packet summary information is the default if neither -V or -x
@@ -1571,7 +1533,7 @@ main(int argc, char *argv[])
      still command-line arguments, treat them as the tokens of a capture
      filter (if no "-r" flag was specified) or a display filter (if a "-r"
      flag was specified. */
-  if (optind < argc) {
+  if (ws_optind < argc) {
     if (cf_name != NULL) {
       if (dfilter != NULL) {
         cmdarg_err("Display filters were specified both with \"-Y\" "
@@ -1579,7 +1541,7 @@ main(int argc, char *argv[])
         exit_status = INVALID_OPTION;
         goto clean_exit;
       }
-      dfilter = get_args_as_string(argc, argv, optind);
+      dfilter = get_args_as_string(argc, argv, ws_optind);
     } else {
 #ifdef HAVE_LIBPCAP
       guint i;
@@ -1594,7 +1556,7 @@ main(int argc, char *argv[])
         interface_options *interface_opts;
         interface_opts = &g_array_index(global_capture_opts.ifaces, interface_options, i);
         if (interface_opts->cfilter == NULL) {
-          interface_opts->cfilter = get_args_as_string(argc, argv, optind);
+          interface_opts->cfilter = get_args_as_string(argc, argv, ws_optind);
         } else {
           cmdarg_err("A capture filter was specified both with \"-f\""
               " and with additional command-line arguments.");
@@ -1602,7 +1564,7 @@ main(int argc, char *argv[])
           goto clean_exit;
         }
       }
-      global_capture_opts.default_options.cfilter = get_args_as_string(argc, argv, optind);
+      global_capture_opts.default_options.cfilter = get_args_as_string(argc, argv, ws_optind);
 #else
       capture_option_specified = TRUE;
 #endif
@@ -1736,13 +1698,6 @@ main(int argc, char *argv[])
         exit_status = INVALID_OPTION;
         goto clean_exit;
       }
-      if (global_capture_opts.capture_comment) {
-        cmdarg_err("A capture comment was specified, but "
-          "a capture isn't being done.\nThere's no support for adding "
-          "a capture comment to an existing capture file.");
-        exit_status = INVALID_OPTION;
-        goto clean_exit;
-      }
 
       /* Note: TShark now allows the restriction of a _read_ file by packet count
        * and byte count as well as a write file. Other autostop options remain valid
@@ -1758,6 +1713,8 @@ main(int argc, char *argv[])
       /*
        * "-r" wasn't specified, so we're doing a live capture.
        */
+      gboolean             use_pcapng = TRUE;
+
       if (perform_two_pass_analysis) {
         /* Two-pass analysis doesn't work with live capture since it requires us
          * to buffer packets until we've read all of them, but a live capture
@@ -1771,15 +1728,17 @@ main(int argc, char *argv[])
         /* They specified a "-w" flag, so we'll be saving to a capture file. */
 
         /* When capturing, we only support writing pcap or pcapng format. */
-        if (out_file_type != WTAP_FILE_TYPE_SUBTYPE_PCAP &&
-            out_file_type != WTAP_FILE_TYPE_SUBTYPE_PCAPNG) {
+        if (out_file_type == wtap_pcapng_file_type_subtype()) {
+          use_pcapng = TRUE;
+        } else if (out_file_type == wtap_pcap_file_type_subtype()) {
+          use_pcapng = FALSE;
+        } else {
           cmdarg_err("Live captures can only be saved in pcap or pcapng format.");
           exit_status = INVALID_OPTION;
           goto clean_exit;
         }
-        if (global_capture_opts.capture_comment &&
-            out_file_type != WTAP_FILE_TYPE_SUBTYPE_PCAPNG) {
-          cmdarg_err("A capture comment can only be written to a pcapng file.");
+        if (capture_comments != NULL && !use_pcapng) {
+          cmdarg_err("Capture comments can only be written to a pcapng file.");
           exit_status = INVALID_OPTION;
           goto clean_exit;
         }
@@ -1822,7 +1781,7 @@ main(int argc, char *argv[])
           exit_status = INVALID_OPTION;
           goto clean_exit;
         }
-        global_capture_opts.use_pcapng = (out_file_type == WTAP_FILE_TYPE_SUBTYPE_PCAPNG) ? TRUE : FALSE;
+        global_capture_opts.use_pcapng = use_pcapng;
       } else {
         /* They didn't specify a "-w" flag, so we won't be saving to a
            capture file.  Check for options that only make sense if
@@ -1839,8 +1798,8 @@ main(int argc, char *argv[])
           exit_status = INVALID_OPTION;
           goto clean_exit;
         }
-        if (global_capture_opts.capture_comment) {
-          cmdarg_err("A capture comment was specified, but "
+        if (capture_comments != NULL) {
+          cmdarg_err("Capture comments were specified, but "
             "the capture isn't being saved to a file.");
           exit_status = INVALID_OPTION;
           goto clean_exit;
@@ -1849,6 +1808,41 @@ main(int argc, char *argv[])
     }
   }
 #endif
+
+  /*
+   * If capture comments were specified, -w also has to have been specified.
+   */
+  if (capture_comments != NULL) {
+    if (output_file_name) {
+      /* They specified a "-w" flag, so we'll be saving to a capture file.
+       * This is fine if they're writing in a format that supports
+       * section block comments.
+       */
+      if (wtap_file_type_subtype_supports_option(out_file_type,
+                                                 WTAP_BLOCK_SECTION,
+                                                 OPT_COMMENT) == OPTION_NOT_SUPPORTED) {
+        GArray *writable_type_subtypes;
+
+        cmdarg_err("Capture comments can only be written to files of the following types:");
+        writable_type_subtypes = wtap_get_writable_file_types_subtypes(FT_SORT_BY_NAME);
+        for (guint i = 0; i < writable_type_subtypes->len; i++) {
+          int ft = g_array_index(writable_type_subtypes, int, i);
+
+          if (wtap_file_type_subtype_supports_option(ft, WTAP_BLOCK_SECTION,
+                                                     OPT_COMMENT) != OPTION_NOT_SUPPORTED)
+            cmdarg_err_cont("    %s - %s", wtap_file_type_subtype_name(ft),
+                            wtap_file_type_subtype_description(ft));
+        }
+        exit_status = INVALID_OPTION;
+        goto clean_exit;
+      }
+    }
+    else {
+      cmdarg_err("Capture comments were specified, but you aren't writing a capture file.");
+      exit_status = INVALID_OPTION;
+      goto clean_exit;
+    }
+  }
 
   err_msg = ws_init_sockets();
   if (err_msg != NULL)
@@ -1934,7 +1928,7 @@ main(int argc, char *argv[])
 #endif
 
   if (rfilter != NULL) {
-    tshark_debug("Compiling read filter: '%s'", rfilter);
+    ws_debug("Compiling read filter: '%s'", rfilter);
     if (!dfilter_compile(rfilter, &rfcode, &err_msg)) {
       cmdarg_err("%s", err_msg);
       g_free(err_msg);
@@ -1961,7 +1955,7 @@ main(int argc, char *argv[])
   cfile.rfcode = rfcode;
 
   if (dfilter != NULL) {
-    tshark_debug("Compiling display filter: '%s'", dfilter);
+    ws_debug("Compiling display filter: '%s'", dfilter);
     if (!dfilter_compile(dfilter, &dfcode, &err_msg)) {
       cmdarg_err("%s", err_msg);
       g_free(err_msg);
@@ -2002,7 +1996,7 @@ main(int argc, char *argv[])
         break;
 
       default:
-        g_assert_not_reached();
+        ws_assert_not_reached();
       }
     }
   }
@@ -2056,23 +2050,25 @@ main(int argc, char *argv[])
       }
 
       /* Activate the export PDU tap */
+      /* Write to our output file with this comment (if the type supports it,
+       * otherwise exp_pdu_open() will ignore the comment) */
       comment = g_strdup_printf("Dump of PDUs from %s", cf_name);
-      exp_pdu_status = exp_pdu_open(&exp_pdu_tap_data, exp_fd, comment,
+      exp_pdu_status = exp_pdu_open(&exp_pdu_tap_data, exp_pdu_filename,
+                                    out_file_type, exp_fd, comment,
                                     &err, &err_info);
       g_free(comment);
       if (!exp_pdu_status) {
-          cfile_dump_open_failure_message("TShark", exp_pdu_filename,
-                                          err, err_info,
-                                          WTAP_FILE_TYPE_SUBTYPE_PCAPNG);
+          cfile_dump_open_failure_message(exp_pdu_filename, err, err_info,
+                                          out_file_type);
           exit_status = INVALID_EXPORT;
           goto clean_exit;
       }
   }
 
-  tshark_debug("tshark: do_dissection = %s", do_dissection ? "TRUE" : "FALSE");
+  ws_debug("tshark: do_dissection = %s", do_dissection ? "TRUE" : "FALSE");
 
   if (cf_name) {
-    tshark_debug("tshark: Opening capture file: %s", cf_name);
+    ws_debug("tshark: Opening capture file: %s", cf_name);
     /*
      * We're reading a capture file.
      */
@@ -2097,7 +2093,7 @@ main(int argc, char *argv[])
     do_dissection = must_do_dissection(rfcode, dfcode, pdu_export_arg);
 
     /* Process the packets in the file */
-    tshark_debug("tshark: invoking process_cap_file() to process the packets");
+    ws_debug("tshark: invoking process_cap_file() to process the packets");
     TRY {
       status = process_cap_file(&cfile, output_file_name, out_file_type, out_file_name_res,
 #ifdef HAVE_LIBPCAP
@@ -2156,7 +2152,7 @@ main(int argc, char *argv[])
         g_free(exp_pdu_filename);
     }
   } else {
-    tshark_debug("tshark: no capture file specified");
+    ws_debug("tshark: no capture file specified");
     /* No capture file specified, so we're supposed to do a live capture
        or get a list of link-layer types for a live capture device;
        do we have support for live captures? */
@@ -2176,48 +2172,44 @@ main(int argc, char *argv[])
       goto clean_exit;
     }
 
-    /* if requested, list the link layer types and exit */
+    /*
+     * If requested, list the link layer types and/or time stamp types
+     * and exit.
+     */
     if (caps_queries) {
-        guint i;
+      guint i;
 
-        /* Get the list of link-layer types for the capture devices. */
-        for (i = 0; i < global_capture_opts.ifaces->len; i++) {
-          interface_options *interface_opts;
-          if_capabilities_t *caps;
-          char *auth_str = NULL;
-          int if_caps_queries = caps_queries;
+      /* Get the list of link-layer types for the capture devices. */
+      exit_status = EXIT_SUCCESS;
+      for (i = 0; i < global_capture_opts.ifaces->len; i++) {
+        interface_options *interface_opts;
+        if_capabilities_t *caps;
+        char *auth_str = NULL;
 
-          interface_opts = &g_array_index(global_capture_opts.ifaces, interface_options, i);
+        interface_opts = &g_array_index(global_capture_opts.ifaces, interface_options, i);
 #ifdef HAVE_PCAP_REMOTE
-          if (interface_opts->auth_type == CAPTURE_AUTH_PWD) {
-              auth_str = g_strdup_printf("%s:%s", interface_opts->auth_username, interface_opts->auth_password);
-          }
-#endif
-          caps = capture_get_if_capabilities(interface_opts->name, interface_opts->monitor_mode, auth_str, &err_str, NULL);
-          g_free(auth_str);
-          if (caps == NULL) {
-            cmdarg_err("%s", err_str);
-            g_free(err_str);
-            exit_status = INVALID_CAPABILITY;
-            goto clean_exit;
-          }
-          if ((if_caps_queries & CAPS_QUERY_LINK_TYPES) && caps->data_link_types == NULL) {
-            cmdarg_err("The capture device \"%s\" has no data link types.", interface_opts->name);
-            exit_status = INVALID_DATA_LINK;
-            goto clean_exit;
-          }
-          if ((if_caps_queries & CAPS_QUERY_TIMESTAMP_TYPES) && caps->timestamp_types == NULL) {
-            cmdarg_err("The capture device \"%s\" has no timestamp types.", interface_opts->name);
-            exit_status = INVALID_TIMESTAMP_TYPE;
-            goto clean_exit;
-          }
-          if (interface_opts->monitor_mode)
-                if_caps_queries |= CAPS_MONITOR_MODE;
-          capture_opts_print_if_capabilities(caps, interface_opts->name, if_caps_queries);
-          free_if_capabilities(caps);
+        if (interface_opts->auth_type == CAPTURE_AUTH_PWD) {
+          auth_str = g_strdup_printf("%s:%s", interface_opts->auth_username, interface_opts->auth_password);
         }
-        exit_status = EXIT_SUCCESS;
-        goto clean_exit;
+#endif
+        caps = capture_get_if_capabilities(interface_opts->name, interface_opts->monitor_mode,
+                                           auth_str, &err_str, &err_str_secondary, NULL);
+        g_free(auth_str);
+        if (caps == NULL) {
+          cmdarg_err("%s%s%s", err_str, err_str_secondary ? "\n" : "", err_str_secondary ? err_str_secondary : "");
+          g_free(err_str);
+          g_free(err_str_secondary);
+          exit_status = INVALID_CAPABILITY;
+          break;
+        }
+        exit_status = capture_opts_print_if_capabilities(caps, interface_opts,
+                                                         caps_queries);
+        free_if_capabilities(caps);
+        if (exit_status != EXIT_SUCCESS) {
+          break;
+        }
+      }
+      goto clean_exit;
     }
 
     /*
@@ -2260,7 +2252,7 @@ main(int argc, char *argv[])
       }
     }
 
-    tshark_debug("tshark: performing live capture");
+    ws_debug("tshark: performing live capture");
 
     /* Start statistics taps; we should only do so after the capture
        started successfully, so we know we have something to compute
@@ -2317,6 +2309,14 @@ main(int argc, char *argv[])
 
   if (draw_taps)
     draw_tap_listeners(TRUE);
+
+  if (tls_session_keys_file) {
+    gsize keylist_length;
+    gchar *keylist = ssl_export_sessions(&keylist_length);
+    write_file_binary_mode(tls_session_keys_file, keylist, keylist_length);
+    g_free(keylist);
+  }
+
   /* Memory cleanup */
   reset_tap_listeners();
   funnel_dump_all_text_windows();
@@ -2340,6 +2340,7 @@ clean_exit:
   wtap_cleanup();
   free_progdirs();
   dfilter_free(dfcode);
+  g_free(dfilter);
   return exit_status;
 }
 
@@ -2383,8 +2384,6 @@ pipe_timer_cb(gpointer data)
 
   /* try to read data from the pipe only 5 times, to avoid blocking */
   while(iterations < 5) {
-    /*g_log(NULL, G_LOG_LEVEL_DEBUG, "pipe_timer_cb: new iteration");*/
-
     /* Oddly enough although Named pipes don't work on win9x,
        PeekNamedPipe does !!! */
     handle = (HANDLE) _get_osfhandle (pipe_input_p->source);
@@ -2399,26 +2398,21 @@ pipe_timer_cb(gpointer data)
        callback */
     if (!result || avail > 0 || childstatus != STILL_ACTIVE) {
 
-      /*g_log(NULL, G_LOG_LEVEL_DEBUG, "pipe_timer_cb: data avail");*/
-
       /* And call the real handler */
       if (!pipe_input_p->input_cb(pipe_input_p->source, pipe_input_p->user_data)) {
-        g_log(NULL, G_LOG_LEVEL_DEBUG, "pipe_timer_cb: input pipe closed, iterations: %u", iterations);
+        ws_debug("input pipe closed, iterations: %u", iterations);
         /* pipe closed, return false so that the timer is stopped */
         g_mutex_unlock (pipe_input_p->callback_running);
         return FALSE;
       }
     }
     else {
-      /*g_log(NULL, G_LOG_LEVEL_DEBUG, "pipe_timer_cb: no data avail");*/
       /* No data, stop now */
       break;
     }
 
     iterations++;
   }
-
-  /*g_log(NULL, G_LOG_LEVEL_DEBUG, "pipe_timer_cb: finished with iterations: %u, new timer", iterations);*/
 
   g_mutex_unlock (pipe_input_p->callback_running);
 
@@ -2438,14 +2432,13 @@ pipe_input_set_handler(gint source, gpointer user_data, ws_process_id *child_pro
   pipe_input.input_cb       = input_cb;
 
 #ifdef _WIN32
-  pipe_input.callback_running = g_malloc(sizeof(GMutex));
+  pipe_input.callback_running = g_new(GMutex, 1);
   g_mutex_init(pipe_input.callback_running);
   /* Tricky to use pipes in win9x, as no concept of wait.  NT can
      do this but that doesn't cover all win32 platforms.  GTK can do
      this but doesn't seem to work over processes.  Attempt to do
      something similar here, start a timer and check for data on every
      timeout. */
-  /*g_log(NULL, G_LOG_LEVEL_DEBUG, "pipe_input_set_handler: new");*/
   pipe_input.pipe_input_id = g_timeout_add(200, pipe_timer_cb, &pipe_input);
 #endif
 }
@@ -2554,7 +2547,8 @@ capture(void)
   fflush(stderr);
   g_string_free(str, TRUE);
 
-  ret = sync_pipe_start(&global_capture_opts, &global_capture_session, &global_info_data, NULL);
+  ret = sync_pipe_start(&global_capture_opts, capture_comments,
+                        &global_capture_session, &global_info_data, NULL);
 
   if (!ret)
     return FALSE;
@@ -2607,7 +2601,7 @@ capture(void)
 #endif
         /* Call the real handler */
         if (!pipe_input.input_cb(pipe_input.source, pipe_input.user_data)) {
-          g_log(NULL, G_LOG_LEVEL_DEBUG, "input pipe closed");
+          ws_debug("input pipe closed");
           ret = FALSE;
           loop_running = FALSE;
         }
@@ -2647,7 +2641,7 @@ capture_input_cfilter_error(capture_session *cap_session, guint i, const char *e
   dfilter_t         *rfcode = NULL;
   interface_options *interface_opts;
 
-  g_assert(i < capture_opts->ifaces->len);
+  ws_assert(i < capture_opts->ifaces->len);
   interface_opts = &g_array_index(capture_opts->ifaces, interface_options, i);
 
   if (dfilter_compile(interface_opts->cfilter, &rfcode, NULL) && rfcode != NULL) {
@@ -2684,11 +2678,11 @@ capture_input_new_file(capture_session *cap_session, gchar *new_file)
   int      err;
 
   if (cap_session->state == CAPTURE_PREPARING) {
-    g_log(LOG_DOMAIN_CAPTURE, G_LOG_LEVEL_MESSAGE, "Capture started.");
+    ws_message("Capture started.");
   }
-  g_log(LOG_DOMAIN_CAPTURE, G_LOG_LEVEL_MESSAGE, "File: \"%s\"", new_file);
+  ws_message("File: \"%s\"", new_file);
 
-  g_assert(cap_session->state == CAPTURE_PREPARING || cap_session->state == CAPTURE_RUNNING);
+  ws_assert(cap_session->state == CAPTURE_PREPARING || cap_session->state == CAPTURE_RUNNING);
 
   /* free the old filename */
   if (capture_opts->save_file != NULL) {
@@ -2822,6 +2816,7 @@ capture_input_new_packets(capture_session *cap_session, int to_read)
         /* packet successfully read and gone through the "Read Filter" */
         packet_count++;
       }
+      wtap_rec_reset(&rec);
     }
 
     epan_dissect_free(edt);
@@ -3148,14 +3143,14 @@ process_cap_file_first_pass(capture_file *cf, int max_packet_count,
     create_proto_tree =
       (cf->rfcode != NULL || cf->dfcode != NULL || postdissectors_want_hfids() || dissect_color);
 
-    tshark_debug("tshark: create_proto_tree = %s", create_proto_tree ? "TRUE" : "FALSE");
+    ws_debug("tshark: create_proto_tree = %s", create_proto_tree ? "TRUE" : "FALSE");
 
     /* We're not going to display the protocol tree on this pass,
        so it's not going to be "visible". */
     edt = epan_dissect_new(cf->epan, create_proto_tree, FALSE);
   }
 
-  tshark_debug("tshark: reading records for first pass");
+  ws_debug("tshark: reading records for first pass");
   *err = 0;
   while (wtap_read(cf->provider.wth, &rec, &buf, err, err_info, &data_offset)) {
     if (read_interrupted) {
@@ -3169,12 +3164,13 @@ process_cap_file_first_pass(capture_file *cf, int max_packet_count,
        * (unless we roll over max_packet_count ?)
        */
       if ( (--max_packet_count == 0) || (max_byte_count != 0 && data_offset >= max_byte_count)) {
-        tshark_debug("tshark: max_packet_count (%d) or max_byte_count (%" G_GINT64_MODIFIER "d/%" G_GINT64_MODIFIER "d) reached",
+        ws_debug("tshark: max_packet_count (%d) or max_byte_count (%" G_GINT64_MODIFIER "d/%" G_GINT64_MODIFIER "d) reached",
                       max_packet_count, data_offset, max_byte_count);
         *err = 0; /* This is not an error */
         break;
       }
     }
+    wtap_rec_reset(&rec);
   }
   if (*err != 0)
     status = PASS_READ_ERROR;
@@ -3292,11 +3288,14 @@ process_new_idbs(wtap *wth, wtap_dumper *pdh, int *err, gchar **err_info)
 
   while ((if_data = wtap_get_next_interface_description(wth)) != NULL) {
     /*
-     * Only add IDBs if we're writing to a file and the output file
-     * requires interface IDs; otherwise, it doesn't support writing IDBs.
+     * Only add interface blocks if the output file supports (meaning
+     * *requires*) them.
+     *
+     * That mean that the abstract interface provided by libwiretap
+     * involves WTAP_BLOCK_IF_ID_AND_INFO blocks.
      */
     if (pdh != NULL) {
-      if (wtap_uses_interface_ids(wtap_dump_file_type_subtype(pdh))) {
+      if (wtap_file_type_subtype_supports_block(wtap_dump_file_type_subtype(pdh), WTAP_BLOCK_IF_ID_AND_INFO) != BLOCK_NOT_SUPPORTED) {
         if (!wtap_dump_add_idb(pdh, if_data, err, err_info))
           return FALSE;
       }
@@ -3358,7 +3357,7 @@ process_cap_file_second_pass(capture_file *cf, wtap_dumper *pdh,
       (cf->dfcode || print_details || filtering_tap_listeners ||
        (tap_flags & TL_REQUIRES_PROTO_TREE) || have_custom_cols(&cf->cinfo) || dissect_color);
 
-    tshark_debug("tshark: create_proto_tree = %s", create_proto_tree ? "TRUE" : "FALSE");
+    ws_debug("tshark: create_proto_tree = %s", create_proto_tree ? "TRUE" : "FALSE");
 
     /* The protocol tree will be "visible", i.e., printed, only if we're
        printing packet details, which is true if we're printing stuff
@@ -3385,22 +3384,23 @@ process_cap_file_second_pass(capture_file *cf, wtap_dumper *pdh,
       status = PASS_READ_ERROR;
       break;
     }
-    tshark_debug("tshark: invoking process_packet_second_pass() for frame #%d", framenum);
+    ws_debug("tshark: invoking process_packet_second_pass() for frame #%d", framenum);
     if (process_packet_second_pass(cf, edt, fdata, &rec, &buf, tap_flags)) {
       /* Either there's no read filtering or this packet passed the
          filter, so, if we're writing to a capture file, write
          this packet out. */
       if (pdh != NULL) {
-        tshark_debug("tshark: writing packet #%d to outfile", framenum);
+        ws_debug("tshark: writing packet #%d to outfile", framenum);
         if (!wtap_dump(pdh, &rec, ws_buffer_start_ptr(&buf), err, err_info)) {
           /* Error writing to the output file. */
-          tshark_debug("tshark: error writing to a capture file (%d)", *err);
+          ws_debug("tshark: error writing to a capture file (%d)", *err);
           *err_framenum = framenum;
           status = PASS_WRITE_ERROR;
           break;
         }
       }
     }
+    wtap_rec_reset(&rec);
   }
 
   if (edt)
@@ -3465,7 +3465,7 @@ process_cap_file_single_pass(capture_file *cf, wtap_dumper *pdh,
         (tap_flags & TL_REQUIRES_PROTO_TREE) || postdissectors_want_hfids() ||
         have_custom_cols(&cf->cinfo) || dissect_color);
 
-    tshark_debug("tshark: create_proto_tree = %s", create_proto_tree ? "TRUE" : "FALSE");
+    ws_debug("tshark: create_proto_tree = %s", create_proto_tree ? "TRUE" : "FALSE");
 
     /* The protocol tree will be "visible", i.e., printed, only if we're
        printing packet details, which is true if we're printing stuff
@@ -3498,7 +3498,7 @@ process_cap_file_single_pass(capture_file *cf, wtap_dumper *pdh,
       break;
     }
 
-    tshark_debug("tshark: processing packet #%d", framenum);
+    ws_debug("tshark: processing packet #%d", framenum);
 
     reset_epan_mem(cf, edt, create_proto_tree, print_packet_info && print_details);
 
@@ -3507,10 +3507,10 @@ process_cap_file_single_pass(capture_file *cf, wtap_dumper *pdh,
          filter, so, if we're writing to a capture file, write
          this packet out. */
       if (pdh != NULL) {
-        tshark_debug("tshark: writing packet #%d to outfile", framenum);
+        ws_debug("tshark: writing packet #%d to outfile", framenum);
         if (!wtap_dump(pdh, &rec, ws_buffer_start_ptr(&buf), err, err_info)) {
           /* Error writing to the output file. */
-          tshark_debug("tshark: error writing to a capture file (%d)", *err);
+          ws_debug("tshark: error writing to a capture file (%d)", *err);
           *err_framenum = framenum;
           status = PASS_WRITE_ERROR;
           break;
@@ -3523,11 +3523,12 @@ process_cap_file_single_pass(capture_file *cf, wtap_dumper *pdh,
      * (unless we roll over max_packet_count ?)
      */
     if ( (--max_packet_count == 0) || (max_byte_count != 0 && data_offset >= max_byte_count)) {
-      tshark_debug("tshark: max_packet_count (%d) or max_byte_count (%" G_GINT64_MODIFIER "d/%" G_GINT64_MODIFIER "d) reached",
+      ws_debug("tshark: max_packet_count (%d) or max_byte_count (%" G_GINT64_MODIFIER "d/%" G_GINT64_MODIFIER "d) reached",
                     max_packet_count, data_offset, max_byte_count);
       *err = 0; /* This is not an error */
       break;
     }
+    wtap_rec_reset(&rec);
   }
   if (*err != 0 && status == PASS_SUCCEEDED) {
     /* Error reading from the input file. */
@@ -3565,11 +3566,18 @@ process_cap_file(capture_file *cf, char *save_file, int out_file_type,
 
     /* If we don't have an application name add Tshark */
     if (wtap_block_get_string_option_value(g_array_index(params.shb_hdrs, wtap_block_t, 0), OPT_SHB_USERAPPL, &shb_user_appl) != WTAP_OPTTYPE_SUCCESS) {
-      /* this is free'd by wtap_block_free() later */
+      /* this is free'd by wtap_block_unref() later */
       wtap_block_add_string_option_format(g_array_index(params.shb_hdrs, wtap_block_t, 0), OPT_SHB_USERAPPL, "%s", get_appname_and_version());
     }
+    if (capture_comments != NULL) {
+      for (guint i = 0; i < capture_comments->len; i++) {
+        wtap_block_add_string_option_format(g_array_index(params.shb_hdrs, wtap_block_t, 0),
+                                            OPT_COMMENT, "%s",
+                                            (char *)g_ptr_array_index(capture_comments, i));
+      }
+    }
 
-    tshark_debug("tshark: writing format type %d, to %s", out_file_type, save_file);
+    ws_debug("tshark: writing format type %d, to %s", out_file_type, save_file);
     if (strcmp(save_file, "-") == 0) {
       /* Write to the standard output. */
       pdh = wtap_dump_open_stdout(out_file_type, WTAP_UNCOMPRESSED, &params,
@@ -3584,7 +3592,7 @@ process_cap_file(capture_file *cf, char *save_file, int out_file_type,
 
     if (pdh == NULL) {
       /* We couldn't set up to write to the capture file. */
-      cfile_dump_open_failure_message("TShark", save_file, err, err_info,
+      cfile_dump_open_failure_message(save_file, err, err_info,
                                       out_file_type);
       status = PROCESS_FILE_NO_FILE_PROCESSED;
       goto out;
@@ -3626,14 +3634,14 @@ process_cap_file(capture_file *cf, char *save_file, int out_file_type,
 #endif /* _WIN32 */
 
   if (perform_two_pass_analysis) {
-    tshark_debug("tshark: perform_two_pass_analysis, do_dissection=%s", do_dissection ? "TRUE" : "FALSE");
+    ws_debug("tshark: perform_two_pass_analysis, do_dissection=%s", do_dissection ? "TRUE" : "FALSE");
 
     first_pass_status = process_cap_file_first_pass(cf, max_packet_count,
                                                     max_byte_count,
                                                     &err_pass1,
                                                     &err_info_pass1);
 
-    tshark_debug("tshark: done with first pass");
+    ws_debug("tshark: done with first pass");
 
     if (first_pass_status == PASS_INTERRUPTED) {
       /* The first pass was interrupted; skip the second pass.
@@ -3650,12 +3658,12 @@ process_cap_file(capture_file *cf, char *save_file, int out_file_type,
       second_pass_status = process_cap_file_second_pass(cf, pdh, &err, &err_info,
                                                         &err_framenum);
 
-      tshark_debug("tshark: done with second pass");
+      ws_debug("tshark: done with second pass");
     }
   }
   else {
     /* !perform_two_pass_analysis */
-    tshark_debug("tshark: perform one pass analysis, do_dissection=%s", do_dissection ? "TRUE" : "FALSE");
+    ws_debug("tshark: perform one pass analysis, do_dissection=%s", do_dissection ? "TRUE" : "FALSE");
 
     first_pass_status = PASS_SUCCEEDED; /* There is no first pass */
     second_pass_status = process_cap_file_single_pass(cf, pdh,
@@ -3674,7 +3682,7 @@ process_cap_file(capture_file *cf, char *save_file, int out_file_type,
     if (first_pass_status != PASS_INTERRUPTED ||
         second_pass_status != PASS_INTERRUPTED) {
       /* At least one of the passes got an error. */
-      tshark_debug("tshark: something failed along the line (%d)", err);
+      ws_debug("tshark: something failed along the line (%d)", err);
       /*
        * If we're printing packet data, and the standard output and error
        * are going to the same place, flush the standard output, so everything
@@ -3707,8 +3715,7 @@ process_cap_file(capture_file *cf, char *save_file, int out_file_type,
 
     case PASS_READ_ERROR:
       /* Read error. */
-      cfile_read_failure_message("TShark", cf->filename, err_pass1,
-                                 err_info_pass1);
+      cfile_read_failure_message(cf->filename, err_pass1, err_info_pass1);
       status = PROCESS_FILE_ERROR;
       break;
 
@@ -3732,7 +3739,7 @@ process_cap_file(capture_file *cf, char *save_file, int out_file_type,
 
     case PASS_READ_ERROR:
       /* Read error. */
-      cfile_read_failure_message("TShark", cf->filename, err, err_info);
+      cfile_read_failure_message(cf->filename, err, err_info);
       status = PROCESS_FILE_ERROR;
       break;
 
@@ -3740,8 +3747,8 @@ process_cap_file(capture_file *cf, char *save_file, int out_file_type,
       /* Write error.
          XXX - framenum is not necessarily the frame number in
          the input file if there was a read filter. */
-      cfile_write_failure_message("TShark", cf->filename, save_file,
-                                  err, err_info, err_framenum, out_file_type);
+      cfile_write_failure_message(cf->filename, save_file, err, err_info,
+                                  err_framenum, out_file_type);
       status = PROCESS_FILE_ERROR;
       break;
 
@@ -3756,7 +3763,7 @@ process_cap_file(capture_file *cf, char *save_file, int out_file_type,
       if (pdh && out_file_name_res) {
         if (!wtap_dump_set_addrinfo_list(pdh, get_addrinfo_list())) {
           cmdarg_err("The file format \"%s\" doesn't support name resolution information.",
-                     wtap_file_type_subtype_short_string(out_file_type));
+                     wtap_file_type_subtype_name(out_file_type));
         }
       }
       /* Now close the capture file. */
@@ -3864,7 +3871,7 @@ process_packet_single_pass(capture_file *cf, epan_dissect_t *edt, gint64 offset,
     if (print_packet_info) {
       /* We're printing packet information; print the information for
          this packet. */
-      g_assert(edt);
+      ws_assert(edt);
       print_packet(cf, edt);
 
       /* If we're doing "line-buffering", flush the standard output
@@ -3922,7 +3929,7 @@ write_preamble(capture_file *cf)
     return TRUE;
 
   default:
-    g_assert_not_reached();
+    ws_assert_not_reached();
     return FALSE;
   }
 }
@@ -4257,7 +4264,7 @@ print_packet(capture_file *cf, epan_dissect_t *edt)
   case WRITE_FIELDS:
     if (print_summary) {
       /*No non-verbose "fields" format */
-      g_assert_not_reached();
+      ws_assert_not_reached();
     }
     if (print_details) {
       write_fields_proto_tree(output_fields, edt, &cf->cinfo, stdout);
@@ -4268,7 +4275,7 @@ print_packet(capture_file *cf, epan_dissect_t *edt)
 
   case WRITE_JSON:
     if (print_summary)
-      g_assert_not_reached();
+      ws_assert_not_reached();
     if (print_details) {
       write_json_proto_tree(output_fields, print_dissections_expanded,
                             print_hex, protocolfilter, protocolfilter_flags,
@@ -4279,7 +4286,7 @@ print_packet(capture_file *cf, epan_dissect_t *edt)
 
   case WRITE_JSON_RAW:
     if (print_summary)
-      g_assert_not_reached();
+      ws_assert_not_reached();
     if (print_details) {
       write_json_proto_tree(output_fields, print_dissections_none, TRUE,
                             protocolfilter, protocolfilter_flags,
@@ -4292,6 +4299,9 @@ print_packet(capture_file *cf, epan_dissect_t *edt)
     write_ek_proto_tree(output_fields, print_summary, print_hex, protocolfilter,
                         protocolfilter_flags, edt, &cf->cinfo, stdout);
     return !ferror(stdout);
+
+  default:
+    ws_assert_not_reached();
   }
 
   if (print_hex) {
@@ -4335,7 +4345,7 @@ write_finale(void)
     return TRUE;
 
   default:
-    g_assert_not_reached();
+    ws_assert_not_reached();
     return FALSE;
   }
 }
@@ -4413,7 +4423,7 @@ cf_open(capture_file *cf, const char *fname, unsigned int type, gboolean is_temp
   return CF_OK;
 
 fail:
-  cfile_open_failure_message("TShark", fname, *err, err_info);
+  cfile_open_failure_message(fname, *err, err_info);
   return CF_ERROR;
 }
 
@@ -4492,11 +4502,10 @@ show_print_file_io_error(void)
 }
 
 /*
- * General errors and warnings are reported with an console message
- * in TShark.
+ * Report an error in command-line arguments.
  */
 static void
-failure_warning_message(const char *msg_format, va_list ap)
+tshark_cmdarg_err(const char *msg_format, va_list ap)
 {
   fprintf(stderr, "tshark: ");
   vfprintf(stderr, msg_format, ap);
@@ -4504,34 +4513,13 @@ failure_warning_message(const char *msg_format, va_list ap)
 }
 
 /*
- * Open/create errors are reported with an console message in TShark.
+ * Report additional information for an error in command-line arguments.
  */
 static void
-open_failure_message(const char *filename, int err, gboolean for_writing)
+tshark_cmdarg_err_cont(const char *msg_format, va_list ap)
 {
-  fprintf(stderr, "tshark: ");
-  fprintf(stderr, file_open_error_message(err, for_writing), filename);
+  vfprintf(stderr, msg_format, ap);
   fprintf(stderr, "\n");
-}
-
-/*
- * Read errors are reported with an console message in TShark.
- */
-static void
-read_failure_message(const char *filename, int err)
-{
-  cmdarg_err("An error occurred while reading from the file \"%s\": %s.",
-             filename, g_strerror(err));
-}
-
-/*
- * Write errors are reported with an console message in TShark.
- */
-static void
-write_failure_message(const char *filename, int err)
-{
-  cmdarg_err("An error occurred while writing to the file \"%s\": %s.",
-             filename, g_strerror(err));
 }
 
 static void reset_epan_mem(capture_file *cf,epan_dissect_t *edt, gboolean tree, gboolean visual)
@@ -4547,16 +4535,6 @@ static void reset_epan_mem(capture_file *cf,epan_dissect_t *edt, gboolean tree, 
   cf->epan = tshark_epan_new(cf);
   epan_dissect_init(edt, cf->epan, tree, visual);
   cf->count = 0;
-}
-
-/*
- * Report additional information for an error in command-line arguments.
- */
-static void
-failure_message_cont(const char *msg_format, va_list ap)
-{
-  vfprintf(stderr, msg_format, ap);
-  fprintf(stderr, "\n");
 }
 
 /*

@@ -1,4 +1,4 @@
--- 3GPP TS 38.423 V16.3.0 (2020-09)﻿
+-- 3GPP TS 38.423 V16.7.0 (2021-10)
 -- 9.3.5	Information Element definitions
 -- **************************************************************
 --
@@ -53,6 +53,8 @@ IMPORTS
 	id-NRUESidelinkAggregateMaximumBitRate,
 	id-ExtendedRATRestrictionInformation,
 	id-QoSMonitoringRequest,
+	id-QoSMonitoringDisabled,
+	id-QosMonitoringReportingFrequency,
 	id-DAPSRequestInfo,
 	id-OffsetOfNbiotChannelNumberToDL-EARFCN,
 	id-OffsetOfNbiotChannelNumberToUL-EARFCN,
@@ -81,6 +83,12 @@ IMPORTS
 	id-secondary-SN-UL-PDCP-UP-TNLInfo,
 	id-pdcpDuplicationConfiguration,
 	id-duplicationActivation,
+	id-NPRACHConfiguration,
+	id-QoSFlowsMappedtoDRB-SetupResponse-MNterminated,
+	id-DL-scheduling-PDCCH-CCE-usage,
+	id-UL-scheduling-PDCCH-CCE-usage,
+	id-SFN-Offset,
+	id-QoS-Mapping-Information,
 	maxEARFCN,
 	maxnoofAllowedAreas,
 	maxnoofAMFRegions,
@@ -144,7 +152,8 @@ IMPORTS
 	maxnoofWLANName,
 	maxnoofSensorName,
 	maxnoofNeighPCIforMDT,
-	maxnoofFreqforMDT
+	maxnoofFreqforMDT,
+	maxnoofNonAnchorCarrierFreqConfig
 
 FROM XnAP-Constants
 
@@ -181,6 +190,7 @@ Additional-UL-NG-U-TNLatUPF-Item ::= SEQUENCE {
 }
 
 Additional-UL-NG-U-TNLatUPF-Item-ExtIEs XNAP-PROTOCOL-EXTENSION ::= {
+{ ID id-PDUSessionCommonNetworkInstance		CRITICALITY ignore	EXTENSION PDUSessionCommonNetworkInstance		PRESENCE optional},
 	...
 }
 
@@ -472,8 +482,8 @@ CapacityValue ::= INTEGER (0..100)
 
 CapacityValueInfo ::= SEQUENCE {
 	capacityValue				CapacityValue,
-	ssbAreaCapacityValueList 	SSBAreaCapacityValue-List,
-iE-Extension 				ProtocolExtensionContainer { {CapacityValueInfo-ExtIEs} } OPTIONAL,
+	ssbAreaCapacityValueList 	SSBAreaCapacityValue-List 	OPTIONAL,
+     iE-Extension 				ProtocolExtensionContainer { {CapacityValueInfo-ExtIEs} } OPTIONAL,
 	...
 }
 
@@ -558,7 +568,10 @@ CauseRadioNetworkLayer ::= ENUMERATED {
 	existing-measurement-ID,
 	measurement-temporarily-not-available,
 	measurement-not-supported-for-the-object,
-	ue-power-saving
+	ue-power-saving,
+	unknown-NG-RAN-node2-Measurement-ID,
+	insufficient-ue-capabilities,
+	normal-release
 }
 
 CauseTransportLayer ::= ENUMERATED {
@@ -666,12 +679,12 @@ CellMeasurementResult ::= SEQUENCE (SIZE(1..maxnoofCellsinNG-RANnode)) OF CellMe
 
 CellMeasurementResult-Item	::= SEQUENCE {
 	cell-ID								GlobalNG-RANCell-ID,
-radioResourceStatus					RadioResourceStatus              OPTIONAL,
-tNLCapacityIndicator					TNLCapacityIndicator          	 OPTIONAL,
-compositeAvailableCapacityGroup  	CompositeAvailableCapacityGroup  OPTIONAL,
-sliceAvailableCapacity          	 	SliceAvailableCapacity           OPTIONAL,
-numberofActiveUEs                	NumberofActiveUEs                OPTIONAL,
-rRCConnections                   	RRCConnections                   OPTIONAL,
+     radioResourceStatus					RadioResourceStatus              OPTIONAL,
+     tNLCapacityIndicator					TNLCapacityIndicator          	 OPTIONAL,
+     compositeAvailableCapacityGroup  	CompositeAvailableCapacityGroup  OPTIONAL,
+     sliceAvailableCapacity          	 	SliceAvailableCapacity           OPTIONAL,
+     numberofActiveUEs                	NumberofActiveUEs                OPTIONAL,
+     rRCConnections                   	RRCConnections                   OPTIONAL,
 	iE-Extensions						ProtocolExtensionContainer { { CellMeasurementResult-Item-ExtIEs} }	OPTIONAL,
 	...
 }
@@ -686,8 +699,8 @@ CellToReport ::= SEQUENCE (SIZE(1..maxnoofCellsinNG-RANnode)) OF CellToReport-It
 
 CellToReport-Item	::= SEQUENCE {
 	cell-ID									GlobalNG-RANCell-ID,
-sSBToReport-List                        SSBToReport-List,
-sliceToReport-List                      SliceToReport-List,
+     sSBToReport-List                        SSBToReport-List			OPTIONAL,
+     sliceToReport-List                      SliceToReport-List			OPTIONAL,
 	iE-Extensions						ProtocolExtensionContainer { { CellToReport-Item-ExtIEs} }	OPTIONAL,
 	...
 }
@@ -723,7 +736,7 @@ CompositeAvailableCapacityGroup-ExtIEs XNAP-PROTOCOL-EXTENSION ::= {
 
 CompositeAvailableCapacity ::= SEQUENCE {
 	cellCapacityClassValue	CellCapacityClassValue             OPTIONAL,
-	capacityValueInfo	     	CapacityValueInfo, -- this IE represents the IE “CapacityValue” in 9.2.2.a, it’s used to distinguish the “CapacityValue”  in 9.2.2.c
+	capacityValueInfo	     	CapacityValueInfo, -- this IE represents the IE "CapacityValue" in 9.2.2.a, it’s used to distinguish the "CapacityValue"  in 9.2.2.c
 	iE-Extensions				ProtocolExtensionContainer { { CompositeAvailableCapacity-ExtIEs} }OPTIONAL,
 	...
 }
@@ -731,6 +744,8 @@ CompositeAvailableCapacity ::= SEQUENCE {
 CompositeAvailableCapacity-ExtIEs XNAP-PROTOCOL-EXTENSION ::= {
 	...
 }
+
+CHO-MRDC-EarlyDataForwarding ::= ENUMERATED {stop, ...}
 
 CHO-MRDC-Indicator ::= ENUMERATED {true, ...}
 
@@ -1219,7 +1234,7 @@ E-UTRAPRACHConfiguration ::= SEQUENCE {
 	highSpeedFlag							ENUMERATED {true, false, ...},
 	prach-FreqOffset						INTEGER (0..94),
 	prach-ConfigIndex						INTEGER (0..63)								OPTIONAL,
--- C-ifTDD: This IE shall be present if the EUTRA-Mode-Info IE in the Served Cell Information IE is set to the value “TDD” --
+-- C-ifTDD: This IE shall be present if the EUTRA-Mode-Info IE in the Served Cell Information IE is set to the value "TDD" --
 	iE-Extensions							ProtocolExtensionContainer { {E-UTRAPRACHConfiguration-ExtIEs} }	OPTIONAL,
 	...
 }
@@ -1362,6 +1377,8 @@ ExtendedRATRestrictionInformation-ExtIEs XNAP-PROTOCOL-EXTENSION ::= {
 ExtendedPacketDelayBudget ::= INTEGER (0..65535, ...)
 
 ExtendedSliceSupportList	::= SEQUENCE (SIZE(1..maxnoofExtSliceItems)) OF S-NSSAI
+
+ExtendedUEIdentityIndexValue ::= BIT STRING (SIZE(16))
 
 ExtTLAs ::= SEQUENCE (SIZE(1..maxnoofExtTLAs)) OF ExtTLA-Item
 
@@ -2364,14 +2381,19 @@ NG-eNB-RadioResourceStatus	::= SEQUENCE {
 }
 
 NG-eNB-RadioResourceStatus-ExtIEs XNAP-PROTOCOL-EXTENSION ::= {
+	{ ID id-DL-scheduling-PDCCH-CCE-usage		CRITICALITY ignore	EXTENSION DL-scheduling-PDCCH-CCE-usage	PRESENCE optional}|
+	{ ID id-UL-scheduling-PDCCH-CCE-usage		CRITICALITY ignore	EXTENSION UL-scheduling-PDCCH-CCE-usage	PRESENCE optional},
 	...
 }
+
+DL-scheduling-PDCCH-CCE-usage ::= INTEGER (0.. 100)
+UL-scheduling-PDCCH-CCE-usage ::= INTEGER (0.. 100)
 
 
 TNLCapacityIndicator ::= SEQUENCE {
 	dLTNLOfferedCapacity					OfferedCapacity,
-dLTNLAvailableCapacity					AvailableCapacity,
-uLTNLOfferedCapacity					OfferedCapacity,
+     dLTNLAvailableCapacity					AvailableCapacity,
+     uLTNLOfferedCapacity					OfferedCapacity,
 	uLTNLAvailableCapacity					AvailableCapacity,
 	iE-Extensions							ProtocolExtensionContainer { { TNLCapacityIndicator-ExtIEs} } OPTIONAL,
 	...
@@ -2480,6 +2502,74 @@ NPN-Support-SNPN ::= SEQUENCE {
 NPN-Support-SNPN-ExtIEs XNAP-PROTOCOL-EXTENSION ::= {
 	...
 }
+
+NPRACHConfiguration::= SEQUENCE {
+	fdd-or-tdd				CHOICE {
+		fdd			NPRACHConfiguration-FDD,
+		tdd			NPRACHConfiguration-TDD,
+		choice-extension		ProtocolIE-Single-Container { { FDD-or-TDD-in-NPRACHConfiguration-Choice-ExtIEs} }
+	},
+	iE-Extensions						ProtocolExtensionContainer { { NPRACHConfiguration-ExtIEs} }	OPTIONAL,
+	...
+}
+
+NPRACHConfiguration-ExtIEs XNAP-PROTOCOL-EXTENSION ::= {
+	...
+}
+
+FDD-or-TDD-in-NPRACHConfiguration-Choice-ExtIEs XNAP-PROTOCOL-IES ::= {
+	...
+}
+
+NPRACHConfiguration-FDD::= SEQUENCE {
+	nprach-CP-length						NPRACH-CP-Length,
+	anchorCarrier-NPRACHConfig						OCTET STRING,
+	anchorCarrier-EDT-NPRACHConfig 					OCTET STRING 						OPTIONAL,
+	anchorCarrier-Format2-NPRACHConfig				OCTET STRING						OPTIONAL,
+	anchorCarrier-Format2-EDT-NPRACHConfig			OCTET STRING 						OPTIONAL,
+	non-anchorCarrier-NPRACHConfig					OCTET STRING 						OPTIONAL,
+	non-anchorCarrier-Format2-NPRACHConfig			OCTET STRING 						OPTIONAL,
+	iE-Extensions		ProtocolExtensionContainer { { NPRACHConfiguration-FDD-ExtIEs} }	OPTIONAL,
+	...
+}
+
+NPRACHConfiguration-FDD-ExtIEs XNAP-PROTOCOL-EXTENSION ::= {
+	...
+}
+
+NPRACHConfiguration-TDD::= SEQUENCE {
+	nprach-preambleFormat							NPRACH-preambleFormat,
+	anchorCarrier-NPRACHConfigTDD					OCTET STRING,
+	non-anchorCarrierFequencyConfiglist				Non-AnchorCarrierFrequencylist 		OPTIONAL,
+	non-anchorCarrier-NPRACHConfigTDD				OCTET STRING 						OPTIONAL,
+	iE-Extensions		ProtocolExtensionContainer { { NPRACHConfiguration-TDD-ExtIEs} }	OPTIONAL,
+
+...
+}
+
+NPRACHConfiguration-TDD-ExtIEs XNAP-PROTOCOL-EXTENSION ::= {
+	...
+}
+
+NPRACH-CP-Length::=		ENUMERATED {
+	us66dot7,
+	us266dot7,
+	...
+}
+
+NPRACH-preambleFormat::= 	ENUMERATED {fmt0,fmt1,fmt2,fmt0a,fmt1a,...}
+
+Non-AnchorCarrierFrequencylist ::= SEQUENCE (SIZE(1..maxnoofNonAnchorCarrierFreqConfig)) OF
+	SEQUENCE {
+		non-anchorCarrierFrquency		OCTET STRING,
+		iE-Extensions					ProtocolExtensionContainer { { Non-AnchorCarrierFrequencylist-ExtIEs} } OPTIONAL,
+		...
+	}
+
+Non-AnchorCarrierFrequencylist-ExtIEs XNAP-PROTOCOL-EXTENSION ::= {
+	...
+}
+
 
 NR-Cell-Identity		::= BIT STRING (SIZE (36))
 
@@ -2603,7 +2693,7 @@ NonGBRResources-Offered ::= ENUMERATED {true, ...}
 
 NRV2XServicesAuthorized ::= SEQUENCE {
 	vehicleUE			VehicleUE											OPTIONAL,
-pedestrianUE 		PedestrianUE						OPTIONAL,
+     pedestrianUE 		PedestrianUE						OPTIONAL,
 	iE-Extensions		ProtocolExtensionContainer { {NRV2XServicesAuthorized-ExtIEs} }	OPTIONAL,
 	...
 }
@@ -2698,6 +2788,33 @@ PagingDRX	::= ENUMERATED {
 	v512,
 	v1024
 	}
+
+
+PagingeDRXInformation ::= SEQUENCE {
+	paging-eDRX-Cycle		Paging-eDRX-Cycle,
+	paging-Time-Window		Paging-Time-Window											OPTIONAL,
+	iE-Extensions			ProtocolExtensionContainer { {PagingeDRXInformation-ExtIEs} }	OPTIONAL,
+	...
+}
+
+PagingeDRXInformation-ExtIEs XNAP-PROTOCOL-EXTENSION ::= {
+	...
+}
+
+Paging-eDRX-Cycle ::= ENUMERATED {
+	hfhalf, hf1, hf2, hf4, hf6,
+	hf8, hf10, hf12, hf14, hf16,
+	hf32, hf64, hf128, hf256,
+	...
+}
+
+
+Paging-Time-Window ::= ENUMERATED {
+	s1, s2, s3, s4, s5,
+	s6, s7, s8, s9, s10,
+	s11, s12, s13, s14, s15, s16,
+	...
+}
 
 
 PagingPriority ::= ENUMERATED {
@@ -3048,6 +3165,7 @@ QoSFlowsMappedtoDRB-SetupResponse-SNterminated-Item ::= SEQUENCE {
 }
 
 QoSFlowsMappedtoDRB-SetupResponse-SNterminated-Item-ExtIEs XNAP-PROTOCOL-EXTENSION ::= {
+	{ ID id-CurrentQoSParaSetIndex		CRITICALITY ignore	EXTENSION QoSParaSetIndex	PRESENCE optional },
 	...
 }
 
@@ -3138,7 +3256,21 @@ DRBsAdmittedList-SetupResponse-MNterminated-Item ::= SEQUENCE {
 }
 
 DRBsAdmittedList-SetupResponse-MNterminated-Item-ExtIEs XNAP-PROTOCOL-EXTENSION ::= {
-	{ ID id-Additional-PDCP-Duplication-TNL-List		CRITICALITY ignore	EXTENSION Additional-PDCP-Duplication-TNL-List	PRESENCE optional},
+	{ ID id-Additional-PDCP-Duplication-TNL-List		CRITICALITY ignore	EXTENSION Additional-PDCP-Duplication-TNL-List	PRESENCE optional}|
+	{ ID id-QoSFlowsMappedtoDRB-SetupResponse-MNterminated	CRITICALITY ignore	EXTENSION	QoSFlowsMappedtoDRB-SetupResponse-MNterminated	PRESENCE optional},
+	...
+}
+
+QoSFlowsMappedtoDRB-SetupResponse-MNterminated ::= SEQUENCE (SIZE(1..maxnoofQoSFlows)) OF QoSFlowsMappedtoDRB-SetupResponse-MNterminated-Item
+
+QoSFlowsMappedtoDRB-SetupResponse-MNterminated-Item ::= SEQUENCE {
+	qoSFlowIdentifier				QoSFlowIdentifier,
+	currentQoSParaSetIndex			QoSParaSetIndex,
+	iE-Extensions					ProtocolExtensionContainer { {QoSFlowsMappedtoDRB-SetupResponse-MNterminated-Item-ExtIEs} } 	OPTIONAL,
+	...
+}
+
+QoSFlowsMappedtoDRB-SetupResponse-MNterminated-Item-ExtIEs XNAP-PROTOCOL-EXTENSION ::= {
 	...
 }
 
@@ -3328,7 +3460,8 @@ DRBsAdmittedList-ModificationResponse-MNterminated-Item ::= SEQUENCE {
 }
 
 DRBsAdmittedList-ModificationResponse-MNterminated-Item-ExtIEs XNAP-PROTOCOL-EXTENSION ::= {
-	{ ID id-Additional-PDCP-Duplication-TNL-List		CRITICALITY ignore	EXTENSION Additional-PDCP-Duplication-TNL-List	PRESENCE optional},
+	{ ID id-Additional-PDCP-Duplication-TNL-List		CRITICALITY ignore	EXTENSION Additional-PDCP-Duplication-TNL-List	PRESENCE optional}|
+	{ ID id-QoSFlowsMappedtoDRB-SetupResponse-MNterminated	CRITICALITY ignore	EXTENSION	QoSFlowsMappedtoDRB-SetupResponse-MNterminated	PRESENCE optional},
 	...
 }
 
@@ -3443,7 +3576,8 @@ DRBsToBeSetup-List-ModRqd-SNterminated-Item ::= SEQUENCE {
 }
 
 DRBsToBeSetup-List-ModRqd-SNterminated-Item-ExtIEs XNAP-PROTOCOL-EXTENSION ::= {
-	{ ID id-Additional-PDCP-Duplication-TNL-List		CRITICALITY ignore	EXTENSION Additional-PDCP-Duplication-TNL-List	PRESENCE optional},
+	{ ID id-Additional-PDCP-Duplication-TNL-List		CRITICALITY ignore	EXTENSION Additional-PDCP-Duplication-TNL-List	PRESENCE optional}|
+	{ ID id-RLCDuplicationInformation					CRITICALITY ignore	EXTENSION RLCDuplicationInformation					PRESENCE optional},
 	...
 }
 
@@ -3477,7 +3611,8 @@ DRBsToBeModified-List-ModRqd-SNterminated-Item ::= SEQUENCE {
 }
 
 DRBsToBeModified-List-ModRqd-SNterminated-Item-ExtIEs XNAP-PROTOCOL-EXTENSION ::= {
-	{ ID id-Additional-PDCP-Duplication-TNL-List		CRITICALITY ignore	EXTENSION Additional-PDCP-Duplication-TNL-List	PRESENCE optional},
+	{ ID id-Additional-PDCP-Duplication-TNL-List		CRITICALITY ignore	EXTENSION Additional-PDCP-Duplication-TNL-List	PRESENCE optional}|
+	{ ID id-RLCDuplicationInformation					CRITICALITY ignore	EXTENSION RLCDuplicationInformation					PRESENCE optional},
 	...
 }
 
@@ -3746,7 +3881,9 @@ QoSFlowLevelQoSParameters ::= SEQUENCE {
 }
 
 QoSFlowLevelQoSParameters-ExtIEs XNAP-PROTOCOL-EXTENSION ::= {
-	{ID id-QoSMonitoringRequest	CRITICALITY ignore	EXTENSION QosMonitoringRequest	PRESENCE optional},
+	{ID id-QoSMonitoringRequest				CRITICALITY ignore	EXTENSION QosMonitoringRequest					PRESENCE optional}|
+	{ID id-QosMonitoringReportingFrequency	CRITICALITY ignore	EXTENSION QosMonitoringReportingFrequency	PRESENCE optional}|
+	{ID id-QoSMonitoringDisabled				CRITICALITY ignore	EXTENSION QoSMonitoringDisabled					PRESENCE optional},
 	...
 }
 
@@ -3800,6 +3937,17 @@ QoSFlowwithCause-Item-ExtIEs XNAP-PROTOCOL-EXTENSION ::= {
 	...
 }
 
+QoS-Mapping-Information ::= SEQUENCE {
+     dscp							BIT STRING (SIZE(6))			OPTIONAL,
+     flow-label						BIT STRING (SIZE(20))		OPTIONAL,
+     iE-Extensions					ProtocolExtensionContainer { {QoS-Mapping-Information-ExtIEs} }	OPTIONAL,
+     ...
+}
+
+QoS-Mapping-Information-ExtIEs XNAP-PROTOCOL-EXTENSION ::= {
+	...
+}
+
 QoSParaSetIndex ::= INTEGER (1..8,...)
 QoSParaSetNotifyIndex ::= INTEGER (0..8,...)
 
@@ -3849,6 +3997,8 @@ QoSFlowsUsageReport-Item-ExtIEs XNAP-PROTOCOL-EXTENSION ::= {
 }
 
 QosMonitoringRequest ::= ENUMERATED {ul, dl, both}
+QoSMonitoringDisabled ::= ENUMERATED {true, ...}
+QosMonitoringReportingFrequency ::= INTEGER (1..1800, ...)
 
 -- R
 
@@ -3976,7 +4126,7 @@ ReportCharacteristics ::=  BIT STRING(SIZE(32))
 
 ReportingPeriodicity ::= ENUMERATED {
 	half-thousand-ms,
-one-thousand-ms,
+     one-thousand-ms,
 	two-thousand-ms,
 	five-thousand-ms,
 	ten-thousand-ms,
@@ -4253,6 +4403,8 @@ SecondarydataForwardingInfoFromTarget-List ::= SEQUENCE (SIZE(1..maxnoofMultiCon
 
 SCGConfigurationQuery	::= ENUMERATED {true, ...}
 
+SCGIndicator	::=	ENUMERATED{released, ...}
+
 SecondaryRATUsageInformation ::= SEQUENCE {
 	pDUSessionUsageReport		PDUSessionUsageReport				OPTIONAL,
 	qosFlowsUsageReportList		QoSFlowsUsageReportList				OPTIONAL,
@@ -4339,7 +4491,8 @@ ServedCellInformation-E-UTRA ::= SEQUENCE {
 }
 
 ServedCellInformation-E-UTRA-ExtIEs XNAP-PROTOCOL-EXTENSION ::= {
-	{ ID id-BPLMN-ID-Info-EUTRA		CRITICALITY ignore	EXTENSION BPLMN-ID-Info-EUTRA		PRESENCE optional },
+	{ ID id-BPLMN-ID-Info-EUTRA		CRITICALITY ignore	EXTENSION BPLMN-ID-Info-EUTRA		PRESENCE optional }|
+	{ ID id-NPRACHConfiguration		CRITICALITY ignore	EXTENSION	NPRACHConfiguration		PRESENCE optional},
 	...
 }
 
@@ -4409,7 +4562,8 @@ ServedCells-E-UTRA-Item ::= SEQUENCE {
 }
 
 ServedCells-E-UTRA-Item-ExtIEs XNAP-PROTOCOL-EXTENSION ::= {
-	...
+	{ ID id-SFN-Offset				CRITICALITY ignore EXTENSION SFN-Offset					PRESENCE optional },
+...
 }
 
 
@@ -4465,8 +4619,19 @@ ServedCellInformation-NR-ExtIEs XNAP-PROTOCOL-EXTENSION ::= {
 	{ ID id-SSB-PositionsInBurst			CRITICALITY ignore	EXTENSION SSB-PositionsInBurst					PRESENCE optional }|
 	{ ID id-NRCellPRACHConfig				CRITICALITY ignore	EXTENSION NRCellPRACHConfig						PRESENCE optional }|
 	{ ID id-NPN-Broadcast-Information		CRITICALITY reject	EXTENSION NPN-Broadcast-Information			PRESENCE optional }|
-	{ ID id-CSI-RSTransmissionIndication	CRITICALITY ignore	EXTENSION CSI-RSTransmissionIndication		PRESENCE optional },
+	{ ID id-CSI-RSTransmissionIndication	CRITICALITY ignore	EXTENSION CSI-RSTransmissionIndication		PRESENCE optional } |
+	{ ID id-SFN-Offset						CRITICALITY ignore	EXTENSION SFN-Offset							PRESENCE optional },
 	...
+}
+
+SFN-Offset ::= SEQUENCE {
+	sFN-Time-Offset					BIT STRING (SIZE(24)),
+
+	iE-Extensions		ProtocolExtensionContainer { {SFN-Offset-ExtIEs} } OPTIONAL,
+	...
+}
+SFN-Offset-ExtIEs XNAP-PROTOCOL-EXTENSION ::= {
+		...
 }
 
 
@@ -4675,8 +4840,8 @@ S-NSSAI-ExtIEs XNAP-PROTOCOL-EXTENSION ::= {
 }
 
 SNTriggered ::=ENUMERATED{
-true,
-...
+     true,
+     ...
 }
 
 SpecialSubframeInfo-E-UTRA ::= SEQUENCE {
@@ -4720,8 +4885,8 @@ SplitSRBsTypes ::= ENUMERATED {srb1, srb2, srb1and2, ...}
 SSBAreaCapacityValue-List ::= SEQUENCE (SIZE(1..maxnoofSSBAreas)) OF SSBAreaCapacityValue-List-Item
 
 SSBAreaCapacityValue-List-Item	::= SEQUENCE {
-sSBIndex				INTEGER(0..63),
-ssbAreaCapacityValue	INTEGER (0..100),
+     sSBIndex				INTEGER(0..63),
+     ssbAreaCapacityValue	INTEGER (0..100),
 	iE-Extensions						ProtocolExtensionContainer { { SSBAreaCapacityValue-List-Item-ExtIEs} }	OPTIONAL,
 	...
 }
@@ -4736,9 +4901,9 @@ SSBAreaRadioResourceStatus-List ::= SEQUENCE (SIZE(1..maxnoofSSBAreas)) OF SSBAr
 
 SSBAreaRadioResourceStatus-List-Item	::= SEQUENCE {
 	sSBIndex								INTEGER(0..63),
-ssb-Area-DL-GBR-PRB-usage	DL-GBR-PRB-usage,
-ssb-Area-UL-GBR-PRB-usage	UL-GBR-PRB-usage,
-ssb-Area-dL-non-GBR-PRB-usage		DL-non-GBR-PRB-usage,
+     ssb-Area-DL-GBR-PRB-usage	DL-GBR-PRB-usage,
+     ssb-Area-UL-GBR-PRB-usage	UL-GBR-PRB-usage,
+     ssb-Area-dL-non-GBR-PRB-usage		DL-non-GBR-PRB-usage,
 	ssb-Area-uL-non-GBR-PRB-usage		UL-non-GBR-PRB-usage,
 	ssb-Area-dL-Total-PRB-usage			DL-Total-PRB-usage,
 	ssb-Area-uL-Total-PRB-usage			UL-Total-PRB-usage,
@@ -4748,6 +4913,8 @@ ssb-Area-dL-non-GBR-PRB-usage		DL-non-GBR-PRB-usage,
 
 
 SSBAreaRadioResourceStatus-List-Item-ExtIEs XNAP-PROTOCOL-EXTENSION ::= {
+	{ ID id-DL-scheduling-PDCCH-CCE-usage		CRITICALITY ignore	EXTENSION DL-scheduling-PDCCH-CCE-usage	PRESENCE optional}|
+	{ ID id-UL-scheduling-PDCCH-CCE-usage		CRITICALITY ignore	EXTENSION UL-scheduling-PDCCH-CCE-usage	PRESENCE optional},
 	...
 }
 
@@ -5260,6 +5427,13 @@ UESecurityCapabilities-ExtIEs XNAP-PROTOCOL-EXTENSION ::= {
 	...
 }
 
+UESpecificDRX ::= ENUMERATED {
+	v32,
+	v64,
+	v128,
+	v256,
+	...
+}
 
 ULConfiguration::= SEQUENCE {
 	uL-PDCP							UL-UE-Configuration,
@@ -5307,6 +5481,7 @@ UPTransportParametersItem ::= SEQUENCE {
 }
 
 UPTransportParametersItem-ExtIEs XNAP-PROTOCOL-EXTENSION ::= {
+	{ID id-QoS-Mapping-Information	CRITICALITY reject	EXTENSION QoS-Mapping-Information	PRESENCE optional},
 	...
 }
 

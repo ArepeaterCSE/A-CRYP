@@ -1,7 +1,7 @@
 /* packet-xnap.c
  * Routines for dissecting NG-RAN Xn application protocol (XnAP)
  * 3GPP TS 38.423 packet dissection
- * Copyright 2018-2019, Pascal Quantin <pascal@wireshark.org>
+ * Copyright 2018-2021, Pascal Quantin <pascal@wireshark.org>
  *
  * Wireshark - Network traffic analyzer
  * By Gerald Combs <gerald@wireshark.org>
@@ -10,7 +10,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  *
  * Ref:
- * 3GPP TS 38.423 V16.3.0 (2020-09)
+ * 3GPP TS 38.423 V16.7.0 (2021-10)
  */
 
 #include "config.h"
@@ -53,10 +53,15 @@ static int hf_xnap_transportLayerAddressIPv4 = -1;
 static int hf_xnap_transportLayerAddressIPv6 = -1;
 static int hf_xnap_NG_RANTraceID_TraceID = -1;
 static int hf_xnap_NG_RANTraceID_TraceRecordingSessionReference = -1;
-static int hf_xnap_ExtendedRATRestrictionInformation_e_UTRA = -1;
-static int hf_xnap_ExtendedRATRestrictionInformation_nR = -1;
-static int hf_xnap_ExtendedRATRestrictionInformation_nR_unlicensed = -1;
-static int hf_xnap_ExtendedRATRestrictionInformation_reserved = -1;
+static int hf_xnap_primaryRATRestriction_e_UTRA = -1;
+static int hf_xnap_primaryRATRestriction_nR = -1;
+static int hf_xnap_primaryRATRestriction_nR_unlicensed = -1;
+static int hf_xnap_primaryRATRestriction_reserved = -1;
+static int hf_xnap_secondaryRATRestriction_e_UTRA = -1;
+static int hf_xnap_secondaryRATRestriction_nR = -1;
+static int hf_xnap_secondaryRATRestriction_e_UTRA_unlicensed = -1;
+static int hf_xnap_secondaryRATRestriction_nR_unlicensed = -1;
+static int hf_xnap_secondaryRATRestriction_reserved = -1;
 static int hf_xnap_MDT_Location_Info_GNSS = -1;
 static int hf_xnap_MDT_Location_Info_reserved = -1;
 static int hf_xnap_MeasurementsToActivate_M1 = -1;
@@ -103,6 +108,15 @@ static gint ett_xnap_UERLFReportContainerNR = -1;
 static gint ett_xnap_burstArrivalTime = -1;
 static gint ett_xnap_ReportCharacteristics = -1;
 static gint ett_xnap_NRCellPRACHConfig = -1;
+static gint ett_xnap_anchorCarrier_NPRACHConfig = -1;
+static gint ett_xnap_anchorCarrier_EDT_NPRACHConfig = -1;
+static gint ett_xnap_anchorCarrier_Format2_NPRACHConfig = -1;
+static gint ett_xnap_anchorCarrier_Format2_EDT_NPRACHConfig = -1;
+static gint ett_xnap_non_anchorCarrier_NPRACHConfig = -1;
+static gint ett_xnap_non_anchorCarrier_Format2_NPRACHConfig = -1;
+static gint ett_xnap_anchorCarrier_NPRACHConfigTDD = -1;
+static gint ett_xnap_non_anchorCarrier_NPRACHConfigTDD = -1;
+static gint ett_xnap_non_anchorCarrierFrequency = -1;
 #include "packet-xnap-ett.c"
 
 enum {
@@ -219,6 +233,7 @@ struct xnap_private_data {
   xnap_message_type message_type;
   guint32 procedure_code;
   guint32 protocol_ie_id;
+  e212_number_type_t number_type;
 };
 
 static struct xnap_private_data*
@@ -338,21 +353,41 @@ void proto_register_xnap(void) {
       { "TraceRecordingSessionReference", "xnap.NG_RANTraceID.TraceRecordingSessionReference",
         FT_UINT16, BASE_HEX, NULL, 0,
         NULL, HFILL }},
-    { &hf_xnap_ExtendedRATRestrictionInformation_e_UTRA,
-      { "e-UTRA", "xnap.ExtendedRATRestrictionInformation.e_UTRA",
+    { &hf_xnap_primaryRATRestriction_e_UTRA,
+      { "e-UTRA", "xnap.primaryRATRestriction.e_UTRA",
         FT_BOOLEAN, 8, TFS(&tfs_restricted_not_restricted), 0x80,
         NULL, HFILL }},
-    { &hf_xnap_ExtendedRATRestrictionInformation_nR,
-      { "nR", "xnap.ExtendedRATRestrictionInformation.nR",
+    { &hf_xnap_primaryRATRestriction_nR,
+      { "nR", "xnap.primaryRATRestriction.nR",
         FT_BOOLEAN, 8, TFS(&tfs_restricted_not_restricted), 0x40,
         NULL, HFILL }},
-    { &hf_xnap_ExtendedRATRestrictionInformation_nR_unlicensed,
-      { "nR-unlicensed", "xnap.ExtendedRATRestrictionInformation.nR_unlicensed",
+    { &hf_xnap_primaryRATRestriction_nR_unlicensed,
+      { "nR-unlicensed", "xnap.primaryRATRestriction.nR_unlicensed",
         FT_BOOLEAN, 8, TFS(&tfs_restricted_not_restricted), 0x20,
         NULL, HFILL }},
-    { &hf_xnap_ExtendedRATRestrictionInformation_reserved,
-      { "reserved", "xnap.ExtendedRATRestrictionInformation.reserved",
+    { &hf_xnap_primaryRATRestriction_reserved,
+      { "reserved", "xnap.primaryRATRestriction.reserved",
         FT_UINT8, BASE_HEX, NULL, 0x1f,
+        NULL, HFILL }},
+    { &hf_xnap_secondaryRATRestriction_e_UTRA,
+      { "e-UTRA", "xnap.secondaryRATRestriction.e_UTRA",
+        FT_BOOLEAN, 8, TFS(&tfs_restricted_not_restricted), 0x80,
+        NULL, HFILL }},
+    { &hf_xnap_secondaryRATRestriction_nR,
+      { "nR", "xnap.secondaryRATRestriction.nR",
+        FT_BOOLEAN, 8, TFS(&tfs_restricted_not_restricted), 0x40,
+        NULL, HFILL }},
+    { &hf_xnap_secondaryRATRestriction_e_UTRA_unlicensed,
+      { "e-UTRA-unlicensed", "xnap.secondaryRATRestriction.e_UTRA_unlicensed",
+        FT_BOOLEAN, 8, TFS(&tfs_restricted_not_restricted), 0x20,
+        NULL, HFILL }},
+    { &hf_xnap_secondaryRATRestriction_nR_unlicensed,
+      { "nR-unlicensed", "xnap.secondaryRATRestriction.nR_unlicensed",
+        FT_BOOLEAN, 8, TFS(&tfs_restricted_not_restricted), 0x10,
+        NULL, HFILL }},
+    { &hf_xnap_secondaryRATRestriction_reserved,
+      { "reserved", "xnap.secondaryRATRestriction.reserved",
+        FT_UINT8, BASE_HEX, NULL, 0x0f,
         NULL, HFILL }},
     { &hf_xnap_MDT_Location_Info_GNSS,
       { "GNSS", "xnap.MDT_Location_Info.GNSS",
@@ -447,6 +482,15 @@ void proto_register_xnap(void) {
     &ett_xnap_burstArrivalTime,
     &ett_xnap_ReportCharacteristics,
     &ett_xnap_NRCellPRACHConfig,
+    &ett_xnap_anchorCarrier_NPRACHConfig,
+    &ett_xnap_anchorCarrier_EDT_NPRACHConfig,
+    &ett_xnap_anchorCarrier_Format2_NPRACHConfig,
+    &ett_xnap_anchorCarrier_Format2_EDT_NPRACHConfig,
+    &ett_xnap_non_anchorCarrier_NPRACHConfig,
+    &ett_xnap_non_anchorCarrier_Format2_NPRACHConfig,
+    &ett_xnap_anchorCarrier_NPRACHConfigTDD,
+    &ett_xnap_non_anchorCarrier_NPRACHConfigTDD,
+    &ett_xnap_non_anchorCarrierFrequency,
 #include "packet-xnap-ettarr.c"
   };
 

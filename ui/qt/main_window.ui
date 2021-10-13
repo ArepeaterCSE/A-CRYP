@@ -407,6 +407,7 @@
      </property>
      <addaction name="actionSCTPAnalyseThisAssociation"/>
      <addaction name="actionSCTPShowAllAssociations"/>
+     <addaction name="actionSCTPFilterThisAssociation"/>
     </widget>
     <widget class="QMenu" name="menuFollow">
      <property name="title">
@@ -414,10 +415,12 @@
      </property>
      <addaction name="actionAnalyzeFollowTCPStream"/>
      <addaction name="actionAnalyzeFollowUDPStream"/>
+     <addaction name="actionAnalyzeFollowDCCPStream"/>
      <addaction name="actionAnalyzeFollowTLSStream"/>
      <addaction name="actionAnalyzeFollowHTTPStream"/>
      <addaction name="actionAnalyzeFollowHTTP2Stream"/>
      <addaction name="actionAnalyzeFollowQUICStream"/>
+     <addaction name="actionAnalyzeFollowSIPCall"/>
     </widget>
     <widget class="QMenu" name="menuConversationFilter">
      <property name="title">
@@ -543,6 +546,13 @@
     <addaction name="actionStatisticsSametime"/>
     <addaction name="menuTcpStreamGraphs"/>
     <addaction name="actionStatisticsUdpMulticastStreams"/>
+    <addaction name="menuRSerPool"/>
+    <widget class="QMenu" name="menuRSerPool">
+     <property name="title">
+      <string>Reliable Server Pooling (RSerPool)</string>
+     </property>
+    </widget>
+    <addaction name="actionStatistics_REGISTER_STAT_GROUP_RSERPOOL"/>
    </widget>
    <widget class="QMenu" name="menuTelephony">
     <property name="title">
@@ -558,8 +568,9 @@
      <property name="title">
       <string>&amp;RTP</string>
      </property>
-     <addaction name="actionTelephonyRTPStreams"/>
-     <addaction name="actionTelephonyRTPStreamAnalysis"/>
+     <addaction name="actionTelephonyRtpStreams"/>
+     <addaction name="actionTelephonyRtpStreamAnalysis"/>
+     <addaction name="actionTelephonyRtpPlayer"/>
     </widget>
     <widget class="QMenu" name="menuTelephonySCTP">
      <property name="title">
@@ -611,6 +622,8 @@
     <addaction name="menuTelephonySCTP"/>
     <addaction name="actionTelephonySMPPOperations"/>
     <addaction name="actionTelephonyUCPMessages"/>
+    <addaction name="actionTelephonyF1APMessages"/>
+    <addaction name="actionTelephonyNGAPMessages"/>
    </widget>
    <widget class="QMenu" name="menuEdit">
     <property name="title">
@@ -654,7 +667,12 @@
     <addaction name="separator"/>
     <addaction name="actionEditTimeShift"/>
     <addaction name="separator"/>
-    <addaction name="actionEditPacketComment"/>
+    <widget class="QMenu" name="menuPacketComment">
+     <property name="title">
+      <string>Packet Comments</string>
+     </property>
+    </widget>
+    <addaction name="menuPacketComment"/>
     <addaction name="actionDeleteAllPacketComments"/>
     <addaction name="separator"/>
     <addaction name="actionEditConfigurationProfiles"/>
@@ -918,7 +936,7 @@
   </action>
   <action name="actionHelpFAQ">
    <property name="text">
-    <string>FAQ's</string>
+    <string>FAQs</string>
    </property>
   </action>
   <action name="actionHelpDownloads">
@@ -1568,17 +1586,6 @@
     <string notr="true">Ctrl+Shift+T</string>
    </property>
   </action>
-  <action name="actionEditPacketComment">
-   <property name="text">
-    <string>Packet Comment…</string>
-   </property>
-   <property name="toolTip">
-    <string>Add or change a packet comment</string>
-   </property>
-   <property name="shortcut">
-    <string notr="true">Ctrl+Alt+C</string>
-   </property>
-  </action>
   <action name="actionDeleteAllPacketComments">
    <property name="text">
     <string>Delete All Packet Comments</string>
@@ -1710,6 +1717,17 @@
     <string notr="true">Ctrl+Alt+Shift+U</string>
    </property>
   </action>
+  <action name="actionAnalyzeFollowDCCPStream">
+   <property name="enabled">
+    <bool>false</bool>
+   </property>
+   <property name="text">
+    <string>DCCP Stream</string>
+   </property>
+   <property name="shortcut">
+    <string notr="true">Ctrl+Alt+Shift+E</string>
+   </property>
+  </action>
   <action name="actionAnalyzeFollowTLSStream">
    <property name="enabled">
     <bool>false</bool>
@@ -1746,6 +1764,14 @@
    </property>
    <property name="text">
     <string>QUIC Stream</string>
+   </property>
+  </action>
+  <action name="actionAnalyzeFollowSIPCall">
+   <property name="enabled">
+    <bool>false</bool>
+   </property>
+   <property name="text">
+    <string>SIP Call</string>
    </property>
   </action>
   <action name="actionStatisticsTcpStreamTcptrace">
@@ -1940,6 +1966,22 @@
    </property>
    <property name="toolTip">
     <string>UCP message statistics</string>
+   </property>
+  </action>
+  <action name="actionTelephonyF1APMessages">
+   <property name="text">
+    <string>F1AP</string>
+   </property>
+   <property name="toolTip">
+    <string>F1AP Messages</string>
+   </property>
+  </action>
+  <action name="actionTelephonyNGAPMessages">
+   <property name="text">
+    <string>NGAP</string>
+   </property>
+   <property name="toolTip">
+    <string>NGAP Messages</string>
    </property>
   </action>
   <action name="actionAnalyzeDecodeAs">
@@ -2568,7 +2610,7 @@
     <string>SIP Flows</string>
    </property>
   </action>
-  <action name="actionTelephonyRTPStreams">
+  <action name="actionTelephonyRtpStreams">
    <property name="text">
     <string>RTP Streams</string>
    </property>
@@ -2648,6 +2690,20 @@
    </property>
    <property name="toolTip">
     <string>Start of &quot;REGISTER_STAT_GROUP_UNSORTED&quot;</string>
+   </property>
+   <property name="visible">
+    <bool>false</bool>
+   </property>
+   <property name="menuRole">
+    <enum>QAction::NoRole</enum>
+   </property>
+  </action>
+  <action name="actionStatistics_REGISTER_STAT_GROUP_RSERPOOL">
+   <property name="text">
+    <string>REGISTER_STAT_GROUP_RSERPOOL</string>
+   </property>
+   <property name="toolTip">
+    <string>Start of &quot;REGISTER_STAT_GROUP_RSERPOOL&quot;</string>
    </property>
    <property name="visible">
     <bool>false</bool>
@@ -2822,12 +2878,20 @@
     <string notr="true">Ctrl+Space</string>
    </property>
   </action>
-  <action name="actionTelephonyRTPStreamAnalysis">
+  <action name="actionTelephonyRtpStreamAnalysis">
    <property name="text">
-    <string>Stream Analysis</string>
+    <string>RTP Stream Analysis</string>
    </property>
    <property name="toolTip">
-    <string>RTP Stream Analysis</string>
+    <string>RTP Stream Analysis for selected stream. Press CTRL key for adding reverse stream too.</string>
+   </property>
+  </action>
+  <action name="actionTelephonyRtpPlayer">
+   <property name="text">
+    <string>RTP Player</string>
+   </property>
+   <property name="toolTip">
+    <string>Play selected stream. Press CTRL key for playing reverse stream too.</string>
    </property>
   </action>
   <action name="actionTelephonyIax2StreamAnalysis">

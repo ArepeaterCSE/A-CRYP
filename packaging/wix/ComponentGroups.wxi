@@ -221,6 +221,20 @@
       </ComponentGroup>
     </Fragment>
 
+  <!-- protobuf TLV definitions -->
+    <Fragment>
+      <DirectoryRef Id="dirProtobuf">
+        <Component Id="cmpProtobuf_sparkplug_b_proto" Guid="*">
+          <File Id="filProtobuf_sparkplug_b_proto" KeyPath="yes" Source="$(var.Protobuf.Dir)\sparkplug_b.proto" />
+        </Component>
+      </DirectoryRef>
+    </Fragment>
+    <Fragment>
+      <ComponentGroup Id="CG.Protobuf">
+        <ComponentRef Id="cmpProtobuf_sparkplug_b_proto" />
+      </ComponentGroup>
+    </Fragment>
+
   <!-- TShark -->
     <Fragment>
         <DirectoryRef Id="INSTALLFOLDER">
@@ -375,6 +389,24 @@
     </ComponentGroup>
   </Fragment>
 
+  <!-- Captype -->
+  <Fragment>
+    <DirectoryRef Id="INSTALLFOLDER">
+      <Component Id="cmpCaptype_exe" Guid="*">
+        <File Id="filCaptype_exe" KeyPath="yes" Source="$(var.Staging.Dir)\captype.exe" />
+      </Component>
+      <Component Id="cmpCaptype_html" Guid="*">
+        <File Id="filCaptype_html" KeyPath="yes" Source="$(var.Staging.Dir)\captype.html" />
+      </Component>
+    </DirectoryRef>
+  </Fragment>
+  <Fragment>
+    <ComponentGroup Id="CG.Tools.Captype">
+      <ComponentRef Id="cmpCaptype_exe" />
+      <ComponentRef Id="cmpCaptype_html" />
+    </ComponentGroup>
+  </Fragment>
+
   <!-- Rawshark -->
   <Fragment>
     <DirectoryRef Id="INSTALLFOLDER">
@@ -471,6 +503,26 @@
     </ComponentGroup>
   </Fragment>
 
+  <!-- Etwdump -->
+  <Fragment>
+    <DirectoryRef Id="dirExtcap">
+      <Component Id="cmpEtwdump_exe" Guid="*">
+        <File Id="filEtwdump_exe" KeyPath="yes" Source="$(var.Extcap.Dir)\etwdump.exe" />
+      </Component>
+    </DirectoryRef>
+    <DirectoryRef Id="INSTALLFOLDER">
+      <Component Id="cmpEtwdump_html" Guid="*">
+        <File Id="filEtwdump_html" KeyPath="yes" Source="$(var.Staging.Dir)\etwdump.html" />
+      </Component>
+    </DirectoryRef>
+  </Fragment>
+  <Fragment>
+    <ComponentGroup Id="CG.Tools.Etwdump">
+      <ComponentRef Id="cmpEtwdump_exe" />
+      <ComponentRef Id="cmpEtwdump_html" />
+    </ComponentGroup>
+  </Fragment>
+
   <!-- Sshdump -->
   <Fragment>
     <DirectoryRef Id="dirExtcap">
@@ -532,14 +584,7 @@
   </Fragment>
 
   <?ifdef DOCBOOK_DIR?>
-    <!-- User Guide -->
-    <Fragment>
-      <DirectoryRef Id="INSTALLFOLDER">
-        <Component Id="cmpUserGuide_chm" Guid="*">
-          <File Id="filUserGuide_chm" KeyPath="yes" Source="$(var.DOCBOOK_DIR)\user-guide.chm" />
-        </Component>
-      </DirectoryRef>
-    </Fragment>
+    <!-- User Guide is created by heat -->
     <!-- FAQ -->
     <Fragment>
       <DirectoryRef Id="INSTALLFOLDER">
@@ -550,7 +595,6 @@
     </Fragment>
     <Fragment>
       <ComponentGroup Id="CG.Documentation">
-        <ComponentRef Id="cmpUserGuide_chm" />
         <ComponentRef Id="cmpFAQ_html" />
       </ComponentGroup>
     </Fragment>

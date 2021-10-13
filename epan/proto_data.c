@@ -12,23 +12,14 @@
 
 #include <glib.h>
 
-#if 0
-#include <epan/epan.h>
-#include <wiretap/wtap.h>
-#endif
-#include <epan/wmem/wmem.h>
+#include <epan/wmem_scopes.h>
 #include <epan/packet_info.h>
 #include <epan/proto_data.h>
 #include <epan/proto.h>
-#if 0
-#include <epan/packet.h>
-#endif
-#if 0
-#include <epan/timestamp.h>
-#endif
 
 /* Protocol-specific data attached to a frame_data structure - protocol
-   index and opaque pointer. */
+   index, key for multiple items with the same protocol index,
+   and opaque pointer. */
 typedef struct _proto_data {
   int   proto;
   guint32 key;
@@ -72,7 +63,7 @@ p_add_proto_data(wmem_allocator_t *tmp_scope, struct _packet_info* pinfo, int pr
     DISSECTOR_ASSERT(!"invalid wmem scope");
   }
 
-  p1 = (proto_data_t *)wmem_alloc(scope, sizeof(proto_data_t));
+  p1 = wmem_new(scope, proto_data_t);
 
   p1->proto = proto;
   p1->key = key;
@@ -146,7 +137,7 @@ p_get_proto_name_and_key(wmem_allocator_t *scope, struct _packet_info* pinfo, gu
     DISSECTOR_ASSERT(!"invalid wmem scope");
   }
 
-  return wmem_strdup_printf(wmem_packet_scope(),"[%s, key %u]",proto_get_protocol_name(temp->proto), temp->key);
+  return wmem_strdup_printf(pinfo->pool, "[%s, key %u]",proto_get_protocol_name(temp->proto), temp->key);
 }
 
 #define PROTO_DEPTH_KEY 0x3c233fb5 // printf "0x%02x%02x\n" ${RANDOM} ${RANDOM}

@@ -36,7 +36,7 @@
 #include <epan/packet.h>
 #include <epan/exceptions.h>
 #include <epan/to_str.h>
-#include <epan/wmem/wmem.h>
+#include <epan/wmem_scopes.h>
 #include <epan/expert.h>
 #include <epan/conversation.h>
 
@@ -86,6 +86,15 @@ static int hf_pn_dcp_suboption_device_instance_low = -1;
 static int hf_pn_dcp_suboption_device_oem_ven_id = -1;
 static int hf_pn_dcp_suboption_device_oem_dev_id = -1;
 
+static int hf_pn_dcp_rsi_properties_value = -1;
+static int hf_pn_dcp_rsi_properties_value_bit0 = -1;
+static int hf_pn_dcp_rsi_properties_value_bit1 = -1;
+static int hf_pn_dcp_rsi_properties_value_bit2 = -1;
+static int hf_pn_dcp_rsi_properties_value_bit3 = -1;
+static int hf_pn_dcp_rsi_properties_value_bit4 = -1;
+static int hf_pn_dcp_rsi_properties_value_bit5 = -1;
+static int hf_pn_dcp_rsi_properties_value_otherbits = -1;
+
 static int hf_pn_dcp_suboption_dhcp = -1;
 static int hf_pn_dcp_suboption_dhcp_option_code = -1;
 static int hf_pn_dcp_suboption_dhcp_parameter_length = -1;
@@ -104,9 +113,10 @@ static int hf_pn_dcp_suboption_all = -1;
 
 static int hf_pn_dcp_suboption_manuf = -1;
 
-
 static gint ett_pn_dcp = -1;
 static gint ett_pn_dcp_block = -1;
+
+static gint ett_pn_dcp_rsi_properties_value = -1;
 
 static expert_field ei_pn_dcp_block_parse_error = EI_INIT;
 static expert_field ei_pn_dcp_block_error_unknown = EI_INIT;
@@ -251,6 +261,7 @@ static const value_string pn_dcp_suboption_control_signal_value[] = {
 #define PNDCP_SUBOPTION_DEVICE_ALIAS_NAME       0x06
 #define PNDCP_SUBOPTION_DEVICE_DEV_INSTANCE     0x07
 #define PNDCP_SUBOPTION_DEVICE_OEM_DEV_ID       0x08
+#define PNDCP_SUBOPTION_DEVICE_RSI_PROPERTIES   0x0A
 
 static const value_string pn_dcp_suboption_device[] = {
     { 0x00, "Reserved" },
@@ -262,9 +273,13 @@ static const value_string pn_dcp_suboption_device[] = {
     { PNDCP_SUBOPTION_DEVICE_ALIAS_NAME,    "Alias Name" },
     { PNDCP_SUBOPTION_DEVICE_DEV_INSTANCE,  "Device Instance" },
     { PNDCP_SUBOPTION_DEVICE_OEM_DEV_ID,    "OEM Device ID"},
+    { PNDCP_SUBOPTION_DEVICE_RSI_PROPERTIES,"RSI Properties" },
     /*0x09 - 0xff reserved */
     { 0, NULL }
 };
+
+static const true_false_string pn_dcp_rsi_properties_value_bit =
+    { "Available", "Not available" };
 
 #define PNDCP_SUBOPTION_DHCP_CLIENT_ID  61
 #define PNDCP_SUBOPTION_DHCP_CONTROL_FOR_ADDRESS_RES  255
@@ -453,7 +468,7 @@ dissect_PNDCP_Suboption_IP(tvbuff_t *tvb, int offset, packet_info *pinfo,
 
         offset = dissect_pn_mac(tvb, offset, pinfo, tree, hf_pn_dcp_suboption_ip_mac_address, mac);
         set_address(&addr, AT_ETHER, 6, mac);
-        proto_item_append_text(block_item, ", MACAddress: %s", address_to_str(wmem_packet_scope(), &addr));
+        proto_item_append_text(block_item, ", MACAddress: %s", address_to_str(pinfo->pool, &addr));
         break;
     case PNDCP_SUBOPTION_IP_IP:
         pn_append_info(pinfo, dcp_item, ", IP");
@@ -489,17 +504,17 @@ dissect_PNDCP_Suboption_IP(tvbuff_t *tvb, int offset, packet_info *pinfo,
         /* IPAddress */
         offset = dissect_pn_ipv4(tvb, offset, pinfo, tree, hf_pn_dcp_suboption_ip_ip, &ip);
         set_address(&addr, AT_IPv4, 4, &ip);
-        proto_item_append_text(block_item, ", IP: %s", address_to_str(wmem_packet_scope(), &addr));
+        proto_item_append_text(block_item, ", IP: %s", address_to_str(pinfo->pool, &addr));
 
         /* Subnetmask */
         offset = dissect_pn_ipv4(tvb, offset, pinfo, tree, hf_pn_dcp_suboption_ip_subnetmask, &ip);
         set_address(&addr, AT_IPv4, 4, &ip);
-        proto_item_append_text(block_item, ", Subnet: %s", address_to_str(wmem_packet_scope(), &addr));
+        proto_item_append_text(block_item, ", Subnet: %s", address_to_str(pinfo->pool, &addr));
 
         /* StandardGateway */
         offset = dissect_pn_ipv4(tvb, offset, pinfo, tree, hf_pn_dcp_suboption_ip_standard_gateway, &ip);
         set_address(&addr, AT_IPv4, 4, &ip);
-        proto_item_append_text(block_item, ", Gateway: %s", address_to_str(wmem_packet_scope(), &addr));
+        proto_item_append_text(block_item, ", Gateway: %s", address_to_str(pinfo->pool, &addr));
         break;
     case PNDCP_SUBOPTION_IP_FULL_IP_SUITE:
         pn_append_info(pinfo, dcp_item, ", MAC");
@@ -533,37 +548,37 @@ dissect_PNDCP_Suboption_IP(tvbuff_t *tvb, int offset, packet_info *pinfo,
         /* IPAddress */
         offset = dissect_pn_ipv4(tvb, offset, pinfo, tree, hf_pn_dcp_suboption_ip_ip, &ip);
         set_address(&addr, AT_IPv4, 4, &ip);
-        proto_item_append_text(block_item, ", IP: %s", address_to_str(wmem_packet_scope(), &addr));
+        proto_item_append_text(block_item, ", IP: %s", address_to_str(pinfo->pool, &addr));
 
         /* Subnetmask */
         offset = dissect_pn_ipv4(tvb, offset, pinfo, tree, hf_pn_dcp_suboption_ip_subnetmask, &ip);
         set_address(&addr, AT_IPv4, 4, &ip);
-        proto_item_append_text(block_item, ", Subnet: %s", address_to_str(wmem_packet_scope(), &addr));
+        proto_item_append_text(block_item, ", Subnet: %s", address_to_str(pinfo->pool, &addr));
 
         /* StandardGateway */
         offset = dissect_pn_ipv4(tvb, offset, pinfo, tree, hf_pn_dcp_suboption_ip_standard_gateway, &ip);
         set_address(&addr, AT_IPv4, 4, &ip);
-        proto_item_append_text(block_item, ", Gateway: %s", address_to_str(wmem_packet_scope(), &addr));
+        proto_item_append_text(block_item, ", Gateway: %s", address_to_str(pinfo->pool, &addr));
 
         /* IPAddress_1 */
         offset = dissect_pn_ipv4(tvb, offset, pinfo, tree, hf_pn_dcp_suboption_ip_ip, &ip);
         set_address(&addr, AT_IPv4, 4, &ip);
-        proto_item_append_text(block_item, ", DNSServerIP1: %s", address_to_str(wmem_packet_scope(), &addr));
+        proto_item_append_text(block_item, ", DNSServerIP1: %s", address_to_str(pinfo->pool, &addr));
 
         /* IPAddress_2 */
         offset = dissect_pn_ipv4(tvb, offset, pinfo, tree, hf_pn_dcp_suboption_ip_subnetmask, &ip);
         set_address(&addr, AT_IPv4, 4, &ip);
-        proto_item_append_text(block_item, ", DNSServerIP2: %s", address_to_str(wmem_packet_scope(), &addr));
+        proto_item_append_text(block_item, ", DNSServerIP2: %s", address_to_str(pinfo->pool, &addr));
 
         /* IPAddress_3 */
         offset = dissect_pn_ipv4(tvb, offset, pinfo, tree, hf_pn_dcp_suboption_ip_standard_gateway, &ip);
         set_address(&addr, AT_IPv4, 4, &ip);
-        proto_item_append_text(block_item, ", DNSServerIP3: %s", address_to_str(wmem_packet_scope(), &addr));
+        proto_item_append_text(block_item, ", DNSServerIP3: %s", address_to_str(pinfo->pool, &addr));
 
         /* IPAddress_4 */
         offset = dissect_pn_ipv4(tvb, offset, pinfo, tree, hf_pn_dcp_suboption_ip_standard_gateway, &ip);
         set_address(&addr, AT_IPv4, 4, &ip);
-        proto_item_append_text(block_item, ", DNSServerIP4: %s", address_to_str(wmem_packet_scope(), &addr));
+        proto_item_append_text(block_item, ", DNSServerIP4: %s", address_to_str(pinfo->pool, &addr));
 
         break;
     default:
@@ -597,6 +612,8 @@ dissect_PNDCP_Suboption_Device(tvbuff_t *tvb, int offset, packet_info *pinfo,
     guint8    device_instance_low;
     guint16   oem_vendor_id;
     guint16   oem_device_id;
+    proto_item *sub_item;
+    proto_tree *sub_tree;
     conversation_t    *conversation;
     stationInfo       *station_info;
 
@@ -636,7 +653,7 @@ dissect_PNDCP_Suboption_Device(tvbuff_t *tvb, int offset, packet_info *pinfo,
          * part, not realizing that they should have done "(R)" or something
          * such as that.
          */
-        proto_tree_add_item_ret_display_string (tree, hf_pn_dcp_suboption_device_typeofstation, tvb, offset, block_length, ENC_ASCII|ENC_NA, wmem_packet_scope(), &typeofstation);
+        proto_tree_add_item_ret_display_string (tree, hf_pn_dcp_suboption_device_typeofstation, tvb, offset, block_length, ENC_ASCII|ENC_NA, pinfo->pool, &typeofstation);
         pn_append_info(pinfo, dcp_item, ", DeviceVendorValue");
         proto_item_append_text(block_item, "Device/Manufacturer specific");
         if (have_block_qualifier) {
@@ -693,8 +710,8 @@ dissect_PNDCP_Suboption_Device(tvbuff_t *tvb, int offset, packet_info *pinfo,
          * is just an ASCII string to be interpreted as a Punycode Unicode
          * domain name?
          */
-        proto_tree_add_item_ret_display_string (tree, hf_pn_dcp_suboption_device_nameofstation, tvb, offset, block_length, ENC_ASCII|ENC_NA, wmem_packet_scope(), &nameofstation);
-        pn_append_info(pinfo, dcp_item, wmem_strdup_printf(wmem_packet_scope(), ", NameOfStation:\"%s\"", nameofstation));
+        proto_tree_add_item_ret_display_string (tree, hf_pn_dcp_suboption_device_nameofstation, tvb, offset, block_length, ENC_ASCII|ENC_NA, pinfo->pool, &nameofstation);
+        pn_append_info(pinfo, dcp_item, wmem_strdup_printf(pinfo->pool, ", NameOfStation:\"%s\"", nameofstation));
         proto_item_append_text(block_item, "Device/NameOfStation");
         if (have_block_qualifier) {
             proto_item_append_text(block_item, ", BlockQualifier: %s",
@@ -797,7 +814,7 @@ dissect_PNDCP_Suboption_Device(tvbuff_t *tvb, int offset, packet_info *pinfo,
             proto_item_append_text(block_item, ", PN-Supervisor");
         break;
     case PNDCP_SUBOPTION_DEVICE_DEV_OPTIONS:
-        info_str = wmem_strdup_printf(wmem_packet_scope(), ", Dev-Options(%u)", block_length/2);
+        info_str = wmem_strdup_printf(pinfo->pool, ", Dev-Options(%u)", block_length/2);
         pn_append_info(pinfo, dcp_item, info_str);
         proto_item_append_text(block_item, "Device/Device Options");
         if (have_block_qualifier) {
@@ -841,8 +858,8 @@ dissect_PNDCP_Suboption_Device(tvbuff_t *tvb, int offset, packet_info *pinfo,
          *   NameOfStationValue" that it's a domain name, complete with
          *   RFC 5890 Punycode.
          */
-        proto_tree_add_item_ret_display_string (tree, hf_pn_dcp_suboption_device_aliasname, tvb, offset, block_length, ENC_ASCII|ENC_NA, wmem_packet_scope(), &aliasname);
-        pn_append_info(pinfo, dcp_item, wmem_strdup_printf(wmem_packet_scope(), ", AliasName:\"%s\"", aliasname));
+        proto_tree_add_item_ret_display_string (tree, hf_pn_dcp_suboption_device_aliasname, tvb, offset, block_length, ENC_ASCII|ENC_NA, pinfo->pool, &aliasname);
+        pn_append_info(pinfo, dcp_item, wmem_strdup_printf(pinfo->pool, ", AliasName:\"%s\"", aliasname));
         proto_item_append_text(block_item, "Device/AliasName");
         if (have_block_qualifier) {
             proto_item_append_text(block_item, ", BlockQualifier: %s",
@@ -885,6 +902,51 @@ dissect_PNDCP_Suboption_Device(tvbuff_t *tvb, int offset, packet_info *pinfo,
                                    rval_to_str(block_info, pn_dcp_block_info, "Unknown"));
         }
         proto_item_append_text(block_item, ", OEMVendorID: 0x%04x / OEMDeviceID: 0x%04x", oem_vendor_id, oem_device_id);
+        break;
+    case PNDCP_SUBOPTION_DEVICE_RSI_PROPERTIES:
+        sub_item = proto_tree_add_item(tree, hf_pn_dcp_rsi_properties_value, tvb, offset, 2, ENC_BIG_ENDIAN);
+        sub_tree = proto_item_add_subtree(sub_item, ett_pn_dcp_rsi_properties_value);
+
+        static int* const flags[] = {
+            &hf_pn_dcp_rsi_properties_value_bit0,
+            &hf_pn_dcp_rsi_properties_value_bit1,
+            &hf_pn_dcp_rsi_properties_value_bit2,
+            &hf_pn_dcp_rsi_properties_value_bit3,
+            &hf_pn_dcp_rsi_properties_value_bit4,
+            &hf_pn_dcp_rsi_properties_value_bit5,
+            &hf_pn_dcp_rsi_properties_value_otherbits,
+            NULL
+        };
+
+        proto_tree_add_bitmask(sub_tree, tvb, offset, hf_pn_dcp_rsi_properties_value, ett_pn_dcp_rsi_properties_value, flags, ENC_BIG_ENDIAN);
+
+        offset = offset + 2;
+
+        if (pinfo->fd->visited == FALSE) {
+            /* Create a conversation between the MAC addresses */
+            conversation = find_conversation(pinfo->num, &pinfo->dl_src, &pinfo->dl_dst, ENDPOINT_NONE, 0, 0, 0);
+            if (conversation == NULL) {
+                conversation = conversation_new(pinfo->num, &pinfo->dl_src, &pinfo->dl_dst, ENDPOINT_NONE, 0, 0, 0);
+            }
+
+            station_info = (stationInfo*)conversation_get_proto_data(conversation, proto_pn_dcp);
+            if (station_info == NULL) {
+                station_info = wmem_new0(wmem_file_scope(), stationInfo);
+                init_pnio_rtc1_station(station_info);
+                conversation_add_proto_data(conversation, proto_pn_dcp, station_info);
+            }
+        }
+
+        pn_append_info(pinfo, dcp_item, ", RSI-Properties");
+        proto_item_append_text(block_item, "Device/RSI Properties");
+        if (have_block_qualifier) {
+            proto_item_append_text(block_item, ", BlockQualifier: %s",
+                val_to_str(block_qualifier, pn_dcp_block_qualifier, "Unknown"));
+        }
+        if (have_block_info) {
+            proto_item_append_text(block_item, ", BlockInfo: %s",
+                rval_to_str(block_info, pn_dcp_block_info, "Unknown"));
+        }
         break;
     default:
         offset = dissect_pn_undecoded(tvb, offset, pinfo, tree, block_length);
@@ -1021,67 +1083,73 @@ dissect_PNDCP_Suboption_Control(tvbuff_t *tvb, int offset, packet_info *pinfo,
     offset = dissect_pn_uint8(tvb, offset, pinfo, tree, hf_pn_dcp_suboption_control, &suboption);
     offset = dissect_pn_uint16(tvb, offset, pinfo, tree, hf_pn_dcp_block_length, &block_length);
 
-    switch (suboption) {
-    case PNDCP_SUBOPTION_CONTROL_START_TRANS:
-        pn_append_info(pinfo, dcp_item, ", Start-Trans");
-        proto_item_append_text(block_item, "Control/Start-Transaction");
-        offset = dissect_pn_uint16(tvb, offset, pinfo, tree, hf_pn_dcp_block_qualifier, &block_qualifier);
-        break;
-    case PNDCP_SUBOPTION_CONTROL_END_TRANS:
-        pn_append_info(pinfo, dcp_item, ", End-Trans");
-        proto_item_append_text(block_item, "Control/End-Transaction");
-        offset = dissect_pn_uint16(tvb, offset, pinfo, tree, hf_pn_dcp_block_qualifier, &block_qualifier);
-        break;
-    case PNDCP_SUBOPTION_CONTROL_SIGNAL:
-        pn_append_info(pinfo, dcp_item, ", Signal");
-        proto_item_append_text(block_item, "Control/Signal");
-        offset = dissect_pn_uint16(tvb, offset, pinfo, tree, hf_pn_dcp_block_qualifier, &block_qualifier);
-        block_length -= 2;
+    if (service_id == PNDCP_SERVICE_ID_SET && block_length == 0) {
+        pn_append_info(pinfo, dcp_item, ", Erroneous DCPSet block");
+        proto_item_append_text(block_item, "Control/Erroneous DCPSet block");
+    }
+    else {
+        switch (suboption) {
+        case PNDCP_SUBOPTION_CONTROL_START_TRANS:
+            pn_append_info(pinfo, dcp_item, ", Start-Trans");
+            proto_item_append_text(block_item, "Control/Start-Transaction");
+            offset = dissect_pn_uint16(tvb, offset, pinfo, tree, hf_pn_dcp_block_qualifier, &block_qualifier);
+            break;
+        case PNDCP_SUBOPTION_CONTROL_END_TRANS:
+            pn_append_info(pinfo, dcp_item, ", End-Trans");
+            proto_item_append_text(block_item, "Control/End-Transaction");
+            offset = dissect_pn_uint16(tvb, offset, pinfo, tree, hf_pn_dcp_block_qualifier, &block_qualifier);
+            break;
+        case PNDCP_SUBOPTION_CONTROL_SIGNAL:
+            pn_append_info(pinfo, dcp_item, ", Signal");
+            proto_item_append_text(block_item, "Control/Signal");
+            offset = dissect_pn_uint16(tvb, offset, pinfo, tree, hf_pn_dcp_block_qualifier, &block_qualifier);
+            block_length -= 2;
 
-        offset = dissect_pn_uint16(tvb, offset, pinfo, tree, hf_pn_dcp_suboption_control_signal_value, &u16SignalValue);
-        break;
-    case PNDCP_SUBOPTION_CONTROL_RESPONSE:
-        proto_item_append_text(block_item, "Control/Response");
-        offset = dissect_PNDCP_Option(tvb, offset, pinfo, tree, block_item, hf_pn_dcp_suboption_control_option,
-            FALSE /* append_col */);
-        block_error = tvb_get_guint8 (tvb, offset);
-        if (tree) {
-            item = proto_tree_add_uint(tree, hf_pn_dcp_block_error, tvb, offset, 1, block_error);
+            offset = dissect_pn_uint16(tvb, offset, pinfo, tree, hf_pn_dcp_suboption_control_signal_value, &u16SignalValue);
+            break;
+        case PNDCP_SUBOPTION_CONTROL_RESPONSE:
+            proto_item_append_text(block_item, "Control/Response");
+            offset = dissect_PNDCP_Option(tvb, offset, pinfo, tree, block_item, hf_pn_dcp_suboption_control_option,
+                FALSE /* append_col */);
+            block_error = tvb_get_guint8(tvb, offset);
+            if (tree) {
+                item = proto_tree_add_uint(tree, hf_pn_dcp_block_error, tvb, offset, 1, block_error);
+            }
+            offset += 1;
+            if (block_error != 0) {
+                expert_add_info_format(pinfo, item, &ei_pn_dcp_block_error_unknown, "%s",
+                    val_to_str(block_error, pn_dcp_block_error, "Unknown"));
+            }
+            info_str = wmem_strdup_printf(pinfo->pool, ", Response(%s)",
+                val_to_str(block_error, pn_dcp_block_error, "Unknown"));
+            pn_append_info(pinfo, dcp_item, info_str);
+            proto_item_append_text(block_item, ", BlockError: %s",
+                val_to_str(block_error, pn_dcp_block_error, "Unknown"));
+
+            break;
+        case PNDCP_SUBOPTION_CONTROL_FACT_RESET:
+            pn_append_info(pinfo, dcp_item, ", Reset FactorySettings");
+            proto_item_append_text(block_item, "Control/Reset FactorySettings");
+            block_length -= 2;
+            offset = dissect_pn_uint16(tvb, offset, pinfo, tree, hf_pn_dcp_blockqualifier, &BlockQualifier);
+            proto_item_append_text(block_item, ", BlockQualifier: %s",
+                val_to_str(BlockQualifier, pn_dcp_suboption_other, "reserved"));
+            block_length -= 2;
+            break;
+
+        case PNDCP_SUBOPTION_CONTROL_RESET_TO_FACT:
+            pn_append_info(pinfo, dcp_item, ", Reset to Factory");
+            proto_item_append_text(block_item, "Reset to FactorySettings");
+
+            offset = dissect_pn_uint16(tvb, offset, pinfo, tree, hf_pn_dcp_blockqualifier_r2f, &BlockQualifier);
+            proto_item_append_text(block_item, ", BlockQualifier: %s",
+                val_to_str(BlockQualifier, pn_dcp_BlockQualifier, "reserved"));
+            block_length -= 2;
+
+            break;
+        default:
+            offset = dissect_pn_undecoded(tvb, offset, pinfo, tree, block_length);
         }
-        offset += 1;
-        if (block_error != 0) {
-            expert_add_info_format(pinfo, item, &ei_pn_dcp_block_error_unknown, "%s",
-                                    val_to_str(block_error, pn_dcp_block_error, "Unknown"));
-        }
-        info_str = wmem_strdup_printf(wmem_packet_scope(), ", Response(%s)",
-                                      val_to_str(block_error, pn_dcp_block_error, "Unknown"));
-        pn_append_info(pinfo, dcp_item, info_str);
-        proto_item_append_text(block_item, ", BlockError: %s",
-                                    val_to_str(block_error, pn_dcp_block_error, "Unknown"));
-
-        break;
-    case PNDCP_SUBOPTION_CONTROL_FACT_RESET:
-        pn_append_info(pinfo, dcp_item, ", Reset FactorySettings");
-        proto_item_append_text(block_item, "Control/Reset FactorySettings");
-        block_length -= 2;
-        offset = dissect_pn_uint16(tvb, offset, pinfo, tree, hf_pn_dcp_blockqualifier, &BlockQualifier);
-        proto_item_append_text(block_item, ", BlockQualifier: %s",
-            val_to_str(BlockQualifier, pn_dcp_suboption_other, "reserved"));
-        block_length -= 2;
-        break;
-
-    case PNDCP_SUBOPTION_CONTROL_RESET_TO_FACT:
-        pn_append_info(pinfo, dcp_item, ", Reset to Factory");
-        proto_item_append_text(block_item, "Reset to FactorySettings");
-
-        offset = dissect_pn_uint16(tvb, offset, pinfo, tree, hf_pn_dcp_blockqualifier_r2f, &BlockQualifier);
-        proto_item_append_text(block_item, ", BlockQualifier: %s",
-            val_to_str(BlockQualifier, pn_dcp_BlockQualifier, "reserved"));
-        block_length -= 2;
-
-        break;
-    default:
-        offset = dissect_pn_undecoded(tvb, offset, pinfo, tree, block_length);
     }
 
     return offset;
@@ -1231,6 +1299,7 @@ dissect_PNDCP_Block(tvbuff_t *tvb, int offset, packet_info *pinfo,
     {
         pn_append_info(pinfo, dcp_item, ", Reserved");
         proto_item_append_text(block_item, "Reserved");
+        /* there isn't a predefined suboption type for reserved option, rest of the block will be seen as padding */
     }
 
     proto_item_set_len(block_item, offset-ori_offset);
@@ -1307,7 +1376,7 @@ dissect_PNDCP_PDU(tvbuff_t *tvb,
         return;
     }
 
-    xid_str = wmem_strdup_printf(wmem_packet_scope(), ", Xid:0x%x", xid);
+    xid_str = wmem_strdup_printf(pinfo->pool, ", Xid:0x%x", xid);
     pn_append_info(pinfo, dcp_item, xid_str);
 
     /* dissect a number of blocks (depending on the remaining length) */
@@ -1535,6 +1604,46 @@ proto_register_pn_dcp (void)
             FT_UINT16, BASE_HEX, NULL, 0x0,
             NULL, HFILL }},
 
+        { &hf_pn_dcp_rsi_properties_value,
+          { "RsiPropertiesValue", "pn_dcp.suboption_device_rsi_properties_value",
+            FT_UINT16, BASE_HEX, 0, 0x0,
+            NULL, HFILL } },
+
+        { &hf_pn_dcp_rsi_properties_value_bit0,
+          { "IP Stack", "pn_dcp.suboption_device_rsi_properties_value.bit0",
+            FT_BOOLEAN, 16, TFS(&pn_dcp_rsi_properties_value_bit), 0x0001,
+            NULL, HFILL } },
+
+        { &hf_pn_dcp_rsi_properties_value_bit1,
+          { "CLRPC Interface", "pn_dcp.suboption_device_rsi_properties_value.bit1",
+            FT_BOOLEAN, 16, TFS(&pn_dcp_rsi_properties_value_bit), 0x0002,
+            NULL, HFILL } },
+
+        { &hf_pn_dcp_rsi_properties_value_bit2,
+          { "RSI AR Interface", "pn_dcp.suboption_device_rsi_properties_value.bit2",
+            FT_BOOLEAN, 16, TFS(&pn_dcp_rsi_properties_value_bit), 0x0004,
+            NULL, HFILL } },
+
+        { &hf_pn_dcp_rsi_properties_value_bit3,
+          { "RSI AR Read Implicit Interface", "pn_dcp.suboption_device_rsi_properties_value.bit3",
+            FT_BOOLEAN, 16, TFS(&pn_dcp_rsi_properties_value_bit), 0x0008,
+            NULL, HFILL } },
+
+        { &hf_pn_dcp_rsi_properties_value_bit4,
+          { "RSI CIM Interface", "pn_dcp.suboption_device_rsi_properties_value.bit4",
+            FT_BOOLEAN, 16, TFS(&pn_dcp_rsi_properties_value_bit), 0x0010,
+            NULL, HFILL } },
+
+        { &hf_pn_dcp_rsi_properties_value_bit5,
+          { "RSI CIM Read Implicit Interface", "pn_dcp.suboption_device_rsi_properties_value.bit5",
+            FT_BOOLEAN, 16, TFS(&pn_dcp_rsi_properties_value_bit), 0x0020,
+            NULL, HFILL } },
+
+        { &hf_pn_dcp_rsi_properties_value_otherbits,
+          { "RsiPropertiesValue.Bit6-15", "pn_dcp.suboption_device_rsi_properties_value.otherbits",
+            FT_UINT16, BASE_HEX, NULL, 0xFFC0,
+            NULL, HFILL } },
+
         { &hf_pn_dcp_suboption_dhcp,
           { "Suboption", "pn_dcp.suboption_dhcp",
             FT_UINT8, BASE_DEC, VALS(pn_dcp_suboption_dhcp), 0x0,
@@ -1604,7 +1713,8 @@ proto_register_pn_dcp (void)
 
     static gint *ett[] = {
         &ett_pn_dcp,
-        &ett_pn_dcp_block
+        &ett_pn_dcp_block,
+        &ett_pn_dcp_rsi_properties_value
     };
 
     static ei_register_info ei[] = {

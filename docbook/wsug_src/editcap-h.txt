@@ -1,4 +1,4 @@
-Editcap (Wireshark) 3.4.9 (v3.4.9rc0-5-g9ce83d4cc5c9)
+Editcap (Wireshark) 3.6.0 (v3.6.0rc0-1-gc2f233b89c4a)
 Edit and/or translate the format of capture files.
 See https://www.wireshark.org for more information.
 
@@ -9,10 +9,13 @@ A single packet or a range of packets can be selected.
 
 Packet selection:
   -r                     keep the selected packets; default is to delete them.
-  -A <start time>        only output packets whose timestamp is after (or equal
-                         to) the given time (format as YYYY-MM-DD hh:mm:ss[.nnnnnnnnn]).
-  -B <stop time>         only output packets whose timestamp is before the
-                         given time (format as YYYY-MM-DD hh:mm:ss[.nnnnnnnnn]).
+  -A <start time>        only read packets whose timestamp is after (or equal
+                         to) the given time.
+  -B <stop time>         only read packets whose timestamp is before the
+                         given time.
+                         Time format for -A/-B options is
+                         YYYY-MM-DDThh:mm:ss[.nnnnnnnnn][Z|+-hh:mm]
+                         Unix epoch timestamps are also supported.
 
 Duplicate packet removal:
   --novlan               remove vlan info from packets before checking for duplicates.

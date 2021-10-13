@@ -49,6 +49,7 @@
  * RFC 4388: Dynamic Host Configuration Protocol (DHCP) Leasequery
  * RFC 4578: Dynamic Host Configuration Protocol (DHCP) Options for PXE
  * RFC 4776: Dynamic Host Configuration Protocol (DHCPv4 and DHCPv6) Option for Civic Addresses Configuration Information
+ * RFC 5192: DHCP Options for Protocol for Carrying Authentication for Network Access (PANA) Authentication Agent
  * RFC 5223: Discovering Location-to-Service Translation (LoST) Servers Using the Dynamic Host Configuration Protocol (DHCP)
  * RFC 5417: CAPWAP Access Controller DHCP Option
  * RFC 5969: IPv6 Rapid Deployment on IPv4 Infrastructures (6rd)
@@ -580,6 +581,7 @@ static int hf_dhcp_option125_cl_mib_environment_indicator_option = -1; /* 125:CL
 static int hf_dhcp_option125_cl_modem_capabilities = -1;		/* 125:CL 5 */
 
 static int hf_dhcp_option_subnet_selection_option = -1;			/* 118 */
+static int hf_dhcp_option_pana_agent = -1;				/* 136 */
 static int hf_dhcp_option_lost_server_domain_name = -1;			/* 137 */
 static int hf_dhcp_option_capwap_access_controller = -1;		/* 138 */
 static int hf_dhcp_option_andsf_server = -1;				/* 142 */
@@ -1369,7 +1371,7 @@ static const string_string option242_avaya_static_vals[] = {
 #define DHCP_OPT_NUM	256
 
 /* All of the options that have a "basic" type that can be handled by dissect_dhcpopt_basic_type() */
-#define DHCP_OPTION_BASICTYPE_RANGE "1-20,22-32,34-42,44-51,53-54,56-59,64-76,86-87,91-92,100-101,112-113,116,118,137-138,142,150,153,156-157,161,209-210,252"
+#define DHCP_OPTION_BASICTYPE_RANGE "1-20,22-32,34-42,44-51,53-54,56-59,64-76,86-87,91-92,100-101,112-113,116,118,136-138,142,150,153,156-157,161,209-210,252"
 
 /* Re-define structure.	 Values to be updated by dhcp_init_protocol */
 static struct opt_info dhcp_opt[DHCP_OPT_NUM];
@@ -1511,7 +1513,7 @@ static struct opt_info default_dhcp_opt[DHCP_OPT_NUM] = {
 /* 133 */ { "PXE - undefined (vendor specific)",	opaque, NULL },
 /* 134 */ { "PXE - undefined (vendor specific)",	opaque, NULL },
 /* 135 */ { "PXE - undefined (vendor specific)",	opaque, NULL },
-/* 136 */ { "OPTION_PANA_AGENT [TODO:RFC5192]",		opaque, NULL },
+/* 136 */ { "PANA Authentication Agent",		ipv4_list, &hf_dhcp_option_pana_agent },
 /* 137 */ { "LoST Server Domain Name",			string, &hf_dhcp_option_lost_server_domain_name },
 /* 138 */ { "CAPWAP Access Controllers",		ipv4_list, &hf_dhcp_option_capwap_access_controller },
 /* 139 */ { "IPv4 Address-MoS",				opaque, NULL },
@@ -1742,7 +1744,7 @@ dhcp_handle_basic_types(packet_info *pinfo, proto_tree *tree, proto_item *item, 
 			proto_tree_add_item(tree, *hf_default->ipv4, tvb, offset, 4, ENC_BIG_ENDIAN);
 
 		/* Show IP address in root of option */
-		proto_item_append_text(tree, " (%s)", tvb_ip_to_str(tvb, offset));
+		proto_item_append_text(tree, " (%s)", tvb_ip_to_str(pinfo->pool, tvb, offset));
 		consumed = 4;
 		break;
 
@@ -2989,7 +2991,7 @@ dissect_dhcpopt_classless_static_route(tvbuff_t *tvb, packet_info *pinfo, proto_
 				proto_item_append_text(route_item, ".0");
 			proto_item_append_text(route_item, "/%d", mask_width);
 		}
-		proto_item_append_text(route_item, "-%s", tvb_ip_to_str(tvb, offset));
+		proto_item_append_text(route_item, "-%s", tvb_ip_to_str(pinfo->pool, tvb, offset));
 		offset += 4;
 	}
 
@@ -5693,7 +5695,7 @@ dissect_packetcable_mta_cap(proto_tree *v_tree, packet_info *pinfo, tvbuff_t *tv
 
 				ti = proto_tree_add_uint_format(v_tree, hf_dhcp_pkt_mta_cap_type,
 				    tvb, off, 2, raw_val, "0x%s: %s = ",
-				    tvb_format_text(tvb, off, 2),
+				    tvb_format_text(pinfo->pool, tvb, off, 2),
 				    val_to_str_const(raw_val, pkt_mdc_type_vals, "unknown"));
 				proto_item_set_len(ti, (tlv_len * 2) + 4);
 				switch (raw_val) {
@@ -5703,14 +5705,14 @@ dissect_packetcable_mta_cap(proto_tree *v_tree, packet_info *pinfo, tvbuff_t *tv
 					proto_item_append_text(ti,
 							       "%s (%s)",
 							       val_to_str_const(raw_val, pkt_mdc_version_vals, "Reserved"),
-							       tvb_format_stringzpad(tvb, off + 4, 2) );
+							       tvb_format_stringzpad(pinfo->pool, tvb, off + 4, 2) );
 					break;
 
 				case PKT_MDC_TEL_END:
 				case PKT_MDC_IF_INDEX:
 					proto_item_append_text(ti,
 							       "%s",
-							       tvb_format_stringzpad(tvb, off + 4, 2) );
+							       tvb_format_stringzpad(pinfo->pool, tvb, off + 4, 2) );
 					break;
 
 				case PKT_MDC_TGT:
@@ -5740,7 +5742,7 @@ dissect_packetcable_mta_cap(proto_tree *v_tree, packet_info *pinfo, tvbuff_t *tv
 					proto_item_append_text(ti,
 							       "%s (%s)",
 							       val_to_str_const(raw_val, pkt_mdc_boolean_vals, "unknown"),
-							       tvb_format_stringzpad(tvb, off + 4, 2) );
+							       tvb_format_stringzpad(pinfo->pool, tvb, off + 4, 2) );
 					break;
 
 				case PKT_MDC_SUPP_CODECS:
@@ -5751,7 +5753,7 @@ dissect_packetcable_mta_cap(proto_tree *v_tree, packet_info *pinfo, tvbuff_t *tv
 								       "%s%s (%s)",
 								       plurality(i + 1, "", ", "),
 								       val_to_str_const(raw_val, pkt_mdc_codec_vals, "unknown"),
-								       tvb_format_stringzpad(tvb, off + 4 + (i * 2), 2) );
+								       tvb_format_stringzpad(pinfo->pool, tvb, off + 4 + (i * 2), 2) );
 					}
 					break;
 
@@ -5769,7 +5771,7 @@ dissect_packetcable_mta_cap(proto_tree *v_tree, packet_info *pinfo, tvbuff_t *tv
 					proto_item_append_text(ti,
 							       "%s (%s)",
 							       val_to_str_const(raw_val, pkt_mdc_t38_version_vals, "unknown"),
-							       tvb_format_stringzpad(tvb, off + 4, 2) );
+							       tvb_format_stringzpad(pinfo->pool, tvb, off + 4, 2) );
 					break;
 
 				case PKT_MDC_T38_EC:
@@ -5777,7 +5779,7 @@ dissect_packetcable_mta_cap(proto_tree *v_tree, packet_info *pinfo, tvbuff_t *tv
 					proto_item_append_text(ti,
 							       "%s (%s)",
 							       val_to_str_const(raw_val, pkt_mdc_t38_ec_vals, "unknown"),
-							       tvb_format_stringzpad(tvb, off + 4, 2) );
+							       tvb_format_stringzpad(pinfo->pool, tvb, off + 4, 2) );
 					break;
 
 				case PKT_MDC_MIBS:
@@ -5787,7 +5789,7 @@ dissect_packetcable_mta_cap(proto_tree *v_tree, packet_info *pinfo, tvbuff_t *tv
 				default:
 					proto_item_append_text(ti,
 							       "%s",
-							       tvb_format_stringzpad(tvb, off + 4, tlv_len * 2) );
+							       tvb_format_stringzpad(pinfo->pool, tvb, off + 4, tlv_len * 2) );
 					break;
 				}
 			}
@@ -6637,7 +6639,7 @@ dissect_packetcable_i05_ccc(packet_info *pinfo, proto_item *v_ti, proto_tree *v_
 	case PKT_CCC_KRB_REALM:
 	case PKT_CCC_CMS_FQDN:
 		proto_item_append_text(vti, "%s (%u byte%s)",
-				       tvb_format_stringzpad(tvb, suboptoff, subopt_len),
+				       tvb_format_stringzpad(pinfo->pool, tvb, suboptoff, subopt_len),
 				       subopt_len,
 				       plurality(subopt_len, "", "s") );
 		suboptoff += subopt_len;
@@ -6769,7 +6771,7 @@ dissect_packetcable_ietf_ccc(packet_info *pinfo, proto_item *v_ti, proto_tree *v
 			return (optend);
 		}
 		proto_item_append_text(vti, "%s (%u byte%s%s)",
-				       tvb_ip_to_str(tvb, suboptoff),
+				       tvb_ip_to_str(pinfo->pool, tvb, suboptoff),
 				       subopt_len,
 				       plurality(subopt_len, "", "s"),
 				       subopt_len != 4 ? " [Invalid]" : "");
@@ -6797,7 +6799,7 @@ dissect_packetcable_ietf_ccc(packet_info *pinfo, proto_item *v_ti, proto_tree *v
 				return (optend);
 			}
 			proto_item_append_text(vti, "%s (%u byte%s%s)",
-					       tvb_ip_to_str(tvb, suboptoff),
+					       tvb_ip_to_str(pinfo->pool, tvb, suboptoff),
 					       subopt_len,
 					       plurality(subopt_len, "", "s"),
 					       subopt_len != 5 ? " [Invalid]" : "");
@@ -7254,11 +7256,21 @@ static stat_tap_table_item dhcp_stat_fields[] = {{TABLE_ITEM_STRING, TAP_ALIGN_L
 
 static void dhcp_stat_init(stat_tap_table_ui* new_stat)
 {
+	const char *table_name = "DHCP Statistics";
 	int num_fields = sizeof(dhcp_stat_fields)/sizeof(stat_tap_table_item);
-	stat_tap_table* table = stat_tap_init_table("DHCP Statistics", num_fields, 0, NULL);
+	stat_tap_table *table;
 	int i = 0;
 	stat_tap_table_item_type items[sizeof(dhcp_stat_fields)/sizeof(stat_tap_table_item)];
 
+	table = stat_tap_find_table(new_stat, table_name);
+	if (table) {
+		if (new_stat->stat_tap_reset_table_cb) {
+			new_stat->stat_tap_reset_table_cb(table);
+		}
+		return;
+	}
+
+	table = stat_tap_init_table(table_name, num_fields, 0, NULL);
 	stat_tap_add_table(new_stat, table);
 
 	/* Add a row for each value type */
@@ -7281,14 +7293,13 @@ dhcp_stat_packet(void *tapdata, packet_info *pinfo _U_, epan_dissect_t *edt _U_,
 	const char* value = (const char*)data;
 	stat_tap_table* table;
 	stat_tap_table_item_type* msg_data;
-	guint i = 0;
 	gint idx;
 
 	idx = str_to_val_idx(value, opt53_text);
 	if (idx < 0)
 		return TAP_PACKET_DONT_REDRAW;
 
-	table = g_array_index(stat_data->stat_tap_data->tables, stat_tap_table*, i);
+	table = g_array_index(stat_data->stat_tap_data->tables, stat_tap_table*, 0);
 	msg_data = stat_tap_get_field_data(table, idx, PACKET_COLUMN);
 	msg_data->value.uint_value++;
 	stat_tap_set_field_data(table, idx, PACKET_COLUMN, msg_data);
@@ -9675,6 +9686,11 @@ proto_register_dhcp(void)
 		  { "Subnet Selection Option", "dhcp.option.subnet_selection_option",
 		    FT_IPv4, BASE_NONE, NULL, 0x00,
 		    "Option 118: Subnet Selection Option", HFILL }},
+
+		{ &hf_dhcp_option_pana_agent,
+		  { "PAA IPv4 Address", "dhcp.option.pana_agent",
+		    FT_IPv4, BASE_NONE, NULL, 0x0,
+		    "Protocol for Carrying Authentication for Network Access (PANA) Authentication Agents IPv4 Address", HFILL }},
 
 		{ &hf_dhcp_option_lost_server_domain_name,
 		  { "LoST Server Domain Name", "dhcp.option.lost_server_domain_name",

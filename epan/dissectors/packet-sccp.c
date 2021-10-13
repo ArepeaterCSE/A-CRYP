@@ -711,6 +711,7 @@ static expert_field ei_sccp_gt_digits_missing = EI_INIT;
 static gboolean sccp_reassemble = TRUE;
 static gboolean show_key_params = FALSE;
 static gboolean set_addresses = FALSE;
+static gboolean dt1_ignore_length = FALSE;
 
 static int ss7pc_address_type = -1;
 
@@ -933,7 +934,7 @@ sccp_reassemble_fragments(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree,
 
 #define RETURN_FALSE \
   do { \
-    /*g_warning("Frame %d not protocol %d @ line %d", frame_num, my_mtp3_standard, __LINE__);*/ \
+    /*ws_warning("Frame %d not protocol %d @ line %d", frame_num, my_mtp3_standard, __LINE__);*/ \
     return FALSE; \
   } while (0)
 
@@ -1461,8 +1462,8 @@ get_sccp_assoc(packet_info *pinfo, guint offset, sccp_decode_context_t* value)
   if (value->assoc)
     return value->assoc;
 
-  opck = opc->type == ss7pc_address_type ? mtp3_pc_hash((const mtp3_addr_pc_t *)opc->data) : g_str_hash(address_to_str(wmem_packet_scope(), opc));
-  dpck = dpc->type == ss7pc_address_type ? mtp3_pc_hash((const mtp3_addr_pc_t *)dpc->data) : g_str_hash(address_to_str(wmem_packet_scope(), dpc));
+  opck = opc->type == ss7pc_address_type ? mtp3_pc_hash((const mtp3_addr_pc_t *)opc->data) : g_str_hash(address_to_str(pinfo->pool, opc));
+  dpck = dpc->type == ss7pc_address_type ? mtp3_pc_hash((const mtp3_addr_pc_t *)dpc->data) : g_str_hash(address_to_str(pinfo->pool, dpc));
 
 
   switch (value->message_type) {
@@ -1756,12 +1757,12 @@ dissect_sccp_gt_address_information(tvbuff_t *tvb, packet_info *pinfo,
     even_signal = tvb_get_guint8(tvb, offset) & GT_EVEN_SIGNAL_MASK;
     even_signal >>= GT_EVEN_SIGNAL_SHIFT;
 
-    g_strlcat(gt_digits, val_to_str(odd_signal, sccp_address_signal_values,
+    (void) g_strlcat(gt_digits, val_to_str(odd_signal, sccp_address_signal_values,
                                     "Unknown: %d"), GT_MAX_SIGNALS+1);
 
     /* If the last signal is NOT filler */
     if (offset != (length - 1) || even_length == TRUE)
-      g_strlcat(gt_digits, val_to_str(even_signal, sccp_address_signal_values,
+      (void) g_strlcat(gt_digits, val_to_str(even_signal, sccp_address_signal_values,
                                       "Unknown: %d"), GT_MAX_SIGNALS+1);
 
     offset += GT_SIGNAL_LENGTH;
@@ -1770,7 +1771,7 @@ dissect_sccp_gt_address_information(tvbuff_t *tvb, packet_info *pinfo,
   if (is_connectionless(sccp_info->message_type) && sccp_info->sccp_msg) {
     guint8 **gt_ptr = called ? &(sccp_info->sccp_msg->data.ud.called_gt) : &(sccp_info->sccp_msg->data.ud.calling_gt);
 
-    *gt_ptr  = (guint8 *)wmem_strdup(wmem_packet_scope(), gt_digits);
+    *gt_ptr  = (guint8 *)wmem_strdup(pinfo->pool, gt_digits);
   }
 
   digits_item = proto_tree_add_string(tree, called ? hf_sccp_called_gt_digits
@@ -2810,7 +2811,7 @@ dissect_sccp_optional_parameters(tvbuff_t *tvb, packet_info *pinfo,
 static sccp_msg_info_t *
 new_ud_msg(packet_info *pinfo, guint32 msg_type _U_)
 {
-  sccp_msg_info_t *m = wmem_new0(wmem_packet_scope(), sccp_msg_info_t);
+  sccp_msg_info_t *m = wmem_new0(pinfo->pool, sccp_msg_info_t);
   m->framenum = pinfo->num;
   m->data.ud.calling_gt = NULL;
   m->data.ud.called_gt = NULL;
@@ -3092,6 +3093,8 @@ dissect_sccp_message(tvbuff_t *tvb, packet_info *pinfo, proto_tree *sccp_tree,
     break;
 
   case SCCP_MSG_TYPE_DT1:
+  {
+    gint remaining_length;
     source_local_ref = tvb_get_letoh24(tvb, offset);
     offset += dissect_sccp_parameter(tvb, pinfo, sccp_tree, tree,
                                      PARAMETER_DESTINATION_LOCAL_REFERENCE,
@@ -3116,7 +3119,12 @@ dissect_sccp_message(tvbuff_t *tvb, packet_info *pinfo, proto_tree *sccp_tree,
                                       PARAMETER_DATA, variable_pointer1, &sccp_info);
 
     } else {
-      new_tvb = sccp_reassemble_fragments(tvb, pinfo, tree, variable_pointer1, source_local_ref, more);
+      remaining_length = tvb_reported_length_remaining(tvb, variable_pointer1 + 1);
+      if(dt1_ignore_length && remaining_length > 255) {
+        new_tvb = tvb_new_subset_length(tvb, variable_pointer1 + 1, remaining_length);
+      } else {
+        new_tvb = sccp_reassemble_fragments(tvb, pinfo, tree, variable_pointer1, source_local_ref, more);
+      }
 
       if (new_tvb)
         dissect_sccp_data_param(new_tvb, pinfo, tree, sccp_info.assoc);
@@ -3124,6 +3132,7 @@ dissect_sccp_message(tvbuff_t *tvb, packet_info *pinfo, proto_tree *sccp_tree,
 
     /* End reassemble */
     break;
+  }
 
   case SCCP_MSG_TYPE_DT2:
     offset += dissect_sccp_parameter(tvb, pinfo, sccp_tree, tree,
@@ -3707,7 +3716,7 @@ proto_register_sccp(void)
     },
     { &hf_sccp_called_gt_tt,
       { "Translation Type", "sccp.called.tt",
-        FT_UINT8, BASE_HEX, NULL, 0x0,
+        FT_UINT8, BASE_HEX_DEC, NULL, 0x0,
         NULL, HFILL }
     },
     { &hf_sccp_called_gt_np,
@@ -3827,7 +3836,7 @@ proto_register_sccp(void)
     },
     { &hf_sccp_calling_gt_tt,
       { "Translation Type", "sccp.calling.tt",
-        FT_UINT8, BASE_HEX, NULL, 0x0,
+        FT_UINT8, BASE_HEX_DEC, NULL, 0x0,
         NULL, HFILL }
     },
     { &hf_sccp_calling_gt_np,
@@ -4195,6 +4204,11 @@ proto_register_sccp(void)
   prefs_register_string_preference(sccp_module, "default_payload", "Default Payload",
                                    "The protocol which should be used to dissect the payload if nothing else has claimed it",
                                    &default_payload);
+
+  prefs_register_bool_preference(sccp_module, "dt1_ignore_length", "Ignore length in DT1",
+                                 "Use all bytes for data payload. Overcome 255 bytes limit of SCCP stadard."
+                                 "  (Some tracing tool save information without DT1 segmentation of 255 bytes)",
+                                 &dt1_ignore_length);
 
   register_init_routine(&init_sccp);
   reassembly_table_register(&sccp_xudt_msg_reassembly_table,

@@ -21,6 +21,7 @@
 
 #include <ui/qt/utils/qt_ui_utils.h>
 #include <wsutil/file_util.h>
+#include <wsutil/ws_assert.h>
 
 #include <QVector>
 
@@ -48,6 +49,13 @@ DecodeAsModel::DecodeAsModel(QObject *parent, capture_file *cf) :
     QAbstractTableModel(parent),
     cap_file_(cf)
 {
+}
+
+DecodeAsModel::~DecodeAsModel()
+{
+    foreach(DecodeAsItem* item, decode_as_items_)
+        delete item;
+    decode_as_items_.clear();
 }
 
 Qt::ItemFlags DecodeAsModel::flags(const QModelIndex &index) const
@@ -192,7 +200,7 @@ QVariant DecodeAsModel::headerData(int section, Qt::Orientation orientation, int
     case colProtocol:
         return tr("Current");
     default:
-        g_assert_not_reached();
+        ws_assert_not_reached();
     }
 
     return QVariant();
@@ -400,6 +408,8 @@ void DecodeAsModel::clearAll()
         return;
 
     beginResetModel();
+    foreach(DecodeAsItem* item, decode_as_items_)
+        delete item;
     decode_as_items_.clear();
     endResetModel();
 }
@@ -539,7 +549,7 @@ QString DecodeAsModel::entryString(const gchar *table_name, gconstpointer value)
                 break;
 
             default:
-                g_assert_not_reached();
+                ws_assert_not_reached();
                 break;
             }
             entry_str = QString("%1").arg(int_to_qstring(num_val, width, 16));
@@ -569,7 +579,7 @@ QString DecodeAsModel::entryString(const gchar *table_name, gconstpointer value)
         return "0";
 
     default:
-        g_assert_not_reached();
+        ws_assert_not_reached();
         break;
     }
     return entry_str;
@@ -815,15 +825,3 @@ void DecodeAsModel::applyChanges()
     }
     prefs_apply_all();
 }
-
-/* * Editor modelines
- *
- * Local Variables:
- * c-basic-offset: 4
- * tab-width: 8
- * indent-tabs-mode: nil
- * End:
- *
- * ex: set shiftwidth=4 tabstop=8 expandtab:
- * :indentSize=4:tabSize=8:noTabs=true:
- */

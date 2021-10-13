@@ -19,11 +19,11 @@
 
 #include <epan/prefs.h>
 #include <epan/to_str.h>
+#include <wsutil/wslog.h>
 
 #include "ui/capture_ui_utils.h"
 #include "ui/capture_globals.h"
 #include "ui/iface_lists.h"
-#include "../log.h"
 
 /*
  * Try to populate the given device with options (like capture filter) from
@@ -225,9 +225,9 @@ scan_local_interfaces(void (*update_cb)(void))
         }
         device.type = if_info->type;
         monitor_mode = prefs_capture_device_monitor_mode(if_info->name);
-        caps = capture_get_if_capabilities(if_info->name, monitor_mode, NULL, NULL, update_cb);
+        caps = capture_get_if_capabilities(if_info->name, monitor_mode, NULL, NULL, NULL, update_cb);
         for (; (curr_addr = g_slist_nth(if_info->addrs, ips)) != NULL; ips++) {
-            temp_addr = (if_addr_t *)g_malloc0(sizeof(if_addr_t));
+            temp_addr = g_new0(if_addr_t, 1);
             if (ips != 0) {
                 g_string_append(ip_str, "\n");
             }
@@ -290,7 +290,7 @@ scan_local_interfaces(void (*update_cb)(void))
              */
             for (lt_entry = caps->data_link_types; lt_entry != NULL; lt_entry = g_list_next(lt_entry)) {
                 data_link_info = (data_link_info_t *)lt_entry->data;
-                link = (link_row *)g_malloc(sizeof(link_row));
+                link = g_new(link_row, 1);
                 if (data_link_info->description != NULL) {
                     link->dlt = data_link_info->dlt;
                     link->name = g_strdup(data_link_info->description);
@@ -433,7 +433,7 @@ fill_in_local_interfaces(void(*update_cb)(void))
 
     /* record the time we started, so we can log total time later */
     start_time = g_get_monotonic_time();
-    g_log(LOG_DOMAIN_MAIN, G_LOG_LEVEL_INFO, "fill_in_local_interfaces() starts");
+    ws_log(LOG_DOMAIN_MAIN, LOG_LEVEL_INFO, "fill_in_local_interfaces() starts");
 
     if (!initialized) {
         /* do the actual work */
@@ -443,7 +443,7 @@ fill_in_local_interfaces(void(*update_cb)(void))
     /* log how long it took */
     elapsed = (g_get_monotonic_time() - start_time) / 1e6;
 
-    g_log(LOG_DOMAIN_MAIN, G_LOG_LEVEL_INFO, "fill_in_local_interfaces() ends, taking %.3fs", elapsed);
+    ws_log(LOG_DOMAIN_MAIN, LOG_LEVEL_INFO, "fill_in_local_interfaces() ends, taking %.3fs", elapsed);
 }
 
 void
@@ -500,16 +500,3 @@ update_local_interfaces(void)
     }
 }
 #endif /* HAVE_LIBPCAP */
-
-/*
- * Editor modelines
- *
- * Local Variables:
- * c-basic-offset: 4
- * tab-width: 8
- * indent-tabs-mode: nil
- * End:
- *
- * ex: set shiftwidth=4 tabstop=8 expandtab:
- * :indentSize=4:tabSize=8:noTabs=true:
- */

@@ -9,6 +9,7 @@
  */
 
 #include "config.h"
+#define WS_LOG_DOMAIN LOG_DOMAIN_EPAN
 
 #include <stdio.h>
 #include <string.h>
@@ -21,6 +22,8 @@
 #include <wsutil/sign_ext.h>
 #include <wsutil/utf8_entities.h>
 #include <wsutil/json_dumper.h>
+#include <wsutil/wslog.h>
+#include <wsutil/ws_assert.h>
 
 #include <ftypes/ftypes-int.h>
 
@@ -34,10 +37,9 @@
 #include "proto.h"
 #include "epan_dissect.h"
 #include "tvbuff.h"
-#include "wmem/wmem.h"
+#include <epan/wmem_scopes.h>
 #include "charsets.h"
 #include "column-utils.h"
-#include "to_str-int.h"
 #include "to_str.h"
 #include "osi-utils.h"
 #include "expert.h"
@@ -45,18 +47,12 @@
 #include "in_cksum.h"
 #include "register-int.h"
 
-#include <wsutil/ws_printf.h> /* ws_debug_printf */
 #include <wsutil/crash_info.h>
 #include <wsutil/epochs.h>
 
 /* Ptvcursor limits */
 #define SUBTREE_ONCE_ALLOCATION_NUMBER 8
 #define SUBTREE_MAX_LEVELS 256
-
-/* Throw an exception if our tree exceeds these. */
-/* XXX - These should probably be preferences */
-#define MAX_TREE_ITEMS (1 * 1000 * 1000)
-#define MAX_TREE_LEVELS (5 * 100)
 
 typedef struct __subtree_lvl {
 	gint        cursor_offset;
@@ -65,6 +61,7 @@ typedef struct __subtree_lvl {
 } subtree_lvl;
 
 struct ptvcursor {
+	wmem_allocator_t *scope;
 	subtree_lvl *pushed_tree;
 	guint8	     pushed_tree_index;
 	guint8	     pushed_tree_max;
@@ -112,17 +109,17 @@ struct ptvcursor {
 	*/								\
 	PTREE_DATA(tree)->count++;					\
 	PROTO_REGISTRAR_GET_NTH(hfindex, hfinfo);			\
-	if (PTREE_DATA(tree)->count > MAX_TREE_ITEMS) {			\
+	if (PTREE_DATA(tree)->count > prefs.gui_max_tree_items) {			\
 		free_block;						\
-		if (getenv("WIRESHARK_ABORT_ON_TOO_MANY_ITEMS") != NULL) \
-			g_error("Adding %s would put more than %d items in the tree -- possible infinite loop", \
-			    hfinfo->abbrev, MAX_TREE_ITEMS);		\
+		if (wireshark_abort_on_too_many_items) \
+			ws_error("Adding %s would put more than %d items in the tree -- possible infinite loop (max number of items can be increased in advanced preferences)", \
+			    hfinfo->abbrev, prefs.gui_max_tree_items);	\
 		/* Let the exception handler add items to the tree */	\
 		PTREE_DATA(tree)->count = 0;				\
 		THROW_MESSAGE(DissectorError,				\
-			wmem_strdup_printf(wmem_packet_scope(),		\
-			    "Adding %s would put more than %d items in the tree -- possible infinite loop", \
-			    hfinfo->abbrev, MAX_TREE_ITEMS));		\
+			wmem_strdup_printf(PNODE_POOL(tree),		\
+			    "Adding %s would put more than %d items in the tree -- possible infinite loop (max number of items can be increased in advanced preferences)", \
+			    hfinfo->abbrev, prefs.gui_max_tree_items));	\
 	}								\
 	if (!(PTREE_DATA(tree)->visible)) {				\
 		if (PTREE_FINFO(tree)) {				\
@@ -148,7 +145,7 @@ struct ptvcursor {
 /** See inlined comments.
  @param pi the created protocol item we're about to return */
 #define TRY_TO_FAKE_THIS_REPR(pi)	\
-	g_assert(pi);			\
+	ws_assert(pi);			\
 	if (!(PTREE_DATA(pi)->visible)) { \
 		/* If the tree (GUI) isn't visible it's pointless for us to generate the protocol \
 		 * items string representation */ \
@@ -188,7 +185,7 @@ struct ptvcursor {
 			   so only report if different... */ \
 			if ((start_values[m].value == current->value) && \
 			    (strcmp(start_values[m].strptr, current->strptr) != 0)) { \
-				g_warning("Field '%s' (%s) has a conflicting entry in its" \
+				ws_warning("Field '%s' (%s) has a conflicting entry in its" \
 					  " value_string: %" modifier "u is at indices %u (%s) and %u (%s)", \
 					  hfinfo->name, hfinfo->abbrev, \
 					  current->value, m, start_values[m].strptr, n, current->strptr); \
@@ -201,6 +198,8 @@ struct ptvcursor {
 
 static const char *hf_try_val_to_str(guint32 value, const header_field_info *hfinfo);
 static const char *hf_try_val64_to_str(guint64 value, const header_field_info *hfinfo);
+static int hfinfo_bitoffset(const header_field_info *hfinfo);
+static int hfinfo_mask_bitwidth(const header_field_info *hfinfo);
 static int hfinfo_container_bitwidth(const header_field_info *hfinfo);
 
 static void label_mark_truncated(char *label_str, gsize name_pos);
@@ -329,7 +328,7 @@ static void register_type_length_mismatch(void);
 static int proto_number_string_decoding_error = -1;
 static expert_field ei_number_string_decoding_failed_error = EI_INIT;
 static expert_field ei_number_string_decoding_erange_error = EI_INIT;
-static void register_number_string_decoding_error(void);
+static void register_number_string_decodinws_error(void);
 
 /* Handle string errors expert info */
 static int proto_string_errors = -1;
@@ -399,7 +398,7 @@ static GHashTable* prefixes = NULL;
 
 #define PROTO_REGISTRAR_GET_NTH(hfindex, hfinfo)						\
 	if((guint)hfindex >= gpa_hfinfo.len && wireshark_abort_on_dissector_bug)	\
-		g_error("Unregistered hf! index=%d", hfindex);					\
+		ws_error("Unregistered hf! index=%d", hfindex);					\
 	DISSECTOR_ASSERT_HINT((guint)hfindex < gpa_hfinfo.len, "Unregistered hf!");	\
 	DISSECTOR_ASSERT_HINT(gpa_hfinfo.hfi[hfindex] != NULL, "Unregistered hf!");	\
 	hfinfo = gpa_hfinfo.hfi[hfindex];
@@ -454,18 +453,21 @@ proto_compare_name(gconstpointer p1_arg, gconstpointer p2_arg)
 	return g_ascii_strcasecmp(p1->short_name, p2->short_name);
 }
 
-#ifdef HAVE_PLUGINS
 static GSList *dissector_plugins = NULL;
 
+#ifdef HAVE_PLUGINS
 void
 proto_register_plugin(const proto_plugin *plug)
 {
-	if (!plug) {
-		/* XXX print useful warning */
-		return;
-	}
 	dissector_plugins = g_slist_prepend(dissector_plugins, (proto_plugin *)plug);
 }
+#else /* HAVE_PLUGINS */
+void
+proto_register_plugin(const proto_plugin *plug _U_)
+{
+	ws_warning("proto_register_plugin: built without support for binary plugins");
+}
+#endif /* HAVE_PLUGINS */
 
 static void
 call_plugin_register_protoinfo(gpointer data, gpointer user_data _U_)
@@ -486,7 +488,6 @@ call_plugin_register_handoff(gpointer data, gpointer user_data _U_)
 		plug->register_handoff();
 	}
 }
-#endif /* HAVE_PLUGINS */
 
 /* initialize data structures and register protocols and fields */
 void
@@ -524,7 +525,7 @@ proto_init(GSList *register_all_plugin_protocols_list,
 	/* Register the pseudo-protocols used for exceptions. */
 	register_show_exception();
 	register_type_length_mismatch();
-	register_number_string_decoding_error();
+	register_number_string_decodinws_error();
 	register_string_errors();
 
 	/* Have each built-in dissector register its protocols, fields,
@@ -538,12 +539,10 @@ proto_init(GSList *register_all_plugin_protocols_list,
 		((void (*)(register_cb, gpointer))l->data)(cb, client_data);
 	}
 
-#ifdef HAVE_PLUGINS
 	/* Now call the registration routines for all dissector plugins. */
 	if (cb)
 		(*cb)(RA_PLUGIN_REGISTER, NULL, client_data);
 	g_slist_foreach(dissector_plugins, call_plugin_register_protoinfo, NULL);
-#endif
 
 	/* Now call the "handoff registration" routines of all built-in
 	   dissectors; those routines register the dissector in other
@@ -556,12 +555,10 @@ proto_init(GSList *register_all_plugin_protocols_list,
 		((void (*)(register_cb, gpointer))l->data)(cb, client_data);
 	}
 
-#ifdef HAVE_PLUGINS
 	/* Now do the same with dissector plugins. */
 	if (cb)
 		(*cb)(RA_PLUGIN_HANDOFF, NULL, client_data);
 	g_slist_foreach(dissector_plugins, call_plugin_register_handoff, NULL);
-#endif
 
 	/* sort the protocols by protocol name */
 	protocols = g_list_sort(protocols, proto_compare_name);
@@ -659,10 +656,8 @@ proto_cleanup(void)
 	proto_free_deregistered_fields();
 	proto_cleanup_base();
 
-#ifdef HAVE_PLUGINS
 	g_slist_free(dissector_plugins);
 	dissector_plugins = NULL;
-#endif
 }
 
 static gboolean
@@ -1098,21 +1093,21 @@ hfinfo_format_bytes(wmem_allocator_t *scope, const header_field_info *hfinfo,
 		 */
 		switch (FIELD_DISPLAY(hfinfo->display)) {
 		case SEP_DOT:
-			str = bytestring_to_str(scope, bytes, length, '.');
+			str = bytes_to_str_punct(scope, bytes, length, '.');
 			break;
 		case SEP_DASH:
-			str = bytestring_to_str(scope, bytes, length, '-');
+			str = bytes_to_str_punct(scope, bytes, length, '-');
 			break;
 		case SEP_COLON:
-			str = bytestring_to_str(scope, bytes, length, ':');
+			str = bytes_to_str_punct(scope, bytes, length, ':');
 			break;
 		case SEP_SPACE:
-			str = bytestring_to_str(scope, bytes, length, ' ');
+			str = bytes_to_str_punct(scope, bytes, length, ' ');
 			break;
 		case BASE_NONE:
 		default:
 			if (prefs.display_byte_fields_with_spaces) {
-				str = bytestring_to_str(scope, bytes, length, ' ');
+				str = bytes_to_str_punct(scope, bytes, length, ' ');
 			} else {
 				str = bytes_to_str(scope, bytes, length);
 			}
@@ -1133,15 +1128,12 @@ static void
 ptvcursor_new_subtree_levels(ptvcursor_t *ptvc)
 {
 	subtree_lvl *pushed_tree;
-	size_t pushed_tree_len = sizeof(subtree_lvl) * ptvc->pushed_tree_max;
 
 	DISSECTOR_ASSERT(ptvc->pushed_tree_max <= SUBTREE_MAX_LEVELS-SUBTREE_ONCE_ALLOCATION_NUMBER);
 	ptvc->pushed_tree_max += SUBTREE_ONCE_ALLOCATION_NUMBER;
 
-	pushed_tree = (subtree_lvl *)wmem_alloc(wmem_packet_scope(), sizeof(subtree_lvl) * ptvc->pushed_tree_max);
+	pushed_tree = (subtree_lvl *)wmem_realloc(ptvc->scope, (void *)ptvc->pushed_tree, sizeof(subtree_lvl) * ptvc->pushed_tree_max);
 	DISSECTOR_ASSERT(pushed_tree != NULL);
-	if (ptvc->pushed_tree)
-		memcpy(pushed_tree, ptvc->pushed_tree, pushed_tree_len);
 	ptvc->pushed_tree = pushed_tree;
 }
 
@@ -1157,11 +1149,12 @@ ptvcursor_free_subtree_levels(ptvcursor_t *ptvc)
 /* Allocates an initializes a ptvcursor_t with 3 variables:
  *	proto_tree, tvbuff, and offset. */
 ptvcursor_t *
-ptvcursor_new(proto_tree *tree, tvbuff_t *tvb, gint offset)
+ptvcursor_new(wmem_allocator_t *scope, proto_tree *tree, tvbuff_t *tvb, gint offset)
 {
 	ptvcursor_t *ptvc;
 
-	ptvc                    = wmem_new(wmem_packet_scope(), ptvcursor_t);
+	ptvc                    = wmem_new(scope, ptvcursor_t);
+	ptvc->scope             = scope;
 	ptvc->tree              = tree;
 	ptvc->tvb               = tvb;
 	ptvc->offset            = offset;
@@ -1441,7 +1434,7 @@ proto_tree_add_debug_text(proto_tree *tree, const char *format, ...)
 	va_start(ap, format);
 	vprintf(format, ap);
 	va_end(ap);
-	ws_debug_printf("\n");
+	printf("\n");
 
 	return pi;
 }
@@ -1460,7 +1453,7 @@ proto_tree_add_format_text(proto_tree *tree, tvbuff_t *tvb, gint start, gint len
 
 	TRY_TO_FAKE_THIS_REPR(pi);
 
-	proto_item_set_text(pi, "%s", tvb_format_text(tvb, start, length));
+	proto_item_set_text(pi, "%s", tvb_format_text(tree->tree_data->pinfo->pool, tvb, start, length));
 
 	return pi;
 }
@@ -2244,6 +2237,27 @@ get_time_value(proto_tree *tree, tvbuff_t *tvb, const gint start,
 			}
 			break;
 
+		case ENC_TIME_NSECS|ENC_BIG_ENDIAN:
+		case ENC_TIME_NSECS|ENC_LITTLE_ENDIAN:
+			/*
+			 * nanoseconds, 1 to 8 bytes.
+			 * For absolute times, it's nanoseconds since the
+			 * UN*X epoch.
+			 */
+
+			if (length >= 1 && length <= 8) {
+				guint64 nsecs;
+
+				nsecs = get_uint64_value(tree, tvb, start, length, encoding);
+				time_stamp->secs  = (time_t)(nsecs / 1000000000);
+				time_stamp->nsecs = (int)(nsecs % 1000000000);
+			} else {
+				time_stamp->secs  = 0;
+				time_stamp->nsecs = 0;
+				report_type_length_mismatch(tree, "a time-in-nanoseconds time stamp", length, (length < 4));
+			}
+			break;
+
 		case ENC_TIME_RFC_3971|ENC_BIG_ENDIAN:
 			/*
 			 * 1/64ths of a second since the UN*X epoch,
@@ -2816,7 +2830,7 @@ proto_tree_new_item(field_info *new_fi, proto_tree *tree,
 			break;
 
 		case FT_STRING:
-			stringval = get_string_value(wmem_packet_scope(),
+			stringval = get_string_value(PNODE_POOL(tree),
 			    tvb, start, length, &length, encoding);
 			proto_tree_set_string(new_fi, stringval);
 
@@ -2833,7 +2847,7 @@ proto_tree_new_item(field_info *new_fi, proto_tree *tree,
 			break;
 
 		case FT_STRINGZ:
-			stringval = get_stringz_value(wmem_packet_scope(),
+			stringval = get_stringz_value(PNODE_POOL(tree),
 			    tree, tvb, start, length, &length, encoding);
 			proto_tree_set_string(new_fi, stringval);
 
@@ -2864,7 +2878,7 @@ proto_tree_new_item(field_info *new_fi, proto_tree *tree,
 			 */
 			if (encoding == TRUE)
 				encoding = ENC_ASCII|ENC_LITTLE_ENDIAN;
-			stringval = get_uint_string_value(wmem_packet_scope(),
+			stringval = get_uint_string_value(PNODE_POOL(tree),
 			    tree, tvb, start, length, &length, encoding);
 			proto_tree_set_string(new_fi, stringval);
 
@@ -2881,7 +2895,7 @@ proto_tree_new_item(field_info *new_fi, proto_tree *tree,
 			break;
 
 		case FT_STRINGZPAD:
-			stringval = get_stringzpad_value(wmem_packet_scope(),
+			stringval = get_stringzpad_value(PNODE_POOL(tree),
 			    tvb, start, length, &length, encoding);
 			proto_tree_set_string(new_fi, stringval);
 
@@ -2898,7 +2912,7 @@ proto_tree_new_item(field_info *new_fi, proto_tree *tree,
 			break;
 
 		case FT_STRINGZTRUNC:
-			stringval = get_stringztrunc_value(wmem_packet_scope(),
+			stringval = get_stringztrunc_value(PNODE_POOL(tree),
 			    tvb, start, length, &length, encoding);
 			proto_tree_set_string(new_fi, stringval);
 
@@ -3708,7 +3722,7 @@ proto_tree_add_item_ret_string_and_length(proto_tree *tree, int hfindex,
 		break;
 
 	default:
-		g_assert_not_reached();
+		ws_assert_not_reached();
 	}
 
 	return pi;
@@ -3801,8 +3815,9 @@ proto_tree_add_item_ret_display_string_and_length(proto_tree *tree, int hfindex,
 	case FT_UINT_BYTES:
 		proto_tree_set_bytes(new_fi, value, n);
 		break;
+
 	default:
-		g_assert_not_reached();
+		ws_assert_not_reached();
 	}
 
 	new_fi->flags |= (encoding & ENC_LITTLE_ENDIAN) ? FI_LITTLE_ENDIAN : FI_BIG_ENDIAN;
@@ -3826,7 +3841,7 @@ proto_tree_add_item_ret_display_string_and_length(proto_tree *tree, int hfindex,
 		break;
 
 	default:
-		g_assert_not_reached();
+		ws_assert_not_reached();
 	}
 
 	return pi;
@@ -3883,7 +3898,7 @@ proto_tree_add_item_ret_time_string(proto_tree *tree, int hfindex,
 		proto_tree_set_time(new_fi, &time_stamp);
 		break;
 	default:
-		g_assert_not_reached();
+		ws_assert_not_reached();
 	}
 
 	new_fi->flags |= (encoding & ENC_LITTLE_ENDIAN) ? FI_LITTLE_ENDIAN : FI_BIG_ENDIAN;
@@ -5478,6 +5493,9 @@ proto_tree_set_uint(field_info *fi, guint32 value)
 
 		/* Shift bits */
 		integer >>= hfinfo_bitshift(hfinfo);
+
+		FI_SET_FLAG(fi, FI_BITS_OFFSET(hfinfo_bitoffset(hfinfo)));
+		FI_SET_FLAG(fi, FI_BITS_SIZE(hfinfo_mask_bitwidth(hfinfo)));
 	}
 
 	fvalue_set_uinteger(&fi->value, integer);
@@ -5567,6 +5585,9 @@ proto_tree_set_uint64(field_info *fi, guint64 value)
 
 		/* Shift bits */
 		integer >>= hfinfo_bitshift(hfinfo);
+
+		FI_SET_FLAG(fi, FI_BITS_OFFSET(hfinfo_bitoffset(hfinfo)));
+		FI_SET_FLAG(fi, FI_BITS_SIZE(hfinfo_mask_bitwidth(hfinfo)));
 	}
 
 	fvalue_set_uinteger64(&fi->value, integer);
@@ -5659,6 +5680,9 @@ proto_tree_set_int(field_info *fi, gint32 value)
 
 		no_of_bits = ws_count_ones(hfinfo->bitmask);
 		integer = ws_sign_ext32(integer, no_of_bits);
+
+		FI_SET_FLAG(fi, FI_BITS_OFFSET(hfinfo_bitoffset(hfinfo)));
+		FI_SET_FLAG(fi, FI_BITS_SIZE(hfinfo_mask_bitwidth(hfinfo)));
 	}
 
 	fvalue_set_sinteger(&fi->value, integer);
@@ -5731,6 +5755,9 @@ proto_tree_set_int64(field_info *fi, gint64 value)
 
 		no_of_bits = ws_count_ones(hfinfo->bitmask);
 		integer = ws_sign_ext64(integer, no_of_bits);
+
+		FI_SET_FLAG(fi, FI_BITS_OFFSET(hfinfo_bitoffset(hfinfo)));
+		FI_SET_FLAG(fi, FI_BITS_SIZE(hfinfo_mask_bitwidth(hfinfo)));
 	}
 
 	fvalue_set_sinteger64(&fi->value, integer);
@@ -5837,7 +5864,7 @@ proto_tree_add_node(proto_tree *tree, field_info *fi)
 {
 	proto_node *pnode, *tnode, *sibling;
 	field_info *tfi;
-	int depth = 1;
+	guint depth = 1;
 
 	/*
 	 * Restrict our depth. proto_tree_traverse_pre_order and
@@ -5847,10 +5874,10 @@ proto_tree_add_node(proto_tree *tree, field_info *fi)
 	if (tree->first_child == NULL) {
 		for (tnode = tree; tnode != NULL; tnode = tnode->parent) {
 			depth++;
-			if (G_UNLIKELY(depth > MAX_TREE_LEVELS)) {
-				THROW_MESSAGE(DissectorError, wmem_strdup_printf(wmem_packet_scope(),
-						     "Maximum tree depth %d exceeded for \"%s\" - \"%s\" (%s:%u)",
-						     MAX_TREE_LEVELS,
+			if (G_UNLIKELY(depth > prefs.gui_max_tree_depth)) {
+				THROW_MESSAGE(DissectorError, wmem_strdup_printf(PNODE_POOL(tree),
+						     "Maximum tree depth %d exceeded for \"%s\" - \"%s\" (%s:%u) (Maximum depth can be increased in advanced preferences)",
+						     prefs.gui_max_tree_depth,
 						     fi->hfinfo->name, fi->hfinfo->abbrev, G_STRFUNC, __LINE__));
 			}
 		}
@@ -6166,7 +6193,7 @@ get_full_length(header_field_info *hfinfo, tvbuff_t *tvb, const gint start,
 		if (length == -1) {
 			/* This can throw an exception */
 			/* XXX - do this without fetching the string? */
-			tvb_get_stringz_enc(wmem_packet_scope(), tvb, start, &length, encoding);
+			wmem_free(NULL, tvb_get_stringz_enc(NULL, tvb, start, &length, encoding));
 		}
 		item_length = length;
 		break;
@@ -6232,7 +6259,7 @@ new_field_info(proto_tree *tree, header_field_info *hfinfo, tvbuff_t *tvb,
 static void
 proto_tree_set_representation_value(proto_item *pi, const char *format, va_list ap)
 {
-	g_assert(pi);
+	ws_assert(pi);
 
 	/* If the tree (GUI) or item isn't visible it's pointless for us to generate the protocol
 	 * items string representation */
@@ -6349,6 +6376,291 @@ hfinfo_remove_from_gpa_name_map(const header_field_info *hfinfo)
 	}
 }
 
+int
+proto_item_fill_display_label(field_info *finfo, gchar *display_label_str, const int label_str_size)
+{
+	header_field_info *hfinfo = finfo->hfinfo;
+	int label_len = 0;
+	char *tmp_str;
+	guint8 *bytes;
+	guint32 number;
+	guint64 number64;
+	const true_false_string  *tfstring;
+	const char *hf_str_val;
+	char number_buf[48];
+	const char *number_out;
+	address addr;
+	ws_in4_addr ipv4;
+	ws_in6_addr *ipv6;
+
+	switch (hfinfo->type) {
+
+		case FT_NONE:
+		case FT_PROTOCOL:
+			return protoo_strlcpy(display_label_str, UTF8_CHECK_MARK, label_str_size);
+
+		case FT_UINT_BYTES:
+		case FT_BYTES:
+			tmp_str = hfinfo_format_bytes(NULL,
+				hfinfo,
+				(guint8 *)fvalue_get(&finfo->value),
+				fvalue_length(&finfo->value));
+			label_len = protoo_strlcpy(display_label_str, tmp_str, label_str_size);
+			wmem_free(NULL, tmp_str);
+			break;
+
+		case FT_ABSOLUTE_TIME:
+			tmp_str = abs_time_to_str(NULL, (const nstime_t *)fvalue_get(&finfo->value), (absolute_time_display_e)hfinfo->display, TRUE);
+			label_len = protoo_strlcpy(display_label_str, tmp_str, label_str_size);
+			wmem_free(NULL, tmp_str);
+			break;
+
+		case FT_RELATIVE_TIME:
+			tmp_str = rel_time_to_secs_str(NULL, (const nstime_t *)fvalue_get(&finfo->value));
+			label_len = protoo_strlcpy(display_label_str, tmp_str, label_str_size);
+			wmem_free(NULL, tmp_str);
+			break;
+
+		case FT_BOOLEAN:
+			number64 = fvalue_get_uinteger64(&finfo->value);
+			tfstring = &tfs_true_false;
+			if (hfinfo->strings) {
+				tfstring = (const struct true_false_string*) hfinfo->strings;
+			}
+			label_len = protoo_strlcpy(display_label_str,
+					tfs_get_string(!!number64, tfstring), label_str_size);
+			break;
+
+		case FT_CHAR:
+			number = fvalue_get_uinteger(&finfo->value);
+
+			if (FIELD_DISPLAY(hfinfo->display) == BASE_CUSTOM) {
+				gchar tmp[ITEM_LABEL_LENGTH];
+				custom_fmt_func_t fmtfunc = (custom_fmt_func_t)hfinfo->strings;
+
+				DISSECTOR_ASSERT(fmtfunc);
+				fmtfunc(tmp, number);
+
+				label_len = protoo_strlcpy(display_label_str, tmp, label_str_size);
+
+			} else if (hfinfo->strings) {
+				number_out = hf_try_val_to_str(number, hfinfo);
+
+				if (!number_out) {
+					number_out = hfinfo_char_value_format_display(BASE_HEX, number_buf, number);
+				}
+
+				label_len = protoo_strlcpy(display_label_str, number_out, label_str_size);
+
+			} else {
+				number_out = hfinfo_char_value_format(hfinfo, number_buf, number);
+
+				label_len = protoo_strlcpy(display_label_str, number_out, label_str_size);
+			}
+
+			break;
+
+		/* XXX - make these just FT_NUMBER? */
+		case FT_INT8:
+		case FT_INT16:
+		case FT_INT24:
+		case FT_INT32:
+		case FT_UINT8:
+		case FT_UINT16:
+		case FT_UINT24:
+		case FT_UINT32:
+		case FT_FRAMENUM:
+			hf_str_val = NULL;
+			number = IS_FT_INT(hfinfo->type) ?
+				(guint32) fvalue_get_sinteger(&finfo->value) :
+				fvalue_get_uinteger(&finfo->value);
+
+			if (FIELD_DISPLAY(hfinfo->display) == BASE_CUSTOM) {
+				gchar tmp[ITEM_LABEL_LENGTH];
+				custom_fmt_func_t fmtfunc = (custom_fmt_func_t)hfinfo->strings;
+
+				DISSECTOR_ASSERT(fmtfunc);
+				fmtfunc(tmp, number);
+
+				label_len = protoo_strlcpy(display_label_str, tmp, label_str_size);
+
+			} else if (hfinfo->strings && hfinfo->type != FT_FRAMENUM) {
+				if (hfinfo->display & BASE_UNIT_STRING) {
+					number_out = hfinfo_numeric_value_format(hfinfo, number_buf, number);
+					label_len = protoo_strlcpy(display_label_str, number_out, label_str_size);
+					hf_str_val = hf_try_val_to_str(number, hfinfo);
+					label_len += protoo_strlcpy(display_label_str+label_len, hf_str_val, label_str_size-label_len);
+				} else {
+					number_out = hf_try_val_to_str(number, hfinfo);
+
+					if (!number_out) {
+						number_out = hfinfo_number_value_format_display(hfinfo, hfinfo->display, number_buf, number);
+					}
+
+					label_len = protoo_strlcpy(display_label_str, number_out, label_str_size);
+				}
+			} else {
+				number_out = hfinfo_number_value_format(hfinfo, number_buf, number);
+
+				label_len = protoo_strlcpy(display_label_str, number_out, label_str_size);
+			}
+
+			break;
+
+		case FT_INT40:
+		case FT_INT48:
+		case FT_INT56:
+		case FT_INT64:
+		case FT_UINT40:
+		case FT_UINT48:
+		case FT_UINT56:
+		case FT_UINT64:
+			hf_str_val = NULL;
+			number64 = IS_FT_INT(hfinfo->type) ?
+				(guint64) fvalue_get_sinteger64(&finfo->value) :
+				fvalue_get_uinteger64(&finfo->value);
+
+			if (FIELD_DISPLAY(hfinfo->display) == BASE_CUSTOM) {
+				gchar tmp[ITEM_LABEL_LENGTH];
+				custom_fmt_func_64_t fmtfunc64 = (custom_fmt_func_64_t)hfinfo->strings;
+
+				DISSECTOR_ASSERT(fmtfunc64);
+				fmtfunc64(tmp, number64);
+
+				label_len = protoo_strlcpy(display_label_str, tmp, label_str_size);
+			} else if (hfinfo->strings) {
+				if (hfinfo->display & BASE_UNIT_STRING) {
+					number_out = hfinfo_numeric_value_format64(hfinfo, number_buf, number64);
+					label_len = protoo_strlcpy(display_label_str, number_out, label_str_size);
+					hf_str_val = hf_try_val64_to_str(number64, hfinfo);
+					label_len += protoo_strlcpy(display_label_str+label_len, hf_str_val, label_str_size-label_len);
+				} else {
+					number_out = hf_try_val64_to_str(number64, hfinfo);
+
+					if (!number_out)
+						number_out = hfinfo_number_value_format_display64(hfinfo, hfinfo->display, number_buf, number64);
+
+					label_len = protoo_strlcpy(display_label_str, number_out, label_str_size);
+				}
+			} else {
+				number_out = hfinfo_number_value_format64(hfinfo, number_buf, number64);
+
+				label_len = protoo_strlcpy(display_label_str, number_out, label_str_size);
+			}
+
+			break;
+
+		case FT_EUI64:
+			tmp_str = eui64_to_str(NULL, fvalue_get_uinteger64(&finfo->value));
+			label_len = protoo_strlcpy(display_label_str, tmp_str, label_str_size);
+			wmem_free(NULL, tmp_str);
+			break;
+
+		case FT_IPv4:
+			ipv4 = fvalue_get_uinteger(&finfo->value);
+			set_address (&addr, AT_IPv4, 4, &ipv4);
+			address_to_str_buf(&addr, display_label_str, label_str_size);
+			label_len = (int)strlen(display_label_str);
+			break;
+
+		case FT_IPv6:
+			ipv6 = (ws_in6_addr *)fvalue_get(&finfo->value);
+			set_address (&addr, AT_IPv6, sizeof(ws_in6_addr), ipv6);
+			address_to_str_buf(&addr, display_label_str, label_str_size);
+			label_len = (int)strlen(display_label_str);
+			break;
+
+		case FT_FCWWN:
+			set_address (&addr, AT_FCWWN, FCWWN_ADDR_LEN, fvalue_get(&finfo->value));
+			address_to_str_buf(&addr, display_label_str, label_str_size);
+			label_len = (int)strlen(display_label_str);
+			break;
+
+		case FT_ETHER:
+			set_address (&addr, AT_ETHER, FT_ETHER_LEN, fvalue_get(&finfo->value));
+			address_to_str_buf(&addr, display_label_str, label_str_size);
+			label_len = (int)strlen(display_label_str);
+			break;
+
+		case FT_GUID:
+			tmp_str = guid_to_str(NULL, (e_guid_t *)fvalue_get(&finfo->value));
+			label_len = protoo_strlcpy(display_label_str, tmp_str, label_str_size);
+			wmem_free(NULL, tmp_str);
+			break;
+
+		case FT_REL_OID:
+			bytes = (guint8 *)fvalue_get(&finfo->value);
+			tmp_str = rel_oid_resolved_from_encoded(NULL, bytes, fvalue_length(&finfo->value));
+			label_len = protoo_strlcpy(display_label_str, tmp_str, label_str_size);
+			wmem_free(NULL, tmp_str);
+			break;
+
+		case FT_OID:
+			bytes = (guint8 *)fvalue_get(&finfo->value);
+			tmp_str = oid_resolved_from_encoded(NULL, bytes, fvalue_length(&finfo->value));
+			label_len = protoo_strlcpy(display_label_str, tmp_str, label_str_size);
+			wmem_free(NULL, tmp_str);
+			break;
+
+		case FT_SYSTEM_ID:
+			bytes = (guint8 *)fvalue_get(&finfo->value);
+			tmp_str = print_system_id(NULL, bytes, fvalue_length(&finfo->value));
+			label_len = protoo_strlcpy(display_label_str, tmp_str, label_str_size);
+			wmem_free(NULL, tmp_str);
+			break;
+
+		case FT_FLOAT:
+			if (hfinfo->display & BASE_UNIT_STRING) {
+				double d_value = fvalue_get_floating(&finfo->value);
+				g_snprintf(display_label_str, label_str_size,
+						"%." G_STRINGIFY(FLT_DIG) "g%s", d_value,
+						unit_name_string_get_double(d_value, (const unit_name_string*)hfinfo->strings));
+			} else {
+				g_snprintf(display_label_str, label_str_size,
+						"%." G_STRINGIFY(FLT_DIG) "g", fvalue_get_floating(&finfo->value));
+			}
+			label_len = (int)strlen(display_label_str);
+			break;
+
+		case FT_DOUBLE:
+			if (hfinfo->display & BASE_UNIT_STRING) {
+				double d_value = fvalue_get_floating(&finfo->value);
+				g_snprintf(display_label_str, label_str_size,
+						"%." G_STRINGIFY(DBL_DIG) "g%s", d_value,
+						unit_name_string_get_double(d_value, (const unit_name_string*)hfinfo->strings));
+			} else {
+				g_snprintf(display_label_str, label_str_size,
+						"%." G_STRINGIFY(DBL_DIG) "g", fvalue_get_floating(&finfo->value));
+			}
+			label_len = (int)strlen(display_label_str);
+			break;
+
+		case FT_STRING:
+		case FT_STRINGZ:
+		case FT_UINT_STRING:
+		case FT_STRINGZPAD:
+		case FT_STRINGZTRUNC:
+			bytes = (guint8 *)fvalue_get(&finfo->value);
+			tmp_str = hfinfo_format_text(NULL, hfinfo, bytes);
+			label_len = protoo_strlcpy(display_label_str, tmp_str, label_str_size);
+			wmem_free(NULL, tmp_str);
+			break;
+
+		default:
+			/* First try ftype string representation */
+			tmp_str = fvalue_to_string_repr(NULL, &finfo->value, FTREPR_DISPLAY, hfinfo->display);
+			if (!tmp_str) {
+				/* Default to show as bytes */
+				bytes = (guint8 *)fvalue_get(&finfo->value);
+				tmp_str = bytes_to_str(NULL, bytes, fvalue_length(&finfo->value));
+			}
+			label_len = protoo_strlcpy(display_label_str, tmp_str, label_str_size);
+			wmem_free(NULL, tmp_str);
+			break;
+	}
+	return label_len;
+}
+
 /* -------------------------- */
 const gchar *
 proto_custom_set(proto_tree* tree, GSList *field_ids, gint occurrence,
@@ -6357,13 +6669,8 @@ proto_custom_set(proto_tree* tree, GSList *field_ids, gint occurrence,
 	guint32             number;
 	guint64             number64;
 	guint8             *bytes;
-	ws_in4_addr         ipv4;
-	ws_in6_addr        *ipv6;
-	address             addr;
 
-	const true_false_string  *tfstring;
-
-	int                 len, prev_len, last, i, offset_r = 0, offset_e = 0;
+	int                 len, prev_len, last, i, offset_r = 0, offset_e = 0, label_len;
 	GPtrArray          *finfos;
 	field_info         *finfo         = NULL;
 	header_field_info*  hfinfo;
@@ -6372,12 +6679,12 @@ proto_custom_set(proto_tree* tree, GSList *field_ids, gint occurrence,
 	const char *hf_str_val;
 	char number_buf[48];
 	const char *number_out;
-	char *tmpbuf, *str;
+	char *str;
 	int *field_idx;
 	int field_id;
 	int ii = 0;
 
-	g_assert(field_ids != NULL);
+	ws_assert(field_ids != NULL);
 	while ((field_idx = (int *) g_slist_nth_data(field_ids, ii++))) {
 		field_id = *field_idx;
 		PROTO_REGISTRAR_GET_NTH((guint)field_id, hfinfo);
@@ -6445,82 +6752,34 @@ proto_custom_set(proto_tree* tree, GSList *field_ids, gint occurrence,
 
 					case FT_NONE:
 					case FT_PROTOCOL:
-						/* prevent multiple check marks by setting result directly */
-						g_strlcpy(result, UTF8_CHECK_MARK, size);
-						break;
-
-					case FT_UINT_BYTES:
-					case FT_BYTES:
-						tmpbuf = hfinfo_format_bytes(NULL,
-						    hfinfo,
-						    (guint8 *)fvalue_get(&finfo->value),
-						    fvalue_length(&finfo->value));
-						offset_r += protoo_strlcpy(result+offset_r, tmpbuf, size-offset_r);
-						wmem_free(NULL, tmpbuf);
-						break;
-
-					case FT_ABSOLUTE_TIME:
-						tmpbuf = abs_time_to_str(NULL, (const nstime_t *)fvalue_get(&finfo->value), (absolute_time_display_e)hfinfo->display, TRUE);
-						offset_r += protoo_strlcpy(result+offset_r,
-								tmpbuf,
-								size-offset_r);
-						wmem_free(NULL, tmpbuf);
-						break;
-
-					case FT_RELATIVE_TIME:
-						tmpbuf = rel_time_to_secs_str(NULL, (const nstime_t *)fvalue_get(&finfo->value));
-						offset_r += protoo_strlcpy(result+offset_r,
-								tmpbuf,
-								size-offset_r);
-						wmem_free(NULL, tmpbuf);
+						/* Prevent multiple check marks */
+						if (strstr(result, UTF8_CHECK_MARK ",") == NULL) {
+							offset_r += proto_item_fill_display_label(finfo, result+offset_r, size-offset_r);
+						} else {
+							result[--offset_r] = '\0'; /* Remove the added trailing ',' again */
+						}
 						break;
 
 					case FT_BOOLEAN:
-						number64 = fvalue_get_uinteger64(&finfo->value);
-						tfstring = &tfs_true_false;
-						if (hfinfo->strings) {
-							tfstring = (const struct true_false_string*) hfinfo->strings;
-						}
-						offset_r += protoo_strlcpy(result+offset_r,
-								tfs_get_string(!!number64, tfstring), size-offset_r);
+						offset_r += proto_item_fill_display_label(finfo, result+offset_r, size-offset_r);
 
+						number64 = fvalue_get_uinteger64(&finfo->value);
 						offset_e += protoo_strlcpy(expr+offset_e,
 								number64 ? "1" : "0", size-offset_e);
 						break;
 
 					case FT_CHAR:
-						hf_str_val = NULL;
+						offset_r += proto_item_fill_display_label(finfo, result+offset_r, size-offset_r);
+
 						number = fvalue_get_uinteger(&finfo->value);
 
-						if (FIELD_DISPLAY(hfinfo->display) == BASE_CUSTOM) {
-							gchar tmp[ITEM_LABEL_LENGTH];
-							custom_fmt_func_t fmtfunc = (custom_fmt_func_t)hfinfo->strings;
-
-							DISSECTOR_ASSERT(fmtfunc);
-							fmtfunc(tmp, number);
-
-							offset_r += protoo_strlcpy(result+offset_r, tmp, size-offset_r);
-
-						} else if (hfinfo->strings) {
-							number_out = hf_str_val = hf_try_val_to_str(number, hfinfo);
-
-							if (!number_out)
-								number_out = hfinfo_char_value_format_display(BASE_HEX, number_buf, number);
-
-							offset_r += protoo_strlcpy(result+offset_r, number_out, size-offset_r);
-
-						} else {
-							number_out = hfinfo_char_value_format(hfinfo, number_buf, number);
-
-							offset_r += protoo_strlcpy(result+offset_r, number_out, size-offset_r);
-						}
-
-						if (hf_str_val && FIELD_DISPLAY(hfinfo->display) == BASE_NONE) {
+						if (hfinfo->strings && FIELD_DISPLAY(hfinfo->display) == BASE_NONE) {
+							hf_str_val = hf_try_val_to_str(number, hfinfo);
 							g_snprintf(expr+offset_e, size-offset_e, "\"%s\"", hf_str_val);
 						} else {
 							number_out = hfinfo_char_value_format(hfinfo, number_buf, number);
 
-							g_strlcpy(expr+offset_e, number_out, size-offset_e);
+							(void) g_strlcpy(expr+offset_e, number_out, size-offset_e);
 						}
 
 						offset_e = (int)strlen(expr);
@@ -6536,46 +6795,25 @@ proto_custom_set(proto_tree* tree, GSList *field_ids, gint occurrence,
 					case FT_UINT24:
 					case FT_UINT32:
 					case FT_FRAMENUM:
+						offset_r += proto_item_fill_display_label(finfo, result+offset_r, size-offset_r);
+
 						hf_str_val = NULL;
 						number = IS_FT_INT(hfinfo->type) ?
 							(guint32) fvalue_get_sinteger(&finfo->value) :
 							fvalue_get_uinteger(&finfo->value);
 
-						if (FIELD_DISPLAY(hfinfo->display) == BASE_CUSTOM) {
-							gchar tmp[ITEM_LABEL_LENGTH];
-							custom_fmt_func_t fmtfunc = (custom_fmt_func_t)hfinfo->strings;
-
-							DISSECTOR_ASSERT(fmtfunc);
-							fmtfunc(tmp, number);
-
-							offset_r += protoo_strlcpy(result+offset_r, tmp, size-offset_r);
-
-						} else if (hfinfo->strings && hfinfo->type != FT_FRAMENUM) {
-							if (hfinfo->display & BASE_UNIT_STRING) {
-								number_out = hfinfo_numeric_value_format(hfinfo, number_buf, number);
-								offset_r += protoo_strlcpy(result+offset_r, number_out, size-offset_r);
-								hf_str_val = hf_try_val_to_str(number, hfinfo);
-								offset_r += protoo_strlcpy(result+offset_r, hf_str_val, size-offset_r);
-							} else {
-								number_out = hf_str_val = hf_try_val_to_str(number, hfinfo);
-
-								if (!number_out)
-									number_out = hfinfo_number_value_format_display(hfinfo, hfinfo->display, number_buf, number);
-
-								offset_r += protoo_strlcpy(result+offset_r, number_out, size-offset_r);
-							}
-						} else {
-							number_out = hfinfo_number_value_format(hfinfo, number_buf, number);
-
-							offset_r += protoo_strlcpy(result+offset_r, number_out, size-offset_r);
+						if (hfinfo->strings && hfinfo->type != FT_FRAMENUM) {
+							hf_str_val = hf_try_val_to_str(number, hfinfo);
 						}
 
 						if (hf_str_val && FIELD_DISPLAY(hfinfo->display) == BASE_NONE) {
+
+							hf_str_val = hf_try_val_to_str(number, hfinfo);
 							g_snprintf(expr+offset_e, size-offset_e, "\"%s\"", hf_str_val);
 						} else {
 							number_out = hfinfo_numeric_value_format(hfinfo, number_buf, number);
 
-							g_strlcpy(expr+offset_e, number_out, size-offset_e);
+							(void) g_strlcpy(expr+offset_e, number_out, size-offset_e);
 						}
 
 						offset_e = (int)strlen(expr);
@@ -6589,36 +6827,15 @@ proto_custom_set(proto_tree* tree, GSList *field_ids, gint occurrence,
 					case FT_UINT48:
 					case FT_UINT56:
 					case FT_UINT64:
+						offset_r += proto_item_fill_display_label(finfo, result+offset_r, size-offset_r);
+
 						hf_str_val = NULL;
 						number64 = IS_FT_INT(hfinfo->type) ?
 							(guint64) fvalue_get_sinteger64(&finfo->value) :
 							fvalue_get_uinteger64(&finfo->value);
 
-						if (FIELD_DISPLAY(hfinfo->display) == BASE_CUSTOM) {
-							gchar tmp[ITEM_LABEL_LENGTH];
-							custom_fmt_func_64_t fmtfunc64 = (custom_fmt_func_64_t)hfinfo->strings;
-
-							DISSECTOR_ASSERT(fmtfunc64);
-							fmtfunc64(tmp, number64);
-							offset_r += protoo_strlcpy(result+offset_r, tmp, size-offset_r);
-						} else if (hfinfo->strings) {
-							if (hfinfo->display & BASE_UNIT_STRING) {
-								number_out = hfinfo_numeric_value_format64(hfinfo, number_buf, number64);
-								offset_r += protoo_strlcpy(result+offset_r, number_out, size-offset_r);
-								hf_str_val = hf_try_val64_to_str(number64, hfinfo);
-								offset_r += protoo_strlcpy(result+offset_r, hf_str_val, size-offset_r);
-							} else {
-								number_out = hf_str_val = hf_try_val64_to_str(number64, hfinfo);
-
-								if (!number_out)
-									number_out = hfinfo_number_value_format_display64(hfinfo, hfinfo->display, number_buf, number64);
-
-								offset_r += protoo_strlcpy(result+offset_r, number_out, size-offset_r);
-							}
-						} else {
-							number_out = hfinfo_number_value_format64(hfinfo, number_buf, number64);
-
-							offset_r += protoo_strlcpy(result+offset_r, number_out, size-offset_r);
+						if (hfinfo->strings && hfinfo->type != FT_FRAMENUM) {
+							hf_str_val = hf_try_val64_to_str(number64, hfinfo);
 						}
 
 						if (hf_str_val && FIELD_DISPLAY(hfinfo->display) == BASE_NONE) {
@@ -6626,128 +6843,40 @@ proto_custom_set(proto_tree* tree, GSList *field_ids, gint occurrence,
 						} else {
 							number_out = hfinfo_numeric_value_format64(hfinfo, number_buf, number64);
 
-							g_strlcpy(expr+offset_e, number_out, size-offset_e);
+							(void) g_strlcpy(expr+offset_e, number_out, size-offset_e);
 						}
 
 						offset_e = (int)strlen(expr);
 						break;
 
-					case FT_EUI64:
-						str = eui64_to_str(NULL, fvalue_get_uinteger64(&finfo->value));
-						offset_r += protoo_strlcpy(result+offset_r, str, size-offset_r);
-						wmem_free(NULL, str);
-						break;
-
-					case FT_IPv4:
-						ipv4 = fvalue_get_uinteger(&finfo->value);
-						set_address (&addr, AT_IPv4, 4, &ipv4);
-						address_to_str_buf(&addr, result+offset_r, size-offset_r);
-						offset_r = (int)strlen(result);
-						break;
-
-					case FT_IPv6:
-						ipv6 = (ws_in6_addr *)fvalue_get(&finfo->value);
-						set_address (&addr, AT_IPv6, sizeof(ws_in6_addr), ipv6);
-						address_to_str_buf(&addr, result+offset_r, size-offset_r);
-						offset_r = (int)strlen(result);
-						break;
-
-					case FT_FCWWN:
-						set_address (&addr, AT_FCWWN, FCWWN_ADDR_LEN, fvalue_get(&finfo->value));
-						address_to_str_buf(&addr, result+offset_r, size-offset_r);
-						offset_r = (int)strlen(result);
-						break;
-
-					case FT_ETHER:
-						set_address (&addr, AT_ETHER, FT_ETHER_LEN, fvalue_get(&finfo->value));
-						address_to_str_buf(&addr, result+offset_r, size-offset_r);
-						offset_r = (int)strlen(result);
-						break;
-
-					case FT_GUID:
-						str = guid_to_str(NULL, (e_guid_t *)fvalue_get(&finfo->value));
-						offset_r += protoo_strlcpy(result+offset_r, str, size-offset_r);
-						wmem_free(NULL, str);
-						break;
-
 					case FT_REL_OID:
-						bytes = (guint8 *)fvalue_get(&finfo->value);
-						str = rel_oid_resolved_from_encoded(NULL, bytes, fvalue_length(&finfo->value));
-						offset_r += protoo_strlcpy(result+offset_r, str, size-offset_r);
-						wmem_free(NULL, str);
+						offset_r += proto_item_fill_display_label(finfo, result+offset_r, size-offset_r);
 
+						bytes = (guint8 *)fvalue_get(&finfo->value);
 						str = rel_oid_encoded2string(NULL, bytes, fvalue_length(&finfo->value));
 						offset_e += protoo_strlcpy(expr+offset_e, str, size-offset_e);
 						wmem_free(NULL, str);
 						break;
 
 					case FT_OID:
-						bytes = (guint8 *)fvalue_get(&finfo->value);
-						str = oid_resolved_from_encoded(NULL, bytes, fvalue_length(&finfo->value));
-						offset_r += protoo_strlcpy(result+offset_r, str, size-offset_r);
-						wmem_free(NULL, str);
+						offset_r += proto_item_fill_display_label(finfo, result+offset_r, size-offset_r);
 
+						bytes = (guint8 *)fvalue_get(&finfo->value);
 						str = oid_encoded2string(NULL, bytes, fvalue_length(&finfo->value));
 						offset_e += protoo_strlcpy(expr+offset_e, str, size-offset_e);
 						wmem_free(NULL, str);
 						break;
 
 					case FT_SYSTEM_ID:
-						bytes = (guint8 *)fvalue_get(&finfo->value);
-						str = print_system_id(NULL, bytes, fvalue_length(&finfo->value));
-						offset_r += protoo_strlcpy(result+offset_r, str, size-offset_r);
-						offset_e += protoo_strlcpy(expr+offset_e, str, size-offset_e);
-						wmem_free(NULL, str);
-						break;
+						label_len = proto_item_fill_display_label(finfo, result+offset_r, size-offset_r);
 
-					case FT_FLOAT:
-						if (hfinfo->display & BASE_UNIT_STRING) {
-							double d_value = fvalue_get_floating(&finfo->value);
-							g_snprintf(result+offset_r, size-offset_r,
-									"%." G_STRINGIFY(FLT_DIG) "g%s", d_value,
-									unit_name_string_get_double(d_value, (const unit_name_string*)hfinfo->strings));
-						} else {
-							g_snprintf(result+offset_r, size-offset_r,
-									"%." G_STRINGIFY(FLT_DIG) "g", fvalue_get_floating(&finfo->value));
-						}
-						offset_r = (int)strlen(result);
-						break;
+						offset_e += protoo_strlcpy(expr+offset_e, result+offset_r, size-offset_e);
 
-					case FT_DOUBLE:
-						if (hfinfo->display & BASE_UNIT_STRING) {
-							double d_value = fvalue_get_floating(&finfo->value);
-							g_snprintf(result+offset_r, size-offset_r,
-									"%." G_STRINGIFY(DBL_DIG) "g%s", d_value,
-									unit_name_string_get_double(d_value, (const unit_name_string*)hfinfo->strings));
-						} else {
-							g_snprintf(result+offset_r, size-offset_r,
-									"%." G_STRINGIFY(DBL_DIG) "g", fvalue_get_floating(&finfo->value));
-						}
-						offset_r = (int)strlen(result);
-						break;
-
-					case FT_STRING:
-					case FT_STRINGZ:
-					case FT_UINT_STRING:
-					case FT_STRINGZPAD:
-					case FT_STRINGZTRUNC:
-						bytes = (guint8 *)fvalue_get(&finfo->value);
-						str = hfinfo_format_text(NULL, hfinfo, bytes);
-						offset_r += protoo_strlcpy(result+offset_r,
-								str, size-offset_r);
-						wmem_free(NULL, str);
+						offset_r += label_len;
 						break;
 
 					default:
-						/* First try ftype string representation */
-						str = fvalue_to_string_repr(NULL, &finfo->value, FTREPR_DISPLAY, hfinfo->display);
-						if (!str) {
-							/* Default to show as bytes */
-							bytes = (guint8 *)fvalue_get(&finfo->value);
-							str = bytes_to_str(NULL, bytes, fvalue_length(&finfo->value));
-						}
-						offset_r += protoo_strlcpy(result+offset_r, str, size-offset_r);
-						wmem_free(NULL, str);
+						offset_r += proto_item_fill_display_label(finfo, result+offset_r, size-offset_r);
 						break;
 				}
 				i++;
@@ -6782,7 +6911,7 @@ proto_custom_set(proto_tree* tree, GSList *field_ids, gint occurrence,
 
 				default:
 					/* for all others, just copy "result" to "expr" */
-					g_strlcpy(expr, result, size);
+					(void) g_strlcpy(expr, result, size);
 					break;
 			}
 
@@ -6886,13 +7015,13 @@ proto_item_prepend_text(proto_item *pi, const char *format, ...)
 			ITEM_LABEL_NEW(PNODE_POOL(pi), fi->rep);
 			proto_item_fill_label(fi, representation);
 		} else
-			g_strlcpy(representation, fi->rep->representation, ITEM_LABEL_LENGTH);
+			(void) g_strlcpy(representation, fi->rep->representation, ITEM_LABEL_LENGTH);
 
 		va_start(ap, format);
 		g_vsnprintf(fi->rep->representation,
 			ITEM_LABEL_LENGTH, format, ap);
 		va_end(ap);
-		g_strlcat(fi->rep->representation, representation, ITEM_LABEL_LENGTH);
+		(void) g_strlcat(fi->rep->representation, representation, ITEM_LABEL_LENGTH);
 	}
 }
 
@@ -7215,7 +7344,7 @@ check_valid_filter_name_or_fail(const char *filter_name)
 	}
 
 	if (found_invalid) {
-		g_error("Protocol filter name \"%s\" has one or more invalid characters."
+		ws_error("Protocol filter name \"%s\" has one or more invalid characters."
 			" Allowed are lower characters, digits, '-', '_' and non-repeating '.'."
 			" This might be caused by an inappropriate plugin or a development error.", filter_name);
 	}
@@ -7237,20 +7366,20 @@ proto_register_protocol(const char *name, const char *short_name,
 	 */
 
 	if (g_hash_table_lookup(proto_names, name)) {
-		/* g_error will terminate the program */
-		g_error("Duplicate protocol name \"%s\"!"
+		/* ws_error will terminate the program */
+		ws_error("Duplicate protocol name \"%s\"!"
 			" This might be caused by an inappropriate plugin or a development error.", name);
 	}
 
 	if (g_hash_table_lookup(proto_short_names, short_name)) {
-		g_error("Duplicate protocol short_name \"%s\"!"
+		ws_error("Duplicate protocol short_name \"%s\"!"
 			" This might be caused by an inappropriate plugin or a development error.", short_name);
 	}
 
 	check_valid_filter_name_or_fail(filter_name);
 
 	if (g_hash_table_lookup(proto_filter_names, filter_name)) {
-		g_error("Duplicate protocol filter_name \"%s\"!"
+		ws_error("Duplicate protocol filter_name \"%s\"!"
 			" This might be caused by an inappropriate plugin or a development error.", filter_name);
 	}
 
@@ -7302,11 +7431,11 @@ proto_register_protocol_in_name_only(const char *name, const char *short_name, c
 	 * Just register it in a list and make a hf_ field from it
 	 */
 	if ((field_type != FT_PROTOCOL) && (field_type != FT_BYTES)) {
-		g_error("Pino \"%s\" must be of type FT_PROTOCOL or FT_BYTES.", name);
+		ws_error("Pino \"%s\" must be of type FT_PROTOCOL or FT_BYTES.", name);
 	}
 
 	if (parent_proto < 0) {
-		g_error("Must have a valid parent protocol for helper protocol \"%s\"!"
+		ws_error("Must have a valid parent protocol for helper protocol \"%s\"!"
 			" This might be caused by an inappropriate plugin or a development error.", name);
 	}
 
@@ -8133,16 +8262,16 @@ tmp_fld_check_assert(header_field_info *hfinfo)
 	if (!hfinfo->name || !hfinfo->name[0]) {
 		if (hfinfo->abbrev)
 			/* Try to identify the field */
-			g_error("Field (abbrev='%s') does not have a name\n",
+			ws_error("Field (abbrev='%s') does not have a name\n",
 				hfinfo->abbrev);
 		else
 			/* Hum, no luck */
-			g_error("Field does not have a name (nor an abbreviation)\n");
+			ws_error("Field does not have a name (nor an abbreviation)\n");
 	}
 
 	/* fields with an empty string for an abbreviation aren't filterable */
 	if (!hfinfo->abbrev || !hfinfo->abbrev[0])
-		g_error("Field '%s' does not have an abbreviation\n", hfinfo->name);
+		ws_error("Field '%s' does not have an abbreviation\n", hfinfo->name);
 
 	/*  These types of fields are allowed to have value_strings,
 	 *  true_false_strings or a protocol_t struct
@@ -8184,7 +8313,7 @@ tmp_fld_check_assert(header_field_info *hfinfo)
 
 			//fallthrough
 		default:
-			g_error("Field '%s' (%s) has a 'strings' value but is of type %s"
+			ws_error("Field '%s' (%s) has a 'strings' value but is of type %s"
 				" (which is not allowed to have strings)\n",
 				hfinfo->name, hfinfo->abbrev, ftype_name(hfinfo->type));
 		}
@@ -8230,7 +8359,7 @@ tmp_fld_check_assert(header_field_info *hfinfo)
 		const true_false_string *tfs = (const true_false_string*)hfinfo->strings;
 		if (tfs) {
 			if (strcmp(tfs->false_string, tfs->true_string) == 0) {
-				g_warning("Field '%s' (%s) has identical true and false strings (\"%s\", \"%s\")",
+				ws_warning("Field '%s' (%s) has identical true and false strings (\"%s\", \"%s\")",
 						   hfinfo->name, hfinfo->abbrev,
 						   tfs->false_string, tfs->true_string);
 			}
@@ -8244,7 +8373,7 @@ tmp_fld_check_assert(header_field_info *hfinfo)
 
 			do {
 				if (this_it->value_max < this_it->value_min) {
-					g_warning("value_range_string error:  %s (%s) entry for \"%s\" - max(%u 0x%x) is less than min(%u 0x%x)",
+					ws_warning("value_range_string error:  %s (%s) entry for \"%s\" - max(%u 0x%x) is less than min(%u 0x%x)",
 							  hfinfo->name, hfinfo->abbrev,
 							  this_it->strptr,
 							  this_it->value_max, this_it->value_max,
@@ -8256,7 +8385,7 @@ tmp_fld_check_assert(header_field_info *hfinfo)
 				for (const range_string *prev_it=rs; prev_it < this_it; ++prev_it) {
 					/* Not OK if this one is completely hidden by an earlier one! */
 					if ((prev_it->value_min <= this_it->value_min) && (prev_it->value_max >= this_it->value_max)) {
-						g_warning("value_range_string error:  %s (%s) hidden by earlier entry "
+						ws_warning("value_range_string error:  %s (%s) hidden by earlier entry "
 								  "(prev=\"%s\":  %u 0x%x -> %u 0x%x)  (this=\"%s\":  %u 0x%x -> %u 0x%x)",
 								  hfinfo->name, hfinfo->abbrev,
 								  prev_it->strptr, prev_it->value_min, prev_it->value_min,
@@ -8290,7 +8419,7 @@ tmp_fld_check_assert(header_field_info *hfinfo)
 					break;
 				case BASE_NONE:
 					if (hfinfo->strings == NULL)
-						g_error("Field '%s' (%s) is an integral value (%s)"
+						ws_error("Field '%s' (%s) is an integral value (%s)"
 							" but is being displayed as BASE_NONE but"
 							" without a strings conversion",
 							hfinfo->name, hfinfo->abbrev,
@@ -8298,14 +8427,14 @@ tmp_fld_check_assert(header_field_info *hfinfo)
 					break;
 				default:
 					tmp_str = val_to_str_wmem(NULL, hfinfo->display, hf_display, "(Unknown: 0x%x)");
-					g_error("Field '%s' (%s) is a character value (%s)"
+					ws_error("Field '%s' (%s) is a character value (%s)"
 						" but is being displayed as %s\n",
 						hfinfo->name, hfinfo->abbrev,
 						ftype_name(hfinfo->type), tmp_str);
 					wmem_free(NULL, tmp_str);
 			}
 			if (hfinfo->display & BASE_UNIT_STRING) {
-				g_error("Field '%s' (%s) is a character value (%s) but has a unit string\n",
+				ws_error("Field '%s' (%s) is a character value (%s) but has a unit string\n",
 					hfinfo->name, hfinfo->abbrev,
 					ftype_name(hfinfo->type));
 			}
@@ -8329,7 +8458,7 @@ tmp_fld_check_assert(header_field_info *hfinfo)
 				case BASE_DEC_HEX:
 				case BASE_HEX_DEC:
 					tmp_str = val_to_str_wmem(NULL, hfinfo->display, hf_display, "(Bit count: %d)");
-					g_error("Field '%s' (%s) is signed (%s) but is being displayed unsigned (%s)\n",
+					ws_error("Field '%s' (%s) is signed (%s) but is being displayed unsigned (%s)\n",
 						hfinfo->name, hfinfo->abbrev,
 						ftype_name(hfinfo->type), tmp_str);
 					wmem_free(NULL, tmp_str);
@@ -8346,17 +8475,17 @@ tmp_fld_check_assert(header_field_info *hfinfo)
 			if (IS_BASE_PORT(hfinfo->display)) {
 				tmp_str = val_to_str_wmem(NULL, hfinfo->display, hf_display, "(Unknown: 0x%x)");
 				if (hfinfo->type != FT_UINT16) {
-					g_error("Field '%s' (%s) has 'display' value %s but it can only be used with FT_UINT16, not %s\n",
+					ws_error("Field '%s' (%s) has 'display' value %s but it can only be used with FT_UINT16, not %s\n",
 						hfinfo->name, hfinfo->abbrev,
 						tmp_str, ftype_name(hfinfo->type));
 				}
 				if (hfinfo->strings != NULL) {
-					g_error("Field '%s' (%s) is an %s (%s) but has a strings value\n",
+					ws_error("Field '%s' (%s) is an %s (%s) but has a strings value\n",
 						hfinfo->name, hfinfo->abbrev,
 						ftype_name(hfinfo->type), tmp_str);
 				}
 				if (hfinfo->bitmask != 0) {
-					g_error("Field '%s' (%s) is an %s (%s) but has a bitmask\n",
+					ws_error("Field '%s' (%s) is an %s (%s) but has a bitmask\n",
 						hfinfo->name, hfinfo->abbrev,
 						ftype_name(hfinfo->type), tmp_str);
 				}
@@ -8367,17 +8496,17 @@ tmp_fld_check_assert(header_field_info *hfinfo)
 			if (hfinfo->display == BASE_OUI) {
 				tmp_str = val_to_str_wmem(NULL, hfinfo->display, hf_display, "(Unknown: 0x%x)");
 				if (hfinfo->type != FT_UINT24) {
-					g_error("Field '%s' (%s) has 'display' value %s but it can only be used with FT_UINT24, not %s\n",
+					ws_error("Field '%s' (%s) has 'display' value %s but it can only be used with FT_UINT24, not %s\n",
 						hfinfo->name, hfinfo->abbrev,
 						tmp_str, ftype_name(hfinfo->type));
 				}
 				if (hfinfo->strings != NULL) {
-					g_error("Field '%s' (%s) is an %s (%s) but has a strings value\n",
+					ws_error("Field '%s' (%s) is an %s (%s) but has a strings value\n",
 						hfinfo->name, hfinfo->abbrev,
 						ftype_name(hfinfo->type), tmp_str);
 				}
 				if (hfinfo->bitmask != 0) {
-					g_error("Field '%s' (%s) is an %s (%s) but has a bitmask\n",
+					ws_error("Field '%s' (%s) is an %s (%s) but has a bitmask\n",
 						hfinfo->name, hfinfo->abbrev,
 						ftype_name(hfinfo->type), tmp_str);
 				}
@@ -8405,14 +8534,14 @@ tmp_fld_check_assert(header_field_info *hfinfo)
 					break;
 				case BASE_NONE:
 					if (hfinfo->strings == NULL) {
-						g_error("Field '%s' (%s) is an integral value (%s)"
+						ws_error("Field '%s' (%s) is an integral value (%s)"
 							" but is being displayed as BASE_NONE but"
 							" without a strings conversion",
 							hfinfo->name, hfinfo->abbrev,
 							ftype_name(hfinfo->type));
 					}
 					if (hfinfo->display & BASE_SPECIAL_VALS) {
-						g_error("Field '%s' (%s) is an integral value (%s)"
+						ws_error("Field '%s' (%s) is an integral value (%s)"
 							" that is being displayed as BASE_NONE but"
 							" with BASE_SPECIAL_VALS",
 							hfinfo->name, hfinfo->abbrev,
@@ -8422,7 +8551,7 @@ tmp_fld_check_assert(header_field_info *hfinfo)
 
 				default:
 					tmp_str = val_to_str_wmem(NULL, hfinfo->display, hf_display, "(Unknown: 0x%x)");
-					g_error("Field '%s' (%s) is an integral value (%s)"
+					ws_error("Field '%s' (%s) is an integral value (%s)"
 						" but is being displayed as %s\n",
 						hfinfo->name, hfinfo->abbrev,
 						ftype_name(hfinfo->type), tmp_str);
@@ -8443,17 +8572,17 @@ tmp_fld_check_assert(header_field_info *hfinfo)
 					break;
 				default:
 					tmp_str = val_to_str_wmem(NULL, hfinfo->display, hf_display, "(Bit count: %d)");
-					g_error("Field '%s' (%s) is an byte array but is being displayed as %s instead of BASE_NONE, SEP_DOT, SEP_DASH, SEP_COLON, or SEP_SPACE\n",
+					ws_error("Field '%s' (%s) is an byte array but is being displayed as %s instead of BASE_NONE, SEP_DOT, SEP_DASH, SEP_COLON, or SEP_SPACE\n",
 						hfinfo->name, hfinfo->abbrev, tmp_str);
 					wmem_free(NULL, tmp_str);
 			}
 			if (hfinfo->bitmask != 0)
-				g_error("Field '%s' (%s) is an %s but has a bitmask\n",
+				ws_error("Field '%s' (%s) is an %s but has a bitmask\n",
 					hfinfo->name, hfinfo->abbrev,
 					ftype_name(hfinfo->type));
 			//allowed to support string if its a protocol (for pinos)
 			if ((hfinfo->strings != NULL) && (!(hfinfo->display & BASE_PROTOCOL_INFO)))
-				g_error("Field '%s' (%s) is an %s but has a strings value\n",
+				ws_error("Field '%s' (%s) is an %s but has a strings value\n",
 					hfinfo->name, hfinfo->abbrev,
 					ftype_name(hfinfo->type));
 			break;
@@ -8462,13 +8591,13 @@ tmp_fld_check_assert(header_field_info *hfinfo)
 		case FT_FRAMENUM:
 			if (hfinfo->display != BASE_NONE) {
 				tmp_str = val_to_str_wmem(NULL, hfinfo->display, hf_display, "(Bit count: %d)");
-				g_error("Field '%s' (%s) is an %s but is being displayed as %s instead of BASE_NONE\n",
+				ws_error("Field '%s' (%s) is an %s but is being displayed as %s instead of BASE_NONE\n",
 					hfinfo->name, hfinfo->abbrev,
 					ftype_name(hfinfo->type), tmp_str);
 				wmem_free(NULL, tmp_str);
 			}
 			if (hfinfo->bitmask != 0)
-				g_error("Field '%s' (%s) is an %s but has a bitmask\n",
+				ws_error("Field '%s' (%s) is an %s but has a bitmask\n",
 					hfinfo->name, hfinfo->abbrev,
 					ftype_name(hfinfo->type));
 			break;
@@ -8482,12 +8611,12 @@ tmp_fld_check_assert(header_field_info *hfinfo)
 			      hfinfo->display == ABSOLUTE_TIME_NTP_UTC   ||
 			      hfinfo->display == ABSOLUTE_TIME_DOY_UTC)) {
 				tmp_str = val_to_str_wmem(NULL, hfinfo->display, hf_display, "(Bit count: %d)");
-				g_error("Field '%s' (%s) is a %s but is being displayed as %s instead of as a time\n",
+				ws_error("Field '%s' (%s) is a %s but is being displayed as %s instead of as a time\n",
 					hfinfo->name, hfinfo->abbrev, ftype_name(hfinfo->type), tmp_str);
 				wmem_free(NULL, tmp_str);
 			}
 			if (hfinfo->bitmask != 0)
-				g_error("Field '%s' (%s) is an %s but has a bitmask\n",
+				ws_error("Field '%s' (%s) is an %s but has a bitmask\n",
 					hfinfo->name, hfinfo->abbrev,
 					ftype_name(hfinfo->type));
 			break;
@@ -8504,7 +8633,7 @@ tmp_fld_check_assert(header_field_info *hfinfo)
 
 				default:
 					tmp_str = val_to_str_wmem(NULL, hfinfo->display, hf_display, "(Unknown: 0x%x)");
-					g_error("Field '%s' (%s) is an string value (%s)"
+					ws_error("Field '%s' (%s) is an string value (%s)"
 						" but is being displayed as %s\n",
 						hfinfo->name, hfinfo->abbrev,
 						ftype_name(hfinfo->type), tmp_str);
@@ -8512,11 +8641,11 @@ tmp_fld_check_assert(header_field_info *hfinfo)
 			}
 
 			if (hfinfo->bitmask != 0)
-				g_error("Field '%s' (%s) is an %s but has a bitmask\n",
+				ws_error("Field '%s' (%s) is an %s but has a bitmask\n",
 					hfinfo->name, hfinfo->abbrev,
 					ftype_name(hfinfo->type));
 			if (hfinfo->strings != NULL)
-				g_error("Field '%s' (%s) is an %s but has a strings value\n",
+				ws_error("Field '%s' (%s) is an %s but has a strings value\n",
 					hfinfo->name, hfinfo->abbrev,
 					ftype_name(hfinfo->type));
 			break;
@@ -8529,7 +8658,7 @@ tmp_fld_check_assert(header_field_info *hfinfo)
 
 				default:
 					tmp_str = val_to_str_wmem(NULL, hfinfo->display, hf_display, "(Unknown: 0x%x)");
-					g_error("Field '%s' (%s) is an IPv4 value (%s)"
+					ws_error("Field '%s' (%s) is an IPv4 value (%s)"
 						" but is being displayed as %s\n",
 						hfinfo->name, hfinfo->abbrev,
 						ftype_name(hfinfo->type), tmp_str);
@@ -8541,36 +8670,36 @@ tmp_fld_check_assert(header_field_info *hfinfo)
 		case FT_DOUBLE:
 			if (FIELD_DISPLAY(hfinfo->display) != BASE_NONE) {
 				tmp_str = val_to_str_wmem(NULL, hfinfo->display, hf_display, "(Bit count: %d)");
-				g_error("Field '%s' (%s) is an %s but is being displayed as %s instead of BASE_NONE\n",
+				ws_error("Field '%s' (%s) is an %s but is being displayed as %s instead of BASE_NONE\n",
 					hfinfo->name, hfinfo->abbrev,
 					ftype_name(hfinfo->type),
 					tmp_str);
 				wmem_free(NULL, tmp_str);
 			}
 			if (hfinfo->bitmask != 0)
-				g_error("Field '%s' (%s) is an %s but has a bitmask\n",
+				ws_error("Field '%s' (%s) is an %s but has a bitmask\n",
 					hfinfo->name, hfinfo->abbrev,
 					ftype_name(hfinfo->type));
 			if ((hfinfo->strings != NULL) && (!(hfinfo->display & BASE_UNIT_STRING)))
-				g_error("Field '%s' (%s) is an %s but has a strings value\n",
+				ws_error("Field '%s' (%s) is an %s but has a strings value\n",
 					hfinfo->name, hfinfo->abbrev,
 					ftype_name(hfinfo->type));
 			break;
 		default:
 			if (hfinfo->display != BASE_NONE) {
 				tmp_str = val_to_str_wmem(NULL, hfinfo->display, hf_display, "(Bit count: %d)");
-				g_error("Field '%s' (%s) is an %s but is being displayed as %s instead of BASE_NONE\n",
+				ws_error("Field '%s' (%s) is an %s but is being displayed as %s instead of BASE_NONE\n",
 					hfinfo->name, hfinfo->abbrev,
 					ftype_name(hfinfo->type),
 					tmp_str);
 				wmem_free(NULL, tmp_str);
 			}
 			if (hfinfo->bitmask != 0)
-				g_error("Field '%s' (%s) is an %s but has a bitmask\n",
+				ws_error("Field '%s' (%s) is an %s but has a bitmask\n",
 					hfinfo->name, hfinfo->abbrev,
 					ftype_name(hfinfo->type));
 			if (hfinfo->strings != NULL)
-				g_error("Field '%s' (%s) is an %s but has a strings value\n",
+				ws_error("Field '%s' (%s) is an %s but has a strings value\n",
 					hfinfo->name, hfinfo->abbrev,
 					ftype_name(hfinfo->type));
 			break;
@@ -8647,7 +8776,7 @@ register_type_length_mismatch(void)
 }
 
 static void
-register_number_string_decoding_error(void)
+register_number_string_decodinws_error(void)
 {
 	static ei_register_info ei[] = {
 		{ &ei_number_string_decoding_failed_error,
@@ -8699,7 +8828,7 @@ register_string_errors(void)
 	proto_set_cant_toggle(proto_string_errors);
 }
 
-#define PROTO_PRE_ALLOC_HF_FIELDS_MEM (230000+PRE_ALLOC_EXPERT_FIELDS_MEM)
+#define PROTO_PRE_ALLOC_HF_FIELDS_MEM (235000+PRE_ALLOC_EXPERT_FIELDS_MEM)
 static int
 proto_register_field_init(header_field_info *hfinfo, const int parent)
 {
@@ -8719,7 +8848,7 @@ proto_register_field_init(header_field_info *hfinfo, const int parent)
 			gpa_hfinfo.allocated_len += 1000;
 			gpa_hfinfo.hfi = (header_field_info **)g_realloc(gpa_hfinfo.hfi,
 						   sizeof(header_field_info *)*gpa_hfinfo.allocated_len);
-			/*g_warning("gpa_hfinfo.allocated_len %u", gpa_hfinfo.allocated_len);*/
+			/*ws_warning("gpa_hfinfo.allocated_len %u", gpa_hfinfo.allocated_len);*/
 		}
 	}
 	gpa_hfinfo.hfi[gpa_hfinfo.len] = hfinfo;
@@ -8781,7 +8910,7 @@ proto_register_field_init(header_field_info *hfinfo, const int parent)
 #ifdef ENABLE_CHECK_FILTER
 			while (same_name_hfinfo) {
 				if (_ftype_common(hfinfo->type) != _ftype_common(same_name_hfinfo->type))
-					g_warning("'%s' exists multiple times with incompatible types: %s and %s", hfinfo->abbrev, ftype_name(hfinfo->type), ftype_name(same_name_hfinfo->type));
+					ws_warning("'%s' exists multiple times with incompatible types: %s and %s", hfinfo->abbrev, ftype_name(hfinfo->type), ftype_name(same_name_hfinfo->type));
 				same_name_hfinfo = same_name_hfinfo->same_name_next;
 			}
 #endif
@@ -8825,8 +8954,8 @@ proto_register_subtree_array(gint * const *indices, const int num_indices)
 	 */
 	for (i = 0; i < num_indices; i++, ptr++, num_tree_types++) {
 		if (**ptr != -1) {
-			/* g_error will terminate the program */
-			g_error("register_subtree_array: subtree item type (ett_...) not -1 !"
+			/* ws_error will terminate the program */
+			ws_error("register_subtree_array: subtree item type (ett_...) not -1 !"
 				" This is a development error:"
 				" Either the subtree item type has already been assigned or"
 				" was not initialized to -1.");
@@ -8876,7 +9005,7 @@ label_mark_truncated(char *label_str, gsize name_pos)
 		*last_char = '\0';
 
 	} else if (name_pos < ITEM_LABEL_LENGTH)
-		g_strlcpy(label_str + name_pos, trunc_str, ITEM_LABEL_LENGTH - name_pos);
+		(void) g_strlcpy(label_str + name_pos, trunc_str, ITEM_LABEL_LENGTH - name_pos);
 }
 
 static gsize
@@ -8953,7 +9082,7 @@ proto_item_fill_label(field_info *fi, gchar *label_str)
 	switch (hfinfo->type) {
 		case FT_NONE:
 		case FT_PROTOCOL:
-			g_strlcpy(label_str, hfinfo->name, ITEM_LABEL_LENGTH);
+			(void) g_strlcpy(label_str, hfinfo->name, ITEM_LABEL_LENGTH);
 			break;
 
 		case FT_BOOLEAN:
@@ -9782,6 +9911,19 @@ hfinfo_bitshift(const header_field_info *hfinfo)
 	return ws_ctz(hfinfo->bitmask);
 }
 
+
+static int
+hfinfo_bitoffset(const header_field_info *hfinfo)
+{
+	if (!hfinfo->bitmask) {
+		return 0;
+	}
+
+	/* ilog2 = first set bit, counting 0 as the last bit; we want 0
+	 * as the first bit */
+	return hfinfo_container_bitwidth(hfinfo) - 1 - ws_ilog2(hfinfo->bitmask);
+}
+
 static int
 hfinfo_mask_bitwidth(const header_field_info *hfinfo)
 {
@@ -9952,7 +10094,7 @@ hfinfo_char_value_format_display(int display, char buf[7], guint32 value)
 				break;
 
 			default:
-				g_assert_not_reached();
+				REPORT_DISSECTOR_BUG("Invalid base: %d", FIELD_DISPLAY(display));
 			}
 		}
 		*(--ptr) = '\\';
@@ -9975,7 +10117,7 @@ hfinfo_number_value_format_display(const header_field_info *hfinfo, int display,
 
 		case BASE_DEC_HEX:
 			*(--ptr) = ')';
-			ptr = hex_to_str_back(ptr, hfinfo_hex_digits(hfinfo), value);
+			ptr = hex_to_str_back_len(ptr, value, hfinfo_hex_digits(hfinfo));
 			*(--ptr) = '(';
 			*(--ptr) = ' ';
 			ptr = isint ? int_to_str_back(ptr, (gint32) value) : uint_to_str_back(ptr, value);
@@ -9985,14 +10127,14 @@ hfinfo_number_value_format_display(const header_field_info *hfinfo, int display,
 			return oct_to_str_back(ptr, value);
 
 		case BASE_HEX:
-			return hex_to_str_back(ptr, hfinfo_hex_digits(hfinfo), value);
+			return hex_to_str_back_len(ptr, value, hfinfo_hex_digits(hfinfo));
 
 		case BASE_HEX_DEC:
 			*(--ptr) = ')';
 			ptr = isint ? int_to_str_back(ptr, (gint32) value) : uint_to_str_back(ptr, value);
 			*(--ptr) = '(';
 			*(--ptr) = ' ';
-			ptr = hex_to_str_back(ptr, hfinfo_hex_digits(hfinfo), value);
+			ptr = hex_to_str_back_len(ptr, value, hfinfo_hex_digits(hfinfo));
 			return ptr;
 
 		case BASE_PT_UDP:
@@ -10025,7 +10167,7 @@ hfinfo_number_value_format_display(const header_field_info *hfinfo, int display,
 			}
 
 		default:
-			g_assert_not_reached();
+			REPORT_DISSECTOR_BUG("Invalid base: %d", FIELD_DISPLAY(display));
 	}
 	return ptr;
 }
@@ -10044,7 +10186,7 @@ hfinfo_number_value_format_display64(const header_field_info *hfinfo, int displa
 
 		case BASE_DEC_HEX:
 			*(--ptr) = ')';
-			ptr = hex64_to_str_back(ptr, hfinfo_hex_digits(hfinfo), value);
+			ptr = hex64_to_str_back_len(ptr, value, hfinfo_hex_digits(hfinfo));
 			*(--ptr) = '(';
 			*(--ptr) = ' ';
 			ptr = isint ? int64_to_str_back(ptr, (gint64) value) : uint64_to_str_back(ptr, value);
@@ -10054,18 +10196,18 @@ hfinfo_number_value_format_display64(const header_field_info *hfinfo, int displa
 			return oct64_to_str_back(ptr, value);
 
 		case BASE_HEX:
-			return hex64_to_str_back(ptr, hfinfo_hex_digits(hfinfo), value);
+			return hex64_to_str_back_len(ptr, value, hfinfo_hex_digits(hfinfo));
 
 		case BASE_HEX_DEC:
 			*(--ptr) = ')';
 			ptr = isint ? int64_to_str_back(ptr, (gint64) value) : uint64_to_str_back(ptr, value);
 			*(--ptr) = '(';
 			*(--ptr) = ' ';
-			ptr = hex64_to_str_back(ptr, hfinfo_hex_digits(hfinfo), value);
+			ptr = hex64_to_str_back_len(ptr, value, hfinfo_hex_digits(hfinfo));
 			return ptr;
 
 		default:
-			g_assert_not_reached();
+			REPORT_DISSECTOR_BUG("Invalid base: %d", FIELD_DISPLAY(display));
 	}
 
 	return ptr;
@@ -10087,7 +10229,7 @@ hfinfo_number_value_format(const header_field_info *hfinfo, char buf[32], guint3
 }
 
 static const char *
-hfinfo_number_value_format64(const header_field_info *hfinfo, char buf[64], guint64 value)
+hfinfo_number_value_format64(const header_field_info *hfinfo, char buf[48], guint64 value)
 {
 	int display = hfinfo->display;
 
@@ -10148,7 +10290,7 @@ hfinfo_numeric_value_format(const header_field_info *hfinfo, char buf[32], guint
 }
 
 static const char *
-hfinfo_numeric_value_format64(const header_field_info *hfinfo, char buf[64], guint64 value)
+hfinfo_numeric_value_format64(const header_field_info *hfinfo, char buf[48], guint64 value)
 {
 	/* Get the underlying BASE_ value */
 	int display = FIELD_DISPLAY(hfinfo->display);
@@ -10205,7 +10347,7 @@ hfinfo_number_vals_format(const header_field_info *hfinfo, char buf[32], guint32
 }
 
 static const char *
-hfinfo_number_vals_format64(const header_field_info *hfinfo, char buf[64], guint64 value)
+hfinfo_number_vals_format64(const header_field_info *hfinfo, char buf[48], guint64 value)
 {
 	/* Get the underlying BASE_ value */
 	int display = FIELD_DISPLAY(hfinfo->display);
@@ -10507,7 +10649,7 @@ proto_find_undecoded_data(proto_tree *tree, guint length)
 {
 	decoded_data_t decoded;
 	decoded.length = length;
-	decoded.buf = (gchar*)wmem_alloc0(wmem_packet_scope(), length / 8 + 1);
+	decoded.buf = (gchar*)wmem_alloc0(PNODE_POOL(tree), length / 8 + 1);
 
 	proto_tree_traverse_pre_order(tree, check_for_undecoded, &decoded);
 	return decoded.buf;
@@ -10534,7 +10676,7 @@ proto_registrar_dump_protocols(void)
 	i = proto_get_first_protocol(&cookie);
 	while (i != -1) {
 		protocol = find_protocol_by_id(i);
-		ws_debug_printf("%s\t%s\t%s\n", protocol->name, protocol->short_name,
+		printf("%s\t%s\t%s\n", protocol->name, protocol->short_name,
 			protocol->filter_name);
 		i = proto_get_next_protocol(&cookie);
 	}
@@ -10679,11 +10821,11 @@ proto_registrar_dump_values(void)
 				if (hfinfo->display & BASE_VAL64_STRING) {
 					val64_string_ext *vse_p = (val64_string_ext *)hfinfo->strings;
 					if (!val64_string_ext_validate(vse_p)) {
-						g_warning("Invalid val64_string_ext ptr for: %s", hfinfo->abbrev);
+						ws_warning("Invalid val64_string_ext ptr for: %s", hfinfo->abbrev);
 						continue;
 					}
 					try_val64_to_str_ext(0, vse_p); /* "prime" the extended val64_string */
-					ws_debug_printf("E\t%s\t%u\t%s\t%s\n",
+					printf("E\t%s\t%u\t%s\t%s\n",
 					       hfinfo->abbrev,
 					       VAL64_STRING_EXT_VS_NUM_ENTRIES(vse_p),
 					       VAL64_STRING_EXT_VS_NAME(vse_p),
@@ -10691,11 +10833,11 @@ proto_registrar_dump_values(void)
 				} else {
 					value_string_ext *vse_p = (value_string_ext *)hfinfo->strings;
 					if (!value_string_ext_validate(vse_p)) {
-						g_warning("Invalid value_string_ext ptr for: %s", hfinfo->abbrev);
+						ws_warning("Invalid value_string_ext ptr for: %s", hfinfo->abbrev);
 						continue;
 					}
 					try_val_to_str_ext(0, vse_p); /* "prime" the extended value_string */
-					ws_debug_printf("E\t%s\t%u\t%s\t%s\n",
+					printf("E\t%s\t%u\t%s\t%s\n",
 					       hfinfo->abbrev,
 					       VALUE_STRING_EXT_VS_NUM_ENTRIES(vse_p),
 					       VALUE_STRING_EXT_VS_NAME(vse_p),
@@ -10707,19 +10849,19 @@ proto_registrar_dump_values(void)
 				/* Print in the proper base */
 				if (hfinfo->type == FT_CHAR) {
 					if (g_ascii_isprint(vals[vi].value)) {
-						ws_debug_printf("V\t%s\t'%c'\t%s\n",
+						printf("V\t%s\t'%c'\t%s\n",
 						       hfinfo->abbrev,
 						       vals[vi].value,
 						       vals[vi].strptr);
 					} else {
 						if (hfinfo->display == BASE_HEX) {
-							ws_debug_printf("V\t%s\t'\\x%02x'\t%s\n",
+							printf("V\t%s\t'\\x%02x'\t%s\n",
 							       hfinfo->abbrev,
 							       vals[vi].value,
 							       vals[vi].strptr);
 						}
 						else {
-							ws_debug_printf("V\t%s\t'\\%03o'\t%s\n",
+							printf("V\t%s\t'\\%03o'\t%s\n",
 							       hfinfo->abbrev,
 							       vals[vi].value,
 							       vals[vi].strptr);
@@ -10727,13 +10869,13 @@ proto_registrar_dump_values(void)
 					}
 				} else {
 					if (hfinfo->display == BASE_HEX) {
-						ws_debug_printf("V\t%s\t0x%x\t%s\n",
+						printf("V\t%s\t0x%x\t%s\n",
 						       hfinfo->abbrev,
 						       vals[vi].value,
 						       vals[vi].strptr);
 					}
 					else {
-						ws_debug_printf("V\t%s\t%u\t%s\n",
+						printf("V\t%s\t%u\t%s\n",
 						       hfinfo->abbrev,
 						       vals[vi].value,
 						       vals[vi].strptr);
@@ -10745,7 +10887,7 @@ proto_registrar_dump_values(void)
 		else if (vals64) {
 			vi = 0;
 			while (vals64[vi].strptr) {
-				ws_debug_printf("V64\t%s\t%" G_GINT64_MODIFIER "u\t%s\n",
+				printf("V64\t%s\t%" G_GINT64_MODIFIER "u\t%s\n",
 				       hfinfo->abbrev,
 				       vals64[vi].value,
 				       vals64[vi].strptr);
@@ -10759,14 +10901,14 @@ proto_registrar_dump_values(void)
 			while (range[vi].strptr) {
 				/* Print in the proper base */
 				if (FIELD_DISPLAY(hfinfo->display) == BASE_HEX) {
-					ws_debug_printf("R\t%s\t0x%x\t0x%x\t%s\n",
+					printf("R\t%s\t0x%x\t0x%x\t%s\n",
 					       hfinfo->abbrev,
 					       range[vi].value_min,
 					       range[vi].value_max,
 					       range[vi].strptr);
 				}
 				else {
-					ws_debug_printf("R\t%s\t%u\t%u\t%s\n",
+					printf("R\t%s\t%u\t%u\t%s\n",
 					       hfinfo->abbrev,
 					       range[vi].value_min,
 					       range[vi].value_max,
@@ -10778,12 +10920,12 @@ proto_registrar_dump_values(void)
 
 		/* Print true/false strings? */
 		else if (tfs) {
-			ws_debug_printf("T\t%s\t%s\t%s\n", hfinfo->abbrev,
+			printf("T\t%s\t%s\t%s\n", hfinfo->abbrev,
 			       tfs->true_string, tfs->false_string);
 		}
 		/* Print unit strings? */
 		else if (units) {
-			ws_debug_printf("U\t%s\t%s\t%s\n", hfinfo->abbrev,
+			printf("U\t%s\t%s\t%s\n", hfinfo->abbrev,
 			       units->singular, units->plural ? units->plural : "(no plural)");
 		}
 	}
@@ -10820,21 +10962,21 @@ proto_registrar_dump_fieldcount(void)
 			same_name_count++;
 	}
 
-	ws_debug_printf("There are %u header fields registered, of which:\n"
+	printf("There are %u header fields registered, of which:\n"
 		"\t%u are deregistered\n"
 		"\t%u are protocols\n"
 		"\t%u have the same name as another field\n\n",
 		gpa_hfinfo.len, deregistered_count, protocol_count,
 		same_name_count);
 
-	ws_debug_printf("%d fields were pre-allocated.\n%s", PROTO_PRE_ALLOC_HF_FIELDS_MEM,
+	printf("%d fields were pre-allocated.\n%s", PROTO_PRE_ALLOC_HF_FIELDS_MEM,
 		(gpa_hfinfo.allocated_len > PROTO_PRE_ALLOC_HF_FIELDS_MEM) ?
 		    "* * Please increase PROTO_PRE_ALLOC_HF_FIELDS_MEM (in epan/proto.c)! * *\n\n" :
 		    "\n");
 
-	ws_debug_printf("The header field table consumes %u KiB of memory.\n",
+	printf("The header field table consumes %u KiB of memory.\n",
 		(unsigned int)(gpa_hfinfo.allocated_len * sizeof(header_field_info *) / 1024));
-	ws_debug_printf("The fields themselves consume %u KiB of memory.\n",
+	printf("The fields themselves consume %u KiB of memory.\n",
 		(unsigned int)(gpa_hfinfo.len * sizeof(header_field_info) / 1024));
 
 	return (gpa_hfinfo.allocated_len > PROTO_PRE_ALLOC_HF_FIELDS_MEM);
@@ -11092,7 +11234,7 @@ proto_registrar_dump_fields(void)
 
 		/* format for protocols */
 		if (proto_registrar_is_protocol(i)) {
-			ws_debug_printf("P\t%s\t%s\n", hfinfo->name, hfinfo->abbrev);
+			printf("P\t%s\t%s\n", hfinfo->name, hfinfo->abbrev);
 		}
 		/* format for header fields */
 		else {
@@ -11165,7 +11307,7 @@ proto_registrar_dump_fields(void)
 			else if (strlen(blurb) == 0)
 				blurb = "\"\"";
 
-			ws_debug_printf("F\t%s\t%s\t%s\t%s\t%s\t0x%" G_GINT64_MODIFIER "x\t%s\n",
+			printf("F\t%s\t%s\t%s\t%s\t%s\t0x%" G_GINT64_MODIFIER "x\t%s\n",
 				hfinfo->name, hfinfo->abbrev, enum_name,
 				parent_hfinfo->abbrev, base_name,
 				hfinfo->bitmask, blurb);
@@ -11188,7 +11330,7 @@ proto_registrar_dump_ftypes(void)
 	int fte;
 
 	for (fte = 0; fte < FT_NUM_TYPES; fte++) {
-		ws_debug_printf("%s\t%s\n", ftype_name((ftenum_t)fte), ftype_pretty_name((ftenum_t)fte));
+		printf("%s\t%s\n", ftype_name((ftenum_t)fte), ftype_pretty_name((ftenum_t)fte));
 	}
 }
 
@@ -11418,12 +11560,6 @@ construct_match_selected_string(field_info *finfo, epan_dissect_t *edt,
 			}
 			break;
 
-		case FT_PCRE:
-			/* FT_PCRE never appears as a type for a registered field. It is
-			 * only used internally. */
-			DISSECTOR_ASSERT_NOT_REACHED();
-			break;
-
 		/* By default, use the fvalue's "to_string_repr" method. */
 		default:
 			/* Figure out the string length needed.
@@ -11489,13 +11625,18 @@ proto_item_add_bitmask_tree(proto_item *item, tvbuff_t *tvb, const int offset,
 			    proto_tree* tree, guint64 value)
 {
 	guint64            available_bits = G_MAXUINT64;
+	guint64            bitmask = 0;
 	guint64            tmpval;
 	header_field_info *hf;
 	guint32            integer32;
+	gint               bit_offset;
 	gint               no_of_bits;
 
+	if (!*fields)
+		REPORT_DISSECTOR_BUG("Illegal call of proto_item_add_bitmask_tree without fields");
+
 	if (len < 0 || len > 8)
-		g_assert_not_reached();
+		REPORT_DISSECTOR_BUG("Invalid len: %d", len);
 	/**
 	 * packet-frame.c uses len=0 since the value is taken from the packet
 	 * metadata, not the packet bytes. In that case, assume that all bits
@@ -11512,6 +11653,8 @@ proto_item_add_bitmask_tree(proto_item *item, tvbuff_t *tvb, const int offset,
 		guint64 present_bits;
 		PROTO_REGISTRAR_GET_NTH(**fields,hf);
 		DISSECTOR_ASSERT_HINT(hf->bitmask != 0, hf->abbrev);
+
+		bitmask |= hf->bitmask;
 
 		/* Skip fields that aren't fully present */
 		present_bits = available_bits & hf->bitmask;
@@ -11785,6 +11928,16 @@ proto_item_add_bitmask_tree(proto_item *item, tvbuff_t *tvb, const int offset,
 		fields++;
 	}
 
+	/* XXX: We don't pass the hfi into this function. Perhaps we should,
+	 * but then again most dissectors don't set the bitmask field for
+	 * the higher level bitmask hfi, so calculate the bitmask from the
+	 * fields present. */
+	if (item) {
+		bit_offset = len*8 - 1 - ws_ilog2(bitmask);
+		no_of_bits = ws_ilog2(bitmask) - ws_ctz(bitmask) + 1;
+		FI_SET_FLAG(PNODE_FINFO(item), FI_BITS_OFFSET(bit_offset));
+		FI_SET_FLAG(PNODE_FINFO(item), FI_BITS_SIZE(no_of_bits));
+	}
 	return first;
 }
 
@@ -12156,7 +12309,7 @@ _proto_tree_add_bits_ret_val(proto_tree *tree, const int hfindex, tvbuff_t *tvb,
 	CHECK_FOR_NULL_TREE(tree);
 	TRY_TO_FAKE_THIS_ITEM(tree, hfindex, hf_field);
 
-	bf_str = decode_bits_in_field(bit_offset, no_of_bits, value);
+	bf_str = decode_bits_in_field(PNODE_POOL(tree), bit_offset, no_of_bits, value, encoding);
 
 	switch (hf_field->type) {
 	case FT_BOOLEAN:
@@ -12207,7 +12360,7 @@ _proto_tree_add_bits_ret_val(proto_tree *tree, const int hfindex, tvbuff_t *tvb,
 		break;
 
 	case FT_BYTES:
-		bytes = tvb_get_bits_array(wmem_packet_scope(), tvb, bit_offset, no_of_bits, &bytes_length);
+		bytes = tvb_get_bits_array(PNODE_POOL(tree), tvb, bit_offset, no_of_bits, &bytes_length, encoding);
 		pi = proto_tree_add_bytes_with_length(tree, hfindex, tvb, offset, length, bytes, (gint) bytes_length);
 		proto_item_fill_label(PITEM_FINFO(pi), lbl_str);
 		proto_item_set_text(pi, "%s", lbl_str);
@@ -12415,17 +12568,27 @@ proto_tree_add_split_bits_crumb(proto_tree *tree, const int hfindex, tvbuff_t *t
 				const crumb_spec_t *crumb_spec, guint16 crumb_index)
 {
 	header_field_info *hfinfo;
+	gint start = bit_offset >> 3;
+	gint length = ((bit_offset + crumb_spec[crumb_index].crumb_bit_length - 1) >> 3) - (bit_offset >> 3) + 1;
+
+	/* We have to duplicate this length check from proto_tree_add_text_internal in order to check for a null tree
+	 * so that we can use the tree's memory scope in calculating the string */
+	if (length == -1) {
+		tvb_captured_length(tvb) ? tvb_ensure_captured_length_remaining(tvb, start) : 0;
+	} else {
+		tvb_ensure_bytes_exist(tvb, start, length);
+	}
+	if (!tree) return;
 
 	PROTO_REGISTRAR_GET_NTH(hfindex, hfinfo);
-	proto_tree_add_text_internal(tree, tvb,
-			    bit_offset >> 3,
-			    ((bit_offset + crumb_spec[crumb_index].crumb_bit_length - 1) >> 3) - (bit_offset >> 3) + 1,
+	proto_tree_add_text_internal(tree, tvb, start, length,
 			    "%s crumb %d of %s (decoded above)",
-			    decode_bits_in_field(bit_offset, crumb_spec[crumb_index].crumb_bit_length,
+			    decode_bits_in_field(PNODE_POOL(tree), bit_offset, crumb_spec[crumb_index].crumb_bit_length,
 						 tvb_get_bits(tvb,
 							      bit_offset,
 							      crumb_spec[crumb_index].crumb_bit_length,
-							      ENC_BIG_ENDIAN)),
+							      ENC_BIG_ENDIAN),
+						 ENC_BIG_ENDIAN),
 			    crumb_index,
 			    hfinfo->name);
 }
@@ -12450,7 +12613,7 @@ static proto_item *
 _proto_tree_add_bits_format_value(proto_tree *tree, const int hfindex,
 				 tvbuff_t *tvb, const guint bit_offset,
 				 const gint no_of_bits, void *value_ptr,
-				 gchar *value_str)
+				 const guint encoding, gchar *value_str)
 {
 	gint     offset;
 	guint    length;
@@ -12487,17 +12650,17 @@ _proto_tree_add_bits_format_value(proto_tree *tree, const int hfindex,
 		length++;
 
 	if (no_of_bits < 65) {
-		value = tvb_get_bits64(tvb, bit_offset, no_of_bits, ENC_BIG_ENDIAN);
+		value = tvb_get_bits64(tvb, bit_offset, no_of_bits, encoding);
 	} else {
 		REPORT_DISSECTOR_BUG("field %s passed to proto_tree_add_bits_format_value() has a bit width of %u > 65",
 				     hf_field->abbrev, no_of_bits);
 		return NULL;
 	}
 
-	str = decode_bits_in_field(bit_offset, no_of_bits, value);
+	str = decode_bits_in_field(PNODE_POOL(tree), bit_offset, no_of_bits, value, encoding);
 
-	g_strlcat(str, " = ", 256+64);
-	g_strlcat(str, hf_field->name, 256+64);
+	(void) g_strlcat(str, " = ", 256+64);
+	(void) g_strlcat(str, hf_field->name, 256+64);
 
 	/*
 	 * This function does not receive an actual value but a dimensionless pointer to that value.
@@ -12564,28 +12727,29 @@ static proto_item *
 proto_tree_add_bits_format_value(proto_tree *tree, const int hfindex,
 				 tvbuff_t *tvb, const guint bit_offset,
 				 const gint no_of_bits, void *value_ptr,
-				 gchar *value_str)
+				 const guint encoding, gchar *value_str)
 {
 	proto_item *item;
 
 	if ((item = _proto_tree_add_bits_format_value(tree, hfindex,
 						      tvb, bit_offset, no_of_bits,
-						      value_ptr, value_str))) {
+						      value_ptr, encoding, value_str))) {
 		FI_SET_FLAG(PNODE_FINFO(item), FI_BITS_OFFSET(bit_offset));
 		FI_SET_FLAG(PNODE_FINFO(item), FI_BITS_SIZE(no_of_bits));
 	}
 	return item;
 }
 
-#define CREATE_VALUE_STRING(dst,format,ap) \
+#define CREATE_VALUE_STRING(tree,dst,format,ap) \
 	va_start(ap, format); \
-	dst = wmem_strdup_vprintf(wmem_packet_scope(), format, ap); \
+	dst = wmem_strdup_vprintf(PNODE_POOL(tree), format, ap); \
 	va_end(ap);
 
 proto_item *
 proto_tree_add_uint_bits_format_value(proto_tree *tree, const int hfindex,
 				      tvbuff_t *tvb, const guint bit_offset,
 				      const gint no_of_bits, guint32 value,
+				      const guint encoding,
 				      const char *format, ...)
 {
 	va_list ap;
@@ -12610,15 +12774,16 @@ proto_tree_add_uint_bits_format_value(proto_tree *tree, const int hfindex,
 			break;
 	}
 
-	CREATE_VALUE_STRING(dst, format, ap);
+	CREATE_VALUE_STRING(tree, dst, format, ap);
 
-	return proto_tree_add_bits_format_value(tree, hfindex, tvb, bit_offset, no_of_bits, &value, dst);
+	return proto_tree_add_bits_format_value(tree, hfindex, tvb, bit_offset, no_of_bits, &value, encoding, dst);
 }
 
 proto_item *
 proto_tree_add_uint64_bits_format_value(proto_tree *tree, const int hfindex,
 				      tvbuff_t *tvb, const guint bit_offset,
 				      const gint no_of_bits, guint64 value,
+				      const guint encoding,
 				      const char *format, ...)
 {
 	va_list ap;
@@ -12643,15 +12808,16 @@ proto_tree_add_uint64_bits_format_value(proto_tree *tree, const int hfindex,
 			break;
 	}
 
-	CREATE_VALUE_STRING(dst, format, ap);
+	CREATE_VALUE_STRING(tree, dst, format, ap);
 
-	return proto_tree_add_bits_format_value(tree, hfindex, tvb, bit_offset, no_of_bits, &value, dst);
+	return proto_tree_add_bits_format_value(tree, hfindex, tvb, bit_offset, no_of_bits, &value, encoding, dst);
 }
 
 proto_item *
 proto_tree_add_float_bits_format_value(proto_tree *tree, const int hfindex,
 				       tvbuff_t *tvb, const guint bit_offset,
 				       const gint no_of_bits, float value,
+				       const guint encoding,
 				       const char *format, ...)
 {
 	va_list ap;
@@ -12664,15 +12830,16 @@ proto_tree_add_float_bits_format_value(proto_tree *tree, const int hfindex,
 
 	DISSECTOR_ASSERT_FIELD_TYPE(hf_field, FT_FLOAT);
 
-	CREATE_VALUE_STRING(dst, format, ap);
+	CREATE_VALUE_STRING(tree, dst, format, ap);
 
-	return proto_tree_add_bits_format_value(tree, hfindex, tvb, bit_offset, no_of_bits, &value, dst);
+	return proto_tree_add_bits_format_value(tree, hfindex, tvb, bit_offset, no_of_bits, &value, encoding, dst);
 }
 
 proto_item *
 proto_tree_add_int_bits_format_value(proto_tree *tree, const int hfindex,
 				     tvbuff_t *tvb, const guint bit_offset,
 				     const gint no_of_bits, gint32 value,
+	                             const guint encoding,
 				     const char *format, ...)
 {
 	va_list ap;
@@ -12697,15 +12864,16 @@ proto_tree_add_int_bits_format_value(proto_tree *tree, const int hfindex,
 			break;
 	}
 
-	CREATE_VALUE_STRING(dst, format, ap);
+	CREATE_VALUE_STRING(tree, dst, format, ap);
 
-	return proto_tree_add_bits_format_value(tree, hfindex, tvb, bit_offset, no_of_bits, &value, dst);
+	return proto_tree_add_bits_format_value(tree, hfindex, tvb, bit_offset, no_of_bits, &value, encoding, dst);
 }
 
 proto_item *
 proto_tree_add_int64_bits_format_value(proto_tree *tree, const int hfindex,
 				     tvbuff_t *tvb, const guint bit_offset,
 				     const gint no_of_bits, gint64 value,
+				     const guint encoding,
 				     const char *format, ...)
 {
 	va_list ap;
@@ -12730,15 +12898,16 @@ proto_tree_add_int64_bits_format_value(proto_tree *tree, const int hfindex,
 			break;
 	}
 
-	CREATE_VALUE_STRING(dst, format, ap);
+	CREATE_VALUE_STRING(tree, dst, format, ap);
 
-	return proto_tree_add_bits_format_value(tree, hfindex, tvb, bit_offset, no_of_bits, &value, dst);
+	return proto_tree_add_bits_format_value(tree, hfindex, tvb, bit_offset, no_of_bits, &value, encoding, dst);
 }
 
 proto_item *
 proto_tree_add_boolean_bits_format_value(proto_tree *tree, const int hfindex,
 					 tvbuff_t *tvb, const guint bit_offset,
 					 const gint no_of_bits, guint32 value,
+				         const guint encoding,
 					 const char *format, ...)
 {
 	va_list ap;
@@ -12751,15 +12920,16 @@ proto_tree_add_boolean_bits_format_value(proto_tree *tree, const int hfindex,
 
 	DISSECTOR_ASSERT_FIELD_TYPE(hf_field, FT_BOOLEAN);
 
-	CREATE_VALUE_STRING(dst, format, ap);
+	CREATE_VALUE_STRING(tree, dst, format, ap);
 
-	return proto_tree_add_bits_format_value(tree, hfindex, tvb, bit_offset, no_of_bits, &value, dst);
+	return proto_tree_add_bits_format_value(tree, hfindex, tvb, bit_offset, no_of_bits, &value, encoding, dst);
 }
 
 proto_item *
 proto_tree_add_boolean_bits_format_value64(proto_tree *tree, const int hfindex,
 					 tvbuff_t *tvb, const guint bit_offset,
 					 const gint no_of_bits, guint64 value,
+				         const guint encoding,
 					 const char *format, ...)
 {
 	va_list ap;
@@ -12772,9 +12942,9 @@ proto_tree_add_boolean_bits_format_value64(proto_tree *tree, const int hfindex,
 
 	DISSECTOR_ASSERT_FIELD_TYPE(hf_field, FT_BOOLEAN);
 
-	CREATE_VALUE_STRING(dst, format, ap);
+	CREATE_VALUE_STRING(tree, dst, format, ap);
 
-	return proto_tree_add_bits_format_value(tree, hfindex, tvb, bit_offset, no_of_bits, &value, dst);
+	return proto_tree_add_bits_format_value(tree, hfindex, tvb, bit_offset, no_of_bits, &value, encoding, dst);
 }
 
 proto_item *
@@ -12796,7 +12966,7 @@ proto_tree_add_ts_23_038_7bits_packed_item(proto_tree *tree, const int hfindex, 
 	byte_length = (((no_of_chars + 1) * 7) + (bit_offset & 0x07)) >> 3;
 	byte_offset = bit_offset >> 3;
 
-	string = tvb_get_ts_23_038_7bits_string_packed(wmem_packet_scope(), tvb, bit_offset, no_of_chars);
+	string = tvb_get_ts_23_038_7bits_string_packed(PNODE_POOL(tree), tvb, bit_offset, no_of_chars);
 
 	if (hfinfo->display == STR_UNICODE) {
 		DISSECTOR_ASSERT(g_utf8_validate(string, -1, NULL));
@@ -12828,7 +12998,7 @@ proto_tree_add_ascii_7bits_item(proto_tree *tree, const int hfindex, tvbuff_t *t
 	byte_length = (((no_of_chars + 1) * 7) + (bit_offset & 0x07)) >> 3;
 	byte_offset = bit_offset >> 3;
 
-	string = tvb_get_ascii_7bits_string(wmem_packet_scope(), tvb, bit_offset, no_of_chars);
+	string = tvb_get_ascii_7bits_string(PNODE_POOL(tree), tvb, bit_offset, no_of_chars);
 
 	if (hfinfo->display == STR_UNICODE) {
 		DISSECTOR_ASSERT(g_utf8_validate(string, -1, NULL));
@@ -12846,6 +13016,7 @@ const value_string proto_checksum_vals[] = {
 	{ PROTO_CHECKSUM_E_GOOD,       "Good" },
 	{ PROTO_CHECKSUM_E_UNVERIFIED, "Unverified" },
 	{ PROTO_CHECKSUM_E_NOT_PRESENT, "Not present" },
+	{ PROTO_CHECKSUM_E_ILLEGAL,    "Illegal" },
 
 	{ 0,        NULL }
 };
@@ -12975,14 +13146,14 @@ tree_expanded(int tree_type)
 	if (tree_type == -1) {
 		return FALSE;
 	}
-	g_assert(tree_type >= 0 && tree_type < num_tree_types);
+	ws_assert(tree_type >= 0 && tree_type < num_tree_types);
 	return tree_is_expanded[tree_type >> 5] & (1U << (tree_type & 31));
 }
 
 void
 tree_expanded_set(int tree_type, gboolean value)
 {
-	g_assert(tree_type >= 0 && tree_type < num_tree_types);
+	ws_assert(tree_type >= 0 && tree_type < num_tree_types);
 
 	if (value)
 		tree_is_expanded[tree_type >> 5] |= (1U << (tree_type & 31));

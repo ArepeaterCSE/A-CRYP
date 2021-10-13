@@ -12,7 +12,7 @@
 #include <config.h>
 #include <wtap-int.h>
 #include <file_wrappers.h>
-#include <epan/exported_pdu.h>
+#include <wsutil/exported_pdu_tlvs.h>
 #include <string.h>
 #include <inttypes.h>
 #include <errno.h>
@@ -25,6 +25,14 @@ static gboolean candump_read(wtap *wth, wtap_rec *rec, Buffer *buf,
 static gboolean candump_seek_read(wtap *wth, gint64 seek_off,
                                   wtap_rec *rec, Buffer *buf,
                                   int *err, gchar **err_info);
+
+static int candump_file_type_subtype = -1;
+
+void register_candump(void);
+
+/*
+ * This is written by the candump utility on Linux.
+ */
 
 static void
 candump_write_packet(wtap_rec *rec, Buffer *buf, const msg_t *msg)
@@ -51,8 +59,8 @@ candump_write_packet(wtap_rec *rec, Buffer *buf, const msg_t *msg)
 
     memset(buf_data, 0, packet_length);
 
-    buf_data[1] = EXP_PDU_TAG_PROTO_NAME;
-    buf_data[3] = proto_name_length;
+    phton16(buf_data + 0, EXP_PDU_TAG_PROTO_NAME);
+    phton16(buf_data + 2, proto_name_length);
     memcpy(buf_data + 4, proto_name, strlen(proto_name));
 
     if (msg->is_fd)
@@ -78,6 +86,7 @@ candump_write_packet(wtap_rec *rec, Buffer *buf, const msg_t *msg)
     }
 
     rec->rec_type       = REC_TYPE_PACKET;
+    rec->block          = wtap_block_create(WTAP_BLOCK_PACKET);
     rec->presence_flags = WTAP_HAS_TS;
     rec->ts             = msg->ts;
     rec->tsprec         = WTAP_TSPREC_USEC;
@@ -94,7 +103,7 @@ candump_parse(FILE_T fh, msg_t *msg, gint64 *offset, int *err, char **err_info)
     gint64          seek_off;
 
 #ifdef CANDUMP_DEBUG
-    ws_debug_printf("%s: Trying candump file decoder\n", G_STRFUNC);
+    candump_debug_printf("%s: Trying candump file decoder\n", G_STRFUNC);
 #endif
 
     state.fh = fh;
@@ -106,7 +115,7 @@ candump_parse(FILE_T fh, msg_t *msg, gint64 *offset, int *err, char **err_info)
 
         seek_off = file_tell(fh);
 #ifdef CANDUMP_DEBUG
-        ws_debug_printf("%s: Starting parser at offset %" PRIi64 "\n", G_STRFUNC, seek_off);
+        candump_debug_printf("%s: Starting parser at offset %" PRIi64 "\n", G_STRFUNC, seek_off);
 #endif
         state.file_bytes_read = 0;
         ok = run_candump_parser(&state, err, err_info);
@@ -126,7 +135,7 @@ candump_parse(FILE_T fh, msg_t *msg, gint64 *offset, int *err, char **err_info)
         return FALSE;
 
 #ifdef CANDUMP_DEBUG
-    ws_debug_printf("%s: Success\n", G_STRFUNC);
+    candump_debug_printf("%s: Success\n", G_STRFUNC);
 #endif
 
     if (offset)
@@ -152,7 +161,7 @@ candump_open(wtap *wth, int *err, char **err_info)
     }
 
 #ifdef CANDUMP_DEBUG
-    ws_debug_printf("%s: This is our file\n", G_STRFUNC);
+    candump_debug_printf("%s: This is our file\n", G_STRFUNC);
 #endif
 
     if (file_seek(wth->fh, 0, SEEK_SET, err) == -1)
@@ -164,7 +173,7 @@ candump_open(wtap *wth, int *err, char **err_info)
     }
 
     wth->priv              = NULL;
-    wth->file_type_subtype = WTAP_FILE_TYPE_SUBTYPE_UNKNOWN;
+    wth->file_type_subtype = candump_file_type_subtype;
     wth->file_encap        = WTAP_ENCAP_WIRESHARK_UPPER_PDU;
     wth->file_tsprec       = WTAP_TSPREC_USEC;
     wth->subtype_read      = candump_read;
@@ -180,14 +189,14 @@ candump_read(wtap *wth, wtap_rec *rec, Buffer *buf, int *err, gchar **err_info,
     msg_t msg;
 
 #ifdef CANDUMP_DEBUG
-    ws_debug_printf("%s: Try reading at offset %" PRIi64 "\n", G_STRFUNC, file_tell(wth->fh));
+    candump_debug_printf("%s: Try reading at offset %" PRIi64 "\n", G_STRFUNC, file_tell(wth->fh));
 #endif
 
     if (!candump_parse(wth->fh, &msg, data_offset, err, err_info))
         return FALSE;
 
 #ifdef CANDUMP_DEBUG
-    ws_debug_printf("%s: Stopped at offset %" PRIi64 "\n", G_STRFUNC, file_tell(wth->fh));
+    candump_debug_printf("%s: Stopped at offset %" PRIi64 "\n", G_STRFUNC, file_tell(wth->fh));
 #endif
 
     candump_write_packet(rec, buf, &msg);
@@ -202,7 +211,7 @@ candump_seek_read(wtap *wth , gint64 seek_off, wtap_rec *rec,
     msg_t msg;
 
 #ifdef CANDUMP_DEBUG
-    ws_debug_printf("%s: Read at offset %" PRIi64 "\n", G_STRFUNC, seek_off);
+    candump_debug_printf("%s: Read at offset %" PRIi64 "\n", G_STRFUNC, seek_off);
 #endif
 
     if (file_seek(wth->random_fh, seek_off, SEEK_SET, err) == -1)
@@ -219,6 +228,24 @@ candump_seek_read(wtap *wth , gint64 seek_off, wtap_rec *rec,
     candump_write_packet(rec, buf, &msg);
 
     return TRUE;
+}
+
+static const struct supported_block_type candump_blocks_supported[] = {
+    /*
+     * We support packet blocks, with no comments or other options.
+     */
+    { WTAP_BLOCK_PACKET, MULTIPLE_BLOCKS_SUPPORTED, NO_OPTIONS_SUPPORTED }
+};
+
+static const struct file_type_subtype_info candump_info = {
+    "Linux candump file", "candump", NULL, NULL,
+    FALSE, BLOCKS_SUPPORTED(candump_blocks_supported),
+    NULL, NULL, NULL
+};
+
+void register_candump(void)
+{
+    candump_file_type_subtype = wtap_register_file_type_subtype(&candump_info);
 }
 
 /*

@@ -72,11 +72,11 @@ static int dissect_bencoding_str(tvbuff_t *tvb, packet_info *pinfo,
 
             if (treeadd == 1) {
                proto_item_append_text(ti, " Key: %s",
-                                      tvb_format_text(tvb, offset + used, stringlen));
+                                      tvb_format_text(pinfo->pool, tvb, offset + used, stringlen));
             }
             if (treeadd == 2) {
                proto_item_append_text(ti, "  Value: %s",
-                                      tvb_format_text(tvb, offset + used, stringlen));
+                                      tvb_format_text(pinfo->pool, tvb, offset + used, stringlen));
             }
          }
          return used + stringlen;
@@ -226,7 +226,7 @@ static int dissect_bencoding_rec(tvbuff_t *tvb, packet_info *pinfo,
          length -= op1len + op2len;
       }
 
-      proto_tree_add_item(dtree, hf_bencode_truncated_data, tvb, offset + used, -1, ENC_NA);
+      proto_tree_add_item(dtree, hf_bencode_truncated_data, tvb, offset + used, length ? -1 : 0, ENC_NA);
       return -1;
 
    case 'l':

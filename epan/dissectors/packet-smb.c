@@ -1144,7 +1144,7 @@ insert_chunk(active_file   *file, export_object_entry_t *entry, const smb_eo_t *
 			entry->payload_data = NULL;
 		} else {
 			entry->payload_data = (guint8 *)g_try_malloc((gsize)calculated_size);
-			entry->payload_len  = calculated_size;
+			entry->payload_len  = (size_t)calculated_size;
 		}
 		if (!entry->payload_data) {
 			/* Memory error */
@@ -1176,7 +1176,7 @@ insert_chunk(active_file   *file, export_object_entry_t *entry, const smb_eo_t *
 				entry->payload_len = 0;
 			} else {
 				entry->payload_data = (guint8 *)dest_memory_addr;
-				entry->payload_len = calculated_size;
+				entry->payload_len = (size_t)calculated_size;
 			}
 		}
 	}
@@ -1285,7 +1285,7 @@ smb_eo_packet(void *tapdata, packet_info *pinfo, epan_dissect_t *edt _U_, const 
 		entry = g_new(export_object_entry_t, 1);
 		entry->payload_data = NULL;
 		entry->payload_len = 0;
-		new_file = (active_file *)g_malloc(sizeof(active_file));
+		new_file = g_new(active_file, 1);
 		new_file->tid = incoming_file.tid;
 		new_file->uid = incoming_file.uid;
 		new_file->fid = incoming_file.fid;
@@ -1864,7 +1864,7 @@ get_unicode_or_ascii_string(tvbuff_t *tvb, int *offsetp,
 			cur[copylen] = '\0';
 
 			if (overflow)
-				g_strlcat(cur, "...",MAX_UNICODE_STR_LEN+3+1);
+				(void) g_strlcat(cur, "...",MAX_UNICODE_STR_LEN+3+1);
 
 			string_len = *len;
 			string = cur;
@@ -1906,7 +1906,7 @@ smb_file_specific_rights(tvbuff_t *tvb, gint offset, proto_tree *tree, guint32 m
 
 	proto_tree_add_bitmask_list_value(tree, tvb, offset, 4, mask_flags, mask);
 }
-struct access_mask_info smb_file_access_mask_info = {
+static struct access_mask_info smb_file_access_mask_info = {
 	"FILE",				/* Name of specific rights */
 	smb_file_specific_rights,	/* Dissection function */
 	NULL,				/* Generic mapping table */
@@ -1937,7 +1937,7 @@ smb_dir_specific_rights(tvbuff_t *tvb, gint offset, proto_tree *tree, guint32 ma
 
 	proto_tree_add_bitmask_list_value(tree, tvb, offset, 4, mask_flags, mask);
 }
-struct access_mask_info smb_dir_access_mask_info = {
+static struct access_mask_info smb_dir_access_mask_info = {
 	"DIR",				/* Name of specific rights */
 	smb_dir_specific_rights,	/* Dissection function */
 	NULL,				/* Generic mapping table */
@@ -2486,7 +2486,7 @@ dissect_file_ext_attr_bits(tvbuff_t *tvb, proto_tree *parent_tree, int offset,
 }
 
 /* 3.11 */
-int
+static int
 dissect_file_ext_attr(tvbuff_t *tvb, proto_tree *parent_tree, int offset)
 {
 	guint32 mask;
@@ -5940,7 +5940,7 @@ dissect_search_resume_key(tvbuff_t *tvb, packet_info *pinfo _U_,
 		TRUE, TRUE, bcp);
 	CHECK_STRING_SUBR(fn);
 	/* ensure that it's null-terminated */
-	g_strlcpy(fname, fn, 11+1);
+	(void) g_strlcpy(fname, fn, 11+1);
 	proto_tree_add_string(tree, hf_smb_file_name, tvb, offset, 11,
 		fname);
 	COUNT_BYTES_SUBR(fn_len);
@@ -6018,7 +6018,7 @@ dissect_search_dir_info(tvbuff_t *tvb, packet_info *pinfo,
 		TRUE, TRUE, bcp);
 	CHECK_STRING_SUBR(fn);
 	/* ensure that it's null-terminated */
-	g_strlcpy(fname, fn, 13+1);
+	(void) g_strlcpy(fname, fn, 13+1);
 	proto_tree_add_string(tree, hf_smb_file_name, tvb, offset, fn_len,
 		fname);
 	COUNT_BYTES_SUBR(fn_len);
@@ -16320,7 +16320,7 @@ dissect_qfsi_vals(tvbuff_t * tvb, packet_info * pinfo, proto_tree * tree,
 		proto_tree_add_bytes_format_value(tree, hf_smb_mac_fndrinfo, tvb,
 					    offset, 32, NULL,
 					    "%s",
-					    tvb_format_text(tvb, offset, 32));
+					    tvb_format_text(pinfo->pool, tvb, offset, 32));
 		COUNT_BYTES_TRANS_SUBR(32);
 		/* Number Files */
 		CHECK_BYTE_COUNT_TRANS_SUBR(4);
@@ -18009,7 +18009,7 @@ dissect_smb(tvbuff_t *tvb, packet_info *pinfo, proto_tree *parent_tree, void* da
 	si->ct = (conv_tables_t *)conversation_get_proto_data(conversation, proto_smb);
 	if (!si->ct) {
 		/* No, not yet. create it and attach it to the conversation */
-		si->ct = (conv_tables_t *)g_malloc(sizeof(conv_tables_t));
+		si->ct = g_new(conv_tables_t, 1);
 
 		conv_tables = g_slist_prepend(conv_tables, si->ct);
 		si->ct->matched = g_hash_table_new(smb_saved_info_hash_matched,

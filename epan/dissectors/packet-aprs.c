@@ -163,7 +163,7 @@ static gint ett_aprs_storm	= -1;
 static gint ett_aprs_mic_e	= -1;
 
 
-const value_string ctype_vals[] = {
+static const value_string ctype_vals[] = {
 	{ 0,   "Compressed" },
 	{ 1,   "TNC BText" },
 	{ 2,   "Software (DOS/Mac/Win/+SA)" },
@@ -175,7 +175,7 @@ const value_string ctype_vals[] = {
 	{ 0,            NULL }
 };
 
-const value_string nmea_vals[] = {
+static const value_string nmea_vals[] = {
 	{ 0,   "other" },
 	{ 1,   "GLL" },
 	{ 2,   "GGA" },
@@ -183,7 +183,7 @@ const value_string nmea_vals[] = {
 	{ 0,            NULL }
 };
 
-const value_string gps_vals[] = {
+static const value_string gps_vals[] = {
 	{ 0,   "old (last)" },
 	{ 1,   "current" },
 	{ 0,            NULL }
@@ -1123,50 +1123,50 @@ dissect_aprs( tvbuff_t *tvb, packet_info *pinfo, proto_tree *parent_tree, void *
 				{
 				/* Position "without APRS messaging" */
 				wmem_strbuf_append(sb, "Position (");
-				wmem_strbuf_append(sb, tvb_format_text(tvb, offset + 1, 8));	/* Lat */
+				wmem_strbuf_append(sb, tvb_format_text(pinfo->pool, tvb, offset + 1, 8));	/* Lat */
 				wmem_strbuf_append(sb, " ");
-				wmem_strbuf_append(sb, tvb_format_text(tvb, offset + 1 + 8 + 1, 9));	/* Long */
+				wmem_strbuf_append(sb, tvb_format_text(pinfo->pool, tvb, offset + 1 + 8 + 1, 9));	/* Long */
 				wmem_strbuf_append(sb, " ");
-				wmem_strbuf_append(sb, tvb_format_text(tvb, offset + 1 + 8, 1));	/* Symbol table id */
-				wmem_strbuf_append(sb, tvb_format_text(tvb, offset + 1 + 8 + 1 + 9, 1));	/* Symbol Code */
+				wmem_strbuf_append(sb, tvb_format_text(pinfo->pool, tvb, offset + 1 + 8, 1));	/* Symbol table id */
+				wmem_strbuf_append(sb, tvb_format_text(pinfo->pool, tvb, offset + 1 + 8 + 1 + 9, 1));	/* Symbol Code */
 				}
 			break;
 
 		case '=':
 			/* Position "with APRS messaging" + Ext APRS message */
 			wmem_strbuf_append(sb, " (");
-			wmem_strbuf_append(sb, tvb_format_text(tvb, offset + 1, 8));	/* Lat */
+			wmem_strbuf_append(sb, tvb_format_text(pinfo->pool, tvb, offset + 1, 8));	/* Lat */
 			wmem_strbuf_append(sb, " ");
-			wmem_strbuf_append(sb, tvb_format_text(tvb, offset + 1 + 8 + 1, 9));	/* Long */
+			wmem_strbuf_append(sb, tvb_format_text(pinfo->pool, tvb, offset + 1 + 8 + 1, 9));	/* Long */
 			wmem_strbuf_append(sb, " ");
-			wmem_strbuf_append(sb, tvb_format_text(tvb, offset + 1 + 8, 1));	/* Symbol table id */
-			wmem_strbuf_append(sb, tvb_format_text(tvb, offset + 1 + 8 + 1 + 9, 1));	/* Symbol Code */
+			wmem_strbuf_append(sb, tvb_format_text(pinfo->pool, tvb, offset + 1 + 8, 1));	/* Symbol table id */
+			wmem_strbuf_append(sb, tvb_format_text(pinfo->pool, tvb, offset + 1 + 8 + 1 + 9, 1));	/* Symbol Code */
 			break;
 
 		case '/':
 			/* Position + timestamp "without APRS messaging" */
 			wmem_strbuf_append(sb, " (");
-			wmem_strbuf_append(sb, tvb_format_text(tvb, offset + 1, 7));	/* Timestamp */
+			wmem_strbuf_append(sb, tvb_format_text(pinfo->pool, tvb, offset + 1, 7));	/* Timestamp */
 			wmem_strbuf_append(sb, " ");
-			wmem_strbuf_append(sb, tvb_format_text(tvb, offset + 1 + 7 + 1, 8));    /*??*/	/* Lat */
+			wmem_strbuf_append(sb, tvb_format_text(pinfo->pool, tvb, offset + 1 + 7 + 1, 8));    /*??*/	/* Lat */
 			wmem_strbuf_append(sb, " ");
-			wmem_strbuf_append(sb, tvb_format_text(tvb, offset + 1 + 7 + 8 + 1, 9));	/* Long */
+			wmem_strbuf_append(sb, tvb_format_text(pinfo->pool, tvb, offset + 1 + 7 + 8 + 1, 9));	/* Long */
 			wmem_strbuf_append(sb, " ");
-			wmem_strbuf_append(sb, tvb_format_text(tvb, offset + 1 + 7, 1));	/* Symbol table id */
-			wmem_strbuf_append(sb, tvb_format_text(tvb, offset + 1 + 7 + 1 + 9, 1));	/* Symbol Code */
+			wmem_strbuf_append(sb, tvb_format_text(pinfo->pool, tvb, offset + 1 + 7, 1));	/* Symbol table id */
+			wmem_strbuf_append(sb, tvb_format_text(pinfo->pool, tvb, offset + 1 + 7 + 1 + 9, 1));	/* Symbol Code */
 			break;
 
 		case '@':
 			/* Position + timestamp "with APRS messaging" + Ext APRS message */
 			wmem_strbuf_append(sb, " (");
-			wmem_strbuf_append(sb, tvb_format_text(tvb, offset + 1, 7));	/* Timestamp */
+			wmem_strbuf_append(sb, tvb_format_text(pinfo->pool, tvb, offset + 1, 7));	/* Timestamp */
 			wmem_strbuf_append(sb, " ");
-			wmem_strbuf_append(sb, tvb_format_text(tvb, offset + 1 + 7 + 1, 8));    /*??*/	/* Lat */
+			wmem_strbuf_append(sb, tvb_format_text(pinfo->pool, tvb, offset + 1 + 7 + 1, 8));    /*??*/	/* Lat */
 			wmem_strbuf_append(sb, " ");
-			wmem_strbuf_append(sb, tvb_format_text(tvb, offset + 1 + 7 + 8 + 1, 9));	/* Long */
+			wmem_strbuf_append(sb, tvb_format_text(pinfo->pool, tvb, offset + 1 + 7 + 8 + 1, 9));	/* Long */
 			wmem_strbuf_append(sb, " ");
-			wmem_strbuf_append(sb, tvb_format_text(tvb, offset + 1 + 7, 1));	/* Symbol table id */
-			wmem_strbuf_append(sb, tvb_format_text(tvb, offset + 1 + 7 + 1 + 9, 1));	/* Symbol Code */
+			wmem_strbuf_append(sb, tvb_format_text(pinfo->pool, tvb, offset + 1 + 7, 1));	/* Symbol table id */
+			wmem_strbuf_append(sb, tvb_format_text(pinfo->pool, tvb, offset + 1 + 7 + 1 + 9, 1));	/* Symbol Code */
 			break;
 		}
 

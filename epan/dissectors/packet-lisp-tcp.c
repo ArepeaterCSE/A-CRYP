@@ -89,7 +89,7 @@ static expert_field ei_lisp_tcp_unexpected_afi = EI_INIT;
 
 static dissector_handle_t lisp_tcp_handle;
 
-const value_string lisp_tcp_typevals[] = {
+static const value_string lisp_tcp_typevals[] = {
     { TRANSPORT_BASE,         "Error Notification" },
     { TRANSPORT_BASE + 1,     "Registration" },
     { TRANSPORT_BASE + 2,     "Registration ACK" },
@@ -108,7 +108,7 @@ const value_string lisp_tcp_typevals[] = {
     { 0,        NULL}
 };
 
-const value_string lisp_tcp_membership_subscribe_errors[] = {
+static const value_string lisp_tcp_membership_subscribe_errors[] = {
     { 0,        "Undefined" },
     { 1,        "Instance not found" },
     { 2,        "Distribution not enabled" },
@@ -116,7 +116,7 @@ const value_string lisp_tcp_membership_subscribe_errors[] = {
     { 0,        NULL}
 };
 
-const value_string lisp_tcp_registration_reject_reason[] = {
+static const value_string lisp_tcp_registration_reject_reason[] = {
     { 1,        "Not a valid site EID prefix" },
     { 2,        "Authentication failure" },
     { 3,        "Locator set not allowed" },
@@ -124,7 +124,7 @@ const value_string lisp_tcp_registration_reject_reason[] = {
     { 0,        NULL}
 };
 
-const value_string lisp_tcp_registration_refresh_scope[] = {
+static const value_string lisp_tcp_registration_refresh_scope[] = {
     { 0,        "All prefixes under all address families under all EID instances" },
     { 1,        "All prefixes under all address families under a single EID instance" },
     { 2,        "All prefixes under a single address family under a single EID instance" },
@@ -412,15 +412,15 @@ dissect_lisp_tcp_membership_message(tvbuff_t *tvb, packet_info *pinfo, proto_tre
         switch (afi) {
         case AFNUM_INET:
             proto_tree_add_item(message_tree, hf_lisp_tcp_message_rloc_ipv4, tvb, offset, INET_ADDRLEN, ENC_NA);
-            proto_item_append_text(tim, ", RLOC: %s", tvb_ip_to_str(tvb, offset));
-            col_append_fstr(pinfo->cinfo, COL_INFO, " [%u] %s", iid, tvb_ip_to_str(tvb, offset));
+            proto_item_append_text(tim, ", RLOC: %s", tvb_ip_to_str(pinfo->pool, tvb, offset));
+            col_append_fstr(pinfo->cinfo, COL_INFO, " [%u] %s", iid, tvb_ip_to_str(pinfo->pool, tvb, offset));
             offset += INET_ADDRLEN;
             data_len -= INET_ADDRLEN;
             break;
         case AFNUM_INET6:
             proto_tree_add_item(message_tree, hf_lisp_tcp_message_rloc_ipv6, tvb, offset, INET6_ADDRLEN, ENC_NA);
-            proto_item_append_text(tim, ", RLOC: %s", tvb_ip6_to_str(tvb, offset));
-            col_append_fstr(pinfo->cinfo, COL_INFO, " [%u] %s", iid, tvb_ip6_to_str(tvb, offset));
+            proto_item_append_text(tim, ", RLOC: %s", tvb_ip6_to_str(pinfo->pool, tvb, offset));
+            col_append_fstr(pinfo->cinfo, COL_INFO, " [%u] %s", iid, tvb_ip6_to_str(pinfo->pool, tvb, offset));
             offset += INET6_ADDRLEN;
             data_len -= INET6_ADDRLEN;
             break;

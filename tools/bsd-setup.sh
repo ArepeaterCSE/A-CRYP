@@ -58,6 +58,12 @@ ADDITIONAL_LIST="\
 	lua52 \
 	"
 
+# Uncomment to add PNG compression utilities used by compress-pngs:
+# ADDITIONAL_LIST="$ADDITIONAL_LIST \
+#	advancecomp \
+#	optipng \
+#	pngcrush"
+
 # Guess which package manager we will use
 PM=`which pkgin 2> /dev/null || which pkg 2> /dev/null || which pkg_add 2> /dev/null`
 
@@ -152,9 +158,6 @@ echo "libilbc is unavailable"
 # Add OS-specific required/optional packages
 # Those not listed don't require additions.
 case `uname` in
-	OpenBSD)
-		add_package ADDITIONAL_LIST bison || echo "bison is unavailable"
-		;;
 	NetBSD)
 		add_package ADDITIONAL_LIST libgcrypt || echo "libgcrypt is unavailable"
 		;;

@@ -44,6 +44,7 @@
 #include <epan/stats_tree.h>
 #include <epan/prefs.h>
 #include <epan/exported_pdu.h>
+#include <epan/conversation.h>
 #include <wsutil/time_util.h>
 #include "packet-tcp.h"
 #include "packet-smpp.h"
@@ -257,13 +258,13 @@ static dissector_handle_t smpp_handle;
 static gboolean reassemble_over_tcp = TRUE;
 
 typedef enum {
-  DECODE_AS_ASCII      = 0,
-  DECODE_AS_IA5        = 1,
+  DECODE_AS_DEFAULT    = 0,
+  DECODE_AS_ASCII      = 1,
   DECODE_AS_ISO_8859_1 = 3,
   DECODE_AS_ISO_8859_5 = 6,
   DECODE_AS_ISO_8859_8 = 7,
   DECODE_AS_UCS2       = 8,
-  DO_NOT_DECODE        = 255
+  DO_NOT_DECODE        = G_MAXUINT,
 } SMPP_DCS_Type;
 
 /* Default preference whether to decode the SMS over SMPP when DCS = 0 */
@@ -589,7 +590,7 @@ static const value_string vals_replace_if_present_flag[] = {
 
 static const value_string vals_data_coding[] = {
     {   0, "SMSC default alphabet" },
-    {   1, "IA5 (CCITT T.50/ASCII (ANSI X3.4)" },
+    {   1, "IA5 (CCITT T.50)/ASCII (ANSI X3.4)" },
     {   2, "Octet unspecified (8-bit binary)" },
     {   3, "Latin 1 (ISO-8859-1)" },
     {   4, "Octet unspecified (8-bit binary)" },
@@ -1276,14 +1277,14 @@ smpp_handle_string_z(proto_tree *tree, tvbuff_t *tvb, int field, int *offset,
 }
 
 static void
-smpp_handle_time(proto_tree *tree, tvbuff_t *tvb,
+smpp_handle_time(proto_tree *tree, tvbuff_t *tvb, packet_info *pinfo,
                  int field, int field_R, int *offset)
 {
     char     *strval;
     gint      len;
     nstime_t  tmptime;
 
-    strval = (char *) tvb_get_stringz_enc(wmem_packet_scope(), tvb, *offset, &len, ENC_ASCII);
+    strval = (char *) tvb_get_stringz_enc(pinfo->pool, tvb, *offset, &len, ENC_ASCII);
     if (*strval)
     {
         if (len >= 16)
@@ -1389,7 +1390,7 @@ smpp_handle_dlist_resp(proto_tree *tree, tvbuff_t *tvb, int *offset)
  *                      next field
  */
 static void
-smpp_handle_tlv(proto_tree *tree, tvbuff_t *tvb, int *offset)
+smpp_handle_tlv(proto_tree *tree, tvbuff_t *tvb, packet_info *pinfo, int *offset)
 {
     proto_tree *tlvs_tree = NULL;
     proto_item *pi;
@@ -1655,7 +1656,7 @@ smpp_handle_tlv(proto_tree *tree, tvbuff_t *tvb, int *offset)
                 (*offset) += 1;
                 break;
             case 0x0609:        /* broadcast_end_time */
-                smpp_handle_time(sub_tree, tvb, hf_smpp_broadcast_end_time,
+                smpp_handle_time(sub_tree, tvb, pinfo, hf_smpp_broadcast_end_time,
                                 hf_smpp_broadcast_end_time_r, offset);
                 break;
             case 0x060A:        /* broadcast_service_group */
@@ -1765,8 +1766,12 @@ smpp_handle_tlv(proto_tree *tree, tvbuff_t *tvb, int *offset)
                                         *offset, length, ENC_NA);
                 }
 
-                if (length > 0)
-                    proto_item_append_text(sub_tree,": %s", tvb_bytes_to_str(wmem_packet_scope(), tvb,*offset,length));
+                if (length > 0) {
+                    char *str;
+                    str = tvb_bytes_to_str(NULL, tvb,*offset,length);
+                    proto_item_append_text(sub_tree,": %s", str);
+                    wmem_free(NULL, str);
+                }
 
                 (*offset) += length;
                 break;
@@ -1885,48 +1890,41 @@ smpp_handle_dcs(proto_tree *tree, tvbuff_t *tvb, int *offset, guint8 *dataCoding
 static void
 smpp_handle_msg(proto_tree *tree, tvbuff_t *tvb, int offset, int length, guint8 dataCoding)
 {
-    guint8 *msg = NULL;
-    unsigned char *src = NULL;
+    proto_item *ti;
+    guint encoding = DO_NOT_DECODE;
 
-    if (dataCoding == 0)
-    {
-        dataCoding = smpp_decode_dcs_0_sms;
-    }
     switch (dataCoding)
     {
-    case DECODE_AS_ASCII:
-        msg = tvb_get_string_enc(wmem_packet_scope(), tvb, offset, length, ENC_ASCII|ENC_NA);
+    case DECODE_AS_DEFAULT:
+        encoding = smpp_decode_dcs_0_sms;
         break;
-    case DECODE_AS_IA5:
-        src = tvb_get_ascii_7bits_string(wmem_packet_scope(), tvb, (offset << 3), length);
-        msg = (unsigned char*)wmem_alloc(wmem_packet_scope(), length+1);
-        IA5_7BIT_decode(msg, src, length);
+    case DECODE_AS_ASCII:
+        encoding = ENC_ASCII|ENC_NA;
         break;
     case DECODE_AS_ISO_8859_1:
-        msg = tvb_get_string_enc(wmem_packet_scope(), tvb, offset, length, ENC_ISO_8859_1|ENC_NA);
+        encoding = ENC_ISO_8859_1|ENC_NA;
         break;
     case DECODE_AS_ISO_8859_5:
-        msg = tvb_get_string_enc(wmem_packet_scope(), tvb, offset, length, ENC_ISO_8859_5|ENC_NA);
+        encoding = ENC_ISO_8859_5|ENC_NA;
         break;
     case DECODE_AS_ISO_8859_8:
-        msg = tvb_get_string_enc(wmem_packet_scope(), tvb, offset, length, ENC_ISO_8859_8|ENC_NA);
+        encoding = ENC_ISO_8859_8|ENC_NA;
         break;
     case DECODE_AS_UCS2:
-        msg = tvb_get_string_enc(wmem_packet_scope(), tvb, offset, length, ENC_UCS_2|ENC_BIG_ENDIAN);
+        encoding = ENC_UCS_2|ENC_BIG_ENDIAN;
         break;
     default:
+        /* XXX: Support decoding unknown values according to the pref? */
+        encoding = DO_NOT_DECODE;
         break;
     }
 
-    if (msg)
-    {
-        proto_tree_add_string(tree,hf_smpp_short_message,
-                              tvb, offset, length, msg);
-    }
-    else
-    {
-        proto_tree_add_item(tree, hf_smpp_short_message_bin,
+    ti = proto_tree_add_item(tree, hf_smpp_short_message_bin,
                             tvb, offset, length, ENC_NA);
+    if (encoding != DO_NOT_DECODE) {
+        proto_item_set_hidden(ti);
+        proto_tree_add_item(tree, hf_smpp_short_message,
+                            tvb, offset, length, encoding);
     }
 
 }
@@ -2001,13 +1999,13 @@ submit_sm(proto_tree *tree, tvbuff_t *tvb, packet_info *pinfo,
     proto_tree_add_item(tree, hf_smpp_priority_flag, tvb, offset, 1, ENC_NA);
     offset += 1;
     if (tvb_get_guint8(tvb,offset)) {
-        smpp_handle_time(tree, tvb, hf_smpp_schedule_delivery_time,
+        smpp_handle_time(tree, tvb, pinfo, hf_smpp_schedule_delivery_time,
                          hf_smpp_schedule_delivery_time_r, &offset);
     } else { /* Time = NULL means Immediate delivery */
         proto_tree_add_time_format_value(tree, hf_smpp_schedule_delivery_time_r, tvb, offset++, 1, &zero_time, "Immediate delivery");
     }
     if (tvb_get_guint8(tvb,offset)) {
-        smpp_handle_time(tree, tvb, hf_smpp_validity_period,
+        smpp_handle_time(tree, tvb, pinfo, hf_smpp_validity_period,
                          hf_smpp_validity_period_r, &offset);
     } else { /* Time = NULL means SMSC default validity */
         proto_tree_add_time_format_value(tree, hf_smpp_validity_period_r, tvb, offset++, 1, &zero_time, "SMSC default validity period");
@@ -2042,11 +2040,11 @@ submit_sm(proto_tree *tree, tvbuff_t *tvb, packet_info *pinfo,
         offset += length;
     }
     /* Get rid of SMPP text string addresses */
-    smpp_handle_tlv(tree, tvb, &offset);
+    smpp_handle_tlv(tree, tvb, pinfo, &offset);
 }
 
 static void
-replace_sm(proto_tree *tree, tvbuff_t *tvb, int offset)
+replace_sm(proto_tree *tree, tvbuff_t *tvb, packet_info *pinfo, int offset)
 {
     guint32      length;
     nstime_t  zero_time = NSTIME_INIT_ZERO;
@@ -2058,13 +2056,13 @@ replace_sm(proto_tree *tree, tvbuff_t *tvb, int offset)
     offset += 1;
     smpp_handle_string(tree, tvb, hf_smpp_source_addr, &offset);
     if (tvb_get_guint8(tvb,offset)) {
-        smpp_handle_time(tree, tvb, hf_smpp_schedule_delivery_time,
+        smpp_handle_time(tree, tvb, pinfo, hf_smpp_schedule_delivery_time,
                                 hf_smpp_schedule_delivery_time_r, &offset);
     } else { /* Time = NULL */
         proto_tree_add_time_format_value(tree, hf_smpp_schedule_delivery_time_r, tvb, offset++, 1, &zero_time, "Keep initial delivery time setting");
     }
     if (tvb_get_guint8(tvb,offset)) {
-        smpp_handle_time(tree, tvb, hf_smpp_validity_period,
+        smpp_handle_time(tree, tvb, pinfo, hf_smpp_validity_period,
                                 hf_smpp_validity_period_r, &offset);
     } else { /* Time = NULL */
         proto_tree_add_time_format_value(tree, hf_smpp_validity_period_r, tvb, offset++, 1,&zero_time, "Keep initial validity period setting");
@@ -2096,7 +2094,7 @@ cancel_sm(proto_tree *tree, tvbuff_t *tvb, int offset)
 }
 
 static void
-submit_multi(proto_tree *tree, tvbuff_t *tvb, int offset)
+submit_multi(proto_tree *tree, tvbuff_t *tvb, packet_info *pinfo, int offset)
 {
     guint32      length;
     nstime_t     zero_time = NSTIME_INIT_ZERO;
@@ -2118,13 +2116,13 @@ submit_multi(proto_tree *tree, tvbuff_t *tvb, int offset)
     proto_tree_add_item(tree, hf_smpp_priority_flag, tvb, offset, 1, ENC_NA);
     offset += 1;
     if (tvb_get_guint8(tvb,offset)) {
-        smpp_handle_time(tree, tvb, hf_smpp_schedule_delivery_time,
+        smpp_handle_time(tree, tvb, pinfo, hf_smpp_schedule_delivery_time,
                 hf_smpp_schedule_delivery_time_r, &offset);
     } else { /* Time = NULL means Immediate delivery */
         proto_tree_add_time_format_value(tree, hf_smpp_schedule_delivery_time_r, tvb, offset++, 1, &zero_time, "Immediate delivery");
     }
     if (tvb_get_guint8(tvb,offset)) {
-        smpp_handle_time(tree, tvb, hf_smpp_validity_period, hf_smpp_validity_period_r, &offset);
+        smpp_handle_time(tree, tvb, pinfo, hf_smpp_validity_period, hf_smpp_validity_period_r, &offset);
     } else { /* Time = NULL means SMSC default validity */
         proto_tree_add_time_format_value(tree, hf_smpp_schedule_delivery_time_r, tvb, offset++, 1, &zero_time, "SMSC default validity period");
     }
@@ -2139,11 +2137,11 @@ submit_multi(proto_tree *tree, tvbuff_t *tvb, int offset)
     if (length)
         smpp_handle_msg(tree, tvb, offset, length, dataCoding);
     offset += length;
-    smpp_handle_tlv(tree, tvb, &offset);
+    smpp_handle_tlv(tree, tvb, pinfo, &offset);
 }
 
 static void
-alert_notification(proto_tree *tree, tvbuff_t *tvb, int offset)
+alert_notification(proto_tree *tree, tvbuff_t *tvb, packet_info *pinfo, int offset)
 {
     proto_tree_add_item(tree, hf_smpp_source_addr_ton, tvb, offset, 1, ENC_NA);
     offset += 1;
@@ -2155,11 +2153,11 @@ alert_notification(proto_tree *tree, tvbuff_t *tvb, int offset)
     proto_tree_add_item(tree, hf_smpp_esme_addr_npi, tvb, offset, 1, ENC_NA);
     offset += 1;
     smpp_handle_string(tree, tvb, hf_smpp_esme_addr, &offset);
-    smpp_handle_tlv(tree, tvb, &offset);
+    smpp_handle_tlv(tree, tvb, pinfo, &offset);
 }
 
 static void
-data_sm(proto_tree *tree, tvbuff_t *tvb, int offset)
+data_sm(proto_tree *tree, tvbuff_t *tvb, packet_info *pinfo, int offset)
 {
     guint8 dataCoding;
 
@@ -2179,14 +2177,14 @@ data_sm(proto_tree *tree, tvbuff_t *tvb, int offset)
     proto_tree_add_bitmask_list(tree, tvb, offset, 1, regdel_fields, ENC_NA);
     offset++;
     smpp_handle_dcs(tree, tvb, &offset, &dataCoding);
-    smpp_handle_tlv(tree, tvb, &offset);
+    smpp_handle_tlv(tree, tvb, pinfo, &offset);
 }
 
 /*
  * Request operations introduced in the SMPP 5.0
  */
 static void
-broadcast_sm(proto_tree *tree, tvbuff_t *tvb, int offset)
+broadcast_sm(proto_tree *tree, tvbuff_t *tvb, packet_info *pinfo, int offset)
 {
     nstime_t     zero_time = NSTIME_INIT_ZERO;
     guint8 dataCoding;
@@ -2201,13 +2199,13 @@ broadcast_sm(proto_tree *tree, tvbuff_t *tvb, int offset)
     proto_tree_add_item(tree, hf_smpp_priority_flag, tvb, offset, 1, ENC_NA);
     offset += 1;
     if (tvb_get_guint8(tvb,offset)) {
-        smpp_handle_time(tree, tvb, hf_smpp_schedule_delivery_time,
+        smpp_handle_time(tree, tvb, pinfo, hf_smpp_schedule_delivery_time,
                 hf_smpp_schedule_delivery_time_r, &offset);
     } else { /* Time = NULL means Immediate delivery */
         proto_tree_add_time_format_value(tree, hf_smpp_schedule_delivery_time_r, tvb, offset++, 1, &zero_time, "Immediate delivery");
     }
     if (tvb_get_guint8(tvb,offset)) {
-        smpp_handle_time(tree, tvb, hf_smpp_validity_period, hf_smpp_validity_period_r, &offset);
+        smpp_handle_time(tree, tvb, pinfo, hf_smpp_validity_period, hf_smpp_validity_period_r, &offset);
     } else { /* Time = NULL means SMSC default validity */
         proto_tree_add_time_format_value(tree, hf_smpp_validity_period_r, tvb, offset++, 1, &zero_time, "SMSC default validity period");
     }
@@ -2216,11 +2214,11 @@ broadcast_sm(proto_tree *tree, tvbuff_t *tvb, int offset)
     smpp_handle_dcs(tree, tvb, &offset, &dataCoding);
     proto_tree_add_item(tree, hf_smpp_sm_default_msg_id, tvb, offset, 1, ENC_NA);
     offset += 1;
-    smpp_handle_tlv(tree, tvb, &offset);
+    smpp_handle_tlv(tree, tvb, pinfo, &offset);
 }
 
 static void
-query_broadcast_sm(proto_tree *tree, tvbuff_t *tvb, int offset)
+query_broadcast_sm(proto_tree *tree, tvbuff_t *tvb, packet_info *pinfo, int offset)
 {
     smpp_handle_string(tree, tvb, hf_smpp_message_id, &offset);
     proto_tree_add_item(tree, hf_smpp_source_addr_ton, tvb, offset, 1, ENC_NA);
@@ -2228,11 +2226,11 @@ query_broadcast_sm(proto_tree *tree, tvbuff_t *tvb, int offset)
     proto_tree_add_item(tree, hf_smpp_source_addr_npi, tvb, offset, 1, ENC_NA);
     offset += 1;
     smpp_handle_string(tree, tvb, hf_smpp_source_addr, &offset);
-    smpp_handle_tlv(tree, tvb, &offset);
+    smpp_handle_tlv(tree, tvb, pinfo, &offset);
 }
 
 static void
-cancel_broadcast_sm(proto_tree *tree, tvbuff_t *tvb, int offset)
+cancel_broadcast_sm(proto_tree *tree, tvbuff_t *tvb, packet_info *pinfo, int offset)
 {
     smpp_handle_string_z(tree, tvb, hf_smpp_service_type, &offset, "(Default)");
     smpp_handle_string(tree, tvb, hf_smpp_message_id, &offset);
@@ -2241,7 +2239,7 @@ cancel_broadcast_sm(proto_tree *tree, tvbuff_t *tvb, int offset)
     proto_tree_add_item(tree, hf_smpp_source_addr_npi, tvb, offset, 1, ENC_NA);
     offset += 1;
     smpp_handle_string(tree, tvb, hf_smpp_source_addr, &offset);
-    smpp_handle_tlv(tree, tvb, &offset);
+    smpp_handle_tlv(tree, tvb, pinfo, &offset);
 }
 
 /*!
@@ -2249,17 +2247,17 @@ cancel_broadcast_sm(proto_tree *tree, tvbuff_t *tvb, int offset)
  * associated with SMPP.
  */
 static void
-bind_receiver_resp(proto_tree *tree, tvbuff_t *tvb, int offset)
+bind_receiver_resp(proto_tree *tree, tvbuff_t *tvb, packet_info *pinfo, int offset)
 {
     smpp_handle_string(tree, tvb, hf_smpp_system_id, &offset);
-    smpp_handle_tlv(tree, tvb, &offset);
+    smpp_handle_tlv(tree, tvb, pinfo, &offset);
 }
 
 static void
-query_sm_resp(proto_tree *tree, tvbuff_t *tvb, int offset)
+query_sm_resp(proto_tree *tree, tvbuff_t *tvb, packet_info *pinfo, int offset)
 {
     smpp_handle_string(tree, tvb, hf_smpp_message_id, &offset);
-    smpp_handle_time(tree, tvb, hf_smpp_final_date,
+    smpp_handle_time(tree, tvb, pinfo, hf_smpp_final_date,
                                 hf_smpp_final_date_r, &offset);
     proto_tree_add_item(tree, hf_smpp_message_state, tvb, offset, 1, ENC_NA);
     offset += 1;
@@ -2268,32 +2266,32 @@ query_sm_resp(proto_tree *tree, tvbuff_t *tvb, int offset)
 }
 
 static void
-submit_sm_resp(proto_tree *tree, tvbuff_t *tvb, int offset)
+submit_sm_resp(proto_tree *tree, tvbuff_t *tvb, packet_info *pinfo, int offset)
 {
     smpp_handle_string(tree, tvb, hf_smpp_message_id, &offset);
-    smpp_handle_tlv(tree, tvb, &offset);
+    smpp_handle_tlv(tree, tvb, pinfo, &offset);
 }
 
 static void
-submit_multi_resp(proto_tree *tree, tvbuff_t *tvb, int offset)
+submit_multi_resp(proto_tree *tree, tvbuff_t *tvb, packet_info *pinfo, int offset)
 {
     smpp_handle_string(tree, tvb, hf_smpp_message_id, &offset);
     smpp_handle_dlist_resp(tree, tvb, &offset);
-    smpp_handle_tlv(tree, tvb, &offset);
+    smpp_handle_tlv(tree, tvb, pinfo, &offset);
 }
 
 static void
-data_sm_resp(proto_tree *tree, tvbuff_t *tvb, int offset)
+data_sm_resp(proto_tree *tree, tvbuff_t *tvb, packet_info *pinfo, int offset)
 {
     smpp_handle_string(tree, tvb, hf_smpp_message_id, &offset);
-    smpp_handle_tlv(tree, tvb, &offset);
+    smpp_handle_tlv(tree, tvb, pinfo, &offset);
 }
 
 static void
-query_broadcast_sm_resp(proto_tree *tree, tvbuff_t *tvb, int offset)
+query_broadcast_sm_resp(proto_tree *tree, tvbuff_t *tvb, packet_info *pinfo, int offset)
 {
     smpp_handle_string(tree, tvb, hf_smpp_message_id, &offset);
-    smpp_handle_tlv(tree, tvb, &offset);
+    smpp_handle_tlv(tree, tvb, pinfo, &offset);
 }
 
 /* Huawei SMPP+ extensions */
@@ -2363,6 +2361,29 @@ static void
 huawei_sm_result_notify_resp(proto_tree *tree, tvbuff_t *tvb, int offset)
 {
     proto_tree_add_item(tree, hf_huawei_smpp_delivery_result, tvb, offset, 4, ENC_BIG_ENDIAN);
+}
+
+static gboolean
+test_smpp(packet_info *pinfo _U_, tvbuff_t *tvb, int offset, void *data _U_)
+{
+    guint32      command_id;            /* SMPP command         */
+    guint32      command_status;        /* Status code          */
+    guint32      command_length;        /* length of PDU        */
+
+    if (tvb_reported_length_remaining(tvb, offset) < SMPP_MIN_LENGTH ||   /* Mandatory header     */
+        tvb_captured_length_remaining(tvb, offset) < 12)
+        return FALSE;
+    command_length = tvb_get_ntohl(tvb, offset);
+    if (command_length > 64 * 1024 || command_length < SMPP_MIN_LENGTH)
+        return FALSE;
+    command_id = tvb_get_ntohl(tvb, offset + 4);         /* Only known commands  */
+    if (try_val_to_str(command_id, vals_command_id) == NULL)
+        return FALSE;
+    command_status = tvb_get_ntohl(tvb, offset + 8);     /* ..with known status  */
+    if (try_rval_to_str(command_status, rvals_command_status) == NULL)
+        return FALSE;
+
+    return TRUE;
 }
 
 static guint
@@ -2500,29 +2521,29 @@ dissect_smpp_pdu(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data
                 case SMPP_COMMAND_ID_BIND_TRANSMITTER:
                 case SMPP_COMMAND_ID_BIND_TRANSCEIVER:
                     if (!command_status)
-                        bind_receiver_resp(smpp_tree, tvb, SMPP_FIXED_HEADER_LENGTH);
+                        bind_receiver_resp(smpp_tree, tvb, pinfo, SMPP_FIXED_HEADER_LENGTH);
                     break;
                 case SMPP_COMMAND_ID_QUERY_SM:
                     if (!command_status)
-                        query_sm_resp(smpp_tree, tvb, SMPP_FIXED_HEADER_LENGTH);
+                        query_sm_resp(smpp_tree, tvb, pinfo, SMPP_FIXED_HEADER_LENGTH);
                     break;
                 case SMPP_COMMAND_ID_SUBMIT_SM:
                 case SMPP_COMMAND_ID_DELIVER_SM:
                 case SMPP_COMMAND_ID_BROADCAST_SM:
                     if (!command_status)
-                        submit_sm_resp(smpp_tree, tvb, SMPP_FIXED_HEADER_LENGTH);
+                        submit_sm_resp(smpp_tree, tvb, pinfo, SMPP_FIXED_HEADER_LENGTH);
                     break;
                 case SMPP_COMMAND_ID_SUBMIT_MULTI:
                     if (!command_status)
-                        submit_multi_resp(smpp_tree, tvb, SMPP_FIXED_HEADER_LENGTH);
+                        submit_multi_resp(smpp_tree, tvb, pinfo, SMPP_FIXED_HEADER_LENGTH);
                     break;
                 case SMPP_COMMAND_ID_DATA_SM:
                     if (!command_status)
-                        data_sm_resp(smpp_tree, tvb, SMPP_FIXED_HEADER_LENGTH);
+                        data_sm_resp(smpp_tree, tvb, pinfo, SMPP_FIXED_HEADER_LENGTH);
                     break;
                 case SMPP_COMMAND_ID_QUERY_BROADCAST_SM:
                     if (!command_status)
-                        query_broadcast_sm_resp(smpp_tree, tvb, SMPP_FIXED_HEADER_LENGTH);
+                        query_broadcast_sm_resp(smpp_tree, tvb, pinfo, SMPP_FIXED_HEADER_LENGTH);
                     break;
                 case SMPP_COMMAND_ID_HUAWEI_AUTH_ACC:
                     if (!command_status)
@@ -2555,7 +2576,7 @@ dissect_smpp_pdu(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data
                 case SMPP_COMMAND_ID_ENQUIRE_LINK:
                     break;
                 case SMPP_COMMAND_ID_REPLACE_SM:
-                    replace_sm(smpp_tree, tvb, SMPP_FIXED_HEADER_LENGTH);
+                    replace_sm(smpp_tree, tvb, pinfo, SMPP_FIXED_HEADER_LENGTH);
                     break;
                 case SMPP_COMMAND_ID_CANCEL_SM:
                     cancel_sm(smpp_tree, tvb, SMPP_FIXED_HEADER_LENGTH);
@@ -2564,22 +2585,22 @@ dissect_smpp_pdu(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data
                     outbind(smpp_tree, tvb, SMPP_FIXED_HEADER_LENGTH);
                     break;
                 case SMPP_COMMAND_ID_SUBMIT_MULTI:
-                    submit_multi(smpp_tree, tvb, SMPP_FIXED_HEADER_LENGTH);
+                    submit_multi(smpp_tree, tvb, pinfo, SMPP_FIXED_HEADER_LENGTH);
                     break;
                 case SMPP_COMMAND_ID_ALERT_NOTIFICATION:
-                    alert_notification(smpp_tree, tvb, SMPP_FIXED_HEADER_LENGTH);
+                    alert_notification(smpp_tree, tvb, pinfo, SMPP_FIXED_HEADER_LENGTH);
                     break;
                 case SMPP_COMMAND_ID_DATA_SM:
-                    data_sm(smpp_tree, tvb, SMPP_FIXED_HEADER_LENGTH);
+                    data_sm(smpp_tree, tvb, pinfo, SMPP_FIXED_HEADER_LENGTH);
                     break;
                 case SMPP_COMMAND_ID_BROADCAST_SM:
-                    broadcast_sm(smpp_tree, tvb, SMPP_FIXED_HEADER_LENGTH);
+                    broadcast_sm(smpp_tree, tvb, pinfo, SMPP_FIXED_HEADER_LENGTH);
                     break;
                 case SMPP_COMMAND_ID_QUERY_BROADCAST_SM:
-                    query_broadcast_sm(smpp_tree, tvb, SMPP_FIXED_HEADER_LENGTH);
+                    query_broadcast_sm(smpp_tree, tvb, pinfo, SMPP_FIXED_HEADER_LENGTH);
                     break;
                 case SMPP_COMMAND_ID_CANCEL_BROADCAST_SM:
-                    cancel_broadcast_sm(smpp_tree, tvb, SMPP_FIXED_HEADER_LENGTH);
+                    cancel_broadcast_sm(smpp_tree, tvb, pinfo, SMPP_FIXED_HEADER_LENGTH);
                     break;
                 case SMPP_COMMAND_ID_HUAWEI_AUTH_ACC:
                     huawei_auth_acc(smpp_tree, tvb, SMPP_FIXED_HEADER_LENGTH);
@@ -2595,7 +2616,7 @@ dissect_smpp_pdu(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data
     }
 
     /* Queue packet for Tap */
-    tap_rec = wmem_new0(wmem_packet_scope(), smpp_tap_rec_t);
+    tap_rec = wmem_new0(pinfo->pool, smpp_tap_rec_t);
     tap_rec->command_id = command_id;
     tap_rec->command_status = command_status;
     tap_queue_packet(smpp_tap, pinfo, tap_rec);
@@ -2607,9 +2628,14 @@ static int
 dissect_smpp(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data)
 {
     if (pinfo->ptype == PT_TCP) {       /* are we running on top of TCP */
+        if (!test_smpp(pinfo, tvb, 0, data)) {
+            return 0;
+        }
         tcp_dissect_pdus(tvb, pinfo, tree,
             reassemble_over_tcp,    /* Do we try to reassemble      */
-            16,                     /* Length of fixed header       */
+            SMPP_FIXED_HEADER_LENGTH, /* Length of fixed header       */
+            /* XXX: We only use the first 4 bytes for the length, do we
+             * really need to pass in the entire fixed header? */
             get_smpp_pdu_len,       /* Function returning PDU len   */
             dissect_smpp_pdu, data);      /* PDU dissector                */
     }
@@ -2649,22 +2675,17 @@ static gboolean
 dissect_smpp_heur(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *data)
 {
     guint32      command_id;            /* SMPP command         */
-    guint32      command_status;        /* Status code          */
-    guint32      command_length;        /* length of PDU        */
 
-    if (tvb_reported_length(tvb) < SMPP_MIN_LENGTH ||   /* Mandatory header     */
-        tvb_captured_length(tvb) < 12)
-        return FALSE;
-    command_length = tvb_get_ntohl(tvb, 0);
-    if (command_length > 64 * 1024 || command_length < SMPP_MIN_LENGTH)
-        return FALSE;
-    command_id = tvb_get_ntohl(tvb, 4);         /* Only known commands  */
-    if (try_val_to_str(command_id, vals_command_id) == NULL)
-        return FALSE;
-    command_status = tvb_get_ntohl(tvb, 8);     /* ..with known status  */
-    if (try_rval_to_str(command_status, rvals_command_status) == NULL)
-        return FALSE;
+    conversation_t* conversation;
 
+    if (!test_smpp(pinfo, tvb, 0, data)) {
+        return FALSE;
+    }
+
+    // Test a few extra bytes in the heuristic dissector, past the
+    // minimum fixed header length, to reduce false positives.
+
+    command_id = tvb_get_ntohl(tvb, 4);
     //Check for specific values in commands (to avoid false positives)
     switch (command_id)
     {
@@ -2693,6 +2714,10 @@ dissect_smpp_heur(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *dat
     break;
     }
 
+    /* This is called on TCP or X.25, both of which are endpoint types.
+     * Set the conversation so we can handle TCP segmentation. */
+    conversation = find_or_create_conversation(pinfo);
+    conversation_set_dissector(conversation, smpp_handle);
 
     dissect_smpp(tvb, pinfo, tree, data);
     return TRUE;
@@ -3743,12 +3768,13 @@ proto_register_smpp(void)
     /* Encoding used to decode the SMS over SMPP when DCS is 0 */
     static const enum_val_t smpp_dcs_0_sms_decode_options[] = {
         { "none",        "None",       DO_NOT_DECODE },
-        { "ascii",       "ASCII",      DECODE_AS_ASCII },
-        { "ia5",         "IA5",        DECODE_AS_IA5 },
-        { "iso-8859-1",  "ISO-8859-1", DECODE_AS_ISO_8859_1 },
-        { "iso-8859-5",  "ISO-8859-5", DECODE_AS_ISO_8859_5 },
-        { "iso-8859-8",  "ISO-8859-8", DECODE_AS_ISO_8859_8 },
-        { "ucs2",        "UCS2",       DECODE_AS_UCS2 },
+        { "ascii",       "ASCII",      ENC_ASCII|ENC_NA },
+        { "gsm7",        "GSM 7-bit",  ENC_3GPP_TS_23_038_7BITS_UNPACKED|ENC_NA},
+        { "gsm7-packed", "GSM 7-bit (packed)", ENC_3GPP_TS_23_038_7BITS_PACKED|ENC_NA},
+        { "iso-8859-1",  "ISO-8859-1", ENC_ISO_8859_1|ENC_NA },
+        { "iso-8859-5",  "ISO-8859-5", ENC_ISO_8859_5|ENC_NA },
+        { "iso-8859-8",  "ISO-8859-8", ENC_ISO_8859_8|ENC_NA },
+        { "ucs2",        "UCS2",       ENC_UCS_2|ENC_BIG_ENDIAN },
         { NULL, NULL, 0 }
     };
 

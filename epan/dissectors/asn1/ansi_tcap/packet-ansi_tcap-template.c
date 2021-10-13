@@ -141,8 +141,8 @@ save_invoke_data(packet_info *pinfo, proto_tree *tree _U_, tvbuff_t *tvb _U_){
   gchar *src, *dst;
   char *buf;
 
-  src = address_to_str(wmem_packet_scope(), &(pinfo->src));
-  dst = address_to_str(wmem_packet_scope(), &(pinfo->dst));
+  src = address_to_str(pinfo->pool, &(pinfo->src));
+  dst = address_to_str(pinfo->pool, &(pinfo->dst));
 
   if ((!pinfo->fd->visited)&&(ansi_tcap_private.TransactionID_str)){
 
@@ -150,14 +150,14 @@ save_invoke_data(packet_info *pinfo, proto_tree *tree _U_, tvbuff_t *tvb _U_){
           /* The hash string needs to contain src and dest to distiguish differnt flows */
           switch(ansi_tcap_response_matching_type){
                         case ANSI_TCAP_TID_ONLY:
-                                buf = wmem_strdup(wmem_packet_scope(), ansi_tcap_private.TransactionID_str);
+                                buf = wmem_strdup(pinfo->pool, ansi_tcap_private.TransactionID_str);
                                 break;
                         case ANSI_TCAP_TID_AND_SOURCE:
-                                buf = wmem_strdup_printf(wmem_packet_scope(), "%s%s",ansi_tcap_private.TransactionID_str,src);
+                                buf = wmem_strdup_printf(pinfo->pool, "%s%s",ansi_tcap_private.TransactionID_str,src);
                                 break;
                         case ANSI_TCAP_TID_SOURCE_AND_DEST:
                         default:
-                                buf = wmem_strdup_printf(wmem_packet_scope(), "%s%s%s",ansi_tcap_private.TransactionID_str,src,dst);
+                                buf = wmem_strdup_printf(pinfo->pool, "%s%s%s",ansi_tcap_private.TransactionID_str,src,dst);
                                 break;
                 }
 
@@ -175,7 +175,7 @@ save_invoke_data(packet_info *pinfo, proto_tree *tree _U_, tvbuff_t *tvb _U_){
                         wmem_strdup(wmem_file_scope(), buf),
                         ansi_tcap_saved_invokedata);
           /*
-          g_warning("Tcap Invoke Hash string %s",buf);
+          ws_warning("Tcap Invoke Hash string %s",buf);
           */
   }
 }
@@ -190,11 +190,11 @@ find_saved_invokedata(packet_info *pinfo, proto_tree *tree _U_, tvbuff_t *tvb _U
     return FALSE;
   }
 
-  src = address_to_str(wmem_packet_scope(), &(pinfo->src));
-  dst = address_to_str(wmem_packet_scope(), &(pinfo->dst));
+  src = address_to_str(pinfo->pool, &(pinfo->src));
+  dst = address_to_str(pinfo->pool, &(pinfo->dst));
 
   /* The hash string needs to contain src and dest to distiguish differnt flows */
-  buf = (char *)wmem_alloc(wmem_packet_scope(), MAX_TID_STR_LEN);
+  buf = (char *)wmem_alloc(pinfo->pool, MAX_TID_STR_LEN);
   buf[0] = '\0';
   /* Reverse order to invoke */
   switch(ansi_tcap_response_matching_type){
@@ -355,7 +355,7 @@ dissect_ansi_tcap(tvbuff_t *tvb, packet_info *pinfo, proto_tree *parent_tree, vo
                  */
                 if ( p_tcap_context && cur_oid && !p_tcap_context->oid_present ) {
                         /* Save the application context and the sub dissector */
-                        g_strlcpy(p_tcap_context->oid, cur_oid, sizeof(p_tcap_context->oid));
+                        (void) g_strlcpy(p_tcap_context->oid, cur_oid, sizeof(p_tcap_context->oid));
                         if ( (subdissector_handle = dissector_get_string_handle(ber_oid_dissector_table, cur_oid)) ) {
                                 p_tcap_context->subdissector_handle=subdissector_handle;
                                 p_tcap_context->oid_present=TRUE;

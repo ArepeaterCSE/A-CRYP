@@ -59,6 +59,7 @@ ShowPacketBytesDialog::ShowPacketBytesDialog(QWidget &parent, CaptureFile &cf) :
     ui->cbDecodeAs->addItem(tr("None"), DecodeAsNone);
     ui->cbDecodeAs->addItem(tr("Base64"), DecodeAsBASE64);
     ui->cbDecodeAs->addItem(tr("Compressed"), DecodeAsCompressed);
+    ui->cbDecodeAs->addItem(tr("Hex Digits"), DecodeAsHexDigits);
     ui->cbDecodeAs->addItem(tr("Quoted-Printable"), DecodeAsQuotedPrintable);
     ui->cbDecodeAs->addItem(tr("ROT13"), DecodeAsROT13);
     ui->cbDecodeAs->blockSignals(false);
@@ -549,6 +550,11 @@ void ShowPacketBytesDialog::updateFieldBytes(bool initialization)
         break;
     }
 
+    case DecodeAsHexDigits:
+        bytes = tvb_get_ptr(finfo_->ds_tvb, start, -1);
+        field_bytes_ = QByteArray::fromHex(QByteArray::fromRawData((const char *)bytes, length));
+        break;
+
     case DecodeAsQuotedPrintable:
         bytes = tvb_get_ptr(finfo_->ds_tvb, start, -1);
         field_bytes_ = decodeQuotedPrintable(bytes, length);
@@ -760,6 +766,13 @@ void ShowPacketBytesDialog::updatePacketBytes(void)
 
 void ShowPacketBytesDialog::captureFileClosing()
 {
+    finfo_ = NULL;  // This will invalidate the source backend
+
+    WiresharkDialog::captureFileClosing();
+}
+
+void ShowPacketBytesDialog::captureFileClosed()
+{
     // We have lost the source backend and must disable all functions
     // for manipulating decoding and displayed range.
 
@@ -771,9 +784,7 @@ void ShowPacketBytesDialog::captureFileClosing()
     ui->lEnd->setEnabled(false);
     ui->sbEnd->setEnabled(false);
 
-    finfo_ = NULL;  // This will invalidate the source backend
-
-    WiresharkDialog::captureFileClosing();
+    WiresharkDialog::captureFileClosed();
 }
 
 void ShowPacketBytesTextEdit::contextMenuEvent(QContextMenuEvent *event)
@@ -808,16 +819,3 @@ void ShowPacketBytesTextEdit::showAll()
 {
     emit showSelected(0, -1);
 }
-
-/*
- * Editor modelines
- *
- * Local Variables:
- * c-basic-offset: 4
- * tab-width: 8
- * indent-tabs-mode: nil
- * End:
- *
- * ex: set shiftwidth=4 tabstop=8 expandtab:
- * :indentSize=4:tabSize=8:noTabs=true:
- */

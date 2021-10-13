@@ -645,7 +645,7 @@ static void dissect_name_ie(tvbuff_t *tvb, packet_info *pinfo _U_, guint offset,
 
 	if (show_name_as_text) {
 		guint8 *str;
-		str = tvb_get_stringzpad(wmem_packet_scope(), tvb, offset, ie_len,  ENC_ASCII|ENC_NA);
+		str = tvb_get_stringzpad(pinfo->pool, tvb, offset, ie_len,  ENC_ASCII|ENC_NA);
 		proto_item_append_text(parent_ti, ": %s", (char *)str);
 	}
 
@@ -973,7 +973,7 @@ proto_register_gsup(void)
 		  { "gsup.sm_rp_oa.invalid", PI_PROTOCOL, PI_ERROR,
 		    "Malformed SM-RP-OA IE", EXPFILL } },
 		{ &ei_gsup_ie_len_invalid,
-		  { "gsup.ie.len.invalid", PI_PROTOCOL, PI_MALFORMED,
+		  { "gsup.ie.len.invalid", PI_PROTOCOL, PI_ERROR,
 		    "Invalid Information Element Length", EXPFILL } },
 	};
 

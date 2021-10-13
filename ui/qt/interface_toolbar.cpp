@@ -22,7 +22,6 @@
 #include "sync_pipe.h"
 #include "wsutil/file_util.h"
 
-#include "log.h"
 #ifdef _WIN32
 #include <wsutil/win32-utils.h>
 #endif
@@ -1002,16 +1001,3 @@ void InterfaceToolbar::on_interfacesComboBox_currentIndexChanged(const QString &
 
     updateWidgets();
 }
-
-/*
- * Editor modelines
- *
- * Local Variables:
- * c-basic-offset: 4
- * tab-width: 8
- * indent-tabs-mode: nil
- * End:
- *
- * ex: set shiftwidth=4 tabstop=8 expandtab:
- * :indentSize=4:tabSize=8:noTabs=true:
- */

@@ -51,19 +51,18 @@
 #include <locale.h>
 #include <errno.h>
 
-#ifdef HAVE_GETOPT_H
-#include <getopt.h>
-#endif
+#include <wsutil/ws_getopt.h>
 
 #include <glib.h>
 
 #include <wiretap/wtap.h>
 
 #include <ui/cmdarg_err.h>
+#include <ui/exit_codes.h>
 #include <wsutil/filesystem.h>
 #include <wsutil/privileges.h>
 #include <cli_main.h>
-#include <version_info.h>
+#include <ui/version_info.h>
 #include <wiretap/wtap_opttypes.h>
 
 #ifdef HAVE_PLUGINS
@@ -73,17 +72,12 @@
 #include <wsutil/report_message.h>
 #include <wsutil/str_util.h>
 #include <wsutil/file_util.h>
+#include <wsutil/ws_assert.h>
+#include <wsutil/wslog.h>
 
 #include <wsutil/wsgcrypt.h>
 
-#ifndef HAVE_GETOPT_LONG
-#include "wsutil/wsgetopt.h"
-#endif
-
 #include "ui/failure_message.h"
-
-#define INVALID_OPTION 1
-#define BAD_FLAG 1
 
 /*
  * By default capinfos now continues processing
@@ -157,6 +151,9 @@ static gboolean cap_file_hashes    = TRUE;  /* Calculate file hashes */
 static gchar file_sha256[HASH_STR_SIZE];
 static gchar file_rmd160[HASH_STR_SIZE];
 static gchar file_sha1[HASH_STR_SIZE];
+
+static char  *hash_buf = NULL;
+static gcry_md_hd_t hd = NULL;
 
 static guint num_ipv4_addresses;
 static guint num_ipv6_addresses;
@@ -624,8 +621,14 @@ print_stats(const gchar *filename, capture_info *cf_info)
   gchar                 *size_string;
 
   /* Build printable strings for various stats */
-  file_type_string = wtap_file_type_subtype_string(cf_info->file_type);
-  file_encap_string = wtap_encap_description(cf_info->file_encap);
+  if (machine_readable) {
+    file_type_string = wtap_file_type_subtype_name(cf_info->file_type);
+    file_encap_string = wtap_encap_name(cf_info->file_encap);
+  }
+  else {
+    file_type_string = wtap_file_type_subtype_description(cf_info->file_type);
+    file_encap_string = wtap_encap_description(cf_info->file_encap);
+  }
 
   if (filename)           printf     ("File name:           %s\n", filename);
   if (cap_file_type) {
@@ -778,7 +781,7 @@ print_stats(const gchar *filename, capture_info *cf_info)
 
       if (cap_file_idb && cf_info->num_interfaces != 0) {
         guint i;
-        g_assert(cf_info->num_interfaces == cf_info->idb_info_strings->len);
+        ws_assert(cf_info->num_interfaces == cf_info->idb_info_strings->len);
         printf     ("Number of interfaces in file: %u\n", cf_info->num_interfaces);
         for (i = 0; i < cf_info->idb_info_strings->len; i++) {
           gchar *s = g_array_index(cf_info->idb_info_strings, gchar*, i);
@@ -836,9 +839,11 @@ print_stats_table_header(void)
   if (cap_file_type)      print_stats_table_header_label("File type");
   if (cap_file_encap)     print_stats_table_header_label("File encapsulation");
   if (cap_file_more_info) print_stats_table_header_label("File time precision");
-  if (cap_snaplen)        print_stats_table_header_label("Packet size limit");
-  if (cap_snaplen)        print_stats_table_header_label("Packet size limit min (inferred)");
-  if (cap_snaplen)        print_stats_table_header_label("Packet size limit max (inferred)");
+  if (cap_snaplen) {
+    print_stats_table_header_label("Packet size limit");
+    print_stats_table_header_label("Packet size limit min (inferred)");
+    print_stats_table_header_label("Packet size limit max (inferred)");
+  }
   if (cap_packet_count)   print_stats_table_header_label("Number of packets");
   if (cap_file_size)      print_stats_table_header_label("File size (bytes)");
   if (cap_data_size)      print_stats_table_header_label("Data size (bytes)");
@@ -871,8 +876,8 @@ print_stats_table(const gchar *filename, capture_info *cf_info)
   const gchar           *file_type_string, *file_encap_string;
 
   /* Build printable strings for various stats */
-  file_type_string = wtap_file_type_subtype_string(cf_info->file_type);
-  file_encap_string = wtap_encap_description(cf_info->file_encap);
+  file_type_string = wtap_file_type_subtype_name(cf_info->file_type);
+  file_encap_string = wtap_encap_name(cf_info->file_encap);
 
   if (filename) {
     putquote();
@@ -1044,10 +1049,6 @@ print_stats_table(const gchar *filename, capture_info *cf_info)
        section_number++) {
     wtap_block_t shb;
 
-    // If we have more than one section, add headers for each section.
-    if (wtap_file_get_num_shbs(cf_info->wth) > 1)
-      printf("Section %u: \n", section_number);
-
     shb = wtap_file_get_shb(cf_info->wth, section_number);
     if (cap_file_more_info) {
       char *str;
@@ -1090,10 +1091,6 @@ print_stats_table(const gchar *filename, capture_info *cf_info)
       char *opt_comment;
       gboolean have_cap = FALSE;
 
-      // If we have more than one section, add headers for each section.
-      if (wtap_file_get_num_shbs(cf_info->wth) > 1)
-        printf("Section %u: \n", section_number);
-
       for (i = 0; wtap_block_get_nth_string_option_value(shb, OPT_COMMENT, i, &opt_comment) == WTAP_OPTTYPE_SUCCESS; i++) {
         have_cap = TRUE;
         putsep();
@@ -1118,7 +1115,7 @@ static void
 cleanup_capture_info(capture_info *cf_info)
 {
   guint i;
-  g_assert(cf_info != NULL);
+  ws_assert(cf_info != NULL);
 
   g_free(cf_info->encap_counts);
   cf_info->encap_counts = NULL;
@@ -1156,6 +1153,41 @@ count_decryption_secret(guint32 secrets_type _U_, const void *secrets _U_, guint
   num_decryption_secrets++;
 }
 
+static void
+hash_to_str(const unsigned char *hash, size_t length, char *str) {
+  int i;
+
+  for (i = 0; i < (int) length; i++) {
+    g_snprintf(str+(i*2), 3, "%02x", hash[i]);
+  }
+}
+
+static void
+calculate_hashes(const char *filename)
+{
+  FILE  *fh;
+  size_t hash_bytes;
+
+  (void) g_strlcpy(file_sha256, "<unknown>", HASH_STR_SIZE);
+  (void) g_strlcpy(file_rmd160, "<unknown>", HASH_STR_SIZE);
+  (void) g_strlcpy(file_sha1, "<unknown>", HASH_STR_SIZE);
+
+  if (cap_file_hashes) {
+    fh = ws_fopen(filename, "rb");
+    if (fh && hd) {
+      while((hash_bytes = fread(hash_buf, 1, HASH_BUF_SIZE, fh)) > 0) {
+        gcry_md_write(hd, hash_buf, hash_bytes);
+      }
+      gcry_md_final(hd);
+      hash_to_str(gcry_md_read(hd, GCRY_MD_SHA256), HASH_SIZE_SHA256, file_sha256);
+      hash_to_str(gcry_md_read(hd, GCRY_MD_RMD160), HASH_SIZE_RMD160, file_rmd160);
+      hash_to_str(gcry_md_read(hd, GCRY_MD_SHA1), HASH_SIZE_SHA1, file_sha1);
+    }
+    if (fh) fclose(fh);
+    if (hd) gcry_md_reset(hd);
+  }
+}
+
 static int
 process_cap_file(const char *filename, gboolean need_separator)
 {
@@ -1186,9 +1218,16 @@ process_cap_file(const char *filename, gboolean need_separator)
 
   cf_info.wth = wtap_open_offline(filename, WTAP_TYPE_AUTO, &err, &err_info, FALSE);
   if (!cf_info.wth) {
-    cfile_open_failure_message("capinfos", filename, err, err_info);
+    cfile_open_failure_message(filename, err, err_info);
     return 2;
   }
+
+  /*
+   * Calculate the checksums. Do this after wtap_open_offline, so we don't
+   * bother calculating them for files that are not known capture types
+   * where we wouldn't print them anyway.
+   */
+  calculate_hashes(filename);
 
   if (need_separator && long_report) {
     printf("\n");
@@ -1205,7 +1244,7 @@ process_cap_file(const char *filename, gboolean need_separator)
 
   idb_info = wtap_file_get_idb_info(cf_info.wth);
 
-  g_assert(idb_info->interface_data != NULL);
+  ws_assert(idb_info->interface_data != NULL);
 
   cf_info.num_interfaces = idb_info->interface_data->len;
   cf_info.interface_packet_counts  = g_array_sized_new(FALSE, TRUE, sizeof(guint32), cf_info.num_interfaces);
@@ -1317,6 +1356,7 @@ process_cap_file(const char *filename, gboolean need_separator)
       }
     }
 
+    wtap_rec_reset(&rec);
   } /* while */
   wtap_rec_cleanup(&rec);
   ws_buffer_free(&buf);
@@ -1345,7 +1385,7 @@ process_cap_file(const char *filename, gboolean need_separator)
     fprintf(stderr,
         "capinfos: An error occurred after reading %u packets from \"%s\".\n",
         packet, filename);
-    cfile_read_failure_message("capinfos", filename, err, err_info);
+    cfile_read_failure_message(filename, err, err_info);
     if (err == WTAP_ERR_SHORT_READ) {
         /* Don't give up completely with this one. */
         status = 1;
@@ -1504,11 +1544,10 @@ print_usage(FILE *output)
 }
 
 /*
- * General errors and warnings are reported with an console message
- * in capinfos.
+ * Report an error in command-line arguments.
  */
 static void
-failure_warning_message(const char *msg_format, va_list ap)
+capinfos_cmdarg_err(const char *msg_format, va_list ap)
 {
   fprintf(stderr, "capinfos: ");
   vfprintf(stderr, msg_format, ap);
@@ -1519,39 +1558,38 @@ failure_warning_message(const char *msg_format, va_list ap)
  * Report additional information for an error in command-line arguments.
  */
 static void
-failure_message_cont(const char *msg_format, va_list ap)
+capinfos_cmdarg_err_cont(const char *msg_format, va_list ap)
 {
   vfprintf(stderr, msg_format, ap);
   fprintf(stderr, "\n");
-}
-
-static void
-hash_to_str(const unsigned char *hash, size_t length, char *str) {
-  int i;
-
-  for (i = 0; i < (int) length; i++) {
-    g_snprintf(str+(i*2), 3, "%02x", hash[i]);
-  }
 }
 
 int
 main(int argc, char *argv[])
 {
   char  *init_progfile_dir_error;
+  static const struct report_message_routines capinfos_report_routines = {
+      failure_message,
+      failure_message,
+      open_failure_message,
+      read_failure_message,
+      write_failure_message,
+      cfile_open_failure_message,
+      cfile_dump_open_failure_message,
+      cfile_read_failure_message,
+      cfile_write_failure_message,
+      cfile_close_failure_message
+  };
   gboolean need_separator = FALSE;
   int    opt;
   int    overall_error_status = EXIT_SUCCESS;
-  static const struct option long_options[] = {
-      {"help", no_argument, NULL, 'h'},
-      {"version", no_argument, NULL, 'v'},
+  static const struct ws_option long_options[] = {
+      {"help", ws_no_argument, NULL, 'h'},
+      {"version", ws_no_argument, NULL, 'v'},
       {0, 0, 0, 0 }
   };
 
   int status = 0;
-  FILE  *fh;
-  char  *hash_buf = NULL;
-  gcry_md_hd_t hd = NULL;
-  size_t hash_bytes;
 
   /*
    * Set the C-language locale to the native environment and set the
@@ -1563,7 +1601,13 @@ main(int argc, char *argv[])
   setlocale(LC_ALL, "");
 #endif
 
-  cmdarg_err_init(failure_warning_message, failure_message_cont);
+  cmdarg_err_init(capinfos_cmdarg_err, capinfos_cmdarg_err_cont);
+
+  /* Initialize log handler early so we can have proper logging during startup. */
+  ws_log_init("capinfos", vcmdarg_err);
+
+  /* Early logging command-line initialization. */
+  ws_log_parse_args(&argc, argv, vcmdarg_err, INVALID_OPTION);
 
   /* Get the decimal point. */
   decimal_point = g_strdup(localeconv()->decimal_point);
@@ -1592,13 +1636,12 @@ main(int argc, char *argv[])
     g_free(init_progfile_dir_error);
   }
 
-  init_report_message(failure_warning_message, failure_warning_message,
-                      NULL, NULL, NULL);
+  init_report_message("capinfos", &capinfos_report_routines);
 
   wtap_init(TRUE);
 
   /* Process the options */
-  while ((opt = getopt_long(argc, argv, "abcdehiklmnoqrstuvxyzABCDEFHIKLMNQRST", long_options, NULL)) !=-1) {
+  while ((opt = ws_getopt_long(argc, argv, "abcdehiklmnoqrstuvxyzABCDEFHIKLMNQRST", long_options, NULL)) !=-1) {
 
     switch (opt) {
 
@@ -1775,13 +1818,13 @@ main(int argc, char *argv[])
 
       case '?':              /* Bad flag - print usage message */
         print_usage(stderr);
-        overall_error_status = BAD_FLAG;
+        overall_error_status = INVALID_OPTION;
         goto exit;
         break;
     }
   }
 
-  if ((argc - optind) < 1) {
+  if ((argc - ws_optind) < 1) {
     print_usage(stderr);
     overall_error_status = INVALID_OPTION;
     goto exit;
@@ -1803,26 +1846,7 @@ main(int argc, char *argv[])
 
   overall_error_status = 0;
 
-  for (opt = optind; opt < argc; opt++) {
-
-    g_strlcpy(file_sha256, "<unknown>", HASH_STR_SIZE);
-    g_strlcpy(file_rmd160, "<unknown>", HASH_STR_SIZE);
-    g_strlcpy(file_sha1, "<unknown>", HASH_STR_SIZE);
-
-    if (cap_file_hashes) {
-      fh = ws_fopen(argv[opt], "rb");
-      if (fh && hd) {
-        while((hash_bytes = fread(hash_buf, 1, HASH_BUF_SIZE, fh)) > 0) {
-          gcry_md_write(hd, hash_buf, hash_bytes);
-        }
-        gcry_md_final(hd);
-        hash_to_str(gcry_md_read(hd, GCRY_MD_SHA256), HASH_SIZE_SHA256, file_sha256);
-        hash_to_str(gcry_md_read(hd, GCRY_MD_RMD160), HASH_SIZE_RMD160, file_rmd160);
-        hash_to_str(gcry_md_read(hd, GCRY_MD_SHA1), HASH_SIZE_SHA1, file_sha1);
-      }
-      if (fh) fclose(fh);
-      if (hd) gcry_md_reset(hd);
-    }
+  for (opt = ws_optind; opt < argc; opt++) {
 
     status = process_cap_file(argv[opt], need_separator);
     if (status) {

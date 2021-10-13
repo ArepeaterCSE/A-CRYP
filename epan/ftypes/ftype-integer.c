@@ -13,7 +13,7 @@
 #include "ftypes-int.h"
 #include <epan/addr_resolv.h>
 #include <epan/strutil.h>
-#include <epan/to_str-int.h>
+#include <epan/to_str.h>
 
 #include <wsutil/pint.h>
 
@@ -57,7 +57,11 @@ parse_charconst(const char *s, unsigned long *valuep, gchar **err_msg)
 	cp = s + 1;	/* skip the leading ' */
 	if (*cp == '\\') {
 		/*
-		 * Escape.
+		 * C escape sequence.
+		 * An escape sequence is an octal number \NNN,
+		 * an hex number \xNN, or one of \' \" \? \\ \a \b \f \n \r
+		 * \t \v that stands for the byte value of the equivalent
+		 * C-escape in ASCII encoding.
 		 */
 		cp++;
 		switch (*cp) {
@@ -138,6 +142,7 @@ parse_charconst(const char *s, unsigned long *valuep, gchar **err_msg)
 			break;
 
 		default:
+			/* Octal */
 			if (*cp >= '0' && *cp <= '7')
 				value = *cp - '0';
 			else {
@@ -145,8 +150,8 @@ parse_charconst(const char *s, unsigned long *valuep, gchar **err_msg)
 					*err_msg = g_strdup_printf("\"%s\" isn't a valid character constant.", s);
 				return FALSE;
 			}
-			cp++;
-			if (*cp != '\'') {
+			if (*(cp + 1) != '\'') {
+				cp++;
 				value <<= 3;
 				if (*cp >= '0' && *cp <= '7')
 					value |= *cp - '0';
@@ -155,8 +160,8 @@ parse_charconst(const char *s, unsigned long *valuep, gchar **err_msg)
 						*err_msg = g_strdup_printf("\"%s\" isn't a valid character constant.", s);
 					return FALSE;
 				}
-				cp++;
-				if (*cp != '\'') {
+				if (*(cp + 1) != '\'') {
+					cp++;
 					value <<= 3;
 					if (*cp >= '0' && *cp <= '7')
 						value |= *cp - '0';
@@ -420,13 +425,32 @@ char_repr_len(fvalue_t *fv _U_, ftrepr_t rtype _U_, int field_display _U_)
 static void
 uinteger_to_repr(fvalue_t *fv, ftrepr_t rtype _U_, int field_display, char *buf, unsigned int size)
 {
-	if ((field_display == BASE_HEX) || (field_display == BASE_HEX_DEC))
+	if (((field_display & 0xff) == BASE_HEX) || ((field_display & 0xff) == BASE_HEX_DEC))
 	{
 		/* This format perfectly fits into 11 bytes. */
 		*buf++ = '0';
 		*buf++ = 'x';
 
-		buf = dword_to_hex(buf, fv->value.uinteger);
+		switch (fv->ftype->ftype) {
+
+		case FT_UINT8:
+			buf = guint8_to_hex(buf, fv->value.uinteger);
+			break;
+
+		case FT_UINT16:
+			buf = word_to_hex(buf, fv->value.uinteger);
+			break;
+
+		case FT_UINT24:
+			buf = guint8_to_hex(buf, (fv->value.uinteger & 0x00ff0000) >> 16);
+			buf = word_to_hex(buf, (fv->value.uinteger & 0x0000ffff));
+			break;
+
+		default:
+			buf = dword_to_hex(buf, fv->value.uinteger);
+			break;
+		}
+
 		*buf++ = '\0';
 	}
 	else

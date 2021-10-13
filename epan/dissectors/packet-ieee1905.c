@@ -32,6 +32,7 @@
 #include <epan/reassemble.h>
 #include "packet-wps.h"
 #include "packet-wifi-dpp.h"
+#include "packet-ieee80211.h"
 
 static dissector_handle_t eapol_handle;
 
@@ -2043,7 +2044,7 @@ dissect_push_button_join_notification(tvbuff_t *tvb, packet_info *pinfo _U_,
     offset += 6;
 
     proto_tree_add_item(tree, hf_ieee1905_push_button_event_msg_id, tvb,
-                        offset, 2, ENC_LITTLE_ENDIAN);
+                        offset, 2, ENC_BIG_ENDIAN);
     offset += 2;
 
     proto_tree_add_item(tree, hf_ieee1905_sender_joining_interface, tvb,
@@ -2644,7 +2645,7 @@ dissect_l2_neighbor_device(tvbuff_t *tvb, packet_info *pinfo _U_,
 
         neighbor_device_count = tvb_get_ntohs(tvb, offset);
         proto_tree_add_item(intf_tree, hf_ieee1905_l2_neighbor_dev_count, tvb,
-                            offset, 2, ENC_LITTLE_ENDIAN);
+                            offset, 2, ENC_BIG_ENDIAN);
         offset += 2;
 
         neighbor_list = proto_tree_add_subtree(intf_tree, tvb, offset, -1,
@@ -2673,7 +2674,7 @@ dissect_l2_neighbor_device(tvbuff_t *tvb, packet_info *pinfo _U_,
             behind_mac_addr_count = tvb_get_ntohs(tvb, offset);
             proto_tree_add_item(neighbor_dev_tree,
                                 hf_ieee1905_l2_behind_mac_addr_count,
-                                tvb, offset, 2, ENC_LITTLE_ENDIAN);
+                                tvb, offset, 2, ENC_BIG_ENDIAN);
             offset += 2;
 
             while(behind_mac_addr_index < behind_mac_addr_count) {
@@ -3118,11 +3119,11 @@ dissect_ap_vht_capabilities(tvbuff_t *tvb, packet_info *pinfo _U_,
     offset += 6;
 
     proto_tree_add_item(tree, hf_ieee1905_ap_vht_supported_vht_tx_mcs,
-                        tvb, offset, 2, ENC_LITTLE_ENDIAN);
+                        tvb, offset, 2, ENC_BIG_ENDIAN);
     offset += 2;
 
     proto_tree_add_item(tree, hf_ieee1905_ap_vht_supported_vht_rx_mcs,
-                        tvb, offset, 2, ENC_LITTLE_ENDIAN);
+                        tvb, offset, 2, ENC_BIG_ENDIAN);
     offset += 2;
 
     proto_tree_add_bitmask(tree, tvb, offset, hf_ieee1905_vht_cap_flags,
@@ -3935,11 +3936,11 @@ dissect_steering_request(tvbuff_t *tvb, packet_info *pinfo _U_,
 
     /* If Request Mode is 1, this field is ignored. */
     proto_tree_add_item(tree, hf_ieee1905_steering_req_op_window,
-                        tvb, offset, 2, ENC_LITTLE_ENDIAN);
+                        tvb, offset, 2, ENC_BIG_ENDIAN);
     offset += 2;
 
     proto_tree_add_item(tree, hf_ieee1905_steering_btm_disass_timer,
-                        tvb, offset, 2, ENC_LITTLE_ENDIAN);
+                        tvb, offset, 2, ENC_BIG_ENDIAN);
     offset += 2;
 
     steering_count = tvb_get_guint8(tvb, offset);
@@ -4069,7 +4070,7 @@ dissect_client_association_control_request(tvbuff_t *tvb, packet_info *pinfo _U_
     offset++;
 
     pi = proto_tree_add_item(tree, hf_ieee1905_association_control_validity,
-                        tvb, offset, 2, ENC_LITTLE_ENDIAN);
+                        tvb, offset, 2, ENC_BIG_ENDIAN);
     proto_item_append_text(pi, " seconds");
     offset += 2;
 
@@ -7374,13 +7375,6 @@ dissect_akm_suite_capabilities(tvbuff_t *tvb, packet_info *pinfo _U_,
     return offset;
 }
 
-/*
- * Dissect a 1905 Encap DPP TLV:
- */
-int
-dissect_wifi_dpp_public_action(tvbuff_t *tvb, packet_info *pinfo,
-                               proto_tree *tree, void *data _U_);
-
 static const true_false_string tfs_dpp_frame_indicator = {
     "GAS frame",
     "DPP public action frame"
@@ -7393,9 +7387,6 @@ static int * const ieee1905_encap_dpp_flags[] = {
   &hf_ieee1905_dpp_encap_reserved2,
   NULL
 };
-
-guint
-add_ff_action_public_fields(proto_tree *tree, tvbuff_t *tvb, packet_info *pinfo, int offset, guint8 code);
 
 static int
 dissect_1905_encap_dpp(tvbuff_t *tvb, packet_info *pinfo _U_,
@@ -8299,7 +8290,7 @@ dissect_ieee1905_tlvs(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree)
         offset++;
 
         proto_tree_add_bitmask(tlv_tree, tvb, offset, hf_ieee1905_tlv_len,
-                             ett_ieee1905_tlv_len, tlv_len_headers, ENC_NA);
+                             ett_ieee1905_tlv_len, tlv_len_headers, ENC_BIG_ENDIAN);
         offset += 2;
 
         if (tlv_len)
@@ -8338,18 +8329,22 @@ static guint
 ieee1905_fragment_hash(gconstpointer k)
 {
     guint hash_val;
-    guint8 hash_buf[17];
     const ieee1905_fragment_key *key = (const ieee1905_fragment_key *)k;
 
     if (!key || !key->src.data || !key->dst.data) {
         return 0;
     }
 
-    memcpy(hash_buf, key->src.data, 6);
-    memcpy(&hash_buf[6], key->dst.data, 6);
-    hash_buf[12] = key->frag_id;
-    memcpy(&hash_buf[13], &key->vlan_id, 4);
-    hash_val = wmem_strong_hash((const guint8 *)hash_buf, 17);
+    const guint8 src_len = key->src.len;
+    const guint8 dst_len = key->dst.len;
+    const guint8 hash_buf_len = src_len + dst_len + sizeof(guint8) + sizeof(guint32);
+    guint8* hash_buf = (guint8*)wmem_alloc(wmem_packet_scope(), hash_buf_len);
+
+    memcpy(hash_buf, key->src.data, src_len);
+    memcpy(&hash_buf[src_len], key->dst.data, dst_len);
+    hash_buf[src_len + dst_len] = key->frag_id;
+    memcpy(&hash_buf[src_len + dst_len + sizeof(guint8)], &key->vlan_id, sizeof(guint32));
+    hash_val = wmem_strong_hash((const guint8 *)hash_buf, hash_buf_len);
     return hash_val;
 }
 
@@ -8431,7 +8426,7 @@ ieee1905_fragment_free_persistent_key(gpointer ptr)
 
 static reassembly_table g_ieee1905_reassembly_table;
 
-const reassembly_table_functions ieee1905_reassembly_table_functions = {
+static reassembly_table_functions ieee1905_reassembly_table_functions = {
     ieee1905_fragment_hash,
     ieee1905_fragment_equal,
     ieee1905_fragment_temporary_key,
@@ -9122,7 +9117,8 @@ proto_register_ieee1905(void)
 
         { &hf_ieee1905_association_flag,
           { "Association event", "ieee1905.assoc_event.assoc_event",
-            FT_BOOLEAN, 8, TFS(&tfs_ieee1905_association_event_flag), 0x20, NULL, HFILL }},
+            FT_BOOLEAN, 8, TFS(&tfs_ieee1905_association_event_flag),
+            0x80, NULL, HFILL }},
 
         { &hf_ieee1905_association_client_mac_addr,
           { "Client mac address", "ieee1905.assoc_event.client_mac",
