@@ -7,11 +7,9 @@ Forwarded: not-needed
  ui/qt/about_dialog.cpp | 2 +-
  1 file changed, 1 insertion(+), 1 deletion(-)
 
-diff --git a/ui/qt/about_dialog.cpp b/ui/qt/about_dialog.cpp
-index 773acc7..f928b4e 100644
 --- a/ui/qt/about_dialog.cpp
 +++ b/ui/qt/about_dialog.cpp
-@@ -367,7 +367,7 @@ AboutDialog::AboutDialog(QWidget *parent) :
+@@ -371,7 +371,7 @@
  #if defined(_WIN32)
      f_license.setFileName(get_datafile_path("COPYING.txt"));
  #else
