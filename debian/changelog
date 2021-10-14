@@ -1,4 +1,4 @@
-wireshark (3.6.0~rc1-0exp1) UNRELEASED; urgency=medium
+wireshark (3.6.0~rc1-0exp1) experimental; urgency=medium
 
   * debian/changelog: Break too long line
   * debian/rules: Merge identical override_dh_auto_configure-{arch|indep}
