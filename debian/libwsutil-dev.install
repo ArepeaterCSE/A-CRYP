@@ -6,3 +6,4 @@ usr/include/wireshark/ws_log_defs.h
 usr/include/wireshark/ws_symbol_export.h
 usr/include/wireshark/wsutil/*.h
 usr/include/wireshark/wsutil/wmem/*.h
+usr/lib/*/libwsutil.so
