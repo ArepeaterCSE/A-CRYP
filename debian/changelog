@@ -1,13 +1,16 @@
 wireshark (3.6.0~rc1-0exp1) UNRELEASED; urgency=medium
 
   * debian/changelog: Break too long line
-  * debian/rules: Merge identical override_dh_auto_configure-{arch|indep} targets
+  * debian/rules: Merge identical override_dh_auto_configure-{arch|indep}
+    targets
   * debian/rules: Pass -a and -i in *-arch and *-indep overrides respectively
   * debian/wireshark-common.post{inst,rm}: Use "command -v" instead of "which"
     (Closes: #996144)
   * New upstream release candidate
+  * Refresh patches
+  * Update files to install
 
- -- Balint Reczey <balint@balintreczey.hu>  Thu, 14 Oct 2021 00:43:29 +0200
+ -- Balint Reczey <balint@balintreczey.hu>  Thu, 14 Oct 2021 09:17:37 +0200
 
 wireshark (3.4.9-1) unstable; urgency=medium
 
