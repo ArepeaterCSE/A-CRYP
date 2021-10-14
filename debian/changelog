@@ -9,8 +9,15 @@ wireshark (3.6.0~rc1-0exp1) UNRELEASED; urgency=medium
   * New upstream release candidate
   * Refresh patches
   * Update files to install
+  * Install files from debian/tmp instead of from source dir.
+    This silences dh_missing.
+  * debian/libwsutil-dev.install: Ship ws_log_defs.h
+  * Sort .install and .manpages files
+  * debian/control: Tidy up using "cme fix"
+  * debian/control: Don't (build-)depend on libtool and bison
+  * debian/rules: Update version string override
 
- -- Balint Reczey <balint@balintreczey.hu>  Thu, 14 Oct 2021 09:17:37 +0200
+ -- Balint Reczey <balint@balintreczey.hu>  Thu, 14 Oct 2021 22:00:47 +0200
 
 wireshark (3.4.9-1) unstable; urgency=medium
 
