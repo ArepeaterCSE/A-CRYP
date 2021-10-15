@@ -45,7 +45,7 @@ Copyright: 2009 Martin Sin <martin.sin@zshk.cz>
            2009-2010 Clytie Siddall <clytie@riverland.net.au>
 License: GPL-2+
 
-Files: wsutil/g711.c:
+Files: wsutil/g711.c
 Copyright: Sun Microsystems, Inc.
 License: public-domain
  This source code is a product of Sun Microsystems, Inc. and is provided
