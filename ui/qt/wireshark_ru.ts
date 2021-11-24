@@ -12981,8 +12981,8 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>&quot;%1&quot; устарел, используйте &quot;%2&quot;. См. Руководство Пользователя.</translation>
     </message>
     <message>
-        <source>&quot;%1&quot; may have unexpected results. See the User&apos;s Guide.</source>
-        <translation>&quot;%1&quot; может приводить к непредсказуемым результатам. Cм. Руководство Пользователя.</translation>
+        <source>%1</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>

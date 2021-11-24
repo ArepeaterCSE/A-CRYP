@@ -2519,7 +2519,11 @@ if(BUILD_wireshark AND QT_FOUND)
 	endif()
 
 	if(ENABLE_APPLICATION_BUNDLE)
-		add_dependencies(wireshark manpages)
+		if(ASCIIDOCTOR_FOUND)
+			# Make sure to generate files referenced by
+			# BUNDLE_RESOURCE_SHARE_MAN1_FILES
+			add_dependencies(wireshark manpages)
+		endif()
 		set_target_properties(
 			wireshark PROPERTIES
 				MACOSX_BUNDLE_INFO_PLIST ${CMAKE_BINARY_DIR}/packaging/macosx/Info.plist
@@ -3596,7 +3600,6 @@ set(_test_group_list
 	suite_dfilter.group_bytes_ether
 	suite_dfilter.group_bytes_ipv6
 	suite_dfilter.group_bytes_type
-	suite_dfilter.group_deprecated
 	suite_dfilter.group_double
 	suite_dfilter.group_dfunction_string
 	suite_dfilter.group_integer

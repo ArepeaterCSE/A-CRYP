@@ -1,7 +1,5 @@
 Wireshark 3.6.0 Release Notes
 
- This is the first release candidate for Wireshark 3.6.
-
  What is Wireshark?
 
   Wireshark is the world’s most popular network protocol analyzer. It is
@@ -10,28 +8,84 @@ Wireshark 3.6.0 Release Notes
  What’s New
 
   Many improvements have been made. See the “New and Updated Features”
-  section below for more details.
+  section below for more details. You might want to pay particular
+  attention to the display filter syntax updates.
 
   New and Updated Features
 
    The following features are new (or have been significantly updated)
+   since version 3.6.0rc3:
+
+     • The macOS Intel packages now ship with Qt 5.15.3 and require
+       macOS 10.13 or later.
+
+   The following features are new (or have been significantly updated)
+   since version 3.6.0rc2:
+
+     • Display filter set elements must now be comma-separated. See
+       below for more details.
+
+   The following features are new (or have been significantly updated)
+   since version 3.6.0rc1:
+
+     • The display filter expression “a != b” now has the same meaning
+       as “!(a == b)”.
+
+   The following features are new (or have been significantly updated)
+   since version 3.5.0:
+
+     • Nothing of note.
+
+   The following features are new (or have been significantly updated)
    since version 3.4.0:
 
-     • The Windows installers now ship with Npcap 1.55.
+     • Several changes have been made to the display filter syntax:
 
-     • A 64-bit Windows PortableApps package is now available.
+        • The expression “a != b” now always has the same meaning as
+       “!(a == b)”. In particular this means filter expressions with
+       multi-value fields like “ip.addr != 1.1.1.1” will work as
+       expected (the result is the same as typing “ip.src != 1.1.1.1 and
+       ip.dst != 1.1.1.1”). This avoids the contradiction (a == b and a
+       != b) being true.
 
-     • A macOS Arm 64 (Apple Silicon) package is now available.
+        • It is possible to use the syntax “a ~= b” or “a any_ne b” to
+       recover the previous (inconsistent with "==") logic for not
+       equal.
+
+        • Literal strings can now be specified using raw string syntax,
+       identical to raw strings in the Python programming language. This
+       can be used to avoid the complexity of using two levels of
+       character escapes with regular expressions.
+
+        • Set elements must now be separated using a comma. A filter
+       such as http.request.method in {"GET" "HEAD"} must be written as
+       …​ in {"GET", "HEAD"}. Whitespace is not significant. The
+       previous use of whitespace as separator is deprecated and will be
+       removed in a future version.
+
+        • Support for the syntax "a not in b" with the same meaning as
+       "not a in b" has been added.
+
+     • Packaging updates:
+
+        • A macOS Arm 64 (Apple Silicon) package is now available.
+
+        • The macOS Intel packages now ship with Qt 5.15.3 and require
+       macOS 10.13 or later.
+
+        • The Windows installers now ship with Npcap 1.55.
+
+        • A 64-bit Windows PortableApps package is now available.
 
      • TCP conversations now support a completeness criteria, which
        facilitates the identification of TCP streams having any of
        opening or closing handshakes, a payload, in any combination. It
-       is accessed with the new tcp.completeness filter.
+       can be accessed with the new tcp.completeness filter.
 
-     • Protobuf fields that are not serialized on the wire (missing in
-       capture files) can now be displayed with default values by
-       setting the new 'add_default_value' preference. The default
-       values might be explicitly declared in 'proto2' files, or false
+     • Protobuf fields that are not serialized on the wire or otherwise
+       missing in capture files can now be displayed with default values
+       by setting the new “add_default_value” preference. The default
+       values might be explicitly declared in “proto2” files, or false
        for bools, first value for enums, zero for numeric types.
 
      • Wireshark now supports reading Event Tracing for Windows (ETW). A
@@ -43,57 +97,54 @@ Wireshark 3.6.0 Release Notes
        calls packet_mbim sub_dissector if its provider matches the MBIM
        provider GUID.
 
-     • "Follow DCCP stream" feature to filter for and extract the
+     • “Follow DCCP stream” feature to filter for and extract the
        contents of DCCP streams.
 
-     • Wireshark now supports dissecting the rtp packet with OPUS
-       payload.
+     • Wireshark now supports dissecting RTP packets with OPUS payloads.
 
-     • Importing captures from text files is now also possible based on
-       regular expressions. By specifying a regex capturing a single
-       packet including capturing groups for relevant fields a textfile
-       can be converted to a libpcap capture file. Supported data
-       encodings are plain-hexadecimal, -octal, -binary and base64. Also
-       the timestamp format now allows the second-fractions to be placed
-       anywhere in the timestamp and it will be stored with nanosecond
-       instead of microsecond precision.
+     • Importing captures from text files based on regular expressions
+       is now possible. By specifying a regex capturing a single packet
+       including capturing groups for relevant fields a textfile can be
+       converted to a libpcap capture file. Supported data encodings are
+       plain-hexadecimal, -octal, -binary and base64. Also the timestamp
+       format now allows the second-fractions to be placed anywhere in
+       the timestamp and it will be stored with nanosecond instead of
+       microsecond precision.
 
-     • Display filter literal strings can now be specified using raw
-       string syntax, identical to raw strings in the Python programming
-       language. This is useful to avoid the complexity of using two
-       levels of character escapes with regular expressions.
+     • The RTP Player has been significatnly redesigned and improved.
+       See Playing VoIP Calls[1] and RTP Player Window[2] in the User’s
+       Guide for more details.
 
-     • Significant RTP Player redesign and improvements (see Wireshark
-       User Documentation, Playing VoIP Calls[1] and RTP Player
-       Window[2])
+        • The RTP Player can play many streams in row.
 
-        • RTP Player can play many streams in row
+        • The UI is more responsive.
 
-        • UI is more responsive
+        • The RTP Player maintains playlist and other tools can add and
+       remove streams to and from it.
 
-        • RTP Player maintains playlist, other tools can add/remove
-       streams to it
+        • Every stream can be muted or routed to the left or right
+       channel for replay.
 
-        • Every stream can be muted or routed to L/R channel for replay
+        • The option to save audio has been moved from the RTP Analysis
+       dialog to the RTP Player. The RTP Player also saves what was
+       played, and it can save in multichannel .au or .wav.
 
-        • Save audio is moved from RTP Analysis to RTP Player. RTP
-       Player saves what was played. RTP Player can save in multichannel
-       .au or .wav.
+        • The RTP Player is now accessible from the Telephony › RTP ›
+       RTP Player menu.
 
-        • RTP Player added to menu Telephony>RTP>RTP Player
+     • The VoIP dialogs (VoIP Calls, RTP Streams, RTP Analysis, RTP
+       Player, SIP Flows) are non-modal and can stay opened on
+       background.
 
-     • VoIP dialogs (VoIP Calls, RTP Streams, RTP Analysis, RTP Player,
-       SIP Flows) are non-modal, can stay opened on background
+        • The same tools are provided across all dialogs (Prepare
+       Filter, Analyse, RTP Player …​)
 
-        • Same tools are provided across all dialogs (Prepare Filter,
-       Analyse, RTP Player …​)
+     • The “Follow Stream” dialog is now able to follow SIP calls based
+       on their Call-ID value.
 
-     • Follow stream is now able to follow SIP calls based on their
-       Call-ID value.
-
-     • Follow stream YAML output format’s has been changed to add
-       timestamps and peers information (for more details see the user’s
-       guide, Following Protocol Streams[3])
+     • The “Follow Stream” dialog’s YAML output format has been updated
+       to add timestamps and peers information For more details see
+       Following Protocol Streams[3] in the User’s Guide.
 
      • IP fragments between public IPv4 addresses are now reassembled
        even if they have different VLAN IDs. Reassembly of IP fragments
@@ -101,8 +152,8 @@ Wireshark 3.6.0 Release Notes
        link-local (RFC 3927) IPv4 address continues to take the VLAN ID
        into account, as those addresses can be reused. To revert to the
        previous behavior and not reassemble fragments with different
-       VLAN IDs, turn on the "Enable stricter conversation tracking
-       heuristics" top level protocol preference.
+       VLAN IDs, turn on the “Enable stricter conversation tracking
+       heuristics” top level protocol preference.
 
      • USB Link Layer reassembly has been added, which allows hardware
        captures to be analyzed at the same level as software captures.
@@ -113,17 +164,30 @@ Wireshark 3.6.0 Release Notes
      • Wireshark participated in the Google Season of Docs 2020 and the
        User’s Guide has been extensively updated.
 
-     • Format of export to CSV in RTP Stream Analysis dialog was
-       slightly changed. First line of export contains names of columns
-       as in other CSV exports.
+     • The “RTP Stream Analysis” dialog CSV export format was slightly
+       changed. The first line of the export contains column titles as
+       in other CSV exports.
 
      • Wireshark now supports the Turkish language.
 
-     • The settings in the 'Import from Hex Dump' dialog is now stored
+     • The settings in the “Import from Hex Dump” dialog is now stored
        in a profile import_hexdump.json file.
 
-     • Reload Lua plugins has been improved to properly support
-       FileHandler.
+     • Analyze › Reload Lua Plugins has been improved to properly
+       support FileHandler.
+
+     • The “RTP Stream Analysis” and “IAX2 Stream Analysis” dialogs now
+       show correct calculation mean jitter calculations.
+
+     • RTP streams are now created based on Skinny protocol messages in
+       addition to other types of messages.
+
+     • The “VoIP Calls Flow Sequence” window shows more information
+       about various Skinny messages.
+
+     • Initial support for building Wireshark on Windows using GCC and
+       MinGW-w64 has been added. See README.msys2 in the sources for
+       more information.
 
   New File Format Decoding Support
 
@@ -132,21 +196,22 @@ Wireshark 3.6.0 Release Notes
   New Protocol Support
 
    5G Lawful Interception (5GLI), Bluetooth Link Manager Protocol (BT
-   LMP), CBOR Object Signing and Encryption (COSE), E2 Application
-   Protocol (E2AP), Event Tracing for Windows (ETW), EXtreme extra Eth
-   Header (EXEH), High-Performance Connectivity Tracer (HiPerConTracer),
-   ISO 10681, Kerberos SPAKE, Linux psample protocol, Local Interconnect
-   Network (LIN), Microsoft Task Scheduler Service, O-RAN E2AP, O-RAN
-   fronthaul UC-plane (O-RAN), Opus Interactive Audio Codec (OPUS), PDU
-   Transport Protocol, R09.x (R09), RDP Dynamic Channel Protocol
-   (DRDYNVC), RDP Graphic pipeline channel Protocol (EGFX), RDP
-   Multi-transport (RDPMT), Real-Time Publish-Subscribe Virtual
-   Transport (RTPS-VT), Real-Time Publish-Subscribe Wire Protocol
-   (processed) (RTPS-PROC), Shared Memory Communications (SMC), Signal
-   PDU, SparkplugB, State Synchronization Protocol (SSyncP), Tagged
-   Image File Format (TIFF), TP-Link Smart Home Protocol, UAVCAN DSDL,
-   UAVCAN/CAN, UDP Remote Desktop Protocol (RDPUDP), Van Jacobson PPP
-   compression (VJC), World of Warcraft World (WOWW), and X2 xIRI
+   LMP), Bundle Protocol version 7 (BPv7), Bundle Protocol version 7
+   Security (BPSec), CBOR Object Signing and Encryption (COSE), E2
+   Application Protocol (E2AP), Event Tracing for Windows (ETW), EXtreme
+   extra Eth Header (EXEH), High-Performance Connectivity Tracer
+   (HiPerConTracer), ISO 10681, Kerberos SPAKE, Linux psample protocol,
+   Local Interconnect Network (LIN), Microsoft Task Scheduler Service,
+   O-RAN E2AP, O-RAN fronthaul UC-plane (O-RAN), Opus Interactive Audio
+   Codec (OPUS), PDU Transport Protocol, R09.x (R09), RDP Dynamic
+   Channel Protocol (DRDYNVC), RDP Graphic pipeline channel Protocol
+   (EGFX), RDP Multi-transport (RDPMT), Real-Time Publish-Subscribe
+   Virtual Transport (RTPS-VT), Real-Time Publish-Subscribe Wire
+   Protocol (processed) (RTPS-PROC), Shared Memory Communications (SMC),
+   Signal PDU, SparkplugB, State Synchronization Protocol (SSyncP),
+   Tagged Image File Format (TIFF), TP-Link Smart Home Protocol, UAVCAN
+   DSDL, UAVCAN/CAN, UDP Remote Desktop Protocol (RDPUDP), Van Jacobson
+   PPP compression (VJC), World of Warcraft World (WOWW), and X2 xIRI
    payload (xIRI)
 
   Updated Protocol Support
@@ -173,8 +238,9 @@ Wireshark 3.6.0 Release Notes
 
   Wireshark and TShark look in several different locations for
   preference files, plugins, SNMP MIBS, and RADIUS dictionaries. These
-  locations vary from platform to platform. You can use About → Folders
-  to find the default locations on your system.
+  locations vary from platform to platform. You can use Help › About
+  Wireshark › Folders or tshark -G folders to find the default locations
+  on your system.
 
  Getting Help
 
@@ -191,7 +257,7 @@ Wireshark 3.6.0 Release Notes
 
   A complete FAQ is available on the Wireshark web site[8].
 
-  Last updated 2021-10-13 18:08:42 UTC
+  Last updated 2021-11-22 18:33:14 UTC
 
  References
 
@@ -199,9 +265,9 @@ Wireshark 3.6.0 Release Notes
   .html
    2. https://www.wireshark.org/docs/wsug_html_chunked/_rtp.html#ChTelRt
   pPlayer
-   3. https://www.wireshark.org/docs/wsug_html_chunked//ChAdvFollowStrea
-  mSection.html
-   4. https://www.wireshark.org/download.html#thirdparty
+   3. https://www.wireshark.org/docs/wsug_html_chunked/ChAdvFollowStream
+  Section.html
+   4. https://www.wireshark.org/download.html
    5. https://ask.wireshark.org/
    6. https://www.wireshark.org/lists/
    7. https://gitlab.com/wireshark/wireshark/-/issues

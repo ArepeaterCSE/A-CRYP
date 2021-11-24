@@ -430,9 +430,7 @@ dfilter_g_regex_from_string(dfwork_t *dfw, const char *s)
 static void
 check_exists(dfwork_t *dfw, stnode_t *st_arg1)
 {
-#ifndef WS_DISABLE_DEBUG
 	static guint i = 0;
-#endif
 
 	ws_debug("4 check_exists() [%u]", i++);
 	log_stnode(st_arg1);
@@ -1061,7 +1059,6 @@ check_relation_LHS_RANGE(dfwork_t *dfw, const char *relation_string,
 	fvalue_t		*fvalue;
 	GRegex			*pcre;
 	char			*s;
-	int                     len_range;
 
 	ws_debug("5 check_relation_LHS_RANGE(%s)", relation_string);
 
@@ -1109,7 +1106,6 @@ check_relation_LHS_RANGE(dfwork_t *dfw, const char *relation_string,
 	else if (type2 == STTYPE_UNPARSED) {
 		ws_debug("5 check_relation_LHS_RANGE(type2 = STTYPE_UNPARSED)");
 		s = (char*)stnode_data(st_arg2);
-		len_range = drange_get_total_length(sttype_range_drange(st_arg1));
 		if (strcmp(relation_string, "matches") == 0) {
 			/* Convert to a GRegex */
 			pcre = dfilter_g_regex_from_string(dfw, s);
@@ -1118,38 +1114,7 @@ check_relation_LHS_RANGE(dfwork_t *dfw, const char *relation_string,
 			}
 			stnode_replace(st_arg2, STTYPE_PCRE, pcre);
 		} else {
-			/*
-			 * The RHS should be FT_BYTES. However, there is a
-			 * special case where the range slice on the LHS is
-			 * one byte long. In that case, it is natural
-			 * for the user to specify a normal hex integer
-			 * on the RHS, with the "0x" notation, as in
-			 * "slice[0] == 0x10". We can't allow this for any
-			 * slices that are longer than one byte, because
-			 * then we'd have to know which endianness the
-			 * byte string should be in.
-			 */
-			if (len_range == 1 && strlen(s) == 4 && strncmp(s, "0x", 2) == 0) {
-				/*
-				 * Even if the RHS string starts with "0x",
-				 * it still could fail to be an integer.
-				 * Try converting it here.
-				 */
-				fvalue = dfilter_fvalue_from_unparsed(dfw, FT_UINT8, s, allow_partial_value);
-				if (fvalue) {
-					FVALUE_FREE(fvalue);
-					/*
-					 * The value doees indeed fit into
-					 * 8 bits. Create a BYTE_STRING
-					 * from it. Since we know that
-					 * the last 2 characters are a valid
-					 * hex string, just use those directly.
-					 */
-					fvalue = dfilter_fvalue_from_unparsed(dfw, FT_BYTES, s+2, allow_partial_value);
-				}
-			} else {
-				fvalue = dfilter_fvalue_from_unparsed(dfw, FT_BYTES, s, allow_partial_value);
-			}
+			fvalue = dfilter_fvalue_from_unparsed(dfw, FT_BYTES, s, allow_partial_value);
 			if (!fvalue) {
 				THROW(TypeError);
 			}
@@ -1374,9 +1339,7 @@ check_relation(dfwork_t *dfw, const char *relation_string,
 		FtypeCanFunc can_func, stnode_t *st_node,
 		stnode_t *st_arg1, stnode_t *st_arg2)
 {
-#ifndef WS_DISABLE_DEBUG
 	static guint i = 0;
-#endif
 	header_field_info   *hfinfo;
 	char                *s;
 
@@ -1461,9 +1424,7 @@ check_test(dfwork_t *dfw, stnode_t *st_node)
 {
 	test_op_t		st_op, st_arg_op;
 	stnode_t		*st_arg1, *st_arg2;
-#ifndef WS_DISABLE_DEBUG
 	static guint i = 0;
-#endif
 
 	ws_debug("3 check_test(stnode_t *st_node = %p) [%u]\n", st_node, i++);
 	log_stnode(st_node);
@@ -1489,7 +1450,7 @@ check_test(dfwork_t *dfw, stnode_t *st_node)
 				sttype_test_get(st_arg1, &st_arg_op, NULL, NULL);
 				if (st_arg_op == TEST_OP_AND || st_arg_op == TEST_OP_OR) {
 					if (st_op != st_arg_op && !stnode_inside_parens(st_arg1))
-						g_ptr_array_add(dfw->deprecated, g_strdup("suggest parentheses around '&&' within '||'"));
+						add_deprecated_token(dfw, "suggest parentheses around '&&' within '||'");
 				}
 			}
 
@@ -1497,7 +1458,7 @@ check_test(dfwork_t *dfw, stnode_t *st_node)
 				sttype_test_get(st_arg2, &st_arg_op, NULL, NULL);
 				if (st_arg_op == TEST_OP_AND || st_arg_op == TEST_OP_OR) {
 					if (st_op != st_arg_op && !stnode_inside_parens(st_arg2))
-						g_ptr_array_add(dfw->deprecated, g_strdup("suggest parentheses around '&&' within '||'"));
+						add_deprecated_token(dfw, "suggest parentheses around '&&' within '||'");
 				}
 			}
 
@@ -1505,11 +1466,14 @@ check_test(dfwork_t *dfw, stnode_t *st_node)
 			semcheck(dfw, st_arg2);
 			break;
 
-		case TEST_OP_EQ:
+		case TEST_OP_ANY_EQ:
 			check_relation(dfw, "==", FALSE, ftype_can_eq, st_node, st_arg1, st_arg2);
 			break;
-		case TEST_OP_NE:
+		case TEST_OP_ALL_NE:
 			check_relation(dfw, "!=", FALSE, ftype_can_ne, st_node, st_arg1, st_arg2);
+			break;
+		case TEST_OP_ANY_NE:
+			check_relation(dfw, "~=", FALSE, ftype_can_ne, st_node, st_arg1, st_arg2);
 			break;
 		case TEST_OP_GT:
 			check_relation(dfw, ">", FALSE, ftype_can_gt, st_node, st_arg1, st_arg2);
@@ -1548,9 +1512,8 @@ check_test(dfwork_t *dfw, stnode_t *st_node)
 static void
 semcheck(dfwork_t *dfw, stnode_t *st_node)
 {
-#ifndef WS_DISABLE_DEBUG
 	static guint i = 0;
-#endif
+
 	ws_debug("2 semcheck(stnode_t *st_node = %p) [%u]", st_node, i++);
 
 	/* The parser assures that the top-most syntax-tree
@@ -1572,9 +1535,7 @@ gboolean
 dfw_semcheck(dfwork_t *dfw)
 {
 	volatile gboolean ok_filter = TRUE;
-#ifndef WS_DISABLE_DEBUG
 	static guint i = 0;
-#endif
 
 	ws_debug("1 dfw_semcheck(dfwork_t *dfw = %p) [%u]", dfw, i);
 
