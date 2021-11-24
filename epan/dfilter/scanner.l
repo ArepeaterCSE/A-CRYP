@@ -126,7 +126,10 @@ static gboolean str_to_gint32(dfwork_t *dfw, const char *s, gint32* pint);
 
 "("		return SIMPLE(TOKEN_LPAREN);
 ")"		return SIMPLE(TOKEN_RPAREN);
-","		return SIMPLE(TOKEN_COMMA);
+
+[[:blank:]\n]*","[[:blank:]\n]*	{
+	return simple(TOKEN_COMMA, ",");
+}
 
 "{"[[:blank:]\n]*	{
 	yyextra->in_set = TRUE;
@@ -138,16 +141,12 @@ static gboolean str_to_gint32(dfwork_t *dfw, const char *s, gint32* pint);
 	return simple(TOKEN_RBRACE, "}");
 }
 
-"=="		return SIMPLE(TOKEN_TEST_EQ);
-"eq"		return SIMPLE(TOKEN_TEST_EQ);
-"!="			{
-	add_deprecated_token(yyextra->deprecated, "!=");
-	return SIMPLE(TOKEN_TEST_NE);
-}
-"ne"			{
-	add_deprecated_token(yyextra->deprecated, "ne");
-	return SIMPLE(TOKEN_TEST_NE);
-}
+"=="		return SIMPLE(TOKEN_TEST_ANY_EQ);
+"eq"		return SIMPLE(TOKEN_TEST_ANY_EQ);
+"!="		return SIMPLE(TOKEN_TEST_ALL_NE);
+"ne"		return SIMPLE(TOKEN_TEST_ALL_NE);
+"~="		return SIMPLE(TOKEN_TEST_ANY_NE);
+"any_ne"	return SIMPLE(TOKEN_TEST_ANY_NE);
 ">"		return SIMPLE(TOKEN_TEST_GT);
 "gt"		return SIMPLE(TOKEN_TEST_GT);
 ">="		return SIMPLE(TOKEN_TEST_GE);
@@ -418,7 +417,7 @@ static gboolean str_to_gint32(dfwork_t *dfw, const char *s, gint32* pint);
 	hfinfo = proto_registrar_get_byalias(yytext);
 	if (hfinfo) {
 		/* Yes, it's an aliased field name */
-		add_deprecated_token(yyextra->deprecated, yytext);
+		add_deprecated_token(yyextra->dfw, yytext);
 		return set_lval_field(TOKEN_FIELD, hfinfo, yytext);
 	}
 
@@ -459,8 +458,9 @@ simple(int token, const char *token_value)
 		case TOKEN_DOTDOT:
 		case TOKEN_HYPHEN:
 		case TOKEN_WHITESPACE:
-		case TOKEN_TEST_EQ:
-		case TOKEN_TEST_NE:
+		case TOKEN_TEST_ANY_EQ:
+		case TOKEN_TEST_ALL_NE:
+		case TOKEN_TEST_ANY_NE:
 		case TOKEN_TEST_GT:
 		case TOKEN_TEST_GE:
 		case TOKEN_TEST_LT:
