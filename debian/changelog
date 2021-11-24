@@ -1,3 +1,24 @@
+wireshark (3.6.0-1) UNRELEASED; urgency=medium
+
+  [ Jenkins ]
+  * Use canonical URL in Vcs-Browser, Vcs-Git.
+    Changes-By: lintian-brush
+    Fixes: lintian: vcs-field-not-canonical
+    See-also: https://lintian.debian.org/tags/vcs-field-not-canonical.html
+  * Update renamed lintian tag names in lintian overrides.
+    Changes-By: lintian-brush
+    Fixes: lintian: renamed-tag
+    See-also: https://lintian.debian.org/tags/renamed-tag.html
+
+  [ Balint Reczey ]
+  * debian/control: Don't build-depend on libpcre3-dev.
+    It is obsolete as a package and Wireshark also already relies on GLib's
+    regular expression implementation. (Closes: #999929)
+  * New major upstream release:
+     - https://www.wireshark.org/docs/relnotes/wireshark-3.6.0.html
+
+ -- Balint Reczey <balint@balintreczey.hu>  Wed, 24 Nov 2021 18:21:27 +0100
+
 wireshark (3.6.0~rc1-0exp1) experimental; urgency=medium
 
   * debian/changelog: Break too long line
