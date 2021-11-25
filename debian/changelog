@@ -1,4 +1,4 @@
-wireshark (3.6.0-1) UNRELEASED; urgency=medium
+wireshark (3.6.0-1) unstable; urgency=medium
 
   [ Jenkins ]
   * Use canonical URL in Vcs-Browser, Vcs-Git.
@@ -16,8 +16,10 @@ wireshark (3.6.0-1) UNRELEASED; urgency=medium
     regular expression implementation. (Closes: #999929)
   * New major upstream release:
      - https://www.wireshark.org/docs/relnotes/wireshark-3.6.0.html
+  * Update symbols files
+  * debian/rules: Run dh_dwz with debhelper (>= 12.6) only
 
- -- Balint Reczey <balint@balintreczey.hu>  Wed, 24 Nov 2021 18:21:27 +0100
+ -- Balint Reczey <balint@balintreczey.hu>  Thu, 25 Nov 2021 16:16:55 +0100
 
 wireshark (3.6.0~rc1-0exp1) experimental; urgency=medium
 
