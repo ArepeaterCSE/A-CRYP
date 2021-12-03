@@ -77,6 +77,7 @@ override_dh_auto_test:
 ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
 	$(MAKE) -C obj-* test-programs
 ifneq (,$(filter armel armhf mips mipsel s390x riscv64,$(DEB_HOST_ARCH)))
+	# reported as https://gitlab.com/wireshark/wireshark/-/issues/15945
 	-dh_auto_test
 else
 	dh_auto_test
