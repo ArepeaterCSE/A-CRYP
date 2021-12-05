@@ -5,7 +5,7 @@
 # The format used here is: <NUMERICAL_ID><SPACE><NAME>
 # Where SPACE can be any sequence of spaces and tabs.
 #
-# (last updated 2021-10-01)
+# (last updated 2021-11-13)
 
 0	Reserved
 1	NxNetworks
@@ -5490,7 +5490,7 @@
 5499	YhKim Co. Ltd.
 5500	Gemeentelijk Havenbedrijf Rotterdam
 5501	NTT PC Communications, Inc.
-5502	Canon Aptex Inc.
+5502	Canon Finetech Nisca Inc.
 5503	Orinda Technology Group
 5504	Zhone Technologies, Inc.
 5505	Metrostat Technologies, Inc.
@@ -5800,7 +5800,7 @@
 5811	The GoldParrot Corporation
 5812	Coriolis Networks
 5813	The OpenNMS Group, Inc.
-5814	General Communications Inc.
+5814	GCI Communications Corp
 5815	Optima Tele.com, Inc.
 5816	Lockstep Systems
 5817	High Precision Record Company Limited
@@ -9913,7 +9913,7 @@
 9937	MaXXan Systems, Inc.
 9938	Mercury Corporation
 9939	merNet Security
-9940	Nine Tiles Networks Ltd
+9940	Nine Tiles
 9941	Objective Reality Computer LLC
 9942	Optimation Software Engineering
 9943	Prometheon, Inc.
@@ -10520,7 +10520,7 @@
 10545	gentics net.solutions
 10546	Inturio Property Rights Holdings Limited
 10547	Matrix Applied Computing Ltd
-10548	Atos Convergence Creators GmbH	# formerly 'Netzwert AG'
+10548	ENEA AB
 10549	NewVation
 10550	n-tv GmbH & Co. KG
 10551	parergy
@@ -15362,7 +15362,7 @@
 15500	eWings Technologies, Inc.
 15501	M&C Laboratory Inc.
 15502	Animezone
-15503	University of Berne
+15503	University of Bern
 15504	Ministère de l'équipement, des transports, du logement, du tourisme et de la mer
 15505	Echoworx Corporation
 15506	Akiratech Limited
@@ -16959,7 +16959,7 @@
 17097	Weltek Technologies Co., Ltd.
 17098	Innomenta GmbH & Co. KG
 17099	TellusTech Ltd.
-17100	Fabasoft R&D Software GmbH & Co KG
+17100	Fabasoft R&D GmbH
 17101	InternetNu
 17102	Bororos
 17103	Biznet Information Systems and Consultancy
@@ -22439,7 +22439,7 @@
 22593	Emily Carr College of Art and Design
 22594	GoldKrush
 22595	Modulation Sciences Inc.
-22596	marrianne.com
+22596	GCI Wireless
 22597	eOrg
 22598	MissionMode Solutions, Inc.
 22599	Informatec Comercial e Serviços Ltda.
@@ -23215,7 +23215,7 @@
 23369	Shawn Church, Information Systems Consultant
 23370	Joel Davis
 23371	BestInfo Cyber Technology Co.,Ltd
-23372	Bloombase Technologies Ltd
+23372	Bloombase
 23373	NEC Kansai, Ltd.
 23374	REDtone Telecommunications Sdn. Bhd.
 23375	Islandwide Express
@@ -25031,7 +25031,7 @@
 25187	A.Ir.Br. Associations des Ingénieurs sortis de l'Université Libre de Bruxelles, asbl
 25188	Bob Jones University
 25189	INVIA
-25190	ETI A/S
+25190	BAE Systems Applied Intelligence
 25191	Smart Bear Inc
 25192	Positive Networks, Inc.
 25193	Wireless Nomad Co-operative Inc.
@@ -31216,7 +31216,7 @@
 31378	Vervis COMINT Services GmbH
 31379	inform solutions GmbH
 31380	Citec
-31381	FIGO	# formerly 'TI-WMC'
+31381	BauWatch Technology Group
 31382	EDEKA Handelsgesellschaft Suedwest mbH
 31383	east taiya wireless telecommunication Inc.
 31384	Port25 Solutions, Inc.
@@ -34395,7 +34395,7 @@
 34562	FUHST MEHRENS
 34563	Calame
 34564	Hoseo telecom Co., Ltd.
-34565	KVARTA Ltd.
+34565	KVARTA SOFT EOOD
 34566	Tradar Limited
 34567	Micronetics, Inc.
 34568	Synectics
@@ -48978,7 +48978,7 @@
 49160	Forssjö Pellets AB
 49161	CEIA S.p.A.
 49162	Team GeoLook
-49163	Nippon Electronics Service Co.
+49163	NES Co.,Ltd.
 49164	Japan Novel Corporation
 49165	JUNI Software SAS
 49166	Kirale Technologies S.L.
@@ -48999,7 +48999,7 @@
 49181	MAGFest
 49182	Flughafen Köln/Bonn GmbH
 49183	Codeacious Pty Ltd
-49184	IT PRO Szkolenia
+49184	IT PRO Consulting and Training
 49185	Quasar EDV-Informationsges. mbH
 49186	Cinedom Kinobetriebe GmbH
 49187	Wausau Supply Co
@@ -49197,7 +49197,7 @@
 49379	RGB Spectrum
 49380	The Fastest Dog, Inc.
 49381	University of Wollongong
-49382	Engility Corporation
+49382	SAIC
 49383	Riverscape Software
 49384	InfoTest@KinLong
 49385	effiPilot
@@ -51019,7 +51019,7 @@
 51208	Indeed
 51209	Thinking Design LLC
 51210	Themata Desenvolvimento e Consultoria em TI LTDA
-51211	CNH Industrial America LLC
+51211	Iveco S.p.A
 51212	iboss, Inc.
 51213	SeTI SRL
 51214	IKS Co.,Ltd.
@@ -55146,7 +55146,7 @@
 55343	EZY-IO INC
 55344	Basein Networks, Inc.
 55345	CMSS
-55346	orzTech
+55346	Corporation Limited
 55347	HENRIETTA Piotr Maślanka
 55348	Back Alley Labs
 55349	Sipartech
@@ -57593,7 +57593,7 @@
 57799	Universitaetsspital Basel
 57800	FromDual GmbH
 57801	Park State Bank and Trust
-57802	Starwalt Consulting Servies
+57802	Starwalt Consulting Services
 57803	Colossus Data Company
 57804	CodeUP
 57805	Link-Mink
@@ -57614,7 +57614,7 @@
 57820	Europapier Austria GmbH
 57821	pubchat
 57822	Michigan Medicine
-57823	Entaksi Solutions Srl
+57823	Entaksi Solutions SpA
 57824	sim-hank
 57825	Shanghai Saizhi Information Technology  Ltd.
 57826	Viktor Madarasz
@@ -57627,7 +57627,7 @@
 57833	Netmon
 57834	Metis IT B.V.
 57835	Trafic Technologie Système
-57836	Acronis-Infoprotect, LLC
+57836	LLC Cyberprotect
 57837	Tenet Networks Private Limited
 57838	ProstoDNS Ltd.
 57839	Southeastern Archaeological Research, Inc.
@@ -57756,3 +57756,157 @@
 57962	Sedam IT d.o.o.
 57963	Afzar Pardaz Tose'eh
 57964	ZAP Surgical Systems, Inc.
+57965	LLC "Company DVK-electro"
+57966	Aethera Technologies Limited
+57967	INSTITUTO PARA LA DINAMIZACIÓN ECONÓMICA S.A.
+57968	TUI Cruises GmbH
+57969	WAEIT
+57970	HKL Baumaschinen
+57971	Prodilys
+57972	OOO METAX
+57973	Martini Security
+57974	Jetstone Asset Management
+57975	Brighter Horizons Academy
+57976	RDB IT Services Inc.
+57977	Lyquidity Solutions Limited
+57978	Infomedics
+57979	Broadacres Housing Association
+57980	"RUPOST" LLC
+57981	(Hefei) Zijun guangheng Technology Co., Ltd
+57982	ALFIERI CARDIOLOGY
+57983	Linka Cloud
+57984	simplequantum.com
+57985	Hybrid DSP Systems B.V.
+57986	Poppe + Potthoff GmbH
+57987	Green Revolution Cooling
+57988	Bach-Simpson
+57989	Telecom Nancy
+57990	ZuTES
+57991	W W Wood Products
+57992	Rigger SA
+57993	Thor Technologies PTY LTD
+57994	Consent Proxy
+57995	YUAN High-Tech Development Co., Ltd.
+57996	Parazzini
+57997	SURVICE Engineering Company
+57998	SURVICE Engineering Company
+57999	Coastal Pulmonary, P.A.
+58000	银君皮鞋服装超市 (Yinjun Leather Shoes and Clothing Supermarket)
+58001	SCUT Machine Intelligence Lab
+58002	Innovile Teknoloji ve Yazilim Hizmetleri Bilisim San. ve Tic. Ltd. Sti.
+58003	ARD ZDF Deutschlandradio Beitragsservice
+58004	Lydia Solutions
+58005	Mary Bird Perkins Cancer Center
+58006	Lepton Systems
+58007	ECI
+58008	Küchen Aktuell GmbH
+58009	DataCache Online
+58010	Terry Burton Consulting Ltd
+58011	Universitas Udayana
+58012	REDTEA MOBILE PTE.LTD.
+58013	Klassik Stiftung Weimar
+58014	Cleveland Diagnostics, Inc
+58015	Société de l’Aéroport de Luxembourg S.A.
+58016	A&R TECH
+58017	Fast Enterprises, LLC
+58018	CRDE
+58019	OSS DESIGN
+58020	Cozzoli Machine Company
+58021	Scutech
+58022	TPNet Informatica
+58023	Monogon SE
+58024	InfoCision Management Corp
+58025	cerbris
+58026	成都卓讯云网科技有限公司 (Chengdu Juson Cloud Network Technology Co., Ltd.)
+58027	Marex
+58028	Badan Pemeriksa Keuangan Republik Indonesia
+58029	Angora Networks
+58030	beltskyy.com
+58031	Gobierno de la Ciudad de Buenos Aires
+58032	Colibri SAS - ManoMano
+58033	Cayman Islands Government
+58034	VirtualMetric
+58035	iColor Printing & Mailing Inc.
+58036	TELE 9752 Project G11
+58037	ERY BILISIM LTD. STI.
+58038	TUNA Bilisim ve Yayincilik
+58039	TrilineSystems Ltd.
+58040	Nettec AS
+58041	Call2Home Networking BV
+58042	Brian J Lipman MD P.C.
+58043	Polar Communications
+58044	Brian Dube IT
+58045	daho.at
+58046	Kreibich Open Source IT
+58047	Brose-Sitech
+58048	SUNRAY GROUP
+58049	smoca ag
+58050	Action Car and Truck Accessories
+58051	Ginelli Cancer Care
+58052	NEW CO 1
+58053	ADIXUM GmbH
+58054	Colletti Tech LLC
+58055	JASON G DEFRANCIS, MD PA
+58056	Health and Welfare Information Systems Centre
+58057	Kyndryl Japan Inc.
+58058	LEERANG
+58059	Jinan Inspur Data Technology Co., Ltd.
+58060	LMAX Trust Services
+58061	Booker Ltd
+58062	Infozech Software Pvt Ltd
+58063	Beyond Identity, Inc.
+58064	Zezima
+58065	cyan Security Group GmbH
+58066	UAB "ICECO"
+58067	Exsolvi Holding AB
+58068	TCN Inc
+58069	BxR
+58070	CRO55
+58071	AMT Group
+58072	yamnord GmbH
+58073	Hellmann Poultry GmbH & Co. KG
+58074	Weidner Apartment Homes
+58075	Wombkeepers AZ Obstetrics and Gynecology, PC
+58076	Anduril Industries
+58077	Electrotecnica S.A.
+58078	International vending network provider
+58079	Linux Laboratory Network
+58080	ITM Software sp. z o. o. sp. k.
+58081	Ballerup Kommune
+58082	ARS Products
+58083	IoT4Farms Ltd
+58084	Město Horšovský Týn
+58085	dcbel Inc.
+58086	GEDS Global Inc.
+58087	R+GA GmbH
+58088	Cybersign
+58089	Service Objects
+58090	Lierda Technology Group Co., Ltd.
+58091	Air Hydro Power
+58092	HK Danmark
+58093	Beijing Trusfort Technology Co., Ltd.
+58094	Abu Dhabi Health Services Company
+58095	Dadeh Gostar Asr Novin P.J.S. Co. (HiWEB)
+58096	National Authority for Digital Certification
+58097	Urzad Ochrony Konkurencji i Konsumentow (UOKiK)
+58098	Atos Systems Business Services GmbH - ASCN
+58099	Atos Systems Business Services GmbH - ASCN
+58100	INSOFT s.r.o.
+58101	Mayor and City Council of Cumberland Md
+58102	Tom Wellmann
+58103	Agsensio Pty Ltd (Zetifi)
+58104	496tb
+58105	Guangzhou Bingo Software Co.,Ltd.
+58106	RAMAXEL
+58107	Syskey Softlabs Private Limited
+58108	ProCAncer-I Project
+58109	Allgeier IT Solutions GmbH
+58110	Lendio
+58111	F&G Annuities & Life
+58112	Banco Solidario S.A.
+58113	OAM company
+58114	CloudAtWork
+58115	Axess Networks Solutions
+58116	Cats Protection
+58117	Daemex LLC
+58118	Tau Hypercomputing Facility
