@@ -1,3 +1,19 @@
+wireshark (3.4.10-0+deb11u1) UNRELEASED; urgency=medium
+
+  * New upstream version 3.4.10
+    - security fixes:
+      - Bluetooth DHT dissector crash (CVE-2021-39929)
+      - Bluetooth HCI_ISO dissector crash (CVE-2021-39926)
+      - Bluetooth SDP dissector crash (CVE-2021-39925)
+      - Bluetooth DHT dissector large loop (CVE-2021-39924)
+      - PNRP dissector large loop
+      - C12.22 dissector crash (CVE-2021-39922)
+      - IEEE 802.11 dissector crash (CVE-2021-39928)
+      - Modbus dissector crash (CVE-2021-39921)
+      - IPPUSB dissector crash (CVE-2021-39920)
+
+ -- Balint Reczey <balint@balintreczey.hu>  Sun, 05 Dec 2021 20:27:15 +0100
+
 wireshark (3.4.9-1) unstable; urgency=medium
 
   [ Debian Janitor ]
