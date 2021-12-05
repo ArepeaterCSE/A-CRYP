@@ -55,6 +55,7 @@ static int hf_port = -1;
 static int hf_truncated_data = -1;
 
 static expert_field ei_int_string = EI_INIT;
+static expert_field ei_invalid_len = EI_INIT;
 
 /* tree types */
 static gint ett_bt_dht = -1;
@@ -181,6 +182,7 @@ dissect_bencoded_list(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, guint
   offset += 1;
   while( (one_byte=tvb_get_guint8(tvb,offset)) != 'e' )
   {
+    guint start_offset = offset;
     switch( one_byte )
     {
     /* a integer */
@@ -198,13 +200,13 @@ dissect_bencoded_list(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, guint
     /* a string */
     default:
       offset = dissect_bencoded_string( tvb, pinfo, sub_tree, offset, &result, FALSE, "String" );
-      if (offset == 0)
-      {
-        proto_tree_add_expert(sub_tree, pinfo, &ei_int_string, tvb, offset, -1);
-        /* if offset is not going on, there is no chance to exit the loop, then return*/
-        return 0;
-      }
       break;
+    }
+    if (offset <= start_offset)
+    {
+      proto_tree_add_expert(sub_tree, pinfo, &ei_int_string, tvb, offset, -1);
+      /* if offset is not going on, there is no chance to exit the loop, then return*/
+      return 0;
     }
   }
   proto_tree_add_item(sub_tree, hf_bencoded_list_terminator, tvb, offset, 1, ENC_ASCII|ENC_NA);
@@ -263,6 +265,13 @@ dissect_bt_dht_values(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, guint
   while( tvb_get_guint8(tvb,offset)!='e' )
   {
     string_len = bencoded_string_length(tvb, &offset);
+
+    if (string_len == 0)
+    {
+      expert_add_info(pinfo, ti, &ei_invalid_len);
+      // Fail hard here rather than potentially looping excessively.
+      return tvb_reported_length_remaining(tvb, offset);
+    }
 
     /* 4 bytes ip, 2 bytes port */
     for( ; string_len>=6; string_len-=6, offset+=6 )
@@ -460,9 +469,9 @@ dissect_bencoded_dict_entry(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree,
     return 0;
   }
 
-  if( strlen(key)==1 )
+  if(key && strlen(key)==1 )
     key = val_to_str_const( key[0], short_key_name_value_string, key );
-  if( strlen(val)==1 )
+  if(val && strlen(val)==1 )
     val = val_to_str_const( val[0], short_val_name_value_string, val );
 
   proto_item_set_text( ti, "%s: %s", key, val );
@@ -642,7 +651,9 @@ proto_register_bt_dht(void)
 
   static ei_register_info ei[] = {
     { &ei_int_string, { "bt-dht.invalid_string", PI_MALFORMED, PI_ERROR,
-    "String must contain an integer", EXPFILL }}
+    "String must contain an integer", EXPFILL }},
+    { &ei_invalid_len, { "bt-dht.invalid_length", PI_MALFORMED, PI_ERROR,
+    "Invalid length", EXPFILL }},
   };
 
   /* Setup protocol subtree array */
