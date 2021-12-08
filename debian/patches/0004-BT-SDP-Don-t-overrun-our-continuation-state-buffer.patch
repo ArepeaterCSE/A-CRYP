@@ -1,0 +1,68 @@
+From c7b37ca46b33804130ffbdc3b0bfebf345e9b29b Mon Sep 17 00:00:00 2001
+From: Gerald Combs <gerald@wireshark.org>
+Date: Wed, 13 Oct 2021 10:16:58 -0700
+Subject: [PATCH] BT SDP: Don't overrun our continuation state buffer.
+
+Fixes #17635.
+
+(cherry picked from commit e15e987468ca5edcab0ccde70e7bea622783403e)
+---
+ epan/dissectors/packet-btsdp.c | 15 +++++++++++++--
+ 1 file changed, 13 insertions(+), 2 deletions(-)
+
+diff --git a/epan/dissectors/packet-btsdp.c b/epan/dissectors/packet-btsdp.c
+index 84021347c3..1228c41c09 100644
+--- a/epan/dissectors/packet-btsdp.c
++++ b/epan/dissectors/packet-btsdp.c
+@@ -560,6 +560,7 @@ static const int *hfx_pbap_pse_supported_features[] = {
+ static expert_field ei_btsdp_continuation_state_none = EI_INIT;
+ static expert_field ei_btsdp_continuation_state_large = EI_INIT;
+ static expert_field ei_data_element_value_large = EI_INIT;
++static expert_field ei_length_bad = EI_INIT;
+ 
+ static dissector_handle_t btsdp_handle;
+ 
+@@ -1454,6 +1455,9 @@ dissect_continuation_state(tvbuff_t *tvb, proto_tree *tree, packet_info *pinfo,
+     return offset;
+ }
+ 
++// The only specification I could find says the max length is 16:
++// https://lost-contact.mit.edu/afs/nada.kth.se/misc/cas/documentation/bluetooth/bluetooth_e.pdf
++#define MAX_CONTINUATION_STATE_LEN 16
+ static gint
+ reassemble_continuation_state(tvbuff_t *tvb, packet_info *pinfo,
+         gint offset, guint tid, gboolean is_request,
+@@ -1669,14 +1673,20 @@ reassemble_continuation_state(tvbuff_t *tvb, packet_info *pinfo,
+             }
+         }
+     } else {
+-        guint8      *continuation_state_buffer;
+-        guint8       continuation_state_length;
++        gchar       *continuation_state_buffer;
++        unsigned     continuation_state_length;
+ 
+         continuation_state_length = tvb_get_guint8(tvb, offset);
+         offset++;
+ 
+         continuation_state_buffer = tvb_bytes_to_str(wmem_file_scope(), tvb, offset, continuation_state_length);
+ 
++        if (continuation_state_length > MAX_CONTINUATION_STATE_LEN) {
++            // Try to make do with what we can.
++            expert_add_info(pinfo, NULL, &ei_length_bad);
++            continuation_state_length = MAX_CONTINUATION_STATE_LEN;
++        }
++
+         if (!pinfo->fd->flags.visited) {
+             if (is_request) {
+                 tid_request = (tid_request_t *) wmem_new(wmem_file_scope(), tid_request_t);
+@@ -6486,6 +6496,7 @@ proto_register_btsdp(void)
+         { &ei_btsdp_continuation_state_none,  { "btsdp.expert.continuation_state_none",  PI_MALFORMED, PI_WARN,      "There is no Continuation State", EXPFILL }},
+         { &ei_btsdp_continuation_state_large, { "btsdp.expert.continuation_state_large", PI_MALFORMED, PI_WARN,      "Continuation State data is longer then 16", EXPFILL }},
+         { &ei_data_element_value_large,       { "btsdp.expert.data_element.value.large", PI_MALFORMED, PI_WARN,      "Data size exceeds the length of payload", EXPFILL }},
++        { &ei_length_bad,      { "btsdp.expert.length.bad",      PI_MALFORMED, PI_WARN, "Invalid length", EXPFILL }},
+     };
+ 
+     proto_btsdp = proto_register_protocol("Bluetooth SDP Protocol", "BT SDP", "btsdp");
+-- 
+2.30.2
+
