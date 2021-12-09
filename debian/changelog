@@ -1,10 +1,12 @@
-wireshark (2.6.20-0+deb10u2) UNRELEASED; urgency=medium
+wireshark (2.6.20-0+deb10u2) buster; urgency=medium
 
   * debian/watch: Get upstream releases from gitlab
   * debian/rules: Ignore failing tests on architectures where Lua tests
     are failing
+  * Fix buffer overflow in the Bluetooth SDP dissector (CVE-2021-39925)
+  * debian/gitlab-ci.yml: Test against buster
 
- -- Balint Reczey <rbalint@ubuntu.com>  Fri, 01 Jan 2021 15:15:09 +0100
+ -- Balint Reczey <balint@balintreczey.hu>  Thu, 09 Dec 2021 14:35:23 +0100
 
 wireshark (2.6.20-0+deb10u1) buster; urgency=medium
 
