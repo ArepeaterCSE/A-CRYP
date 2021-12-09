@@ -1,4 +1,4 @@
-wireshark (2.6.20-0+deb10u2) buster; urgency=medium
+wireshark (2.6.20-0+deb10u2) buster-security; urgency=medium
 
   * debian/watch: Get upstream releases from gitlab
   * debian/rules: Ignore failing tests on architectures where Lua tests
