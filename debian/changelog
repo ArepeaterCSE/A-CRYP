@@ -1,4 +1,4 @@
-wireshark (3.4.10-0+deb11u1) UNRELEASED; urgency=medium
+wireshark (3.4.10-0+deb11u1) bullseye-security; urgency=medium
 
   * New upstream version 3.4.10
     - security fixes:
@@ -11,8 +11,9 @@ wireshark (3.4.10-0+deb11u1) UNRELEASED; urgency=medium
       - IEEE 802.11 dissector crash (CVE-2021-39928)
       - Modbus dissector crash (CVE-2021-39921)
       - IPPUSB dissector crash (CVE-2021-39920)
+  * debian/gitlab-ci.yml: Test against bullseye
 
- -- Balint Reczey <balint@balintreczey.hu>  Sun, 05 Dec 2021 20:27:15 +0100
+ -- Balint Reczey <balint@balintreczey.hu>  Thu, 09 Dec 2021 14:39:32 +0100
 
 wireshark (3.4.9-1) unstable; urgency=medium
 
