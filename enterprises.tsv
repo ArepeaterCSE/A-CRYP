@@ -5,7 +5,7 @@
 # The format used here is: <NUMERICAL_ID><SPACE><NAME>
 # Where SPACE can be any sequence of spaces and tabs.
 #
-# (last updated 2021-11-21)
+# (last updated 2021-12-24)
 
 0	Reserved
 1	NxNetworks
@@ -961,7 +961,7 @@
 952	Silcon Group
 953	Coastcom
 954	4th DIMENSION SOFTWARE Ltd.
-955	SEIKO SYSTEMS Inc.
+955	SEIKO SOLUTIONS Inc.
 956	PERFORM
 957	TV/COM International
 958	Network Integration, Inc.
@@ -21782,7 +21782,7 @@
 21936	Senforce Technologies, Inc.
 21937	Ezrez Software, Inc.
 21938	Radio Muzyka Fakty, Sp. z o.o.
-21939	Hitachi ABB Power Grids – Grid Automation
+21939	Hitachi Energy
 21940	Enatel Ltd
 21941	Data Return, LLC
 21942	Rubicon Software Ltd
@@ -22268,7 +22268,7 @@
 22422	Provideo Systems Pty Ltd
 22423	Telvent Netherlands B.V. (DTN)	# formerly 'Almos Systems Pty Ltd.'
 22424	INTELSOFT
-22425	Audio Processing Technology Ltd
+22425	Audio Processing Technology (APT)
 22426	Digital Data Communications Asia Co., Ltd.
 22427	Sowood & Co Ltd
 22428	RealOps, Inc.
@@ -22305,7 +22305,7 @@
 22459	QVidia Technologies, Inc.
 22460	Tangtop Technology Co.,Ltd
 22461	JeeF Software
-22462	NixSys BVBA
+22462	Alternative Enterprises (HK) Limited
 22463	heidemann.org
 22464	01map
 22465	G.I.E. AXA Technology Services Belgium
@@ -28845,7 +28845,7 @@
 29003	Fibernet International
 29004	La Voz de Galicia
 29005	Joint Stock Company "Scientific & Production Enterprise "ORBITA"
-29006	VocaLink Limited
+29006	Vocalink Limited
 29007	R&D ScanEx
 29008	Kaya Software, LLC
 29009	Mirth Corporation	# formerly 'WebReach, Inc.'
@@ -32966,7 +32966,7 @@
 33131	Drexel University
 33132	Lichti² GbR
 33133	Daedalus Software, Inc.
-33134	LS Industrial Systems Co.,Ltd.
+33134	LS ELECTRIC Co.,Ltd.
 33135	PeakSystems
 33136	ELPRO VIDEOLABS srl
 33137	JIGAR
@@ -41080,7 +41080,7 @@
 41256	NormanStudios
 41257	SignOn
 41258	Jason R. Gonsalves
-41259	Lullabot Consulting, Inc.
+41259	Lullabot, Inc.
 41260	Wheatstone Corporation
 41261	Vectra Networks Inc.	# formerly 'TraceVector'
 41262	Institut National de Physique Nucléaire et de Physique des Particules
@@ -44795,7 +44795,7 @@
 44975	FlexCoders Ltd
 44976	Onegini B.V.
 44977	Reduxio Systems
-44978	Istria, soluciones de criptografía, S. A.
+44978	Telefónica Soluciones de Criptografía, S. A.
 44979	Tsmart Inc.
 44980	MEDiA LiNK Co.,Ltd.
 44981	LLC "PromIT"
@@ -48036,7 +48036,7 @@
 48217	codemanufaktur GmbH
 48218	Government of Manitoba
 48219	Jackson Hewitt Tax Service Inc.
-48220	TPAX EU
+48220	TPAX.EU UG (haftungsbeschraenkt)
 48221	Flopsar Technology
 48222	Micro 100 Tool Corp
 48223	Rauland-Borg Corporation
@@ -49369,7 +49369,7 @@
 49551	vorg.eu
 49552	Snowflake Software Ltd.
 49553	Radis Ltd
-49554	WIN-T
+49554	PEO C3T - PM Tactical Network
 49555	Stadt Jessen (Elster)
 49556	BRUNO BADER GmbH + Co. KG
 49557	CONDAT S.A.S.
@@ -55071,7 +55071,7 @@
 55268	BEDIA Motorentechnik GmbH & Co.KG
 55269	Datareon
 55270	Fuel Business Intelligence SA
-55271	GOODWE POWER SUPPLY TECHNOLOGY CO.,LTD.
+55271	GoodWe Technologies Co., Ltd.
 55272	Glory Technology Service Inc.
 55273	AROY System Pvt. Ltd.
 55274	FlexSCADA
@@ -57695,7 +57695,7 @@
 57901	ProConnections
 57902	Iceland Foods LTD
 57903	Airvine scientific inc.
-57904	Stations-E
+57904	Stations-e
 57905	Stadt Garching
 57906	Mercurial Minds
 57907	Regopath, Inc.
@@ -57890,7 +57890,6 @@
 58096	National Authority for Digital Certification
 58097	Urzad Ochrony Konkurencji i Konsumentow (UOKiK)
 58098	Atos Systems Business Services GmbH - ASCN
-58099	Atos Systems Business Services GmbH - ASCN
 58100	INSOFT s.r.o.
 58101	Mayor and City Council of Cumberland Md
 58102	Tom Wellmann
@@ -57942,3 +57941,128 @@
 58148	Busana Apparel Group
 58149	S&T Hrvatska d.o.o.
 58150	West Texas Obgyn
+58151	MaadiXZone S.L
+58152	Krauss-Maffei Wegmann GmbH & Co. KG
+58153	jdtw
+58154	Boardigo SA
+58155	DeBoer Tech Services, LLC
+58156	Bluefront
+58157	Daehan Power Electronic
+58158	Alpha Bridge Technologies Private Limited
+58159	Addison Lee
+58160	Adportas Media GROUP S. A.
+58161	Emergent Vision Technologies Inc
+58162	Shenzhen cloud Dier Technology Co.,Ltd
+58163	Kemp ECS Connection Manager
+58164	i2iCore Technologies
+58165	Swedavia AB
+58166	SVMS
+58167	Town of Irondequoit
+58168	Gmina Olsztyn
+58169	Cyburity, Inc.
+58170	Canvas Medical
+58171	Groundspace
+58172	AudioScience, Inc.
+58173	Taheem Johnson, Inc.
+58174	WellJoint (Shanghai) Technology Co., Ltd.
+58175	Ateliers François
+58176	SYNCHRONIC
+58177	LS Project
+58178	Vodafone Group Home Devices
+58179	SJ – Die Falken LV Niedersachsen
+58180	DUOMED S.A.
+58181	Jasper T Trading Inc.
+58182	THREATINT (CYPRUS) LTD
+58183	The Mx Group
+58184	First Western Bank and Trust
+58185	GOVCERT.LU
+58186	trustable solutions UG
+58187	Elemental Software
+58188	Pölkky Oy
+58189	BREAKFAST
+58190	Prequal Digital Mining
+58191	En+
+58192	Regio Energie Solothurn
+58193	Perto S.A. - Periféricos para Automação
+58194	Bulgarian Deposit Insurance Fund
+58195	C Spire
+58196	BCi Digital
+58197	SIGN8 GmbH
+58198	FiberHome Supermicro lnformation Technology Co.,LTD
+58199	JetIO Technology Ltd.
+58200	NoBiG mbH
+58201	Optimum Mobile
+58202	SPbEC-Mining, Ltd. Co.
+58203	Cataldo Ambulance Service, Inc.
+58204	Com4 AS
+58205	diconium GmbH
+58206	Newbury Corporation
+58207	Collège Sainte-Anne
+58208	Verbandsgemeinde Leiningerland
+58209	LLC "LODM-Technology"
+58210	MDS Global
+58211	Friedrichs
+58212	Dytech IT-Solutions GmbH
+58213	Xeos Medical
+58214	IGEN Tech Co., Ltd.
+58215	Azure-Hub
+58216	Signoretta Maurizio & co
+58217	Rally Tactical Systems, Inc.
+58218	Tozed Kangwei Intelligent Technology
+58219	GRID NV
+58220	Université Jean Moulin Lyon 3
+58221	European Spallation Source
+58222	Näslund TransportService AB
+58223	akYtec Gmbh
+58224	Telnyx
+58225	Miami County, KS
+58226	Cyber Sciences, Inc.
+58227	Chongqing Lavid Industrial Co.,Ltd.
+58228	Nature Coast Psychiatry PLLC
+58229	Terial Corp
+58230	Sectorinstituut Transport en Logistiek
+58231	Minervis GmbH
+58232	IoTconsultancy.nl
+58233	ELPRO Technologies
+58234	cherryEPG
+58235	MUJIN ENG
+58236	ZeronsoftN
+58237	Jointsc
+58238	Gators Homelab
+58239	Oesterreichischer Bundesverlag
+58240	Stickfish Software GmbH
+58241	Passport Automotive Group
+58242	A2 Corp.
+58243	WBS Technology
+58244	Andasis Elektronics Inc
+58245	Stuttgart Inc.
+58246	NRA Group
+58247	National Steel Car
+58248	eFAB P.S.A
+58249	Bermuda Hospitals Board
+58250	Pyramid Heating and Cooling
+58251	Småland Timber Aktiebolag
+58252	Marine Radio LLC
+58253	NetSeT Global Solutions
+58254	北京吉视汇通科技有限责任公司 (Beijing Jishihuitong Technology Co., Ltd.)
+58255	gaelicWizard.LLC
+58256	Rebio AB
+58257	Siemens Shenzhen Magnetic Resonance Ltd.
+58258	Defensya ingenieria Internacional S.L.
+58259	Mississippi County Electric Cooperative, Inc.
+58260	MergeBase
+58261	Nuvve Holding Corp
+58262	Zamiri Page
+58263	Tealcommunications inc.
+58264	Simon's Personal Information Infrastructure
+58265	Cornerstone Christian College
+58266	Hebei Jiaxu Fumei data information Co., Ltd
+58267	BT EdenNET
+58268	Vastuu Group Oy
+58269	MicroSpunk LLC
+58270	Profian Inc.
+58271	StreamSource.org
+58272	Waterford Consultants, LLC
+58273	Cellhire plc
+58274	HILO.CZ
+58275	Eternalplanet Energy Ltd
