@@ -46,7 +46,7 @@ project(${_project_name} C CXX)
 set(GIT_REVISION 0)
 set(PROJECT_MAJOR_VERSION 3)
 set(PROJECT_MINOR_VERSION 6)
-set(PROJECT_PATCH_VERSION 0)
+set(PROJECT_PATCH_VERSION 1)
 set(PROJECT_BUILD_VERSION ${GIT_REVISION})
 set(PROJECT_VERSION_EXTENSION "")
 
@@ -1790,7 +1790,7 @@ set_package_properties(NGHTTP2 PROPERTIES
 )
 set_package_properties(CARES PROPERTIES
 	DESCRIPTION "Library for asynchronous DNS requests"
-	URL "https://c-ares.haxx.se/"
+	URL "https://c-ares.org/"
 	PURPOSE "DNS name resolution for captures"
 )
 set_package_properties(Systemd PROPERTIES
