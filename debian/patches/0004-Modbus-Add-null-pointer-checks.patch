@@ -1,0 +1,39 @@
+From 6ed9d2068d054304d8f88851a7c906412f33a217 Mon Sep 17 00:00:00 2001
+From: Gerald Combs <gerald@wireshark.org>
+Date: Mon, 1 Nov 2021 11:12:56 -0700
+Subject: Modbus: Add null pointer checks.
+
+Fixes #17703.
+---
+ epan/dissectors/packet-mbtcp.c | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/epan/dissectors/packet-mbtcp.c b/epan/dissectors/packet-mbtcp.c
+index c142fecb3b..eca5243b3f 100644
+--- a/epan/dissectors/packet-mbtcp.c
++++ b/epan/dissectors/packet-mbtcp.c
+@@ -1026,6 +1026,10 @@ dissect_modbus_request(tvbuff_t *tvb, packet_info *pinfo, proto_tree *modbus_tre
+     guint16       reg_base=0, diagnostic_code;
+     guint32       group_byte_cnt, group_word_cnt;
+ 
++    if (!pkt_info) {
++        return 0;
++    }
++
+     switch (function_code) {
+ 
+         case READ_COILS:
+@@ -1209,6 +1213,10 @@ dissect_modbus_response(tvbuff_t *tvb, packet_info *pinfo, proto_tree *modbus_tr
+ 
+     proto_item            *request_frame_item;
+ 
++    if (!pkt_info) {
++        return 0;
++    }
++
+     if (pkt_info->request_found == TRUE) {
+         request_frame_item = proto_tree_add_uint(modbus_tree, hf_modbus_request_frame, tvb, 0, 0, pkt_info->req_frame_num);
+         PROTO_ITEM_SET_GENERATED(request_frame_item);
+-- 
+2.20.1
+

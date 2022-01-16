@@ -1,3 +1,18 @@
+wireshark (2.6.20-0+deb10u3) buster; urgency=medium
+
+  * Non-maintainer upload.
+  * CVE-2021-22207: Excessive memory consumption in the MS-WSP dissector.
+    (Closes: #987853)
+  * CVE-2021-22235: Crash in the DNP dissector.
+  * CVE-2021-39921: NULL pointer exception in the Modbus dissector.
+  * CVE-2021-39922: Buffer overflow in the C12.22 dissector.
+  * CVE-2021-39923: Large loop in the PNRP dissector.
+  * CVE-2021-39924: Large loop in the Bluetooth DHT dissector.
+  * CVE-2021-39928: NULL pointer exception in the IEEE 802.11 dissector.
+  * CVE-2021-39929: Uncontrolled Recursion in the Bluetooth DHT dissector.
+
+ -- Adrian Bunk <bunk@debian.org>  Sun, 16 Jan 2022 14:46:43 +0200
+
 wireshark (2.6.20-0+deb10u2) buster-security; urgency=medium
 
   * debian/watch: Get upstream releases from gitlab

@@ -10,3 +10,12 @@
 0002-Kafka-Limit-our-decompression-size.patch
 0003-Kafka-Decrease-our-maximum-decompression-buffer-size.patch
 0004-BT-SDP-Don-t-overrun-our-continuation-state-buffer.patch
+0001-MS-WSP-Don-t-allocate-huge-amounts-of-memory.patch
+0002-dnp-plug-a-memory-leak.patch
+0003-DNP-use-the-proper-free-function.patch
+0004-Modbus-Add-null-pointer-checks.patch
+0005-C12.22-Track-our-allocation-sizes.patch
+0006-PNRP-Exit-our-main-loop.patch
+0007-BT-DHT-Fix-another-loop-and-add-NULL-checks.patch
+0008-802.11-Radio-Add-null-pointer-checks.patch
+0009-BT-DHT-Exit-a-loop.patch
