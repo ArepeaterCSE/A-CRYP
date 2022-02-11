@@ -94,8 +94,8 @@ sub read_repo_info {
 
 	# Tarball produced by 'git archive' will have the $Format string
 	# substituted due to the use of 'export-subst' in .gitattributes.
-	my $git_archive_commit = 'a0a473c7c1ba17553495bb03b3e1c2059f20557b';
-	my @git_refs = split(/, /, 'tag: wireshark-3.6.1, tag: v3.6.1, refs/merge-requests/5645/head, refs/keep-around/a0a473c7c1ba17553495bb03b3e1c2059f20557b');
+	my $git_archive_commit = '626020d9b3c3e469130b09429106b20dcb6afee3';
+	my @git_refs = split(/, /, 'tag: wireshark-3.6.2, tag: v3.6.2, refs/merge-requests/6197/head, refs/keep-around/626020d9b3c3e469130b09429106b20dcb6afee3');
 	if (substr($git_archive_commit, 0, 1) eq '$') {
 		# If $Format is still present, then this is not a git archive.
 		$git_archive_commit = undef;
