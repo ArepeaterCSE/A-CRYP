@@ -1,5 +1,6 @@
-wireshark (3.6.1-1) UNRELEASED; urgency=medium
+wireshark (3.6.2-1) UNRELEASED; urgency=medium
 
+  [ Balint Reczey ]
   * New upstream version
     - security fixes:
       - RTMPT dissector infinite loop (CVE-2021-4185)
@@ -8,9 +9,15 @@ wireshark (3.6.1-1) UNRELEASED; urgency=medium
       - RFC 7468 file parser infinite loop (CVE-2021-4182)
       - Sysdig Event dissector crash (CVE-2021-4181)
       - Kafka dissector infinite loop
+      - RTMPT dissector infinite loop
+      - Large loops in multiple dissectors
+      - PVFS dissector crash
+      - CSN.1 dissector crash
+      - CMS dissector crash
   * debian/rules: Don't ignore test results on riscv64, they are passing now
+  * debian/watch: Update URL to find releses
 
- -- Balint Reczey <balint@balintreczey.hu>  Fri, 31 Dec 2021 13:25:54 +0100
+ -- Balint Reczey <balint@balintreczey.hu>  Fri, 11 Feb 2022 13:39:38 +0100
 
 wireshark (3.6.0-1) unstable; urgency=medium
 
