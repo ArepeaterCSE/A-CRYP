@@ -1,3 +1,10 @@
+wireshark (3.6.2-2) unstable; urgency=medium
+
+  * debian/rules: Ignore tests again on s390x, they are still failing.
+    Thanks to Matthias Klose
+
+ -- Balint Reczey <balint@balintreczey.hu>  Fri, 04 Mar 2022 17:13:20 +0100
+
 wireshark (3.6.2-1) unstable; urgency=medium
 
   [ Balint Reczey ]
