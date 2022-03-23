@@ -46,7 +46,7 @@ project(${_project_name} C CXX)
 set(GIT_REVISION 0)
 set(PROJECT_MAJOR_VERSION 3)
 set(PROJECT_MINOR_VERSION 6)
-set(PROJECT_PATCH_VERSION 2)
+set(PROJECT_PATCH_VERSION 3)
 set(PROJECT_BUILD_VERSION ${GIT_REVISION})
 set(PROJECT_VERSION_EXTENSION "")
 
@@ -1507,6 +1507,11 @@ set_target_properties(checkAPI
 )
 
 include( UseCheckAPI )
+
+# ABI checks
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+	find_program(ABI_DUMPER_EXECUTABLE abi-dumper)
+endif()
 
 # Target platform locations
 # UN*X in general, including macOS if not building an app bundle:
