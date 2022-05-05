@@ -1,3 +1,10 @@
+wireshark (3.6.5-1) UNRELEASED; urgency=medium
+
+  * New upstream version
+  * debian/control: Set Rules-Requires-Root: no
+
+ -- Balint Reczey <balint@balintreczey.hu>  Thu, 05 May 2022 13:01:28 +0200
+
 wireshark (3.6.3-1) unstable; urgency=medium
 
   * New upstream version
