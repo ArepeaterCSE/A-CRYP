@@ -3338,8 +3338,8 @@ static const true_false_string twt_flow_type = {
 };
 
 static const value_string he_phy_device_class_vals[] = {
-  { 0, "Class A Device" },
-  { 1, "Class B Device" },
+  { 0, "Class B Device" },
+  { 1, "Class A Device" },
   { 0, NULL }
 };
 
@@ -14644,7 +14644,6 @@ add_ff_s1g_twt_setup(proto_tree *tree, tvbuff_t *tvb, packet_info *pinfo, int of
   const guint8 ids[] = { TAG_TWT };
   guint start = offset;
 
-  offset += add_ff_dialog_token(tree, tvb, pinfo, offset);
   offset += add_tagged_field(pinfo, tree, tvb, offset, 0, ids, G_N_ELEMENTS(ids), NULL);
 
   return offset - start;
