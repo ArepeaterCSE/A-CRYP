@@ -1,3 +1,9 @@
+wireshark (3.6.6-1) UNRELEASED; urgency=medium
+
+  * New upstream version
+
+ -- Balint Reczey <balint@balintreczey.hu>  Fri, 17 Jun 2022 17:29:04 +0200
+
 wireshark (3.6.5-1) unstable; urgency=medium
 
   * New upstream version
