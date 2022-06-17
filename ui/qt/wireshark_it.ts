@@ -9012,14 +9012,21 @@ Ad esempio, usa 1 ora per fare in modo che un nuovo file sia creato ogni ora.</t
     </message>
 </context>
 <context>
-    <name>PathChooserDelegate</name>
+    <name>PathSelectionDelegate</name>
+    <message>
+        <source>Open a pipe</source>
+        <translation>Apri una pipe</translation>
+    </message>
+</context>
+<context>
+    <name>PathSelectionEdit</name>
     <message>
         <source>Browse</source>
         <translation>Sfoglia</translation>
     </message>
     <message>
-        <source>Open Pipe</source>
-        <translation>Apri pipe</translation>
+        <source>Select a path</source>
+        <translation>Seleziona un percorso</translation>
     </message>
 </context>
 <context>

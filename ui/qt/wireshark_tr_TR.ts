@@ -8988,14 +8988,21 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
     </message>
 </context>
 <context>
-    <name>PathChooserDelegate</name>
+    <name>PathSelectionDelegate</name>
+    <message>
+        <source>Open a pipe</source>
+        <translation>Boru aç</translation>
+    </message>
+</context>
+<context>
+    <name>PathSelectionEdit</name>
     <message>
         <source>Browse</source>
-        <translation>Göz At</translation>
+        <translation>Gözat</translation>
     </message>
     <message>
-        <source>Open Pipe</source>
-        <translation>Boru Aç</translation>
+        <source>Select a path</source>
+        <translation>Bir yol seçin</translation>
     </message>
 </context>
 <context>
