@@ -1,360 +1,414 @@
-commit ea59fc43938
+commit 6e06d05e7c6
 Author: John Thacker <johnthacker@gmail.com>
-Date:   Mon Jun 13 07:35:59 2022 -0400
+Date:   Tue Mar 15 10:20:09 2022 -0400
 
-    tftp: Handle TFTP servers that don't switch ports
+    TCP: Add comments about current desegmentation limitations
 
-    If we get into the dissect_tftp call, we must have either matched
-    a WRQ/RRQ at some point and created a wildcarded UDP conversation,
-    or we matched the TFTP port. While it is contrary to the spirit
-    of RFC 1350 for the server not to switch ports, it basically works
-    and the port is IANA assigned, so it doesn't do harm to process these.
-    In the heuristic dissector, of course, we don't do this.
+    (cherry picked from commit 52e0a5a0053e0ed1f2ee7b0016fd58ba47e1f7e8)
 
-    The conversation code doesn't automatically fill in wildcarded
-    ports for UDP (since it's connectionless), and the wildcarded
-    find_conversation call in the TFTP dissector was twisted around
-    so it didn't actually fill in the second port before anyway.
-    Filling in the server port would make sense, but then the necessary
-    logic to find the right conversations would be more complicated.
-    (The default find_conversation logic prefers any conversation with
-    both ports to a wildcarded conversation, but the TFTP dissector would
-    then want the most recent conversation, whether wildcarded or with
-    both ports.)
+commit 3de17bb03bf
+Author: Chuck Craft <bubbasnmp@gmail.com>
+Date:   Tue Jul 26 15:20:06 2022 -0500
 
-    These packets were handled prior to the 3.6 changes. Fix #18122
+    gtpv2: adjust field size and bitmask for gtpv2.smenb
 
-    (cherry picked from commit 47c418d4195327d9b506a39ba078838dc4a45204)
+    Closes #18225
 
-commit c4f1711fbf5
-Author: John Thacker <johnthacker@gmail.com>
-Date:   Sun Jun 12 10:35:22 2022 -0400
+    (cherry picked from commit c4f983141278158770dae804c99929fe3ffe3bd4)
 
-    tftp: Fix spelling
-
-    (cherry picked from commit 01f9dcbb7b4fcb1a1cd6087c982e3b59bd26de65)
-
-commit d10bab4043a
+commit 0e33b244244
 Author: Gerald Combs <gerald@wireshark.org>
-Date:   Sun Jun 12 16:41:31 2022 +0000
+Date:   Tue Jul 26 13:55:30 2022 -0700
 
-    [Automatic update for 2022-06-12]
+    Prep for 3.6.7.
+
+commit c3a75722f68
+Author: Gerald Combs <gerald@wireshark.org>
+Date:   Sun Jul 24 10:52:14 2022 -0700
+
+    Tools: Remove Pod installation steps from rpm-setup.sh.
+
+    [skip ci]
+
+    (cherry picked from commit 619639483325038f4c5f070e665938396eec2742)
+
+    Conflicts:
+            tools/rpm-setup.sh
+
+commit f749293cda4
+Author: Gerald Combs <gerald@wireshark.org>
+Date:   Sun Jul 24 16:37:05 2022 +0000
+
+    [Automatic update for 2022-07-24]
 
     Update manuf, services enterprise numbers, translations, and other items.
 
-commit 635286ce0dc
-Author: Jakub Jirutka <jakub@jirutka.cz>
-Date:   Wed May 18 01:55:53 2022 +0200
+commit 6e5d0baceda
+Author: Uli Heilmeier <uh@heilmeier.eu>
+Date:   Sat Jul 23 16:16:27 2022 +0200
 
-    Qt: Fix segfault when some ICU codec is not available
+    ECATMB: Add SDO Information to CANopenType
 
-        $ gdb --args wireshark
-        (gdb) run
-        Starting program: /usr/bin/wireshark
-        [New LWP 10363]
-        [New LWP 10364]
-         ** (wireshark:10356) 13:13:14.137941 [GUI WARNING] -- codecForName: ucnv_open failed ISO-8859-2 U_FILE_ACCESS_ERROR
-        (gdb) bt
-        Thread 1 "wireshark" received signal SIGSEGV, Segmentation fault.
-        0x00005555557b1959 in MainWindow::findTextCodecs (this=0x7fffecdfd390) at wireshark-3.6.5/ui/qt/main_window.cpp:2029
-        2029            QString key = codec->name().toUpper();
-        (gdb) bt
-        #0  0x00005555557b1959 in MainWindow::findTextCodecs (this=0x7fffecdfd390) at wireshark-3.6.5/ui/qt/main_window.cpp:2029
-        #1  0x00005555557b4ce3 in MainWindow::MainWindow (this=this@entry=0x7fffecdfd390, parent=parent@entry=0x0) at wireshark-3.6.5/ui/qt/main_window.cpp:362
-        #2  0x000055555564f0af in main (argc=<optimized out>, qt_argv=0x7fffffffe748) at wireshark-3.6.5/ui/qt/main.cpp:725
+    Fixes #18220
 
-    See https://gitlab.alpinelinux.org/alpine/aports/-/issues/13814 for more
-    information.
+    (cherry picked from commit 54b4be901511993701c6bcc4da8e625ab2c3c222)
 
-commit afc14ac5f4d
+commit 95afd6e57e8
+Author: John Thacker <johnthacker@gmail.com>
+Date:   Fri Jul 22 10:19:59 2022 -0400
+
+    quic: Handle multiple Client Initial messages before a server initial
+
+    If there are multiple Client Initial messages before the first server
+    response (e.g., a long fragmented TLS Client Hello), we won't recognize
+    the client ID from the server connection and we need to look it up
+    in the list of initial connections.
+
+    (cherry picked from commit 9d284afa907e8ba21930f9492cb3131667db0c7f)
+
+commit 3db6bcbba8f
+Author: Roland Knall <rknall@gmail.com>
+Date:   Wed Feb 23 16:31:35 2022 +0000
+
+    Lua: Forward display filter text info
+
+    Fix issues caused with previous commits
+
+    Fixes: #17188
+
+    (cherry picked from commit 21f57f04b11c6f7f25c7410e53f6e80111c7413b)
+
+commit ba7b749b49e
+Author: Gerald Combs <gerald@wireshark.org>
+Date:   Sun Jul 17 16:38:41 2022 +0000
+
+    [Automatic update for 2022-07-17]
+
+    Update manuf, services enterprise numbers, translations, and other items.
+
+commit e4e1e2e4fca
+Author: Aeneas Jaißle <aj@ajaissle.de>
+Date:   Wed Jul 13 14:54:26 2022 +0000
+
+    PPPoE: add TLV 0x90 value 0x03 "Double-tagged Ethernet", fix typo in "Encaps 2"
+
+    (cherry picked from commit ae3f69ab7dcc129013cedc160f52bf0f01e9bdef)
+
+commit abee1aa078d
+Author: Alexis La Goutte <alexis.lagoutte@gmail.com>
+Date:   Sat Jul 9 17:26:50 2022 +0000
+
+    BGP: fix typo for EVPN Router's MAC (RFC9135)
+
+    Reported by Joe Neville => https://twitter.com/joeneville_/status/1544020405530279938
+
+    (cherry picked from commit a7fa51b417ac99627c25786c80766e2606c53efe)
+
+commit d52f419489c
+Author: ismaelrti <ismael@rti.com>
+Date:   Thu Oct 14 17:38:37 2021 +0200
+
+    RTPS: ixed dissection of unions in user data.
+
+    Removed the type_id check when dissecting user data. That check avoids
+    dissection in valid cases.
+
+    (cherry picked from commit a1031afbff3924f298eec672c8ce5f168f713473)
+
+commit 48ddde1d954
 Author: Dr. Lars Völker <lars.voelker@technica-engineering.de>
-Date:   Wed Nov 24 22:22:50 2021 +0100
+Date:   Sat Jun 4 18:06:31 2022 +0200
 
-    FlexRay: Fixing tvb_bytes_to_str_punct warnings
+    SIGNAL-PDU: Fixing memory leak in Signal List UAT
 
-commit 79512aedec4
+commit 9f0944e2cdf
+Author: Dr. Lars Völker <lars.voelker@technica-engineering.de>
+Date:   Mon Jun 6 11:54:08 2022 +0200
+
+    SOME/IP: code cleanup to reduce memory leaks
+
+commit 1fe6417ebc0
 Author: Gerald Combs <gerald@wireshark.org>
-Date:   Sun Jun 5 16:39:07 2022 +0000
+Date:   Sun Jul 10 16:42:17 2022 +0000
 
-    [Automatic update for 2022-06-05]
+    [Automatic update for 2022-07-10]
 
     Update manuf, services enterprise numbers, translations, and other items.
 
-commit 52f1500aee5
+commit 32cc1a66760
+Author: Guy Harris <gharris@sonic.net>
+Date:   Thu Jul 7 02:03:26 2022 -0700
+
+    nhrp: clean up extension parsing.
+
+    For the top-level item for an extension, initially create it with a
+    length of "to the end of the packet" and, when we finish dissecting it,
+    set the length appropriately.  That way, if the length is too large, we
+    don't throw an immediate exception, making it a little clearer what's
+    happending.
+
+    When dissecting an authentication extension, construct the text of the
+    top-level item as we dissect it, and initially create it with a length
+    of "to the end of the packet" and, when we're finished dissecting it,
+    set the length appropriately.  That way, we don't throw an exception
+    before doing any dissection if the data for the item isn't all there, we
+    only throw an exception when we run out of data, and we also don't try
+    to add the data unless there is at least one byte of data.
+
+    The latter of those fixes #18181.
+
+    (cherry picked from commit abe8798b78eac21c39d45239ca6674bad7456346)
+
+commit dc8320862b8
+Author: Guy Harris <gharris@sonic.net>
+Date:   Thu Jul 7 11:40:48 2022 -0700
+
+    nhrp: fix type of "Vendor ID" field.
+
+    We're fetching it as an 3-octet unsigned integer, so make it an
+    FT_UINT24.
+
+    (backported from part of commit 89b7a1328b104e081304ce91a375a4de8ed11156)
+
+commit 82a7af42ba5
 Author: John Thacker <johnthacker@gmail.com>
-Date:   Tue May 31 23:20:09 2022 -0400
+Date:   Sun Jul 3 09:15:10 2022 -0400
 
-    file: Free fname_new when rename successful.
+    epan: Fix return value of prooto_strlcpy when not enough room
 
-    Plug a memory leak. If cf_save_records wrote to a temporary file,
-    free the name if the rename is successful (not just if it fails.)
+    proto_strlcpy in normal situations returns the number of bytes
+    copied (because the return value of g_strlcpy is strlen of the
+    source buffer). It can copy no more than dest_size - 1, because
+    dest_size is the size of the buffer, including the null terminator.
+    (https://docs.gtk.org/glib/func.strlcpy.html)
 
-    (backported from 356a6ab0ea4503617a5bf0b021d1b936ad417e99)
+    Returning dest_size can cause offsets to get off by one and reach
+    the end of the buffer, and can cause subsequent calls to have
+    buffer overflows. (See #16905 for an example in the comments.)
 
-commit 4b1c49cb974
-Author: Dana Sy <dana.hayden.sy@gmail.com>
-Date:   Thu May 26 17:50:16 2022 -0700
+    (cherry picked from commit dd5e2f3b3f8a639d386c63d0dce62c823f46163d)
 
-    Zigbee: Touchlink typo
-
-    Fixed typo for Touchlink command filter name
-
-    (cherry picked from commit eb3c77f306b84750ac754a14cb33a6e7f1b907d2)
-
-commit 440f5499ba1
-Author: Gerald Combs <gerald@wireshark.org>
-Date:   Sun May 29 16:40:03 2022 +0000
-
-    [Automatic update for 2022-05-29]
-
-    Update manuf, services enterprise numbers, translations, and other items.
-
-commit 5f0035b0911
-Author: Gerald Combs <gerald@wireshark.org>
-Date:   Sun May 22 16:41:25 2022 +0000
-
-    [Automatic update for 2022-05-22]
-
-    Update manuf, services enterprise numbers, translations, and other items.
-
-commit fa8197513cf
+commit 682fcc73462
 Author: John Thacker <johnthacker@gmail.com>
-Date:   Sat Dec 4 20:34:24 2021 -0500
+Date:   Sun Jul 3 10:29:52 2022 -0400
 
-    QT: Default sort simple stat tables by first column ascending
+    epan: Prevent buffer overflows in some built-in addr_to_str types
 
-    Without this, the simple stat tables default to sorting by the first
-    column in descending order. (An artifact of the QTreeWidget that they
-    inherit from.) The first column is generally a message type (integer or
-    string) and ascending order makes more sense.
+    Several of the constant length string built in address types don't
+    check to see if the buf_len passed in is long enough to write
+    the string.
 
-    Some of the stat tables intentionally insert rows in a preferred order
-    that is different than sorting by the first column (e.g, ANSI A I/F tables
-    are sorted by the second column), but we can't tell what that is.
-    QTreeWidget only allows the data to be shown in its original unsorted
-    order if the widget is marked unsortable, but then the user isn't allowed
-    to sort at all, and being able to sort by other columns (such as count)
-    is useful.
+    This can cause buffer overflows, e.g. with a custom column with
+    many FT_ETHER fields.
 
-    (cherry picked from commit 7987df81ff41b42cf688e2fff9453366a6e4e8c4)
+    (cherry picked from commit 5ef4da4d982d2a581d6caec4e5491226c722c07b)
 
-commit 1d85bf7fb41
-Author: Jason Cohen <kryojenik2@gmail.com>
-Date:   Tue May 17 18:59:25 2022 -0500
-
-    f5ethtrailer: Decode TLE 1.3 trailer info on some versions
-
-    Some versions of BIG-IP create Type 2 Version 0 records with the
-    Type 2 Version 1 size.  Allow for the decoding of these records.
-
-    (cherry picked from commit 0cab39a86fce33656eea5911337907a29d252bd9)
-
-commit d8d655a64e8
-Author: Roland Knall <rknall@gmail.com>
-Date:   Mon May 16 09:54:08 2022 +0000
-
-    Qt: Fix File Path editor in table
-
-    The current situation in UatDelegate as well as PathChooserDelegate leads to issues, where Wireshark crashes if the button is clicked. This is due to the UI not correctly positioning the button inside the cell.
-
-    This change implements a widget, which will serve as cell content, handling all relations with choosing the file, but also properly handling the size and geometry of said cell content, therefore no longer leading to crashes and cleaning up code at the same time, as duplicate methods are being removed.
-
-    Fixes #17789, #17819, #18088
-
-commit 7cfb215bae0
-Author: Roland Knall <rknall@gmail.com>
-Date:   Mon May 16 14:48:37 2022 +0200
-
-    extcap: Close pipe on windows properly
-
-    Windows implements so called CRT handlers, which will catch any
-    assertions happening inside so called crt routines and either
-    displays a debug dialog (Cancel, Retry, Ignore) or outright crashes
-    the application.
-
-    See
-    https://docs.microsoft.com/en-us/cpp/c-runtime-library/parameter-validation?view=msvc-170
-    for an explanation of the behaviour.
-
-    Now, in the current situation here, close will detect (correctly)
-    that the pipe it is supposed to be closing is already closed. This
-    happens (again correctly) because it had been closed by the extcap
-    application.
-
-    The change added, checks for a closed pipe first, and if so just
-    returns -1 (as it should) silently without calling the CRT routine,
-    therefore not crashing
-
-    (cherry picked from commit 28b917a72e59583119ad09664a1de5d042aa7e9a)
-
-commit f6a65b78724
+commit e59e956c3d0
 Author: Gerald Combs <gerald@wireshark.org>
-Date:   Mon May 16 10:13:23 2022 -0700
+Date:   Sun Jul 3 16:39:28 2022 +0000
 
-    Tools: Don't validate file_util.c.
-
-    It's Windows-only.
-
-    (cherry picked from commit 6c612bf2512d34cf543ed59ded6b78a8c2f08659)
-
-commit 029f874c806
-Author: Gerald Combs <gerald@wireshark.org>
-Date:   Tue Apr 26 09:32:08 2022 -0700
-
-    Tools: Only validate a file if we have a build rule for it.
-
-    In validate-clang-check.sh, only check files that have rules in
-    compile_commands.json or build.ninja.
-
-    (cherry picked from commit b53d349583d688c696a3f482fe6a6d9a607a2171)
-
-commit 5b7b836e941
-Author: Jaap Keuter <jaap.keuter@xs4all.nl>
-Date:   Tue Jan 4 07:09:26 2022 +0000
-
-    Validate only real C files, not templates
-
-    (cherry picked from commit a4cbf047e4f7222ffc0388f648d64ddc371ac385)
-
-commit 2de4d3e69c0
-Author: Anders Broman <anders.broman@ericsson.com>
-Date:   Wed Dec 22 11:18:07 2021 +0100
-
-    Ignore packet-PROTOABBREV.c
-
-    (cherry picked from commit b5928542b77cf789b112370bb7acc00942162519)
-
-commit 80ba02ed940
-Author: Zoran Bošnjak <zoran.bosnjak@via.si>
-Date:   Fri Oct 29 23:24:44 2021 +0200
-
-    asterix: Dissector automatic update from spec files
-
-    Asterix data format is a complex family of asterix categories,
-    where each individual category exists in multiple editions.
-    As a result of many variants, the epan/dissectors/packet-asterix.c
-    is one of the largest dissectors.
-
-    So far, the asterix dissector had been maintained manually, where the
-    generic decoding routines and category/edition specific definitions
-    were entangled in the same file (packet-asterix.c).
-
-    This commit preserves the overall dissector structure, but makes
-    it easy to update the dissector with new categories or editions as
-    they become available (via the update script from this commit).
-    See tools/asterix/README.md file for dissector update procedure.
-
-    This commit includes:
-
-    - tools/asterix/packet-asterix-template.c
-      Extraction of generic asterix decoding routines and
-      common data structures.
-
-    - tools/asterix/update-specs.py
-      Update script, to render the template with up-to-date asterix
-      specs files. The asterix specs files themselves are maintained in
-      a separate repository.
-
-    - epan/dissectors/packet-asterix.c
-      Automatically generated dissector for asterix data format.
-      Although generated, this file needs to remain in the repository,
-      to be able to build the project in a reproducible way.
-
-    The generated asterix dissector was additionally tested with:
-
-    - ./tools/check_typed_item_calls.py --mask
-    - ./tools/fuzz-test.sh
-
-    Sync with asterix-specs #cef694825c
-
-    (cherry picked from commit 16779dc43e7eef355e734b451c98ec8bfa93517b)
-
-commit 4776ac65679
-Author: Gerald Combs <gerald@wireshark.org>
-Date:   Sun May 15 16:46:52 2022 +0000
-
-    [Automatic update for 2022-05-15]
+    [Automatic update for 2022-07-03]
 
     Update manuf, services enterprise numbers, translations, and other items.
 
-commit 2b99b9d22f4
+commit fc232189b8f
+Author: John Thacker <johnthacker@gmail.com>
+Date:   Thu Jun 30 20:14:52 2022 -0400
+
+    Qt: Check custom column syntax in Preferences properly
+
+    Not all display filters are valid for custom columns (see #15990).
+    Use the validation function for custom columns instead of the
+    display filter validation when adding or editing a custom column
+    through Edit->Preferences, as the Edit Column in the packet list
+    header already does.
+
+    Revisit this if we ever do expand the list of possible custom
+    columns.
+
+    (cherry picked from commit a40e5f715a2b4ef1be04598bee4834c216b76553)
+
+commit f76613cf186
+Author: Stig Bjørlykke <stig@bjorlykke.org>
+Date:   Fri Jul 1 15:15:58 2022 +0200
+
+    dtls: Support Connection ID when using Block Ciphers
+
+    Add support for DTLS Connection ID when using Block Ciphers,
+    the MAC algorithm is different.
+
+    (cherry picked from commit 190404d66bdb2573ca224967e368288b78fe525d)
+
+commit 02e3c954c3d
+Author: Guy Harris <gharris@sonic.net>
+Date:   Thu Jun 30 23:35:52 2022 -0700
+
+    iec104: dissect the control field as a 4-octet little-endian field.
+
+    Treat all 4 octets of the control field as a single little-endian value
+    divided into bitfields.  We already showed *some* subfields as
+    bitfields; this means we show *all* of them that way.
+
+    That makes the display more clearly show which bits in those octets
+    correspond to which fields.
+
+    It also fixes the dissection of the type field; we have separate
+    bitfields for I frames (1-bit bitfield) and S and U frames (2-bit
+    bitfield).
+
+    Use proto_tree_add_item_ret_uint() to fetch the values other than the
+    frame type value.
+
+    Fixes #18167.
+
+    (backported from commit 0257b41167b05e11ce1c587cdb2f23b1616e56ea)
+
+commit 3c362dde088
+Author: John Thacker <johnthacker@gmail.com>
+Date:   Mon Jun 27 20:26:08 2022 -0400
+
+    Qt: Make the Resolve Names buttons checkable again
+
+    The checkable property got lost at some point, rendering it impossible
+    to make columns resolved.
+
+    (cherry picked from commit 4ed4678859e0a90046f2dc025e0a1641129c3941)
+
+commit ff777dc1c72
 Author: Gerald Combs <gerald@wireshark.org>
-Date:   Wed May 11 09:21:41 2022 -0700
+Date:   Sun Jun 26 16:38:46 2022 +0000
 
-    Qt: Fix a version check.
-
-    Qt::endl was introduced in 5.14.
-    (cherry picked from commit 7b749f5e15bd55d06fa7bec15401056a2a90b71a)
-
-commit 72912fa02fd
-Author: Gerald Combs <gerald@wireshark.org>
-Date:   Wed May 11 17:51:18 2022 -0700
-
-    Windows: Upgrade to Npcap 1.60.
-
-    Fixes #18084.
-
-commit 25515d21ed5
-Author: Roland Knall <rknall@gmail.com>
-Date:   Wed May 11 12:22:29 2022 +0000
-
-    Qt: Fix display filter read/write
-
-    Display filters on Windows where broken in such a way that the file was generated with empty lines and the wrong file delimiters.
-
-    Likewise, loading the file lead to issues when the formatting was not 100% match by the plattform being used
-
-    Fixes #18082
-
-    (cherry picked from commit ad28888d2f5d98c4dfa5a689f6f0626aad44c60d)
-
-commit 8745505a724
-Author: Gerald Combs <gerald@wireshark.org>
-Date:   Sun May 8 16:36:51 2022 +0000
-
-    [Automatic update for 2022-05-08]
+    [Automatic update for 2022-06-26]
 
     Update manuf, services enterprise numbers, translations, and other items.
 
-commit 9589ec85b90
-Author: Odysseus Yang <wiresharkyyh@outlook.com>
-Date:   Fri May 6 10:22:52 2022 -0700
+commit c8bf5817d92
+Author: John Thacker <johnthacker@gmail.com>
+Date:   Sat Jun 25 08:01:31 2022 -0400
 
-    MBIM: Fix the offset to RSRP and SNR buffer of MBIM_SIGNAL_STATE_INFO_V2
+    HTTP: Add chunks as items instead of calling data dissector
 
-    (cherry picked from commit 8f4d38b776a744a9cea8b9b043b16dcef4d4fe59)
+    HTTP chunked transfer encoding can have lots of chunks, and calling
+    the data dissector for each individual chunk adds a large number of
+    layers to the frame and doesn't really make sense. (As opposed to
+    calling the data dissector on the reassembled data if we can't handle
+    the content type, which does make sense.) In particular, this can
+    cause a failed assertion by adding more layers than
+    PINFO_LAYER_MAX_RECURSION_DEPTH.
 
-commit 3d310e89f69
-Author: Peter Wu <peter@lekensteyn.nl>
-Date:   Mon Apr 25 03:00:44 2022 +0200
+    Just add each data chunk as a FT_BYTES item. Fix #18130.
 
-    TLS: fix RSA decryption with EMS and renegotiation
+    (cherry picked from commit e49a69f361009e1d51d1608c6edd7b09b113488b)
 
-    The handshake hash is used to derive TLS decryption keys when the
-    Extended Master Secret (EMS) extension is in use.
-    ssl_calculate_handshake_hash updates this hash only when the master
-    secret has not been determined yet.
+commit d83af184bad
+Author: João Valverde <j@v6e.pt>
+Date:   Fri Jun 24 14:00:15 2022 +0100
 
-    During TLS renegotiation, there are two master secrets: one before, and
-    one after. Before this fix, the second calculated master secret is
-    wrong because the second Client Hello is missing in the handshake hash.
-    It was missing because the handshake hash was not being updated since
-    the master secret for the first handshake was still present, and the
-    decryption state was only reset after that hash update.
+    X509IF: Fix duplicate filter name
 
-    To fix this, make sure to clear the SSL_MASTER_SECRET flag before
-    updating the handshake hash when needed. Additionally, clear the
-    handshake hash when processing the Client Hello just to make sure that
-    any previous state is gone.
+    Fixes #18155.
 
-    Fixes #18059
+    (cherry picked from commit 229dad6a754c4c1840befafd7cc5917b36bd3f53)
 
-    (cherry picked from commit 62100da7f4027aad801d1dea02998028674fb88d)
+commit 89b10ad3878
+Author: Eelco Chaudron <echaudro@redhat.com>
+Date:   Mon Mar 7 13:39:07 2022 +0100
 
-commit e7919534f39
+    Frame: Fix segmentation dump when parsing packet_verdict
+
+    This change fixes a segmentation fault core dump in tshark/Wireshark
+    when loading a pcapng file that contains the packet verdict option.
+
+    This problem got introduced in the commit mentioned below.
+
+    Fixes: 030b06ba3c8 ("pcapng: write packet and Netflix custom blocks the same as other blocks.")
+    Signed-off-by: Eelco Chaudron <echaudro@redhat.com>
+
+    (cherry picked from commit e79630f1d978f38f7e95373311cdc5c9b0677fb4)
+
+commit 234f45d8e5e
+Author: j.novak@netsystem.cz <j.novak@netsystem.cz>
+Date:   Tue Jun 21 19:08:28 2022 +0000
+
+    RTP Analysis dialog: Fix of clock drift freq drift calculation
+
+    (cherry picked from commit b6ccc65a9202454a84902232b435f95a869f20fc)
+
+commit 710b90a52f5
+Author: Chuck Craft <bubbasnmp@gmail.com>
+Date:   Thu Nov 18 12:21:43 2021 -0600
+
+    Qt: capture with file intervals bug; autostop duration reset
+
+    Closes #16783. No open issue for autostop bug. Link added in
+    issue 16783 to Ask site question 15303.
+
+    (cherry picked from commit c560226f3b7d8acd3d7acb4d9d2aac862ffefcc4)
+
+commit 84d10fab913
 Author: Gerald Combs <gerald@wireshark.org>
-Date:   Wed May 4 19:23:26 2022 -0700
+Date:   Sun Jun 19 16:38:48 2022 +0000
 
-    Version: 3.6.5 → 3.6.6
+    [Automatic update for 2022-06-19]
+
+    Update manuf, services enterprise numbers, translations, and other items.
+
+commit e11cac49e79
+Author: John Thacker <johnthacker@gmail.com>
+Date:   Thu Jun 16 20:27:45 2022 -0400
+
+    MEGACO: Reset bracket counters after a Topology Descriptor
+
+    After parsing a Topology Descriptor at the start of a request
+    or reply command, reset the left and right bracket counters
+    before going back to the top of the loop to parse the next
+    command, just like how done at the end of the while loop with
+    a normal command.
+
+    Prevents marking as malformed packets which have a Topology Descriptor
+    followed by a single command (e.g. Move) without any trailing
+    descriptors, and hence no more left brackets.
+
+    (cherry picked from commit 9319394af11156a8ce093b6c5552d57d62873108)
+
+commit 0abca189666
+Author: John Thacker <johnthacker@gmail.com>
+Date:   Wed Jun 15 23:21:35 2022 -0400
+
+    ethercat: Fix EEPROM Ctrl/Status bitmask fields
+
+    When the field width was corrected by commit
+    b240d5baa062a475ff0943b91205eb2aee2a0471, the masks got messed
+    up. There's 4 reserved bits that don't have fields and the bits
+    are in Little Endian order. Fix #18132.
+
+    (cherry picked from commit 4d578542944dfc475a5fe1fd8e2696bced7bb4fe)
+
+commit 5c1ce37ed84
+Author: Pascal Quantin <pascal@wireshark.org>
+Date:   Wed Jun 15 19:01:24 2022 +0200
+
+    RTCP: ensure that at least two bytes are captured for heuristic checks
+
+    Fixes #18136
+
+    (cherry picked from commit 1bd24bb95dc215a55fad0056e59a8494faef1493)
+
+commit 5b026eab12a
+Author: Gerald Combs <gerald@wireshark.org>
+Date:   Wed Jun 15 10:24:07 2022 -0700
+
+    GitLab CI: Fix our documentation globs
+
+    The correct glob pattern for a directory and its subdirectories is
+    "**/*". Use that in the change rules for the Documentation job.
+
+    (cherry picked from commit 022ebb106a2890397d3ac9ff9b3db5cc369da99c)
+
+commit e6c79f36912
+Author: Gerald Combs <gerald@wireshark.org>
+Date:   Wed Jun 15 11:19:15 2022 -0700
+
+    Version: 3.6.6 → 3.6.7
 
     [skip ci]
