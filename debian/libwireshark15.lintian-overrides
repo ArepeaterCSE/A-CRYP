@@ -1,8 +1,0 @@
-# Typo directly on IANA enterprise-numbers (epan/enterprise-numbers)
-
-libwireshark15: spelling-error-in-binary Nam Name [usr/lib/x86_64-linux-gnu/libwireshark.so.*]
-libwireshark15: spelling-error-in-binary Informations Information [usr/lib/x86_64-linux-gnu/libwireshark.so.*]
-libwireshark15: spelling-error-in-binary Dont Don't [usr/lib/x86_64-linux-gnu/libwireshark.so.*]
-
-# Those are plugins
-libwireshark15: library-not-linked-against-libc [usr/lib/*/wireshark/plugins/*/codecs/*.so]

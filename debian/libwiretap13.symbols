@@ -1,4 +1,4 @@
-libwiretap.so.12 libwiretap12 #MINVER#
+libwiretap.so.13 libwiretap13 #MINVER#
  file_eof@Base 1.9.1
  file_error@Base 1.9.1
  file_getc@Base 1.9.1
@@ -94,7 +94,6 @@ libwiretap.so.12 libwiretap12 #MINVER#
  wtap_dump_can_write@Base 1.9.1
  wtap_dump_can_write_encap@Base 3.5.0
  wtap_dump_close@Base 1.9.1
- wtap_dump_close_new_temp@Base 3.6.3
  wtap_dump_discard_decryption_secrets@Base 3.0.0
  wtap_dump_fdopen@Base 1.9.1
  wtap_dump_file_encap_type@Base 1.9.1
@@ -103,7 +102,6 @@ libwiretap.so.12 libwiretap12 #MINVER#
  wtap_dump_file_type_subtype@Base 3.3.2
  wtap_dump_file_write@Base 1.12.0~rc1
  wtap_dump_flush@Base 1.9.1
- wtap_dump_get_needs_reload@Base 2.5.0
  wtap_dump_open@Base 1.9.1
  wtap_dump_open_stdout@Base 2.0.0
  wtap_dump_open_tempfile@Base 2.0.0
