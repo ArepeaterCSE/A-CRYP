@@ -18,7 +18,7 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later
  *
- * Ref: 3GPP TS 25.331 V16.1.0 (2020-09)
+ * Ref: 3GPP TS 25.331 V17.1.0 (2022-06)
  */
 
 /**
@@ -7720,7 +7720,7 @@ static int hf_rrc_measurementBandwidth = -1;      /* EUTRA_MeasurementBandwidth 
 static int hf_rrc_qRxLevMinEUTRA = -1;            /* INTEGER_M70_M22 */
 static int hf_rrc_threshXhigh = -1;               /* INTEGER_0_31 */
 static int hf_rrc_threshXlow = -1;                /* INTEGER_0_31 */
-static int hf_rrc_eutra_blackListedCellList = -1;  /* EUTRA_BlacklistedCellPerFreqList */
+static int hf_rrc_eutra_exclude_ListedCellList = -1;  /* EUTRA_Exclude_listedCellPerFreqList */
 static int hf_rrc_qqualMinEUTRA = -1;             /* INTEGER_M34_M3 */
 static int hf_rrc_threshXhigh2 = -1;              /* INTEGER_0_31 */
 static int hf_rrc_threshXlow2 = -1;               /* INTEGER_0_31 */
@@ -7728,6 +7728,7 @@ static int hf_rrc_qqualMinEUTRA_WB = -1;          /* INTEGER_M34_M3 */
 static int hf_rrc_qqualMinRSRQ_OnAllSymbols = -1;  /* INTEGER_M34_M3 */
 static int hf_rrc_reducedMeasurementPerformance = -1;  /* T_reducedMeasurementPerformance */
 static int hf_rrc_subpriority_01 = -1;            /* T_subpriority_01 */
+static int hf_rrc_eutra_exclude_listedCellList = -1;  /* EUTRA_Exclude_listedCellPerFreqList */
 static int hf_rrc_reducedMeasurementPerformance_01 = -1;  /* T_reducedMeasurementPerformance_01 */
 static int hf_rrc_subpriority_02 = -1;            /* T_subpriority_02 */
 static int hf_rrc_EUTRA_FrequencyAndPriorityInfoExtensionList_item = -1;  /* EUTRA_FrequencyAndPriorityInfoExtension_vb50ext */
@@ -8238,7 +8239,7 @@ static int hf_rrc_maxReportedCellsOnRACHinterFreq = -1;  /* MaxReportedCellsOnRA
 static int hf_rrc_modeSpecificInfo_122 = -1;      /* T_modeSpecificInfo_122 */
 static int hf_rrc_fdd_172 = -1;                   /* T_fdd_166 */
 static int hf_rrc_tdd_119 = -1;                   /* T_tdd_111 */
-static int hf_rrc_InterFreqBlacklistedCellsList_r12_item = -1;  /* InterFreqBlacklistedCells_r12 */
+static int hf_rrc_InterFreqExclude_listedCellsList_r12_item = -1;  /* InterFreqExclude_listedCells_r12 */
 static int hf_rrc_excludedCellInfoList = -1;      /* CellInfoListToBeExcluded */
 static int hf_rrc_interFreqReportingCriteria_01 = -1;  /* InterFreqReportingCriteria */
 static int hf_rrc_periodicalReportingCriteria_01 = -1;  /* PeriodicalWithReportingCellStatus */
@@ -8259,7 +8260,7 @@ static int hf_rrc_interFreqEventList_01 = -1;     /* InterFreqEventList_r6 */
 static int hf_rrc_interFreqEventList_02 = -1;     /* InterFreqEventList_r10 */
 static int hf_rrc_interFreqEventList_03 = -1;     /* InterFreqEventList_r11 */
 static int hf_rrc_interFreqEventList_04 = -1;     /* InterFreqEventList_r12 */
-static int hf_rrc_interFreqBlacklistedCellsList = -1;  /* InterFreqBlacklistedCellsList_r12 */
+static int hf_rrc_interFreqExclude_listedCellsList = -1;  /* InterFreqExclude_listedCellsList_r12 */
 static int hf_rrc_utra_Carrier_RSSI = -1;         /* BOOLEAN */
 static int hf_rrc_frequencyQualityEstimate = -1;  /* BOOLEAN */
 static int hf_rrc_nonFreqRelatedQuantities = -1;  /* CellReportingQuantities */
@@ -9877,12 +9878,12 @@ static int hf_rrc_intraFreqMeasQuantity_TDDList_01 = -1;  /* IntraFreqMeasQuanti
 static int hf_rrc_warningType = -1;               /* OCTET_STRING_SIZE_1_2 */
 static int hf_rrc_messageIdentifier = -1;         /* OCTET_STRING_SIZE_2 */
 static int hf_rrc_serialNumber = -1;              /* OCTET_STRING_SIZE_2 */
-static int hf_rrc_EUTRA_BlacklistedCellPerFreqList_item = -1;  /* EUTRA_BlacklistedCell */
+static int hf_rrc_EUTRA_Exclude_listedCellPerFreqList_item = -1;  /* EUTRA_Exclude_listedCell */
 static int hf_rrc_ue_EUTRA_Capability = -1;       /* T_ue_EUTRA_Capability */
 static int hf_rrc_EUTRA_TargetFreqInfoList_item = -1;  /* EUTRA_TargetFreqInfo */
 static int hf_rrc_EUTRA_TargetFreqInfoList_vb50ext_item = -1;  /* EUTRA_TargetFreqInfo_vb50ext */
 static int hf_rrc_dlEUTRACarrierFreq = -1;        /* EARFCN */
-static int hf_rrc_eutraBlacklistedCellPerFreqList = -1;  /* EUTRA_BlacklistedCellPerFreqList */
+static int hf_rrc_eutraExclude_listedCellPerFreqList = -1;  /* EUTRA_Exclude_listedCellPerFreqList */
 static int hf_rrc_extensionGANSS_SIBType = -1;    /* SIB_TypeExtGANSS */
 static int hf_rrc_schedulingInfo = -1;            /* SchedulingInformation */
 static int hf_rrc_valueTagInfo = -1;              /* ValueTagInfo */
@@ -16516,8 +16517,8 @@ static gint ett_rrc_InterFreqRACHReportingInfo = -1;
 static gint ett_rrc_T_modeSpecificInfo_122 = -1;
 static gint ett_rrc_T_fdd_166 = -1;
 static gint ett_rrc_T_tdd_111 = -1;
-static gint ett_rrc_InterFreqBlacklistedCellsList_r12 = -1;
-static gint ett_rrc_InterFreqBlacklistedCells_r12 = -1;
+static gint ett_rrc_InterFreqExclude_listedCellsList_r12 = -1;
+static gint ett_rrc_InterFreqExclude_listedCells_r12 = -1;
 static gint ett_rrc_InterFreqReportCriteria = -1;
 static gint ett_rrc_InterFreqReportCriteria_r4 = -1;
 static gint ett_rrc_InterFreqReportCriteria_r6 = -1;
@@ -17527,8 +17528,8 @@ static gint ett_rrc_T_modeSpecificInfo_163 = -1;
 static gint ett_rrc_T_fdd_202 = -1;
 static gint ett_rrc_T_tdd_146 = -1;
 static gint ett_rrc_ETWS_Information = -1;
-static gint ett_rrc_EUTRA_BlacklistedCell = -1;
-static gint ett_rrc_EUTRA_BlacklistedCellPerFreqList = -1;
+static gint ett_rrc_EUTRA_Exclude_listedCell = -1;
+static gint ett_rrc_EUTRA_Exclude_listedCellPerFreqList = -1;
 static gint ett_rrc_EUTRA_RadioAccessCapability = -1;
 static gint ett_rrc_EUTRA_TargetFreqInfoList = -1;
 static gint ett_rrc_EUTRA_TargetFreqInfoList_vb50ext = -1;
@@ -18476,6 +18477,11 @@ get_or_create_cipher_info(fp_info *fpinf, rlc_info *rlcinf) {
       cipher_info->seq_no[i][0] = -1;
       cipher_info->seq_no[i][1] = -1;
     }
+
+    /* Set algorithms to 'unknown' since 0s are valid values */
+    cipher_info->ciphering_algorithm = -1;
+    cipher_info->integrity_algorithm = -1;
+
     g_tree_insert(rrc_ciph_info_tree, GINT_TO_POINTER((gint)rlcinf->ueid[fpinf->cur_tb]), cipher_info);
   }
   return cipher_info;
@@ -18657,8 +18663,21 @@ static const value_string rrc_IntegrityProtectionAlgorithm_vals[] = {
 
 static int
 dissect_rrc_IntegrityProtectionAlgorithm(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+#line 1558 "./asn1/rrc/rrc.cnf"
+  rrc_ciphering_info *ciphering_info;
+  gint32 integrity_algo;
+
   offset = dissect_per_enumerated(tvb, offset, actx, tree, hf_index,
-                                     1, NULL, FALSE, 0, NULL);
+                                     1, &integrity_algo, FALSE, 0, NULL);
+
+
+  ciphering_info = private_data_get_ciphering_info(actx);
+  if (ciphering_info == NULL) {
+    return offset;
+  }
+  ciphering_info->integrity_algorithm = integrity_algo;
+
+
 
   return offset;
 }
@@ -18688,8 +18707,21 @@ static const value_string rrc_CipheringAlgorithm_vals[] = {
 
 static int
 dissect_rrc_CipheringAlgorithm(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+#line 1534 "./asn1/rrc/rrc.cnf"
+  rrc_ciphering_info *ciphering_info;
+  gint32 ciphering_algo;
+
   offset = dissect_per_enumerated(tvb, offset, actx, tree, hf_index,
-                                     2, NULL, FALSE, 0, NULL);
+                                     2, &ciphering_algo, FALSE, 0, NULL);
+
+
+  ciphering_info = private_data_get_ciphering_info(actx);
+  if (ciphering_info == NULL) {
+    return offset;
+  }
+  ciphering_info->ciphering_algorithm = ciphering_algo;
+
+
 
   return offset;
 }
@@ -18739,7 +18771,7 @@ dissect_rrc_ActivationTime(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _
 
 static int
 dissect_rrc_RB_Identity(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1524 "./asn1/rrc/rrc.cnf"
+#line 1523 "./asn1/rrc/rrc.cnf"
 guint32 rbid;
   offset = dissect_per_constrained_integer(tvb, offset, actx, tree, hf_index,
                                                             1U, 32U, &rbid, FALSE);
@@ -18756,7 +18788,7 @@ private_data_set_rbid(actx, rbid);
 
 static int
 dissect_rrc_RLC_SequenceNumber(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1530 "./asn1/rrc/rrc.cnf"
+#line 1529 "./asn1/rrc/rrc.cnf"
 guint32 rlc_ciphering_sqn;
   offset = dissect_per_constrained_integer(tvb, offset, actx, tree, hf_index,
                                                             0U, 4095U, &rlc_ciphering_sqn, FALSE);
@@ -18777,7 +18809,7 @@ static const per_sequence_t RB_ActivationTimeInfo_sequence[] = {
 
 static int
 dissect_rrc_RB_ActivationTimeInfo(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1494 "./asn1/rrc/rrc.cnf"
+#line 1493 "./asn1/rrc/rrc.cnf"
   fp_info            *fpinf;
   rlc_info           *rlcinf;
   rrc_ciphering_info *ciphering_info;
@@ -18848,7 +18880,7 @@ dissect_rrc_CipheringModeInfo(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *act
 
 static int
 dissect_rrc_SRNC_Identity(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1208 "./asn1/rrc/rrc.cnf"
+#line 1207 "./asn1/rrc/rrc.cnf"
   tvbuff_t * s_rnc_id_tvb = NULL;
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
                                      12, 12, FALSE, NULL, 0, &s_rnc_id_tvb, NULL);
@@ -18866,7 +18898,7 @@ dissect_rrc_SRNC_Identity(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U
 
 static int
 dissect_rrc_S_RNTI(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1215 "./asn1/rrc/rrc.cnf"
+#line 1214 "./asn1/rrc/rrc.cnf"
   tvbuff_t * s_rnti_tvb  = NULL;
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
                                      20, 20, FALSE, NULL, 0, &s_rnti_tvb, NULL);
@@ -18889,7 +18921,7 @@ static const per_sequence_t U_RNTI_sequence[] = {
 
 static int
 dissect_rrc_U_RNTI(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1222 "./asn1/rrc/rrc.cnf"
+#line 1221 "./asn1/rrc/rrc.cnf"
   private_data_set_s_rnc_id(actx, 0);
   private_data_set_s_rnti(actx, 0);
   guint32 s_rnc_id;
@@ -18943,7 +18975,7 @@ dissect_rrc_U_RNTI(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, prot
 
 static int
 dissect_rrc_Digit(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 956 "./asn1/rrc/rrc.cnf"
+#line 955 "./asn1/rrc/rrc.cnf"
   guint32 digit;
   wmem_strbuf_t* digits_strbuf; /* The string of either an IMSI or a MCC-MNC pair */
   offset = dissect_per_constrained_integer(tvb, offset, actx, tree, hf_index,
@@ -19012,7 +19044,7 @@ static const per_sequence_t PLMN_Identity_sequence[] = {
 
 static int
 dissect_rrc_PLMN_Identity(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 824 "./asn1/rrc/rrc.cnf"
+#line 823 "./asn1/rrc/rrc.cnf"
   wmem_strbuf_t* mcc_mnc_strbuf;
   wmem_strbuf_t* mcc_strbuf;
   guint32 string_len;
@@ -19065,7 +19097,7 @@ dissect_rrc_PLMN_Identity(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U
 
 static int
 dissect_rrc_NAS_SystemInformationGSM_MAP(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1176 "./asn1/rrc/rrc.cnf"
+#line 1175 "./asn1/rrc/rrc.cnf"
   tvbuff_t *nas_sys_info_gsm_map_tvb = NULL;
   guint32 length;
   enum nas_sys_info_gsm_map cn_domain;
@@ -19108,7 +19140,7 @@ dissect_rrc_NAS_SystemInformationGSM_MAP(tvbuff_t *tvb _U_, int offset _U_, asn1
 
 static int
 dissect_rrc_T_cn_CommonGSM_MAP_NAS_SysInfo(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1160 "./asn1/rrc/rrc.cnf"
+#line 1159 "./asn1/rrc/rrc.cnf"
   private_data_set_cn_domain(actx, RRC_NAS_SYS_INFO_CN_COMMON);
   offset = dissect_rrc_NAS_SystemInformationGSM_MAP(tvb, offset, actx, tree, hf_index);
 
@@ -19128,7 +19160,7 @@ static const value_string rrc_CN_DomainIdentity_vals[] = {
 
 static int
 dissect_rrc_CN_DomainIdentity(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1153 "./asn1/rrc/rrc.cnf"
+#line 1152 "./asn1/rrc/rrc.cnf"
   guint32 nas_sys_info;
   offset = dissect_per_enumerated(tvb, offset, actx, tree, hf_index,
                                      2, &nas_sys_info, FALSE, 0, NULL);
@@ -22806,7 +22838,7 @@ dissect_rrc_SSDT_UL(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, pro
 
 static int
 dissect_rrc_CellIdentity(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1348 "./asn1/rrc/rrc.cnf"
+#line 1347 "./asn1/rrc/rrc.cnf"
   tvbuff_t * cell_id_tvb = NULL;
   proto_item *temp_ti;
   proto_tree *cell_identity_tree;
@@ -23031,7 +23063,7 @@ dissect_rrc_T_r3(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_
 
 static int
 dissect_rrc_H_RNTI(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1436 "./asn1/rrc/rrc.cnf"
+#line 1435 "./asn1/rrc/rrc.cnf"
   tvbuff_t *hrnti_tvb;
   struct rrc_info *rrcinf;
   offset = dissect_per_bit_string(tvb, offset, actx, tree, hf_index,
@@ -23040,7 +23072,7 @@ dissect_rrc_H_RNTI(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, prot
 
 
 
-#line 1441 "./asn1/rrc/rrc.cnf"
+#line 1440 "./asn1/rrc/rrc.cnf"
   rrcinf = (struct rrc_info *)p_get_proto_data(wmem_file_scope(), actx->pinfo, proto_rrc, 0);
   if (!rrcinf) {
     rrcinf = wmem_new0(wmem_file_scope(), struct rrc_info);
@@ -23066,7 +23098,7 @@ dissect_rrc_E_RNTI(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, prot
 
 static int
 dissect_rrc_T_cn_CommonGSM_MAP_NAS_SysInfo_01(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1164 "./asn1/rrc/rrc.cnf"
+#line 1163 "./asn1/rrc/rrc.cnf"
   private_data_set_cn_domain(actx, RRC_NAS_SYS_INFO_CN_COMMON);
   offset = dissect_rrc_NAS_SystemInformationGSM_MAP(tvb, offset, actx, tree, hf_index);
 
@@ -28540,7 +28572,7 @@ dissect_rrc_ScramblingCodeType(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *ac
 
 static int
 dissect_rrc_UL_ScramblingCode(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1335 "./asn1/rrc/rrc.cnf"
+#line 1334 "./asn1/rrc/rrc.cnf"
 guint32 scrambling_code;
   offset = dissect_per_constrained_integer(tvb, offset, actx, tree, hf_index,
                                                             0U, 16777215U, &scrambling_code, FALSE);
@@ -39285,7 +39317,7 @@ dissect_rrc_CellChangeOrderFromUTRAN(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx
 
 static int
 dissect_rrc_C_RNTI(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1265 "./asn1/rrc/rrc.cnf"
+#line 1264 "./asn1/rrc/rrc.cnf"
   fp_info *fpinf = NULL;
   umts_mac_info *macinf = NULL;
   rlc_info *rlcinf = NULL;
@@ -39340,7 +39372,7 @@ dissect_rrc_C_RNTI(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, prot
 
   /* Finding FP conversation info */
   p_conv = (conversation_t *)find_conversation(actx->pinfo->num, &actx->pinfo->net_dst, &actx->pinfo->net_src,
-      conversation_pt_to_endpoint_type(actx->pinfo->ptype),
+      conversation_pt_to_conversation_type(actx->pinfo->ptype),
       actx->pinfo->destport, actx->pinfo->srcport, NO_ADDR_B);
 
   /* If the current FP channel is FACH, Adding the C-RNTI / U-RNTI match to the FACH's RNTIs map*/
@@ -39374,7 +39406,7 @@ static const value_string rrc_RRC_StateIndicator_vals[] = {
 
 static int
 dissect_rrc_RRC_StateIndicator(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1340 "./asn1/rrc/rrc.cnf"
+#line 1339 "./asn1/rrc/rrc.cnf"
 gint32 state_dec = -1;
   offset = dissect_per_enumerated(tvb, offset, actx, tree, hf_index,
                                      4, &state_dec, FALSE, 0, NULL);
@@ -46414,7 +46446,7 @@ dissect_rrc_RLC_Info_r5(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_,
 
 static int
 dissect_rrc_MAC_d_FlowIdentity(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1433 "./asn1/rrc/rrc.cnf"
+#line 1432 "./asn1/rrc/rrc.cnf"
   offset = dissect_per_constrained_integer(tvb, offset, actx, tree, hf_index,
                                                             0U, 7U, &flowd, FALSE);
 
@@ -46462,7 +46494,7 @@ static const per_choice_t DL_TransportChannelType_r5_choice[] = {
 
 static int
 dissect_rrc_DL_TransportChannelType_r5(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1362 "./asn1/rrc/rrc.cnf"
+#line 1361 "./asn1/rrc/rrc.cnf"
 /*Here we try to figure out which HS-DSCH channels are multiplexed*/
     guint *flowd_p;
     guint *cur_val=NULL;
@@ -49592,8 +49624,21 @@ static const value_string rrc_IntegrityProtectionAlgorithm_r7_vals[] = {
 
 static int
 dissect_rrc_IntegrityProtectionAlgorithm_r7(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+#line 1570 "./asn1/rrc/rrc.cnf"
+  rrc_ciphering_info *ciphering_info;
+  gint32 integrity_algo;
+
   offset = dissect_per_enumerated(tvb, offset, actx, tree, hf_index,
-                                     2, NULL, FALSE, 0, NULL);
+                                     2, &integrity_algo, FALSE, 0, NULL);
+
+
+  ciphering_info = private_data_get_ciphering_info(actx);
+  if (ciphering_info == NULL) {
+    return offset;
+  }
+  ciphering_info->integrity_algorithm = integrity_algo;
+
+
 
   return offset;
 }
@@ -49624,8 +49669,21 @@ static const value_string rrc_CipheringAlgorithm_r7_vals[] = {
 
 static int
 dissect_rrc_CipheringAlgorithm_r7(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+#line 1546 "./asn1/rrc/rrc.cnf"
+  rrc_ciphering_info *ciphering_info;
+  gint32 ciphering_algo;
+
   offset = dissect_per_enumerated(tvb, offset, actx, tree, hf_index,
-                                     3, NULL, FALSE, 0, NULL);
+                                     3, &ciphering_algo, FALSE, 0, NULL);
+
+
+  ciphering_info = private_data_get_ciphering_info(actx);
+  if (ciphering_info == NULL) {
+    return offset;
+  }
+  ciphering_info->ciphering_algorithm = ciphering_algo;
+
+
 
   return offset;
 }
@@ -49936,7 +49994,7 @@ static const per_choice_t DL_TransportChannelType_r7_choice[] = {
 
 static int
 dissect_rrc_DL_TransportChannelType_r7(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1397 "./asn1/rrc/rrc.cnf"
+#line 1396 "./asn1/rrc/rrc.cnf"
 /*Here we try to figure out which HS-DSCH channels are multiplexed*/
     guint *flowd_p;
     guint *cur_val=NULL;
@@ -72015,28 +72073,28 @@ dissect_rrc_EUTRA_PhysicalCellIdentity(tvbuff_t *tvb _U_, int offset _U_, asn1_c
 }
 
 
-static const per_sequence_t EUTRA_BlacklistedCell_sequence[] = {
+static const per_sequence_t EUTRA_Exclude_listedCell_sequence[] = {
   { &hf_rrc_physicalCellIdentity, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_rrc_EUTRA_PhysicalCellIdentity },
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_rrc_EUTRA_BlacklistedCell(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_rrc_EUTRA_Exclude_listedCell(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_rrc_EUTRA_BlacklistedCell, EUTRA_BlacklistedCell_sequence);
+                                   ett_rrc_EUTRA_Exclude_listedCell, EUTRA_Exclude_listedCell_sequence);
 
   return offset;
 }
 
 
-static const per_sequence_t EUTRA_BlacklistedCellPerFreqList_sequence_of[1] = {
-  { &hf_rrc_EUTRA_BlacklistedCellPerFreqList_item, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_rrc_EUTRA_BlacklistedCell },
+static const per_sequence_t EUTRA_Exclude_listedCellPerFreqList_sequence_of[1] = {
+  { &hf_rrc_EUTRA_Exclude_listedCellPerFreqList_item, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_rrc_EUTRA_Exclude_listedCell },
 };
 
 static int
-dissect_rrc_EUTRA_BlacklistedCellPerFreqList(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_rrc_EUTRA_Exclude_listedCellPerFreqList(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_constrained_sequence_of(tvb, offset, actx, tree, hf_index,
-                                                  ett_rrc_EUTRA_BlacklistedCellPerFreqList, EUTRA_BlacklistedCellPerFreqList_sequence_of,
+                                                  ett_rrc_EUTRA_Exclude_listedCellPerFreqList, EUTRA_Exclude_listedCellPerFreqList_sequence_of,
                                                   1, maxEUTRACellPerFreq, FALSE);
 
   return offset;
@@ -72046,7 +72104,7 @@ dissect_rrc_EUTRA_BlacklistedCellPerFreqList(tvbuff_t *tvb _U_, int offset _U_, 
 static const per_sequence_t EUTRA_FrequencyInfo_sequence[] = {
   { &hf_rrc_earfcn          , ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_rrc_EARFCN },
   { &hf_rrc_measurementBandwidth, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_rrc_EUTRA_MeasurementBandwidth },
-  { &hf_rrc_eutra_blackListedCellList, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_rrc_EUTRA_BlacklistedCellPerFreqList },
+  { &hf_rrc_eutra_exclude_listedCellList, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_rrc_EUTRA_Exclude_listedCellPerFreqList },
   { NULL, 0, 0, NULL }
 };
 
@@ -72814,7 +72872,7 @@ static const per_sequence_t EUTRA_FrequencyInfo_r11_sequence[] = {
   { &hf_rrc_earfcn          , ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_rrc_EARFCN },
   { &hf_rrc_earfcnExt       , ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_rrc_EARFCNExtension },
   { &hf_rrc_measurementBandwidth, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_rrc_EUTRA_MeasurementBandwidth },
-  { &hf_rrc_eutra_blackListedCellList, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_rrc_EUTRA_BlacklistedCellPerFreqList },
+  { &hf_rrc_eutra_exclude_listedCellList, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_rrc_EUTRA_Exclude_listedCellPerFreqList },
   { &hf_rrc_widebandRSRQMeasurements, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_rrc_T_widebandRSRQMeasurements },
   { NULL, 0, 0, NULL }
 };
@@ -76422,29 +76480,29 @@ dissect_rrc_InterFreqEventList_r12(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t
 }
 
 
-static const per_sequence_t InterFreqBlacklistedCells_r12_sequence[] = {
+static const per_sequence_t InterFreqExclude_listedCells_r12_sequence[] = {
   { &hf_rrc_frequencyInfo   , ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_rrc_FrequencyInfo },
   { &hf_rrc_excludedCellInfoList, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_rrc_CellInfoListToBeExcluded },
   { NULL, 0, 0, NULL }
 };
 
 static int
-dissect_rrc_InterFreqBlacklistedCells_r12(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_rrc_InterFreqExclude_listedCells_r12(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
-                                   ett_rrc_InterFreqBlacklistedCells_r12, InterFreqBlacklistedCells_r12_sequence);
+                                   ett_rrc_InterFreqExclude_listedCells_r12, InterFreqExclude_listedCells_r12_sequence);
 
   return offset;
 }
 
 
-static const per_sequence_t InterFreqBlacklistedCellsList_r12_sequence_of[1] = {
-  { &hf_rrc_InterFreqBlacklistedCellsList_r12_item, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_rrc_InterFreqBlacklistedCells_r12 },
+static const per_sequence_t InterFreqExclude_listedCellsList_r12_sequence_of[1] = {
+  { &hf_rrc_InterFreqExclude_listedCellsList_r12_item, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_rrc_InterFreqExclude_listedCells_r12 },
 };
 
 static int
-dissect_rrc_InterFreqBlacklistedCellsList_r12(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
+dissect_rrc_InterFreqExclude_listedCellsList_r12(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   offset = dissect_per_constrained_sequence_of(tvb, offset, actx, tree, hf_index,
-                                                  ett_rrc_InterFreqBlacklistedCellsList_r12, InterFreqBlacklistedCellsList_r12_sequence_of,
+                                                  ett_rrc_InterFreqExclude_listedCellsList_r12, InterFreqExclude_listedCellsList_r12_sequence_of,
                                                   1, maxFreq, FALSE);
 
   return offset;
@@ -76453,7 +76511,7 @@ dissect_rrc_InterFreqBlacklistedCellsList_r12(tvbuff_t *tvb _U_, int offset _U_,
 
 static const per_sequence_t InterFreqReportingCriteria_r12_sequence[] = {
   { &hf_rrc_interFreqEventList_04, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_rrc_InterFreqEventList_r12 },
-  { &hf_rrc_interFreqBlacklistedCellsList, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_rrc_InterFreqBlacklistedCellsList_r12 },
+  { &hf_rrc_interFreqExclude_listedCellsList, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_rrc_InterFreqExclude_listedCellsList_r12 },
   { NULL, 0, 0, NULL }
 };
 
@@ -76558,7 +76616,7 @@ static const per_sequence_t EUTRA_FrequencyInfo_r12_sequence[] = {
   { &hf_rrc_earfcn_02       , ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_rrc_EARFCNExtension2 },
   { &hf_rrc_reducedMeasurementPerformance_02, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_rrc_T_reducedMeasurementPerformance_02 },
   { &hf_rrc_measurementBandwidth, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_rrc_EUTRA_MeasurementBandwidth },
-  { &hf_rrc_eutra_blackListedCellList, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_rrc_EUTRA_BlacklistedCellPerFreqList },
+  { &hf_rrc_eutra_exclude_listedCellList, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_rrc_EUTRA_Exclude_listedCellPerFreqList },
   { &hf_rrc_widebandRSRQMeasurements_01, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_rrc_T_widebandRSRQMeasurements_01 },
   { NULL, 0, 0, NULL }
 };
@@ -91385,7 +91443,7 @@ static const value_string rrc_ReleaseCause_vals[] = {
 
 static int
 dissect_rrc_ReleaseCause(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1552 "./asn1/rrc/rrc.cnf"
+#line 1599 "./asn1/rrc/rrc.cnf"
   guint32 value;
   offset = dissect_per_enumerated(tvb, offset, actx, tree, hf_index,
                                      8, &value, FALSE, 0, NULL);
@@ -91631,7 +91689,7 @@ dissect_rrc_RRCConnectionRelease_v770ext_IEs(tvbuff_t *tvb _U_, int offset _U_, 
 
 static const per_sequence_t EUTRA_TargetFreqInfo_sequence[] = {
   { &hf_rrc_dlEUTRACarrierFreq, ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_rrc_EARFCN },
-  { &hf_rrc_eutraBlacklistedCellPerFreqList, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_rrc_EUTRA_BlacklistedCellPerFreqList },
+  { &hf_rrc_eutraExclude_listedCellPerFreqList, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_rrc_EUTRA_Exclude_listedCellPerFreqList },
   { NULL, 0, 0, NULL }
 };
 
@@ -97035,7 +97093,7 @@ dissect_rrc_UE_ConnTimersAndConstants(tvbuff_t *tvb _U_, int offset _U_, asn1_ct
 
 static int
 dissect_rrc_T_cn_CommonGSM_MAP_NAS_SysInfo_02(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1168 "./asn1/rrc/rrc.cnf"
+#line 1167 "./asn1/rrc/rrc.cnf"
   private_data_set_cn_domain(actx, RRC_NAS_SYS_INFO_CN_COMMON);
   offset = dissect_rrc_NAS_SystemInformationGSM_MAP(tvb, offset, actx, tree, hf_index);
 
@@ -99702,7 +99760,7 @@ dissect_rrc_T_r8_04(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, pro
 
 static int
 dissect_rrc_T_ims_Information(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1115 "./asn1/rrc/rrc.cnf"
+#line 1114 "./asn1/rrc/rrc.cnf"
   tvbuff_t *imsInformation_tvb=NULL;
   offset = dissect_per_octet_string(tvb, offset, actx, tree, hf_index,
                                        1, 32, FALSE, &imsInformation_tvb);
@@ -100892,7 +100950,7 @@ static const per_choice_t DL_DCCH_MessageType_choice[] = {
 
 static int
 dissect_rrc_DL_DCCH_MessageType(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1535 "./asn1/rrc/rrc.cnf"
+#line 1582 "./asn1/rrc/rrc.cnf"
   offset = dissect_per_choice(tvb, offset, actx, tree, hf_index,
                                  ett_rrc_DL_DCCH_MessageType, DL_DCCH_MessageType_choice,
                                  &msg_type);
@@ -100912,7 +100970,7 @@ static const per_sequence_t DL_DCCH_Message_sequence[] = {
 
 static int
 dissect_rrc_DL_DCCH_Message(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1538 "./asn1/rrc/rrc.cnf"
+#line 1585 "./asn1/rrc/rrc.cnf"
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_DL_DCCH_Message, DL_DCCH_Message_sequence);
 
@@ -100926,7 +100984,7 @@ dissect_rrc_DL_DCCH_Message(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx 
 
 static int
 dissect_rrc_START_Value(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1449 "./asn1/rrc/rrc.cnf"
+#line 1448 "./asn1/rrc/rrc.cnf"
   tvbuff_t * start_val;
   fp_info       *fpinf;
   rlc_info      *rlcinf;
@@ -116186,7 +116244,7 @@ static const per_sequence_t IMSI_GSM_MAP_sequence_of[1] = {
 
 static int
 dissect_rrc_IMSI_GSM_MAP(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 927 "./asn1/rrc/rrc.cnf"
+#line 926 "./asn1/rrc/rrc.cnf"
   wmem_strbuf_t* imsi_strbuf;
   guint32 string_len;
   gchar* imsi_string;
@@ -122762,7 +122820,7 @@ static value_string_ext rrc_SIB_Type_vals_ext = VALUE_STRING_EXT_INIT(rrc_SIB_Ty
 
 static int
 dissect_rrc_SIB_Type(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 986 "./asn1/rrc/rrc.cnf"
+#line 985 "./asn1/rrc/rrc.cnf"
   guint32 sib_type;
   offset = dissect_per_enumerated(tvb, offset, actx, tree, hf_index,
                                      32, &sib_type, FALSE, 0, NULL);
@@ -122830,7 +122888,7 @@ dissect_rrc_SubsequentSegment(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *act
 
 static int
 dissect_rrc_SIB_Data_variable(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 991 "./asn1/rrc/rrc.cnf"
+#line 990 "./asn1/rrc/rrc.cnf"
   tvbuff_t *sib_data_tvb;
   guint32 sib_type;
   proto_tree *subtree;
@@ -123017,7 +123075,7 @@ static const per_sequence_t CompleteSIBshort_sequence[] = {
 
 static int
 dissect_rrc_CompleteSIBshort(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 981 "./asn1/rrc/rrc.cnf"
+#line 980 "./asn1/rrc/rrc.cnf"
   private_data_set_curr_sib_segment_type(actx,RRC_SIB_SEG_COMP);
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_CompleteSIBshort, CompleteSIBshort_sequence);
@@ -130914,7 +130972,7 @@ static int
 dissect_rrc_HandoverToUTRANCommand(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
   proto_item_set_hidden(prot_ti);
-#line 1541 "./asn1/rrc/rrc.cnf"
+#line 1588 "./asn1/rrc/rrc.cnf"
   offset = dissect_per_choice(tvb, offset, actx, tree, hf_index,
                                  ett_rrc_HandoverToUTRANCommand, HandoverToUTRANCommand_choice,
                                  NULL);
@@ -131055,7 +131113,7 @@ static const per_sequence_t UE_SecurityInformation_sequence[] = {
 
 static int
 dissect_rrc_UE_SecurityInformation(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1544 "./asn1/rrc/rrc.cnf"
+#line 1591 "./asn1/rrc/rrc.cnf"
   private_data_set_cn_domain(actx, RRC_NAS_SYS_INFO_CS);
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_UE_SecurityInformation, UE_SecurityInformation_sequence);
@@ -131458,7 +131516,7 @@ static const per_sequence_t UE_SecurityInformation2_sequence[] = {
 
 static int
 dissect_rrc_UE_SecurityInformation2(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1548 "./asn1/rrc/rrc.cnf"
+#line 1595 "./asn1/rrc/rrc.cnf"
   private_data_set_cn_domain(actx, RRC_NAS_SYS_INFO_PS);
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_UE_SecurityInformation2, UE_SecurityInformation2_sequence);
@@ -135995,7 +136053,7 @@ static const per_sequence_t PLMN_IdentityWithOptionalMCC_r6_sequence[] = {
 
 static int
 dissect_rrc_PLMN_IdentityWithOptionalMCC_r6(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 866 "./asn1/rrc/rrc.cnf"
+#line 865 "./asn1/rrc/rrc.cnf"
   wmem_strbuf_t* mcc_mnc_strbuf;
   wmem_strbuf_t* temp_strbuf;
   wmem_strbuf_t* last_mcc_strbuf;
@@ -138667,7 +138725,6 @@ dissect_rrc_T_eutraFeatureGroupIndicators(tvbuff_t *tvb _U_, int offset _U_, asn
     proto_tree_add_bits_item(subtree, hf_rrc_eutra_feat_group_ind_3, eutraFeatureGroupIndicators_tvb, curr_bit_offset, 1, ENC_BIG_ENDIAN);
     curr_bit_offset++;
     proto_tree_add_bits_item(subtree, hf_rrc_eutra_feat_group_ind_4, eutraFeatureGroupIndicators_tvb, curr_bit_offset, 1, ENC_BIG_ENDIAN);
-    curr_bit_offset++;
 }
 
 
@@ -147827,7 +147884,7 @@ static const per_sequence_t EUTRA_FrequencyAndPriorityInfo_sequence[] = {
   { &hf_rrc_qRxLevMinEUTRA  , ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_rrc_INTEGER_M70_M22 },
   { &hf_rrc_threshXhigh     , ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_rrc_INTEGER_0_31 },
   { &hf_rrc_threshXlow      , ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_rrc_INTEGER_0_31 },
-  { &hf_rrc_eutra_blackListedCellList, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_rrc_EUTRA_BlacklistedCellPerFreqList },
+  { &hf_rrc_eutra_exclude_ListedCellList, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_rrc_EUTRA_Exclude_listedCellPerFreqList },
   { &hf_rrc_eutraDetection  , ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_rrc_BOOLEAN },
   { NULL, 0, 0, NULL }
 };
@@ -147953,7 +148010,7 @@ static const per_sequence_t EUTRA_FrequencyAndPriorityInfoExtension_vb50ext_sequ
   { &hf_rrc_qqualMinEUTRA   , ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_rrc_INTEGER_M34_M3 },
   { &hf_rrc_threshXhigh2    , ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_rrc_INTEGER_0_31 },
   { &hf_rrc_threshXlow2     , ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_rrc_INTEGER_0_31 },
-  { &hf_rrc_eutra_blackListedCellList, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_rrc_EUTRA_BlacklistedCellPerFreqList },
+  { &hf_rrc_eutra_exclude_listedCellList, ASN1_NO_EXTENSIONS     , ASN1_OPTIONAL    , dissect_rrc_EUTRA_Exclude_listedCellPerFreqList },
   { &hf_rrc_eutraDetection  , ASN1_NO_EXTENSIONS     , ASN1_NOT_OPTIONAL, dissect_rrc_BOOLEAN },
   { NULL, 0, 0, NULL }
 };
@@ -152498,7 +152555,7 @@ dissect_rrc_ExtSIBTypeInfoSchedulingInfo_List3(tvbuff_t *tvb _U_, int offset _U_
 
 static int
 dissect_rrc_HNBName(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1147 "./asn1/rrc/rrc.cnf"
+#line 1146 "./asn1/rrc/rrc.cnf"
   tvbuff_t *hnbname_tvb = NULL;
 
   offset = dissect_per_octet_string(tvb, offset, actx, tree, -1,
@@ -152892,7 +152949,7 @@ static int
 dissect_rrc_MasterInformationBlock(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
   proto_item_set_hidden(prot_ti);
-#line 1558 "./asn1/rrc/rrc.cnf"
+#line 1605 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "MasterInformationBlock");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_MasterInformationBlock, MasterInformationBlock_sequence);
@@ -153098,7 +153155,7 @@ dissect_rrc_SIB_ReferenceList2(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *ac
 
 static int
 dissect_rrc_T_cn_CommonGSM_MAP_NAS_SysInfo_03(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1172 "./asn1/rrc/rrc.cnf"
+#line 1171 "./asn1/rrc/rrc.cnf"
   private_data_set_cn_domain(actx, RRC_NAS_SYS_INFO_CN_COMMON);
   offset = dissect_rrc_NAS_SystemInformationGSM_MAP(tvb, offset, actx, tree, hf_index);
 
@@ -153194,7 +153251,7 @@ static int
 dissect_rrc_SysInfoType1(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
   proto_item_set_hidden(prot_ti);
-#line 1562 "./asn1/rrc/rrc.cnf"
+#line 1609 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 1");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType1, SysInfoType1_sequence);
@@ -153229,7 +153286,7 @@ static int
 dissect_rrc_SysInfoType2(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
   proto_item_set_hidden(prot_ti);
-#line 1566 "./asn1/rrc/rrc.cnf"
+#line 1613 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 2");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType2, SysInfoType2_sequence);
@@ -153685,7 +153742,7 @@ static int
 dissect_rrc_SysInfoType3(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
   proto_item_set_hidden(prot_ti);
-#line 1570 "./asn1/rrc/rrc.cnf"
+#line 1617 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 3");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType3, SysInfoType3_sequence);
@@ -153838,7 +153895,7 @@ static int
 dissect_rrc_SysInfoType4(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
   proto_item_set_hidden(prot_ti);
-#line 1574 "./asn1/rrc/rrc.cnf"
+#line 1621 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 4");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType4, SysInfoType4_sequence);
@@ -154650,7 +154707,7 @@ static int
 dissect_rrc_SysInfoType5(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
   proto_item_set_hidden(prot_ti);
-#line 1578 "./asn1/rrc/rrc.cnf"
+#line 1625 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 5");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType5, SysInfoType5_sequence);
@@ -154667,7 +154724,7 @@ static int
 dissect_rrc_SysInfoType5bis(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
   proto_item_set_hidden(prot_ti);
-#line 1582 "./asn1/rrc/rrc.cnf"
+#line 1629 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 5bis");
   offset = dissect_rrc_SysInfoType5(tvb, offset, actx, tree, hf_index);
 
@@ -155059,7 +155116,7 @@ static int
 dissect_rrc_SysInfoType6(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
   proto_item_set_hidden(prot_ti);
-#line 1586 "./asn1/rrc/rrc.cnf"
+#line 1633 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 6");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType6, SysInfoType6_sequence);
@@ -155133,7 +155190,7 @@ static int
 dissect_rrc_SysInfoType7(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
   proto_item_set_hidden(prot_ti);
-#line 1590 "./asn1/rrc/rrc.cnf"
+#line 1637 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 7");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType7, SysInfoType7_sequence);
@@ -155602,7 +155659,7 @@ static int
 dissect_rrc_SysInfoType11(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
   proto_item_set_hidden(prot_ti);
-#line 1594 "./asn1/rrc/rrc.cnf"
+#line 1641 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 11");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType11, SysInfoType11_sequence);
@@ -155756,7 +155813,7 @@ static int
 dissect_rrc_SysInfoType11bis(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
   proto_item_set_hidden(prot_ti);
-#line 1598 "./asn1/rrc/rrc.cnf"
+#line 1645 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 11bis");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType11bis, SysInfoType11bis_sequence);
@@ -155792,7 +155849,7 @@ static int
 dissect_rrc_SysInfoType11ter(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
   proto_item_set_hidden(prot_ti);
-#line 1602 "./asn1/rrc/rrc.cnf"
+#line 1649 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 11ter");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType11ter, SysInfoType11ter_sequence);
@@ -156037,7 +156094,7 @@ static int
 dissect_rrc_SysInfoType12(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
   proto_item_set_hidden(prot_ti);
-#line 1606 "./asn1/rrc/rrc.cnf"
+#line 1653 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 12");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType12, SysInfoType12_sequence);
@@ -156161,7 +156218,7 @@ static int
 dissect_rrc_SysInfoType13(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
   proto_item_set_hidden(prot_ti);
-#line 1610 "./asn1/rrc/rrc.cnf"
+#line 1657 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 13");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType13, SysInfoType13_sequence);
@@ -156203,7 +156260,7 @@ static const per_sequence_t SysInfoType13_1_sequence[] = {
 
 static int
 dissect_rrc_SysInfoType13_1(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1614 "./asn1/rrc/rrc.cnf"
+#line 1661 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 13.1");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType13_1, SysInfoType13_1_sequence);
@@ -156245,7 +156302,7 @@ static const per_sequence_t SysInfoType13_2_sequence[] = {
 
 static int
 dissect_rrc_SysInfoType13_2(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1618 "./asn1/rrc/rrc.cnf"
+#line 1665 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 13.2");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType13_2, SysInfoType13_2_sequence);
@@ -156287,7 +156344,7 @@ static const per_sequence_t SysInfoType13_3_sequence[] = {
 
 static int
 dissect_rrc_SysInfoType13_3(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1622 "./asn1/rrc/rrc.cnf"
+#line 1669 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 13.3");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType13_3, SysInfoType13_3_sequence);
@@ -156329,7 +156386,7 @@ static const per_sequence_t SysInfoType13_4_sequence[] = {
 
 static int
 dissect_rrc_SysInfoType13_4(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1626 "./asn1/rrc/rrc.cnf"
+#line 1673 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 13.4");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType13_4, SysInfoType13_4_sequence);
@@ -156365,7 +156422,7 @@ static int
 dissect_rrc_SysInfoType14(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
   proto_item_set_hidden(prot_ti);
-#line 1630 "./asn1/rrc/rrc.cnf"
+#line 1677 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 14");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType14, SysInfoType14_sequence);
@@ -156490,7 +156547,7 @@ static int
 dissect_rrc_SysInfoType15(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
   proto_item_set_hidden(prot_ti);
-#line 1634 "./asn1/rrc/rrc.cnf"
+#line 1681 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 15");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType15, SysInfoType15_sequence);
@@ -156586,7 +156643,7 @@ static int
 dissect_rrc_SysInfoType15bis(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
   proto_item_set_hidden(prot_ti);
-#line 1638 "./asn1/rrc/rrc.cnf"
+#line 1685 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 15bis");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType15bis, SysInfoType15bis_sequence);
@@ -156648,7 +156705,7 @@ static const per_sequence_t SysInfoType15_1_sequence[] = {
 
 static int
 dissect_rrc_SysInfoType15_1(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1642 "./asn1/rrc/rrc.cnf"
+#line 1689 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 15.1");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType15_1, SysInfoType15_1_sequence);
@@ -156710,7 +156767,7 @@ static const per_sequence_t SysInfoType15_1bis_sequence[] = {
 
 static int
 dissect_rrc_SysInfoType15_1bis(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1646 "./asn1/rrc/rrc.cnf"
+#line 1693 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 15.1bis");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType15_1bis, SysInfoType15_1bis_sequence);
@@ -156744,7 +156801,7 @@ static const per_sequence_t SysInfoType15_1ter_sequence[] = {
 
 static int
 dissect_rrc_SysInfoType15_1ter(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1650 "./asn1/rrc/rrc.cnf"
+#line 1697 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 15.1ter");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType15_1ter, SysInfoType15_1ter_sequence);
@@ -156779,7 +156836,7 @@ static const per_sequence_t SysInfoType15_2_sequence[] = {
 
 static int
 dissect_rrc_SysInfoType15_2(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1654 "./asn1/rrc/rrc.cnf"
+#line 1701 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 15.2");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType15_2, SysInfoType15_2_sequence);
@@ -156812,7 +156869,7 @@ static const per_sequence_t SysInfoType15_2bis_sequence[] = {
 
 static int
 dissect_rrc_SysInfoType15_2bis(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1658 "./asn1/rrc/rrc.cnf"
+#line 1705 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 15.2bis");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType15_2bis, SysInfoType15_2bis_sequence);
@@ -156874,7 +156931,7 @@ static const per_sequence_t SysInfoType15_2ter_sequence[] = {
 
 static int
 dissect_rrc_SysInfoType15_2ter(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1662 "./asn1/rrc/rrc.cnf"
+#line 1709 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 15.2ter");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType15_2ter, SysInfoType15_2ter_sequence);
@@ -156951,7 +157008,7 @@ static const per_sequence_t SysInfoType15_3_sequence[] = {
 
 static int
 dissect_rrc_SysInfoType15_3(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1666 "./asn1/rrc/rrc.cnf"
+#line 1713 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 15.3");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType15_3, SysInfoType15_3_sequence);
@@ -157077,7 +157134,7 @@ static const per_sequence_t SysInfoType15_3bis_sequence[] = {
 
 static int
 dissect_rrc_SysInfoType15_3bis(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1670 "./asn1/rrc/rrc.cnf"
+#line 1717 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 15.3bis");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType15_3bis, SysInfoType15_3bis_sequence);
@@ -157169,7 +157226,7 @@ static const per_sequence_t SysInfoType15_4_sequence[] = {
 
 static int
 dissect_rrc_SysInfoType15_4(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1674 "./asn1/rrc/rrc.cnf"
+#line 1721 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 15.4");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType15_4, SysInfoType15_4_sequence);
@@ -157260,7 +157317,7 @@ static const per_sequence_t SysInfoType15_5_sequence[] = {
 
 static int
 dissect_rrc_SysInfoType15_5(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1678 "./asn1/rrc/rrc.cnf"
+#line 1725 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 15.5");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType15_5, SysInfoType15_5_sequence);
@@ -157352,7 +157409,7 @@ static const per_sequence_t SysInfoType15_6_sequence[] = {
 
 static int
 dissect_rrc_SysInfoType15_6(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1682 "./asn1/rrc/rrc.cnf"
+#line 1729 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 15.6");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType15_6, SysInfoType15_6_sequence);
@@ -157385,7 +157442,7 @@ static const per_sequence_t SysInfoType15_7_sequence[] = {
 
 static int
 dissect_rrc_SysInfoType15_7(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1686 "./asn1/rrc/rrc.cnf"
+#line 1733 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 15.7");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType15_7, SysInfoType15_7_sequence);
@@ -157419,7 +157476,7 @@ static const per_sequence_t SysInfoType15_8_sequence[] = {
 
 static int
 dissect_rrc_SysInfoType15_8(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
-#line 1690 "./asn1/rrc/rrc.cnf"
+#line 1737 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 15.8");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType15_8, SysInfoType15_8_sequence);
@@ -157512,7 +157569,7 @@ static int
 dissect_rrc_SysInfoType16(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
   proto_item_set_hidden(prot_ti);
-#line 1694 "./asn1/rrc/rrc.cnf"
+#line 1741 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 16");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType16, SysInfoType16_sequence);
@@ -157680,7 +157737,7 @@ static int
 dissect_rrc_SysInfoType17(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
   proto_item_set_hidden(prot_ti);
-#line 1698 "./asn1/rrc/rrc.cnf"
+#line 1745 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 17");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType17, SysInfoType17_sequence);
@@ -157806,7 +157863,7 @@ static int
 dissect_rrc_SysInfoType18(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
   proto_item_set_hidden(prot_ti);
-#line 1702 "./asn1/rrc/rrc.cnf"
+#line 1749 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 18");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType18, SysInfoType18_sequence);
@@ -158072,7 +158129,7 @@ static int
 dissect_rrc_SysInfoType19(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
   proto_item_set_hidden(prot_ti);
-#line 1706 "./asn1/rrc/rrc.cnf"
+#line 1753 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 19");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType19, SysInfoType19_sequence);
@@ -158107,7 +158164,7 @@ static int
 dissect_rrc_SysInfoType20(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
   proto_item_set_hidden(prot_ti);
-#line 1710 "./asn1/rrc/rrc.cnf"
+#line 1757 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 20");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType20, SysInfoType20_sequence);
@@ -158142,7 +158199,7 @@ static int
 dissect_rrc_SysInfoType21(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
   proto_item_set_hidden(prot_ti);
-#line 1714 "./asn1/rrc/rrc.cnf"
+#line 1761 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 21");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType21, SysInfoType21_sequence);
@@ -158228,7 +158285,7 @@ static int
 dissect_rrc_SysInfoType22(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
   proto_item_set_hidden(prot_ti);
-#line 1718 "./asn1/rrc/rrc.cnf"
+#line 1765 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 22");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType22, SysInfoType22_sequence);
@@ -158299,7 +158356,7 @@ static int
 dissect_rrc_SysInfoType23(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
   proto_item_set_hidden(prot_ti);
-#line 1722 "./asn1/rrc/rrc.cnf"
+#line 1769 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 23");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType23, SysInfoType23_sequence);
@@ -158345,7 +158402,7 @@ static int
 dissect_rrc_SysInfoType24(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
   proto_item_set_hidden(prot_ti);
-#line 1726 "./asn1/rrc/rrc.cnf"
+#line 1773 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 24");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType24, SysInfoType24_sequence);
@@ -158380,7 +158437,7 @@ static int
 dissect_rrc_SysInfoType25(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
   proto_item_set_hidden(prot_ti);
-#line 1730 "./asn1/rrc/rrc.cnf"
+#line 1777 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "SysInfoType 25");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoType25, SysInfoType25_sequence);
@@ -158504,7 +158561,7 @@ static int
 dissect_rrc_SysInfoTypeSB1(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
   proto_item_set_hidden(prot_ti);
-#line 1734 "./asn1/rrc/rrc.cnf"
+#line 1781 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "Scheduling Block 1");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoTypeSB1, SysInfoTypeSB1_sequence);
@@ -158628,7 +158685,7 @@ static int
 dissect_rrc_SysInfoTypeSB2(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
   proto_item_set_hidden(prot_ti);
-#line 1738 "./asn1/rrc/rrc.cnf"
+#line 1785 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "Scheduling Block 2");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoTypeSB2, SysInfoTypeSB2_sequence);
@@ -158664,7 +158721,7 @@ static int
 dissect_rrc_SysInfoTypeSB3(tvbuff_t *tvb _U_, int offset _U_, asn1_ctx_t *actx _U_, proto_tree *tree _U_, int hf_index _U_) {
   proto_item *prot_ti = proto_tree_add_item(tree, proto_rrc, tvb, 0, -1, ENC_NA);
   proto_item_set_hidden(prot_ti);
-#line 1742 "./asn1/rrc/rrc.cnf"
+#line 1789 "./asn1/rrc/rrc.cnf"
   col_append_str(actx->pinfo->cinfo, COL_INFO, "Scheduling Block 3");
   offset = dissect_per_sequence(tvb, offset, actx, tree, hf_index,
                                    ett_rrc_SysInfoTypeSB3, SysInfoTypeSB3_sequence);
@@ -165498,7 +165555,7 @@ static int dissect_SRNC_RelocationInfo_r7_add_ext_IEs_PDU(tvbuff_t *tvb _U_, pac
 
 
 /*--- End of included file: packet-rrc-fn.c ---*/
-#line 456 "./asn1/rrc/packet-rrc-template.c"
+#line 461 "./asn1/rrc/packet-rrc-template.c"
 
 
 static int
@@ -194356,10 +194413,10 @@ void proto_register_rrc(void) {
       { "threshXlow", "rrc.threshXlow",
         FT_UINT32, BASE_DEC, NULL, 0,
         "INTEGER_0_31", HFILL }},
-    { &hf_rrc_eutra_blackListedCellList,
-      { "eutra-blackListedCellList", "rrc.eutra_blackListedCellList",
+    { &hf_rrc_eutra_exclude_ListedCellList,
+      { "eutra-exclude-ListedCellList", "rrc.eutra_exclude_ListedCellList",
         FT_UINT32, BASE_DEC, NULL, 0,
-        "EUTRA_BlacklistedCellPerFreqList", HFILL }},
+        "EUTRA_Exclude_listedCellPerFreqList", HFILL }},
     { &hf_rrc_qqualMinEUTRA,
       { "qqualMinEUTRA", "rrc.qqualMinEUTRA",
         FT_INT32, BASE_DEC, NULL, 0,
@@ -194388,6 +194445,10 @@ void proto_register_rrc(void) {
       { "subpriority", "rrc.subpriority",
         FT_UINT32, BASE_DEC, VALS(rrc_T_subpriority_01_vals), 0,
         "T_subpriority_01", HFILL }},
+    { &hf_rrc_eutra_exclude_listedCellList,
+      { "eutra-exclude-listedCellList", "rrc.eutra_exclude_listedCellList",
+        FT_UINT32, BASE_DEC, NULL, 0,
+        "EUTRA_Exclude_listedCellPerFreqList", HFILL }},
     { &hf_rrc_reducedMeasurementPerformance_01,
       { "reducedMeasurementPerformance", "rrc.reducedMeasurementPerformance",
         FT_UINT32, BASE_DEC, VALS(rrc_T_reducedMeasurementPerformance_01_vals), 0,
@@ -196428,8 +196489,8 @@ void proto_register_rrc(void) {
       { "tdd", "rrc.tdd_element",
         FT_NONE, BASE_NONE, NULL, 0,
         "T_tdd_111", HFILL }},
-    { &hf_rrc_InterFreqBlacklistedCellsList_r12_item,
-      { "InterFreqBlacklistedCells-r12", "rrc.InterFreqBlacklistedCells_r12_element",
+    { &hf_rrc_InterFreqExclude_listedCellsList_r12_item,
+      { "InterFreqExclude-listedCells-r12", "rrc.InterFreqExclude_listedCells_r12_element",
         FT_NONE, BASE_NONE, NULL, 0,
         NULL, HFILL }},
     { &hf_rrc_excludedCellInfoList,
@@ -196512,10 +196573,10 @@ void proto_register_rrc(void) {
       { "interFreqEventList", "rrc.interFreqEventList",
         FT_UINT32, BASE_DEC, NULL, 0,
         "InterFreqEventList_r12", HFILL }},
-    { &hf_rrc_interFreqBlacklistedCellsList,
-      { "interFreqBlacklistedCellsList", "rrc.interFreqBlacklistedCellsList",
+    { &hf_rrc_interFreqExclude_listedCellsList,
+      { "interFreqExclude-listedCellsList", "rrc.interFreqExclude_listedCellsList",
         FT_UINT32, BASE_DEC, NULL, 0,
-        "InterFreqBlacklistedCellsList_r12", HFILL }},
+        "InterFreqExclude_listedCellsList_r12", HFILL }},
     { &hf_rrc_utra_Carrier_RSSI,
       { "utra-Carrier-RSSI", "rrc.utra_Carrier_RSSI",
         FT_BOOLEAN, BASE_NONE, NULL, 0,
@@ -202984,8 +203045,8 @@ void proto_register_rrc(void) {
       { "serialNumber", "rrc.serialNumber",
         FT_BYTES, BASE_NONE, NULL, 0,
         "OCTET_STRING_SIZE_2", HFILL }},
-    { &hf_rrc_EUTRA_BlacklistedCellPerFreqList_item,
-      { "EUTRA-BlacklistedCell", "rrc.EUTRA_BlacklistedCell_element",
+    { &hf_rrc_EUTRA_Exclude_listedCellPerFreqList_item,
+      { "EUTRA-Exclude-listedCell", "rrc.EUTRA_Exclude_listedCell_element",
         FT_NONE, BASE_NONE, NULL, 0,
         NULL, HFILL }},
     { &hf_rrc_ue_EUTRA_Capability,
@@ -203004,10 +203065,10 @@ void proto_register_rrc(void) {
       { "dlEUTRACarrierFreq", "rrc.dlEUTRACarrierFreq",
         FT_UINT32, BASE_DEC, NULL, 0,
         "EARFCN", HFILL }},
-    { &hf_rrc_eutraBlacklistedCellPerFreqList,
-      { "eutraBlacklistedCellPerFreqList", "rrc.eutraBlacklistedCellPerFreqList",
+    { &hf_rrc_eutraExclude_listedCellPerFreqList,
+      { "eutraExclude-listedCellPerFreqList", "rrc.eutraExclude_listedCellPerFreqList",
         FT_UINT32, BASE_DEC, NULL, 0,
-        "EUTRA_BlacklistedCellPerFreqList", HFILL }},
+        "EUTRA_Exclude_listedCellPerFreqList", HFILL }},
     { &hf_rrc_extensionGANSS_SIBType,
       { "extensionGANSS-SIBType", "rrc.extensionGANSS_SIBType",
         FT_UINT32, BASE_DEC, VALS(rrc_SIB_TypeExtGANSS_vals), 0,
@@ -205502,7 +205563,7 @@ void proto_register_rrc(void) {
         NULL, HFILL }},
     { &hf_rrc_hNBName,
       { "hNBName", "rrc.hNBName",
-        FT_STRING, STR_UNICODE, NULL, 0,
+        FT_STRING, BASE_NONE, NULL, 0,
         NULL, HFILL }},
     { &hf_rrc_nonCriticalExtensions_266,
       { "nonCriticalExtensions", "rrc.nonCriticalExtensions_element",
@@ -209150,7 +209211,7 @@ void proto_register_rrc(void) {
         NULL, HFILL }},
 
 /*--- End of included file: packet-rrc-hfarr.c ---*/
-#line 539 "./asn1/rrc/packet-rrc-template.c"
+#line 544 "./asn1/rrc/packet-rrc-template.c"
     { &hf_test,
       { "RAB Test", "rrc.RAB.test",
         FT_UINT8, BASE_DEC, NULL, 0,
@@ -214302,8 +214363,8 @@ void proto_register_rrc(void) {
     &ett_rrc_T_modeSpecificInfo_122,
     &ett_rrc_T_fdd_166,
     &ett_rrc_T_tdd_111,
-    &ett_rrc_InterFreqBlacklistedCellsList_r12,
-    &ett_rrc_InterFreqBlacklistedCells_r12,
+    &ett_rrc_InterFreqExclude_listedCellsList_r12,
+    &ett_rrc_InterFreqExclude_listedCells_r12,
     &ett_rrc_InterFreqReportCriteria,
     &ett_rrc_InterFreqReportCriteria_r4,
     &ett_rrc_InterFreqReportCriteria_r6,
@@ -215313,8 +215374,8 @@ void proto_register_rrc(void) {
     &ett_rrc_T_fdd_202,
     &ett_rrc_T_tdd_146,
     &ett_rrc_ETWS_Information,
-    &ett_rrc_EUTRA_BlacklistedCell,
-    &ett_rrc_EUTRA_BlacklistedCellPerFreqList,
+    &ett_rrc_EUTRA_Exclude_listedCell,
+    &ett_rrc_EUTRA_Exclude_listedCellPerFreqList,
     &ett_rrc_EUTRA_RadioAccessCapability,
     &ett_rrc_EUTRA_TargetFreqInfoList,
     &ett_rrc_EUTRA_TargetFreqInfoList_vb50ext,
@@ -216154,7 +216215,7 @@ void proto_register_rrc(void) {
     &ett_rrc_UL_RFC3095_Context,
 
 /*--- End of included file: packet-rrc-ettarr.c ---*/
-#line 601 "./asn1/rrc/packet-rrc-template.c"
+#line 606 "./asn1/rrc/packet-rrc-template.c"
     &ett_rrc_eutraFeatureGroupIndicators,
     &ett_rrc_cn_CommonGSM_MAP_NAS_SysInfo,
     &ett_rrc_ims_info,
@@ -216255,7 +216316,7 @@ void proto_register_rrc(void) {
 
 
 /*--- End of included file: packet-rrc-dis-reg.c ---*/
-#line 626 "./asn1/rrc/packet-rrc-template.c"
+#line 631 "./asn1/rrc/packet-rrc-template.c"
 
   register_init_routine(rrc_init);
   register_cleanup_routine(rrc_cleanup);
