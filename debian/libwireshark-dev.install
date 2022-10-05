@@ -1,15 +1,3 @@
-obj-*/config.h usr/include/wireshark
-epan/crypt/*.h usr/include/wireshark/epan/crypt
-usr/include/wireshark/cfile.h
-usr/include/wireshark/cli_main.h
-usr/include/wireshark/epan/dfilter/*.h
-usr/include/wireshark/epan/dissectors/*.h
-usr/include/wireshark/epan/ftypes/*.h
-usr/include/wireshark/epan/*.h
-usr/include/wireshark/epan/register.h
-usr/include/wireshark/epan/stat_groups.h
-usr/include/wireshark/file.h
-usr/include/wireshark/globals.h
-usr/include/wireshark/ws_version.h
+usr/include/wireshark/epan/*
 usr/lib/*/libwireshark.so
 usr/lib/*/pkgconfig/wireshark.pc
