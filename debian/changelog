@@ -1,8 +1,13 @@
-wireshark (4.0.0-1~exp0) UNRELEASED; urgency=medium
+wireshark (4.0.0-1~exp0) experimental; urgency=medium
 
   * New upstream version
+  * Refresh patches
+  * Update shipped headers
+  * Fix mismatched Lintian overrides
+  * debian/control: Make libwsutil-dev break/replace libwireshark-dev (<< 4.0.0)
+    Libwsutil now ships header files previously present in libwireshark-dev.
 
- -- Balint Reczey <balint@balintreczey.hu>  Wed, 05 Oct 2022 18:48:01 +0200
+ -- Balint Reczey <balint@balintreczey.hu>  Thu, 06 Oct 2022 12:47:31 +0200
 
 wireshark (3.6.8-1) unstable; urgency=medium
 
