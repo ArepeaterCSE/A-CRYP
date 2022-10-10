@@ -1,8 +1,8 @@
-libwireshark16: library-not-linked-against-libc [usr/lib/x86_64-linux-gnu/wireshark/plugins/4.0/codecs/g7*.so]
-libwireshark16: library-not-linked-against-libc [usr/lib/x86_64-linux-gnu/wireshark/plugins/4.0/codecs/l16mono.so]
+libwireshark16: library-not-linked-against-libc [usr/lib/*/wireshark/plugins/*/codecs/g7*.so]
+libwireshark16: library-not-linked-against-libc [usr/lib/*/wireshark/plugins/*/codecs/l16mono.so]
 
 # Typo directly on IANA enterprise-numbers (epan/enterprise-numbers)
 
-libwireshark16: spelling-error-in-binary Nam Name [usr/lib/x86_64-linux-gnu/libwireshark.so.16.0.0]
-libwireshark16: spelling-error-in-binary Informations Information [usr/lib/x86_64-linux-gnu/libwireshark.so.16.0.0]
-libwireshark16: spelling-error-in-binary Dont Don't [usr/lib/x86_64-linux-gnu/libwireshark.so.16.0.0]
+libwireshark16: spelling-error-in-binary Nam Name [usr/lib/*/libwireshark.so.*.0.0]
+libwireshark16: spelling-error-in-binary Informations Information [usr/lib/*/libwireshark.so.*.0.0]
+libwireshark16: spelling-error-in-binary Dont Don't [usr/lib/*/libwireshark.so.*.0.0]
