@@ -17,4 +17,5 @@ usr/share/man/man1/sshdump.1
 usr/share/man/man1/text2pcap.1
 usr/share/man/man1/udpdump.1
 usr/share/man/man4/extcap.4
+usr/share/man/man1/wifidump.1
 usr/share/man/man4/wireshark-filter.4
