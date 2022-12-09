@@ -1,8 +1,11 @@
-wireshark (4.0.2-1) UNRELEASED; urgency=medium
+wireshark (4.0.2-1) unstable; urgency=medium
 
   * New upstream version
+    - security fixes:
+      - Multiple dissector infinite loops
+      - Kafka dissector memory exhaustion
 
- -- Balint Reczey <balint@balintreczey.hu>  Wed, 07 Dec 2022 21:33:19 +0100
+ -- Balint Reczey <balint@balintreczey.hu>  Fri, 09 Dec 2022 14:53:35 +0100
 
 wireshark (4.0.1-1) unstable; urgency=medium
 
