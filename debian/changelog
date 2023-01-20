@@ -1,4 +1,4 @@
-wireshark (4.0.3-1) UNRELEASED; urgency=medium
+wireshark (4.0.3-1) unstable; urgency=medium
 
   * New upstream version
     - security fixes:
@@ -9,8 +9,9 @@ wireshark (4.0.3-1) UNRELEASED; urgency=medium
       - iSCSI dissector crash
       - Multiple dissector excessive loops
       - TIPC dissector crash
+  * debian/patches: Cherry-pick upstream patch to fix tests with Python 3.11
 
- -- Balint Reczey <balint@balintreczey.hu>  Thu, 19 Jan 2023 18:28:15 +0100
+ -- Balint Reczey <balint@balintreczey.hu>  Fri, 20 Jan 2023 11:25:23 +0100
 
 wireshark (4.0.2-1) unstable; urgency=medium
 
