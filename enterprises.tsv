@@ -5,7 +5,7 @@
 # The format used here is: <NUMERICAL_ID><SPACE><NAME>
 # Where SPACE can be any sequence of spaces and tabs.
 #
-# (last updated 2023-01-13)
+# (last updated 2023-02-22)
 
 0	Reserved
 1	NxNetworks
@@ -7054,7 +7054,7 @@
 7051	Epicom S.A.
 7052	Dipl.-Ing. Markus Leist
 7053	Videon CableSystems Alberta Inc.
-7054	Mazu Networks, Inc.
+7054	Riverbed Technology	# formerly 'Mazu Networks, Inc.'
 7055	Cox Communications, Inc.
 7056	Senterprise Inc.
 7057	SuSE Linux AG
@@ -13646,7 +13646,7 @@
 13658	Teddy's Network
 13659	The Worley Companies
 13660	U.S. Army CECOM
-13661	The University of Manchester	# formerly 'UMIST'
+13661	The University of Manchester
 13662	Universidad de Palermo
 13663	VRGroup.com
 13664	VSS KB, a.s.
@@ -13852,7 +13852,7 @@
 13864	MAMINOS, Inc.
 13865	Université Charles de Gaulle - Lille 3
 13866	ACE TIMING
-13867	Adfinis SyGroup AG
+13867	Adfinis AG
 13868	Bahrain Credit
 13869	Blum Capital Partners, LP
 13870	Corporate Oxygen
@@ -17839,7 +17839,7 @@
 17853	Heilpraktikerschule Luzern Ltd.
 17854	Twenty First Century Communications (TFCC)
 17855	zipRealty, Inc.
-17856	NetNumber, Inc.
+17856	Titan.ium Platform, LLC
 17857	Tiscali France
 17858	sonik.org
 17859	Septier Communications Ltd.
@@ -21913,7 +21913,7 @@
 21936	Senforce Technologies, Inc.
 21937	Ezrez Software, Inc.
 21938	Radio Muzyka Fakty, Sp. z o.o.
-21939	Hitachi Energy
+21939	Hitachi Energy EDS500
 21940	Enatel Ltd
 21941	Data Return, LLC
 21942	Rubicon Software Ltd
@@ -24963,7 +24963,7 @@
 24988	Singh Travels
 24989	Synalogic e.K.
 24990	Bluestem Ltd.
-24991	CardContact Software & System Consulting
+24991	CardContact Systems GmbH
 24992	Toko University
 24993	MySQL, Inc.
 24994	nabios GmbH
@@ -31500,7 +31500,7 @@
 31531	Immutify Limited
 31532	Ensynch, Inc
 31533	ScanSafe Ltd
-31534	Adfinis SyGroup AG	# formerly 'SyGroup GmbH'
+31534	Adfinis AG
 31535	Parkeon
 31536	OpenNHRP project
 31537	Gossamer Threads Inc.
@@ -47515,7 +47515,7 @@
 47565	Forcepoint LLC
 47566	Uniper SE
 47567	Seifert Logistics GmbH
-47568	Pantel International
+47568	InterTalk Critical Information Systems
 47569	FIAMM SoNick S.A.
 47570	Ennnot
 47571	Glowpoint
@@ -56320,7 +56320,7 @@
 56385	LLC Lotsiya
 56386	Praxispunkt GmbH
 56387	DFINITY USA, LLC
-56388	Thales Austria GmbH
+56388	GTS Ground Transport Systems Austria GmbH
 56389	The Munshi Group
 56390	Wuhan Yangtze Computing Technologies Co.,LTD
 56391	Digital Devices GmbH
@@ -56717,7 +56717,7 @@
 56789	Hengyang Rich Power Co.,Ltd
 56790	Bradley-Bourbonnais Community High School
 56791	RES PUBLICA Consulting Group
-56792	101 Systems
+56792	Xyberdata
 56793	Ferdinand Kittinger GmbH
 56794	Research Data and Communication Technologies
 56795	cre.ative IT
@@ -57094,7 +57094,7 @@
 57166	MECAFOR
 57167	Matrix AI
 57168	Telecard
-57169	Kotoi-Xie Consultancy
+57169	Kotoi-Xie Consultancy, Inc.
 57170	OKB Alpha, LTD
 57171	DataNet Services UG
 57172	Alaska USA Federal Credit Union
@@ -59843,3 +59843,191 @@
 59919	Thomas Katholnig
 59920	IndigoCare
 59921	California Coast Physicians, Inc.
+59922	KIDZ Medical Services
+59923	Shenzhen Megarevo Technology Co., Ltd.
+59924	Keith Lee Hong Sun
+59925	NOC Network & IT-Services e.U.
+59926	SchoolsFirst Federal Credit Union
+59927	Alkaloid AD
+59928	EVERON ENERGY SYSTEMS PVT. LTD.
+59929	Deloitte China
+59930	b2e.cloud
+59931	Fachhochschule Nordwestschweiz
+59932	Xuan Khai Tran
+59933	Firscom
+59934	Jiansong Yang
+59935	Matthew Grant
+59936	BaseBit
+59937	Nij Smellinghe
+59938	IDeTRUST GmbH
+59939	BMK Group GmbH & Co. KG
+59940	Sussex Community NHS Foundation Trust
+59941	Alexey Saidov
+59942	MyAVR.ru
+59943	Legacy Medical Management LLC
+59944	Third Helix Technology Inc
+59945	P&K Equipment Inc
+59946	Identiv
+59947	Viettel Telecom
+59948	Institut für Mathematik der Universität Würzburg
+59949	Kentox Consulting
+59950	ziwig
+59951	Thibaut Mouly
+59952	Ubiq Systems Pty Ltd
+59953	Graphiant Inc.
+59954	Laisky
+59955	Sofinet LLC
+59956	Overon
+59957	United Airlines Inc
+59958	Bäckebrons Sågverk Aktiebolag
+59959	Onslow County Public Schools
+59960	Balungstrands Sågverk AB
+59961	Kemmler Baustoffe GmbH
+59962	Mjölby-Svartådalen energi
+59963	Georg Luthardt-Gumbrecht
+59964	École professionnelle artisanale et industrielle de Fribourg
+59965	My Creative Space
+59966	Matthews Swartz
+59967	BW-Spielbanken GmbH und Co KG
+59968	ProEsys srl
+59969	Sycai Medical
+59970	Quantum Xchange, Inc.
+59971	Kcrypt Lab
+59972	Mana Monitoring
+59973	CASS France
+59974	CCC S.A.
+59975	Architectural Bureau А1
+59976	Sofia Markusfeld
+59977	Airbus Helicopters
+59978	Lindenmeyr International Ltd
+59979	Benegon Enterprises LLC
+59980	Cellium Technologies
+59981	MedSoft
+59982	Hydes Corporation
+59983	VDM Metals GmbH
+59984	TEHTRIS
+59985	Max-Planck-Institute for Infection Biology
+59986	Central Texas Cancer Centers
+59987	Tsuda University Keisan Center
+59988	Henan Kunlun Technologies Co., Ltd.
+59989	Kembeddo
+59990	Bastionic B.V.
+59991	Dalton Johnson III
+59992	Christopher Kay
+59993	Reinhard Vielhaber
+59994	SAVINO SOLUTION S.P.A. - SOCIETA BENEFIT
+59995	Billy Yudani
+59996	Niket Labs
+59997	Technische Universität Bergakademie Freiberg
+59998	ACIS Technology
+59999	Gonzo Org.
+60000	Feuerwehr Gundelfingen
+60001	GPSPATRON
+60002	MHSGlobal
+60003	Zyell Solutions Corporation
+60004	TecTake GmbH
+60005	Yourizon
+60006	AP Informatica
+60007	SWEEN SAS
+60008	Federal Defenders of New York, Inc.
+60009	Zorus, Inc
+60010	joerk GmbH
+60011	Fiserv Payment System
+60012	International Human Rights Commission
+60013	ACN OCI-GSUITE
+60014	Chongqing Telecom
+60015	AMPHITECH
+60016	City Storage Systems
+60017	Les Neiges d'Antan
+60018	MaitriseTechnologique
+60019	FANUC America Corporation
+60020	Astoria IT Consulting
+60021	Nordic Wood Supply
+60022	Fotios Loukos
+60023	Transalpine Deutsche Oelleitungs GmbH
+60024	Nasqueron
+60025	VAIO Corporation
+60026	Alabaster City Schools
+60027	LEEGOOD AUTOMATIC SYSTEMS. INC.
+60028	Neil Farr
+60029	Digital Check Corp
+60030	NonpareilTech
+60031	Jeff Lunsford
+60032	Sikorsky Financial Credit Union
+60033	Whiterabbit AI Inc
+60034	ZTD Training
+60035	Wolfspyre Labs
+60036	FoamyCastle
+60037	bonprix Handelsgesellschaft mbH
+60038	Hitachi Energy Automation & Communication
+60039	Andrews Property Group
+60040	Nine Consulting
+60041	Procontrol Electronics Ltd.
+60042	Tems Security Services GmbH
+60043	Admiral Sportwetten GmbH
+60044	Chris Dauksza
+60045	GSB – Sonderabfall-Entsorgung Bayern GmbH
+60046	Anger Clan
+60047	GENERAL BROADCAST
+60048	NSLComm
+60049	European Union Agency for the Space Programme, Rodrigo Da Costa
+60050	WyreStorm Technologies Corp.
+60051	Cirrus Link Solutions
+60052	Matt Melling
+60053	APP SOLUTIONS
+60054	Tecnosul
+60055	Pert Telecom Solutions Pvt Ltd
+60056	Amensolar Ess Co., Ltd.
+60057	Thales UK Ltd
+60058	Assumption College Kilmore
+60059	Lapplands
+60060	Consometers
+60061	Bayerische Versorgungskammer
+60062	Francis Augusto Medeiros-Logeay
+60063	Mosaic Primary Care Network
+60064	Goldilocks Tech Solution Pvt. Ltd.
+60065	Hone Group, Inc
+60066	Capella Controls
+60067	Sudipto Kumar barmon
+60068	Karlborgs Elkontroll AB
+60069	LeXtudio Inc.
+60070	Mälby Gård AB, 556499-7525
+60071	Wiregrass Electric Cooperative
+60072	Hologic
+60073	Accu-Precision Tool and Gauge
+60074	Caddell Construction
+60075	Morpheus Space GmbH
+60076	Teleproject Srl
+60077	Stadt Kassel - Amt für Schule und Bildung
+60078	BEYOND THE SCOPE
+60079	Pathagility
+60080	Nice Threads, LLC
+60081	Jonno Sanderson-Smith
+60082	Square Enix
+60083	Spt Arrow Net
+60084	Alteryx Extensibility
+60085	PGUM Srl
+60086	Northwest Hills Surgical Hospital
+60087	Grifon
+60088	Opelousas General Health System
+60089	Stiftung Auffangeinrichtung BVG
+60090	Lopi elektronika sp. z o.o.
+60091	EntryPoint Networks, Inc
+60092	Treasure Valley Hospital
+60093	PAYAM KHOSHBAKHT
+60094	La France insoumise
+60095	CEC Huada Electronic Design Co., Ltd.
+60096	Wealden District Council
+60097	OESSE
+60098	strudelline.net
+60099	Amazon Web Services Inc
+60100	UNpkl
+60101	Synapse Product Development
+60102	Luogu
+60103	AustroControl
+60104	Western Sydney Airport
+60105	Xinjiang Yingsheng Information Technology Co., Ltd
+60106	Beijing Dayu Technology Co.,Ltd
+60107	Select Medical
+60108	Rocky Enterprise Software Foundation
+60109	Arising Technology Systems Pty Limited
