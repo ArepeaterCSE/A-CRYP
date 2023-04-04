@@ -1,11 +1,17 @@
 wireshark (4.0.4-1) UNRELEASED; urgency=medium
 
+  [ Balint Reczey ]
   * New upstream version
     - security fixes:
       -  ISO 15765 and ISO 10681 dissector crash (CVE-2023-1161)
          (Closes: #1033756)
+  * Drop 0001-tests-Get-tests-working-with-Python-3.11-except-with.patch
+    integrated to the new upstream release.
 
- -- Balint Reczey <balint@balintreczey.hu>  Tue, 04 Apr 2023 12:53:10 +0200
+  [ Remus-Gabriel Chelu ]
+  * Adding Romanian debconf templates translation (Closes: #1033792)
+
+ -- Balint Reczey <balint@balintreczey.hu>  Tue, 04 Apr 2023 13:09:59 +0200
 
 wireshark (4.0.3-1) unstable; urgency=medium
 
