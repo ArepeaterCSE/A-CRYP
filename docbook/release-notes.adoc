@@ -21,88 +21,23 @@ wsbuglink:17779[]
 // * The Windows installers now ship with Qt 5.12.2.
 // They previously shipped with Qt 6.2.3.
 
+If you’re running Wireshark on macOS and upgraded to macOS 13 from an earlier version, you will likely have to open and run the “Uninstall ChmodBPF” package, then open and run “Install ChmodBPF” in order to reset the ChmodBPF Launch Daemon.
+wsbuglink:18734[].
+
 === Bug Fixes
 
 The following vulnerabilities have been fixed:
 
-* wssalink:2023-01[]
-EAP dissector crash.
-wsbuglink:18622[].
+* wssalink:2023-08[]
+ISO 15765 and ISO 10681 dissector crash.
+wsbuglink:18839[].
 // cveidlink:2023-xxxx[].
-// Fixed in master: a8b16d74e1
-// Fixed in release-4.0: 2fdd1b9c8d
-// Fixed in release-3.6: n/a
+// Fixed in master: b4c784805c
+// Fixed in release-4.0: 4ec72ec3a1
+// Fixed in release-3.6: 51e23ea7fd
 // CVSS AV:N/AC:L/PR:N/UI:R/S:U/C:L/I:L/A:L
-// CWE-825
-// * Fuzz job crash output: fuzz-2022-11-11-7078.pcap. wsbuglink:18622[].
-
-* wssalink:2023-02[]
-NFS dissector memory leak.
-wsbuglink:18628[].
-// cveidlink:2023-xxxx[].
-// Fixed in master: ae0c38a07a
-// Fixed in release-4.0: e405371a55
-// Fixed in release-3.6: 3e73371a27
-// CVSS AV:N/AC:L/PR:N/UI:R/S:U/C:L/I:L/A:L
-// CWE-789
-// * Fuzz job crash output: fuzz-2022-11-12-7114.pcap. wsbuglink:18628[].
-
-* wssalink:2023-03[]
-Dissection engine crash.
-wsbuglink:18766[].
-// cveidlink:2023-xxxx[].
-// Fixed in master: 55ffdb08bb
-// Fixed in release-4.0: 51f52a76b4
-// Fixed in release-3.6: c9433c341b
-// CVSS AV:N/AC:L/PR:N/UI:R/S:U/C:L/I:L/A:L
-// CWE-476
-// * Fuzz job crash output: fuzz-2022-12-27-10777.pcap. wsbuglink:18766[].
-
-* wssalink:2023-04[]
-GNW dissector crash.
-wsbuglink:18779[].
-// cveidlink:2023-xxxx[].
-// Fixed in master: 693dc40936
-// Fixed in release-4.0: e3cfec7313
-// Fixed in release-3.6: 086700bcc0
-// CVSS AV:N/AC:L/PR:N/UI:R/S:U/C:L/I:L/A:L
-// CWE-825
-// * Fuzz job crash output: fuzz-2023-01-03-10777.pcap. wsbuglink:18779[].
-
-* wssalink:2023-05[]
-iSCSI dissector crash.
-wsbuglink:18796[].
-// cveidlink:2023-xxxx[].
-// Fixed in master: 1e1e733d8c
-// Fixed in release-4.0: efddc13620
-// Fixed in release-3.6: fa82aec631
-// CVSS AV:N/AC:L/PR:N/UI:R/S:U/C:L/I:L/A:L
-// CWE-476
-// * Fuzz job crash output: fuzz-2023-01-11-10954.pcap. wsbuglink:18796[].
-
-* wssalink:2023-06[]
-Multiple dissector excessive loops.
-wsbuglink:18711[]. wsbuglink:18720[], wsbuglink:18737[].
-// cveidlink:2023-xxxx[].
-// Fixed in master: 2fd04b6ba9, dcf00fc3bd, b0cf030b30
-// Fixed in release-4.0: ebdaeafba6, 69d3ad621e, f8f9b557f6
-// Fixed in release-3.6: 2517e806ab, d1f5073d2e, 2aa7856bf7
-// CVSS AV:N/AC:L/PR:N/UI:R/S:U/C:L/I:L/A:L
-// CWE-834
-// * Fuzz job crash output: fuzz-2022-12-07-11016.pcap. wsbuglink:18711[].
-// * Fuzz job crash output: fuzz-2022-12-10-10621.pcap. wsbuglink:18720[].
-//* Private. wsbuglink:18737[].
-
-* wssalink:2023-07[]
-TIPC dissector crash.
-wsbuglink:18770[].
-// cveidlink:2023-xxxx[].
-// Fixed in master: 659b830aef
-// Fixed in release-4.0: e487a599b0
-// Fixed in release-3.6: 78a8875f24
-// CVSS AV:N/AC:L/PR:N/UI:R/S:U/C:L/I:L/A:L
-// CWE-674
-// * Fuzz job crash output: fuzz-2022-12-30-11007.pcap wsbuglink:18770[].
+// CWE-120
+// * ISO15765 and ISO10681 dissectors corrupt memory and Wireshark may crash. wsbuglink:18839[].
 
 The following bugs have been fixed:
 
@@ -111,25 +46,33 @@ The following bugs have been fixed:
 //* cveidlink:2014-2486[]
 //* Wireshark insists on subscribing to two dozen streaming services but only watches three.
 
-* Qt: After modifying coloring rules, the coloring rule applied to the first packet reflects the coloring rules previously in effect. wsbuglink:12475[].
-* Help file doesn't display for extcap interfaces. wsbuglink:15592[].
-* For USB traffic on XHC20 interface destination is always given as Host. wsbuglink:16768[].
-* Wireshark Expert Info - cannot deselect the limit to display filter tick box. wsbuglink:18461[].
-* Wrong pointer conversion in get_data_source_tvb_by_name() wsbuglink:18517[].
-* Wrong number of bits skipped while decoding an empty UTF8String on UPER packet. wsbuglink:18702[].
-* Crash when analyzing protobuf packets. wsbuglink:18730[].
-* Uninitialized values in various dissectors. wsbuglink:18742[].
-* String (GeoIP country/city) ordering doesn't work in Endpoints. wsbuglink:18749[].
-* Wireshark crashes with an assertion failure on stray minus in filter. wsbuglink:18750[].
-* IO Graph: Add new graph only works until the 10th graph. wsbuglink:18762[].
-* Fuzz job crash output: fuzz-2022-12-30-11007.pcap. wsbuglink:18770[].
-//* null. wsbuglink:18774[].
-* Q.850 - error in label for cause 0x7F. wsbuglink:18780[].
-* Uninitialized values in CoAP and RTPS dissectors. wsbuglink:18785[].
-* Screenshots in AppStream metainfo.xml file not available. wsbuglink:18801[].
+* UTF-8 characters end up escaped in PSML output. wsbuglink:10445[].
+* Export filtered displayed packets won't save IP fragments of SCTP fragments needed to reassemble a displayed frame. wsbuglink:12597[].
+* DICOM dissection in reassembled PDV goes wrong. wsbuglink:13388[].
+* "Export Objects - IMF" produces incorrect file, TCP reassembly fails with retransmissions that have additional data. wsbuglink:13523[].
+* The intelligent scroll bar or minimap is not predictable on locating and scrolling. wsbuglink:13989[].
+* If you mark (or unmark) the currently-selected frame, the packet details still say it's not marked (or it is marked) wsbuglink:14330[].
+* An out-of-order packet incorrectly detected as retransmission breaks desegmentation of TCP stream. wsbuglink:15993[].
+* Sorting Packet Loss Column is not sorting correct. wsbuglink:16785[].
+* Some HTTPS packets cannot be decrypted. wsbuglink:17406[].
+* SIP TCP decoding regression from Wireshark 1.99.0 to 3.6.8. wsbuglink:18411[].
+* Frame comments not preserved when using filter to write new pcap from tshark. wsbuglink:18693[].
+* ChmodBPF not working on macOS Ventura 13.1. wsbuglink:18734[].
+* Wireshark GUI and window manager stuck after setting display filter. wsbuglink:18809[].
+* Dissector bug, protocol H.261. wsbuglink:18812[].
+* File extension heuristics are case-sensitive. wsbuglink:18821[].
+* Symbolic links to packages in macOS dmg can't be double-clicked to install on macOS 13.2. wsbuglink:18830[].
+* Potential memory leak in tshark.c. wsbuglink:18837[].
+* Fuzz job crash output: fuzz-2023-02-05-7303.pcap. wsbuglink:18842[].
+* f5fileinfo: Hardware platforms missing descriptions. wsbuglink:18848[].
+* The lines in the intelligent scrollbar are off by one. wsbuglink:18850[].
+* Wireshark crashes on invalid UDS packet in Lua context. wsbuglink:18865[].
+* TECMP dissector shows the wrong Voltage in Vendor Data. wsbuglink:18871[].
+* UDS: Names of RDTCI subfunctions 0x0b ... 0x0e are not correct. wsbuglink:18873[].
 
 === New and Updated Features
 
+There are no new or updated features in this release.
 
 === Removed Features and Support
 
@@ -148,32 +91,39 @@ There are no new protocols in this release.
 === Updated Protocol Support
 
 // Add one protocol per line between the -- delimiters.
-// ag -A1 '(define PSNAME|proto_register_protocol[^_])' $(git diff --name-only v4.0.3.. | ag packet- | sort -u)
+// ag -A1 '(define PSNAME|proto_register_protocol[^_])' $(git diff --name-only v4.0.4.. | ag packet- | sort -u)
 [commaize]
 --
 ASTERIX
-BEEP
 BGP
-BPv6
-CoAP
-EAP
-GNW
-GSM A-bis P-GSL
-iSCSI
-ISUP
-LwM2M-TLV
-MBIM
-NBAP
-NFS
-OBD-II
-OPUS
-ProtoBuf
+DHCP
+ERF
+F5 Ethernet trailer
+GMR-1 RR
+Gryphon
+GSM SMS
+H.261
+H.450
+ISO 10681
+ISO 15765
+MIPv6
+NAS-5gs
+NR RRC
+NS Trace
+OptoMMP
+PDCP-LTE
+PDCP-NR
+QSIG
 ROHC
-RTPS
-Telnet
-TIPC
-RLC
-USB
+RSVP
+RTCP
+SCTP
+SIP
+TCP
+TECMP
+TWAMP
+UDS
+UMTS RLC
 --
 
 === New and Updated Capture File Support
