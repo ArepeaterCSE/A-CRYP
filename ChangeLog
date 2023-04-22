@@ -1,759 +1,550 @@
-commit 25ada5495e
-Author: Gerald Combs <gerald@wireshark.org>
-Date:   Wed Mar 1 11:53:09 2023 -0800
+commit eab2c49e7e
+Author: John Thacker <johnthacker@gmail.com>
+Date:   Wed Mar 29 10:21:44 2023 -0400
 
-    Prep for 4.0.4
+    Qt: Don't change the UAT tree visibility when resizing
+
+    It's not necessary to change the visibility of the UAT tree view
+    when resizing the columns to the contents, and setting the visiblity
+    to false has the side effect of making any editor that is still
+    open not editable.
+
+    This mostly affects the PathSelectionEdit used by directory and file
+    names, which pass updates to the UAT after each character entered,
+    instead of only after pressing Enter. (The UAT code does validation,
+    but some widgets do their own validation too.)
+
+    This prevents having to click in the editor after each character
+    when entering directories or filenames.
+
+    (cherry picked from commit e8d191673b425776e728c92e3ba2b2fd714a62b2)
+
+commit a343503c7e
+Author: John Thacker <johnthacker@gmail.com>
+Date:   Wed Apr 12 06:41:14 2023 -0400
+
+    Qt: ATapDataModel rows don't have children
+
+    Our ATapDataModel is table based, and the rows don't have children.
+    It's displayed in a TrafficTree, which inherits from QTreeView, however,
+    which allows the possibility that rows have children.
+
+    Make sure that rowCount returns 0 if handed a valid parent QModelIndex.
+
+    See:
+    https://doc.qt.io/qt-6/qabstractitemmodel.html#rowCount
+
+    We don't call rowCount with a valid index directly in our code, but some
+    of the Qt code can do so, for example QTreeView::expandRecursively() if
+    an Asterisk is pressed.
+
+    Fix #18975
+
+    (cherry picked from commit e78d3156ae527773f49d719b496fa96a5b515b1a)
+
+commit f7184e5395
+Author: Jirka Novak <j.novak@netsystem.cz>
+Date:   Tue Apr 4 23:51:34 2023 +0200
+
+    RTP Player: Improve sync of audible sound with waveform on Qt 6.x
+
+    I noticed that when same sound is played over and over on Qt 6.x, first
+    play is in sync with waveform, but later replays are delayed.
+    It looks that Qt 6.x returns different timer value in outputNotify() for
+    first and subsequent replays.
+    The fix handles this better than before.
+
+    (cherry picked from commit 30d5536a89264ce602886b5773fd817dda71bbd1)
+
+commit 0d21995a79
+Author: Gerald Combs <gerald@wireshark.org>
+Date:   Mon Apr 10 18:34:22 2023 -0700
+
+    Prep for 4.0.5
 
     [skip ci]
 
-commit 324ce9de21
-Author: Dr. Lars Völker <lars.voelker@technica-engineering.de>
-Date:   Sun Feb 26 17:08:37 2023 +0100
+commit 1eb5e244b3
+Author: Jirka Novak <j.novak@netsystem.cz>
+Date:   Sun Apr 9 20:08:57 2023 +0200
 
-    UDS: fix WDBI assert
+    RTP: Fix of incorrect timestamp sequence error on timestamp rollover
 
-    (cherry picked from commit 6f8eef82b47c7b1bcc0d3a0d9ddc8f82300e9175)
+    There was inversed calculation of timestamp difference on rollover.
 
-commit 219021d07e
-Author: Gerald Combs <gerald@wireshark.org>
-Date:   Mon Feb 27 17:40:12 2023 +0000
+    Closes #18973
 
-    [Automatic update for 2023-02-27]
+    (cherry picked from commit 81114dafc15d545ece127af51edde68a4d5df409)
 
-    Update manuf, services enterprise numbers, translations, and other items.
-
-    services failed.
-
-commit 6fd27c6df2
-Author: Dr. Lars Völker <lars.voelker@technica-engineering.de>
-Date:   Sun Feb 26 01:01:06 2023 +0100
-
-    UDS: Fixing dissector bugs (tvb_bytes_to_str_punct with 0 length)
-
-    This patch fixes 3 bugs where tvb_bytes_to_str_punct length was not
-    checked.
-
-    Fixes: #18865
-
-    (cherry picked from commit 886bc50b99eea540b57a7c38512953742602d8e3)
-
-commit d8fb33ba35
-Author: Gerald Combs <gerald@wireshark.org>
-Date:   Sun Feb 19 16:35:10 2023 +0000
-
-    [Automatic update for 2023-02-19]
-
-    Update manuf, services enterprise numbers, translations, and other items.
-
-commit 9acdad440f
-Author: John Thacker <johnthacker@gmail.com>
-Date:   Sat Feb 25 10:39:30 2023 -0500
-
-    NR-RRC: Fix assign instead of comparison
-
-    This is mean to use the value to select the correct field length.
-    Fix Coverity CID 1517107, 1517124, 1517136, 1517164, 1517184, 1517195.
-
-    (cherry picked from commit b1460bff699f56886386388cd559b2526735ed61)
-
-commit 60c692f89a
-Author: Tomasz Moń <desowin@gmail.com>
-Date:   Sat Jan 28 13:41:50 2023 +0100
-
-    epan: Use hash table for dependent frames
-
-    Dependent frames list order does not matter and thus significantly
-    faster data structure can be used. Replace the list with hash table to
-    avoid excessive CPU usage when opening files containing reassembled
-    packets consisting of large number of fragments.
-
-    (cherry picked from commit e7d5c49fe1dadfd6393539ba1b4d535087d79abe)
-
-commit 62f9ef9b09
-Author: John Thacker <johnthacker@gmail.com>
-Date:   Thu Jan 19 12:34:01 2023 -0500
-
-    epan: Do not add dependent packets more than once
-
-    Do not add a dependent frame if it's already been added to a
-    frame's list. Do not mark a frame as a dependent of a displayed
-    frame if we've already marked it as such in this pass.
-
-    Clear the list of dependent frames if we reset the frame data,
-    because the list of dependent frames depends on the dissection
-    and may not be valid if redissecting (because, for example,
-    a reassembly preference may have changed.)
-
-    Move the pointer to the list of dependent frames away from the
-    bitfields to a location that minimizes the struct size.
-
-    Fixup f870c6085dc3d34c68eae36b
-    Fix #18809
-
-    (cherry picked from commit b230aa1df03b5465bd0bbfdb3fe15b4fca443a21)
-
-commit 7584986438
-Author: Sake Blok <sake.blok@syn-bit.nl>
-Date:   Sat Feb 25 15:52:59 2023 +0000
-
-    epan: Allow nested dependent packets
-
-commit 93e0f880a5
-Author: Dr. Lars Völker <lars.voelker@technica-engineering.de>
-Date:   Fri Feb 24 15:28:12 2023 +0100
-
-    UDS: Fixing names of RDTCI subfunctions 0x0b-0x0e
-
-    This fixes the dissection of RDTCI subfunction.
-
-    Fixes: #18873
-
-    (cherry picked from commit 7eeb8daa05d5eb409f257065b1809ba2026db0ee)
-
-commit 8c21ac0f5b
-Author: Dr. Lars Völker <lars.voelker@technica-engineering.de>
-Date:   Thu Feb 23 16:43:53 2023 +0100
-
-    TECMP: Fix voltage representation in vendor data
-
-    Fixes: #18871
-
-    (cherry picked from commit b0487565addd3fed207b1c164ae0cdf306433a90)
-
-commit 1b17151922
-Author: Guy Harris <gharris@sonic.net>
-Date:   Mon Feb 20 23:33:57 2023 -0800
-
-    gmr1_rr: try to explain the 0x100 hack.
-
-    I leave it to those more familiar with the protocol to explain this
-    better or in more detail and, if possible, to come up with a better way
-    of doing this.
-
-    (cherry picked from commit e5884912cd5b0d390a7405b75fa787a848bc5c27)
-
-commit b5972df5b3
-Author: Guy Harris <gharris@sonic.net>
-Date:   Tue Feb 21 00:34:05 2023 -0800
-
-    gryphon: fix handling the ioctl code in a response.
-
-    It's not in the response message, it's taken from the request message,
-    so display it with a zero offset and length, so it doesn't match any
-    bytes in the packet.
-
-    It's a 32-bit field, so make it an FT_UINT32.
-
-    (cherry picked from commit a4b61bc0698874e1f924694a73a3f5b1770c6fef)
-
-commit 20bfcef859
-Author: Martin Mathieson <martin.r.mathieson@googlemail.com>
-Date:   Mon Feb 20 08:33:34 2023 +0000
-
-    Check that value_string values fit into field width
-
-    (backported from commit f4e9b9d4a83d13027379a1833d766f496dbb06ae)
-
-commit 558b56ca8a
-Author: John Thacker <johnthacker@gmail.com>
-Date:   Wed Feb 15 07:09:15 2023 -0500
-
-    TCP: Don't clear REASSEMBLE_ENTIRE_SEGMENT if we didn't complete
-
-    If MSP_FLAGS_REASSEMBLE_ENTIRE_SEGMENT is set (because the dissector
-    asked for one more segment) but the new segment didn't result in
-    a completed reassembly (because it overlapped and didn't add new
-    data), don't clear the REASSEMBLE_ENTIRE_SEGMENT flag.
-
-    Related to #18411
-
-    (cherry picked from commit bdc8c0c21a4f00391cd2e63c684787e933479c2a)
-
-commit 3530f6a62f
-Author: John Thacker <johnthacker@gmail.com>
-Date:   Tue Feb 14 21:50:27 2023 -0500
-
-    SIP: Ignore probable keep alives
-
-    If we have payload on TCP with a single octet that is not printable ASCII,
-    just reject it rather than waiting for the next CRLF line end (and
-    marking it as Continuation Data then). It is more likely to be a TCP Keep
-    Alive at the beginning of a capture file or connection.
-
-    At best, this change means that a correct SIP request or response is
-    interpreted rather than marking as Continuation Data. At worst,
-    Continuation Data has one less non printable octet at the beginning.
-
-    Fix #18411.
-
-    (cherry picked from commit 3ff02fa63890f16e9b67296ca85699a8179c7c3d)
-
-commit 024e739712
-Author: John Thacker <johnthacker@gmail.com>
-Date:   Sat Aug 27 15:12:34 2022 -0400
-
-    tcp: Fix handling of retransmission for reassembly
-
-    When reassemble_ooo is set, we can do a better job determining
-    if a segment is retransmitted or not from the reassembler perspective,
-    which is different than what TCP sequence analysis determines, which
-    is retransmission from the sender's perspective.
-
-    This also allows us to have a good way of dealing with retransmission
-    but with additional data.
-
-    This only works when reassembling out of order is set. Without it,
-    we fall back to the old method of detecting retransmissions, which
-    has a harder time with the edge cases.
-
-    Fix #17406, fix #15993, fix #13388, fix #13523.
-
-    (cherry picked from commit f3df91b90d2cd1f71b266b4be53f754df9828a5c)
-
-commit 61ccff8b84
-Author: John Thacker <johnthacker@gmail.com>
-Date:   Tue Feb 14 19:29:09 2023 -0500
-
-    TCP: Do not adjust tcp seq analyze data if analyze seq is off
-
-    Check if tcp_analyze_seq is enabled before trying to get its
-    members. Prevents a null pointer dereference with the preference off.
-
-    (cherry picked from commit 423b5ba4ce7856ed00ced6503f28dd60f3c98095)
-
-commit 076213931e
-Author: Gerald Combs <gerald@wireshark.org>
-Date:   Tue Feb 14 09:15:27 2023 -0800
-
-    Resources: Fix some Freedesktop metainfo URLs
-
-    Fix some URLs changed in 53b2994b43.
-    Ping #18801.
-
-    (cherry picked from commit 75651c75eed8beb2f1cd11aabd5bfb1daa536016)
-
-commit 9cbb71fa15
-Author: Gerald Combs <gerald@wireshark.org>
-Date:   Fri Feb 10 16:11:20 2023 -0800
-
-    Docbook: Reorganize our guide directories
-
-    Move the top-level user-guide.adoc and developer-guide.adoc to their
-    respective source directores. This is in preparation for a future
-    toolchain revamp.
-
-    Move the wsug_graphics directory to wsug_src/images and wsdg_graphics
-    directory to wsdg_src/images. Copy common_graphics/* to the each images
-    directory and remove common_graphics. We only have five admonition
-    graphics; duplicating them lets us remove some build config overhead.
-
-    Rename wsluarm.adoc to wsdg_src/wsdg_lua_support.adoc.
-
-    Remove a dummy file.
-
-    Tested visually and by enabling `--failure-level=WARN`.
-
-    (cherry picked from commit 53b2994b430c94ae1bc33f0fc0e694cf96c09bfd)
-
-commit 3b3b72276f
-Author: Gerald Combs <gerald@wireshark.org>
-Date:   Sun Feb 12 16:38:29 2023 +0000
-
-    [Automatic update for 2023-02-12]
-
-    Update manuf, services enterprise numbers, translations, and other items.
-
-commit e61b4a1bb9
-Author: John Thacker <johnthacker@gmail.com>
-Date:   Thu Feb 9 20:47:44 2023 -0500
-
-    Qt: Fix click to packet on OverlayScrollBar
-
-    Fix the calculation of the ratio for converting a packet number
-    to the scrollbar value by accounting for the length of the slider.
-    maximum() does not correpond to the last packet; it corresponds to
-    the first packet shown when the scrollbar is at maximum. The last
-    packet is maximum() + pageStep().
-    (See https://doc.qt.io/qt-6/qscrollbar.html#details)
-
-    The quarter of a page padding should be subtracted, not added,
-    from the calculated position.
-    (Fix up 422c0f45d497872a963363132ec92d400a79538f)
-
-    This correctly makes clicking on the a line in the minimap scroll
-    the packet list so that the corresponding packet is 25% of the
-    way down the visible window. (Excepting the cases of packets at
-    the very beginning or end of the entire packet list.)
-
-    Fix #13989
-
-    (cherry picked from commit 4221021ab681a981bbd839fd699caff24d3f656b)
-
-commit 16546c746c
-Author: Gerald Combs <gerald@wireshark.org>
-Date:   Wed Sep 28 15:11:28 2022 -0700
-
-    epan: Add an XML buffer limit.
-
-    Try to fix
-
-    ```
-    *** CID 1515532:  Memory - corruptions  (OVERRUN)
-    /builds/wireshark/wireshark/epan/print.c: 1859 in print_escaped_xml()
-    1853                 } else {
-    1854                     temp_buffer[offset++] = *p;
-    1855                 }
-    1856             }
-    1857             if (offset > ESCAPED_BUFFER_MAX-8) {
-    1858                 /* Getting close to end of buffer so flush to fh */
-    >>>     CID 1515532:  Memory - corruptions  (OVERRUN)
-    >>>     Overrunning array "temp_buffer" of 256 bytes at byte offset 260 using index "offset" (which evaluates to 260).
-    1859                 temp_buffer[offset] = '\0';
-    1860                 fputs(temp_buffer, fh);
-    1861                 offset = 0;
-    1862             }
-    1863         }
-    1864         if (offset) {
-    ```
-
-    (cherry picked from commit 8109332ffad950ba39487ee7426b5c9a2c877b6a)
-
-    Fixes #18842.
-
-commit eb0b689f55
-Author: Gerald Combs <gerald@wireshark.org>
-Date:   Wed Feb 8 16:21:56 2023 -0800
-
-    macOS: Update our extra package versions.
-
-    Track our extra package versions using CMake variables and bump each
-    version.
-
-    (cherry picked from commit ecbfda08c42b5d64cbb432846da22f52277ef8d4)
-
-commit d89b3bf1ed
-Author: Gerald Combs <gerald@wireshark.org>
-Date:   Wed Feb 8 16:46:48 2023 -0800
-
-    Docs: Add a ChmodBPF item to the release notes
-
-commit c8f3264d3c
-Author: Jason Cohen <kryojenik2@gmail.com>
-Date:   Wed Feb 8 23:20:05 2023 -0600
-
-    f5fileinfo: Typo / omission fix from last merge.
-
-    (cherry picked from commit 843da72f861ed5e82a3e740e98187c3b7a85e98a)
-
-commit 81d71f6bd9
-Author: Jason Cohen <kryojenik2@gmail.com>
-Date:   Tue Feb 7 12:40:10 2023 -0600
-
-    f5fileinfo: Add missing platform identifiers
-
-    Add missing platform identifiers for rSeries plafforms
-
-    https://my.f5.com/manage/s/article/K9476
-    r2800 / r2600 (C130)
-    r4800 / r4600 (C131)
-    r5900 / r5800 / r5600 (C129)
-    r10900 / r10800 / r10600 (C128)
-
-    Fixes: #18848
-
-    (cherry picked from commit e3cb80d8289f69af7c008476dbab19dd17eb6533)
-
-commit 089c751eae
-Author: Martin Stigge <martin@stigge.org>
-Date:   Wed Feb 8 17:32:43 2023 +0000
-
-    Fix RSVP P2MP ID rendering in RSVP session summary
-
-    (cherry picked from commit 136ee860fa6215a9c9db793a219f2ef35c0bed06)
-
-commit 54355ff55b
-Author: Jaap Keuter <jaap.keuter@xs4all.nl>
-Date:   Tue Feb 7 20:22:41 2023 +0100
-
-    Man: Update extcap argument type documentation
-
-commit 7ac2da57dd
-Author: John Thacker <johnthacker@gmail.com>
-Date:   Wed Feb 8 06:11:59 2023 -0500
-
-    Qt: Fencepost error in minimap/intelligent scrollbar
-
-    The location of the next line should be based off one row larger
-    than the current row.
-
-    This fixes an issue where all the lines drawn in the intelligent
-    scrollbar are off by one - the color intended to be drawn for
-    the first packet never appears, the first packet corresponds to
-    the line for the second packet, etc., and there is a line at
-    the bottom that can never be colored in.
-
-    Fix #18850
-
-    (cherry picked from commit 4f14745fce765857741b67ecf35c7fc167920e98)
-
-commit b37b997fd1
-Author: Gerald Combs <gerald@wireshark.org>
-Date:   Tue Feb 7 11:36:11 2023 -0800
-
-    macOS: Forget our ChmodBPF package when uninstalling
-
-    Add `pkgutil --forget org.wireshark.ChmodBPF.pkg` to the "Uninstall
-    ChmodBPF" postinstall script. The `pkgutil` man page says
-
-        --forget package-id
-            Discard all receipt data about package-id, but do not touch the
-            installed files.  DO NOT use this command from an installer package
-            script to fix broken package design.
-
-    but Homebrew's Wireshark cask does this, and it should help to work
-    around issue #18734.
-
-    Add `pkgutil --forget org.wireshark.path_helper.pkg` to the "Remove
-    Wireshark from the system path" postinstall script.
-
-    (cherry picked from commit 3e07c0dc01949a10f336e993544390981c10292b)
-
-commit 53bb44bc65
-Author: Gerald Combs <gerald@wireshark.org>
-Date:   Sun Jan 29 19:18:04 2023 -0800
-
-    macOS: Fixup our signature identifiers
-
-    Pass a prefix to `codesign` so that our signature identifier is
-    "org.wireshark.foo" instead of "foo" for our command line utilities,
-    libraries, and ChmodBPF.
-
-    (cherry picked from commit e1db561aa27a745c7e6223ba38758938d7aa3eb8)
-
-commit 5531064a13
-Author: John Thacker <johnthacker@gmail.com>
-Date:   Mon Feb 6 22:11:21 2023 -0500
-
-    tshark: Preserve options when dissecting packets and writing
-
-    epan_dissect_run_* and epan_dissect_reset unreference the packet
-    block that is part of the record, which frees it if the ref count
-    drops to zero. However, tshark needs the block later to, e.g.,
-    copy the options. process_cap_file_[single|second]_pass still
-    unreference and free the block with wtap_rec_reset() at the end
-    of each packet loop.
-
-    Fix #18693
-
-    (cherry picked from commit 4818778df2ba5d9295cf23fbb797fac2a82abcc4)
-
-commit da4b7b8553
-Author: John Thacker <johnthacker@gmail.com>
-Date:   Wed Sep 21 08:26:35 2022 -0400
-
-    XML: Do escape ASCII control characters
-
-    XML 1.0 allows valid UTF-8 characters, except for the ASCII control
-    characters other than tab, carriage return, and line feed.
-    (It does not allow form feed and vertical tab, so the allowed group is
-    not the same as the standard ctype.h isspace category. It also
-    allows but discourages DEL (\x7F).)
-
-    The characters cannot be included as character references of the
-    form &#xx; either; there is technically no way to include them.
-    Escape them as done prior to 89e96c1e77a39a259cafb488c6057e6c123d692b
-    but continue to leave bytes with the high bit set alone so that
-    UTF-8 printable characters are not escaped.
-
-    Fix #10445
-
-    (cherry picked from commit 73d8bb1bc3d5aa479350a9182e9036b26ce84d58)
-
-commit a8a01eeb3e
-Author: John Thacker <johnthacker@gmail.com>
-Date:   Sat Feb 4 22:09:22 2023 -0500
-
-    RTP Stream Dialog: Actually sort on packet loss
-
-    The packet loss column has been sorting on a private variable
-    that is never set(?!) and also is unsigned whereas the actual
-    lost number is signed. Get the calculated packet loss number
-    and sort by that. (Should this be sorting by the total number or
-    the percentage, since the column displays both? Total number is
-    first so let's use that.)
-
-    This should probably be some kind of Model/View instead.
-
-    Fix #16785.
-
-    (cherry picked from commit 4bb43d59869906d8c613e983bc3022d027ed1eb1)
-
-commit deec2b9593
-Author: Gerald Combs <gerald@wireshark.org>
-Date:   Sun Feb 5 16:37:01 2023 +0000
-
-    [Automatic update for 2023-02-05]
-
-    Update manuf, services enterprise numbers, translations, and other items.
-
-    services failed.
-
-commit 4ec72ec3a1
-Author: Dr. Lars Völker <lars.voelker@technica-engineering.de>
-Date:   Fri Feb 3 19:42:03 2023 +0100
-
-    ISO15765/ISO10681 memory corruption bugfix
-
-    Fixes a situation in which the code wrote behind the frag_id_high array
-    and corrupted memory.
-
-    Closes #18839
-
-commit aff69bf890
-Author: Guy Harris <gharris@sonic.net>
-Date:   Fri Feb 3 11:36:30 2023 -0800
-
-    tshark: clean up indentation.
-
-    (cherry picked from commit c788b6b0790b29d5fe663df582c9c3e3a06de7f3)
-
-commit 52efb8522a
-Author: Guy Harris <gharris@sonic.net>
-Date:   Fri Feb 3 04:03:15 2023 -0800
-
-    tshark: fix previous fix for memory leak.
-
-    Pass the correct filter variable to warn_about_capture_filter();
-
-    Fixes the fix for #18837.
-
-    (cherry picked from commit 56651c4db184c0c66d9e2cdd6f1da47e1562aa45)
-
-commit 42a2a8c289
-Author: Guy Harris <gharris@sonic.net>
-Date:   Thu Feb 2 23:56:26 2023 -0800
-
-    tshark: plug a memory leak.
-
-    Put the "attempt to compile a filter string as a capture filter" code
-    into a common routine, and, if the attempt succeeds, free up the
-    generated capture filter code.
-
-    Fixes #18837.
-
-    (cherry picked from commit d69208c5e7b98dfdea3f0e51e5dc5549bfdb8d96)
-
-commit a822508880
-Author: Stig Bjørlykke <stig@bjorlykke.org>
-Date:   Thu Feb 2 14:20:54 2023 +0100
-
-    gsm_sms: Allow empty src and dst in hashing functions
-
-    Allow empty pinfo.src and pinfo.dst in hashing functions to fix
-    reassembly when delivered in a NAS message.
-
-    Fixup 1d8680d07f92352c4ff95083fe578e8f263bac6d
-
-    (cherry picked from commit e3719872b5940c5f7f95a8a88ea8fa12644177e1)
-
-commit b4aa7e7ec1
-Author: John Thacker <johnthacker@gmail.com>
-Date:   Wed Feb 1 21:15:41 2023 -0500
-
-    Qt: Fix order of ShowAs enums
-
-    The ShowAs enum should stay in the same order as the Items
-    are added to the ShowAs combobox, because setCurrentIndex()
-    is used with the enum values, e.g. when setting the value to
-    "Show As Image" when the bytes are an image.
-    Fixup c9e08b7be317e0e7e0cf95baa64f52d33b392964
-
-    (cherry picked from commit 15dfa3aa20623c76c01c4e97dcab5b236c5c7beb)
-
-commit 47ff3f9be8
-Author: Gerald Combs <gerald@wireshark.org>
-Date:   Mon Jan 30 14:05:00 2023 -0800
-
-    CMake: Lower-case a filename
-
-    GPL_appendix.adoc should be gpl_appendix.adoc as of 171dbd6ea8.
-
-    (cherry picked from commit abb0e7e9e543d8f536ef4860c6cc2a9d0bf03112)
-
-commit 765eb021da
-Author: Gerald Combs <gerald@wireshark.org>
-Date:   Sun Jan 29 13:54:05 2023 -0800
-
-    Docs: Rename our guide source files
-
-    Rename the various "WSUG_" and "WSDG_" files to wsug_ and wsdg_
-    respectively. Remove the "chapter" and "app" parts from the filenames as
-    well.
-
-commit 792b9538a9
-Author: Gerald Combs <gerald@wireshark.org>
-Date:   Sun Jan 29 13:58:49 2023 -0800
-
-    Docs: Prepare to lower-case some file names.
-
-    Prepare to lower-case GPL_appendix.adoc, WSDG_preface.adoc, and
-    WSUG_preface.adoc.
-
-    (cherry picked from commit 27d5925b3957502a1124b4f4fe7b14b508b1cf1a)
-
-commit dba00e2c1a
-Author: Gerald Combs <gerald@wireshark.org>
-Date:   Sun Jan 29 09:04:17 2023 -0800
-
-    macOS: Copy our top-level .pkgs instead of symlinking them
-
-    Make copies of our top-level packages instead of symlinking them. Blind
-    attempt at fixing #18830.
-
-    Switch to UDZO for our application disk images as recommended in
-    https://developer.apple.com/forums/thread/128166
-
-    [skip ci]
-
-    (cherry picked from commit 75742c81b6042bf2bedb29fd03d9d9d36581da1c)
-
-    Conflicts:
-            packaging/macosx/logray-app.dmgbuild.in
-
-commit 17e1f41139
-Author: Brendan Meath <bmeath@proton.me>
-Date:   Mon Jan 30 18:05:14 2023 +0000
-
-    Fix order of CAG only flag descriptions.
-
-    (cherry picked from commit 4d92967b74393ac9298d00ab306ff1ab857be124)
-
-commit 6521158ddf
-Author: Gerald Combs <gerald@wireshark.org>
-Date:   Sun Jan 29 16:38:54 2023 +0000
-
-    [Automatic update for 2023-01-29]
-
-    Update manuf, services enterprise numbers, translations, and other items.
-
-commit 2dae6c9343
-Author: Chuck Craft <bubbasnmp@gmail.com>
-Date:   Mon Jan 23 20:16:54 2023 -0600
-
-    twamp: test mbz fields are FT_UINT16
-
-    (cherry picked from commit 06fc6483b38fbbca427fa40c84a393af1b07f731)
-
-commit dfc70a3e2e
-Author: Michael Pergament <mpergament@gmail.com>
-Date:   Wed Aug 17 13:41:52 2022 +0200
-
-    Add support for Addd Path in EVPN NLRI
-
-    (cherry picked from commit bd6c21696aa31c0d8468b251fe591c8040736696)
-
-commit bec5275934
-Author: David Perry <boolean263@protonmail.com>
-Date:   Tue Jan 24 08:06:09 2023 -0500
-
-    wiretap: treat file extensions case-insensitively
-
-    Modify `get_file_extension()` to convert the filename to all lower-case,
-    so the file extension(s) are returned as such. This effectively makes
-    `heuristic_uses_extension()` operate case-insensitively, since it's
-    comparing against the extensions in `open_routines[]` which are also
-    stored in lower-case.
-
-    (cherry picked from commit 15a41e6fa78f5dd09826431899cd1faabd81ffda)
-
-commit de9fedfc4b
-Author: Gerald Combs <gerald@wireshark.org>
-Date:   Sun Jan 22 16:37:31 2023 +0000
-
-    [Automatic update for 2023-01-22]
-
-    Update manuf, services enterprise numbers, translations, and other items.
-
-commit 613889eeae
-Author: John Thacker <johnthacker@gmail.com>
-Date:   Wed Dec 28 00:14:35 2022 -0500
-
-    tests: Get tests working with Python 3.11 (except with pytest)
-
-    We use a common idiom ( https://stackoverflow.com/a/39606065
-    https://gist.github.com/hynekcer/1b0a260ef72dae05fe9611904d7b9675 )
-    for getting the results of our unittest.TestCases in the tearDown
-    method. This method accesses a private property, and that private
-    property was removed in Python 3.11
-
-    The StackOverflow answer has been updated with a new approach for
-    Python 3.11, which also uses a private property. This fixes things
-    for CTest (and the test target when building), but it still doesn't
-    work when using pytest's unittest support.
-
-    Ping #18740
-
-    (cherry picked from commit fdc335e68654db8c47f98ab46598d8d4e5a655b9)
-
-commit 4312130d03
-Author: John Thacker <johnthacker@gmail.com>
-Date:   Thu Jan 19 19:41:07 2023 -0500
-
-    Qt: Clear selection, not current, in drawCurrentPacket
-
-    QItemSelectionModel tracks both the selected index and the
-    current index.
-
-    PacketList redraws when the *selected* index changes, not
-    the current index. Clearing the current index, and then marking
-    the same packet as selected and current fires currentChanged but
-    not selectionChanged. So drawCurrentPacket needs to call
-    clearSelection(), not clearCurrentIndex(), in order to trigger
-    a redissection of the currently selected packet and update
-    the packet details.
-
-    For example, if you mark or unmark the currently selected frame,
-    this causes the packet details to update. Cf 52955b9c43a99942b3,
-    which fixed the same issue but for Find Packet.
-
-    Fix #14330.
-
-    (cherry picked from commit 199ecf2983909a322db937016a3cfaa046f48f78)
-
-commit ab48257293
-Author: Sake Blok <sake@euronet.nl>
-Date:   Sun Dec 18 14:17:41 2022 +0100
-
-    TCP: fix tcp stream numbering
-
-    With TCP Sequence Number Analysis disabled, a new TCP conversation
-    with the same 5-tuple (reused ports) was not properly recognized
-    as the base_seq was only set with the preference enabled.
-
-    (cherry picked from commit 16cc10efb689cff854b711dbb94062790887b829)
-
-commit 6de2351976
+commit a90c3db548
 Author: Alexis La Goutte <alexis.lagoutte@gmail.com>
-Date:   Wed Jan 18 20:19:22 2023 +0000
+Date:   Wed Apr 5 10:54:11 2023 +0200
 
-    H261: Fix encoding of H261 vmvd
+    ff: fix bitmask for value_string
 
-    Close #18812
+    #18962
 
-    (cherry picked from commit 1844094e07c34447d4ee0c6833a74a38f51bc01a)
+    (cherry picked from commit 1d2336ee4d6cca2a68ea1bc281d350b381b466f8)
 
-commit be29cabbfa
-Author: Joakim Karlsson <oakimk@gmail.com>
-Date:   Thu Jan 19 11:08:22 2023 +0100
-
-    CMake: Update a compiler version check
-
-    (cherry picked from commit c06a38da3158a2ccb375bd516dd5a4922938b235)
-
-commit bb44a97060
+commit adcc148e87
 Author: Gerald Combs <gerald@wireshark.org>
-Date:   Wed Jan 18 14:05:02 2023 -0800
+Date:   Sun Apr 9 16:36:44 2023 +0000
 
-    Version: 4.0.3 → 4.0.4
+    [Automatic update for 2023-04-09]
+
+    Update manuf, services enterprise numbers, translations, and other items.
+
+    services failed.
+
+commit cc9a1e05bb
+Author: Jaap Keuter <jaap.keuter@xs4all.nl>
+Date:   Thu Apr 6 19:18:46 2023 +0200
+
+    DIS: Fix receive state in info column
+
+    Fixes #18967
+
+    (cherry picked from commit ce210404198871770eec197036f1502f0f53dece)
+
+commit 73d3427748
+Author: Gerald Combs <gerald@wireshark.org>
+Date:   Thu Apr 6 14:54:53 2023 -0700
+
+    SMB: Initialize a variable
+
+    Fixes #18934.
+
+    (cherry picked from commit 7482a45b399275094e1ed04530f200469469aeca)
+
+commit 560f328cda
+Author: John Thacker <johnthacker@gmail.com>
+Date:   Fri Mar 10 22:55:54 2023 -0500
+
+    LISP: Don't go past a LCAF payload length
+
+    The LISP Canonical Address Format has a payload length indicator.
+    Use that to create a payload tvb and don't dissect outside the
+    payload length. With fuzzed and malformed packets, this was causing
+    the same bytes to be dissected many times, particularly in the
+    recursive address types.
+
+    A LCAF would be dissected outside the payload region, but then
+    elsewhere the offset was only advanced by the payload length.
+
+    Fix #18900
+
+    (cherry picked from commit b911cf286f495ba068c77b8b2b3445d1a325a819)
+
+commit 648e2a4e16
+Author: Stefan Kimmer <skimmer@s2e-systems.com>
+Date:   Thu Mar 30 14:53:54 2023 +0000
+
+    Add new DDS vendors to the RTPS vendor id list
+
+    (cherry picked from commit 7d5745629594269e9b884cc04614e108968986d5)
+
+commit 9681566329
+Author: Gerald Combs <gerald@wireshark.org>
+Date:   Sun Apr 2 15:29:12 2023 -0700
+
+    GQUIC: Fix a null pointer exception
+
+    Ensure that dissect_gquic_frame_type has a valid info pointer.
+
+    Fixes #18947.
+
+    (cherry picked from commit ee314ace8ae2d2fa8c6f7280231010252054fd7b)
+
+commit 7d67ae32e5
+Author: Gerald Combs <gerald@wireshark.org>
+Date:   Sun Apr 2 16:36:29 2023 +0000
+
+    [Automatic update for 2023-04-02]
+
+    Update manuf, services enterprise numbers, translations, and other items.
+
+    services failed.
+
+commit 322de700d7
+Author: Vadim Yanitskiy <vyanitskiy@sysmocom.de>
+Date:   Fri Mar 31 19:51:03 2023 +0700
+
+    GSM A-bis/OML: fix parsing of IPA NS Link Configuration attribute
+
+    The Destination (SGSN) port and Source (PCU) port are swapped and
+    displayed incorrectly.  The Destination (SGSN) port goes first.
+
+    (cherry picked from commit b226b6b68ecb0602a7513fea365a353444c3cceb)
+
+commit 550ae8eb49
+Author: Jaap Keuter <jaap.keuter@xs4all.nl>
+Date:   Fri Mar 31 08:57:02 2023 +0200
+
+    LAPD: register dissector to allow for lapd reference by name
+
+commit 1ef6a3c2df
+Author: Jaap Keuter <jaap.keuter@xs4all.nl>
+Date:   Thu Mar 30 18:34:22 2023 +0200
+
+    DHCP: Add interpretation of option value 108
+
+    Closes #18943
+
+    (cherry picked from commit 1146a046207fd2e1520370c2138ea0e7bf34a9c6)
+
+commit 50c0178ce7
+Author: Gerald Combs <gerald@wireshark.org>
+Date:   Thu Mar 30 18:49:02 2023 -0700
+
+    GitLab CI: Run the ASan fuzzer for a longer time
+
+    [skip ci]
+
+commit 4a6ab2ac93
+Author: Otto Moerbeek <otto@drijf.net>
+Date:   Wed Mar 29 15:45:03 2023 +0200
+
+    Add more DNS EDE codes
+
+    (cherry picked from commit 128d959e7814600cbb8515a9d826804ed147d4e3)
+
+commit 573ed37d3c
+Author: Gerald Combs <gerald@wireshark.org>
+Date:   Wed Mar 29 11:07:11 2023 -0700
+
+    GitLab CI: Move Valgrind fuzzing to its own resource group
+
+    (cherry picked from commit 79b3bdf8414d80e108b5be0da75b0b03c671b898)
+
+commit b547e7717a
+Author: Gerald Combs <gerald@wireshark.org>
+Date:   Sun Mar 19 15:49:02 2023 -0700
+
+    WCP: Make sure a couple of buffers are initialized
+
+    Fix
+
+        ==14702== Conditional jump or move depends on uninitialised value(s)
+        ==14702==    at 0x7146BF9: dissect_fr_nlpid (packet-fr.c:768)
+        ==14702==    by 0x7146B8F: dissect_fr_uncompressed (packet-fr.c:749)
+        ==14702==    by 0x8675740: call_dissector_through_handle (packet.c:828)
+        ==14702==    by 0x8675973: call_dissector_work (packet.c:919)
+        ==14702==    by 0x8679F45: call_dissector_only (packet.c:3405)
+        ==14702==    by 0x8679F8C: call_dissector_with_data (packet.c:3418)
+        ==14702==    by 0x867A03D: call_dissector (packet.c:3435)
+        ==14702==    by 0x7B86DE5: dissect_wcp (packet-wcp.c:373)
+        ==14702==    by 0x8675740: call_dissector_through_handle (packet.c:828)
+        ==14702==    by 0x8675973: call_dissector_work (packet.c:919)
+        ==14702==    by 0x8676BB7: dissector_try_uint_new (packet.c:1522)
+        ==14702==    by 0x8676C15: dissector_try_uint (packet.c:1546)
+
+    Fixes #18917
+
+    (cherry picked from commit d9a19e1bd7ffdccaa95c5de099efaa3f65895a38)
+
+commit 83354bb24d
+Author: Gerald Combs <gerald@wireshark.org>
+Date:   Sun Mar 26 16:34:19 2023 +0000
+
+    [Automatic update for 2023-03-26]
+
+    Update manuf, services enterprise numbers, translations, and other items.
+
+commit 5e7f940fd1
+Author: Jaap Keuter <jaap.keuter@xs4all.nl>
+Date:   Wed Mar 15 22:21:14 2023 +0100
+
+    sshdump: allow dumpcap capture config without remote interface
+
+    Closes #18904
+
+    (cherry picked from commit 512a1ca2b36cb5e5246b673ce626d607edadc2f1)
+
+commit fdab6fa8ec
+Author: Anders Broman <anders.broman@ericsson.com>
+Date:   Tue Mar 21 16:18:14 2023 +0100
+
+    ITS: Change to ITS_RTCMEM_PROT_VER 1
+
+    Closes #18862
+
+    (cherry picked from commit 81868e7a667ffec6c326fcd0f4509a41c78c4ee7)
+
+commit 3f6650c88d
+Author: Gerald Combs <gerald@wireshark.org>
+Date:   Tue Mar 21 15:53:56 2023 -0700
+
+    GitLab CI: Copy our release dfilter lists
+
+commit e9ede9b66d
+Author: Guy Harris <gharris@sonic.net>
+Date:   Tue Mar 21 16:21:29 2023 -0700
+
+    netscaler: don't allow multiple encapsulations.
+
+    All packets in a NetScaler nstrace file must have the encapsulation
+    appropriate to the version of the file.
+
+    (cherry picked from commit 9599efe6820b8a578cc6ca9ea9e2002fc2806871)
+
+commit fffd6422d4
+Author: Gerald Combs <gerald@wireshark.org>
+Date:   Sun Mar 19 15:42:44 2023 -0700
+
+    HL7: Initialize a variable
+
+    Fix
+
+        ==13918== Conditional jump or move depends on uninitialised value(s)
+        ==13918==    at 0x864F479: get_ascii_string (charsets.c:83)
+        ==13918==    by 0x728501A: dissect_hl7_message (packet-hl7.c:880)
+        ==13918==    by 0x72853A4: dissect_hl7 (packet-hl7.c:967)
+        ==13918==    by 0x867572D: call_dissector_through_handle (packet.c:828)
+        ==13918==    by 0x8675960: call_dissector_work (packet.c:919)
+        ==13918==    by 0x8676BA4: dissector_try_uint_new (packet.c:1522)
+        ==13918==    by 0x7A55D1C: decode_tcp_ports (packet-tcp.c:7295)
+        ==13918==    by 0x7A5619D: process_tcp_payload (packet-tcp.c:7364)
+        ==13918==    by 0x7A564CB: dissect_tcp_payload (packet-tcp.c:7446)
+        ==13918==    by 0x7A5A064: dissect_tcp (packet-tcp.c:8506)
+        ==13918==    by 0x867572D: call_dissector_through_handle (packet.c:828)
+        ==13918==    by 0x8675960: call_dissector_work (packet.c:919)
+
+    (cherry picked from commit 07e56c42f34ac32b320bea51a0fb1df25b8ce5de)
+
+commit 04e506a337
+Author: John Thacker <johnthacker@gmail.com>
+Date:   Sun Mar 19 15:16:39 2023 -0400
+
+    RPCoRDMA: Frame end cleanup for global write offsets
+
+    Add a frame end routine for a global which is assigned to packet
+    scoped memory. It really should be made proto data, but is used
+    in a function in the header (that doesn't take the packet info
+    struct as an argument) and this fix needs to be made in stable
+    branches.
+
+    Fix #18852
+
+    (cherry picked from commit 3c8be14c827f1587da3c2b3bb0d9c04faff57413)
+
+commit 1dee09f9c9
+Author: Guy Harris <gharris@sonic.net>
+Date:   Sun Mar 19 00:16:24 2023 -0700
+
+    netmon: don't allow multiple encapsulations for NetMon 1.x format.
+
+    It has a per-file encapsulation, so fail if an attempt is made to write
+    a packet with a different encapsulation, just as we do with other
+    formats that have a per-file encapsulation, such as libpcap.
+
+    (cherry picked from commit ab8de464c15da0844da641185ad86998e3e6a17e)
+
+commit 0836d6c934
+Author: Guy Harris <gharris@sonic.net>
+Date:   Sat Mar 18 23:46:56 2023 -0700
+
+    editcap: always close the dump file, if we have one, before exiting.
+
+    The file might need to have some writes done after all packets have been
+    written, in order to make the file valid, so, if we get an error from
+    wtap_dump() or process_new_idbs(), close the dump file after reporting
+    the error.  Don't report an error if the close fails - we've already
+    reported one problem.
+
+    In addition, always free up filename, and frames_user_comments, before
+    exiting, if there's anything to be freed.
+
+    While we're at it, fix a comment - in English, they're called "packets",
+    not "packages".
+
+    (backported from commit 8d86509345f7bd03a3eba49abd04e923e60b1ae7)
+
+commit 2dc52a6cf8
+Author: Gerald Combs <gerald@wireshark.org>
+Date:   Sun Mar 19 16:36:02 2023 +0000
+
+    [Automatic update for 2023-03-19]
+
+    Update manuf, services enterprise numbers, translations, and other items.
+
+    services failed.
+
+commit f310605c7b
+Author: Chuck Craft <bubbasnmp@gmail.com>
+Date:   Sun Aug 21 08:00:56 2022 -0500
+
+    spelling: "two pass" -> two-pass
+
+    (cherry picked from commit b60240a8a64fad0f6345033dea114a3878ee2bbf)
+
+commit 6f361b9ff8
+Author: Jaap Keuter <jaap.keuter@xs4all.nl>
+Date:   Sat Mar 18 14:27:49 2023 +0100
+
+    802.11: Heading != Altitude
+
+    (cherry picked from commit 112c2e5f397d25613ba9eeb6458f493c56a88afb)
+
+commit 14cb6c3ba1
+Author: Guy Harris <gharris@sonic.net>
+Date:   Sat Mar 18 17:43:36 2023 -0700
+
+    netmon: fix writing of v1 files to write v1 files.
+
+    The is_v2 argument to netmon_dump_open() is a Boolean, with FALSE
+    meaning "not v2" and TRUE meaning "v2", not a version number.  Don't
+    pass a version number, as that causes both v1 and v2 to be treated as
+    v2.
+
+    (cherry picked from commit 3d9d17ca50ea16f55918bf3a2f18fa03889374be)
+
+commit 8cd1d7676c
+Author: Gerald Combs <gerald@wireshark.org>
+Date:   Mon Mar 13 10:09:22 2023 -0700
+
+    Docbook: Update the Windows installation docs
+
+    Windows packages are now signed by "Wireshark Foundation".
+
+    (cherry picked from commit 621b8dd739a0d0f38898b4cad3475c3dd04fa23e)
+
+commit 7fe0031eea
+Author: Sake Blok <sake@euronet.nl>
+Date:   Sun Mar 12 19:29:58 2023 +0100
+
+    Revert "epan: Allow nested dependent packets"
+
+    This reverts commits:
+    - 7584986438ee9e6d278a72af73551a010a617ecd
+    - 62f9ef9b09084159e2e17aeea7bbb1f24e5bfd37
+    - 60c692f89a8cbdd71d35c6e36c09a647d2660e3c
+
+    as they introduced an ABI breakage within the 4.0 release.
+
+commit e576bbdbcb
+Author: Gerald Combs <gerald@wireshark.org>
+Date:   Sun Mar 12 16:35:05 2023 +0000
+
+    [Automatic update for 2023-03-12]
+
+    Update manuf, services enterprise numbers, translations, and other items.
+
+commit 455014a7b1
+Author: Gerald Combs <gerald@wireshark.org>
+Date:   Thu Mar 9 10:40:47 2023 -0800
+
+    Docs: Fix the Developer's Guide chapter order
+
+    The build intro should be the first chapter in part II.
+
+    (cherry picked from commit 3b7f810f36d909724ab42fec851a4a4db46aa793)
+
+commit 5ba375e224
+Author: Jaap Keuter <jaap.keuter@xs4all.nl>
+Date:   Tue Mar 7 19:44:35 2023 +0100
+
+    netlink: implement new identifiers from Linux 6.2 kernel
+
+    (cherry picked from commit 0e63c25f6694ea45baaaea96c9b6fd4be50be492)
+
+commit 8bccee37fd
+Author: Stig Bjørlykke <stig@bjorlykke.org>
+Date:   Mon Mar 6 09:20:44 2023 +0100
+
+    ieee80211: Save AKM_KEY for tag number 221
+
+    Tag number 221 (Microsoft WPA Information Element) contains an AKM type.
+    Save this to fix wlan decryption when this tag is used by Access Point.
+
+    (cherry picked from commit 7af40c9971b5c8fbb47decf155abfc4045b671de)
+
+commit 6a78aaa367
+Author: Gerald Combs <gerald@wireshark.org>
+Date:   Sun Mar 5 16:36:59 2023 +0000
+
+    [Automatic update for 2023-03-05]
+
+    Update manuf, services enterprise numbers, translations, and other items.
+
+commit 76a38c55c0
+Author: Guy Harris <gharris@sonic.net>
+Date:   Sun Mar 5 00:05:26 2023 -0800
+
+    sharkd: don't report an error if there is no error.
+
+    If dfilter_compile() succeeds, but the filter contains deprecated
+    tokens, don't report an error from dfilter_compile() as a warning, as
+    there *is* no error from dfilter_compile().  Instead, report "Filter
+    contains deprecated tokens".  (Feel free to improve the error text.)
+
+    Fixes the error in #18886.  (See that bug for a note about why it's not
+    a crash in this branch.)
+
+    (backported from commit 3854770f15f20a218270feb332fe45fd404746b3)
+
+commit c9de47c951
+Author: John Thacker <johnthacker@gmail.com>
+Date:   Sat Mar 4 08:38:28 2023 -0500
+
+    VNC: Fix accidental offset increment in RRE
+
+    This was accidentally added in f4242568896a611cfc563c90b57a421ad2805f31
+    and is clearly incorrect: https://www.rfc-editor.org/rfc/rfc6143#section-7.7.3
+
+    Fix #18883
+
+    (cherry picked from commit c7823a14ec27d1ac72f1d6c0d3ec5eb72aa661e6)
+
+commit bd506a911b
+Author: John Thacker <johnthacker@gmail.com>
+Date:   Wed Mar 1 07:41:03 2023 -0500
+
+    UDS: Use wmem to create a string
+
+    Related to #18878
+
+    (cherry picked from commit c9c5617aedf41b8ff0c33d7a9c189a12768f25f8)
+
+commit 91dcbf2f2d
+Author: Gerald Combs <gerald@wireshark.org>
+Date:   Thu Mar 2 13:52:20 2023 -0800
+
+    Tools: Fix the docinfo paths in make-version.py
+
+commit 114dc94f1c
+Author: John Thacker <johnthacker@gmail.com>
+Date:   Thu Mar 2 07:40:23 2023 -0500
+
+    Qt: Sequence diagram comments are not numbers
+
+    The comments in the flow diagrams are conceptually an extra y Axis
+    ticker label on the right. Tell QCustomPlot that we don't want to
+    render things that look like sufficiently large numbers in scientific
+    notation.
+
+    Fix #18879
+
+    (cherry picked from commit 224d8dba97cb63b6096bfb6b9fe19c7c52679c31)
+
+commit c2a32dda8d
+Author: John Thacker <johnthacker@gmail.com>
+Date:   Thu Mar 2 07:58:51 2023 -0500
+
+    Qt: Don't double escape sequence diagram comments
+
+    In the flow diagram, the hint is an ElidedLabel, which now
+    escapes HTML: d9adb6f712a63dca13957802664d37c52ea4181c
+
+    So don't escape the comment before passing it to ElidedLabel, or
+    the double-escaping will cause quotes, angle brackets, etc. to
+    look like HTML entities.
+
+    (cherry picked from commit 36395517d348718ab3af01df9ea058f16a578631)
+
+commit 2eb78755e2
+Author: Gerald Combs <gerald@wireshark.org>
+Date:   Thu Mar 2 13:48:05 2023 -0800
+
+    Version: 4.0.4 → 4.0.5
 
     [skip ci]
