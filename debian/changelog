@@ -8,7 +8,7 @@ wireshark (4.0.5-1) UNRELEASED; urgency=medium
   * Drop 0001-tests-Get-tests-working-with-Python-3.11-except-with.patch
     integrated to the new upstream release.
   * New upstream version 4.0.5
-    - security fixes (Closes: #1033756):
+    - security fixes (Closes: #1034721):
       - RPCoRDMA dissector crash (CVE-2023-1992)
       - LISP dissector large loop (CVE-2023-1993)
       - GQUIC dissector crash (CVE-2023-1994)
