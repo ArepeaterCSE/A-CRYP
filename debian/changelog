@@ -1,4 +1,4 @@
-wireshark (4.0.5-1) UNRELEASED; urgency=medium
+wireshark (4.0.5-1~exp1) experimental; urgency=medium
 
   [ Balint Reczey ]
   * New upstream version 4.0.4
