@@ -1,4 +1,4 @@
-wireshark (4.0.6-1~exp1) UNRELEASED; urgency=medium
+wireshark (4.0.6-1~exp1) experimental; urgency=medium
 
   * New upstream version 4.0.6
     - security fixes:
@@ -11,8 +11,9 @@ wireshark (4.0.6-1~exp1) UNRELEASED; urgency=medium
       - RTPS dissector crash (CVE-2023-0666)
       - IEEE C37.118 Synchrophasor dissector crash (CVE-2023-0668)
       - XRA dissector infinite loop
+  * Fix mismatched Lintian overrides
 
- -- Balint Reczey <balint@balintreczey.hu>  Thu, 25 May 2023 17:05:34 +0200
+ -- Balint Reczey <balint@balintreczey.hu>  Thu, 25 May 2023 23:49:45 +0200
 
 wireshark (4.0.5-1~exp1) experimental; urgency=medium
 
