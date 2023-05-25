@@ -1,3 +1,19 @@
+wireshark (4.0.6-1~exp1) UNRELEASED; urgency=medium
+
+  * New upstream version 4.0.6
+    - security fixes:
+      - Candump log file parser crash (CVE-2023-2855)
+      - BLF file parser crash (CVE-2023-2857)
+      - GDSDB dissector infinite loop
+      - NetScaler file parser crash (CVE-2023-2858)
+      - VMS TCPIPtrace file parser crash (CVE-2023-2856)
+      - BLF file parser crash (CVE-2023-2854)
+      - RTPS dissector crash (CVE-2023-0666)
+      - IEEE C37.118 Synchrophasor dissector crash (CVE-2023-0668)
+      - XRA dissector infinite loop
+
+ -- Balint Reczey <balint@balintreczey.hu>  Thu, 25 May 2023 17:05:34 +0200
+
 wireshark (4.0.5-1~exp1) experimental; urgency=medium
 
   [ Balint Reczey ]
