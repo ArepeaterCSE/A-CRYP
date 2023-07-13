@@ -1,3 +1,12 @@
+wireshark (4.0.7-1) UNRELEASED; urgency=medium
+
+  * New upstream version
+    - security fixes:
+      - Kafka dissector crash
+      - iSCSI dissector crash
+
+ -- Balint Reczey <balint@balintreczey.hu>  Thu, 13 Jul 2023 15:16:03 +0200
+
 wireshark (4.0.6-1) unstable; urgency=medium
 
   * Upload to unstable
