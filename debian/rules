@@ -76,7 +76,7 @@ override_dh_fixperms-arch:
 override_dh_auto_test:
 ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
 	$(MAKE) -C obj-* test-programs
-ifneq (,$(filter armel armhf mips mipsel s390x,$(DEB_HOST_ARCH)))
+ifneq (,$(filter armel armhf hppa mips mipsel s390x,$(DEB_HOST_ARCH)))
 	# reported as https://gitlab.com/wireshark/wireshark/-/issues/15945
 	-dh_auto_test
 else
