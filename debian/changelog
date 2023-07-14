@@ -1,11 +1,14 @@
-wireshark (4.0.7-1) UNRELEASED; urgency=medium
+wireshark (4.0.7-1) unstable; urgency=medium
 
   * New upstream version
     - security fixes:
-      - Kafka dissector crash
-      - iSCSI dissector crash
+      - Kafka dissector crash (CVE-2023-3648)
+      - iSCSI dissector crash (CVE-2023-3649)
+  * Drop wireshark-gtk transitional package (Closes: #1038267)
+  * Ignore test failure on hppa, like on many other exotic architectures
+    (Closes: #1025875)
 
- -- Balint Reczey <balint@balintreczey.hu>  Thu, 13 Jul 2023 15:16:03 +0200
+ -- Balint Reczey <balint@balintreczey.hu>  Fri, 14 Jul 2023 23:03:18 +0200
 
 wireshark (4.0.6-1) unstable; urgency=medium
 
