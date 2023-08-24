@@ -1,13 +1,13 @@
-wireshark (4.0.8-1) UNRELEASED; urgency=medium
+wireshark (4.0.8-1) unstable; urgency=medium
 
   * New upstream version
     - security fixes:
-      - CBOR dissector crash
-      - BT SDP dissector infinite loop
-      - BT SDP dissector memory leak
+      - CBOR dissector crash (CVE-2023-4512)
+      - BT SDP dissector infinite loop (CVE-2023-4511)
+      - BT SDP dissector memory leak (CVE-2023-4513)
       - CP2179 dissector crash
 
- -- Balint Reczey <balint@balintreczey.hu>  Thu, 24 Aug 2023 13:43:15 +0200
+ -- Balint Reczey <balint@balintreczey.hu>  Thu, 24 Aug 2023 15:44:26 +0200
 
 wireshark (4.0.7-1) unstable; urgency=medium
 
