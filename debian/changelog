@@ -1,10 +1,10 @@
-wireshark (4.0.10-1) UNRELEASED; urgency=medium
+wireshark (4.0.10-1) unstable; urgency=medium
 
   * New upstream version
     - security fixes:
       - RTPS dissector memory leak (CVE-2023-5371)
 
- -- Balint Reczey <balint@balintreczey.hu>  Thu, 05 Oct 2023 15:11:16 +0200
+ -- Balint Reczey <balint@balintreczey.hu>  Thu, 05 Oct 2023 15:51:56 +0200
 
 wireshark (4.0.8-1) unstable; urgency=medium
 
