@@ -33,6 +33,7 @@ editcap - Edit and/or translate the format of capture files
 [ *--discard-all-secrets* ]
 [ *--capture-comment* <comment> ]
 [ *--discard-capture-comment* ]
+[ *--discard-packet-comments* ]
 __infile__
 __outfile__
 [ __packet#__[-__packet#__] ... ]
@@ -45,6 +46,7 @@ __outfile__
 [ *-V* ]
 [ *-I* <bytes to ignore> ]
 [ *--skip-radiotap-header* ]
+[ *--set-unused* ]
 __infile__
 __outfile__
 
@@ -245,10 +247,7 @@ is the *pcapng* format.
 --
 
 -h|--help::
-+
---
-Prints the version and options and exits.
---
+Print the version number and options and exit.
 
 -i  <seconds per file>::
 +
@@ -408,10 +407,7 @@ packet, you will need od(1)/xref:text2pcap.html[text2pcap](1).
 --
 
 -v|--version::
-+
---
-Print the version and exit.
---
+Print the full version information and exit.
 
 -V::
 +
@@ -487,6 +483,22 @@ currently only displays the first comment of a capture file.
 --
 Discard all capture file comments from the input file when writing the output
 file. Does not discard comments added by *--capture-comment* in the same
+command line.
+--
+
+--set-unused::
++
+--
+Set the unused bytes (if any) to zero in SLL link type. Useful when when checking for duplicates.
+As the unused bytes can be anything. When the packet traverses the device stack
+for bonded interfaces on Linux for example.
+--
+
+--discard-packet-comments::
++
+--
+Discard all packet comments from the input file when writing the output
+file. Does not discard comments added by *-a* in the same
 command line.
 --
 
