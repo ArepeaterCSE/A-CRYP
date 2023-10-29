@@ -1,3 +1,11 @@
+wireshark (4.2.0~rc3-1~exp0) UNRELEASED; urgency=medium
+
+  * New major upstream version
+  * Update SO versions
+  * debian/*.symbols: Update symbols
+
+ -- Balint Reczey <balint@balintreczey.hu>  Sun, 29 Oct 2023 21:26:46 +0100
+
 wireshark (4.0.10-1) unstable; urgency=medium
 
   * New upstream version
