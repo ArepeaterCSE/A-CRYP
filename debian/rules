@@ -49,6 +49,7 @@ override_dh_dwz:
 
 override_dh_auto_install-arch:
 	dh_auto_install -a
+	$(MAKE) DESTDIR=$(CURDIR)/debian/tmp -C $(CURDIR)/obj-* install-headers
 	rm -f debian/*.shlibs
 	mkdir -p $(CURDIR)/debian/tmp/etc/wireshark/
 
