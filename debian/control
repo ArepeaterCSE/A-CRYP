@@ -2,11 +2,11 @@ Source: wireshark
 Maintainer: Balint Reczey <balint@balintreczey.hu>
 Section: net
 Priority: optional
-Build-Depends: qtbase5-dev,
-               qtbase5-dev-tools,
-               qttools5-dev,
-               qttools5-dev-tools,
-               qtmultimedia5-dev,
+Build-Depends: qt6-5compat-dev,
+               qt6-base-dev,
+               qt6-base-dev-tools,
+               qt6-multimedia-dev,
+               qt6-tools-dev,
                libpcap0.8-dev,
                flex,
                libz-dev,
