@@ -1,3 +1,2 @@
 debian/maxmind_db_paths /usr/share/wireshark
-etc/wireshark/init.lua
 usr/share/wireshark/*
