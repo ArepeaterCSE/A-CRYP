@@ -1,10 +1,24 @@
 wireshark (4.2.0~rc3-1~exp0) UNRELEASED; urgency=medium
 
+  [ Atila KOÇ ]
+  * Turkish debconf translation update (Closes: #1032116)
+
+  [ Balint Reczey ]
   * New major upstream version
   * Update SO versions
   * debian/*.symbols: Update symbols
+  * debian/control: Build-depend on libnghttp3-dev
+  * debian/control: Build-depend on Qt6 development packages
+  * debian/control: Build-depend on python3-pytest and python3-pytest-xdist
+  * debian/rules: Install headers using upstream's install-headers target
+  * debian/wireshark-dev.install: Update path of cmake files
+  * debian/wireshark-common.manpages: Don't ship dftest.1.
+    Upstream does not ship this file anymore.
+  * debian/copyright: Update license of ws_strptime.c
+  * Don't ship /etc/init.lua. Also remove the conffile from the system and
+    add a NEWS entry about the change.
 
- -- Balint Reczey <balint@balintreczey.hu>  Sun, 29 Oct 2023 21:26:46 +0100
+ -- Balint Reczey <balint@balintreczey.hu>  Wed, 01 Nov 2023 20:36:39 +0100
 
 wireshark (4.0.10-1) unstable; urgency=medium
 
