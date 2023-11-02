@@ -1,4 +1,4 @@
-wireshark (4.2.0~rc3-1~exp0) UNRELEASED; urgency=medium
+wireshark (4.2.0~rc3-1~exp0) experimental; urgency=medium
 
   [ Atila KOÇ ]
   * Turkish debconf translation update (Closes: #1032116)
@@ -17,8 +17,9 @@ wireshark (4.2.0~rc3-1~exp0) UNRELEASED; urgency=medium
   * debian/copyright: Update license of ws_strptime.c
   * Don't ship /etc/init.lua. Also remove the conffile from the system and
     add a NEWS entry about the change.
+  * Update lintian overrides
 
- -- Balint Reczey <balint@balintreczey.hu>  Wed, 01 Nov 2023 20:36:39 +0100
+ -- Balint Reczey <balint@balintreczey.hu>  Thu, 02 Nov 2023 07:27:47 +0100
 
 wireshark (4.0.10-1) unstable; urgency=medium
 
