@@ -1,3 +1,9 @@
+wireshark (4.2.0~rc3-1~exp1) experimental; urgency=medium
+
+  * Relax embedded-library Lintian override to please FTP Master
+
+ -- Balint Reczey <balint@balintreczey.hu>  Sat, 04 Nov 2023 20:00:35 +0100
+
 wireshark (4.2.0~rc3-1~exp0) experimental; urgency=medium
 
   [ Atila KOÇ ]
