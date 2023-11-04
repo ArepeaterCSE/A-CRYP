@@ -1,5 +1,5 @@
-# not a library, just data processed at build time
-libwireshark17: embedded-library ieee-data [usr/lib/*/libwireshark.so.*]
+# ieee-data is not a library, just data processed at build time
+libwireshark17: embedded-library
 
 # small plugins
 libwireshark17: library-not-linked-against-libc [usr/lib/*/wireshark/plugins/*/codecs/g7*.so]
