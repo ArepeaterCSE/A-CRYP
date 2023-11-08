@@ -1,3 +1,4 @@
+obj-*/config.h usr/include/wireshark
 tools/asn2deb usr/bin
 tools/asn2wrs.py usr/share/pyshared
 tools/idl2deb usr/bin
