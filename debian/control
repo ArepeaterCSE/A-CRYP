@@ -127,6 +127,7 @@ Package: wireshark-dev
 Architecture: any
 Section: devel
 Depends: ${misc:Depends},
+         ${shlibs:Depends},
          omniidl,
          libpcap0.8-dev,
          libglib2.0-dev,
