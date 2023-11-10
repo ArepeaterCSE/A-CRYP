@@ -33,6 +33,8 @@ Build-Depends: qt6-5compat-dev,
                liblua5.2-dev,
                libsmi2-dev,
                libmaxminddb-dev,
+               libopencore-amrnb-dev,
+               libopus-dev,
                libsystemd-dev,
                libnl-genl-3-dev [linux-any],
                libnl-route-3-dev [linux-any],
@@ -50,7 +52,8 @@ Build-Depends: qt6-5compat-dev,
                libbrotli-dev,
                libspeexdsp-dev,
                libminizip-dev,
-               libbcg729-dev
+               libbcg729-dev,
+               libxkbcommon-dev
 Build-Conflicts: libsnmp4.2-dev,
                  libsnmp-dev
 Standards-Version: 4.6.0.1
