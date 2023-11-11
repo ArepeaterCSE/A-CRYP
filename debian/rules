@@ -55,7 +55,7 @@ override_dh_auto_install-arch:
 
 override_dh_auto_install-indep:
 	dh_auto_install -i
-	rm -rf $(CURDIR)/debian/tmp/usr/share/wireshark/COPYING
+	rm -rf $(CURDIR)/debian/tmp/usr/share/doc/wireshark/COPYING
 	cp debian/license-text-about-dialog $(CURDIR)/debian/tmp/usr/share/wireshark/ABOUT.GPL
 
 override_dh_install-arch:
