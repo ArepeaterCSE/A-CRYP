@@ -182,7 +182,8 @@ Depends: ${shlibs:Depends},
          ${misc:Depends}
 Pre-Depends: ${misc:Pre-Depends}
 Description: network packet dissection utilities library -- shared library
- The libwsutil library provides utility functions for libwireshark15.
+ The libwsutil library provides utility functions for Wireshark and related
+ binaries and shared libraries.
 
 Package: libwsutil-dev
 Architecture: any
@@ -192,7 +193,8 @@ Depends: ${misc:Depends},
 Breaks: libwireshark-dev (<< 3.7.0~)
 Replaces: libwireshark-dev (<< 3.7.0~)
 Description: network packet dissection utilities library -- development files
- The libwsutil library provides utility functions for libwireshark6.
+ The libwsutil library provides utility functions for Wireshark and related
+ binaries and shared libraries.
  .
  This package contains the static library and the C header files that are
  needed for applications to use the libwsutil library.
