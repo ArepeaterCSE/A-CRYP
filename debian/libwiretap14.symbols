@@ -195,3 +195,4 @@ libwiretap.so.14 libwiretap14 #MINVER#
  wtap_tsprec_string@Base 1.99.9
  wtap_uses_lua_filehandler@Base 3.5.1
  wtap_write_shb_comment@Base 1.9.1
+* Build-Depends-Package: libwiretap-dev

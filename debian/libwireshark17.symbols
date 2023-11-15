@@ -2192,3 +2192,4 @@ libwireshark.so.17 libwireshark17 #MINVER#
  xml_get_cdata@Base 1.9.1
  xml_get_tag@Base 1.9.1
  zbee_zcl_init_cluster@Base 2.5.2
+* Build-Depends-Package: libwireshark-dev

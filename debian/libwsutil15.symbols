@@ -529,3 +529,4 @@ libwsutil.so.15 libwsutil15 #MINVER#
  ws_utf8_truncate@Base 4.1.0
  ws_vadd_crash_info@Base 2.5.2
  ws_xton@Base 1.12.0~rc1
+* Build-Depends-Package: libwsutil-dev
