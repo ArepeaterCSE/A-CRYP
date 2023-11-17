@@ -13,8 +13,9 @@ wireshark (4.2.0~rc3-1~exp2) UNRELEASED; urgency=medium
   * debian/control: Build depend on libopencore-amrnb-dev, libopus-dev and
     libxkbcommon-dev
   * debian/control: Extend description of libwsutil to keep Lintian happy
+  * debian/*.symbols: Add Build-Depends-Package tag
 
- -- Balint Reczey <balint@balintreczey.hu>  Sat, 11 Nov 2023 12:37:59 +0100
+ -- Balint Reczey <balint@balintreczey.hu>  Fri, 17 Nov 2023 10:30:12 +0100
 
 wireshark (4.2.0~rc3-1~exp1) experimental; urgency=medium
 
