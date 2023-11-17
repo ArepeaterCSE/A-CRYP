@@ -1,11 +1,11 @@
-wireshark (4.0.11-1) unstable; urgency=medium
+wireshark (4.0.11-1~deb12u1) bookworm-security; urgency=medium
 
   * New upstream version
     - security fixes:
-      - SSH dissector crash
-      - NetScreen file parser crash
+      - SSH dissector crash (CVE-2023-6174)
+      - NetScreen file parser crash (CVE-2023-6175)
 
- -- Balint Reczey <balint@balintreczey.hu>  Fri, 17 Nov 2023 08:40:50 +0100
+ -- Balint Reczey <balint@balintreczey.hu>  Fri, 17 Nov 2023 13:38:45 +0100
 
 wireshark (4.0.10-1) unstable; urgency=medium
 
