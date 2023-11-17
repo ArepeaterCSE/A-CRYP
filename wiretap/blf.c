@@ -111,7 +111,7 @@ blf_free_channel_to_iface_entry(gpointer data) {
 
 static gint64
 blf_calc_key_value(int pkt_encap, guint16 channel, guint16 hwchannel) {
-    return ((gint64)pkt_encap << 32) | ((gint64)hwchannel << 16) | channel;
+    return (gint64)(((guint64)pkt_encap << 32) | ((guint64)hwchannel << 16) | (guint64)channel);
 }
 
 static void add_interface_name(wtap_block_t *int_data, int pkt_encap, guint16 channel, guint16 hwchannel, gchar *name) {
@@ -1000,16 +1000,25 @@ blf_init_rec(blf_params_t *params, guint32 flags, guint64 object_timestamp, int 
         break;
 
     default:
-        /*
-         * XXX - report this as an error?
-         *
-         * Or provide a mechanism to allow file readers to report
-         * a warning (an error that the reader tries to work
-         * around and that the caller should report)?
-         */
-        ws_debug("I don't understand the flags 0x%x", flags);
-        params->rec->tsprec = WTAP_TSPREC_NSEC;
-        object_timestamp = 0;
+        if (flags == 0 && object_timestamp == 0) {
+            /* This is not an error, but is used for metadata at the beginning of the file. */
+            params->rec->tsprec = WTAP_TSPREC_NSEC;
+            object_timestamp = params->blf_data->start_offset_ns;
+        }
+        else {
+            /*
+             * XXX - report this as an error?
+             *
+             * Or provide a mechanism to allow file readers to report
+             * a warning (an error that the reader tries to work
+             * around and that the caller should report)?
+             *
+             * Set the timestamp to params->blf_data->start_offset_ns also here?
+             */
+            ws_debug("Unknown combination of flags and timestamp (0x%x, %" PRIu64 ")", flags, object_timestamp);
+            params->rec->tsprec = WTAP_TSPREC_NSEC;
+            object_timestamp = 0;
+        }
         break;
     }
     params->rec->ts.secs = object_timestamp / (1000 * 1000 * 1000);
@@ -1288,13 +1297,12 @@ blf_read_canmessage(blf_params_t *params, int *err, gchar **err_info, gint64 blo
 
     guint32  canid;
     guint8   payload_length;
-    guint8   payload_length_valid;
 
     if (object_length < (data_start - block_start) + (int) sizeof(canheader)) {
         *err = WTAP_ERR_BAD_FILE;
-        *err_info = ws_strdup_printf("blf: %s: not enough bytes for canfd header in object",
+        *err_info = ws_strdup_printf("blf: %s: not enough bytes for can header in object",
                                     can_message2 ? "CAN_MESSAGE2" : "CAN_MESSAGE");
-        ws_debug("not enough bytes for canfd header in object");
+        ws_debug("not enough bytes for can header in object");
         return FALSE;
     }
 
@@ -1304,9 +1312,7 @@ blf_read_canmessage(blf_params_t *params, int *err, gchar **err_info, gint64 blo
     }
     fix_endianness_blf_canmessage(&canheader);
 
-    if (canheader.dlc > 15) {
-        canheader.dlc = 15;
-    }
+    canheader.dlc &= 0x0f;
 
     payload_length = canheader.dlc;
     if (payload_length > 8) {
@@ -1314,33 +1320,26 @@ blf_read_canmessage(blf_params_t *params, int *err, gchar **err_info, gint64 blo
         payload_length = 8;
     }
 
-    payload_length_valid = payload_length;
-
-    if (payload_length_valid > object_length - (data_start - block_start)) {
-        ws_debug("shortening CAN payload because buffer is too short!");
-        payload_length_valid = (guint8)(object_length - (data_start - block_start));
-    }
-
     canid = canheader.id;
 
     if ((canheader.flags & BLF_CANMESSAGE_FLAG_RTR) == BLF_CANMESSAGE_FLAG_RTR) {
         canid |= CAN_RTR_FLAG;
-        payload_length_valid = 0;
+        payload_length = 0;
     }
 
-    if (!blf_can_fill_buf_and_rec(params, err, err_info, canid, payload_length, payload_length_valid, data_start + sizeof(canheader), flags, object_timestamp, canheader.channel)) {
+    if (!blf_can_fill_buf_and_rec(params, err, err_info, canid, payload_length, payload_length, data_start + sizeof(canheader), flags, object_timestamp, canheader.channel)) {
         return FALSE;
     }
 
     /* actually, we do not really need the data, right now.... */
     if (can_message2) {
-        if (object_length < (data_start - block_start) + (int) sizeof(canheader) + payload_length_valid + (int) sizeof(can2trailer)) {
+        if (object_length < (data_start - block_start) + (int) sizeof(canheader) + 8 + (int) sizeof(can2trailer)) {
             *err = WTAP_ERR_BAD_FILE;
             *err_info = ws_strdup_printf("blf: CAN_MESSAGE2: not enough bytes for can message 2 trailer");
             ws_debug("not enough bytes for can message 2 trailer");
             return FALSE;
         }
-        if (!blf_read_bytes(params, data_start + sizeof(canheader) + payload_length_valid, &can2trailer, sizeof(can2trailer), err, err_info)) {
+        if (!blf_read_bytes(params, data_start + sizeof(canheader) + 8, &can2trailer, sizeof(can2trailer), err, err_info)) {
             ws_debug("not enough bytes for can message 2 trailer in file");
             return FALSE;
         }
@@ -1374,9 +1373,7 @@ blf_read_canfdmessage(blf_params_t *params, int *err, gchar **err_info, gint64 b
     }
     fix_endianness_blf_canfdmessage(&canheader);
 
-    if (canheader.dlc > 15) {
-        canheader.dlc = 15;
-    }
+    canheader.dlc &= 0x0f;
 
     canfd = (canheader.canfdflags & BLF_CANFDMESSAGE_CANFDFLAG_EDL) == BLF_CANFDMESSAGE_CANFDFLAG_EDL;
     if (canfd) {
@@ -1388,23 +1385,23 @@ blf_read_canfdmessage(blf_params_t *params, int *err, gchar **err_info, gint64 b
         payload_length = can_dlc_to_length[canheader.dlc];
     }
 
-    payload_length_valid = payload_length;
-
-    if (payload_length_valid > canheader.validDataBytes) {
+    if (payload_length > canheader.validDataBytes) {
         ws_debug("shortening canfd payload because valid data bytes shorter!");
-        payload_length_valid = canheader.validDataBytes;
-    }
-
-    if (payload_length_valid > object_length - (data_start - block_start) + sizeof(canheader)) {
-        ws_debug("shortening can payload because buffer is too short!");
-        payload_length_valid = (guint8)(object_length - (data_start - block_start));
+        payload_length = canheader.validDataBytes;
     }
 
     canid = canheader.id;
 
     if (!canfd && (canheader.flags & BLF_CANMESSAGE_FLAG_RTR) == BLF_CANMESSAGE_FLAG_RTR) {
         canid |= CAN_RTR_FLAG;
-        payload_length_valid = 0;
+        payload_length = 0; /* Should already be zero from validDataBytes */
+    }
+
+    payload_length_valid = payload_length;
+
+    if (payload_length_valid > object_length - (data_start - block_start) + sizeof(canheader)) {
+        ws_debug("shortening can payload because buffer is too short!");
+        payload_length_valid = (guint8)(object_length - (data_start - block_start));
     }
 
     if (!blf_can_fill_buf_and_rec(params, err, err_info, canid, payload_length, payload_length_valid, data_start + sizeof(canheader), flags, object_timestamp, canheader.channel)) {
@@ -1438,10 +1435,7 @@ blf_read_canfdmessage64(blf_params_t *params, int *err, gchar **err_info, gint64
     }
     fix_endianness_blf_canfdmessage64(&canheader);
 
-
-    if (canheader.dlc > 15) {
-        canheader.dlc = 15;
-    }
+    canheader.dlc &= 0x0f;
 
     canfd = (canheader.flags & BLF_CANFDMESSAGE64_FLAG_EDL) == BLF_CANFDMESSAGE64_FLAG_EDL;
     if (canfd) {
@@ -1453,23 +1447,23 @@ blf_read_canfdmessage64(blf_params_t *params, int *err, gchar **err_info, gint64
         payload_length = can_dlc_to_length[canheader.dlc];
     }
 
-    payload_length_valid = payload_length;
-
-    if (payload_length_valid > canheader.validDataBytes) {
+    if (payload_length > canheader.validDataBytes) {
         ws_debug("shortening canfd payload because valid data bytes shorter!");
-        payload_length_valid = canheader.validDataBytes;
-    }
-
-    if (payload_length_valid > object_length - (data_start - block_start)) {
-        ws_debug("shortening can payload because buffer is too short!");
-        payload_length_valid = (guint8)(object_length - (data_start - block_start));
+        payload_length = canheader.validDataBytes;
     }
 
     canid = canheader.id;
 
     if (!canfd && (canheader.flags & BLF_CANFDMESSAGE64_FLAG_REMOTE_FRAME) == BLF_CANFDMESSAGE64_FLAG_REMOTE_FRAME) {
         canid |= CAN_RTR_FLAG;
-        payload_length_valid = 0;
+        payload_length = 0; /* Should already be zero from validDataBytes */
+    }
+
+    payload_length_valid = payload_length;
+
+    if (payload_length_valid > object_length - (data_start - block_start)) {
+        ws_debug("shortening can payload because buffer is too short!");
+        payload_length_valid = (guint8)(object_length - (data_start - block_start));
     }
 
     if (!blf_can_fill_buf_and_rec(params, err, err_info, canid, payload_length, payload_length_valid, data_start + sizeof(canheader), flags, object_timestamp, canheader.channel)) {
@@ -2125,14 +2119,16 @@ blf_read_apptextmessage(blf_params_t *params, int *err, gchar **err_info, gint64
 
         wtap_buffer_append_epdu_end(params->buf);
 
-        ws_buffer_assure_space(params->buf, apptextheader.textLength + 1);
-        ws_buffer_append(params->buf, text, apptextheader.textLength + 1);
+        ws_buffer_assure_space(params->buf, apptextheader.textLength); /* The dissector doesn't need NULL-terminated strings */
+        ws_buffer_append(params->buf, text, apptextheader.textLength);
 
         /* We'll write this as a WS UPPER PDU packet with a text blob */
         blf_init_rec(params, flags, object_timestamp, WTAP_ENCAP_WIRESHARK_UPPER_PDU, 0, UINT16_MAX, (guint32)ws_buffer_length(params->buf), (guint32)ws_buffer_length(params->buf));
         g_free(text);
         return apptextheader.source;
+        break;
     default:
+        g_free(text);
         return BLF_APPTEXT_CHANNEL; /* Cheat - no block to write */;
         break;
     }
@@ -2146,8 +2142,8 @@ blf_read_ethernet_status(blf_params_t* params, int* err, gchar** err_info, gint6
 
     if (object_length < (data_start - block_start) + (int)sizeof(ethernet_status_header)) {
         *err = WTAP_ERR_BAD_FILE;
-        *err_info = ws_strdup_printf("blf: ETHERNET_STATUS: not enough bytes for apptext header in object");
-        ws_debug("not enough bytes for apptext header in object");
+        *err_info = ws_strdup_printf("blf: ETHERNET_STATUS: not enough bytes for ethernet status header in object");
+        ws_debug("not enough bytes for ethernet status header in object");
         return FALSE;
     }
 
