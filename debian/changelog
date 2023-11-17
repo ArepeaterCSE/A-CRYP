@@ -1,3 +1,12 @@
+wireshark (4.0.11-1) unstable; urgency=medium
+
+  * New upstream version
+    - security fixes:
+      - SSH dissector crash
+      - NetScreen file parser crash
+
+ -- Balint Reczey <balint@balintreczey.hu>  Fri, 17 Nov 2023 08:40:50 +0100
+
 wireshark (4.0.10-1) unstable; urgency=medium
 
   * New upstream version
