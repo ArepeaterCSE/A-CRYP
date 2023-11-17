@@ -7,14 +7,16 @@ include::../docbook/attributes.adoc[]
 // Asciidoctor Syntax Quick Reference:
 // https://asciidoctor.org/docs/asciidoc-syntax-quick-reference/
 
-This is the third release candidate for Wireshark 4.2.
-
 == What is Wireshark?
 
 Wireshark is the world’s most popular network protocol analyzer.
 It is used for troubleshooting, analysis, development and education.
 
 == What’s New
+
+This is the first major Wireshark release under the Wireshark Foundation, a nonprofit which hosts Wireshark and promotes protocol analysis educaton.
+The foundation depends on your contributions in order to do its work.
+If you or your employer would like to contribute or become a sponsor, please visit https://wiresharkfoundation.org[wiresharkfoundation.org].
 
 // Add a summary of **major** changes here.
 // Add other changes to "New and Updated Features" below.
@@ -53,6 +55,8 @@ SSLKEYLOGFILE environment variable set to the appropriate value.
 
 Windows installer file names now have the format Wireshark-<version>-<architecture>.exe.
 
+Wireshark now supports the Korean language.
+
 Many other improvements have been made.
 See the “New and Updated Features” section below for more details.
 
@@ -71,6 +75,10 @@ The following bugs have been fixed:
 //* Wireshark grabs your ID at 3 am, goes to Waffle House, and insults people.
 
 === New and Updated Features
+
+The following features are new (or have been significantly updated) since version 4.2.0rc3:
+
+* Nothing of note.
 
 The following features are new (or have been significantly updated) since version 4.2.0rc2:
 
