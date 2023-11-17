@@ -2081,6 +2081,7 @@ dbref		2365/tcp/udp
 qip-login	2366/tcp/udp
 service-ctrl	2367/tcp/udp	# Service Control
 opentable	2368/tcp/udp	# OpenTable
+bif-p2p		2369/tcp/udp	# Blockchain Identifier InFrastructure P2P
 l3-hbmon	2370/tcp/udp	# L3-HBMon
 rda		2371/tcp	# Remote Device Access
 lanmessenger	2372/tcp/udp	# LanMessenger
@@ -5211,6 +5212,7 @@ senomix06	8057/tcp/udp	# Senomix Timesheets Client [1 year assignment]
 senomix07	8058/tcp/udp	# Senomix Timesheets Client [1 year assignment]
 senomix08	8059/tcp/udp	# Senomix Timesheets Client [1 year assignment]
 aero		8060/udp	# Asymmetric Extended Route Optimization (AERO)
+nikatron-dev	8061/tcp	# Nikatron Device Protocol
 toad-bi-appsrvr	8066/tcp	# Toad BI Application Server
 infi-async	8067/tcp	# Infinidat async replication
 ucs-isc		8070/tcp	# Oracle Unified Communication Suite's Indexed Search Converter
@@ -5312,6 +5314,7 @@ pcsync-https	8443/tcp/udp	# PCsync HTTPS
 pcsync-http	8444/tcp/udp	# PCsync HTTP
 copy		8445/tcp	# Port for copy peer sync feature
 copy-disc	8445/udp	# Port for copy discovery
+matrix-fed	8448/tcp	# Matrix Federation Protocol
 npmp		8450/tcp/udp
 nexentamv	8457/tcp	# Nexenta Management GUI
 cisco-avp	8470/tcp	# Cisco Address Validation Protocol
@@ -5337,6 +5340,7 @@ canon-bjnp4	8614/tcp/udp	# Canon BJNP Port 4
 imink		8615/tcp	# Imink Service Control
 monetra		8665/tcp	# Monetra
 monetra-admin	8666/tcp	# Monetra Administrative Access
+spartan		8668/tcp	# Spartan management
 msi-cps-rm	8675/tcp	# Motorola Solutions Customer Programming Software for Radio Management
 msi-cps-rm-disc	8675/udp	# Motorola Solutions Customer Programming Software for Radio Management Discovery
 sun-as-jmxrmi	8686/tcp/udp	# Sun App Server - JMX/RMI
@@ -5760,6 +5764,7 @@ dsmcc-passthru	13820/tcp/udp	# DSMCC Pass-Thru Messages
 dsmcc-download	13821/tcp/udp	# DSMCC Download Protocol
 dsmcc-ccp	13822/tcp/udp	# DSMCC Channel Change Protocol
 bmdss		13823/tcp	# Blackmagic Design Streaming Server
+a-trust-rpc	13832/tcp	# Certificate Management and Issuing
 ucontrol	13894/tcp/udp	# Ultimate Control communication protocol
 dta-systems	13929/tcp/udp	# D-TA SYSTEMS
 medevolve	13930/tcp	# MedEvolve Port Requester

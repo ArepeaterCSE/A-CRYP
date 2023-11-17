@@ -107,13 +107,6 @@ Description: network traffic analyzer - Qt version
  .
  This package provides the Qt version of Wireshark.
 
-Package: wireshark-gtk
-Architecture: any
-Depends: ${misc:Depends},
-         wireshark-qt (>= 3.0.0~)
-Description: transitional dummy package
- This is a transitional dummy package. It can safely be removed.
-
 Package: tshark
 Architecture: any
 Depends: ${shlibs:Depends},

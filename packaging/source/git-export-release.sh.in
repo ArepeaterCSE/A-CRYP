@@ -44,7 +44,7 @@ TARBALL="${DESTDIR}/wireshark-${PROJECT_VERSION}.tar.xz"
 # A tarball produced by 'git archive' will have the $Format string
 # substituted due to the use of 'export-subst' in .gitattributes.
 # shellcheck disable=SC2016
-COMMIT='ac2f5a01286addcb34ffb204e1eeb5fd8ccdb85c'
+COMMIT='9313445cab119c38487ed8a22fcbfb6af2e6a7e8'
 
 if [[ $COMMIT != \$F* ]] ; then
     # This file was extracted from a tarball produced by git archive
@@ -72,11 +72,14 @@ if [[ $COMMIT != \$F* ]] ; then
     exit 1
 fi
 
-COMMIT="${CI_COMMIT_SHA:-HEAD}"
-
 STASH_ID=$(git stash create || echo "")
+
 if [[ -n "$STASH_ID" ]] ; then
+    echo "Setting commit from stash $STASH_ID"
     COMMIT="$STASH_ID"
+else
+    echo "Setting commit from HEAD"
+    COMMIT="HEAD"
 fi
 
 if [ -f "$TARBALL" ] ; then
