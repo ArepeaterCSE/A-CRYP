@@ -1,3 +1,9 @@
+wireshark (4.2.0-1) unstable; urgency=medium
+
+  * Merge wireshark-qt to the wireshark package
+
+ -- Balint Reczey <balint@balintreczey.hu>  Thu, 23 Nov 2023 18:33:15 +0100
+
 wireshark (4.2.0-1~exp0) experimental; urgency=medium
 
   * Ship /usr/include/wireshark/config.h in wireshark-dev.
