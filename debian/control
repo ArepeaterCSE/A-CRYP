@@ -89,8 +89,8 @@ Architecture: any
 Depends: ${shlibs:Depends},
          ${misc:Depends},
          wireshark-common (= ${binary:Version}),
-         libqt5svg5
-Recommends: libqt5multimedia5-plugins
+         libqt6svg6
+Recommends: libqt6multimedia6
 Breaks: wireshark-qt,
         wireshark-gtk (<< 3.0.0~)
 Replaces: wireshark-qt,
