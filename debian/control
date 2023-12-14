@@ -91,9 +91,9 @@ Depends: ${shlibs:Depends},
          wireshark-common (= ${binary:Version}),
          libqt6svg6
 Recommends: libqt6multimedia6
-Breaks: wireshark-qt,
+Conflicts: wireshark-qt (<< 4.4~),
         wireshark-gtk (<< 3.0.0~)
-Replaces: wireshark-qt,
+Replaces: wireshark-qt (<< 4.4~),
           wireshark-gtk (<< 3.0.0~)
 Description: network traffic analyzer - graphical interface
  Wireshark is a network "sniffer" - a tool that captures and analyzes
