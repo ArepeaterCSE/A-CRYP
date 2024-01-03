@@ -44,8 +44,8 @@ GIT_ABBREV_LENGTH = 12
 # If the text "$Format" is still present, it means that
 # git archive did not replace the $Format string, which
 # means that this not a git archive.
-GIT_EXPORT_SUBST_H = '54eedfc63953c8180b5a9c60015917cce7a2548a'
-GIT_EXPORT_SUBST_D = 'tag: wireshark-4.2.0, tag: v4.2.0, refs/merge-requests/13278/head, refs/keep-around/54eedfc63953c8180b5a9c60015917cce7a2548a'
+GIT_EXPORT_SUBST_H = 'cfe37f471da958cc32ee516ef5a60884d2dca07f'
+GIT_EXPORT_SUBST_D = 'tag: wireshark-4.2.1, tag: v4.2.1, refs/merge-requests/13887/head, refs/keep-around/cfe37f471da958cc32ee516ef5a60884d2dca07f, release-4.2'
 IS_GIT_ARCHIVE = not GIT_EXPORT_SUBST_H.startswith('$Format')
 
 

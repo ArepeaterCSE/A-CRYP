@@ -8,7 +8,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
-/* (last updated 2023-11-09) */
+/* (last updated 2023-12-26) */
 
 #include "config.h"
 
@@ -19,12 +19,12 @@
 typedef struct
 {
     uint32_t max_idx;
-    const char* values[61155];
+    const char* values[61328];
 } global_enterprises_table_t;
 
 static global_enterprises_table_t table =
 {
-    61154,
+    61327,
     {
         "Reserved",                                                                       // 0
         "NxNetworks",                                                                     // 1
@@ -5114,7 +5114,7 @@ static global_enterprises_table_t table =
         "SmartMove",                                                                      // 5085
         "ICS Advent",                                                                     // 5086
         "Great Dragon Telecom(Group)",                                                    // 5087
-        "Digital Burro, INC",                                                             // 5088
+        "Guy Cole",                                                                       // 5088
         "Clavister AB",                                                                   // 5089
         "Carumba",                                                                        // 5090
         "Norske Troll AS",                                                                // 5091
@@ -5401,7 +5401,7 @@ static global_enterprises_table_t table =
         "myCFO, Inc.",                                                                    // 5372
         "Open Telecommunications Limited",                                                // 5373
         "Dirigo Incorporated",                                                            // 5374
-        "BAE SYSTEMS, Tactical Comms (Filton)",                                           // 5375
+        "BAE SYSTEMS - Maritime Naval Ships",                                             // 5375
         "Oleane",                                                                         // 5376
         "TriNexus",                                                                       // 5377
         "PrairieFyre Software Inc.",                                                      // 5378
@@ -6176,7 +6176,7 @@ static global_enterprises_table_t table =
         "Alliegiance Telecom",                                                            // 6147
         "Cidera, Inc.",                                                                   // 6148
         "London School of Economics",                                                     // 6149
-        "Open Networks Engineering Ltd.",                                                 // 6150
+        "ONE Investment Group Limited",                                                   // 6150
         "Copyprint S.L.",                                                                 // 6151
         "Sendmail, Inc.",                                                                 // 6152
         "JOLT Ltd.",                                                                      // 6153
@@ -7185,7 +7185,7 @@ static global_enterprises_table_t table =
         "Princeton Networks",                                                             // 7156
         "SC Dart IMPEX SRL",                                                              // 7157
         "1 Global City.com, Inc.",                                                        // 7158
-        "Allianz AG",                                                                     // 7159
+        "Allianz Technology SE",                                                          // 7159
         "Granada Learning",                                                               // 7160
         "Network Solutions, Inc.",                                                        // 7161
         "Delancey Management and Consulting",                                             // 7162
@@ -12681,7 +12681,7 @@ static global_enterprises_table_t table =
         "Eivind Olsen Datakonsulent",                                                     // 12652
         "Armitel",                                                                        // 12653
         "ATH system",                                                                     // 12654
-        "exceet Secure Solutions GmbH",                                                   // 12655
+        "Utimaco IS GmbH",                                                                // 12655
         "Avest Plc.",                                                                     // 12656
         "Birmé Consulting",                                                               // 12657
         "Blue Star Sustainable Technologies Inc.",                                        // 12658
@@ -20440,7 +20440,7 @@ static global_enterprises_table_t table =
         "lepo",                                                                           // 20411
         "OAO Link",                                                                       // 20412
         "University of Exeter",                                                           // 20413
-        "Fracarro Radioindustrie S.p.A.",                                                 // 20414
+        "Fracarro Radioindustrie S.r.l.",                                                 // 20414
         "Solid AB",                                                                       // 20415
         "Fifth Third Bank",                                                               // 20416
         "EUROTUNNEL",                                                                     // 20417
@@ -32860,7 +32860,7 @@ static global_enterprises_table_t table =
         "IDS",                                                                            // 32831
         "Optech Fibres Limited",                                                          // 32832
         "Université Lille 2 Droit et Santé",                                              // 32833
-        "ANTALIS SPAIN",                                                                  // 32834
+        "ANTALIS",                                                                        // 32834
         "Data Driven Logistics Limited",                                                  // 32835
         "C2SAT communications AB",                                                        // 32836
         "Lohmann GmbH&Co.KG",                                                             // 32837
@@ -33728,7 +33728,7 @@ static global_enterprises_table_t table =
         "TAG Video Systems",                                                              // 33699
         "Saginaw Valley State University",                                                // 33700
         "Cathay Pacific Airways Ltd.",                                                    // 33701
-        "Technalogix Ltd.",                                                               // 33702
+        "Technalogix",                                                                    // 33702
         "ziggurat29",                                                                     // 33703
         "Middle Office Solutions, LLC",                                                   // 33704
         "Global 360 Inc",                                                                 // 33705
@@ -38308,7 +38308,7 @@ static global_enterprises_table_t table =
         "Pilot Corporation of America",                                                   // 38279
         "Millennium Information Technologies (Private) Limited",                          // 38280
         "1st Setup",                                                                      // 38281
-        "Italtelec S.p.A.",                                                               // 38282
+        "Italtelec International S.r.l.",                                                 // 38282
         "MobiWork LLC",                                                                   // 38283
         "PacketAccess",                                                                   // 38284
         "Live-PA Ltd",                                                                    // 38285
@@ -42670,7 +42670,7 @@ static global_enterprises_table_t table =
         "Tri-State Generation and Transmission",                                          // 42641
         "Stage Entertainment",                                                            // 42642
         "NetSavia SA",                                                                    // 42643
-        "New Leaf Publishing Group, Inc.",                                                // 42644
+        "New Leaf Publishing Group, LLC",                                                 // 42644
         "Ros Vicente (ITComp)",                                                           // 42645
         "Etherlive Ltd",                                                                  // 42646
         "Alliance Spacesystems, LLC",                                                     // 42647
@@ -44029,7 +44029,7 @@ static global_enterprises_table_t table =
         "PointSecure Technologies Inc",                                                   // 44000
         "Shenzhen Envicool Technology Co., Ltd.",                                         // 44001
         "Gridwiz, Inc.",                                                                  // 44002
-        "AutoGrid Systems",                                                               // 44003
+        "AutoGrid Systems, Inc.",                                                         // 44003
         "BYKING INC.",                                                                    // 44004
         "Wadi Chadli",                                                                    // 44005
         "Xunlei Networking Technologies,Ltd.",                                            // 44006
@@ -46384,7 +46384,7 @@ static global_enterprises_table_t table =
         "Expert-Team Pte Ltd",                                                            // 46355
         "Grupo de Tecnologia Cibernetica, S.A. de C.V.",                                  // 46356
         "NBS System",                                                                     // 46357
-        "Zwick GmbH & Co KG",                                                             // 46358
+        "ZwickRoell GmbH & Co KG",                                                        // 46358
         "Robert P. Fein and David A. Richards",                                           // 46359
         "West and Central African Research and Education Network (WACREN)",               // 46360
         "Richard Scranton",                                                               // 46361
@@ -47553,7 +47553,7 @@ static global_enterprises_table_t table =
         "Rubicon Labs, Inc.",                                                             // 47524
         "Wuliang",                                                                        // 47525
         "A. Farber & Partners Inc.",                                                      // 47526
-        "Charbonnier",                                                                    // 47527
+        "Silent Waters IT Consulting S.L.",                                               // 47527
         "Softhum",                                                                        // 47528
         "NATIONAL BANK OF GREECE",                                                        // 47529
         "Softwaretechnik Ges.m.b.H.",                                                     // 47530
@@ -49018,7 +49018,7 @@ static global_enterprises_table_t table =
         "Ture Johanssons Trävaru AB",                                                     // 48989
         "Intesi Group S.p.A.",                                                            // 48990
         "Aequitas Software GmbH & Co. KG",                                                // 48991
-        "AEF e.V.",                                                                       // 48992
+        "Agricultural Industry Electronics Foundation e.V.",                              // 48992
         "MKB Webhoster Limited",                                                          // 48993
         "AGELEC",                                                                         // 48994
         "Lumeta Corporation",                                                             // 48995
@@ -53455,7 +53455,7 @@ static global_enterprises_table_t table =
         "Vacus Tech Pvt Ltd",                                                             // 53426
         "GB Logging AB",                                                                  // 53427
         "Invigo Offshore SAL",                                                            // 53428
-        "Digital 14 L.L.C",                                                               // 53429
+        "Digital 14 Oy",                                                                  // 53429
         "AUTAJON Group",                                                                  // 53430
         "Lookman Electroplast Industries Limited",                                        // 53431
         "Fondation des Apprentis d'Auteuil",                                              // 53432
@@ -56773,7 +56773,7 @@ static global_enterprises_table_t table =
         "Satair A/S",                                                                     // 56744
         "Jiangsu RCT Power Energy Technology Co., Ltd",                                   // 56745
         "SPDT Solucoes em Energia",                                                       // 56746
-        "NKT Photonics GmbH",                                                             // 56747
+        "Luna Innovations Germany GmbH",                                                  // 56747
         "SETCCE d.o.o.",                                                                  // 56748
         "EJADA",                                                                          // 56749
         "AZIMUT",                                                                         // 56750
@@ -57156,7 +57156,7 @@ static global_enterprises_table_t table =
         "GABBE",                                                                          // 57127
         "Plow Technologies LLC",                                                          // 57128
         "Excel Technical Projects",                                                       // 57129
-        "EDEKA Rechenzentrum Süd GmbH",                                                   // 57130
+        "EDEKA Rechenzentrum Süd Betriebs GmbH",                                          // 57130
         "QEI, LLC",                                                                       // 57131
         "NEOX NETWORKS GmbH",                                                             // 57132
         "Tech Pad LLC",                                                                   // 57133
@@ -57763,7 +57763,7 @@ static global_enterprises_table_t table =
         "Trasna Solutions Telecom Limited",                                               // 57734
         "Computer Development Systems cc",                                                // 57735
         "AK Lab",                                                                         // 57736
-        "Informationstechnikzentrum Bund Nürnberg",                                       // 57737
+        "Informationstechnikzentrum Bund (ITZBund)",                                      // 57737
         "Inception doo Beograd",                                                          // 57738
         "Pedro J. Carvajal MDPA",                                                         // 57739
         "Flipkart Internet Pvt. Ltd.",                                                    // 57740
@@ -58252,7 +58252,7 @@ static global_enterprises_table_t table =
         "akYtec Gmbh",                                                                    // 58223
         "Telnyx",                                                                         // 58224
         "Miami County, KS",                                                               // 58225
-        "Cyber Sciences, Inc.",                                                           // 58226
+        "Trystar, LLC",                                                                   // 58226
         "Chongqing Lavid Industrial Co.,Ltd.",                                            // 58227
         "Nature Coast Psychiatry PLLC",                                                   // 58228
         "Terial Corp",                                                                    // 58229
@@ -58749,7 +58749,7 @@ static global_enterprises_table_t table =
         "Orthopedic and Sports Medicine Specialist of Green Bay, SC",                     // 58720
         "it-economics GmbH",                                                              // 58721
         "Maximilian Kapra",                                                               // 58722
-        "TrusAuth Inc",                                                                   // 58723
+        "Shanghai AssembleAuth Coroutine Technology Co., Ltd",                            // 58723
         "Monban Project",                                                                 // 58724
         NULL,                                                                             // 58725
         "CIS",                                                                            // 58726
@@ -61180,7 +61180,180 @@ static global_enterprises_table_t table =
         "Louisiana State Employees' Retirement System",                                   // 61151
         "Lacus Inc.",                                                                     // 61152
         "E-lige Informatica",                                                             // 61153
-        "Universitätsklinikum Carl Gustav Carus an der Technischen Universität Dresden"   // 61154
+        "Universitätsklinikum Carl Gustav Carus an der Technischen Universität Dresden",  // 61154
+        "TPCWDRW Team",                                                                   // 61155
+        "vision-batt",                                                                    // 61156
+        "Wolfgang Friesenecker",                                                          // 61157
+        "Texas Native Health",                                                            // 61158
+        "OCHSNER Wärmepumpen GmbH",                                                       // 61159
+        "TUYA SMART",                                                                     // 61160
+        "Stadtentwaesserung Dresden",                                                     // 61161
+        "Verana Networks",                                                                // 61162
+        "heldtweit",                                                                      // 61163
+        "LuxQuanta Technologies S.L.",                                                    // 61164
+        "Platinum Equity Advisors, LLC",                                                  // 61165
+        "Tritium Ltd Pty",                                                                // 61166
+        "Wuhan Tengxin Communication Technology Co., Ltd",                                // 61167
+        "Beijing Broadwit Technology Co.,Ltd",                                            // 61168
+        "Infrawaves",                                                                     // 61169
+        "HAV Group ASA",                                                                  // 61170
+        "South Texas Oncology and Hematology PLLC",                                       // 61171
+        "上海恩阶电子科技有限公司 (Shanghai Enjie Electronic Technology Co., Ltd.)",                  // 61172
+        "UlMeCo AG",                                                                      // 61173
+        "FMH Generalsekretariat",                                                         // 61174
+        "Itti Digital",                                                                   // 61175
+        "Secure Identity",                                                                // 61176
+        "上海涛影医疗科技有限公司 (Shanghai Taoimage Medical Technology Co., Ltd.)",                  // 61177
+        "Promotech",                                                                      // 61178
+        "Solotech",                                                                       // 61179
+        "myDid",                                                                          // 61180
+        "Sibros Technologies Inc",                                                        // 61181
+        "Raditek",                                                                        // 61182
+        "Sean Sears",                                                                     // 61183
+        "Corky Reed Lucas",                                                               // 61184
+        "Qingdao Yuze Intelligent Technology Co., Ltd",                                   // 61185
+        "Mitchell Neal",                                                                  // 61186
+        "Integrated Concepts",                                                            // 61187
+        "FassaBortolo",                                                                   // 61188
+        "Goldplate",                                                                      // 61189
+        "Theo Koulayan",                                                                  // 61190
+        "James Hackett",                                                                  // 61191
+        "ncubed B.V.",                                                                    // 61192
+        "Intrust JSC",                                                                    // 61193
+        "Forbes Computer Systems Ltd",                                                    // 61194
+        "Bluetti",                                                                        // 61195
+        "Genius Systems Pvt. Ltd.",                                                       // 61196
+        "Jiri Kroutil",                                                                   // 61197
+        "Sistemas Energéticos SA",                                                        // 61198
+        "Tribunal Regional Eleitoral do Pará",                                            // 61199
+        "Adashi Systems LLC",                                                             // 61200
+        "Comsign Europe",                                                                 // 61201
+        "Comsign Europe",                                                                 // 61202
+        "METRO Markets GmbH",                                                             // 61203
+        "ECCOS inzenjering d.o.o.",                                                       // 61204
+        "Nova Labs",                                                                      // 61205
+        "MINISTRY OF FOREIGN AND EUROPEAN AFFAIRS",                                       // 61206
+        "A-ROSSO Sašo Cuder s.p.",                                                        // 61207
+        "FREEDOMPOP MEXICO, S.A. DE C.V.",                                                // 61208
+        "Canonical Identity",                                                             // 61209
+        "ZOWEE TECHNOLOGY(HEYUAN) CO., LTD.",                                             // 61210
+        "Erste Bank a.d. Novi Sad",                                                       // 61211
+        "SOS Tecnologia y Gestion de Informacion Ltda",                                   // 61212
+        "SiteB",                                                                          // 61213
+        "Our Host",                                                                       // 61214
+        "Heavy-Duty Computer Systems ELC",                                                // 61215
+        "ProData",                                                                        // 61216
+        "Atikur Rahman",                                                                  // 61217
+        "CICT Connected and Intelligent Technologies Co., Ltd",                           // 61218
+        "深圳市桑达无线通讯技术有限公司 (Shenzhen Sangda Wireless Communication Technology Co., Ltd.)",  // 61219
+        "HBBLAB",                                                                         // 61220
+        "EUKALIN Spezial-Klebstoff Fabrik GmbH",                                          // 61221
+        "Business Data Solutions GmbH",                                                   // 61222
+        "Consolis Oy",                                                                    // 61223
+        "Entcor-e LTD",                                                                   // 61224
+        "CGN SA",                                                                         // 61225
+        "Steve Houle",                                                                    // 61226
+        "eDocs Bulgaria Ltd",                                                             // 61227
+        "ByteMedia",                                                                      // 61228
+        "Step Forward Partners Limited",                                                  // 61229
+        "Никита (Nikita)",                                                                // 61230
+        "Cortus SAS",                                                                     // 61231
+        "liquidstack Limited",                                                            // 61232
+        "PESCOER L.L.C-FZ",                                                               // 61233
+        "Cisco Systems Inc",                                                              // 61234
+        "MATTIOLI MATTEO",                                                                // 61235
+        "Altimedia Corp.",                                                                // 61236
+        "Infracontrol AB",                                                                // 61237
+        "Waterstons Limited",                                                             // 61238
+        "Varex Imaging Corporation",                                                      // 61239
+        "AQA Education",                                                                  // 61240
+        "One9 Solutions",                                                                 // 61241
+        "RMA Network",                                                                    // 61242
+        "Audisi B.V.",                                                                    // 61243
+        "Duratech Industrial Components(Beijing)Co.,Ltd",                                 // 61244
+        "States of Jersey",                                                               // 61245
+        "ZERTIBAN S.L.U.",                                                                // 61246
+        "Medray Imaging Medical Corporation",                                             // 61247
+        "ESA Elektronische Steuerungs- und Automatisierungs Ges.m.b.H.",                  // 61248
+        "1E Limited",                                                                     // 61249
+        "E. Breuninger GmbH & Co.",                                                       // 61250
+        "Ian Spence",                                                                     // 61251
+        "Dubious, Inc.",                                                                  // 61252
+        "广州泓盈信息科技有限公司 (Guangzhou Hongying Information Technology Co., Ltd.)",             // 61253
+        "DCVC Management Co, LLC",                                                        // 61254
+        "Jonas Hofmann",                                                                  // 61255
+        "Carolyn Conroy, infiniteGratitude",                                              // 61256
+        "Gendarmerie nationale",                                                          // 61257
+        "NIWA ELECTRIC CO.,LTD.",                                                         // 61258
+        "浙江恒捷通信科技有限公司 (Zhejiang Hengjie Communication Technology Co., Ltd.)",             // 61259
+        "Mahindra & Mahindra Ltd.",                                                       // 61260
+        "Wuhan SmartWin Technology CO., Ltd.",                                            // 61261
+        "SHANGHAI HUIJUE NETWORK COMMUNICATION EQUIPMENT CO., LTD.",                      // 61262
+        "Stonefield Systems (Europe) Ltd",                                                // 61263
+        "Police nationale",                                                               // 61264
+        "Prime Alliance Aisbl",                                                           // 61265
+        "Byron Center Public Schools",                                                    // 61266
+        "Layer18.com, Inc",                                                               // 61267
+        "NajamTech",                                                                      // 61268
+        "RELIANOID",                                                                      // 61269
+        "Hoehn Motors",                                                                   // 61270
+        "Irdeto USA, Inc.",                                                               // 61271
+        "Ringer Mobile",                                                                  // 61272
+        "tablezip",                                                                       // 61273
+        "CominTech, LLC",                                                                 // 61274
+        "CoreTech",                                                                       // 61275
+        "Cordes & Graefe KG",                                                             // 61276
+        "RazorSecure",                                                                    // 61277
+        "Fresenius Medical Care AG",                                                      // 61278
+        "Cinring Networks",                                                               // 61279
+        "BEIJING SIFANG AUTOMATION CO.,LTD",                                              // 61280
+        "Shenzhen Cyclone Technology Co., Ltd.",                                          // 61281
+        "ILYA BELOSTOTSKIY",                                                              // 61282
+        "ZINWELL CORPORATION",                                                            // 61283
+        "Whitewater Express",                                                             // 61284
+        "ShenzhenTuSan technology Co., LTD",                                              // 61285
+        "New Look Retailers Ltd",                                                         // 61286
+        "Satya aditya Varma",                                                             // 61287
+        "Shuangyili (Ningbo) Battery Co., Ltd",                                           // 61288
+        "Beijing Cybercore Technology Co.,Ltd.",                                          // 61289
+        "DYNADVANCE S.R.L.",                                                              // 61290
+        "Ministery Of Defense Saudi Arabia",                                              // 61291
+        "CES Corporation",                                                                // 61292
+        "Mario Vernon",                                                                   // 61293
+        "Azbil Corporation",                                                              // 61294
+        "Submer Technologies SL.",                                                        // 61295
+        "厦门星创易联科技有限公司 (Xiamen Xingchuang Yilian Technology Co., Ltd.)",                   // 61296
+        "DIGILEO",                                                                        // 61297
+        "Uwe Schneider",                                                                  // 61298
+        "LimePoint Pty Ltd",                                                              // 61299
+        "Beijinig Shannoncyber Technology Co., Ltd.",                                     // 61300
+        "Landkreis Vorpommern-Rügen",                                                     // 61301
+        "Damon Nicholas Chong",                                                           // 61302
+        "Decatur Utilities",                                                              // 61303
+        "Oros Ltd",                                                                       // 61304
+        "FIRMASEGURA S.A.S.",                                                             // 61305
+        "ELA BATHROOM SUPPLY LTD",                                                        // 61306
+        "Deutsches Rotes Kreuz Landesverband Rheinland-Pfalz e.V.",                       // 61307
+        "BugProve, Inc.",                                                                 // 61308
+        "M Travis Schnell",                                                               // 61309
+        "Clive, Inc.",                                                                    // 61310
+        "DigiBird",                                                                       // 61311
+        "Ingrain SA Pty. Ltd.",                                                           // 61312
+        "Native Wind Pediatric  & Family Care",                                           // 61313
+        "Colorlight Cloud Tech Ltd",                                                      // 61314
+        "VNO Roaming and Carrier Operations",                                             // 61315
+        "Abwasserbetrieb TEO AoeR",                                                       // 61316
+        "BST POWER (Shenzhen) limited",                                                   // 61317
+        "Jupiter Networks LLC",                                                           // 61318
+        "ZeroSubnet",                                                                     // 61319
+        "Maxauer Papierfabrik GmbH",                                                      // 61320
+        "Mukogawa US Campus",                                                             // 61321
+        "ARIX NETWORK",                                                                   // 61322
+        "Matthias Nagel",                                                                 // 61323
+        "feibra GmbH",                                                                    // 61324
+        "Vid vitenskapelige høgskole",                                                    // 61325
+        "Mikroszerviz SP Ltd",                                                            // 61326
+        "CSConsult"                                                                       // 61327
     }
 };
 
