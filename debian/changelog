@@ -1,3 +1,26 @@
+wireshark (4.2.1-1) UNRELEASED; urgency=medium
+
+  * New upstream version
+    - security fixes (Closes: #1059925):
+      - GVCP dissector crash (CVE-2024-0208)
+      - IEEE 1609.2 dissector crash (CVE-2024-0209)
+      - HTTP3 dissector crash (CVE-2024-0207)
+      - Zigbee TLV dissector crash (CVE-2024-0210)
+      - DOCSIS dissector crash (CVE-2024-0211)
+  * debian/control: Replace all Qt5 dependencies with Qt6 equivalents
+    (Closes: #1056642)
+  * debian/control: Use versioned Conflicts+Replaces to migrate wireshark-qt
+    files to wireshark (Closes: #1056985)
+  * Suggest installing the missing packages on ipmap.html
+    when the JavaScript files are missing.
+    Thanks to Uli Heilmeier for the improved patch.
+  * debian/control: Skip pytest build dependencies in the nocheck profile
+  * debian/copyright: Don't exclude debian/
+    Upstream moved the dir to packaging/debian thus there can't be any
+    file collision between upsteam's and Debian's packaing
+
+ -- Balint Reczey <balint@balintreczey.hu>  Wed, 03 Jan 2024 21:06:44 +0100
+
 wireshark (4.2.0-1) unstable; urgency=medium
 
   * Merge wireshark-qt to the wireshark package
