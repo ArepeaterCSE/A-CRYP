@@ -1,4 +1,4 @@
-wireshark (4.2.2-1) UNRELEASED; urgency=medium
+wireshark (4.2.2-1) unstable; urgency=medium
 
   * New upstream version 4.2.1:
     - security fixes (Closes: #1059925):
@@ -20,7 +20,7 @@ wireshark (4.2.2-1) UNRELEASED; urgency=medium
     file collision between upsteam's and Debian's packaing
   * New upstream version 4.2.2
 
- -- Balint Reczey <balint@balintreczey.hu>  Wed, 03 Jan 2024 21:06:44 +0100
+ -- Balint Reczey <balint@balintreczey.hu>  Fri, 05 Jan 2024 23:25:07 +0100
 
 wireshark (4.2.0-1) unstable; urgency=medium
 
