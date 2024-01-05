@@ -1,6 +1,6 @@
-wireshark (4.2.1-1) UNRELEASED; urgency=medium
+wireshark (4.2.2-1) UNRELEASED; urgency=medium
 
-  * New upstream version
+  * New upstream version 4.2.1:
     - security fixes (Closes: #1059925):
       - GVCP dissector crash (CVE-2024-0208)
       - IEEE 1609.2 dissector crash (CVE-2024-0209)
@@ -18,6 +18,7 @@ wireshark (4.2.1-1) UNRELEASED; urgency=medium
   * debian/copyright: Don't exclude debian/
     Upstream moved the dir to packaging/debian thus there can't be any
     file collision between upsteam's and Debian's packaing
+  * New upstream version 4.2.2:
 
  -- Balint Reczey <balint@balintreczey.hu>  Wed, 03 Jan 2024 21:06:44 +0100
 
