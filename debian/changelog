@@ -18,7 +18,7 @@ wireshark (4.2.2-1) UNRELEASED; urgency=medium
   * debian/copyright: Don't exclude debian/
     Upstream moved the dir to packaging/debian thus there can't be any
     file collision between upsteam's and Debian's packaing
-  * New upstream version 4.2.2:
+  * New upstream version 4.2.2
 
  -- Balint Reczey <balint@balintreczey.hu>  Wed, 03 Jan 2024 21:06:44 +0100
 
