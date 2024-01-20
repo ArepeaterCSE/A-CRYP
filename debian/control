@@ -26,7 +26,6 @@ Build-Depends: qt6-5compat-dev,
                lsb-release,
                libparse-yapp-perl,
                libglib2.0-dev,
-# libgnutls28-dev >= 3.2.14-1 is GPLv2+ compatible.
                libgnutls28-dev,
                libgcrypt-dev,
                libkrb5-dev,
