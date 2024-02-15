@@ -2003,6 +2003,14 @@ For example, use 1 hour to have a new file created every hour on the hour.</sour
         <translation>16進数ダンプとしてパケットバイト列をコピー</translation>
     </message>
     <message>
+        <source>…as Printable Text</source>
+        <translation>印刷可能なテキストとして…</translation>
+    </message>
+    <message>
+        <source>Copy only the printable text in the packet.</source>
+        <translation>パケット内の印刷可能なテキストだけをコピー</translation>
+    </message>
+    <message>
         <source>…as MIME Data</source>
         <translation>MIMEデータとして...</translation>
     </message>
