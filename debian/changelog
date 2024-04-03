@@ -8,8 +8,17 @@ wireshark (4.2.3-1) UNRELEASED; urgency=medium
     compatibility. All supported releases already have the GPL2+ compatible
     libgnutls28-dev version.
   * Generate debian/control from control.in based on the target release
+  * ACK NMU
+  * Drop t64-related changes for backports
 
- -- Balint Reczey <balint@balintreczey.hu>  Thu, 15 Feb 2024 15:40:48 +0100
+ -- Balint Reczey <balint@balintreczey.hu>  Wed, 03 Apr 2024 17:16:24 +0200
+
+wireshark (4.2.2-1.1) unstable; urgency=medium
+
+  * Non-maintainer upload.
+  * Rename libraries for 64-bit time_t transition.  Closes: #1063071
+
+ -- Steve Langasek <vorlon@debian.org>  Thu, 29 Feb 2024 02:04:43 +0000
 
 wireshark (4.2.2-1) unstable; urgency=medium
 
