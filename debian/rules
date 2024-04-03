@@ -103,6 +103,7 @@ else
 	sed "$(CONTROL_IN_SED_CMD)" debian/control.in > debian/control
         # also revert t64-related changes in backports
 	for f in debian/lib*t64*; do \
+		[ -f $$f ] || continue; \
 		sed -i 's/\([0-9]\)t64/\1/g' $$f; \
 		echo $$f | sed 's/t64//' | xargs mv $$f; \
 	done
