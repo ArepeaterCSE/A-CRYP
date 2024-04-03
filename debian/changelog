@@ -1,4 +1,4 @@
-wireshark (4.2.3-1) UNRELEASED; urgency=medium
+wireshark (4.2.4-1) UNRELEASED; urgency=medium
 
   [ Martin Bagge ]
   * Update Swedish debconf translation (Closes: #1060670)
@@ -10,8 +10,12 @@ wireshark (4.2.3-1) UNRELEASED; urgency=medium
   * Generate debian/control from control.in based on the target release
   * ACK NMU
   * Drop t64-related changes for backports
+  * debian/watch: Update handling GitLab's page to make uscan work again
+  * New upstream version 4.2.4:
+    - security fixes (Closes: #1068111):
+      - T.38 dissector crash (CVE-2024-2955)
 
- -- Balint Reczey <balint@balintreczey.hu>  Wed, 03 Apr 2024 17:16:24 +0200
+ -- Balint Reczey <balint@balintreczey.hu>  Wed, 03 Apr 2024 17:33:50 +0200
 
 wireshark (4.2.2-1.1) unstable; urgency=medium
 
