@@ -22,18 +22,22 @@ If you or your organization would like to contribute or become a sponsor, please
 
 If you are upgrading Wireshark 4.2.0 or 4.2.1 on Windows you will need to https://www.wireshark.org/download.html[download and install] Wireshark {wireshark-version} or later by hand.
 
-// The following vulnerabilities have been fixed:
+The following vulnerabilities have been fixed:
 
-// * wssalink:2024-06[]
-// Foo dissector {crash,infinite loop,memory leak}.
-// wsbuglink:xxx[].
-// cveidlink:2024-xxx[].
-// Fixed in master: xxx
-// Fixed in release-4.2: xxx
-// Fixed in release-4.0: xxx
-// Fixed in release-3.6: xxx
+* wssalink:2024-06[]
+T.38 dissector crash.
+wsbuglink:19695[].
+cveidlink:2024-2955[].
+// Fixed in master: 6fd3af5e99
+// Fixed in release-4.2: 7be4bbb413d
+// Fixed in release-4.0: c04f268605c
+// Fixed in release-3.6: n/a
 // CVSS AV:L/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H
-// CWE-125
+// CWE-762
+// * Fuzz job crash: fuzz-2024-03-07-7208.pcap. wsbuglink:19695[].
+
+Additionally, CVE-2024-24478, CVE-2024-24479, and CVE-2024-24476 were recently assigned to Wireshark without any coordination with the Wireshark project.
+As far as we can determine, each one is based on invalid assumptions and we have requested that they be rejected.
 
 The following bugs have been fixed:
 
@@ -42,26 +46,16 @@ The following bugs have been fixed:
 //* cveidlink:2014-2486[]
 //* Wireshark grabs your ID at 3 am, goes to Waffle House, and insults people.
 
-* Capture start fails when file set enabled and file extension not supplied if directory contains a period. wsbuglink:14614[].
-* Cannot drag and move custom filter buttons in toolbar. wsbuglink:19447[].
-* Not equal won't work when used with wlan.addr. wsbuglink:19449[].
-* sshdump fails to connect with private key (ssh-rsa) wsbuglink:19510[].
-* ChmodBPF installation fails on macOS Sonoma 14.1.2. wsbuglink:19527[].
-* Windows installers should check for Windows 8.1. wsbuglink:19569[].
-* Fuzz job crash output: fuzz-2024-01-05-7725.pcap. wsbuglink:19570[].
-* Fuzz job crash output: fuzz-2024-01-06-7734.pcap. wsbuglink:19578[].
-* Incorrect recursion depth assert failure when dissecting a legitimate GOOSE message. wsbuglink:19580[].
-* OPC UA - large read request is reported as malformed in 4.2.1 but not in 4.0.12. wsbuglink:19581[].
-* TFTP dissector bug type listed as netscii instead of netascii doesn't show all TFTP packets including TFTP blocks. wsbuglink:19589[].
-* SMB1 replies from LAN Drive app only show up as NBSS Continuation Message. wsbuglink:19593[].
-* ciscodump - older SSH key exchange algorithms not supported. wsbuglink:19594[].
-* Problem decoding LAPB/X.25/FTAM after adding X.75 decoding. wsbuglink:19595[].
-* Wireshark Filter not working. wsbuglink:19604[].
-* CFLOW: failure to decode 0 length data fields of IPFIX variable length data types. wsbuglink:19605[].
-* Copy ...as Printable Text Feature Missing in 4.1/4.2. wsbuglink:19607[].
-* Export Objects - HTTP is missing some HTTP/2 files in a two-pass analysis. wsbuglink:19609[].
-* ASAM-CMP Plugin: Malformed message, length mismatch if vendor defined data of status messages has odd length. wsbuglink:19626[].
-* OSS-Fuzz 66561: wireshark:fuzzshark_ip_proto-udp: Null-dereference READ in wmem_map_lookup. wsbuglink:19642[].
+* Extcap with configuration never starts; "Configure all extcaps before start of capture." is shown instead. wsbuglink:18487[].
+* Packet Dissection CSV Export includes last column even if hidden. wsbuglink:19666[].
+* Inject TLS secrets closes Wireshark on Windows. wsbuglink:19667[].
+* Fuzz job issue: fuzz-2024-02-27-7196.pcap. wsbuglink:19674[].
+* Wireshark crashes when adding another port to the HTTP dissector. wsbuglink:19677[].
+* Fuzz job issue: fuzz-2024-03-03-7204.pcap. wsbuglink:19685[].
+* Fuzz job issue: randpkt-2024-03-05-8004.pcap. wsbuglink:19688[].
+* When adding a new row to a table an error report may be inserted. wsbuglink:19705[].
+* '--export-objects' does not work as expected on tshark version later than 3.2.10. wsbuglink:19715[].
+* Fuzz job issue: fuzz-2024-03-21-7215.pcap. wsbuglink:19717[].
 
 === New and Updated Features
 
@@ -71,8 +65,6 @@ There are no new or updated features in this release.
 
 // === Removed Dissectors
 
-// === New File Format Decoding Support
-
 
 === New Protocol Support
 
@@ -81,67 +73,177 @@ There are no new protocols in this release.
 === Updated Protocol Support
 
 // Add one protocol per line between the -- delimiters.
-// ag -A1 '(define PSNAME|proto_register_protocol[^_])' $(git diff --name-only v4.2.2.. | ag packet- | sort -u)
+// ag -A1 '(define PSNAME|proto_register_protocol[^_])' $(git diff --name-only v4.2.4.. | ag packet- | sort -u)
 [commaize]
 --
-ASAM CMP
-CAN
-CFLOW
+6LoWPAN
+AllJoyn
+AFP
+AMQP
+ASAP
+Babel
+BACnet
+Banana
+BEEP
+Bencode
+BFCP
+BGP
+BT-DHT
+BT BNEP
+BT SDP
+BVLC
+CIP
 CMIP
 CMP
+COROSYNC/TOTEMSRP
+COSE
+CQL
+CSN.1
 DAP
+DCCP
 DICOM
+DCOM
+DHCPv6
 DISP
+DOCSIS MAC MGMT
+DOF
+DVB-S2
 E2AP
+EDONKEY
+ENRP
+ErlDP
+Etch
+EXTREME MESH
+FC-SWILS
+GNW
+GIOP
 GLOW
 GOOSE
-GTP
+GQUIC
+GSM A-bis OML
+GSUP
 GTPv2
-H.225
+H.223
+H.225.0
 H.245
 H.248
-HTTP2
-IEEE 1609.2
-IEEE 1722
-IPv4
-IPv6
-ISO 15765
+H.264
+H.265
+HSMS
+ICMPv6
+ICQ
+IEEE1609dot2
+IPP
+IPPUSB
+ISAKMP
+iSCSI
+ISIS LSP
+ISO 7816
 ISUP
 ITS
-Kerberos
+JSON 3GPP
+JXTA
+Kafka
+KINK
+KNX/IP
 LDAP
+LDP
+5GLI
+LISP TCP
+LISP
+LLRP
+LwM2M-TLV
+M2UA
+M3UA
+MAC-LTE
+MBIM
 MMS
-NBT
-openSAFETY
-NRUP
+MONGO
+MPEG PES
+MPLS Echo
+MQ PCF
+MQTT-SN
+MSDP
+MsgPack
+MS-WSP
+NAS-5GS
+CFLOW
+NETLINK
+NHRP
+OpenFlow
+OpenWire
+OPSI
+OSC
 P22
 P7
-PARLAY
+PANA
+PIM
+ProtoBuf
+PROXY
+Q.2931
+QNET
+RDP
+RESP
+RPL
+RSL
+RSVP
+RTLS
 RTMPT
-RTP
-SCSI
+RTPS
+S7COMM
+SCTP
+SIMULCRYPT
+SoulSeek
+SMB2
+SML
+SNA
+SNMP
+Socks
+SolarEdge
 SOME/IP
+SUA
 T.38
-TCP
-TECMP
+TCAP
+TEAP
 TFTP
-WOW
-X11
-X.509if
-X.509sat
-X.75
+Thread
+Thrift
+TN5250
+USBHID
+USBVIDEO
+VP9
+WASSP
+WLCCP
+WTP
+X.509IF
+X.509SAT
+XML
+XMPP
+YAMI
 Z39.50
-ZigBee Green Power
+ZigBee ZCL
+Gryphon
+PNIO
+WiMAX ASN CP
 --
 
 === New and Updated Capture File Support
 
-// There is no new or updated capture file support in this release.
+There is no new or updated capture file support in this release.
+// Add one file type per line between the -- delimiters.
+// [commaize]
+// --
+// --
+
+=== Updated File Format Decoding Support
+
+// There is no updated file format support in this release.
 // Add one file type per line between the -- delimiters.
 [commaize]
 --
-pcap
-pcapng
+BLF
+JPEG
+RBM
 --
 
 // === New and Updated Capture Interfaces support
@@ -155,6 +257,7 @@ pcapng
 This document only describes the changes introduced in Wireshark {wireshark-version}.
 You can find release notes for prior versions at the following locations:
 
+* https://www.wireshark.org/docs/relnotes/wireshark-4.2.2.html[Wireshark 4.2.3]
 * https://www.wireshark.org/docs/relnotes/wireshark-4.2.2.html[Wireshark 4.2.2]
 * https://www.wireshark.org/docs/relnotes/wireshark-4.2.1.html[Wireshark 4.2.1]
 * https://www.wireshark.org/docs/relnotes/wireshark-4.2.0.html[Wireshark 4.2.0]
