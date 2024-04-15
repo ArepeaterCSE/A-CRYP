@@ -64,6 +64,8 @@ override_dh_dwz:
 override_dh_auto_install-arch:
 	dh_auto_install -a
 	$(MAKE) DESTDIR=$(CURDIR)/debian/tmp -C $(CURDIR)/obj-* install-headers
+	# fixes #1068410, can be dropped in wireshark 4.4
+	cp epan/dfilter/dfilter-loc.h debian/tmp/usr/include/wireshark/epan/dfilter/
 	rm -f debian/*.shlibs
 	mkdir -p $(CURDIR)/debian/tmp/etc/wireshark/
 
