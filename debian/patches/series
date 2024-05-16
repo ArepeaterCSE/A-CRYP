@@ -1,3 +1,2 @@
-0001-wslua-Fix-support-for-Lua-5.1-and-5.2-on-32bit.patch
 09_idl2wrs.patch
 0004-Use-packaged-JS-and-CSS-resources-instead-of-pulling.patch
