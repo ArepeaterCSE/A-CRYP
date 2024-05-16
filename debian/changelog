@@ -1,4 +1,4 @@
-wireshark (4.2.5-1) UNRELEASED; urgency=medium
+wireshark (4.2.5-1) unstable; urgency=medium
 
   * New upstream version:
     - security fixes:
@@ -7,8 +7,10 @@ wireshark (4.2.5-1) UNRELEASED; urgency=medium
         from the beginning of a packet. (CVE-2024-4853)
       - The editcap command line utility could crash when injecting secrets
         while writing multiple files (CVE-2024-4855)
+  * debian/patches: Drop cherry picked patch already integrated upstream
+  * Update symbols files
 
- -- Balint Reczey <balint@balintreczey.hu>  Thu, 16 May 2024 14:19:08 +0200
+ -- Balint Reczey <balint@balintreczey.hu>  Thu, 16 May 2024 21:07:29 +0200
 
 wireshark (4.2.4-1) unstable; urgency=medium
 
