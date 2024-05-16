@@ -1,3 +1,15 @@
+wireshark (4.2.5-1) UNRELEASED; urgency=medium
+
+  * New upstream version:
+    - security fixes:
+      - MONGO and ZigBee TLV dissector infinite loops (CVE-2024-4854)
+      - The editcap command line utility could crash when chopping bytes
+        from the beginning of a packet. (CVE-2024-4853)
+      - The editcap command line utility could crash when injecting secrets
+        while writing multiple files (CVE-2024-4855)
+
+ -- Balint Reczey <balint@balintreczey.hu>  Thu, 16 May 2024 14:19:08 +0200
+
 wireshark (4.2.4-1) unstable; urgency=medium
 
   [ Martin Bagge ]
