@@ -1,3 +1,10 @@
+wireshark (4.2.5-2) sid; urgency=medium
+
+  * debian/rules: Keep the t64 transition when targeting sid or oracular
+    (Closes: #1072821)
+
+ -- Balint Reczey <balint@balintreczey.hu>  Sun, 09 Jun 2024 11:49:52 +0200
+
 wireshark (4.2.5-1) unstable; urgency=medium
 
   * New upstream version:
