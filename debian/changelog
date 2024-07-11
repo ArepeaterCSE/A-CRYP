@@ -1,4 +1,4 @@
-wireshark (4.2.6-1) UNRELEASED; urgency=medium
+wireshark (4.2.6-1) unstable; urgency=medium
 
   * Build depend on libssh-dev instead of libssh-gcrypt-dev on latest
     distribution releases. This is made possible by OpenSSL switching
@@ -8,7 +8,7 @@ wireshark (4.2.6-1) UNRELEASED; urgency=medium
     - security fixes:
       - The SPRT dissector could crash
 
- -- Balint Reczey <balint@balintreczey.hu>  Thu, 11 Jul 2024 22:55:10 +0200
+ -- Balint Reczey <balint@balintreczey.hu>  Thu, 11 Jul 2024 23:26:26 +0200
 
 wireshark (4.2.5-2) sid; urgency=medium
 
