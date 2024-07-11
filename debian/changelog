@@ -1,11 +1,14 @@
-wireshark (4.2.5-3) UNRELEASED; urgency=medium
+wireshark (4.2.6-1) UNRELEASED; urgency=medium
 
   * Build depend on libssh-dev instead of libssh-gcrypt-dev on latest
     distribution releases. This is made possible by OpenSSL switching
     its license to Apache 2.0.
     (Closes: #1074268)
+  * New upstream version:
+    - security fixes:
+      - The SPRT dissector could crash
 
- -- Balint Reczey <balint@balintreczey.hu>  Thu, 11 Jul 2024 22:51:11 +0200
+ -- Balint Reczey <balint@balintreczey.hu>  Thu, 11 Jul 2024 22:55:10 +0200
 
 wireshark (4.2.5-2) sid; urgency=medium
 
