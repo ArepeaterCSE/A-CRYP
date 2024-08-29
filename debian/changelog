@@ -58,7 +58,7 @@ wireshark (4.2.4-1) unstable; urgency=medium
   * New upstream version 4.2.4:
     - security fixes (Closes: #1068111):
       - T.38 dissector crash (CVE-2024-2955)
-  * Update symbols for libwireshark17t64
+  * Update symbols for libwireshark18
   * libwireshark-dev: Ship missing dfilter-loc.h.
     Also check if dfilter.h is usable, too, in debian/headers-check.c.
     (Closes: #1068410)
