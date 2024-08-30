@@ -22,8 +22,11 @@ libwireshark.so.18 libwireshark18 #MINVER#
  add_ber_encoded_label@Base 3.7.0
  add_conversation_filter_protocol@Base 3.7.0
  add_conversation_table_data@Base 2.5.0
+ add_conversation_table_data_extended@Base 4.4.0
+ add_conversation_table_data_ipv4_subnet@Base 4.4.0
  add_conversation_table_data_with_conv_id@Base 2.5.0
  add_endpoint_table_data@Base 4.0.0
+ add_endpoint_table_data_ipv4_subnet@Base 4.4.0
  add_hostlist_table_data@Base 2.5.0
  add_hosts_file@Base 1.9.1
  add_ip_name_from_string@Base 1.9.1
@@ -183,7 +186,10 @@ libwireshark.so.18 libwireshark18 #MINVER#
  conversation_key_port2@Base 2.5.0
  conversation_new@Base 1.9.1
  conversation_new_by_id@Base 2.5.0
+ conversation_new_deinterlaced@Base 4.4.0
+ conversation_new_deinterlacer@Base 4.4.0
  conversation_new_full@Base 3.7.1
+ conversation_new_strat@Base 4.4.0
  conversation_pt_to_conversation_type@Base 4.0.0
  conversation_pt_to_endpoint_type@Base 2.5.0
  conversation_set_addr2@Base 2.6.3
@@ -230,6 +236,7 @@ libwireshark.so.18 libwireshark18 #MINVER#
  dcerpc_get_proto_name@Base 1.9.1
  dcerpc_get_proto_sub_dissector@Base 1.9.1
  dcerpc_get_transport_salt@Base 1.9.1
+ dcerpc_init_from_handle@Base 4.4.0
  dcerpc_init_uuid@Base 1.9.1
  dcerpc_set_transport_salt@Base 1.12.0~rc1
  dcerpc_uuids@Base 1.9.1
@@ -281,22 +288,46 @@ libwireshark.so.18 libwireshark18 #MINVER#
  decrement_dissection_depth@Base 4.2.4
  delete_itu_tcap_subdissector@Base 1.9.1
  deregister_depend_dissector@Base 2.1.0
+ deregister_dfilter_translator@Base 4.4.0
  destroy_print_stream@Base 1.12.0~rc1
+ df_cell_append@Base 4.4.0
+ df_cell_array@Base 4.4.0
+ df_cell_clear@Base 4.4.0
+ df_cell_init@Base 4.4.0
+ df_cell_is_empty@Base 4.4.0
+ df_cell_is_null@Base 4.4.0
+ df_cell_iter_init@Base 4.4.0
+ df_cell_iter_next@Base 4.4.0
+ df_cell_ref@Base 4.4.0
+ df_cell_size@Base 4.4.0
  df_error_free@Base 4.1.0
+ df_func_deregister@Base 4.4.0
+ df_func_lookup@Base 4.4.0
+ df_func_name_list@Base 4.4.0
+ df_func_register@Base 4.4.0
+ df_semcheck_param@Base 4.4.0
  dfilter_apply_edt@Base 1.9.1
  dfilter_compile_full@Base 4.1.0
  dfilter_deprecated_tokens@Base 1.9.1
  dfilter_dump@Base 1.9.1
  dfilter_expand@Base 3.7.0
+ dfilter_fail@Base 4.4.0
+ dfilter_fail_throw@Base 4.4.0
  dfilter_free@Base 1.9.1
+ dfilter_get_syntax_tree@Base 4.4.0
  dfilter_get_warnings@Base 4.1.0
  dfilter_load_field_references@Base 3.7.0
  dfilter_load_field_references_edt@Base 4.1.0
  dfilter_log_full@Base 3.7.0
- dfilter_macro_get_uat@Base 1.9.1
+ dfilter_macro_reload@Base 4.4.0
+ dfilter_macro_table_count@Base 4.4.0
+ dfilter_macro_table_iter_init@Base 4.4.0
+ dfilter_macro_table_iter_next@Base 4.4.0
+ dfilter_plugins_register@Base 4.4.0
  dfilter_requires_columns@Base 4.1.0
  dfilter_syntax_tree@Base 3.7.0
  dfilter_text@Base 3.7.0
+ dfilter_vfail@Base 4.4.0
  disable_name_resolution@Base 1.99.9
  dissect_IDispatch_GetIDsOfNames_resp@Base 1.9.1
  dissect_IDispatch_GetIDsOfNames_rqst@Base 1.9.1
@@ -394,10 +425,10 @@ libwireshark.so.18 libwireshark18 #MINVER#
  dissect_ndr_uint64@Base 1.99.8
  dissect_ndr_uint8@Base 1.9.1
  dissect_ndr_uuid_t@Base 1.9.1
- dissect_nt_64bit_time@Base 1.9.1
- dissect_nt_64bit_time_ex@Base 1.99.0
- dissect_nt_64bit_time_opt@Base 1.99.1
  dissect_nt_sid@Base 1.9.1
+ dissect_nttime@Base 4.4.0
+ dissect_nttime_hyper@Base 4.4.0
+ dissect_nttime_hyper_1sec@Base 4.4.0
  dissect_oer_IA5String@Base 3.1.0
  dissect_oer_bit_string@Base 2.9.0
  dissect_oer_boolean@Base 3.1.0
@@ -486,6 +517,7 @@ libwireshark.so.18 libwireshark18 #MINVER#
  dissect_thrift_t_i8@Base 3.5.0
  dissect_thrift_t_list@Base 3.5.0
  dissect_thrift_t_map@Base 3.5.0
+ dissect_thrift_t_raw_data@Base 4.4.0
  dissect_thrift_t_set@Base 3.5.0
  dissect_thrift_t_stop@Base 2.5.0
  dissect_thrift_t_string@Base 3.5.0
@@ -494,6 +526,7 @@ libwireshark.so.18 libwireshark18 #MINVER#
  dissect_thrift_t_uuid@Base 3.7.1
  dissect_tpkt_encap@Base 1.9.1
  dissect_unknown_ber@Base 1.9.1
+ dissect_x509af_Certificate@Base 4.4.0
  dissect_xdlc_control@Base 1.9.1
  dissect_zcl_attr_data@Base 2.5.2
  dissector_add_custom_table_handle@Base 1.99.8
@@ -513,6 +546,7 @@ libwireshark.so.18 libwireshark18 #MINVER#
  dissector_change_uint@Base 1.9.1
  dissector_conversation_init@Base 1.99.0
  dissector_delete_all@Base 1.12.0~rc1
+ dissector_delete_guid@Base 4.4.0
  dissector_delete_string@Base 1.9.1
  dissector_delete_uint@Base 1.9.1
  dissector_delete_uint_range@Base 1.12.0~rc1
@@ -530,6 +564,7 @@ libwireshark.so.18 libwireshark18 #MINVER#
  dissector_get_uint_handle@Base 1.9.1
  dissector_handle_get_description@Base 4.0.0
  dissector_handle_get_dissector_name@Base 1.12.0~rc1
+ dissector_handle_get_pref_suffix@Base 4.4.0
  dissector_handle_get_protocol_index@Base 1.9.1
  dissector_handle_get_protocol_long_name@Base 4.0.0
  dissector_handle_get_protocol_short_name@Base 4.0.0
@@ -692,14 +727,20 @@ libwireshark.so.18 libwireshark18 #MINVER#
  fifo_string_cache_free@Base 4.1.0
  fifo_string_cache_init@Base 4.1.0
  fifo_string_cache_insert@Base 4.1.0
+ fill_dummy_ip4@Base 4.4.0
  filter_expression_iterate_expressions@Base 2.5.0
  filter_expression_new@Base 1.9.1
  find_and_mark_frame_depended_upon@Base 1.12.0~rc1
  find_capture_dissector@Base 2.3.0
  find_conversation@Base 1.9.1
  find_conversation_by_id@Base 2.5.0
+ find_conversation_deinterlaced@Base 4.4.0
+ find_conversation_deinterlacer@Base 4.4.0
+ find_conversation_deinterlacer_pinfo@Base 4.4.0
  find_conversation_full@Base 3.7.1
  find_conversation_pinfo@Base 2.5.0
+ find_conversation_pinfo_ro@Base 4.4.0
+ find_conversation_strat@Base 4.4.0
  find_depend_dissector_list@Base 2.1.0
  find_dissector@Base 1.9.1
  find_dissector_add_dependency@Base 2.1.0
@@ -751,13 +792,21 @@ libwireshark.so.18 libwireshark18 #MINVER#
  free_srt_table@Base 1.99.8
  free_srt_table_data@Base 1.99.8
  free_stat_tables@Base 1.99.9
+ ftype_can_add@Base 4.4.0
+ ftype_can_bitwise_and@Base 4.4.0
  ftype_can_cmp@Base 3.7.0
  ftype_can_contains@Base 1.9.1
+ ftype_can_divide@Base 4.4.0
  ftype_can_eq@Base 1.9.1
  ftype_can_is_negative@Base 3.7.0
  ftype_can_is_zero@Base 3.7.0
+ ftype_can_length@Base 4.4.0
  ftype_can_matches@Base 1.9.1
+ ftype_can_modulo@Base 4.4.0
+ ftype_can_multiply@Base 4.4.0
  ftype_can_slice@Base 1.9.1
+ ftype_can_subtract@Base 4.4.0
+ ftype_can_unary_minus@Base 4.4.0
  ftype_can_val_to_sinteger64@Base 3.7.2
  ftype_can_val_to_sinteger@Base 3.7.2
  ftype_can_val_to_uinteger64@Base 3.7.2
@@ -775,12 +824,23 @@ libwireshark.so.18 libwireshark18 #MINVER#
  funnel_register_packet_menu@Base 4.1.0
  funnel_reload_menus@Base 1.99.9
  funnel_set_funnel_ops@Base 1.9.1
+ fvalue_add@Base 4.4.0
+ fvalue_bitwise_and@Base 4.4.0
+ fvalue_cleanup@Base 4.4.0
+ fvalue_contains@Base 4.4.0
+ fvalue_divide@Base 4.4.0
+ fvalue_dup@Base 4.4.0
+ fvalue_eq@Base 4.4.0
+ fvalue_equal@Base 4.4.0
+ fvalue_free@Base 4.4.0
  fvalue_from_literal@Base 3.7.0
+ fvalue_ge@Base 4.4.0
  fvalue_get_bytes@Base 4.0.0
  fvalue_get_bytes_data@Base 4.1.0
  fvalue_get_bytes_size@Base 4.1.0
  fvalue_get_floating@Base 1.9.1
  fvalue_get_guid@Base 4.0.0
+ fvalue_get_ipv4@Base 4.4.0
  fvalue_get_ipv6@Base 4.1.0
  fvalue_get_protocol@Base 4.0.0
  fvalue_get_sinteger64@Base 1.99.3
@@ -790,12 +850,49 @@ libwireshark.so.18 libwireshark18 #MINVER#
  fvalue_get_time@Base 4.0.0
  fvalue_get_uinteger64@Base 1.99.3
  fvalue_get_uinteger@Base 1.9.1
+ fvalue_gt@Base 4.4.0
+ fvalue_hash@Base 4.4.0
+ fvalue_init@Base 4.4.0
+ fvalue_is_negative@Base 4.4.0
+ fvalue_is_zero@Base 4.4.0
+ fvalue_le@Base 4.4.0
+ fvalue_length2@Base 4.4.0
+ fvalue_lt@Base 4.4.0
+ fvalue_matches@Base 4.4.0
+ fvalue_modulo@Base 4.4.0
+ fvalue_multiply@Base 4.4.0
+ fvalue_ne@Base 4.4.0
+ fvalue_new@Base 4.4.0
+ fvalue_set_ax25@Base 4.4.0
+ fvalue_set_byte_array@Base 4.4.0
+ fvalue_set_bytes@Base 4.4.0
+ fvalue_set_bytes_data@Base 4.4.0
+ fvalue_set_ether@Base 4.4.0
+ fvalue_set_fcwwn@Base 4.4.0
+ fvalue_set_floating@Base 4.4.0
+ fvalue_set_guid@Base 4.4.0
+ fvalue_set_ipv4@Base 4.4.0
+ fvalue_set_ipv6@Base 4.4.0
+ fvalue_set_protocol@Base 4.4.0
+ fvalue_set_sinteger64@Base 4.4.0
+ fvalue_set_sinteger@Base 4.4.0
+ fvalue_set_strbuf@Base 4.4.0
+ fvalue_set_string@Base 4.4.0
+ fvalue_set_time@Base 4.4.0
+ fvalue_set_uinteger64@Base 4.4.0
+ fvalue_set_uinteger@Base 4.4.0
+ fvalue_set_vines@Base 4.4.0
+ fvalue_slice@Base 4.4.0
+ fvalue_subtract@Base 4.4.0
+ fvalue_to_double@Base 4.4.0
  fvalue_to_sinteger64@Base 3.7.2
  fvalue_to_sinteger@Base 3.7.2
  fvalue_to_string_repr@Base 1.9.1
  fvalue_to_uinteger64@Base 3.7.2
  fvalue_to_uinteger@Base 3.7.2
  fvalue_type_ftenum@Base 1.12.0~rc1
+ fvalue_type_name@Base 4.4.0
+ fvalue_unary_minus@Base 4.4.0
  gbl_resolv_flags@Base 1.9.1
  gcamel_StatSRT@Base 1.9.1
  gcp_cmd_type@Base 1.9.1
@@ -836,6 +933,7 @@ libwireshark.so.18 libwireshark18 #MINVER#
  get_column_format@Base 1.9.1
  get_column_format_from_str@Base 1.9.1
  get_column_format_matches@Base 1.9.1
+ get_column_longest_string@Base 4.4.0
  get_column_resolved@Base 1.9.1
  get_column_text@Base 3.7.2
  get_column_title@Base 1.9.1
@@ -855,6 +953,7 @@ libwireshark.so.18 libwireshark18 #MINVER#
  get_data_source_tvb_by_name@Base 2.3.0
  get_dccp_stream_count@Base 3.5.0
  get_dect_standard_8bits_string@Base 4.1.0
+ get_dfilter_translator_list@Base 4.4.0
  get_dissector_names@Base 1.12.0~rc1
  get_dissector_table_param@Base 1.99.2
  get_dissector_table_selector_type@Base 1.9.1
@@ -868,6 +967,7 @@ libwireshark.so.18 libwireshark18 #MINVER#
  get_eo_proto_id@Base 2.3.0
  get_eo_reset_func@Base 2.3.0
  get_eo_tap_listener_name@Base 2.3.0
+ get_eth_conversation_data@Base 4.4.0
  get_eth_hashtable@Base 1.12.0~rc1
  get_ether_name@Base 1.9.1
  get_etsi_ts_102_221_annex_a_string@Base 3.3.1
@@ -888,14 +988,20 @@ libwireshark.so.18 libwireshark18 #MINVER#
  get_hash_ether_hexaddr@Base 1.99.3
  get_hash_ether_resolved_name@Base 1.99.3
  get_hash_ether_status@Base 1.99.3
+ get_hash_ether_used@Base 4.4.0
  get_hash_manuf_resolved_name@Base 1.99.3
+ get_hash_manuf_used@Base 4.4.0
+ get_hash_wka_resolved_name@Base 4.4.0
+ get_hash_wka_used@Base 4.4.0
  get_host_ipaddr6@Base 1.9.1
  get_host_ipaddr@Base 1.9.1
  get_hostlist_filter@Base 1.99.0
  get_hostlist_packet_func@Base 1.99.0
  get_hostname6@Base 1.9.1
  get_hostname@Base 1.9.1
+ get_ip_conversation_data@Base 4.4.0
  get_ipv4_hash_table@Base 1.12.0~rc1
+ get_ipv6_conversation_data@Base 4.4.0
  get_ipv6_hash_table@Base 1.12.0~rc1
  get_ipxnet_hash_table@Base 1.12.0~rc1
  get_iso_646_string@Base 3.1.0
@@ -925,6 +1031,7 @@ libwireshark.so.18 libwireshark18 #MINVER#
  get_t61_string@Base 2.3.0
  get_tap_names@Base 1.12.0~rc1
  get_tcp_conversation_data@Base 1.99.0
+ get_tcp_conversation_data_idempotent@Base 4.4.0
  get_tcp_stream_count@Base 1.12.0~rc1
  get_token_len@Base 1.9.1
  get_ts_23_038_7bits_string_packed@Base 3.3.1
@@ -962,6 +1069,7 @@ libwireshark.so.18 libwireshark18 #MINVER#
  guid_to_str@Base 1.99.2
  guid_to_str_buf@Base 3.5.1
  guids_add_guid@Base 1.9.1
+ guids_delete_guid@Base 4.4.0
  guids_get_guid_name@Base 1.9.1
  guids_init@Base 1.9.1
  guids_resolve_guid_to_str@Base 1.9.1
@@ -978,6 +1086,7 @@ libwireshark.so.18 libwireshark18 #MINVER#
  have_tap_listener@Base 1.12.0~rc1
  heur_dissector_add@Base 1.9.1
  heur_dissector_delete@Base 1.9.1
+ heur_dissector_list_get_description@Base 4.4.0
  heur_dissector_table_foreach@Base 1.99.2
  hex_str_to_bytes@Base 1.9.1
  hex_str_to_bytes_encoding@Base 1.12.0~rc1
@@ -1036,6 +1145,7 @@ libwireshark.so.18 libwireshark18 #MINVER#
  mtp3_standard_vals@Base 1.9.1
  ncp_nds_verb_vals@Base 2.1.0
  new_frame_data_sequence@Base 1.12.0~rc1
+ new_ipv4@Base 4.4.0
  new_page@Base 1.12.0~rc1
  next_tvb_add_handle@Base 1.9.1
  next_tvb_add_string@Base 1.9.1
@@ -1076,6 +1186,7 @@ libwireshark.so.18 libwireshark18 #MINVER#
  output_fields_list_options@Base 1.12.0~rc1
  output_fields_new@Base 1.12.0~rc1
  output_fields_num_fields@Base 1.12.0~rc1
+ output_fields_prime_edt@Base 4.4.0
  output_fields_set_option@Base 1.12.0~rc1
  output_fields_valid@Base 1.99.0
  p_add_proto_data@Base 1.9.1
@@ -1104,6 +1215,7 @@ libwireshark.so.18 libwireshark18 #MINVER#
  pref_unstash@Base 2.3.0
  prefs@Base 1.9.1
  prefs_add_decode_as_value@Base 2.3.0
+ prefs_add_list_value@Base 4.4.0
  prefs_apply@Base 1.9.1
  prefs_apply_all@Base 1.9.1
  prefs_capture_device_monitor_mode@Base 1.9.1
@@ -1118,6 +1230,7 @@ libwireshark.so.18 libwireshark18 #MINVER#
  prefs_get_enum_radiobuttons@Base 2.3.0
  prefs_get_enum_value@Base 2.3.0
  prefs_get_enumvals@Base 2.3.0
+ prefs_get_list_value@Base 4.4.0
  prefs_get_max_value@Base 2.3.0
  prefs_get_module_effect_flags@Base 2.5.0
  prefs_get_name@Base 2.3.0
@@ -1147,10 +1260,12 @@ libwireshark.so.18 libwireshark18 #MINVER#
  prefs_pref_type_name@Base 1.9.1
  prefs_range_add_value@Base 2.3.0
  prefs_range_remove_value@Base 2.3.0
+ prefs_read_module@Base 4.4.0
  prefs_register_bool_preference@Base 1.9.1
  prefs_register_codec@Base 2.5.0
  prefs_register_custom_preference_TCP_Analysis@Base 4.1.0
  prefs_register_directory_preference@Base 1.9.1
+ prefs_register_dissector_preference@Base 4.4.0
  prefs_register_enum_preference@Base 1.9.1
  prefs_register_filename_preference@Base 1.9.1
  prefs_register_module_alias@Base 2.9.0
@@ -1377,6 +1492,7 @@ libwireshark.so.18 libwireshark18 #MINVER#
  proto_tree_add_item_ret_uint64@Base 2.3.0
  proto_tree_add_item_ret_uint@Base 1.99.6
  proto_tree_add_item_ret_varint@Base 2.5.0
+ proto_tree_add_mac48_detail@Base 4.4.0
  proto_tree_add_none_format@Base 1.9.1
  proto_tree_add_oid@Base 3.1.1
  proto_tree_add_oid_format@Base 3.1.1
@@ -1478,6 +1594,7 @@ libwireshark.so.18 libwireshark18 #MINVER#
  register_decode_as@Base 1.12.0~rc1
  register_decode_as_next_proto@Base 2.5.0
  register_depend_dissector@Base 2.1.0
+ register_dfilter_translator@Base 4.4.0
  register_dissector@Base 2.1.0
  register_dissector_table@Base 1.9.1
  register_dissector_table_alias@Base 2.9.0
@@ -1491,6 +1608,7 @@ libwireshark.so.18 libwireshark18 #MINVER#
  register_giop_user@Base 1.9.1
  register_giop_user_module@Base 1.9.1
  register_heur_dissector_list@Base 1.9.1
+ register_heur_dissector_list_with_description@Base 4.4.0
  register_init_routine@Base 1.9.1
  register_log_conversation_filter@Base 3.7.0
  register_per_oid_dissector@Base 2.1.0
@@ -1573,6 +1691,7 @@ libwireshark.so.18 libwireshark18 #MINVER#
  sctp_port_to_display@Base 1.99.2
  sctpppid_val_ext@Base 3.5.0
  secrets_get_available_keys@Base 2.9.1
+ secrets_register_type@Base 4.4.0
  secrets_rsa_decrypt@Base 2.9.0
  secrets_verify_key@Base 2.9.1
  secrets_wtap_callback@Base 2.9.0
@@ -1671,12 +1790,33 @@ libwireshark.so.18 libwireshark18 #MINVER#
  stats_tree_range_node_with_pname@Base 1.9.1
  stats_tree_register@Base 1.9.1
  stats_tree_register_plugin@Base 1.9.1
- stats_tree_register_with_group@Base 1.9.1
  stats_tree_reinit@Base 1.9.1
  stats_tree_reset@Base 1.9.1
+ stats_tree_set_first_column_name@Base 4.4.0
+ stats_tree_set_group@Base 4.4.0
  stats_tree_sort_compare@Base 1.12.0~rc1
  stats_tree_tick_pivot@Base 1.9.1
  stats_tree_tick_range@Base 1.9.1
+ stnode_clear@Base 4.4.0
+ stnode_data@Base 4.4.0
+ stnode_dup@Base 4.4.0
+ stnode_free@Base 4.4.0
+ stnode_get_flags@Base 4.4.0
+ stnode_init@Base 4.4.0
+ stnode_location@Base 4.4.0
+ stnode_mutate@Base 4.4.0
+ stnode_new@Base 4.4.0
+ stnode_new_empty@Base 4.4.0
+ stnode_op_name@Base 4.4.0
+ stnode_replace@Base 4.4.0
+ stnode_set_flags@Base 4.4.0
+ stnode_set_location@Base 4.4.0
+ stnode_steal_data@Base 4.4.0
+ stnode_string@Base 4.4.0
+ stnode_token@Base 4.4.0
+ stnode_tostr@Base 4.4.0
+ stnode_type_id@Base 4.4.0
+ stnode_type_name@Base 4.4.0
  str_to_ip6@Base 2.1.0
  str_to_ip@Base 2.1.0
  str_to_str@Base 1.9.1
@@ -1688,6 +1828,9 @@ libwireshark.so.18 libwireshark18 #MINVER#
  stream_process_reassembled@Base 1.9.1
  streaming_reassembly_info_new@Base 4.1.0
  string_to_name_resolve@Base 1.9.1
+ sttype_field_hfinfo@Base 4.4.0
+ sttype_name@Base 4.4.0
+ sttype_oper_get@Base 4.4.0
  sua_co_class_type_acro_values@Base 1.9.1
  t30_facsimile_control_field_vals_ext@Base 1.12.0~rc1
  t30_facsimile_control_field_vals_short_ext@Base 1.12.0~rc1
@@ -1708,6 +1851,7 @@ libwireshark.so.18 libwireshark18 #MINVER#
  tfs_accepted_not_accepted@Base 1.9.1
  tfs_ack_nack@Base 1.9.1
  tfs_acknowledged_not_acknowledged@Base 1.99.2
+ tfs_activate_do_not_activate@Base 4.4.0
  tfs_activated_deactivated@Base 2.5.1
  tfs_active_inactive@Base 1.9.1
  tfs_add_drop@Base 3.3.0
@@ -1717,7 +1861,6 @@ libwireshark.so.18 libwireshark18 #MINVER#
  tfs_applicable_not_applicable@Base 3.5.0
  tfs_asynchronous_synchronous@Base 1.99.1
  tfs_available_not_available@Base 1.9.1
- tfs_c2s_s2c@Base 2.5.0
  tfs_capable_not_capable@Base 1.9.1
  tfs_changed_not_changed@Base 2.9.1
  tfs_client_server@Base 2.1.0
@@ -1727,12 +1870,12 @@ libwireshark.so.18 libwireshark18 #MINVER#
  tfs_constructed_primitive@Base 1.99.8
  tfs_critical_not_critical@Base 1.12.0~rc1
  tfs_current_not_yet@Base 4.1.0
+ tfs_data_pdu_control_pdu@Base 4.4.0
  tfs_defined_not_defined@Base 1.99.8
  tfs_detected_not_detected@Base 1.9.1
  tfs_disabled_enabled@Base 1.9.1
  tfs_do_not_clear_clear@Base 1.12.0~rc1
  tfs_down_up@Base 2.5.0
- tfs_downlink_uplink@Base 2.5.0
  tfs_enabled_disabled@Base 1.9.1
  tfs_encrypt_do_not_encrypt@Base 2.1.0
  tfs_enforced_not_enforced@Base 1.12.0~rc1
@@ -1758,6 +1901,7 @@ libwireshark.so.18 libwireshark18 #MINVER#
  tfs_not_restricted_restricted@Base 4.1.0
  tfs_not_supported_supported@Base 2.9.1
  tfs_odd_even@Base 1.9.1
+ tfs_off_on@Base 4.4.0
  tfs_ok_error@Base 1.9.1
  tfs_on_off@Base 1.9.1
  tfs_open_closed@Base 2.5.0
@@ -1774,7 +1918,6 @@ libwireshark.so.18 libwireshark18 #MINVER#
  tfs_required_not_required@Base 1.99.0
  tfs_response_command@Base 2.1.0
  tfs_response_request@Base 1.99.8
- tfs_restricted_allowed@Base 1.9.1
  tfs_restricted_not_restricted@Base 2.5.0
  tfs_s2c_c2s@Base 2.5.0
  tfs_segmentation_no_segmentation@Base 2.1.0
@@ -1782,6 +1925,7 @@ libwireshark.so.18 libwireshark18 #MINVER#
  tfs_server_client@Base 2.1.0
  tfs_set_notset@Base 1.9.1
  tfs_shared_independent@Base 1.9.1
+ tfs_should_be_traced_should_not_be_traced@Base 4.4.0
  tfs_success_fail@Base 1.9.1
  tfs_supported_not_supported@Base 1.9.1
  tfs_up_down@Base 2.5.0
@@ -1803,6 +1947,7 @@ libwireshark.so.18 libwireshark18 #MINVER#
  tls_set_appdata_dissector@Base 3.1.1
  tmp_color_filters_used@Base 2.1.0
  trans2_cmd_vals_ext@Base 1.9.1
+ translate_dfilter@Base 4.4.0
  tree_expanded@Base 1.12.0~rc1
  tree_expanded_set@Base 1.12.0~rc1
  try_bytesprefix_to_str@Base 2.3.0
@@ -1842,9 +1987,12 @@ libwireshark.so.18 libwireshark18 #MINVER#
  tvb_captured_length_remaining@Base 1.12.0~rc1
  tvb_child_uncompress@Base 1.12.0~rc1
  tvb_child_uncompress_brotli@Base 3.1.0
+ tvb_child_uncompress_hpack_huff@Base 4.4.0
  tvb_child_uncompress_lz77@Base 3.1.0
  tvb_child_uncompress_lz77huff@Base 3.1.0
  tvb_child_uncompress_lznt1@Base 3.1.0
+ tvb_child_uncompress_snappy@Base 4.4.0
+ tvb_child_uncompress_zlib@Base 4.4.0
  tvb_child_uncompress_zstd@Base 4.1.0
  tvb_clone@Base 1.12.0~rc1
  tvb_clone_offset_len@Base 1.12.0~rc1
@@ -1854,11 +2002,11 @@ libwireshark.so.18 libwireshark18 #MINVER#
  tvb_ensure_bytes_exist@Base 1.9.1
  tvb_ensure_captured_length_remaining@Base 1.12.0~rc1
  tvb_ensure_reported_length_remaining@Base 3.5.0
- tvb_find_guint16@Base 2.3.0
- tvb_find_guint8@Base 1.9.1
  tvb_find_line_end@Base 1.9.1
  tvb_find_line_end_unquoted@Base 1.9.1
  tvb_find_tvb@Base 1.9.1
+ tvb_find_uint16@Base 4.4.0
+ tvb_find_uint8@Base 4.4.0
  tvb_fix_reported_length@Base 4.0.0
  tvb_format_text@Base 1.9.1
  tvb_format_text_wsp@Base 1.9.1
@@ -1876,25 +2024,18 @@ libwireshark.so.18 libwireshark18 #MINVER#
  tvb_get_ds_tvb@Base 1.9.1
  tvb_get_ether_name@Base 1.99.3
  tvb_get_etsi_ts_102_221_annex_a_string@Base 3.3.1
- tvb_get_gint16@Base 2.9.0
- tvb_get_gint24@Base 2.9.0
- tvb_get_gint32@Base 2.9.0
- tvb_get_gint40@Base 1.99.2
- tvb_get_gint48@Base 1.99.2
- tvb_get_gint56@Base 1.99.2
- tvb_get_gint64@Base 2.9.0
- tvb_get_gint8@Base 2.9.0
  tvb_get_guid@Base 1.9.1
- tvb_get_guint16@Base 1.99.2
- tvb_get_guint24@Base 1.99.2
- tvb_get_guint32@Base 1.99.2
- tvb_get_guint40@Base 1.99.2
- tvb_get_guint48@Base 1.99.2
- tvb_get_guint56@Base 1.99.2
- tvb_get_guint64@Base 1.99.2
- tvb_get_guint8@Base 1.9.1
+ tvb_get_hpack_huffman_strbuf@Base 4.4.0
  tvb_get_ieee_double@Base 1.99.2
  tvb_get_ieee_float@Base 1.99.2
+ tvb_get_int16@Base 4.4.0
+ tvb_get_int24@Base 4.4.0
+ tvb_get_int32@Base 4.4.0
+ tvb_get_int40@Base 4.4.0
+ tvb_get_int48@Base 4.4.0
+ tvb_get_int56@Base 4.4.0
+ tvb_get_int64@Base 4.4.0
+ tvb_get_int8@Base 4.4.0
  tvb_get_ipv4@Base 1.9.1
  tvb_get_ipv6@Base 1.9.1
  tvb_get_letoh24@Base 1.9.1
@@ -1944,6 +2085,14 @@ libwireshark.so.18 libwireshark18 #MINVER#
  tvb_get_token_len@Base 2.9.0
  tvb_get_ts_23_038_7bits_string_packed@Base 3.3.1
  tvb_get_ts_23_038_7bits_string_unpacked@Base 3.3.1
+ tvb_get_uint16@Base 4.4.0
+ tvb_get_uint24@Base 4.4.0
+ tvb_get_uint32@Base 4.4.0
+ tvb_get_uint40@Base 4.4.0
+ tvb_get_uint48@Base 4.4.0
+ tvb_get_uint56@Base 4.4.0
+ tvb_get_uint64@Base 4.4.0
+ tvb_get_uint8@Base 4.4.0
  tvb_get_varint@Base 2.5.0
  tvb_memcpy@Base 1.9.1
  tvb_memdup@Base 1.9.1
@@ -1978,10 +2127,12 @@ libwireshark.so.18 libwireshark18 #MINVER#
  tvb_uncompress_lz77@Base 3.1.0
  tvb_uncompress_lz77huff@Base 3.1.0
  tvb_uncompress_lznt1@Base 3.1.0
+ tvb_uncompress_snappy@Base 4.4.0
+ tvb_uncompress_zlib@Base 4.4.0
  tvb_uncompress_zstd@Base 4.1.0
  tvb_unicode_strsize@Base 1.9.1
  tvb_utf_8_isprint@Base 3.7.0
- tvb_ws_mempbrk_pattern_guint8@Base 1.99.3
+ tvb_ws_mempbrk_pattern_uint8@Base 4.4.0
  tvbparse_casestring@Base 1.9.1
  tvbparse_char@Base 1.9.1
  tvbparse_chars@Base 1.9.1
@@ -2005,6 +2156,7 @@ libwireshark.so.18 libwireshark18 #MINVER#
  tvbparse_until@Base 1.9.1
  uat_add_record@Base 1.9.1
  uat_clear@Base 1.9.1
+ uat_destroy@Base 4.4.0
  uat_fld_chk_bool@Base 2.5.0
  uat_fld_chk_color@Base 2.5.0
  uat_fld_chk_enum@Base 1.9.1
@@ -2031,6 +2183,7 @@ libwireshark.so.18 libwireshark18 #MINVER#
  uat_move_index@Base 2.5.0
  uat_new@Base 1.9.1
  uat_remove_record_idx@Base 1.9.1
+ uat_remove_record_range@Base 4.4.0
  uat_save@Base 1.9.1
  uat_set_default_values@Base 3.6.0
  uat_swap@Base 1.9.1
@@ -2052,6 +2205,7 @@ libwireshark.so.18 libwireshark18 #MINVER#
  units_centimeter_centimeters@Base 4.1.0
  units_centimeters@Base 4.1.0
  units_cm_s@Base 4.1.0
+ units_cycle_cycles@Base 4.4.0
  units_day_days@Base 2.3.0
  units_dbhz@Base 4.1.0
  units_dbi@Base 2.3.0
@@ -2156,6 +2310,8 @@ libwireshark.so.18 libwireshark18 #MINVER#
  write_psml_finale@Base 1.12.0~rc1
  write_psml_preamble@Base 1.12.0~rc1
  ws_find_media_type_parameter@Base 2.2.0
+ ws_iana_ipv4_special_block_lookup@Base 4.4.0
+ ws_iana_ipv6_special_block_lookup@Base 4.4.0
  ws_label_strcat@Base 4.1.0
  ws_label_strcpy@Base 4.1.0
  ws_manuf_block_str@Base 4.1.0
@@ -2163,6 +2319,8 @@ libwireshark.so.18 libwireshark18 #MINVER#
  ws_manuf_dump@Base 4.1.0
  ws_manuf_iter_init@Base 4.1.0
  ws_manuf_iter_next@Base 4.1.0
+ ws_manuf_lookup@Base 4.4.0
+ ws_manuf_lookup_oui24@Base 4.4.0
  ws_manuf_lookup_str@Base 4.1.0
  wscbor_chunk_free@Base 3.5.1
  wscbor_chunk_mark_errors@Base 3.5.1
@@ -2183,11 +2341,11 @@ libwireshark.so.18 libwireshark18 #MINVER#
  wscbor_require_uint64@Base 3.5.1
  wscbor_skip_if_errors@Base 3.5.1
  wscbor_skip_next_item@Base 3.5.1
- wslua_count_plugins@Base 1.12.0~rc1
- wslua_plugin_type_name@Base 2.5.0
- wslua_plugins_dump_all@Base 1.12.0~rc1
- wslua_plugins_get_descriptions@Base 1.12.0~rc1
- wslua_reload_plugins@Base 1.99.9
+ wslua_count_plugins@Base 4.4.0
+ wslua_plugin_type_name@Base 4.4.0
+ wslua_plugins_dump_all@Base 4.4.0
+ wslua_plugins_get_descriptions@Base 4.4.0
+ wslua_reload_plugins@Base 4.4.0
  wsp_vals_pdu_type_ext@Base 1.9.1
  wsp_vals_status_ext@Base 1.9.1
  xml_escape@Base 1.9.1

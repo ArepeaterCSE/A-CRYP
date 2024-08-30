@@ -3,7 +3,6 @@ libwsutil.so.16 libwsutil16 #MINVER#
  EBCDIC_to_ASCII1@Base 4.1.0
  EBCDIC_to_ASCII@Base 4.1.0
  Eax_Decrypt@Base 1.12.0~rc1
- add_to_filter_list@Base 4.1.0
  adler32_bytes@Base 1.12.0~rc1
  adler32_str@Base 1.12.0~rc1
  alaw2linear@Base 1.12.0~rc1
@@ -85,6 +84,8 @@ libwsutil.so.16 libwsutil16 #MINVER#
  file_open_error_message@Base 1.12.0~rc1
  file_write_error_message@Base 1.12.0~rc1
  files_identical@Base 1.12.0~rc1
+ filetime_1sec_to_nstime@Base 4.4.0
+ filetime_ns_to_nstime@Base 4.4.0
  filetime_to_nstime@Base 2.0.0
  find_codec@Base 3.1.0
  find_last_pathname_separator@Base 1.12.0~rc1
@@ -96,12 +97,13 @@ libwsutil.so.16 libwsutil16 #MINVER#
  format_text_chr@Base 4.1.0
  format_text_string@Base 4.1.0
  format_text_wsp@Base 4.1.0
+ format_units@Base 4.4.0
  free_features@Base 3.7.0
- free_filter_lists@Base 4.1.0
  free_progdirs@Base 2.3.0
  gather_pcre2_compile_info@Base 4.1.0
  gather_pcre2_runtime_info@Base 4.1.0
  gather_zlib_compile_info@Base 4.1.0
+ gather_zlib_ng_compile_info@Base 4.4.0
  gather_zlib_runtime_info@Base 4.1.0
  get_appname_and_version@Base 4.1.0
  get_basename@Base 1.12.0~rc1
@@ -111,6 +113,7 @@ libwsutil.so.16 libwsutil16 #MINVER#
  get_cpu_info@Base 2.3.0
  get_cur_groupname@Base 1.10.0
  get_cur_username@Base 1.10.0
+ get_current_working_dir@Base 4.4.0
  get_datafile_dir@Base 1.12.0~rc1
  get_datafile_path@Base 1.12.0~rc1
  get_dirname@Base 1.12.0~rc1
@@ -119,14 +122,14 @@ libwsutil.so.16 libwsutil16 #MINVER#
  get_executable_path@Base 4.1.0
  get_extcap_dir@Base 1.99.0
  get_extcap_pers_dir@Base 4.1.0
- get_filter_list_first@Base 4.1.0
  get_friendly_program_name@Base 3.5.0
  get_global_profiles_dir@Base 1.12.0~rc1
- get_guint32@Base 4.1.0
  get_license_info@Base 4.1.0
  get_license_info_short@Base 4.1.0
+ get_lr_vcs_version_info@Base 4.4.0
  get_natural_int@Base 4.1.0
- get_nonzero_guint32@Base 4.1.0
+ get_nonzero_uint32@Base 4.4.0
+ get_nonzero_uint64@Base 4.4.0
  get_os_version_info@Base 1.99.0
  get_persconffile_path@Base 1.12.0~rc1
  get_persdatafile_dir@Base 1.12.0~rc1
@@ -143,17 +146,17 @@ libwsutil.so.16 libwsutil16 #MINVER#
  get_resource_usage@Base 2.3.0
  get_runtime_version_info@Base 4.1.0
  get_systemfile_dir@Base 1.12.0~rc1
+ get_uint32@Base 4.4.0
+ get_uint64@Base 4.4.0
  get_ws_vcs_version_info@Base 4.1.0
  get_ws_vcs_version_info_short@Base 4.1.0
  get_ws_version_number@Base 4.1.0
- guint32_to_str_buf@Base 3.5.1
- guint64_to_str_buf@Base 3.5.1
- guint8_to_hex@Base 3.5.1
  has_global_profiles@Base 1.12.0~rc1
  hex64_to_str_back_len@Base 3.5.1
  hex_dump_buffer@Base 4.1.0
  hex_to_str_back_len@Base 3.5.1
  hkdf_expand@Base 2.5.1
+ ieee80211_chan_band_to_mhz@Base 4.4.0
  ieee80211_chan_to_mhz@Base 1.99.7
  ieee80211_mhz_to_chan@Base 1.99.7
  ieee80211_mhz_to_str@Base 1.99.7
@@ -163,6 +166,10 @@ libwsutil.so.16 libwsutil16 #MINVER#
  int_to_str_back@Base 3.5.1
  ip6_to_str@Base 3.5.1
  ip6_to_str_buf@Base 3.5.1
+ ip_addr_to_str@Base 4.4.0
+ ip_addr_to_str_buf@Base 4.4.0
+ ip_num_to_str@Base 4.4.0
+ ip_num_to_str_buf@Base 4.4.0
  ip_to_str@Base 3.5.1
  ip_to_str_buf@Base 3.5.1
  ipxnet_to_str_punct@Base 3.5.1
@@ -189,6 +196,7 @@ libwsutil.so.16 libwsutil16 #MINVER#
  json_get_array@Base 3.5.0
  json_get_array_index@Base 3.5.0
  json_get_array_len@Base 3.5.0
+ json_get_boolean@Base 4.4.0
  json_get_double@Base 3.1.0
  json_get_object@Base 3.1.0
  json_get_string@Base 3.1.0
@@ -205,7 +213,6 @@ libwsutil.so.16 libwsutil16 #MINVER#
  mpa_padding@Base 1.10.0
  mpa_samples@Base 1.10.0
  mpa_version@Base 1.10.0
- nsfiletime_to_nstime@Base 2.0.0
  nstime_cmp@Base 1.12.0~rc1
  nstime_copy@Base 1.12.0~rc1
  nstime_delta@Base 1.12.0~rc1
@@ -235,10 +242,8 @@ libwsutil.so.16 libwsutil16 #MINVER#
  profile_store_persconffiles@Base 1.12.0~rc1
  qword_to_hex@Base 3.5.1
  qword_to_hex_punct@Base 3.5.1
- read_filter_list@Base 4.1.0
  register_codec@Base 3.1.0
  relinquish_special_privs_perm@Base 1.10.0
- remove_from_filter_list@Base 4.1.0
  rename_persconffile_profile@Base 1.12.0~rc1
  report_cfile_close_failure@Base 3.5.0
  report_cfile_dump_open_failure@Base 3.5.0
@@ -257,7 +262,6 @@ libwsutil.so.16 libwsutil16 #MINVER#
  rsa_privkey_to_sexp@Base 2.5.0
  running_in_build_directory@Base 1.12.0~rc1
  running_with_special_privs@Base 1.10.0
- save_filter_list@Base 4.1.0
  set_persconffile_dir@Base 1.12.0~rc1
  set_persdatafile_dir@Base 1.12.0~rc1
  set_profile_name@Base 1.12.0~rc1
@@ -270,11 +274,15 @@ libwsutil.so.16 libwsutil16 #MINVER#
  started_with_special_privs@Base 1.10.0
  test_for_directory@Base 1.12.0~rc1
  test_for_fifo@Base 1.12.0~rc1
+ test_for_regular_file@Base 4.4.0
  tm_is_valid@Base 3.5.0
- type_util_gdouble_to_guint64@Base 1.10.0
- type_util_guint64_to_gdouble@Base 1.10.0
+ type_util_double_to_uint64@Base 4.4.0
+ type_util_uint64_to_double@Base 4.4.0
+ uint32_to_str_buf@Base 4.4.0
  uint64_to_str_back@Base 3.5.1
  uint64_to_str_back_len@Base 3.5.1
+ uint64_to_str_buf@Base 4.4.0
+ uint8_to_hex@Base 4.4.0
  uint_to_str_back@Base 3.5.1
  uint_to_str_back_len@Base 3.5.1
  ulaw2linear@Base 1.12.0~rc1
@@ -320,6 +328,7 @@ libwsutil.so.16 libwsutil16 #MINVER#
  wmem_itree_new@Base 3.5.0
  wmem_leave_scope@Base 3.5.0
  wmem_list_append@Base 3.5.0
+ wmem_list_append_sorted@Base 4.4.0
  wmem_list_count@Base 3.5.0
  wmem_list_find@Base 3.5.0
  wmem_list_find_custom@Base 3.5.0
@@ -436,9 +445,16 @@ libwsutil.so.16 libwsutil16 #MINVER#
  ws_clock_get_realtime@Base 3.7.0
  ws_cmac_buffer@Base 3.1.0
  ws_enums_bsearch@Base 4.1.0
+ ws_escape_csv@Base 4.4.0
  ws_escape_null@Base 4.0.0
  ws_escape_string@Base 3.7.0
  ws_escape_string_len@Base 4.0.0
+ ws_filter_list_add@Base 4.4.0
+ ws_filter_list_find@Base 4.4.0
+ ws_filter_list_free@Base 4.4.0
+ ws_filter_list_read@Base 4.4.0
+ ws_filter_list_remove@Base 4.4.0
+ ws_filter_list_write@Base 4.4.0
  ws_getopt@Base 3.5.1
  ws_getopt_long@Base 3.5.1
  ws_getopt_long_only@Base 3.5.1
@@ -455,6 +471,10 @@ libwsutil.so.16 libwsutil16 #MINVER#
  ws_inet_pton6@Base 2.1.2
  ws_init_sockets@Base 3.1.0
  ws_init_version_info@Base 4.1.0
+ ws_ipv4_addr_and_mask_contains@Base 4.4.0
+ ws_ipv4_addr_and_mask_init@Base 4.4.0
+ ws_ipv4_get_subnet_mask@Base 4.4.0
+ ws_ipv6_addr_and_prefix_contains@Base 4.4.0
  ws_localtime_r@Base 4.1.1
  ws_log@Base 3.5.0
  ws_log_add_custom_file@Base 3.5.0
@@ -490,6 +510,8 @@ libwsutil.so.16 libwsutil16 #MINVER#
  ws_memmem@Base 3.7.0
  ws_mempbrk_compile@Base 1.99.4
  ws_mempbrk_exec@Base 1.99.4
+ ws_memrchr@Base 4.4.0
+ ws_memrpbrk_exec@Base 4.4.0
  ws_optarg@Base 3.5.1
  ws_opterr@Base 3.5.1
  ws_optind@Base 3.5.1
