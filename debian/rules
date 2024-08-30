@@ -94,9 +94,9 @@ ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
 	$(MAKE) -C obj-* test-programs
 ifneq (,$(filter hppa m68k powerpc ppc64 sparc64 s390x,$(DEB_HOST_ARCH)))
 	# reported as https://gitlab.com/wireshark/wireshark/-/issues/15945
-	-dh_auto_test
+	-env LC_ALL=C.UTF-8 dh_auto_test
 else
-	dh_auto_test
+	env LC_ALL=C.UTF-8 dh_auto_test
 endif
 endif
 
