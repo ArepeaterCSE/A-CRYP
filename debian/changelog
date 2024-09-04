@@ -1,3 +1,9 @@
+wireshark (4.4.0-0exp2) experimental; urgency=medium
+
+  * Cherry-pick upstream commit to fix prefix in wireshark.pc
+
+ -- Balint Reczey <balint@balintreczey.hu>  Thu, 05 Sep 2024 00:06:58 +0200
+
 wireshark (4.4.0-0exp1) experimental; urgency=medium
 
   * debian/rules: Ignore test results only on big endian architectures.
