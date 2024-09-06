@@ -1,3 +1,9 @@
+wireshark (4.4.0-1) unstable; urgency=medium
+
+  * Upload to unstable (Closes :#1080298)
+
+ -- Balint Reczey <balint@balintreczey.hu>  Fri, 06 Sep 2024 10:59:54 +0200
+
 wireshark (4.4.0-0exp2) experimental; urgency=medium
 
   * Cherry-pick upstream commit to fix prefix in wireshark.pc
