@@ -242,7 +242,7 @@ workflow:
     - printf "\e[0Ksection_end:%s:cmake_section\r\e[0K" "$( date +%s)"
     - ninja
     - ninja test-programs
-    - pytest
+    - pytest --disable-capture
   after_script:
     # The cache should be large enough to be useful but it shouldn't take
     # too long to restore+save each run.
@@ -579,8 +579,7 @@ macOS Arm Package:
     - printf '[DEFAULT]\nsparkle_signature = %s\ndmg_sha256 = %s\n' "$SPARKLE_SIGNATURE" "$DMG_SHA256" > release-info-${WIRESHARK_VERSION}-macos-arm64.ini
     - if [[ -n "$S3_DESTINATION_RELEASE" ]] ; then aws s3 cp release-info-${WIRESHARK_VERSION}-macos-arm64.ini "$S3_DESTINATION_RELEASE/" ; fi
     - cd ..
-    - ninja test-programs
-    - python3 -m pytest
+    - ninja test
   artifacts:
     paths:
       - build/run/release-info-*.ini
@@ -629,8 +628,7 @@ macOS Intel Package:
     - printf '[DEFAULT]\nsparkle_signature = %s\ndmg_sha256 = %s\n' "$SPARKLE_SIGNATURE" "$DMG_SHA256" > release-info-${WIRESHARK_VERSION}-macos-intel64.ini
     - if [[ -n "$S3_DESTINATION_RELEASE" ]] ; then aws s3 cp release-info-${WIRESHARK_VERSION}-macos-intel64.ini "$S3_DESTINATION_RELEASE/" ; fi
     - cd ..
-    - ninja test-programs
-    - python3 -m pytest
+    - ninja test
   artifacts:
     paths:
       - build/run/release-info-*.ini
@@ -689,9 +687,11 @@ Commit Check:
   variables:
     GITLAB_REPO: "$CI_MERGE_REQUEST_PROJECT_URL"
   script:
-    # glab depends on a valid GITALB_TOKEN variable. It will fail when run under outside projects.
-    - if ! command -V glab 2> /dev/null ; then (cd /tmp ; curl -JLO https://gitlab.com/gitlab-org/cli/-/releases/v1.34.0/downloads/glab_1.34.0_Linux_x86_64.deb ; dpkg --install /tmp/glab_1.34.0_Linux_x86_64.deb ) ; fi
-    - glab auth status
+    # Adding notes (comments) to a merge request depends on a valid GitLab CI_JOB_TOKEN
+    # variable. Trying to do so will fail when run under outside projects until
+    # https://gitlab.com/gitlab-org/gitlab/-/issues/464591 is fixed.
+    - glab auth status || true
+    - glab auth status 2>&1 | grep 'Logged in to gitlab.com as' > /dev/null || echo "Unable to post merge request comments from $CI_PROJECT_PATH"
     - >
       if [[ $NUM_COMMITS > 1 ]] ; then
         MESSAGE="ℹ️ This merge request has more than one commit. Please squash any trivial ones:
@@ -887,7 +887,7 @@ macOS Build:
     - printf "\e[0Ksection_end:%s:cmake_section\r\e[0K" "$( date +%s)"
     - ninja
     - ninja test-programs
-    - pytest
+    - pytest --disable-capture
   needs: [ 'Commit Check' ]
 
 # Build all doxygen docs
