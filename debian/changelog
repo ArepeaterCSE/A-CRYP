@@ -1,11 +1,17 @@
-wireshark (4.4.1-1) UNRELEASED; urgency=medium
+wireshark (4.4.1-1) unstable; urgency=medium
 
+  [ Balint Reczey ]
   * New upstream version:
     - security fixes:
       - AppleTalk and RELOAD Framing dissector crashes (CVE-2024-9781)
       - ITS dissector crash (CVE-2024-9780)
+  * Drop mismatched and obsolete Lintian override for ipaddr.so
+  * Drop obsolete unused Lintian overrides left from the t64 transition
 
- -- Balint Reczey <balint@balintreczey.hu>  Thu, 10 Oct 2024 13:22:04 +0200
+  [ Andika Triwidada ]
+  * Indonesian debconf translation update (Closes: #1084491)
+
+ -- Balint Reczey <balint@balintreczey.hu>  Thu, 10 Oct 2024 15:35:16 +0200
 
 wireshark (4.4.0-1) unstable; urgency=medium
 
