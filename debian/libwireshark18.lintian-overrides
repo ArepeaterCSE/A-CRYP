@@ -8,4 +8,3 @@ libwireshark18: library-not-linked-against-libc [usr/lib/*/wireshark/plugins/*/c
 # Typo directly on IANA enterprise-numbers (epan/enterprise-numbers)
 libwireshark18: spelling-error-in-binary Nam Name [usr/lib/*/libwireshark.so.*]
 libwireshark18: spelling-error-in-binary Dont Don't [usr/lib/*/libwireshark.so.*]
-libwireshark18: package-name-doesnt-match-sonames libwireshark18
