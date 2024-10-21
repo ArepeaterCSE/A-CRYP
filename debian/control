@@ -122,7 +122,7 @@ Depends: ${misc:Depends},
          libglib2.0-dev,
          ${python3:Depends},
          python3-ply,
-         snacc,
+         esnacc,
          libwireshark-dev,
          libwiretap-dev
 Description: network traffic analyzer - development tools
