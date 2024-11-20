@@ -22,29 +22,29 @@ If you or your organization would like to contribute or become a sponsor, please
 
 The following vulnerabilities have been fixed:
 
-* wssalink:2024-12[]
-ITS dissector crash.
-wsbuglink:20026[].
+* wssalink:2024-14[]
+FiveCo RAP dissector infinite loop.
+wsbuglink:20176[].
 // cveidlink:2024-xxx[].
-// Fixed in master: 6d22bfced6
-// Fixed in release-4.4: 733544bb66
-// Fixed in release-4.2: n/a
+// Fixed in master: d8ca9fc339
+// Fixed in release-4.4: 4d58fef602
+// Fixed in release-4.2: 686dff0f01
 // CVSS AV:L/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H
-// CWE-456
-// * Fuzz job crash: fuzz-2024-08-29-7609.pcap. wsbuglink:20026[].
+// CWE-835
+// * Fuzz job crash: fuzz-2024-10-29-7320.pcap. wsbuglink:20176[].
 
-* wssalink:2024-13[]
-AppleTalk and RELOAD Framing dissector crashes.
-wsbuglink:20114[].
+* wssalink:2024-15[]
+ECMP dissector crash.
+wsbuglink:20214[].
 // cveidlink:2024-xxx[].
-// Fixed in master: 3de741321f, 636ab9da8b, 692f9bed05
-// Fixed in release-4.4: 418fd5fe4b, d17a2febc5, 9f33105c74
-// Fixed in release-4.2: cad248ce3b, 681cb0521e, 1c5e4b8cf4
+// Fixed in master: c8e5887073
+// Fixed in release-4.4: 8fd60c6448
+// Fixed in release-4.2: 06e0b0bb09
 // CVSS AV:L/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H
-// CWE-230
-// * Fuzz job crash: fuzz-2024-10-08-7201.pcap. wsbuglink:20114[].
+// CWE-126
+// * ECMP: buffer overflow detected. wsbuglink:20214[].
 
-// * wssalink:2024-14[]
+// * wssalink:2024-16[]
 // Foo dissector {crash,infinite loop,memory leak}.
 // wsbuglink:xxx[].
 // cveidlink:2024-xxx[].
@@ -62,36 +62,48 @@ The following bugs have been fixed:
 //* cveidlink:2014-2486[]
 //* Wireshark took a bite out of each of your freshly baked muffins until it found the perfect one.
 
-* Refresh interface during live-capture leads to corrupt interface handling. wsbuglink:11176[].
-* Media type "application/octet-stream" registered for both Thread and UASIP. wsbuglink:14729[].
-* Extcap toolbar stops working when new interface is added. wsbuglink:19854[].
-* Decoding error ITS CPM version 2.1.1. wsbuglink:19886[].
-* Build error in 4.3.0: sync_pipe_run_command_actual error: argument 2 is null but the corresponding size argument 3 value is 512004 [-Werror=nonnull] wsbuglink:19930[].
-* html2text.py doesn't handle the `<sup>` tag. wsbuglink:20020[].
-* Incorrect NetFlow v8 TOS AS aggregation dissection. wsbuglink:20021[].
-* The Windows packages don't ship with the IP address plugin. wsbuglink:20030[].
-* O_PATH is Linux-and-FreeBSD-specific. wsbuglink:20031[].
-* Wireshark 4.4.0 doesn't install USBcap USBcapCMD.exe in the correct directory. wsbuglink:20040[].
-* OER dissector is not considering the preamble if ASN.1 SEQUENCE definition includes extension marker but no OPTIONAL items. wsbuglink:20044[].
-* Bluetooth classic L2CAP incorrect dissection with connectionless reception channel. wsbuglink:20047[].
-* Profile auto switch filters : Grayed Display Filter Expression dialog box when opened from Configuration Profiles dialog box. wsbuglink:20049[].
-* TECMP Data Type passes too much data to sub dissectors. wsbuglink:20052[].
-* Wireshark and tshark 4.4.0 ignore extcap options specified on the command line. wsbuglink:20054[].
-* Cannot open release notes due to incorrect path with duplicated directory components. wsbuglink:20055[].
-* Unable to open "Release Notes" from the "Help" menu. wsbuglink:20056[].
-* No capture interfaces if Wireshark is started from command line with certain paths. wsbuglink:20057[].
-* Wireshark 4.4.0 extcap path change breaks third party extcap installers. wsbuglink:20069[].
-* Fuzz job UTF-8 encoding issue: fuzz-2024-09-10-7618.pcap. wsbuglink:20071[].
-* Unable to create larger files than 99 size units. wsbuglink:20079[].
-* PRP trailer not shown for L2 IEC 61850 GOOSE packets in 4.4.0 (was working in 4.2.7) wsbuglink:20088[].
-* GUI lags because NetworkManager keeps turning 802.11 monitor mode off. wsbuglink:20090[].
-* Error while getting Bluetooth application process id by <shell:ps -A | grep com.*android.bluetooth> wsbuglink:20100[].
-* Fuzz job assertion: randpkt-2024-10-05-7200.pcap. wsbuglink:20110[].
-
-== Known Bugs
-
-* Wireshark 4.4.0 / macOS 14.6.1 wifi if monitor mode. wsbuglink:20051[].
+* CIP I/O is not detected by "enip" filter anymore. wsbuglink:19517[].
+* Fuzz job issue: fuzz-2024-09-03-7550.pcap. wsbuglink:20041[].
+* OSS-Fuzz 71476: wireshark:fuzzshark_ip_proto-udp: Index-out-of-bounds in DOFObjectID_Create_Unmarshal. wsbuglink:20065[].
+* JA4_c hashes an empty field to e3b0c44298fc when it should be 000000000000. wsbuglink:20066[].
 * Opening Wireshark 4.4.0 on macOS 15.0 disconnects iPhone Mirroring. wsbuglink:20082[].
+* PTP analysis loses track of message associations in case of sequence number resets. wsbuglink:20099[].
+* USB CCID: response packet in case SetParameters command is unsupported is flagged as malformed. wsbuglink:20107[].
+* dumpcap crashes when run from TShark with a capture filter. wsbuglink:20108[].
+* SRT dissector: The StreamID (SID) in the handshake extension is displayed without regarding the control characters and with NUL as terminating. wsbuglink:20113[].
+* Ghost error message on POP3 packets. wsbuglink:20124[].
+* Building against c-ares 1.34 fails. wsbuglink:20125[].
+* D-Bus is not optional anymore. wsbuglink:20126[].
+* macOS Intel DMGs aren't fully notarized. wsbuglink:20129[].
+* Incorrect name for MLD Capabilities and Operations Present flag in dissection of MLD Capabilities for MLO wifi-7 capture. wsbuglink:20134[].
+* CQL Malformed Packet v4 S -> C Type RESULT: Prepared[Malformed Packet] wsbuglink:20142[].
+* Wi-Fi: 256 Block Ack (BA) is not parsed properly. wsbuglink:20156[].
+* BACnet ReadPropertyMultiple request Maximum allowed recursion depth reached. wsbuglink:20159[].
+* Statistics->I/O Graph crashes when using simple moving average. wsbuglink:20163[].
+* HTTP2 body decompression fails on DATA with a single padded frame. wsbuglink:20167[].
+* Compiler warning for ui/tap-rtp-common.c (ignoring return value) wsbuglink:20169[].
+* SIP dissector bug due to "be-route" param in VIA header. wsbuglink:20173[].
+* Coredump after trying to open 'Follow TCP stream' wsbuglink:20174[].
+* Protobuf JSON mapping error. wsbuglink:20182[].
+* Display filter "!stp.pvst.origvlan in { vlan.id }" causes a crash (Version 4.4.1) wsbuglink:20183[].
+* Extcap plugins shipped with Wireshark Portable are not found in version 4.4.1. wsbuglink:20184[].
+* IEEE 802.11be: Wrong regulatory info in HE Operation IE in Beacon frame. wsbuglink:20187[].
+* Wireshark 4.4.1 does not decode RTCP packets. wsbuglink:20188[].
+* Qt: Display filter sub-menu can only be opened on the triangle, not the full name. wsbuglink:20190[].
+* Qt: Changing the display filter does not update the Conversations or Endpoints dialogs. wsbuglink:20191[].
+* MODBUS Dissector bug. wsbuglink:20192[].
+* Modbus dissector bug - Field Occurence and Layer Operator modbus.bitval field. wsbuglink:20193[].
+* Wireshark crashes when a field is dragged  from packet details towards the find input. wsbuglink:20204[].
+* Lua DissectorTable("") : set ("10,11") unexpected behavior in locales with comma as decimal separator. wsbuglink:20216[].
+
+The TCP dissector no longer falls back to using the client port as a criterion for selecting a payload dissector when the server port does not select a payload dissector (except for port 20, active FTP).
+This behavior can be changed using the "Client port dissectors" preference.
+
+Display filters now correctly handle floating point conversion errors.
+
+The Lua API now has better support for comma-separated ranges in different locales.
+
+// == Known Bugs
 
 === New and Updated Features
 
@@ -110,58 +122,41 @@ There are no new protocols in this release.
 === Updated Protocol Support
 
 // Add one protocol per line between the -- delimiters.
-// ag -A1 '(define PSNAME|proto_register_protocol[^_])' $(git diff --name-only v4.4.0.. | ag packet- | sort -u)
+// ag -A1 '(define PSNAME|proto_register_protocol[^_])' $(git diff --name-only v4.4.2.. | ag packet- | sort -u)
 [commaize]
 --
-AppleTalk
 ARTNET
-BGP
-BT L2CAP
-CoAP
-CIGI
-CIP Motion
-COSE
-DISTCC
-DMP
-Ethernet OAM PDU
-F5 FILEINFO
-GIOP
-GOOSE
-GSM Management
-GSM SIM
-GTP
-HTTP
-HTTP2
-ID3v2
-IDN
-IEEE 1609.2
+ASN.1 PER
+BACapp
+BT BR/EDR
+CQL
+DOF
+ECMP
+ENIP
+FiveCo RAP
+Frame
+FTDI FT
+HSRP
+HTTP/2
+ICMPv6
 IEEE 802.11
-IPPUSB
-iRDMA
-ISystemActivator
-ITS
-Kerberos
-LwM2M-TLV
+MBTCP
 MMS
-MQ
-MySQL
-NCP SSS
-NetFlow
-OER
-OWAMP
-QNET
-RELOAD Framing
+MPEG PES
+PN-DCP
+POP
+ProtoBuf
+PTP
+RPC
 RTCP
-RTLS
-SANE
-SMB2
-SSyncP
-Sysdig Event
-T.124
-TECMP
-Thread
-Thrift
-TWAMP
+SIP
+SRT
+Syslog
+TCP
+UMTS RLC
+USB CCID
+Wi-SUN
+ZigBee ZCL
 --
 
 === New and Updated Capture File Support
@@ -171,10 +166,6 @@ TWAMP
 [commaize]
 --
 BLF
-CLLOG
-CommView
-ERF
-pcap
 --
 
 === Updated File Format Decoding Support
@@ -193,8 +184,46 @@ There is no updated file format support in this release.
 
 == Prior Versions
 
-This document only describes the changes introduced in Wireshark {wireshark-version}.
-You can find release notes for prior versions at the following locations:
+Wireshark 4.4.1 included the following changes.
+See the
+https://www.wireshark.org/docs/relnotes/wireshark-4.4.1.html[release notes]
+for details:
+
+* wssalink:2024-12[]
+ITS dissector crash.
+wsbuglink:20026[].
+
+* wssalink:2024-13[]
+AppleTalk and RELOAD Framing dissector crashes.
+wsbuglink:20114[].
+
+* Refresh interface during live-capture leads to corrupt interface handling. wsbuglink:11176[].
+* Media type "application/octet-stream" registered for both Thread and UASIP. wsbuglink:14729[].
+* Extcap toolbar stops working when new interface is added. wsbuglink:19854[].
+* Decoding error ITS CPM version 2.1.1. wsbuglink:19886[].
+* Build error in 4.3.0: sync_pipe_run_command_actual error: argument 2 is null but the corresponding size argument 3 value is 512004 [-Werror=nonnull] wsbuglink:19930[].
+* html2text.py doesn't handle the `<sup>` tag. wsbuglink:20020[].
+* Incorrect NetFlow v8 TOS AS aggregation dissection. wsbuglink:20021[].
+* The Windows packages don't ship with the IP address plugin. wsbuglink:20030[].
+* O_PATH is Linux-and-FreeBSD-specific. wsbuglink:20031[].
+* Wireshark 4.4.0 doesn't install USBcap USBcapCMD.exe in the correct directory. wsbuglink:20040[].
+* OER dissector is not considering the preamble if ASN.1 SEQUENCE definition includes extension marker but no OPTIONAL items. wsbuglink:20044[].
+* Bluetooth classic L2CAP incorrect dissection with connectionless reception channel. wsbuglink:20047[].
+* Profile auto switch filters : Grayed Display Filter Expression dialog box when opened from Configuration Profiles dialog box. wsbuglink:20049[].
+* Wireshark 4.4.0 / macOS 14.6.1 wifi if monitor mode. wsbuglink:20051[].
+* TECMP Data Type passes too much data to sub dissectors. wsbuglink:20052[].
+* Wireshark and tshark 4.4.0 ignore extcap options specified on the command line. wsbuglink:20054[].
+* Cannot open release notes due to incorrect path with duplicated directory components. wsbuglink:20055[].
+* Unable to open "Release Notes" from the "Help" menu. wsbuglink:20056[].
+* No capture interfaces if Wireshark is started from command line with certain paths. wsbuglink:20057[].
+* Wireshark 4.4.0 extcap path change breaks third party extcap installers. wsbuglink:20069[].
+* Fuzz job UTF-8 encoding issue: fuzz-2024-09-10-7618.pcap. wsbuglink:20071[].
+* Unable to create larger files than 99 size units. wsbuglink:20079[].
+* Opening Wireshark 4.4.0 on macOS 15.0 disconnects iPhone Mirroring. wsbuglink:20082[].
+* PRP trailer not shown for L2 IEC 61850 GOOSE packets in 4.4.0 (was working in 4.2.7) wsbuglink:20088[].
+* GUI lags because NetworkManager keeps turning 802.11 monitor mode off. wsbuglink:20090[].
+* Error while getting Bluetooth application process id by <shell:ps -A | grep com.*android.bluetooth> wsbuglink:20100[].
+* Fuzz job assertion: randpkt-2024-10-05-7200.pcap. wsbuglink:20110[].
 
 Wireshark 4.4.0 included the following changes.
 See the

@@ -1,1795 +1,1441 @@
-commit 24645f52f5
+commit af7012e215
 Author: Gerald Combs <gerald@wireshark.org>
-Date:   Tue Oct 8 17:54:56 2024 -0700
+Date:   Mon Nov 18 15:27:09 2024 -0800
 
-    Build: 4.4.1
+    TCP: Update a preference name
 
-    [skip ci]
+    Split "Clientport" into two words.
 
-commit 9f33105c74
+    (cherry picked from commit beafa7bb11683089be0d6fef03d1bb9046089045)
+
+commit 5cdf69e7ad
+Author: Gerald Combs <gerald@wireshark.org>
+Date:   Mon Nov 18 15:28:49 2024 -0800
+
+    Prep for 4.4.2
+
+commit 4970af966f
 Author: John Thacker <johnthacker@gmail.com>
-Date:   Wed Oct 9 11:53:13 2024 +0000
+Date:   Tue Nov 19 11:55:14 2024 +0000
 
-    RELOAD Framing: Call the matching wmem_free scope
+    dfilter: Do not crash on failed IEEE 11073 float conversions
 
-    If we wmem_alloc in file scope, we have to wmem_free in file_scope
-    instead of trying to call g_free on that address directly.
+    The IEEE 11073 float ftype does not set the error message on a
+    failed conversion. The various fvalue_from_XXX functions assume
+    that if a ftype has a conversion function that it will set the
+    error message. The dfilter semcheck function assumes that the
+    error message gets set on a failed conversion.
 
-    Fixup 636ab9da8be8c6f653c8bac563e6506c16414a7c
+    Have the generic fvalue_from_XXX functions check the error message
+    on all failed conversions, and if an error message wasn't set at all,
+    set the same generic message used when there is no conversion function.
 
-    Fix #20116
+    Prevents errors like:
 
-    (cherry picked from commit 692f9bed05348166986b5219faefad43ccac522a)
+     ** (wireshark:1296614) 23:50:37.712468 [DFilter ERROR] epan/dfilter/dfilter.c:76 -- dfw_set_error_location(): assertion failed: dfw->error
+     ** (wireshark:1296614) Aborting on fatal log level exception
+    Aborted
+
+    When typing in invalid filters like
+    'btatt.temperature_measurement.value.celsius == bogus'
+
+    (cherry picked from commit 1dd55199f57da0bab0f64880780c401f99fb55eb)
 
     Co-authored-by: John Thacker <johnthacker@gmail.com>
 
-commit 8c64eff1b8
+commit 8b1c8a752e
 Author: John Thacker <johnthacker@gmail.com>
-Date:   Wed Oct 9 10:42:24 2024 +0000
+Date:   Sun Nov 17 15:47:54 2024 +0000
 
-    PortableApps: Add the Donation page
+    pop: Assert if the per packet frame data doesn't exist on later passes
 
-    The PortableApps Platform supports having a Donate page. Include ours.
+    If we have a continuation packet and no per-packet data, that indicates
+    that dissection was different on the second pass and some kind of
+    underlying problem. (In #20231, with the V-J decompression dissector.)
 
-    (cherry picked from commit 942134693498f67f18a23a880013061f2d43b73d)
+    Prevent a crash in #20231
+
+    (cherry picked from commit 59efb4a203778c766d4f3386efe312892b56f1f6)
 
     Co-authored-by: John Thacker <johnthacker@gmail.com>
 
-commit d17a2febc5
-Author: Gerald Combs <gerald@wireshark.org>
-Date:   Tue Oct 8 18:19:22 2024 -0700
-
-    RELOAD Framing: Make sure we have valid addresses
-
-    Ping #20114
-
-    (cherry picked from commit 636ab9da8be8c6f653c8bac563e6506c16414a7c)
-
-commit 418fd5fe4b
-Author: Gerald Combs <gerald@wireshark.org>
-Date:   Tue Oct 8 11:56:28 2024 -0700
-
-    AppleTalk: Make sure we have valid addresses
-
-    Make sure ATP, ZIP, and ASP have valid addresses. Use sizeof instead of
-    a hard-coded value in a few places.
-
-    Fixes #20114
-
-    (cherry picked from commit 3de741321f85c205c0a8266c40f33cb0013bd1d2)
-
-commit 016d325dd0
+commit e419e484be
 Author: John Thacker <johnthacker@gmail.com>
-Date:   Tue Oct 8 09:28:09 2024 +0000
+Date:   Sun Nov 17 15:08:36 2024 +0000
 
-    Capture: don't retrieve both monitor mode and non monitor mode caps
+    Qt: 6.8 deprecations
 
-    Don't always retrieve the capabilities for non monitor mode and
-    monitor mode. It causes too many problems to put an interface into
-    monitor mode when not requested, at least on macOS. Some of the
-    related Linux issues (#20090 and #20100) were dealt with in another
-    manner, because they would cause problems even when actually
-    capturing in monitor mode.
+    QCheckBox::stateChanged was deprecated for QCheckBox::checkStateChanged,
+    which was introduced in Qt 6.7. The difference is that one has an
+    int as parameter, the other has the Qt::CheckState enum.
 
-    This can perhaps be revisited if libpcap can find a way to retrieve
-    the link-layers supported when a device is in monitor-mode mode
-    without actually putting the device in monitor mode.
+    Also, Qt::TimeSpec was unified with QTimeZone in 6.5:
+    https://www.qt.io/blog/unifying-qttimespec-within-qtimezone
+    which overall makes things simpler, and the Qt::TimeSpec versions
+    are deprecated in 6.8
 
-    Fix #20051. Fix #20082.
+    There are a small number of time related changes necessary for
+    qcustomplot as well, but that will be handled separately, as that
+    is upstream code.
 
-    (cherry picked from commit cb83a64eef7ff63a26205541792913b89a618748)
+    The Qt documentation indicates that some of these are supposed to
+    be deprecated in Qt 6.9, but they are deprecated in the 6.8
+    release candidate. They might not be deprecated in the final Qt
+    6.8 packages, but it doesn't hurt to move to the new functions now.
+
+    (cherry picked from commit 2539385528b790e60ec472764c151901e6b178c0)
 
     Co-authored-by: John Thacker <johnthacker@gmail.com>
 
-commit 4ebe80cb25
-Author: John Thacker <johnthacker@gmail.com>
-Date:   Tue Oct 8 09:47:13 2024 +0000
-
-    Qt: Allow saving files with Qt 6.8
-
-    Prior to Qt 6.8, QFileDialog::selectedNameFilter() returns the current
-    text displayed as the filter in the dialog; i.e., as we set
-    HideNameFilterDetails it does not include the parenthetical extension
-    list.
-
-    As of 6.8, it includes the hidden details:
-    https://bugreports.qt.io/browse/QTBUG-127924
-
-    This causes hash lookups for the file type to fail, reporting
-    unknown file type.
-    One simple approach is just to add both to the hash.
-
-    (cherry picked from commit 702116d425a1542c0db84e17236dae8c7e1b0bfd)
-
-    Co-authored-by: John Thacker <johnthacker@gmail.com>
-
-commit 63e35480e1
+commit fa6147f029
 Author: Gerald Combs <gerald@wireshark.org>
-Date:   Mon Oct 7 10:29:31 2024 -0700
+Date:   Sun Nov 17 09:31:18 2024 +0000
 
-    Prep for 4.4.1
+    [Automatic update for 2024-11-17]
 
-commit b8cc64ddb8
+    Update manuf, services enterprise numbers, translations, and other items.
+
+commit 00d76f98b4
+Author: Sake Blok <sake.blok@syn-bit.nl>
+Date:   Sat Nov 16 14:54:17 2024 +0000
+
+    TCP: add missing NULL-check
+
+    Add missing NULL-check on tcpd.
+
+    Fix for !20226
+
+    (cherry picked from commit caa32b41ae56a9ad407a57e5b388abc18756c5eb)
+
+    Co-authored-by: Sake Blok <sake.blok@SYN-bit.nl>
+
+commit 52ae7c5fb5
+Author: Sake Blok <sake.blok@syn-bit.nl>
+Date:   Sat Nov 16 10:39:14 2024 +0000
+
+    TCP: Don't use client port for dissector selection
+
+    (cherry picked from commit 92e1792bae61d91bf0c5bef2d1f8a718933e5519)
+
+    9a50f299 TCP: Don't use client port for dissector selection
+
+    Co-authored-by: Sake Blok <sake.blok@syn-bit.nl>
+
+commit c0a29d91b8
 Author: Jaap Keuter <jaap.keuter@xs4all.nl>
-Date:   Mon Oct 7 18:16:45 2024 +0000
+Date:   Fri Nov 15 19:58:21 2024 +0000
 
-    f5fileinfo: Update VELOS and rSeries platform identifiers
+    btbredr_rf: fix a warning
 
-    Add missing platform identifiers for rSeries and VELOS platforms and VELOS
-    blades.  Move the VELOS CX410 Chassis platform ID out of the '#if 0' block,
-    since it will show up as the platform ID in a capture from that platform.
+    ```
+    /home/ivan/svnrepos/wireshark/epan/dissectors/packet-btbredr_rf.c: In function ‘dissect_btbredr_rf’:
+    /home/ivan/svnrepos/wireshark/epan/dissectors/packet-btbredr_rf.c:972:8: error: ‘ltaddr’ may be used uninitialized [-Werror=maybe-uninitialized]
+      972 |     if (header_mode > 0 && ltaddr)
+          |        ^
+    /home/ivan/svnrepos/wireshark/epan/dissectors/packet-btbredr_rf.c:665:27: note: ‘ltaddr’ was declared here
+      665 |     uint32_t              ltaddr;
+          |                           ^~~~~~
+    cc1: all warnings being treated as errors
+    ```
 
-    https://my.f5.com/manage/s/article/K86001294
-    - r5920-DF (C136)
-    - r10920-DF (C137)
-    - r12900-DS / r12800-DS / r12600-DS (C138)
+    (cherry picked from commit 1a5f3fad000a446c32858344fb9f952f7f29794c)
 
-    https://my.f5.com/manage/s/article/K4309
-    - (VELOS) BX110 Blade (A118)
-    - (VELOS) BX520 Blade (A119)
-    - (VELOS) CX1610 (Chassis) (R100)
+    Co-authored-by: Ivan Nardi <nardi.ivan@gmail.com>
 
-    (cherry picked from commit 8543274a5aa18eb108a31638f7f3195dcbfc4305)
+commit 073f253f0d
+Author: John Thacker <johnthacker@gmail.com>
+Date:   Fri Nov 15 12:11:22 2024 +0000
 
-    Co-authored-by: Paul Aurich <paul@darkrain42.org>
+    lua: Add a fixture to test Lua scripts under different locales
 
-commit 67e4f7aa7c
+    Add a cross-platform way to run a Lua script under a different
+    locale by calling os.setlocale.
+
+    On UN*X we could have a different test_env fixture with LC_ environment
+    variables to override the native locale, but that doesn't seem to work
+    on Windows.
+
+    Add some tests to util.lua for setting range preferences with
+    comma separated ranges.
+
+    Change the way the dissector is added to the DissectorTable in
+    protofield.lua so that it uses a comma separated range. Note this
+    test will fail if only one of the ports is set (as happened silently
+    with Lua 5.2 and earlier in locales using decimal comma).
+
+    Run these tests with a German locale, so that the decimal and thousands
+    separators are swapped from English.
+
+    (cherry picked from commit 6e2e4440430b4b57e926d7838af92a7c9ff13193)
+
+    Co-authored-by: John Thacker <johnthacker@gmail.com>
+
+commit 4f2996f7f1
+Author: John Thacker <johnthacker@gmail.com>
+Date:   Fri Nov 15 03:09:08 2024 +0000
+
+    Lua: Support comma separated DissectorTable ranges in decimal comma locales
+
+    For numeric literals, Lua only uses "." as the decimal separator (as,
+    e.g., the packet matching grammar for display filters does), but
+    when converting strings back and forth, the locale native separator
+    is used, unless Lua is specifically changed when compiled. On Lua 5.3
+    and later, "." can always be used when converting from a string as well.
+
+    The functions in epan/range.c use "," to separate ranges of integers,
+    which are converted back and forth from strings.
+
+    On locales which use "," as a decimal separator, this creates ambiguity;
+    strings like "10,11" can either be converted to the numeric literal of
+    ten and eleven-hundredths, or a range with two subranges, 10 and 11.
+
+    To avoid ambiguity, only convert strings to ranges; do not attempt to
+    convert strings to numbers/integers first. This will work fine for
+    strings consisting of a single integer like "10", but does mean than
+    on English and other locales that use dot as the decimal separator,
+    "10.0" will no longer be allowed (the numeric literal 10.0 will still
+    work, because the conversion is exact, see below.)
+
+    On Lua 5.3 and later, conversions to an integer will return a failure
+    if the conversion is not exact (again, unless overridden by a
+    compilation option when compiling Lua, something we can't control when
+    UN*X system Lua packages are used). On earlier Lua, floating point
+    Numbers are simply cast to integer, truncating. This causes silent
+    unexpected behavior on Wireshark 4.2 and earlier.
+
+    Note we don't support (and have never done so) passing in our user
+    UInt64 type (or the less relevant now Int64 type) to these functions,
+    though if 64 bit dissector tables are ever implemented (see #20207)
+    that may be a consideration.
+
+    Fix #20216
+
+    (cherry picked from commit fb64334c6a6a2aff0a04c6d45c26e9349af71a57)
+
+    Co-authored-by: John Thacker <johnthacker@gmail.com>
+
+commit 8fd60c6448
+Author: Gerald Combs <gerald@wireshark.org>
+Date:   Thu Nov 14 10:56:37 2024 -0800
+
+    ECMP: Exorcise a string buffer arithmetic gremlin
+
+    Use a wmem_strbuf instead of manually allocating a string and managing
+    its offsets.
+
+    Avoid appending a dangling space to our string.
+
+    Fixes #20214
+
+    (cherry picked from commit c8e58870733f88f275ca9a6fa115ed085f987d94)
+
+commit a9acddaf21
+Author: Stig Bjørlykke <stig@bjorlykke.org>
+Date:   Tue Nov 12 18:30:45 2024 +0000
+
+    Qt: setStyleSheet overrides setFont on prefs sample font line
+
+    (cherry picked from commit f1c385025e50875dd1070a4d8f95cd2825672d67)
+
+    Co-authored-by: Chuck Craft <bubbasnmp@gmail.com>
+
+commit 5be69b0e28
+Author: Stig Bjørlykke <stig@bjorlykke.org>
+Date:   Tue Nov 12 13:02:40 2024 +0000
+
+    hsrp: Fix the display length of some TLV blocks
+
+    Include both TLV size and TLV block length.
+
+    (cherry picked from commit 6f7207a6ded2c323ce95a73aae74df7464252933)
+
+    Co-authored-by: Stig Bjørlykke <stig@bjorlykke.org>
+
+commit 81e08e22e9
+Author: Stig Bjørlykke <stig@bjorlykke.org>
+Date:   Tue Nov 12 12:40:44 2024 +0000
+
+    Qt: Improvements in Font and Colors preferences
+
+    Only use gradient styleSheet when colorstyle is gradient. The
+    QLineEdit qlineargradient ss does not currently work on macOS,
+    but this will fix display for System Default and Solid.
+
+    Use the same border on the sample lines as in the color select
+    buttons.
+
+    (cherry picked from commit bc6c5bd260f8c804efb830201cfd850e1a9d7fee)
+
+    Co-authored-by: Stig Bjørlykke <stig@bjorlykke.org>
+
+commit 13a1f70306
+Author: John Thacker <johnthacker@gmail.com>
+Date:   Mon Nov 11 12:52:55 2024 +0000
+
+    lemon: Suppress type-limits warning on gcc with generated code
+
+    After updating gcc, the lemon generated code starting giving
+    warnings with -Wtype-limits (enabled by -Wextra):
+
+    ./ascend_parser.c: In function ‘AscendParserFinalize’:
+    ./ascend_parser.c:866:21: warning: comparison is always true due to limited range of data type [-Wtype-limits]
+
+    The code in question:
+        if( yytos->major>=YY_MIN_DSTRCTR ){
+
+    compares a type #defined as an unsigned char to a value #defined as 0.
+    Since there is no minimum symbol value to have a destructor, it's
+    always true, but that's by intent.
+
+    Ping #20175
+
+    (cherry picked from commit 95eb257d8a84588a4f0e94734325297545b4c582)
+
+    Co-authored-by: John Thacker <johnthacker@gmail.com>
+
+commit 46fa38a40f
+Author: John Thacker <johnthacker@gmail.com>
+Date:   Mon Nov 11 10:29:08 2024 +0000
+
+    dumpcap: Initialize failure message routines
+
+    Initialize a set of failure message routines for dumpcap, so that
+    if any code in libwsutil calls one of these routines, it prints a
+    message instead of segfaulting. Put these routines in libwsutil,
+    not libui, as dumpcap intentionally doesn't link against libui.
+
+    Some of the routines are capture file routines, where the parameters
+    are libwiretap constants that can only be properly interpreted using
+    libwiretap functions. dumpcap intentionally doesn't link against
+    libwiretap either, so these functions should never be called.
+
+    It might make sense to move those libwiretap-related report message
+    routines from libwsutil to libwiretap, though as those are exported
+    that would be an API break and couldn't be done in a backport.
+
+    Fix #20108
+
+    (backported from commit a72f13513e99796d230e8a32d3b2520907e1f51f)
+
+    Co-authored-by: John Thacker <johnthacker@gmail.com>
+
+commit 8dc8b21145
+Author: Gerald Combs <gerald@wireshark.org>
+Date:   Sun Nov 10 09:31:02 2024 +0000
+
+    [Automatic update for 2024-11-10]
+
+    Update manuf, services enterprise numbers, translations, and other items.
+
+commit f0e5918788
+Author: Stig Bjørlykke <stig@bjorlykke.org>
+Date:   Sat Nov 9 09:32:13 2024 +0000
+
+    packet: Make pinfo->rel_ts relative to first packet
+
+    Always have packet_info rel_ts relative to the first packet.
+    This will make taps and graphs do correct calculations when
+    using time reference on packets.
+
+    Fix #20203
+
+    (cherry picked from commit 8d042ecc258c980bcc1896fe38b032636b418cc1)
+
+    Co-authored-by: Stig Bjørlykke <stig@bjorlykke.org>
+
+commit 0d3b10b858
+Author: John Thacker <johnthacker@gmail.com>
+Date:   Fri Nov 8 12:10:20 2024 +0000
+
+    capture_opts: Only read the list of capture filters when necessary
+
+    Instead of reading the list of capture filters from the file whenever
+    a -f option is given, only do so if the "predef" option is given
+    indicating that a named capture filter from the list is needed (and
+    they haven't been read yet.)
+
+    Never read the list of named capture filters in capture child mode,
+    because that processing should have already been done in the calling
+    program, and the capture filter name should have been replaced with
+    the real filter already.
+
+    For now we still attempt to read the list of named capture filters when
+    running dumpcap standalone from the command line, but only if -f is
+    called with "prefdef:<name>" as the option - since dumpcap doesn't
+    understand profiles, this will always happen from the default profile
+    location. That shouldn't happen either, but we need a better way to
+    determine if we're running from dumpcap.
+
+    Ping #20108 - this fixes the vast majority of cases where users would
+    encounter that issue. Separately, dumpcap needs to register libwsutil
+    report message routines in case some other warning gets reported, but
+    as it can't register the wiretap-related ones, that's harder to fix
+    without sacrificing ABI and API compatibility, and this needs to get
+    fixed in 4.4
+
+    (cherry picked from commit 664a9495bfcbb4150a2551676d5075d0acaa6c73)
+
+    Co-authored-by: John Thacker <johnthacker@gmail.com>
+
+commit 2a63264470
+Author: Stig Bjørlykke <stig@bjorlykke.org>
+Date:   Thu Nov 7 16:24:29 2024 +0000
+
+    Qt: Check for valid clear_button
+
+    Check for a valid clear_button in updateClearButton() to avoid
+    a crash when drag'n'drop a filter from packet details to the
+    find frame.
+
+    Fix #20204
+
+    (cherry picked from commit 291d6c11a581274fa68a62cda2b9e694cf927ebe)
+
+    Co-authored-by: Stig Bjørlykke <stig@bjorlykke.org>
+
+commit 807b7a4892
+Author: Stig Bjørlykke <stig@bjorlykke.org>
+Date:   Thu Nov 7 10:26:27 2024 +0000
+
+    icmpv6: Capitalize code strings
+
+    Capitalize the first letter of code value strings.
+
+    (cherry picked from commit 5aad8fab0d93a57b4057f920141e15d3e0c22692)
+
+    Co-authored-by: Stig Bjørlykke <stig@bjorlykke.org>
+
+commit afa68910a4
+Author: John Thacker <johnthacker@gmail.com>
+Date:   Wed Nov 6 19:26:29 2024 +0000
+
+    Fix extcap interfaces on profile change
+
+    The return value of capture_dev_user_linktype_find needs to be written
+    to the active_dlt parameter, not the type parameter. (It has long been
+    written to the type parameter, but previously the one written to was
+    essentially write-only.)
+
+    Fix up b5c839815e3a2cb8d83ea2fb1a861301b4dc8848
+
+    (cherry picked from commit 3397cd0877c3f384763e6df97708796e7f906d94)
+
+    Co-authored-by: John Thacker <johnthacker@gmail.com>
+
+commit 8d25d7f8ad
+Author: Stig Bjørlykke <stig@bjorlykke.org>
+Date:   Tue Nov 5 11:21:15 2024 +0100
+
+    Qt: Update traffic table on display filter change
+
+    Update the traffic table on display filter change if "Limit to
+    display filter" is active.
+
+    Fix #20191
+
+    (cherry picked from commit cb7f46f495556e3fe13baf5aa580f6fbd1cd9c19)
+
+commit e3e53f8fa1
+Author: Pascal Quantin <pascal@wireshark.org>
+Date:   Wed Nov 6 12:11:44 2024 +0000
+
+    modbus: Fix bit value
+
+    Use proto_tree_add_bits_item to automatically produce the value with
+    the bitmask instead of attempting to manually reproduce it with
+    proto_tree_add_boolean_bits_format_value and getting the bitmask wrong.
+
+    Fix #20193
+
+    (cherry picked from commit 65797b7cce56ed839b49652ce807bb9da8ab485c)
+
+    Co-authored-by: John Thacker <johnthacker@gmail.com>
+
+commit f26df6d534
+Author: Pascal Quantin <pascal@wireshark.org>
+Date:   Wed Nov 6 10:34:23 2024 +0000
+
+    Modbus: fix bit value display in packet details
+
+    Fixes #20192
+
+    (cherry picked from commit e39bfd04180e29b6da41d45b60f92b857109dc70)
+
+    Co-authored-by: Pascal Quantin <pascal@wireshark.org>
+
+commit 162db4e97c
+Author: John Thacker <johnthacker@gmail.com>
+Date:   Wed Nov 6 09:42:26 2024 +0000
+
+    Qt: Override the popup mode for Filter Buttons with menus
+
+    We have to use the QToolButtons auto created from actions in order
+    for those button to properly show up in the extension menu at narrow
+    widths. (See #19887). It is, however, possible to retrieve the
+    QToolButton after it is created in order to change its PopupMode.
+
+    Fix #20190
+
+    (cherry picked from commit 53878e7ca5ae194c486aa97e225fbc69ca0218d1)
+
+    Co-authored-by: John Thacker <johnthacker@gmail.com>
+
+commit 492d79244a
+Author: Pascal Quantin <pascal@wireshark.org>
+Date:   Wed Nov 6 08:16:08 2024 +0000
+
+    SRT: display NUL character in a middle of a string
+
+    Fixes #20113
+
+    (cherry picked from commit d70801c600a2334cf420f60c67cb3c3573031eb9)
+
+    Co-authored-by: Pascal Quantin <pascal@wireshark.org>
+
+commit d7ea38a830
+Author: Jaap Keuter <jaap.keuter@xs4all.nl>
+Date:   Wed Nov 6 06:21:00 2024 +0000
+
+    Profinet DCP: Use applicable sub option name in tree
+
+    Fixing a copy-paste, probably.
+
+    (cherry picked from commit 535a8a300879a6b30385ff6e3c34c9d5fb06bb56)
+
+    Co-authored-by: Jaap Keuter <jaap.keuter@xs4all.nl>
+
+commit 5163e8a091
+Author: Alexis La Goutte <alexis.lagoutte@gmail.com>
+Date:   Tue Nov 5 19:48:09 2024 +0000
+
+    WiFi: Adjust regulatory info field
+
+    Closes #20187
+
+    (cherry picked from commit e63cefb9359a3bdd88e5e55a19202ffca1c11f93)
+
+    Co-authored-by: Jaap Keuter <jaap.keuter@xs4all.nl>
+
+commit f102282fc8
+Author: John Thacker <johnthacker@gmail.com>
+Date:   Tue Nov 5 19:26:32 2024 +0000
+
+    BACAPP: Update to use the current recursion depth API
+
+    Fixes #20159
+
+    (cherry picked from commit 2e54d8224cda09d4134b3f364d3745bb0a537c4d)
+
+    Co-authored-by: Jaap Keuter <jaap.keuter@xs4all.nl>
+
+commit 55263cc1f3
+Author: Pascal Quantin <pascal@wireshark.org>
+Date:   Tue Nov 5 16:20:24 2024 +0000
+
+    Protobuf: Use enum value if name is missing when mapping to JSON
+
+    The enum value is used if the name of the enum value is
+    not specified in proto file when mapping Protobuf to JSON.
+
+    close #20182
+
+    (cherry picked from commit f85d2fe5e188d932f0a30b39314a48157926edce)
+
+    Co-authored-by: Huang Qiangxiong <qiangxiong.huang@qq.com>
+
+commit 4677961e03
+Author: Pascal Quantin <pascal@wireshark.org>
+Date:   Tue Nov 5 13:48:13 2024 +0000
+
+    POP: use state info stored in conversation during first pass only
+
+    And copy in per packet data the info required for subsequent pass
+
+    Fixes #20124
+
+    (cherry picked from commit b3bc9bb617c2b7776bf94e646e9ca322c932725d)
+
+    Co-authored-by: Pascal Quantin <pascal@wireshark.org>
+
+commit 2add1f5b29
+Author: Pascal Quantin <pascal@wireshark.org>
+Date:   Tue Nov 5 11:55:05 2024 +0000
+
+    win32: fix PortableApps extcap installation folder
+
+    Closes #20184
+
+    (cherry picked from commit 51f95a07ea48199ee15a8e65a080fe7cb76f9483)
+
+    Co-authored-by: Pascal Quantin <pascal@wireshark.org>
+
+commit d4ad11d6aa
+Author: Alexis La Goutte <alexis.lagoutte@gmail.com>
+Date:   Tue Nov 5 09:36:35 2024 +0000
+
+    QUIC: Support initial_max_path 0 or 1 (draft-09 or later)
+
+    QUIC Multipath draft-07: "The value of the initial_max_paths parameter
+    MUST be at least 2.  An endpoint that receives a value less than 2
+    MUST close the connection with an error of type TRANSPORT_PARAMETER_ERROR."
+
+    QUIC Multipath draft-09 and later changed this to: "For example, if
+    initial_max_path_id is set to 1, only connection IDs associated with
+    Path IDs 0 and 1 should be issued by the peer. If an endpoint receives
+    an initial_max_path_id transport parameter with value 0, the peer aims
+    to enable the multipath extension without allowing extra paths immediately."
+
+    So consider multipath enabled by a peer regardless of the value for
+    initial_max_path_id draft-09 and draft-11, unlike in draft-07.
+
+    (cherry picked from commit fdcbd6efe3c271a8c11f5fded854b3dc06676bab)
+
+    Co-authored-by: John Thacker <johnthacker@gmail.com>
+
+commit f306e401e5
+Author: John Thacker <johnthacker@gmail.com>
+Date:   Mon Nov 4 16:41:48 2024 +0000
+
+    rtcp: Fix packet length
+
+    In RTP and RTCP, the packet length encoded in the packet is one less
+    than the number of 32 bit words of the length (with the exception of
+    certain Microsoft extensions), not the number of bytes. This was lost
+    in a conversion to a dissector table.
+
+    Fixup e5560357285ba8ee6b558fa82666fde2a6efc8e9
+
+    Fix #20188
+
+    (cherry picked from commit 599550c3651c6920ace8a2310f2b953a721f7977)
+
+    Co-authored-by: John Thacker <johnthacker@gmail.com>
+
+commit b8044f296b
+Author: Gerald Combs <gerald@wireshark.org>
+Date:   Sun Nov 3 09:31:02 2024 +0000
+
+    [Automatic update for 2024-11-03]
+
+    Update manuf, services enterprise numbers, translations, and other items.
+
+commit e370fdb2c8
+Author: John Thacker <johnthacker@gmail.com>
+Date:   Fri Nov 1 21:53:43 2024 +0000
+
+    dfilter: resolve unparsed for each node in a set
+
+    In check_relation_in, make sure we resolve each unparsed node
+    in the set before calling check relation on the outer LHS field.
+    Call it with strict == false because literals are allowed.
+
+    The latter changes the test added for #19538 a bit because
+    "22-33-" now gets a somewhat more useful error message about being
+    a possible but truncated Ethernet address instead of "not a field"
+    in a case where it could be a literal Ethernet address.
+
+    Add a test of the "in" operator where the RHS is a field.
+
+    Fix #20183
+
+    (cherry picked from commit 3c752af2717eb6f4ca4e67c4d237f7a29698f7b7)
+
+    Co-authored-by: John Thacker <johnthacker@gmail.com>
+
+commit 79abdccc9d
+Author: John Thacker <johnthacker@gmail.com>
+Date:   Sat Nov 2 11:27:07 2024 +0000
+
+    Art-Net: Don't optimize a single-user regex
+
+    We create the regex each time, so G_REGEX_OPTIMIZE doesn't help
+    much and might even hurt. There appears to be a bug in accessing
+    unitialized memory on partial matches in Glib or PCRE2 when
+    optimization is enabled that doesn't occur when it isn't.
+
+    Also add some quantifier limits to bound the length of the regex.
+
+    Fix #20041.
+
+    (cherry picked from commit 5536e11be4d7910c0029395d0a3a639063d3a1fa)
+
+    Co-authored-by: John Thacker <johnthacker@gmail.com>
+
+commit 3a2e925449
+Author: John Thacker <johnthacker@gmail.com>
+Date:   Thu Oct 31 14:18:56 2024 +0000
+
+    ieee80211: Don't dissect Reserved MTPI as if it were 0 or 2
+
+    For Transmit Power Envelope IEs, the Maximum Transmit Power
+    Interpretation describes how to dissect the rest of the IE.
+    In IEEE 802.11ax-2021, values 0-3 are defined and values 4-7
+    are reserved. Don't dissect the reserved values as though they
+    were 0 or 2 (which often makes the frame malformed and halts
+    dissection), but mark them as undecoded.
+
+    It appears that some of them have been defined in 802.11be,
+    see #20171
+
+    (cherry picked from commit cffdf36ebeb4b4eb59daada6e979ce2f22e16f2e)
+
+    Co-authored-by: John Thacker <johnthacker@gmail.com>
+
+commit 5c02df9587
+Author: Pascal Quantin <pascal@wireshark.org>
+Date:   Thu Oct 31 14:06:32 2024 +0000
+
+    epan: Add handling for ASN.1 REAL special value NaN
+
+    Add support for decoding the ASN.1 REAL special value of NaN.
+
+    (cherry picked from commit b27a29b9e5d0ce3856c14882c6e4be76f4ab0ea1)
+
+    Co-authored-by: Piotr Gawlowicz <piotr.gawlowicz@srs.io>
+
+commit 756ff1706d
+Author: Pascal Quantin <pascal@wireshark.org>
+Date:   Thu Oct 31 14:06:09 2024 +0000
+
+    epan: Fix decoding of ASN.1 REAL numbers with zero length (0.0)
+
+    The length zero is valid for ASN.1 REAL types representing the value 0.0.
+    Removed the incorrect check that treated (val_length == 0) as an unexpected length,
+    allowing proper decoding of REAL numbers with zero length.
+
+    (cherry picked from commit 15f02361f5ab6c605247b42dc77a207af07ba88f)
+
+    Co-authored-by: Piotr Gawlowicz <piotr.gawlowicz@srs.io>
+
+commit 64ab2fa970
+Author: Pascal Quantin <pascal@wireshark.org>
+Date:   Thu Oct 31 14:05:57 2024 +0000
+
+    epan: Fix asn1 REAL number decoding by correcting lenE assertion
+
+    Adjusted the assertion from (lenE < len - 1) to (lenE < len) because len is decremented after decoding info_octet.
+    Note that len = 1B (info_octet) + lenE (Exponent Length, 1-3B) + lenM (Mantissa Length).
+
+    (cherry picked from commit c020c3b214d39f6b441561520788346e71a476dc)
+
+    Co-authored-by: Piotr Gawlowicz <piotr.gawlowicz@srs.io>
+
+commit e00162d463
+Author: João Valverde <j@v6e.pt>
+Date:   Mon Oct 28 17:11:02 2024 +0000
+
+    epan: Fixup adjusting length of FT_PROTOCOL value
+
+    Instead of hacking the setter to adjust the length by passing a
+    NULL tvb value as a flag, add a separate function for that.
+
+    There are some legitimate uses of setting a protocol_value_t with
+    a NULL tvb and we do not want to skip setting the string in that
+    case.
+
+    Fixup 51de43cfd2467f3e9f63fe0970ac9fb4553b3dd7.
+
+    (cherry picked from commit 5218a2b94d8d834333ce48b5ea280c646fe79bae)
+
+    Co-authored-by: João Valverde <j@v6e.pt>
+
+commit 833ffca21b
+Author: João Valverde <j@v6e.pt>
+Date:   Mon Oct 28 17:10:06 2024 +0000
+
+    epan: Avoid dereferencing NULL pointer
+
+    Certain pseudo-protocols like _ws.expert have a NULL tvb. Avoid
+    dereferencing NULL pointer and return NULL in that case.
+
+    (cherry picked from commit 779b3cb8976c00c2b3cd519a7dc0baa29fc95200)
+
+    Co-authored-by: João Valverde <j@v6e.pt>
+
+commit 65a28e239a
+Author: John Thacker <johnthacker@gmail.com>
+Date:   Tue Oct 29 19:59:49 2024 +0000
+
+    Falcodump+Falco bridge: Add falcosecurity-libs version checks
+
+    Extract the Falco libs version in FindSinsp.cmake and use it for
+    conditional code in falcodump and the Falco bridge dissector. Set a
+    minimum Falco libs version.
+
+    (cherry picked from commit 368e1030cd373a57cefe4b2ce0aa220a198e735a)
+
+    Co-authored-by: Gerald Combs <gerald@wireshark.org>
+
+commit 93a3070978
+Author: Gerald Combs <gerald@wireshark.org>
+Date:   Sun Oct 27 16:20:12 2024 -0700
+
+    GitLab CI: Try to fix an include path
+
+    Make sure our Falco libs include path is set up correctly.
+
+    (cherry picked from commit 97961af048a8b3e264d4ed78c5c364a23fa6da96)
+
+    Conflicts:
+            .gitlab-ci.yml
+
+commit 834514727c
+Author: John Thacker <johnthacker@gmail.com>
+Date:   Tue Oct 29 12:33:52 2024 +0000
+
+    Qt: Don't disconnect all signals (inc. ::destroyed) of WiresharkDialog
+
+    As the QObject documentation warns:
+    "Disconnecting all signal-slot connections will also disconnect the
+    QObject::destroyed() signal if it is connected. Doing so can adversely
+    affect classes that rely on this signal for cleaning up resources. It
+    is recommended to disconnect only the specific signals that were
+    connected by application code."
+
+    In WiresharkDialog we also change the WindowTitle. In Qt 6.8.0,
+    changing the WindowTitle also communicates the new title to the
+    AccessibilityWidget.
+    (https://codereview.qt-project.org/c/qt/qtbase/+/553568)
+
+    The AccessibilityWidget is removed from an internal Qt cache when
+    the widget is destroyed, which doesn't happen if the signals are
+    disconnected. If a subsequent WiresharkDialog is created with the
+    same name as a destroyed one (e.g., two Follow Stream Dialogs),
+    this can result in a lookup in the cache returning the
+    AccessibilityWidget pointing to the destroyed QDialog (now a
+    nullptr, thanks to shared pointer), which gets dereferenced and
+    crashes.
+
+    Don't disconnect all signals, which includes internal Qt signals
+    that happen when the dialog is destroyed. Only disconnect the signal
+    we added. It's unclear if we need to disconnect signals added by
+    derived classes (or this one, for that matter), but derived classes
+    should do that if so.
+
+    Thanks to Michael Weghorn for the analysis.
+
+    Fix #20174
+
+    (cherry picked from commit 7a7b99e0d96ff378f531b40300ce41b65a2c049a)
+
+    Co-authored-by: John Thacker <johnthacker@gmail.com>
+
+commit 4d58fef602
+Author: John Thacker <johnthacker@gmail.com>
+Date:   Tue Oct 29 10:44:55 2024 +0000
+
+    5CoRAP: Advance offset correctly when too many items
+
+    Even when not displaying the sub frame because too many (recursive)
+    subdevices have been dissected, the offset still needs to advance
+    by the header length as well as the length of the data size.
+
+    In a case where the data size is zero, not doing this can lead to
+    an infinite loop.
+
+    Fix #20176
+
+    (cherry picked from commit d8ca9fc3392219ed3f77756b7d3b6c18aaea52e0)
+
+    Co-authored-by: John Thacker <johnthacker@gmail.com>
+
+commit b667fa7cf4
+Author: John Thacker <johnthacker@gmail.com>
+Date:   Mon Oct 28 23:34:34 2024 +0000
+
+    dot11decrypt: Fix Fast BSS Transition decryption on big-endian systems
+
+    The mdid field used as input for the PTK derivation for Fast BSS
+    Transition is incorrectly converted to little-endian byte order.
+    Due to this the derived PTK is invalid on big-endian systems,
+    making the decryption fail. This error also results in a few failed
+    tests on big-endian systems.
+
+    The mdid field is a 2-octet value, not a 16-bit value so byte order
+    conversion should not be applied. Fix by removing the byte order
+    conversion.
+
+    Ping #19965
+
+    (cherry picked from commit 361c5c856227d0e80987252c5661da8978d85351)
+
+    Co-authored-by: Mikael Kanstrup <mikael.kanstrup@gmail.com>
+
+commit 7cd591940d
+Author: Anders Broman <a.broman58@gmail.com>
+Date:   Mon Oct 28 14:37:48 2024 +0000
+
+    MMS: Wrong bitmask used for CheckConditions bits.
+
+    closes #20172
+
+    (cherry picked from commit 0a59f10bef195730ca651847f961457c86c4b187)
+
+    Co-authored-by: Anders Broman <a.broman58@gmail.com>
+
+commit 4cd6353109
+Author: John Thacker <johnthacker@gmail.com>
+Date:   Mon Oct 28 13:41:56 2024 +0000
+
+    SIP: Check if we have a sip_via_be_route_handle before using it.
+
+    closes #20173
+
+    (cherry picked from commit d8c2c06f29dcde4c0e3d0b4d99ef4f8f9b4ce415)
+
+    Co-authored-by: Anders Broman <a.broman58@gmail.com>
+
+commit e917c017c5
+Author: Anders Broman <a.broman58@gmail.com>
+Date:   Mon Oct 28 07:48:17 2024 +0000
+
+    macos-setup.sh: fix patch for libscap
+
+    (cherry picked from commit 6289ab7f70c86c14d3fed5feccfb3b8469bb0062)
+
+    Co-authored-by: Michael Tuexen <tuexen@wireshark.org>
+
+commit 9a84681ed4
+Author: Jaap Keuter <jaap.keuter@xs4all.nl>
+Date:   Sun Oct 27 22:14:25 2024 +0000
+
+    Use g_string_free(..., FALSE) as intended
+
+    The defining characteristic of g_string_free(..., FALSE) is that it
+    returns the pointer to the remaining allocated string. To make it
+    unambiguous that this allocated string is being handled by the rest
+    of the code change these calls to g_string_free() into assignments.
+
+    Closes #20169
+
+    (cherry picked from commit c53fa67b94ad9d787519aa9462d8800e162208e1)
+
+    Co-authored-by: Jaap Keuter <jaap.keuter@xs4all.nl>
+
+commit a5c586d850
+Author: Gerald Combs <gerald@wireshark.org>
+Date:   Sun Oct 27 09:31:51 2024 +0000
+
+    [Automatic update for 2024-10-27]
+
+    Update manuf, services enterprise numbers, translations, and other items.
+
+commit 301499ac8b
 Author: Giovanni Musto <giovanni.musto@partner.italdesign.it>
-Date:   Mon Oct 7 05:50:08 2024 +0000
+Date:   Sat Oct 26 17:17:35 2024 +0000
 
-    BLF: Treat zlib's Z_STREAM_ERROR as WTAP_ERR_INTERNAL
+    BLF: Fix endianness convertion for linkUpDuration
 
-    (cherry picked from commit f829d126978d4e7b1f24320bf70bc768cbddfc79)
+    (cherry picked from commit 65f746c4baf264ddd1eb65ae971d031345c67194)
 
     Co-authored-by: Giovanni Musto <giovanni.musto@partner.italdesign.it>
 
-commit f9931f12b6
-Author: Gerald Combs <gerald@wireshark.org>
-Date:   Sat Sep 28 08:02:21 2024 -0700
-
-    GitLab CI: Ignore glab failures
-
-    glab 1.41 and later return a nonzero exit code when the "auth" command
-    fails.
-
-    (cherry picked from commit d1f213208cdbe58fea8dbf418d3e1f00c5a7de6c)
-
-commit f29fe5bde5
-Author: Gerald Combs <gerald@wireshark.org>
-Date:   Fri Sep 27 10:27:45 2024 -0700
-
-    GitLab CI: We don't need to install glab
-
-    We install it in the ubuntu-dev container.
-
-    (cherry picked from commit 7f9ebffbd678a4bdf4858b18e8b4b8d1d574a785)
-
-commit 59997c88c9
-Author: Gerald Combs <gerald@wireshark.org>
-Date:   Wed Sep 25 10:07:06 2024 -0700
-
-    GitLab CI: Expand a comment
-
-    Expand a comment about notes API permissions and print a message when a
-    job doesn't have those permissions.
-
-    (cherry picked from commit 082cd66ff3a92f0dfe07c3fae8ff0c9a6e882ee9)
-
-commit 0d3b826933
-Author: Chuck Craft <bubbasnmp@gmail.com>
-Date:   Wed Sep 25 17:15:22 2024 +0000
-
-    GitLab CI: Comment typo in .gitlab-ci.yml
-
-    (cherry picked from commit f6c1d5423fc446ff2bfb8f6a12e3c54367dd477a)
-
-commit 3a596892e7
-Author: Gerald Combs <gerald@wireshark.org>
-Date:   Sun Oct 6 13:21:26 2024 -0700
-
-    DMP: Add a length check
-
-    Fixes #20110
-
-    (cherry picked from commit 73422fb85976c4122a21fb72fe9b4bf711614abe)
-
-commit eed95cbc58
+commit 9a3e634c0b
 Author: John Thacker <johnthacker@gmail.com>
-Date:   Sun Oct 6 17:55:41 2024 +0000
+Date:   Sat Oct 26 01:25:28 2024 +0000
 
-    Don't try to use O_PATH when it's not available.
+    HTTP2: Fix decompression of single padded DATA frames
 
-    The O_PATH flag is used in the DBus-based "Open in Folder" functionality on
-    non-Windows non-Mac platforms.
+    Workaround process_reassembled_data not truncating one-and-only-one
+    "reassembly" tvbs properly by slicing the padding off the tvb
+    immediately after calculating it.
 
-    There exist non-Windows non-Mac platforms which support DBus and lack O_PATH,
-    and the build would fail on those platforms.
+    Fix #20167
 
-    Fall back to using O_RDONLY instead of O_PATH when O_PATH is not available.
-    This will require that read permission be granted for the file in question, but
-    that should usually be the case.  As it is, this usage is only on a fallback
-    path which should only be used when the application is sandboxed.
+    This can and should still get properly fixed in the reassembly
+    functions, but trimming the padding off immediately also simplifies
+    handling. (We could, as a result, reduce the number of times we
+    pass around the data length and offset, though not done here.)
 
-    Fixes #20031
-
-    (cherry picked from commit 753f0077edf17fd7abe6f4f28995cd08920295c1)
-
-    Co-authored-by: Darius Davis <darius-wireshark@free-range.com.au>
-
-commit d0c54d2097
-Author: John Thacker <johnthacker@gmail.com>
-Date:   Sun Oct 6 17:56:41 2024 +0000
-
-    capture: Disable interface monitor on Linux when getting caps
-
-    Changing the monitor mode settings of a device can create and/or
-    remove a temporary device under Linux. We don't want retrieving
-    the capabilities of an interface to trigger new interface list
-    refreshes, which lead to an infinite loop. That includes when
-    starting stats. For similar reasons, stop listening immediately
-    when beginning a capture.
-
-    Do this by telling the socket to stop listening for messages
-    temporarily while the retrieval is in progress. Actually removing
-    the socket would require more updates in the GUI; if we told the
-    GUI to stop processing we would have to wait to start listening
-    again when the event loop had processes all pending events on
-    the file descriptor.
-
-    Fix #20100. Fix #20090.
-
-    (cherry picked from commit 5e958a30599bf42df5172c91274a69656acd9483)
+    (cherry picked from commit aa4f7fee0ea87455311d61dd1ff674b1f17a2fe9)
 
     Co-authored-by: John Thacker <johnthacker@gmail.com>
 
-commit 77e5b70cb9
-Author: Gerald Combs <gerald@wireshark.org>
-Date:   Sun Oct 6 09:32:09 2024 +0000
+commit ec37b166a2
+Author: Jaap Keuter <jaap.keuter@xs4all.nl>
+Date:   Fri Oct 25 18:08:30 2024 +0000
 
-    [Automatic update for 2024-10-06]
+    TCP: check first if a change is going to be made in the first place
+
+    In all these blocks complex expressions are evaluated, but a change to
+    the tcp analysis data is only made when the frame was not yet visited.
+    Rather than doing all the work for nothing, first check if the frame
+    was visited, and only if not evaluate further.
+
+    had_acc_ecn_setup_syn and had_acc_ecn_setup_syn_ack tcp analysis data
+    fields not even took in consideration to only evaluate the first time
+    the frame is visited. These have now been included.
+
+    (cherry picked from commit 7ea8490ea86294f9990fb6ca59a7d2ff7764ee28)
+
+    Co-authored-by: Jaap Keuter <jaap.keuter@xs4all.nl>
+
+commit b1d69aff3c
+Author: John Thacker <johnthacker@gmail.com>
+Date:   Fri Oct 25 00:57:47 2024 +0000
+
+    Qt: Prevent overflow in I/O Graph simple moving average
+
+    The warmup_interval, mvag_to_remove, and mavg_to_add variables
+    are always multiples of the fixed interval, and when retrieving
+    the item value, we divde by the fixed interval. There's no point
+    in doing that; just keep track of everything in term of indices.
+
+    In particular, this removes the possibility of overflow, which
+    could occur in 4.4 and later because the interval scaling changed
+    by a factor of 1000 in order to support intervals down to 1 microsecond.
+    ( b46c1e9fc7ecb5f74c839dfca198e4022b2d2075 )
+
+    Also add a failure check if a negative index is passed into
+    get_io_graph_item instead of running off the left end of an array.
+
+    Fix #20163
+
+    (cherry picked from commit 6a136b634011d1a5f92106c8c8ff5007d55a35cb)
+
+    Co-authored-by: John Thacker <johnthacker@gmail.com>
+
+commit 010eb80f4d
+Author: Jaap Keuter <jaap.keuter@xs4all.nl>
+Date:   Thu Oct 24 14:02:11 2024 +0000
+
+    TCP: don't hide the expert item behind the tree
+
+    (cherry picked from commit 63142c663ae8e95dd48f7fcd23af5cf24c9e0c89)
+
+    Co-authored-by: Jaap Keuter <jaap.keuter@xs4all.nl>
+
+commit 940cd0e171
+Author: Alexis La Goutte <alexis.lagoutte@gmail.com>
+Date:   Wed Oct 23 06:52:02 2024 +0000
+
+    Qt: Add "Enable Legend" to the I/O Graph context menu
+
+    We might want to remove the checkbox from the main dialog window,
+    because it (along with other checkboxes) increases the minimum width.
+    See #20147.
+
+    (cherry picked from commit 2d52b6569fbe149977a33d7413eb516dcba6d307)
+
+    Co-authored-by: John Thacker <johnthacker@gmail.com>
+
+commit a391aab7b2
+Author: Alexis La Goutte <alexis.lagoutte@gmail.com>
+Date:   Tue Oct 22 06:22:00 2024 +0000
+
+    dot11decrypt: Fix TKIP broadcast frame decryption
+
+    For WPA2 mixed mode (CCMP+TKIP) the EAPOL key_version can't be used
+    to determine that TKIP method is used. Instead as per IEE 802.11
+    specifications the encryption method used for pairwise and group
+    traffic is negotiated through cipher suite selection. Fix TKIP
+    broadcast frame decryption by adding a check on used group cipher
+    suite.
+
+    Add also a test case to avoid future regression.
+
+    Solves: #19994
+
+    (cherry picked from commit 5d887681fc0181862f9d7b40613e8dd18b1e99ac)
+
+    Co-authored-by: Mikael Kanstrup <mikael.kanstrup@sony.com>
+
+commit 4fbbb4b8af
+Author: John Thacker <johnthacker@gmail.com>
+Date:   Tue Oct 22 14:39:25 2024 +0000
+
+    dot11decrypt: Add defines for cipher suite selectors
+
+    Add defines for cipher suite selector values and make use of them
+    instead of magic inline values.
+
+    (cherry picked from commit f0a184eabd43c47c2a7aedb566e731bcb62e0b35)
+
+    Co-authored-by: Mikael Kanstrup <mikael.kanstrup@sony.com>
+
+commit df98b4229c
+Author: John Thacker <johnthacker@gmail.com>
+Date:   Tue Oct 22 11:55:51 2024 +0000
+
+    ieee80211: Fix Block Ack bitmap parsing for large bitmaps
+
+    Make sure to use the correct bit offset for retrieving the bit
+    and reporting frame number after the first 8 bytes of the offset.
+
+    Fix up issue accidentally introduced by 43d06c9fb3b287a3b9c0c85cd7
+    when trying to support the 64 and 128 byte block ack bitmaps in
+    802.11be (Wi-Fi 7)
+
+    Fix #20156
+
+    (cherry picked from commit a412efb8102a8625e5c0074c592cc79e0111aa7d)
+
+    Co-authored-by: John Thacker <johnthacker@gmail.com>
+
+commit 254ff73619
+Author: John Thacker <johnthacker@gmail.com>
+Date:   Mon Oct 21 14:00:04 2024 +0000
+
+    test: Fix Sharkd TLS secrets test on Big-Endian
+
+    The file used, tls12-dsb.pcapng, has two used CLIENT_RANDOM
+    secrets, and the order in which they're output is related to
+    iterating over a hash table and is unpredictable. In particular,
+    it's different on Big Endian platforms than Little Endian.
+    Test for the Base64 of either of the two possibilities.
+
+    Ping #19965
+
+    (cherry picked from commit 6002d1096a6d5e53acc1693815951ed2e7922f80)
+
+    Co-authored-by: John Thacker <johnthacker@gmail.com>
+
+commit 1585455406
+Author: Gerald Combs <gerald@wireshark.org>
+Date:   Sun Oct 20 09:29:40 2024 +0000
+
+    [Automatic update for 2024-10-20]
 
     Update manuf, services enterprise numbers, translations, and other items.
 
-commit 5933e848a2
+commit 2070b85903
+Author: Jaap Keuter <jaap.keuter@xs4all.nl>
+Date:   Sat Oct 19 10:10:21 2024 +0000
+
+    FTDI FT: Fix endpoint to interface mapping
+
+    The endpoint to interface mapping is broken since commit baf0bfc263ea
+    ("USB: Store endpoint with direction flag in usb_conv_info"). Fix the
+    issue by using both endpoint number and direction flag in the switch
+    statement. Correct the endpoint IN and OUT comments to adhere to USB
+    specification naming (IN is from device to host, OUT is from host to
+    device).
+
+    (cherry picked from commit 66abec6f86057ebd3cc98150107f160b9da7f908)
+
+    Co-authored-by: Tomasz Moń <desowin@gmail.com>
+
+commit 5673c870b7
+Author: Dylan Ulis <daulis0@gmail.com>
+Date:   Thu Oct 17 18:54:33 2024 +0000
+
+    ENIP/CIP I/O: Register the ENIP encapsulation of CIP I/O to ENIP
+
+    Register the dissector for CIP I/O packets as carried by EtherNet/IP
+    (with its Common Packet Format) over UDP to the ENIP protocol.
+    That dissector always indicates EtherNet/IP, and users prefer a
+    proto_enip protocol item to be added to the tree in the initial
+    part of the dissector. (A proto_cipio item is added later, in the
+    actual CIP I/O data.)
+
+    Fix #19517
+
+    (cherry picked from commit a9f2359ef4932a9f91ea12e48371ef6bcbdc7521)
+
+    Co-authored-by: John Thacker <johnthacker@gmail.com>
+
+commit d4b114540d
+Author: Alexis La Goutte <alexis.lagoutte@gmail.com>
+Date:   Thu Oct 17 18:25:00 2024 +0000
+
+    packet-cql.c: fix parsing of Prepared result, unify more code with Rows result
+
+    commit 161b9809 tried to improve the Prepared results,
+    but apparently did not do a very good job - for some reason, I kept duplicate parsing of the metadata.
+
+    Removed the duplication and left the call to the metadata parsing.
+    While at it, remove some duplicate code between rows results and prepared results.
+
+    Fixes: wireshark/wireshark#20142
+
+    Signed-off-by: Yaniv Kaul <mykaul@gmail.com>
+
+    (cherry picked from commit a5f78812de0e10e8f7dea99ab782592352d53483)
+
+    Co-authored-by: Yaniv Michael Kaul <yaniv.kaul@scylladb.com>
+
+commit 2104690e51
+Author: John Thacker <johnthacker@gmail.com>
+Date:   Wed Oct 16 22:17:21 2024 +0000
+
+    syslog: Dissect trailing message for nonconformant packets
+
+    In the case of syslog messages that neither conform to RFC
+    3164 nor 5424, dissect the trailing undissected data as
+    syslog.msg and add an expert info.
+
+    Fix #20138
+
+    (cherry picked from commit 38ca3b11a4195a80f1c6091a7869f550f691329e)
+
+    Co-authored-by: John Thacker <johnthacker@gmail.com>
+
+commit 195e78edc4
+Author: John Thacker <johnthacker@gmail.com>
+Date:   Wed Oct 16 10:59:16 2024 +0000
+
+    ieee80211: fix typo (MDL => MLD)
+
+    Fix #20134
+
+    Reported by Jitendra saraf
+
+    (cherry picked from commit 8f928883c0e27995de434a78f1ef108d13bd1608)
+
+    Co-authored-by: Alexis La Goutte <alexis.lagoutte@gmail.com>
+
+commit d39dfcc0af
+Author: Uli Heilmeier <uh@heilmeier.eu>
+Date:   Wed Oct 16 06:14:23 2024 +0000
+
+    TLS: Fix JA4_c if extension list is empty
+
+    The value of JA4_c is set to "000000000000" if there are no extensions in the
+    sorted extension list.
+
+    Fixes: #20066
+
+    (cherry picked from commit 80428848bfbf06fac6ea32c57f4062602fb4e4eb)
+
+    Co-authored-by: Uli Heilmeier <uh@heilmeier.eu>
+
+commit e920102d19
+Author: John Thacker <johnthacker@gmail.com>
+Date:   Tue Oct 15 18:04:58 2024 +0000
+
+    tools: lowercase usb hex values for the value strings
+
+    Some of the USB sources contain uppercase for the hex digits,
+    but most are lowercase. Lowercase all the hex strings so that
+    they sort in proper numerical order. Prevents:
+
+     ** (wireshark:3326737) 20:46:56.474521 [Epan WARNING] epan/value_string.c:471 -- _try_val_to_str_ext_init(): Extended value string 'usb_products_vals' forced to fall back to linear search:
+      entry 20705, value 645005387 [0x2672004b] < previous entry, value 645005389 [0x2672004d]
+
+    (cherry picked from commit 75b742d2993e08b88671a22ff74f5272ecec2f18)
+
+    Co-authored-by: John Thacker <johnthacker@gmail.com>
+
+commit df061c87d7
+Author: Anders Broman <a.broman58@gmail.com>
+Date:   Tue Oct 15 09:54:31 2024 +0000
+
+    ZBEE ZCL: Add required registration of hf
+
+    (cherry picked from commit 4dd141773c5cf4169a61af609ce4032476c02aa3)
+
+    Co-authored-by: Vafokhon Safokhujaev <vafo.main@gmail.com>
+
+commit b088a11cfb
+Author: James Ko <jkcko@outlook.com>
+Date:   Thu Oct 10 16:24:40 2024 +0000
+
+    Wi-SUN: Fix & Update Node Role IE
+
+    Fix Node Role ID field width.
+    Change bit (7) to LBATS Implemented field.
+
+    (cherry picked from commit fefd95876d79341b43f6c72b0f853fb9125fa608)
+
+    Co-authored-by: James Ko <jck@exegin.com>
+
+commit db47a355ab
 Author: Gerald Combs <gerald@wireshark.org>
-Date:   Fri Oct 4 13:33:46 2024 -0700
+Date:   Sun Oct 13 09:51:43 2024 -0700
 
-    gen-bugnote: Fix an escape
+    Tools: Make make-iana-ip.py less destructive
 
-    We're using jq's --raw-output, so we need to escape backslashes.
+    Don't leave behind an unusable iana-ip-data.c if we fail. Make
+    make-iana-ip.py and make-manuf.py runnable from anywhere.
 
-    (cherry picked from commit ccea80520a88b8c7f757c24409677948c3b569d8)
+    (cherry picked from commit 5ac7d8359048f235a63446ed0fc3afcce24976e2)
 
-commit 6b2f465976
-Author: Guy Harris <gharris@sonic.net>
-Date:   Sat Oct 5 00:44:32 2024 +0000
+commit 44b0dd01a8
+Author: Gerald Combs <gerald@wireshark.org>
+Date:   Sun Oct 13 09:31:37 2024 +0000
 
-    BLF: Replace ws_strdup_printf with ws_strdup where it makes sense
+    [Automatic update for 2024-10-13]
 
-    (cherry picked from commit 33ffdeaaf9d41f5d5443f5d7c46f70d6824f9311)
+    Update manuf, services enterprise numbers, translations, and other items.
 
-    Co-authored-by: Giovanni Musto <giovanni.musto@partner.italdesign.it>
+commit 0beba660c5
+Author: Gerald Combs <gerald@wireshark.org>
+Date:   Sat Oct 12 10:38:40 2024 -0700
 
-commit 9504aec601
-Author: Guy Harris <gharris@sonic.net>
-Date:   Fri Oct 4 23:56:46 2024 +0000
+    GitLab CI: Fix a macOS notarization issue
 
-    BLF: Skip over corrupted log containers with a warning
+    In 61305fd4b1 we inadvertently stopped stapling notarization tickets
+    to the macOS Intel DMG. Add back the `stapler staple` command.
 
-    (cherry picked from commit ca8f21ef2f8a77020a51290dd92799b3ee66d95b)
+    Fixes #20129
 
-    Co-authored-by: Giovanni Musto <giovanni.musto@partner.italdesign.it>
+    (cherry picked from commit b6514e848edc3129d1889734b9c2d0c6e303d5e2)
 
-commit 2f021b1a5d
-Author: Guy Harris <gharris@sonic.net>
-Date:   Fri Oct 4 14:55:55 2024 -0700
-
-    Update enums.
-
-commit fe5889e196
-Author: Guy Harris <gharris@sonic.net>
-Date:   Fri Oct 4 22:14:17 2024 +0000
-
-    wslua: fix indentation. [skip ci]
-
-    (cherry picked from commit 71267bd42ffc26eaec78efe121d0c55603a32b84)
-
-    Co-authored-by: Guy Harris <gharris@sonic.net>
-
-commit 1f5931e311
-Author: Guy Harris <gharris@sonic.net>
-Date:   Fri Oct 4 19:47:53 2024 +0000
-
-    BLF: Make sure we return if we fail to allocate memory
-
-    (cherry picked from commit 301a7ea03e201e6d8e11e72e872ea3d6fd8a9fbb)
-
-    Co-authored-by: Giovanni Musto <giovanni.musto@partner.italdesign.it>
-
-commit 21d51bd022
+commit ca5025c55c
 Author: Jaap Keuter <jaap.keuter@xs4all.nl>
-Date:   Fri Oct 4 19:16:17 2024 +0000
+Date:   Fri Oct 11 15:41:28 2024 +0000
 
-    Art-Net: Update OEM and ESTA codes
+    Zigbee ZCL: IAS WD Police panic, Fire panic, and Emergency panic warning modes
 
-    (cherry picked from commit 3754aba2d621736f18eee3e2541cb8cdaa3ad27c)
+    (cherry picked from commit 74de3f8e784a096ac5860dec3351b470183c6482)
 
-    Co-authored-by: Martin Mayer <martin.mayer@m2-it-solutions.de>
+    Co-authored-by: Artem Kan <kan.art.email@gmail.com>
 
-commit 6bcddf6e2f
-Author: Jaap Keuter <jaap.keuter@xs4all.nl>
-Date:   Fri Oct 4 15:39:55 2024 +0000
+commit 80ff4e6c06
+Author: John Thacker <johnthacker@gmail.com>
+Date:   Fri Oct 11 15:16:35 2024 +0000
 
-    OWAMP: Support PTP timestamps (RFC 8186)
+    RPC: Fix handling of ONC RPC with unknown protocol calls
 
-    RFC 8186 added optional support for truncated PTP format timestamps
-    to OWAMP as well as TWAMP.
+    When creating a fake RPC program for when the "dissect_unknown_programs"
+    preference is enabled, set the protocol ID to the "Unknown RPC protocol"
+    protocol instead of leaving it as zero, which causes an assertion
+    exception in 4.4 and later.
 
-    (cherry picked from commit c7bdedc30c27c78de7441b10aadb107b3277183f)
+    Cf. 8c92ca7affa435586844ca8d626ea3ec172593c9
+
+    (cherry picked from commit 33f309fee082fd9fda97880bb092f31fab7a2f16)
 
     Co-authored-by: John Thacker <johnthacker@gmail.com>
 
-commit e3aad590a7
+commit 39d69c079f
 Author: John Thacker <johnthacker@gmail.com>
-Date:   Fri Oct 4 09:52:28 2024 +0000
+Date:   Fri Oct 11 13:36:08 2024 +0000
 
-    TWAMP: Fix sender timestamp format (Z-bit, RFC 8186)
+    CMake: Make the Qt D-Bus module optional on Qt 6
 
-    The Z-bit being 1 indicates truncated PTP time format according to
-    RFC 8186. Zero (as it must be prior to that) indicates NTP time format.
-    The handling was reversed for one of the three cases.
+    Someone might have Qt6 without D-Bus installed, and the code works
+    without it, just with less functionality.
 
-    (cherry picked from commit d69138d8f2eab3a4b2063fb9e96dbf31b32b9288)
+    Fix #20126
+
+    (cherry picked from commit cb640448c24fa7f2c9c1632a58adc3eedd6a4fa5)
 
     Co-authored-by: John Thacker <johnthacker@gmail.com>
 
-commit bbf0f30288
+commit 113a4c3036
 Author: John Thacker <johnthacker@gmail.com>
-Date:   Wed Oct 2 11:06:45 2024 +0000
+Date:   Fri Oct 11 11:57:21 2024 +0000
 
-    Qt: Don't refresh interfaces while capturing
+    UMTS RLC: Free with wmem what was allocated with wmem
 
-    If we get a request to refresh interfaces while capturing is
-    going, defer it until we're not longer capturing and process
-    the interface list then. Changing the interface list during a
-    capture isn't something we can really do much about; if we're
-    capturing on a single interface and it goes away, that will stop
-    capturing, at which point the interface list will be taken care
-    of.
+    Commit 2db3db56bfd1ba38c5f42015622dbc8530ed05e9 changed to using
+    wmem_file_scope memory for the frags, to prevent leaks caused by
+    dangling frags in malformed packets. The freeing functions need
+    to also call the matching wmem_free or else on file close there
+    can be complaints, even crashes with FORTIFY_SOURCE about freeing
+    the middle of a wmem_allocated block and possibly a double free.
 
-    Note that 89cc85b5efce579aeda3cfaeb0d74551b229acc4 in fixing #11176
-    for similar reasons disabled the menu item, so this is only from
-    interacing monitoring.
+    This GHashtable could be changed to a autoreset wmem map, which
+    will be done in a follow up commit. (This is small in order to
+    make backporting simpler.)
 
-    This prevents, among other things, the extcaps from being rediscovered
-    and their toolbars from being cleared. Fix #19854.
+    Also avoid UB warnings in the case of memcpy'ing a NULL array
+    with a zero length (which is undefined according to the C standard.)
 
-    It also fixes some problems that occur when capturing on a device in
-    monitor mode.
-
-    (cherry picked from commit 192499b9afa52f9e4e6609502ddef698c4b94ee5)
+    (cherry picked from commit a2c8ff7cb6b020b60adbd5a2d3e0111b26edd09f)
 
     Co-authored-by: John Thacker <johnthacker@gmail.com>
 
-commit 8e9aaab786
+commit 0e120834b0
 Author: John Thacker <johnthacker@gmail.com>
-Date:   Wed Oct 2 01:15:00 2024 +0000
+Date:   Thu Oct 10 23:15:18 2024 +0000
 
-    MMS: Add more null checks
+    CMake: Fix our c-ares version discovery
 
-    Also don't register the protocol in tables a second time. We don't
-    need to call the handoff function when changing the preferences
-    because there's nothing it needs to do.
+    c-ares 1.34.0 and later generate ARES_VERSION_STR using a macro, so
+    fetch the version from ARES_VERSION_MAJOR, ARES_VERSION_MINOR, and
+    ARES_VERSION_PATCH.
 
-    The files in #1342 crash when disabling the new preference without
-    checking if the private data is null.
+    Fixes #20125
 
-    (cherry picked from commit 906e55b8d588171d1995224a7cc012c2a13f3a21)
-
-    Co-authored-by: John Thacker <johnthacker@gmail.com>
-
-commit 3460778bf4
-Author: John Thacker <johnthacker@gmail.com>
-Date:   Thu Sep 26 20:28:05 2024 -0400
-
-    tshark: Change fields glossary report with prefix syntax
-
-    Backport part of the glossary report changes from the master branch.
-    Adding the prefix as an extra option separated by a space made
-    other options, like the configuration profile setting, not work.
-    Change the syntax to "-G fields,<prefix>", similar to the "-z"
-    options and as done in the master branch.
-
-    Among other things, this makes it easier for people to list the
-    fields corresponding to columns. (See #20096.)
-
-commit 783600a46c
-Author: John Thacker <johnthacker@gmail.com>
-Date:   Mon Sep 30 23:47:33 2024 +0000
-
-    NSIS+WiX: Switch back to "release-notes.html"
-
-    668881fec7 and 487b336942 installed the release notes as "Release
-    Notes.html". This broke the help URL code, so switch it back.
-
-    Fixes #20056
-
-    (cherry picked from commit a813b0ed6d1294d1322020e9d9323e1ea567f161)
+    (cherry picked from commit 7c1418625d2ba5095ef5393abdb2141c990a662c)
 
     Co-authored-by: Gerald Combs <gerald@wireshark.org>
 
-commit a647c39eb8
-Author: Stig Bjørlykke <stig@bjorlykke.org>
-Date:   Sun Sep 29 17:30:19 2024 +0000
-
-    gsm_sim: Add EF.ARR and EF.UMPC
-
-    Added EF.ARR (2F06) and EF.UMPC (2F08), and fixed EF.PL (2F05).
-
-    (cherry picked from commit c5b5c881145641e9830657895282bfc8bb0f6b5c)
-
-    Co-authored-by: Stig Bjørlykke <stig@bjorlykke.org>
-
-commit 4b1d99dae0
-Author: Gerald Combs <gerald@wireshark.org>
-Date:   Sun Sep 29 09:32:19 2024 +0000
-
-    [Automatic update for 2024-09-29]
-
-    Update manuf, services enterprise numbers, translations, and other items.
-
-commit e3a320cc67
+commit e7a77d1e52
 Author: John Thacker <johnthacker@gmail.com>
-Date:   Sun Sep 29 01:39:17 2024 +0000
+Date:   Thu Oct 10 21:17:26 2024 +0000
 
-    MySQL: Handle embedded null bytes in queries
+    MPEG PES: Fix dissection of video streams with length present
 
-    The MySQL/MariaDB protocol states that COM_QUERY and COM_STMT_PREPARE
-    use string<EOF> (to the end of the packet) to contain SQL queries,
-    because embedded NUL bytes are allowed:
+    Length zero, meaning "to the end of the packet" is allowed only
+    for PES packets whose payload consists of bytes from a video
+    elementary stream, but packets from a video stream are not
+    *required* to have length zero. If they don't have length zero,
+    we need to subtract off the bytes from the header from the length
+    before adding the payload bytes or passing to a subdissector.
 
-    https://dev.mysql.com/doc/dev/mysql-server/latest/page_protocol_com_query.html
-    https://dev.mysql.com/doc/dev/mysql-server/latest/page_protocol_com_stmt_prepare.html
-    https://mariadb.com/kb/en/com_query/
-    https://mariadb.com/kb/en/com_stmt_prepare/
+    This is a reported length, not a captured length, so use
+    tvb_new_subset_length.
 
-    Fix the MySQL-specific parts of #20101.
+    Add an expert info if the length is zero but it is not a video
+    elementary stream.
 
-    There's a separate issue affecting all of Wireshark involving proper
-    display and handling of string fields with embedded NULs.
+    This issue was exposed more after the packets started being
+    handed to subdissectors based on information in the Program
+    Map Table.
 
-    (cherry picked from commit 67d99398798ca320fb7d7324f47aa24199ef8860)
-
-    Co-authored-by: John Thacker <johnthacker@gmail.com>
-
-commit 054a3ce224
-Author: Guy Harris <gharris@sonic.net>
-Date:   Thu Sep 26 23:24:00 2024 -0700
-
-    mysql: don't just skip over data, check that it exists.
-
-    This ensures that a too-large length (including one with the uppermost
-    bit set, so that, if cast to an int, it becomes a negative number) will
-    cause an exception, rather than causing the packet offset to overflow or
-    underflow.
-
-    (backported from commit 7613e20cc708d0f653ffd6e378fa0c6ffb0afb2d)
-
-commit 3e180bab83
-Author: Gerald Combs <gerald@wireshark.org>
-Date:   Tue Sep 24 09:26:23 2024 -0700
-
-    WiX: Fix some component names
-
-    (cherry picked from commit 6c84326487555f9a437dff5a6688ef4827779031)
-
-commit a01f4ace45
-Author: Gerald Combs <gerald@wireshark.org>
-Date:   Mon Sep 23 16:31:59 2024 -0700
-
-    wsutil: Remove an unnecessary component from the Windows extcap path
-
-    !14774 / 8541041922 ensured that we have separate namespaces everywhere
-    for syscall+log and packet extcaps. It went a bit too far and added an
-    unnecessary subdirectory to the global extcap path on Windows.
-
-    Add missing "running in build directory" logic on Windows and use it
-    to build the proper extcap paths for both the build and installation
-    directories.
-
-    Fixes #20069
-
-    (cherry picked from commit a616eb00d1369cba8d42950ec3620a8490e7fe06)
-
-commit 95bc8b9a9b
-Author: Anders Broman <a.broman58@gmail.com>
-Date:   Wed Sep 25 14:06:07 2024 +0000
-
-    file_wrappers: Cast size_t to unsigned for MSVC
-
-    For other reasons, we limit our buffer size to unsigned. The
-    LZ4 functions need a pointer to a size_t. Cast the size_t
-    result back to a unsigned when adjusting the buffer size so
-    that MSVC is happy. (This is guaranteed not to overflow.)
-
-    Ping #20094
-
-    (cherry picked from commit 88b46e6ea8571695613bf49f6614f879bfd86e8e)
+    (cherry picked from commit f126cbb5f5f5f934ef878efa582bd0c008a6aac0)
 
     Co-authored-by: John Thacker <johnthacker@gmail.com>
 
-commit d8873f8ab1
-Author: John Thacker <johnthacker@gmail.com>
-Date:   Wed Sep 25 12:56:38 2024 +0000
-
-    CMake: Re-enable /W2 for MSVC
-
-    The various warnings that /W2 gives have been dealt with, so we
-    can re-enable this level. Eventually we want to re-enable /W3
-    instead, but there's a few more to handle. In the meantime,
-    prevent extra /W2 level warnings from entering the code.
-
-    Ping #20094
-
-    (cherry picked from commit 68cab315a0e8f4418de04a37427d75d43c2f3dc3)
-
-    Co-authored-by: John Thacker <johnthacker@gmail.com>
-
-commit d4bd213507
-Author: John Thacker <johnthacker@gmail.com>
-Date:   Wed Sep 25 12:31:12 2024 +0000
-
-    CMake: Only disable warning C4100 for Lemon files on MSVC
-
-    Our Lemon generated code usually has unused parameters, which
-    we warn about, which become errors thanks to -Werror or /Wx.
-
-    Disable just that one warning. On MSVC, that means disabling
-    compiler warning C4100, instead of eliminating all warnings.
-    This has the advantage of avoiding command line warning D9025
-    for overriding our other warning level flags with '/w'.
-    (Actually removing an existing flag using CMake, as opposed to
-    overriding it with a later flag, is quite annoying.)
-
-    Ping #20094
-
-    (cherry picked from commit 7993b6836c09f20e7c117672582399bb327a8711)
-
-    Co-authored-by: John Thacker <johnthacker@gmail.com>
-
-commit adeba83d70
-Author: John Thacker <johnthacker@gmail.com>
-Date:   Wed Sep 25 11:31:56 2024 +0000
-
-    wslua: Use a 64 bit function for masks
-
-    Don't use a function that does a cast to a 32 bit function as
-    an intermediate step if we want a 64 bit output.
-
-    Note that, we need to go back and fix all these casting functions
-    so that they handle it better when lua_Integer is 64 bit (but never
-    unsigned, though at some point casting from unsigned to signed will
-    be officially ok now that C++20 and C23 have decreed that numbers
-    must be two's complement.) Though users who worry about that should
-    use our Uint64 type anyway.
-
-    Ping #20094
-
-    (cherry picked from commit adcbc0944e5baef84d38b225e418619548693230)
-
-    Co-authored-by: John Thacker <johnthacker@gmail.com>
-
-commit 73651fa00c
-Author: John Thacker <johnthacker@gmail.com>
-Date:   Wed Sep 25 11:13:07 2024 +0000
-
-    RTCP: Explicitly cast to float for MSVC
-
-    Ping #20094
-
-    (cherry picked from commit ebfda40074563d951c0caf403902a6dfc1203275)
-
-    Co-authored-by: John Thacker <johnthacker@gmail.com>
-
-commit 9d688965d5
-Author: John Thacker <johnthacker@gmail.com>
-Date:   Wed Sep 25 00:26:55 2024 +0000
-
-    I/O Graph: Explicitly convert from uint64_t to double
-
-    MSVC on /W2 or higher will warn about the loss of precision, but
-    QCustomPlot only plots doubles so we don't care.
-
-    This commit is split into two parts; this part needs to be
-    cherry-picked to 4.4, the other one doesn't.
-
-    Ping #20094
-
-    (cherry picked from commit 0c681181e4f60ec2b9c401bd1c01d01382b12f79)
-
-    Co-authored-by: John Thacker <johnthacker@gmail.com>
-
-commit 66df97f526
-Author: John Thacker <johnthacker@gmail.com>
-Date:   Tue Sep 24 23:57:20 2024 +0000
-
-    lua: Don't convert to double (lua_Number) and back
-
-    The various wtap_file_type... C functions all return ints.
-    Assign the return value to lua_Integer before using lua_pushinteger,
-    instead of having an intermediate step converting to a lua_Number
-    (almost surely a double and back.)
-
-    MSVC, at /W2 or higher, will complain about these. Ping #20094.
-
-    (cherry picked from commit 67e3dbdffd9dca10d3569b0d44e6f87e8e399c81)
-
-    Co-authored-by: John Thacker <johnthacker@gmail.com>
-
-commit c192ece9d6
-Author: John Thacker <johnthacker@gmail.com>
-Date:   Mon Sep 23 00:01:07 2024 +0000
-
-    capture: Check if g_malloc fails
-
-    g_malloc is supposed to terminate the program upon failure, but at
-    least some versions of gcc don't think that happens, at least when
-    Release build optimizations are turned on.
-
-    Fix #19930
-
-    (cherry picked from commit c02d0066b5e16d575f5a606b84246fd8b0349d6e)
-
-    Co-authored-by: John Thacker <johnthacker@gmail.com>
-
-commit 5106f67635
-Author: Gerald Combs <gerald@wireshark.org>
-Date:   Sun Sep 22 09:31:33 2024 +0000
-
-    [Automatic update for 2024-09-22]
-
-    Update manuf, services enterprise numbers, translations, and other items.
-
-commit 91cb90467b
+commit 94966f2a9f
 Author: Jaap Keuter <jaap.keuter@xs4all.nl>
-Date:   Fri Sep 20 15:18:16 2024 +0000
+Date:   Wed Oct 9 19:06:11 2024 +0000
 
-    qnet6: Properly handle bitmask to string conversion (CID 1559832)
+    USB-CCID: Handle RDR_to_PC_Parameters message with dwLength 0
 
-    (cherry picked from commit 4fc25c071a6e1983a758f12c813611e63f5f6e8e)
+    Closes #20107
 
-    Co-authored-by: Jaap Keuter <jaap.keuter@xs4all.nl>
+    (cherry picked from commit 77151ccc0243f63a22126187ab2b8dd352207d10)
 
-commit 8b37beda0a
-Author: John Thacker <johnthacker@gmail.com>
-Date:   Thu Sep 19 14:49:20 2024 +0000
+    Co-authored-by: Anders Broman <a.broman58@gmail.com>
 
-    GOOSE: Set the length
-
-    GOOSE is carried within Ethernet, so call set_actual_length so that
-    the Ethernet dissector can have a chance to detect FCS, trailer, etc.
-
-    Fix #20088
-
-    (cherry picked from commit 06b9906812997c17598642a462d1f811347cefaa)
-
-    Co-authored-by: John Thacker <johnthacker@gmail.com>
-
-commit d06031438f
-Author: John Thacker <johnthacker@gmail.com>
-Date:   Thu Sep 19 14:23:41 2024 +0000
-
-    extcap: Fix reapplying commandline args fix
-
-    Don't use the (probably no longer valid) global ws_optarg when
-    reapplying the commandline arguments.
-
-    Fixup b68a80ef4d4f01210c51c24d2a7efa1f8e030046
-
-    (cherry picked from commit 56b920d28e33e5ecd790b31783db62202e73e208)
-
-    Co-authored-by: John Thacker <johnthacker@gmail.com>
-
-commit cbbc372c40
-Author: Anders Broman <a.broman58@gmail.com>
-Date:   Thu Sep 19 05:50:58 2024 +0000
-
-    Qt: RTP Player silent crash if codec not loaded
-
-    Playing amr file before !17335 crashed when skipSilenceButton clicked.
-
-    (cherry picked from commit f346de0f88ea651f113027c48c458e02c14f12b5)
-
-    Co-authored-by: Chuck Craft <bubbasnmp@gmail.com>
-
-commit b0802f3665
-Author: Chuck Craft <bubbasnmp@gmail.com>
-Date:   Wed Sep 18 21:19:42 2024 +0000
-
-    Qt: if copying null field let user know
-
-    (cherry picked from commit f61931a1649a461b612f20a16e1c8cb998fff0f0)
-
-    Co-authored-by: Chuck Craft <bubbasnmp@gmail.com>
-
-commit 4967b50bf2
-Author: John Thacker <johnthacker@gmail.com>
-Date:   Wed Sep 18 19:36:56 2024 +0000
-
-    NSIS+WiX: Add the amrnb plugin
-
-    Install the amrnb plugin on Windows.
-
-    Commit 969b71674075258ab6d0b40d134047cc6ebdddf2 added the OpenCORE
-    AMR-NB codec, but it needs to be installed.
-
-    (cherry picked from commit 16e2df793f3519c7537b1a2303c6fd01b72b408b)
-
-    Co-authored-by: John Thacker <johnthacker@gmail.com>
-
-commit 65ccb7ec58
-Author: John Thacker <johnthacker@gmail.com>
-Date:   Wed Sep 18 11:59:38 2024 +0000
-
-    tshark: Fix --global-profiles directory
-
-    get_global_profiles_dir appends PROFILES_DIR to get_datafile_dir.
-    Using it as the persconffile_dir means that when configuration
-    profiles are searched for, there's an extra PROFILES_DIR appended
-    (as it is unecessarily appended for the NULL/Default profile, and
-    gets appended a second time for other profiles.)
-
-    Just set it to the value of get_datafile_dir (which will then
-    make the personal configuration directory the same as the global
-    one.)
-
-    (cherry picked from commit f0fbf9d0b5cb9316643181188292f6a8f2f13e4c)
-
-    Co-authored-by: John Thacker <johnthacker@gmail.com>
-
-commit 4736dd23d0
+commit c29e4bf2c1
 Author: Jaap Keuter <jaap.keuter@xs4all.nl>
-Date:   Mon Sep 16 17:39:28 2024 +0000
+Date:   Wed Oct 9 19:02:13 2024 +0000
 
-    HTTP: Check strstr() returns before dereferencing them (CID 1596644)
+    PTP: Fix analysis when sequenceId resets happen.
 
-    Also don't mark a used function parameter as unused.
+    Splits single max delta parameter for related messages and
+    consecutive messages of same type into separate thresholds.
+    Aligns max delta for related messages with expectations of 1588/802.1AS.
+    Adds a configurable parameter for max delta for messages of same type.
 
-    (cherry picked from commit e5adf89f95f28266d41bc195378d0567273047de)
+    Closes #20099
 
-    Co-authored-by: Jaap Keuter <jaap.keuter@xs4all.nl>
+    (cherry picked from commit e74fe53e3c4ba54277e8dafab99e70cf58b1154b)
 
-commit 272dbaf79b
+    Co-authored-by: Patrik Thunström <patrik.thunstroem@technica-engineering.de>
+
+commit 09d2a50c58
 Author: Jaap Keuter <jaap.keuter@xs4all.nl>
-Date:   Mon Sep 16 17:39:59 2024 +0000
+Date:   Wed Oct 9 18:11:58 2024 +0000
 
-    IRDMA: Make sure the end point data is actually there (CID 1596732)
+    DOF: Use a flexible array
 
-    Some much of the underlying code depends on epd being valid that
-    this warrants a DISSECTOR_ASSERT.
+    Switch from an array of length 1 to a flexible array, which should
+    make things more obvious for static analyzers.
 
-    (cherry picked from commit ca6232532e646ecc66c72868b697d629480faa62)
+    Fixes #20065
 
-    Co-authored-by: Jaap Keuter <jaap.keuter@xs4all.nl>
-
-commit 620d99d2e5
-Author: Jaap Keuter <jaap.keuter@xs4all.nl>
-Date:   Mon Sep 16 17:40:17 2024 +0000
-
-    CLLOG: Handle non-nl terminated files properly (CID 1592971)
-
-    (cherry picked from commit f95acdd9ce9161c1668ddff4473a7b139f4490c5)
-
-    Co-authored-by: Jaap Keuter <jaap.keuter@xs4all.nl>
-
-commit f35d8c1959
-Author: Jaap Keuter <jaap.keuter@xs4all.nl>
-Date:   Mon Sep 16 17:40:42 2024 +0000
-
-    CLLOG: handle non-nl terminated empty file (just header) (CID 1592970)
-
-    (cherry picked from commit 69782792f83545571b2c3635d2284f8be4720a0e)
-
-    Co-authored-by: Jaap Keuter <jaap.keuter@xs4all.nl>
-
-commit eec19c3169
-Author: John Thacker <johnthacker@gmail.com>
-Date:   Tue Sep 17 13:43:52 2024 +0000
-
-    CoAP, Thread: Do not hijack application/octet-stream for Thread
-
-    Over CoAP, "application/octet-stream" (usually?, always?) means
-    Thread. Outside of CoAP, that's far from a given, as its official
-    registration is "arbitrary binary data".
-
-    Undo part of 69c9e06daea490479abc96d2f586411b814d7660
-
-    Also see 8724c249e1cd2a91e726a682d85924a58ae10b18
-
-    Fix #14729 again.
-
-    (cherry picked from commit aa0f85203a697a479de62df5e8621c792de64bdb)
-
-    Co-authored-by: John Thacker <johnthacker@gmail.com>
-
-commit f7d8095771
-Author: John Thacker <johnthacker@gmail.com>
-Date:   Mon Sep 16 11:48:02 2024 +0000
-
-    Qt: Set maximum capture size when first opening dialog
-
-    The various currentIndexChanged signals don't get sent for the
-    initial value (or if the index is programmatically set to the
-    current value.)
-
-    Fix #20079
-
-    (cherry picked from commit bda33418a0befcd9478a3d320dda7fffa9061f20)
-
-    Co-authored-by: John Thacker <johnthacker@gmail.com>
-
-commit 23906ffe71
-Author: Anders Broman <a.broman58@gmail.com>
-Date:   Mon Sep 16 06:52:16 2024 +0000
-
-    Thrift: Fix fallback when subdissector fails
-
-    - Ensure all sub-dissector errors use THRIFT_SUBDISSECTOR_ERROR instead
-      of THRIFT_REQUEST_REASSEMBLY to effectively fallback.
-    - Reset proto_depth before fallback on generic dissector.
-
-    (cherry picked from commit 7ae1be7acb46e65140271f824b0b6808911e7561)
-
-    Co-authored-by: Triton Circonflexe <triton@kumal.info>
-
-commit 58901982da
-Author: Gerald Combs <gerald@wireshark.org>
-Date:   Sun Sep 15 09:32:11 2024 +0000
-
-    [Automatic update for 2024-09-15]
-
-    Update manuf, services enterprise numbers, translations, and other items.
-
-commit da3daae879
-Author: John Thacker <johnthacker@gmail.com>
-Date:   Sat Sep 14 01:41:58 2024 +0000
-
-    http2: Store the correct length of header values in the case of errors
-
-    UTF-8 validation can change the length of a string due to replacement
-    characters.
-
-    Fix #20071.
-
-    (cherry picked from commit 0d43eaa186b2eea90e5886b3d7e0489a839bba7d)
-
-    Co-authored-by: John Thacker <johnthacker@gmail.com>
-
-commit ff428af206
-Author: Anders Broman <a.broman58@gmail.com>
-Date:   Thu Sep 12 10:32:23 2024 +0000
-
-    COSE: fix media_type registration and dissection
-
-    (cherry picked from commit c77348274c46eb788525dc960d1c193e5f5a5d3c)
-
-    Co-authored-by: Brian Sipos <brian.sipos@jhuapl.edu>
-
-commit 79b1bdffa0
-Author: Stig Bjørlykke <stig@bjorlykke.org>
-Date:   Wed Sep 11 18:57:46 2024 +0000
-
-    gsm_a_gm: Fix a plural issue
-
-    Show correct unit for 1 hour.
-    Add some whitespace to the switch-case to improve code readability.
-
-    (cherry picked from commit 10fa5e9a0c0929191d011ec1f5a0e64533e8bf7e)
-
-    Co-authored-by: Stig Bjørlykke <stig@bjorlykke.org>
-
-commit 6db7b560fb
-Author: Jaap Keuter <jaap.keuter@xs4all.nl>
-Date:   Wed Sep 11 15:13:56 2024 +0000
-
-    CIGI: remove duplicate packet_id comparison (cid 1587067)
-
-    (cherry picked from commit c39558a94a346917761bb47e806216398546bae3)
-
-    Co-authored-by: Jaap Keuter <jaap.keuter@xs4all.nl>
-
-commit 8380c8778b
-Author: Jaap Keuter <jaap.keuter@xs4all.nl>
-Date:   Wed Sep 11 15:14:22 2024 +0000
-
-    SANE: explicitly ignore return values, checked elsewhere (cid 1587014)
-
-    (cherry picked from commit 30a16e2ac70448b6b3244c7533e1d44a0079695c)
-
-    Co-authored-by: Jaap Keuter <jaap.keuter@xs4all.nl>
-
-commit 110f900a50
-Author: Jaap Keuter <jaap.keuter@xs4all.nl>
-Date:   Wed Sep 11 10:45:50 2024 +0000
-
-    distcc: remove function exit, thereby reviving dead code (cid 1604179)
-
-    (cherry picked from commit 004af4220b0f1d5afbab61fe60089bfc06f051f4)
-
-    Co-authored-by: Jaap Keuter <jaap.keuter@xs4all.nl>
-
-commit 610994619e
-Author: Jaap Keuter <jaap.keuter@xs4all.nl>
-Date:   Wed Sep 11 10:50:13 2024 +0000
-
-    SMB2: Initialize policy_hnd in case of malformed packet (cid 1591793)
-
-    (cherry picked from commit 0bd0256112716e41f125f685433538eb469e4209)
-
-    Co-authored-by: Jaap Keuter <jaap.keuter@xs4all.nl>
-
-commit 2d026eb329
-Author: Jaap Keuter <jaap.keuter@xs4all.nl>
-Date:   Wed Sep 11 10:48:52 2024 +0000
-
-    ippusb: always restore save_fragmented to pinfo (cid 1595719)
-
-    (cherry picked from commit 363df914cfa311d6338b6146aedb6a21586bd331)
-
-    Co-authored-by: Jaap Keuter <jaap.keuter@xs4all.nl>
-
-commit daa3428bd4
-Author: Jaap Keuter <jaap.keuter@xs4all.nl>
-Date:   Wed Sep 11 10:48:15 2024 +0000
-
-    Qt: add missing initializers to FunnelAction class members (cid 1595995)
-
-    (cherry picked from commit d11558025d187081c5c50263d05e3612a5e99f80)
-
-    Co-authored-by: Jaap Keuter <jaap.keuter@xs4all.nl>
-
-commit f74476ae51
-Author: Jaap Keuter <jaap.keuter@xs4all.nl>
-Date:   Wed Sep 11 10:47:14 2024 +0000
-
-    Qt: drop unused class member from ProfileSwitcher (cid 1596173)
-
-    (cherry picked from commit 456450796c35933ad0c4ed6e7b3af03b792c110a)
-
-    Co-authored-by: Jaap Keuter <jaap.keuter@xs4all.nl>
-
-commit e1a821b0e9
-Author: Jaap Keuter <jaap.keuter@xs4all.nl>
-Date:   Wed Sep 11 10:46:27 2024 +0000
-
-    Qt: free df_translators no matter what (cid 1598397)
-
-    (cherry picked from commit 4a29ea0c0e9ede184ecfc507a1fcb2b4ff4de493)
-
-    Co-authored-by: Jaap Keuter <jaap.keuter@xs4all.nl>
-
-commit 9f1a67db25
-Author: Jaap Keuter <jaap.keuter@xs4all.nl>
-Date:   Wed Sep 11 10:49:27 2024 +0000
-
-    EPAN: check format prefs retrieved before dereference (cid 1592165)
-
-    (cherry picked from commit 9cfbf5ee25b1d694fba6ebacf06b8cb927b614a8)
-
-    Co-authored-by: Jaap Keuter <jaap.keuter@xs4all.nl>
-
-commit 93d62cf6f2
-Author: Jaap Keuter <jaap.keuter@xs4all.nl>
-Date:   Wed Sep 11 10:50:57 2024 +0000
-
-    Qt: Always check the returned dataModel (cid 1591759)
-
-    (cherry picked from commit 94d366bbe0dce09fe83cf615841b21378df8d6a2)
-
-    Co-authored-by: Jaap Keuter <jaap.keuter@xs4all.nl>
-
-commit 93f0c634a1
-Author: Jaap Keuter <jaap.keuter@xs4all.nl>
-Date:   Wed Sep 11 06:44:50 2024 +0000
-
-    GIOP: make length check not roll over (cid 1604271)
-
-    (cherry picked from commit c5be8b945e319c1fc4f55dea9ff1b2388614a358)
-
-    Co-authored-by: Jaap Keuter <jaap.keuter@xs4all.nl>
-
-commit 8a6fc0ebe5
-Author: Jaap Keuter <jaap.keuter@xs4all.nl>
-Date:   Wed Sep 11 06:44:02 2024 +0000
-
-    sysdig-event: use unsigned type for encoding (cid 1604277)
-
-    (cherry picked from commit f91b08fddf818ab94b128362643609d21d260eee)
-
-    Co-authored-by: Jaap Keuter <jaap.keuter@xs4all.nl>
-
-commit 1562deb945
-Author: Jaap Keuter <jaap.keuter@xs4all.nl>
-Date:   Wed Sep 11 06:43:23 2024 +0000
-
-    RTLS: properly handle header and signature length (cid 1604278)
-
-    First off make sure the message contains both header and signature
-    amount of bytes.
-    Then make sure to take the signature into account when confronted
-    with an unknown message type.
-
-    (cherry picked from commit 9aeffc68eb7aa0b7e2fb378ba9ba002cc0408648)
-
-    Co-authored-by: Jaap Keuter <jaap.keuter@xs4all.nl>
-
-commit d5db52b16b
-Author: Jaap Keuter <jaap.keuter@xs4all.nl>
-Date:   Wed Sep 11 06:42:33 2024 +0000
-
-    cipmotion: Use proper unsigned arithmetic (CID 1604280)
-
-    (cherry picked from commit c7a2c9fea05485847db2bba8c1ed9b195a8a30e1)
-
-    Co-authored-by: Jaap Keuter <jaap.keuter@xs4all.nl>
-
-commit 81f8cc853e
-Author: Jaap Keuter <jaap.keuter@xs4all.nl>
-Date:   Wed Sep 11 06:41:58 2024 +0000
-
-    MQ: Use unsigned type for encoding (cid 1604285)
-
-    Correctly pass along ENC_LITTLE_ENDIAN as unsigned value.
-
-    (cherry picked from commit 515d93034126291555fb491cc877d7fb2a78fb59)
-
-    Co-authored-by: Jaap Keuter <jaap.keuter@xs4all.nl>
-
-commit 52d624bce2
-Author: Jaap Keuter <jaap.keuter@xs4all.nl>
-Date:   Wed Sep 11 06:40:49 2024 +0000
-
-    IDN: use correct type for data_size (cid 1604286)
-
-    In function dissect_idn_dmx_data() all use of data_size is based on
-    the 'int' type. Define it as such, rather than uint16_t.
-
-    (cherry picked from commit 9c0d6991ba5a2bef9218e2414f8292fba4b52e64)
-
-    Co-authored-by: Jaap Keuter <jaap.keuter@xs4all.nl>
-
-commit ca786094ac
-Author: Jaap Keuter <jaap.keuter@xs4all.nl>
-Date:   Wed Sep 11 06:40:06 2024 +0000
-
-    NCP-SSS: handle invalid strings properly (cid 1604295)
-
-    Packets that contain invalid strings, i.e. string with first
-    character being a \0 cause index overflow. Do not rely on overflow
-    behavior, but increment buffer overflow only on stored characters.
-
-    (cherry picked from commit c8e16a83616c1affa18a8f174ccbdd8ba64e2f89)
-
-    Co-authored-by: Jaap Keuter <jaap.keuter@xs4all.nl>
-
-commit b7b74d72b0
-Author: Jaap Keuter <jaap.keuter@xs4all.nl>
-Date:   Wed Sep 11 06:38:31 2024 +0000
-
-    Qt: missing class member initialization (CID1596731)
-
-    (cherry picked from commit 7185e3c6675ee83d6a9ed59e23c026d75c47d36d)
-
-    Co-authored-by: Jaap Keuter <jaap.keuter@xs4all.nl>
-
-commit 1e76da8d14
-Author: Stig Bjørlykke <stig@bjorlykke.org>
-Date:   Tue Sep 10 15:05:32 2024 +0000
-
-    gsm_a_gm: Use hours as unit
-
-    Change from "hr" to "hours" as units for GPRS Timer 3.
-
-    (cherry picked from commit eb86ba533a89782c55149171676d8f53878a8ee4)
-
-    Co-authored-by: Stig Bjørlykke <stig@bjorlykke.org>
-
-commit 53fbcc7645
-Author: John Thacker <johnthacker@gmail.com>
-Date:   Tue Sep 10 18:24:18 2024 +0000
-
-    filesystem: Only remove namespace from progfile_dir for extcaps
-
-    Extcaps are in their own subdirectory, so trim_progfile_dir trims that
-    off in that case to return the common program file directory.
-    Extcaps are now in a namespaced subdirectory, so we trim that off first
-    before looking to see if the next directory name matches "extcap".
-
-    However, if it's not an extcap directory, then restore the supposed
-    namespaced subdirectory. It could be "wireshark" from some other path,
-    particularly from \Program Files\wireshark (which, since Win32
-    GetModuleFileName doesn't "correct" the case of paths passed in on
-    the command line, can also happen if Wireshark is installed to the
-    default location.)
-
-    Fix #20057
-
-    (cherry picked from commit 14831b9fe210c112754b3b487def49a94ff4462c)
-
-    Co-authored-by: John Thacker <johnthacker@gmail.com>
-
-commit d53d2995b5
-Author: John Thacker <johnthacker@gmail.com>
-Date:   Tue Sep 10 18:02:45 2024 +0000
-
-    extcap: Ensure command line options are applied
-
-    We have to read the preference files and the command line options
-    before loading the extcaps so that we can see the state of the
-    capture.no_extcap preference and avoid the (possibly time-consuming)
-    loading of the extcaps if the user has asked us not to do so.
-
-    However, after loading the extcaps, we have to make sure that any
-    extcap options given on the command line are actually applied.
-
-    Fix #20054
-
-    (cherry picked from commit b68a80ef4d4f01210c51c24d2a7efa1f8e030046)
-
-    Co-authored-by: John Thacker <johnthacker@gmail.com>
-
-commit f4d0b0d4f9
-Author: John Thacker <johnthacker@gmail.com>
-Date:   Mon Sep 9 23:37:22 2024 +0000
-
-    filesystem: Work around CMake absolute paths
-
-    CMake recommends that the various CMAKE_INSTALL_<dir> variables
-    be relative paths, and we have been assuming that they are.
-    Absolute paths are technically allowed.
-
-    Work around absolute paths, and just don't look for the doc
-    dir, etc. in relocated paths if they are.
-
-    Fix #20055
-
-    (cherry picked from commit 1dcf5f01b5ddf5b8c288557a0d727145ff618841)
-
-    Co-authored-by: John Thacker <johnthacker@gmail.com>
-
-commit e4cbf3dae6
-Author: Jaap Keuter <jaap.keuter@xs4all.nl>
-Date:   Sun Sep 8 16:22:42 2024 +0000
-
-    Wiretap: Fix CLog err_info handling (CID 161877)
-
-    Pass the correct pointer to be freed.
-
-    (cherry picked from commit d12fe0c637a59775e243e4880b217e67a7379d1b)
-
-    Co-authored-by: Jaap Keuter <jaap.keuter@xs4all.nl>
-
-commit 5deb4ec1b9
-Author: Gerald Combs <gerald@wireshark.org>
-Date:   Sun Sep 8 09:32:26 2024 +0000
-
-    [Automatic update for 2024-09-08]
-
-    Update manuf, services enterprise numbers, translations, and other items.
-
-commit 9e910c71e3
-Author: Jaap Keuter <jaap.keuter@xs4all.nl>
-Date:   Sun Sep 8 06:17:55 2024 +0000
-
-    epan: Use nstime_cmp in frame_data_set_before_dissect
-
-    Use the comparison function rather than checking the members of
-    nstime_t directly. This also eliminates a case of a time_t to
-    a 32 bit integer, Coverity CID 1509330
-
-    (cherry picked from commit a82f254f27d612f33410b6628379d58da876b38b)
-
-    Co-authored-by: John Thacker <johnthacker@gmail.com>
-
-commit 7332f2e22b
-Author: John Thacker <johnthacker@gmail.com>
-Date:   Sat Sep 7 00:46:02 2024 +0000
-
-    Qt: Set the DisplayFilterExpression dialog parent in child windows
-
-    If the DisplayFilterExpresion window is being launched from a
-    DisplayFilterEdit in a window other than the main window (and thus
-    other than from the main DisplayFilterCombo), set the new window
-    to be WindowModal. This also (after 67daaa34213bb10d493fcf88dfc21)
-    properly sets the parent relationship.
-
-    At a minimum, properly setting the parent widget is necessary in order
-    for the DFE window to be usable if the spawning window is modal;
-    otherwise, the parentless DFE is unusuable while the modal window
-    (which has the line edit intended to hold the DFE result) is open.
-
-    Fix #20049
-
-    (cherry picked from commit 81126d8584fbec1d693c2b6e0c373e0132ad14d8)
-
-    Co-authored-by: John Thacker <johnthacker@gmail.com>
-
-commit e779fa21da
-Author: Guy Harris <gharris@sonic.net>
-Date:   Fri Sep 6 23:42:34 2024 +0000
-
-    BLF: Validate date and time
-
-    (cherry picked from commit d9269fb2f64d38f9affd84be0a26ea8e3378545e)
-
-    Co-authored-by: Giovanni Musto <giovanni.musto@partner.italdesign.it>
-
-commit 9f920560a3
-Author: Anders Broman <a.broman58@gmail.com>
-Date:   Fri Sep 6 20:07:19 2024 +0000
-
-    TECMP: Pass only payload to data type subdissector (BUGFIX)
-
-    This patch only passes the payload instead headers, payload, and all
-    following payloads.
-
-    Also the data_flags are passed via data.
-
-    Closes #20052
-
-    (cherry picked from commit b5e869aaaa2c6cd25f9163f6e4b5ea56c2d18289)
-
-    Co-authored-by: Dr. Lars Völker <lars.voelker@technica-engineering.de>
-
-commit 81967b5603
-Author: Anders Broman <a.broman58@gmail.com>
-Date:   Fri Sep 6 10:36:15 2024 +0000
-
-    TECMP: Add support for Raw Ethernet
-
-    This patch adds support for Raw Ethernet data. This means Ethernet
-    recording including preamble and SFD.
-
-    (cherry picked from commit c8f60142721a25ac94b0e840f06d43421d731a86)
-
-    Co-authored-by: Dr. Lars Völker <lars.voelker@technica-engineering.de>
-
-commit 30b049d8fd
-Author: Jaap Keuter <jaap.keuter@xs4all.nl>
-Date:   Thu Sep 5 19:53:18 2024 +0000
-
-    html2text: add handling of <sup> tag, for use as exponent
-
-    This HTML:   up to 2<sup>25</sup> (33 million) items
-    Converts to  up to 2^25 (33 million) items
-
-    Fixes #20020
-
-    (cherry picked from commit 2bc85a90d3c9431e13f578a11eaaa795651e4b2a)
-
-    Co-authored-by: Jaap Keuter <jaap.keuter@xs4all.nl>
-
-commit b71dcce8d2
-Author: Anders Broman <a.broman58@gmail.com>
-Date:   Thu Sep 5 06:49:51 2024 +0000
-
-    id3v2: fix conflict about id3v2.undecoded filter
-
-    (cherry picked from commit 45453e2582e3af32321ea84ad78aa5a4505d591c)
-
-    Co-authored-by: Alexis La Goutte <alexis.lagoutte@gmail.com>
-
-commit f087c1e0ea
-Author: Anders Broman <a.broman58@gmail.com>
-Date:   Thu Sep 5 06:48:35 2024 +0000
-
-    id3v2: fix conflict about id3v2 display filter
-
-    (cherry picked from commit f8c37e40b37bf279b9f7bac4856284f6710c6649)
-
-    Co-authored-by: Alexis La Goutte <alexis.lagoutte@gmail.com>
-
-commit 0eb7dc102a
-Author: Anders Broman <a.broman58@gmail.com>
-Date:   Thu Sep 5 06:00:26 2024 +0000
-
-    btl2cap: Correct length of Connectionless Data Channel PDU (G-Frame)
-
-    As 3.2 CONNECTIONLESS DATA CHANNEL IN BASIC L2CAP MODE of the
-    Bluetooth Core Specification says, "For G-frames, the PDU Length equals
-    the payload size plus the number of octets in the PSM."
-
-    Subtract the PSM length before creating a next PDU or adding to the
-    tree as fallback data.
-
-    Fix #20047
-
-    (cherry picked from commit 8c77ef66c42b472d9e1addc9350e6d42225b8d19)
-
-    Co-authored-by: John Thacker <johnthacker@gmail.com>
-
-commit abe64a4d9c
-Author: Anders Broman <a.broman58@gmail.com>
-Date:   Thu Sep 5 05:28:58 2024 +0000
-
-    asn2wrs: Handle NamedNumbers in ValueRange constraints
-
-    ITS uses NamedNumbers from the NamedNumberList of the parent
-    type in PER-visible ValueRange constraints. Handle that by
-    passing in the appropriate NamedNumberList from the Type
-    (or parent type of a Type_Ref) when calculating the values of
-    a ValueRange constraint.
-
-    (cherry picked from commit 171e202e25f365a25ba0add57d6e9c9f671eea2a)
-
-    Co-authored-by: John Thacker <johnthacker@gmail.com>
-
-commit a21dc29e79
-Author: Anders Broman <a.broman58@gmail.com>
-Date:   Wed Sep 4 20:29:06 2024 +0000
-
-    asn2wrs: Create types for type refs with extra value constraints in PER
-
-    In PER (and OER) additional value constraints can change the size on
-    the element in a similar way to size constraints. Add constrained
-    types when value constraints are added.
-
-    If a subtype (Type_Ref) has a value constraint and is an integer
-    type in PER or OER, use the min and max values from the ValueRange
-    of the subtype instead of the original type.
-
-    Remove some conformance lines that are no longer needed.
-
-    Add a conformance line for one still unhandled case, where the
-    ValueRange constraint is given using names from the NamedNumberList
-    of the base type.
-
-    Fix #19886
-
-    (cherry picked from commit a21bada17650ea2e5d7f51fecfdeaec3db1bfe51)
-
-    Co-authored-by: John Thacker <johnthacker@gmail.com>
-
-commit aa884950ee
-Author: John Thacker <johnthacker@gmail.com>
-Date:   Wed Sep 4 22:11:56 2024 +0000
-
-    asn2wrs: Don't add an ignored constraint to a UNION
-
-    If there are UNIONS involving constraint types we currently ignore,
-    e.g. WITH COMPONENT[S], don't create a union involving a None, just
-    collapse into the other operand.
-
-    Related to #19886, #19368
-
-    (cherry picked from commit dc6ff72a0c3174c43a496befa77069ea62cd9ab0)
-
-    Co-authored-by: John Thacker <johnthacker@gmail.com>
-
-commit 81b2647233
-Author: Anders Broman <a.broman58@gmail.com>
-Date:   Wed Sep 4 15:47:41 2024 +0000
-
-    Resources: Make our .pc file static again
-
-    Partially revert 107550c9c0 and make the pkgconfig prefix static.
-
-    (cherry picked from commit a9d17a13afa15c7ffe5afc6db817208bc2887a13)
+    (cherry picked from commit 8bf069c77402a840cae0cd63dfcd9da7264a9201)
 
     Co-authored-by: Gerald Combs <gerald@wireshark.org>
 
-commit d7d429014b
-Author: Dr. Lars Völker <lars.voelker@technica-engineering.de>
-Date:   Wed Sep 4 21:15:17 2024 +0200
-
-    TECMP: Add missing ILaS Commands (BUGFIX)
-
-    Fixing the ILaS Command Table by adding missing commands.
-
-    (cherry picked from commit 042a7a3d0a78f9b1cfcd13a9db562617cb58403d)
-
-commit 8bb3378fac
-Author: John Thacker <johnthacker@gmail.com>
-Date:   Wed Sep 4 12:54:06 2024 +0000
-
-    BGP: fix value_string conflict/duplicate entry/typo
-
-    (cherry picked from commit 44268d4eabba0078d8f539cd89c3a3da1819bb0d)
-
-    Co-authored-by: Alexis La Goutte <alexis.lagoutte@gmail.com>
-
-commit 0282e4c9a6
-Author: John Thacker <johnthacker@gmail.com>
-Date:   Wed Sep 4 11:52:56 2024 +0000
-
-    OER: Account for extension bit in presence bitmap in offset
-
-    When advancing the offset of a sequence type on OER after the presence
-    bitmaps, consider the extension bit as well. Use the bit_offset value
-    instead of the number of options present.
-
-    Fix #20044
-
-    (cherry picked from commit 91a20c2351fb8c08d77816abfeee7da50d13191b)
-
-    Co-authored-by: John Thacker <johnthacker@gmail.com>
-
-commit fa3e49548f
-Author: John Thacker <johnthacker@gmail.com>
-Date:   Wed Sep 4 10:56:37 2024 +0000
-
-    Fix wrong bitmask for OM control field
-
-    (cherry picked from commit d6690eee73e209c5616a0cd044cf030186f7e5de)
-
-    Co-authored-by: WFA-achuang <achuang@wi-fi.org>
-
-commit 22f130c2c6
-Author: John Thacker <johnthacker@gmail.com>
-Date:   Wed Sep 4 09:29:48 2024 +0000
-
-    Qt: Find Packet placeholder text is only for display filter
-
-    Fix up !16440
-
-    (cherry picked from commit 15f854f70f7ede94c81025784f08c4844258f0d3)
-
-    Co-authored-by: John Thacker <johnthacker@gmail.com>
-
-commit 3ec22ea40c
-Author: Anders Broman <a.broman58@gmail.com>
-Date:   Wed Sep 4 10:03:57 2024 +0000
-
-    ITS: Fix ObjectDimensionConfidence special value formatting
-
-    ObjectDimensionConfidence uses 32 as Unavailable and 31 as outOfRange:
-
-     * The value shall be set to:
-     * - `n` (`n > 0` and `n < 31`) if the confidence value is equal to or less than n x 0,1 metre, and more than (n-1) x 0,1 metre,
-     * - `31` if the confidence value is out of range i.e. greater than 3,0 m,
-     * - `32` if the confidence value is unavailable.
-
-    The 102 and 101 numbers were accidentally copied from
-    AccelerationConfidence:
-
-     * The value shall be set to:
-     * - `n` (`n > 0` and `n < 101`) if the confidence value is equal to or less than n x 0,1 m/s^2, and greater than (n-1) x 0,1 m/s^2,
-     * - `101` if the confidence value is out of range i.e. greater than 10 m/s^2,
-     * - `102` if the confidence value is unavailable.ProtocolVersion
-
-    Ping #19886
-
-    (cherry picked from commit 91bfbf22a019b89e6f25e9d48773c6f81b07ccc6)
-
-    Co-authored-by: John Thacker <johnthacker@gmail.com>
-
-commit 733544bb66
-Author: John Thacker <johnthacker@gmail.com>
-Date:   Wed Sep 4 09:31:14 2024 +0000
-
-    ITS: Add private data, INFO column for CPMv1
-
-    Fixup 06faabf9cc9c954e5a3044278d5b14b1e934ac61
-
-    Fix #20026
-
-    (cherry picked from commit 6d22bfced65550f371713821da8830d0e7333b11)
-
-    Co-authored-by: John Thacker <johnthacker@gmail.com>
-
-commit 2ff525aa4b
-Author: Anders Broman <a.broman58@gmail.com>
-Date:   Wed Sep 4 09:04:33 2024 +0000
-
-    ITS: Restore dissection of CPM v1
-
-    (cherry picked from commit 06faabf9cc9c954e5a3044278d5b14b1e934ac61)
-
-    Co-authored-by: Anders Broman <a.broman58@gmail.com>
-
-commit 36317deb41
-Author: John Thacker <johnthacker@gmail.com>
-Date:   Wed Sep 4 00:20:48 2024 +0000
-
-    Netflow(v8): fix dissection of ToS AS/Prefix Matrix Aggregation
-
-    swap srcmask and dstmark order (ToS Prefix Matrix Aggregation)
-    inputInt/OutputInt is before ToS/Reserved/Pad (ToS AS Aggregation)
-
-    Close: #20021
-
-    (cherry picked from commit 34180b62bb3f82c8b71a8744f7f7f73fcd042375)
-
-    Co-authored-by: Alexis La Goutte <alexis.lagoutte@gmail.com>
-
-commit 4a7b5b51a3
+commit 21f2c2b068
 Author: Gerald Combs <gerald@wireshark.org>
-Date:   Mon Sep 2 11:29:41 2024 -0700
+Date:   Wed Oct 9 14:55:49 2024 -0700
 
-    HTTP: Add a null check
+    Release notes: Mark a couple of issues as fixed
 
-    (cherry picked from commit b47523a5cacaaaf6080cde31e72a1961626f491e)
+    Issues #20051 and #20082 were fixed in 4.4.1.
 
-commit cbc02dbce0
+commit 255121ad80
 Author: Gerald Combs <gerald@wireshark.org>
-Date:   Mon Sep 2 11:22:51 2024 -0700
+Date:   Wed Oct 9 13:57:57 2024 -0700
 
-    Qt: Add null checks
-
-    Add a couple of null checks to WiresharkMainWindow and LograyMainWindow.
-    Avoid null checks for summary->ifaces in CaptureFilePropertiesDialog.
-
-    (cherry picked from commit d2495129eac0d38f228c7e9dac6861f6d22e22de)
-
-commit e5bb5c6e56
-Author: Gerald Combs <gerald@wireshark.org>
-Date:   Mon Sep 2 10:08:43 2024 -0700
-
-    ProtoBuf: Add a null check
-
-    (cherry picked from commit cf3c112b6d3621b82350b592c10178dc846aff92)
-
-commit 3cb1ec8309
-Author: Gerald Combs <gerald@wireshark.org>
-Date:   Mon Sep 2 10:01:23 2024 -0700
-
-    ERF: Add a null check
-
-    (cherry picked from commit 1eeb06f1df6788aca1df387618a694d48ff88d33)
-
-commit 2586e2a46d
-Author: Alexis La Goutte <alexis.lagoutte@gmail.com>
-Date:   Mon Sep 2 12:48:16 2024 +0000
-
-    kerberos: remove unused return of wmem_list_frame_data (Fix Coverity)
-
-    (cherry picked from commit 6d9d3d8b997cdebeee00383f5c4282edf26b0bab)
-
-    Co-authored-by: Alexis La Goutte <alexis.lagoutte@gmail.com>
-
-commit e9fb5796c8
-Author: Alexis La Goutte <alexis.lagoutte@gmail.com>
-Date:   Tue Aug 20 06:18:44 2024 +0000
-
-    Clang: Fix Dead Assignment found by Clang Analyzer
-
-    (cherry picked from commit e103cefcc3758d48d411ab791ad5e47c7becdc5e)
-
-    Co-authored-by: Alexis La Goutte <alexis.lagoutte@gmail.com>
-
-commit b65ba40823
-Author: Gerald Combs <gerald@wireshark.org>
-Date:   Sun Sep 1 11:21:24 2024 -0700
-
-    SSyncP: Add a null check
-
-    (cherry picked from commit a23bb9fe90326f4abf3fd12838b2c4dbac51a05c)
-
-commit 5e6c872146
-Author: John Thacker <johnthacker@gmail.com>
-Date:   Sun Sep 1 11:34:57 2024 +0000
-
-    NSIS: Install USBPcapCMD to the correct extcap directory
-
-    There's separate directories for wireshark and logray now.
-
-    (cherry picked from commit 2baa674dab395c5772e5cb36d6c2875c1d3ae473)
-
-    Co-authored-by: John Thacker <johnthacker@gmail.com>
-
-commit 46600d48e9
-Author: Gerald Combs <gerald@wireshark.org>
-Date:   Sun Sep 1 09:31:31 2024 +0000
-
-    [Automatic update for 2024-09-01]
-
-    Update manuf, services enterprise numbers, translations, and other items.
-
-commit 4145767f73
-Author: John Thacker <johnthacker@gmail.com>
-Date:   Sat Aug 31 17:14:49 2024 +0000
-
-    tests: Add checking for Lua support to release tests
-
-    Lua support is optional in general, but if --enable-release
-    is given to the tests (as on the macOS Intel and Arm package
-    builders) fail if support is missing.
-
-    Prevent #20029 from happening again.
-
-    (cherry picked from commit 1f7356e36026acad12c668f1392955efdeb33609)
-
-    Co-authored-by: John Thacker <johnthacker@gmail.com>
-
-commit 97ffc68fee
-Author: John Thacker <johnthacker@gmail.com>
-Date:   Sat Aug 31 13:38:50 2024 +0000
-
-    CMake: Respect TEST_EXTRA_ARGS, run release suite when requested
-
-    With the transition to using pytest, the CMake variable TEST_EXTRA_ARGS
-    stopped being used; several of the CI jobs are passing it, to no effect.
-
-    Note that this only has an effect with the `ninja test` target.
-    Running pytest directly requires passing in parameters manually.
-
-    However, we also install pytest inside a venv on gitlab macOS runner
-    jobs. So use the test target on the macOS package jobs, and instead
-    pass the text arguments to pytest on the GitLab macOS runners.
-
-    (cherry picked from commit 983f92001504a044aa10e73c23b5d1be7721ae07)
-
-    Co-authored-by: John Thacker <johnthacker@gmail.com>
-
-commit 3c42dae225
-Author: Stig Bjørlykke <stig@bjorlykke.org>
-Date:   Sat Aug 31 09:39:26 2024 +0000
-
-    lwm2mtlv: Fix Connectivity Monitoring LAC resource
-
-    Fix typo in Connectivity Monitoring LAC resource.
-
-    (cherry picked from commit e6aa94898ed73a8008f74ec0c8bbb26d692cde97)
-
-    Co-authored-by: Stig Bjørlykke <stig@bjorlykke.org>
-
-commit 3e4f2e2591
-Author: Anders Broman <a.broman58@gmail.com>
-Date:   Fri Aug 30 20:11:34 2024 +0000
-
-    GTPv1: If Utran contaner length is zero don't try to decode it.
-
-    (cherry picked from commit 9f65744fd3561fd413604be2c8ac3bee9188617b)
-
-    Co-authored-by: Anders Broman <a.broman58@gmail.com>
-
-commit e2b6a49284
-Author: Guy Harris <gharris@sonic.net>
-Date:   Fri Aug 30 22:24:54 2024 +0000
-
-    Fix usage of an invalid patchlevel macro
-
-    (cherry picked from commit eb72ea6fc8ff99ecc3c5fd856bfe2f8b8d08a007)
-
-    Co-authored-by: Franciszek Witt <franek.witt@gmail.com>
-
-commit 0dff200970
-Author: Gerald Combs <gerald@wireshark.org>
-Date:   Fri Aug 30 12:20:12 2024 -0700
-
-    NSIS+WiX: Add the ipaddr plugin
-
-    Fixes #20030
-
-    (cherry picked from commit 38ea43d9386b00f77cf7a4b32715b3b5c7781e17)
-
-commit ff39f7cd7a
-Author: Gerald Combs <gerald@wireshark.org>
-Date:   Fri Aug 30 10:36:30 2024 -0700
-
-    dfilter ipaddr plugin: Small grammar fix
-
-    (cherry picked from commit e384b0dee0a0241e29b343849cc9a7033fd3c50f)
-
-commit 3b544198fe
-Author: John Thacker <johnthacker@gmail.com>
-Date:   Fri Aug 30 10:37:38 2024 -0400
-
-    dfilter ipaddr plugins: Fix semantic check
-
-    Since the unparsed type was brought back, we need to resolve
-    unparsed to fields.
-
-    We can actually manage to support a few new complicated but useless filters:
-            ip_rfc1918(ip.src) == ip_rfc1918(127.0.0.1)
-
-    A large number of possible filters that involve putting a literal
-    value into the function will still fall afoul of the "filter can not
-    be a constant" though.
-
-    Also, have the ip_rfc1918 function only support FT_IPv4, and
-    the ip_ula function only support FT_IPv6.
-
-    (cherry picked from commit f13b226d105af3108be7aeadc355524f7590d44f)
-
-commit b8f2317945
-Author: John Thacker <johnthacker@gmail.com>
-Date:   Fri Aug 30 15:25:38 2024 +0000
-
-    dfilter: Fix error message comparing a function to a wrong type
-
-    The LHS is the function here, not argument 2, which is already
-    known in this path to be a field.  Fixes:
-
-     ** (wireshark:1653194) 09:56:11.413173 [DFilter ERROR] epan/dfilter/sttype-function.c:134 -- sttype_function_name(): Magic num is 0xfc2002cf, but should be 0xe10f0f99
-     ** (wireshark:1653194) Aborting on fatal log level exception
-
-    (cherry picked from commit 46bacbbce39c0fa01e42bd3948208e8716ee8e81)
-
-    Co-authored-by: John Thacker <johnthacker@gmail.com>
-
-commit 440e6c628d
-Author: Guy Harris <gharris@sonic.net>
-Date:   Fri Aug 30 06:25:51 2024 +0000
-
-    cllog: fix handling of EOF when processing the header.
-
-    The loop that processes the header comments can either terminate on an
-    EOF or error on on seeing a non-comment line.  Set linep on each trip
-    through the loop, so that, if it's null, we know the loop was terminated
-    due to an error or EOF; otherwise, it was terminated by a non-comment
-    line, which is in the line buffer.  Only parse the line buffer if
-    there's a non-comment line in the buffer.
-
-    Include the test for a comment line in the loop test.
-
-    (cherry picked from commit df34522dbc1193cae23e8823a0e0bfd05188cab7)
-
-    Co-authored-by: Guy Harris <gharris@sonic.net>
-
-commit ddd9d4092b
-Author: Guy Harris <gharris@sonic.net>
-Date:   Fri Aug 30 00:19:28 2024 +0000
-
-    cllog: fix error handling when opening a file.
-
-    Don't check for errors if file_gets() *succeeds*, check if it *fails*,
-    i.e. do the check after the loop is done.
-
-    To do that, call file_error() to get the error code, rather than
-    assuming *err magically gets set.
-
-    If HeaderMapping->parseFunc() fails, treat that as a "not our file"
-    condition rather than an error condition.
-
-    (cherry picked from commit 7b39f746659685b2c7457e371bc434505a7139f6)
-
-    Co-authored-by: Guy Harris <gharris@sonic.net>
-
-commit 7dc8dd6a67
-Author: Guy Harris <gharris@sonic.net>
-Date:   Thu Aug 29 23:16:47 2024 +0000
-
-    commview: fix handling of NCFX files that aren't ours.
-
-    If commview_ncfx_read_header() returns WTAP_ERR_BAD_FILE, it doesn't
-    mean we got an error, it means it's probably not a Commview NCFX file.
-    Check for that and, if we get it, free the error message and return
-    WTAP_OPEN_NOT_MINE.
-
-    (cherry picked from commit 5d51e23dc67ba54e321de3d5983a0660ba71339a)
-
-    Co-authored-by: Guy Harris <gharris@sonic.net>
-
-commit 6d15b317da
-Author: Guy Harris <gharris@sonic.net>
-Date:   Wed Aug 28 23:04:41 2024 +0000
-
-    pcap: use nanosecond resolution for hardware lcap files.
-
-    The resolution on Ixia hardware-capture lcap files appears to be higher
-    than 1 microsecond; assume it's 1 nanosecond.
-
-    Also:
-
-    Make a Boolean variable a bool rather than an int.  Rename it to
-    skip_ixia_extra, to clarify that it's for the Ixia formats.
-
-    Use a null buffer argument to wtap_read_bytes() to skip over the size
-    information.
-
-    Point to the issue for adding support for Ixia lcap files.
-
-    Ping #14073.
-
-    (cherry picked from commit 58f6fef9c8090d5733ac2103005815ecf84ab3bd)
-
-    Co-authored-by: Guy Harris <gharris@sonic.net>
-
-commit b809cc02d8
-Author: Gerald Combs <gerald@wireshark.org>
-Date:   Wed Aug 28 15:50:03 2024 -0700
-
-    Version: 4.4.0 → 4.4.1
+    Version: 4.4.1 → 4.4.2
 
     [skip ci]
