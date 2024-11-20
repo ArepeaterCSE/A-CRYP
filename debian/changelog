@@ -1,4 +1,4 @@
-wireshark (4.4.2-1) UNRELEASED; urgency=medium
+wireshark (4.4.2-1) unstable; urgency=medium
 
   * Use esnacc instead of snacc in asn2deb (Closes: #1085567)
   * New upstream version:
@@ -6,7 +6,7 @@ wireshark (4.4.2-1) UNRELEASED; urgency=medium
       - FiveCo RAP dissector infinite loop
       - ECMP dissector crash
 
- -- Balint Reczey <balint@balintreczey.hu>  Wed, 20 Nov 2024 22:15:00 +0100
+ -- Balint Reczey <balint@balintreczey.hu>  Wed, 20 Nov 2024 22:35:05 +0100
 
 wireshark (4.4.1-1) unstable; urgency=medium
 
