@@ -874,6 +874,7 @@ libwireshark.so.18 libwireshark18 #MINVER#
  fvalue_set_ipv4@Base 4.4.0
  fvalue_set_ipv6@Base 4.4.0
  fvalue_set_protocol@Base 4.4.0
+ fvalue_set_protocol_length@Base 4.4.2
  fvalue_set_sinteger64@Base 4.4.0
  fvalue_set_sinteger@Base 4.4.0
  fvalue_set_strbuf@Base 4.4.0
