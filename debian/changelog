@@ -1,3 +1,11 @@
+wireshark (4.4.2-2) UNRELEASED; urgency=medium
+
+  * debian/rules: Make wireshark depend on qt6-qpa-plugins, too.
+    Those plugins were part of qt5-base and the VNC plugin is needed to run
+    Wireshark in VNC.
+
+ -- Balint Reczey <balint@balintreczey.hu>  Thu, 09 Jan 2025 07:16:36 +0100
+
 wireshark (4.4.2-1) unstable; urgency=medium
 
   * Use esnacc instead of snacc in asn2deb (Closes: #1085567)
