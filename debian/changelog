@@ -1,11 +1,11 @@
-wireshark (4.4.3-1) UNRELEASED; urgency=medium
+wireshark (4.4.3-1) unstable; urgency=medium
 
   * debian/rules: Make wireshark depend on qt6-qpa-plugins, too.
     Those plugins were part of qt5-base and the VNC plugin is needed to run
     Wireshark in VNC.
   * New upstream version
 
- -- Balint Reczey <balint@balintreczey.hu>  Thu, 09 Jan 2025 07:18:50 +0100
+ -- Balint Reczey <balint@balintreczey.hu>  Thu, 09 Jan 2025 12:33:19 +0100
 
 wireshark (4.4.2-1) unstable; urgency=medium
 
