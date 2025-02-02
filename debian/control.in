@@ -88,7 +88,9 @@ Depends: ${shlibs:Depends},
 Recommends: @QT_RECOMMENDS@
 Conflicts: wireshark-qt (<< 4.4~),
         wireshark-gtk (<< 3.0.0~)
-Replaces: wireshark-qt (<< 4.4~),
+Breaks: libwireshark-data (<< 4.4.3-2~)
+Replaces: libwireshark-data (<< 4.4.3-2~),
+          wireshark-qt (<< 4.4~),
           wireshark-gtk (<< 3.0.0~)
 Description: network traffic analyzer - graphical interface
  Wireshark is a network "sniffer" - a tool that captures and analyzes
