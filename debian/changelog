@@ -1,3 +1,15 @@
+wireshark (4.4.3-2) UNRELEASED; urgency=medium
+
+  [ Carles Pina i Estany ]
+  * Added po-debconf Catalan translation
+
+  [ Balint Reczey ]
+  * Ship Appstream metadata in wireshark instead of libwireshark-data.
+    This couples the metadata with the desktop file that makes sense
+    and also makes the AppStream generator happy. (Closes: #1094397)
+
+ -- Balint Reczey <balint@balintreczey.hu>  Sun, 02 Feb 2025 22:27:18 +0100
+
 wireshark (4.4.3-1) unstable; urgency=medium
 
   * debian/rules: Make wireshark depend on qt6-qpa-plugins, too.
