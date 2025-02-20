@@ -1,4 +1,4 @@
-wireshark (4.4.4-1) UNRELEASED; urgency=medium
+wireshark (4.4.4-1) unstable; urgency=medium
 
   [ Carles Pina i Estany ]
   * Added po-debconf Catalan translation
