@@ -21,8 +21,6 @@
 
 static const ws_services_entry_t global_tcp_udp_services_table[] = {
     { 1, "tcpmux",              "TCP Port Service Multiplexer" },
-    { 2, "compressnet",         "Management Utility" },
-    { 3, "compressnet",         "Compression Process" },
     { 5, "rje",                 "Remote Job Entry" },
     { 7, "echo",                "Echo" },
     { 9, "discard",             "Discard" },
@@ -2865,7 +2863,7 @@ static const ws_services_entry_t global_tcp_udp_services_table[] = {
     { 3280, "vs-server",        "VS Server" },
     { 3281, "sysopt",           "SYSOPT" },
     { 3282, "datusorb",         "Datusorb" },
-    { 3283, "Apple-Remote-De",  "Net Assistant" },
+    { 3283, "net-assistant",    "Net Assistant" },
     { 3284, "4talk",            "4Talk" },
     { 3285, "plato",            "Plato" },
     { 3286, "e-net",            "E-Net" },
@@ -3242,7 +3240,7 @@ static const ws_services_entry_t global_tcp_udp_services_table[] = {
     { 3676, "va-pacbase",       "VisualAge Pacbase server" },
     { 3677, "roverlog",         "RoverLog IPC" },
     { 3678, "ipr-dglt",         "DataGuardianLT" },
-    { 3679, "Escale-(Newton",   "Newton Dock" },
+    { 3679, "newton-dock",      "Newton Dock" },
     { 3680, "npds-tracker",     "NPDS Tracker" },
     { 3681, "bts-x73",          "BTS X73 Port" },
     { 3682, "cas-mapi",         "EMC SmartPackets-MAPI" },
