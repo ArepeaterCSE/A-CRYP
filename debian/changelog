@@ -1,4 +1,4 @@
-wireshark (4.4.3-2) UNRELEASED; urgency=medium
+wireshark (4.4.4-1) UNRELEASED; urgency=medium
 
   [ Carles Pina i Estany ]
   * Added po-debconf Catalan translation
@@ -7,8 +7,11 @@ wireshark (4.4.3-2) UNRELEASED; urgency=medium
   * Ship Appstream metadata in wireshark instead of libwireshark-data.
     This couples the metadata with the desktop file that makes sense
     and also makes the AppStream generator happy. (Closes: #1094397)
+  * New upstream version:
+    - security fixes:
+      - Bundle Protocol and CBOR dissector crash (CVE-2025-1492)
 
- -- Balint Reczey <balint@balintreczey.hu>  Sun, 02 Feb 2025 22:27:18 +0100
+ -- Balint Reczey <balint@balintreczey.hu>  Thu, 20 Feb 2025 13:08:13 +0100
 
 wireshark (4.4.3-1) unstable; urgency=medium
 
