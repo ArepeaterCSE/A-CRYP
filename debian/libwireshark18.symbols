@@ -440,6 +440,7 @@ libwireshark.so.18 libwireshark18 #MINVER#
  dissect_oer_constrained_sequence_of@Base 2.9.0
  dissect_oer_enumerated@Base 2.9.0
  dissect_oer_integer@Base 2.9.0
+ dissect_oer_integer_64b@Base 4.4.6
  dissect_oer_null@Base 2.9.0
  dissect_oer_object_identifier@Base 4.2.0~rc3
  dissect_oer_octet_string@Base 2.9.0
