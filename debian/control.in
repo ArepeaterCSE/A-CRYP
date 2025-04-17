@@ -204,6 +204,7 @@ Package: libwireshark-dev
 Architecture: any
 Section: libdevel
 Depends: ${misc:Depends},
+         libgio-2.0-dev,
          libwsutil-dev,
          libwiretap-dev,
          libwireshark18 (= ${binary:Version})
