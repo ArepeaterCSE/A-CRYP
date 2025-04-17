@@ -1,4 +1,4 @@
-wireshark (4.4.6-1) UNRELEASED; urgency=medium
+wireshark (4.4.6-1) unstable; urgency=medium
 
   [ Pedro Ribeiro ]
   * Update Portuguese debconf translation (Closes: #1100069)
@@ -7,8 +7,9 @@ wireshark (4.4.6-1) UNRELEASED; urgency=medium
   * libwireshark-dev: Depend on libgio-2.0-dev (Closes: #1082040)
   * Always build-depend on libssh-dev, even in backports (Closes: #1102441)
   * New upstream version
+  * Update symbols
 
- -- Balint Reczey <balint@balintreczey.hu>  Mon, 14 Apr 2025 16:44:55 +0200
+ -- Balint Reczey <balint@balintreczey.hu>  Thu, 17 Apr 2025 09:49:50 +0200
 
 wireshark (4.4.5-1) unstable; urgency=medium
 
