@@ -88,7 +88,8 @@ Architecture: any
 Depends: ${shlibs:Depends},
          ${misc:Depends},
          wireshark-common (= ${binary:Version}),
-         libqt6svg6
+         libqt6svg6,
+         qt6-qpa-plugins
 Recommends: libqt6multimedia6
 Conflicts: wireshark-qt (<< 4.4~),
         wireshark-gtk (<< 3.0.0~)
