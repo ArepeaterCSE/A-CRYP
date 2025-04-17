@@ -1,3 +1,11 @@
+wireshark (4.4.6-2) unstable; urgency=medium
+
+  * debian/control.in: Make libwireshark-dev depend on libgio-2.0-dev
+    (Closes: #1082040)
+  * debian/control: Fix indentation of qt6-qpa-plugins dependency
+
+ -- Balint Reczey <balint@balintreczey.hu>  Thu, 17 Apr 2025 22:48:31 +0200
+
 wireshark (4.4.6-1) unstable; urgency=medium
 
   [ Pedro Ribeiro ]
