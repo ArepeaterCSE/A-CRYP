@@ -122,7 +122,6 @@ Depends: ${misc:Depends},
          ${shlibs:Depends},
          omniidl,
          libpcap0.8-dev,
-         libglib2.0-dev,
          ${python3:Depends},
          python3-ply,
          esnacc,
@@ -209,7 +208,7 @@ Package: libwireshark-dev
 Architecture: any
 Section: libdevel
 Depends: ${misc:Depends},
-         libgio-2.0-dev,
+         libglib2.0-dev,
          libwsutil-dev,
          libwiretap-dev,
          libwireshark18 (= ${binary:Version})
