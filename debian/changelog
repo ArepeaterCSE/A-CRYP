@@ -1,8 +1,9 @@
-wireshark (4.4.7-1) UNRELEASED; urgency=medium
+wireshark (4.4.7-0exp1) experimental; urgency=medium
 
   * New upstream version
     - security fixes:
       * Dissection engine crash (CVE-2025-5601)
+  * Target experimental due to the freeze
 
  -- Balint Reczey <balint@balintreczey.hu>  Thu, 05 Jun 2025 12:47:45 +0200
 
