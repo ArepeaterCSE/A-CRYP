@@ -1,683 +1,705 @@
-commit 8d76b890ea
-Author: Gerald Combs <gerald@wireshark.org>
-Date:   Tue Jun 3 18:34:33 2025 -0700
+commit 123e11739e
+Author: Will Aftring <will@wanl.blue>
+Date:   Wed Jul 16 11:12:34 2025 -0400
 
-    Prep for 4.4.7
+    kerberos: Add new IAKerb error codes to Kerberos asn1 files
 
-commit 46aafd4cad
-Author: Gerald Combs <gerald@wireshark.org>
-Date:   Mon Jun 2 13:58:14 2025 -0700
+    (cherry picked from commit 2a0dc252538ffc132a502bcd6da7a27a9c03ac8b)
 
-    Docs: Add a "notable" attribute
+    dc9bebe7 Add IAKerb error codes to Kerberos asn1 files
+    5941a7a8 Fix alignment
 
-    The new (2025) site redesign includes release note highlights on the
-    download page. Add a way to inject a "notable" HTML comment so that we
-    can automate the highlights section.
+    Co-authored-by: Will Aftring <will@wanl.blue>
 
-    (cherry picked from commit f642f1f5c8d6a952d7babece8b146aa92bd74db9)
-
-commit c6e0fca175
-Author: Gerald Combs <gerald@wireshark.org>
-Date:   Tue Jun 3 08:48:00 2025 -0700
-
-    Logcat Text: Add a pointer check
-
-    (cherry picked from commit f871fd40727788ceea3346d07dc9bfe75c2f8d1c)
-
-commit e7c41e99a4
-Author: Gerald Combs <gerald@wireshark.org>
-Date:   Mon Jun 2 13:15:26 2025 -0700
-
-    capinfos: Fix a memory leak found by scan-build
-
-    (cherry picked from commit 599a88e9002ec195104dc849ef8750a7fee19eae)
-
-commit 3b6a55b5d3
-Author: Gerald Combs <gerald@wireshark.org>
-Date:   Sun Jun 1 09:16:45 2025 +0000
-
-    [Automatic update for 2025-06-01]
-
-    Update manuf, services enterprise numbers, translations, and other items.
-
-commit 87445394a9
+commit 99257c86fe
 Author: John Thacker <johnthacker@gmail.com>
-Date:   Sat May 31 16:08:34 2025 +0000
+Date:   Wed Jul 16 13:51:19 2025 +0000
 
-    SSH: Fix use of wmem_map_lookup_extended
+    DLT: Register DLT storage dissector after registering its protocol
 
-    A void* pointer can be larger than an integer, so writing to it in
-    the current manner is unsafe (and can cause a segfault with the sftp
-    sample file.)
+    Since this handle is registered to a different sub-protocol, register
+    in the appropriate registration function. Otherwise it's being
+    registered to the 0 protocol.
 
-    Fixup b69cd1333c94112292cdd4d2be5c07147000df9b
+    Fixup 5468611d57cb0302d4f0f359f79c0bedc66ee888
 
-    (cherry picked from commit ca99001705cb35a01db6383fc0c2b8640fab9d18)
+    (cherry picked from commit e1b17d89c29d1191c1f4cd74d8a6d3166581d66d)
 
     Co-authored-by: John Thacker <johnthacker@gmail.com>
 
-commit df01747b37
+commit b42cc40d88
+Author: Gerald Combs <gerald@wireshark.org>
+Date:   Mon Jul 14 16:37:03 2025 -0700
+
+    Windows: Update GnuTLS to 3.8.10
+
+    (cherry picked from commit c1bf5993bc53df246345dd97f2b1274a7ad38f49)
+
+    Conflicts:
+            tools/win-setup.ps1
+
+commit 94303e3d22
+Author: Gerald Combs <gerald@wireshark.org>
+Date:   Mon Jul 14 16:03:34 2025 -0700
+
+    macos-setup: Update GnuTLS to 3.8.10
+
+    (cherry picked from commit 6854d872ba9b6a365b1d82fd91c7f34592343691)
+
+commit a4838a2e0a
+Author: Gerald Combs <gerald@wireshark.org>
+Date:   Sun Jul 13 09:17:08 2025 +0000
+
+    [Automatic update for 2025-07-13]
+
+    Update manuf, services enterprise numbers, translations, and other items.
+
+commit c0bef8d6a5
+Author: John Thacker <johnthacker@gmail.com>
+Date:   Thu Jul 10 13:31:00 2025 +0000
+
+    ipsec: Fix up bogus padding all-zeroes check
+
+    The continue statemetn wasn't correct, because it wanted to break out
+    of two levels of nested loop but was only continuing the for loop.
+    Make the override a static function (we could also have a goto.)
+
+    Fixup 2c84133c1e284499eff20530b6728a6f1eeb735e
+
+    (cherry picked from commit 96c8d709b485d8779e38fa283eabd8cab1ad3c1a)
+
+    Co-authored-by: John Thacker <johnthacker@gmail.com>
+
+commit cf91d33b31
+Author: John Thacker <johnthacker@gmail.com>
+Date:   Tue Jul 8 16:45:49 2025 +0000
+
+    androiddump: Have a timeout with non-blocking sockets on Windows too
+
+    After ae9da806947f66d2ea8bf77ca9c2ccdcd89f5483 androiddump properly
+    checks to see if sockets timeout on Windows (recv doesn't set errno
+    on Windows), so we can use a timeout instead of stalling.
+
+    Fix #20526
+
+    (cherry picked from commit 0396917654a76302aed83aeeb85616b8b8d79e7c)
+
+    Co-authored-by: John Thacker <johnthacker@gmail.com>
+
+commit 99cb72c290
+Author: John Thacker <johnthacker@gmail.com>
+Date:   Tue Jul 8 13:52:15 2025 +0000
+
+    http-urlencoded: Handle byte sequences with no '='
+
+    The "aberrant monstrosity" that is the application/x-www-form-urlencoded
+    format is supposed to be serialized with a '=' when there is a name with
+    an empty string value, but parsing is supposed to handle the case where
+    there is no '=' separator by treating it entirely as name.
+
+    Always skip on where the '&' was found when finishing a name-value
+    pair byte sequence to handle both cases with a minimum of tests.
+
+    https://url.spec.whatwg.org/#application/x-www-form-urlencoded
+    https://url.spec.whatwg.org/#urlencoded-parsing
+    https://url.spec.whatwg.org/#urlencoded-serializing
+
+    Fix #20615
+
+    (cherry picked from commit 0102bc0d6c87e0e795a8723260df7b3e45749f9d)
+
+    Co-authored-by: John Thacker <johnthacker@gmail.com>
+
+commit 0d31dd8664
+Author: John Thacker <johnthacker@gmail.com>
+Date:   Tue Jul 8 11:41:53 2025 +0000
+
+    DNP3: Fix Y2038 issue with timestamps on LLP64 systems (e.g., Windows)
+
+    Cast to a time_t, not a long, when storing in the nstime_t secs, so as
+    to work on platforms where time_t is 64-bit but long is 32 bit, such
+    as Windows.
+
+    These should just be added with ENC_TIME_MSECS|ENC_LITTLE_ENDIAN, which
+    will be changed in a later commit, but this one liner is easier to
+    backport.
+
+    Fix #20618
+
+    (cherry picked from commit cb3333ce21c4b856855da3ee4d5840f1d25ff36a)
+
+    Co-authored-by: John Thacker <johnthacker@gmail.com>
+
+commit f59ef8c430
+Author: Gerald Combs <gerald@wireshark.org>
+Date:   Sun Jul 6 20:04:07 2025 -0500
+
+    tools: Use a more unique fuzz ID
+
+    If CI_JOB_ID is set, use it to identify our fuzz artifacts.
+
+    (cherry picked from commit 95dc482a9857fc927b5cce61f1a83860178be130)
+
+commit 057602dcb8
+Author: Gerald Combs <gerald@wireshark.org>
+Date:   Mon Jul 7 13:49:36 2025 -0500
+
+    GitLab CI: Remove an unneeded variable
+
+    We set CLANG_VERSION in /clang-latest.env.
+
+commit 64f4b947ff
+Author: Gerald Combs <gerald@wireshark.org>
+Date:   Mon Jun 30 11:18:12 2025 -0700
+
+    DOF: Widen a loop variable
+
+    Fix
+
+        /wireshark/epan/dissectors/packet-dof.c:3554:21: error: loop variable has narrower type 'uint8_t' than iteration's upper bound 'const int' [bugprone-too-small-loop-variable,-warnings-as-errors]
+         3554 |         for (i = 0; i < addr_key->addr.len; i++)
+              |                     ^
+
+    (cherry picked from commit d97ab008562d5be1cca1994f9f1c8bc8dd4858aa)
+
+commit 2198ef985f
+Author: Gerald Combs <gerald@wireshark.org>
+Date:   Mon Jun 30 11:20:41 2025 -0700
+
+    ASTERIX: Widen a loop variable
+
+    Fix
+
+        /wireshark/epan/dissectors/packet-asterix.c:61495:35: error: loop variable has narrower type 'uint8_t' than iteration's upper bound 'const unsigned int' [bugprone-too-small-loop-variable,-warnings-as-errors]
+         61495 |             for (i = 0, size = 0; i < field->header_length; i++) {
+               |                                   ^
+
+    (cherry picked from commit 6a6f5da68ef77ea285acaf6d75142b6c9aa5d62f)
+
+commit b89ef84e6c
+Author: Gerald Combs <gerald@wireshark.org>
+Date:   Sun Jul 6 09:16:27 2025 +0000
+
+    [Automatic update for 2025-07-06]
+
+    Update manuf, services enterprise numbers, translations, and other items.
+
+commit c2b60cd0d1
+Author: John Thacker <johnthacker@gmail.com>
+Date:   Thu Jul 3 14:14:52 2025 +0000
+
+    DTLS: Decrypt DTLS 1.2 after renegotiation
+
+    DTLS, unlike TLS, only attempts decryption if SSL_HAVE_SESSION_KEY
+    is set (for 1.2). However, when renegotiation starts, the
+    SSL_HAVE_SESSION_KEY bit gets cleared from the state by
+    ssl_reset_session, indicating that the session key needs to be
+    re-derived.
+
+    At this point, the session is in a liminal state with respect
+    to the session key - the old session key needs to be used for
+    decrypting Encrypted Handshake Messages in order to get the new
+    key, but the bit needs to be clear in order for ssl_finalize_decryption
+    to derive the new session key.
+
+    TLS does not look at SSL_HAVE_SESSION_KEY before deciding whether
+    or not to attempt decryption. Have DTLS do the same thing.
+
+    DTLS has a special check for whether or not the cipher has null
+    encryption, while TLS doesn't but packet-tls-utils.c handles
+    ENC_NULL cipher suites appropriately. Remove the special DTLS
+    handling and behave as TLS does, so as to remove a test on
+    SSL_HAVE_SESSION_KEY.
+    (The DTLS special handling for NULL ciphers was added several years
+    earlier than the TLS generalized null cipher handling, compare commits
+    48d421ec9987409df46379e7ae0cf6c081491769 and
+    126c94d8c834538e3a2bc4bfe8f9534d6c189de5 and
+    8058ba646aee63d13405d8b7152a6aeb37fb6113
+    to
+    f96c56103b12302b2b235382627f8c035a890bdf
+    )
+
+    The NULL cipher DTLS file from #5863 still works with this change.
+
+    Fix #20362
+
+    Note: we likely still need the work for TLS in #18867 for handling a
+    case where a new cipher suite was selected in renegotiation than
+    chosen for the first handshake. That doesn't occur in the sample
+    for this issue.
+
+    (cherry picked from commit a9540a4b40200475ca5498831c63d9902af5f2fa)
+
+    Co-authored-by: John Thacker <johnthacker@gmail.com>
+
+commit 53b08dc950
+Author: Jaap Keuter <jaap.keuter@xs4all.nl>
+Date:   Wed Jul 2 16:58:27 2025 +0000
+
+    isobus: Fix description of the Get version command
+
+    (cherry picked from commit 7a6763dcdcc9a256024bc2fa52d39ebd21fb2e74)
+
+    Co-authored-by: Miklos Marton <martonmiklosqdev@gmail.com>
+
+commit 7a4c8b3c60
+Author: Jaap Keuter <jaap.keuter@xs4all.nl>
+Date:   Wed Jul 2 16:57:27 2025 +0000
+
+    gryphon: Fix Coverity CID 1159201
+
+    Rather than taking the reported length remaining earlier and then
+    subtracting 3 from it, just take it later, which handles underflow.
+
+    (cherry picked from commit a00ef929df97291640838b18389703e56fcafe25)
+
+    Co-authored-by: John Thacker <johnthacker@gmail.com>
+
+commit 9619829d7c
 Author: Stig Bjørlykke <stig@bjorlykke.org>
-Date:   Thu May 29 21:04:41 2025 +0200
+Date:   Tue Jul 1 10:19:45 2025 +0000
 
-    Qt: Avoid crash in extcap multiselect
+    epan: Mark truncated improvement
 
-    Add a sanity check to avoid extcap multiselect with no items to
-    crash when doing a restore to default values.
+    Do not add a leading space in the label when prepending the
+    truncation mark […] using name_pos==0 (only data or only a field_name).
 
-    (cherry picked from commit 814529c4b8bce3eee7c6aa0dd9c5b8e2f38955b8)
-
-commit 66f2a007df
-Author: Stig Bjørlykke <stig@bjorlykke.org>
-Date:   Fri May 30 08:15:41 2025 +0000
-
-    Qt: Add plural translations
-
-    Add plural translations in extcap options dialog.
-
-    (cherry picked from commit 34a354e3c7ea594a6b2c89e397b1e6ef9b045216)
+    (cherry picked from commit 2d927d69cfb7d5e5e54f44862ebc8431a32c6bff)
 
     Co-authored-by: Stig Bjørlykke <stig@bjorlykke.org>
 
-commit f3ae4b0f93
-Author: John Thacker <johnthacker@gmail.com>
-Date:   Wed May 28 15:57:32 2025 +0000
-
-    btle: Fix LL_PERIODIC_SYNC_WR_IND dissection
-
-    dissect_periodic_sync_ind() returns the new offset, not bytes dissected.
-
-    Fixup bf7b3ee3537842c96d0e021200751c137d69c882
-
-    Fix #20554
-
-    (cherry picked from commit 1d9b026fdbdad7c6fb93c65f432b61b5c7d00c7b)
-
-    Co-authored-by: John Thacker <johnthacker@gmail.com>
-
-commit 05f3c73c17
-Author: John Thacker <johnthacker@gmail.com>
-Date:   Mon May 26 22:46:13 2025 +0000
-
-    TLS: fix ordering as per draft-kwiatkowski-tls-ecdhe-mlkem-03
-
-    draft-kwiatkowski-tls-ecdhe-mlkem-03 has decided to use
-    X25519MLKEM768 instead of MLKEM768X25519 based on
-    consensus.
-
-    Sign-off-by: Loganaden Velvindron <logan@cyberstorm.mu>
-    Sign-off-by: Jaykishan Mutkawoa <jay@cyberstorm.mu>
-    Sign-off-by: Kavish Nadan <kn@cyberstorm.mu>
-
-    (cherry picked from commit d24b1b08f51ce740aacd26537af131bed374e751)
-
-    Co-authored-by: Loganaden Velvindron <loganaden@gmail.com>
-
-commit 9aa29666cd
-Author: John Thacker <johnthacker@gmail.com>
-Date:   Mon May 26 21:43:14 2025 +0000
-
-    TLS: Add upcoming SecP384r1MLKEM1024 as per draft-kwiatkowski-tls-ecdhe-mlkem-03
-
-    Signed-off-by: Loganaden Velvindron <logan@cyberstorm.mu>
-    Signed-off-by: Jaykishan Mutkawoa <jay@cyberstorm.mu>
-    Signed-off-by: Kavish Nadan <kn@cyberstorm.mu>
-
-    (cherry picked from commit f96900098bba7398d2fa91e6e916a3002ed460b1)
-
-    Co-authored-by: Loganaden Velvindron <loganaden@gmail.com>
-
-commit 37d12dac02
-Author: John Thacker <johnthacker@gmail.com>
-Date:   Mon May 26 21:18:17 2025 +0000
-
-    TLS: Switch from X25519MLKEM768 to MLKEM768X25519 as per upcoming I-D update.
-
-    https://github.com/post-quantum-cryptography/draft-kwiatkowski-tls-ecdhe-mlkem/pull/26
-    Signed-off-by: Loganaden Velvindron <logan@cyberstorm.mu>
-    Signed-off-by: Jaykishan Mutkawoa <jay@cyberstorm.mu>
-    Signed-off-by: Kavish Nadan <kn@cyberstorm.mu>
-
-    (cherry picked from commit 89b152be8f54ee5ca19f96c0627de7f599d23b40)
-
-    Co-authored-by: Loganaden Velvindron <loganaden@gmail.com>
-
-commit 7e9a97dcf7
-Author: John Thacker <johnthacker@gmail.com>
-Date:   Mon May 26 20:32:50 2025 +0000
-
-    TLS: Add support for FIPS KEM as per draft-connolly-tls-mlkem-key-agreement-03.
-
-    (cherry picked from commit 65b82d780b958429bc336f90a67d7cb74c2637b8)
-
-    4f953f39 TLS: Add support for FIPS KEM as per draft-connolly-tls-mlkem-key-agreement-03.
-    75b4718b TLS: remove KEX that collide with FIPS KEM and IANA assigned values
-    7971487b TLS: Remove whitespace.
-    83a24bfa Remove whitespaces
-
-    Co-authored-by: Loganaden Velvindron <loganaden@gmail.com>
-
-commit d8755566ab
-Author: John Thacker <johnthacker@gmail.com>
-Date:   Mon May 26 19:37:45 2025 +0000
-
-    TLS: Add ML-KEM (FIPS 203) to TLS Supported Groups
-
-    Update TLS supported groups for newly IANA assigned values for ML-KEM
-    post quantum cryptography KEM. See:
-
-        https://datatracker.ietf.org/doc/draft-kwiatkowski-tls-ecdhe-mlkem/02/
-        https://www.iana.org/assignments/tls-parameters/tls-parameters.xhtml#tls-parameters-8
-        https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.203.pdf
-
-    Move the various unofficial testing values (which are not ordered,
-    if we ever want to make this an extended value string) to the end
-    of the value string for now.
-
-    Ping #19914
-
-    (cherry picked from commit 07e88d6a6701f60e1e0231fd531d1ee95c70ac64)
-
-    Co-authored-by: John Thacker <johnthacker@gmail.com>
-
-commit c86ce2c44e
-Author: Gerald Combs <gerald@wireshark.org>
-Date:   Sun May 25 09:15:47 2025 +0000
-
-    [Automatic update for 2025-05-25]
-
-    Update manuf, services enterprise numbers, translations, and other items.
-
-commit e4d6e96543
+commit f6ac21e4e1
 Author: Stig Bjørlykke <stig@bjorlykke.org>
-Date:   Thu May 22 06:50:06 2025 +0000
+Date:   Wed Jul 2 09:55:56 2025 +0000
 
-    tls: Fill Info column for Certificate Fragment
+    gsm_sim: Make p3 optional in default dissection
 
-    Fill Info column and use correct protocol name on the record tree
-    item when having a single Certificate Fragment.
+    The P3 parameter (Le or Lc) is not part of the command APDU header
+    and is optional.
 
-    (cherry picked from commit badf2f8c4b2a9c3955fcd28b3ca12fd5c4df7a2b)
+    (cherry picked from commit b70913371c1a499f2284b7c36c20a453c098c74c)
 
     Co-authored-by: Stig Bjørlykke <stig@bjorlykke.org>
 
-commit a5a42c6e47
+commit f178a816f3
 Author: Stig Bjørlykke <stig@bjorlykke.org>
-Date:   Tue May 20 13:06:45 2025 +0000
+Date:   Tue Jul 1 11:09:04 2025 +0000
 
-    at: Add Info column separator before gsm_sim
+    gsm_sim: Detect Le byte on an unknown command type
 
-    Add a separator between the AT command the gsm_sim data
-    in the Info column.
+    If we have a nonzero P3 byte with at least that length
+    of data following it (= Lc + Data), and then there's one
+    more byte present past that, it is Le. Possibly not if this is
+    a GSMTAP capture from SIMtrace + SIMtrace2, which always
+    combines the command and response APDUs into one packet:
+    https://github.com/yarrick/scsniff/issues/1#issuecomment-2295835330
 
-    (cherry picked from commit b737ee7e254875e482db18e8d8d366531e441dac)
+    Ping #20115
 
-    Co-authored-by: Stig Bjørlykke <stig@bjorlykke.org>
-
-commit 4ab18ec05b
-Author: Gerald Combs <gerald@wireshark.org>
-Date:   Sun May 18 09:27:28 2025 +0000
-
-    [Automatic update for 2025-05-18]
-
-    Update manuf, services enterprise numbers, translations, and other items.
-
-    TLS CT Log IDs failed.
-
-commit 6f505acaf7
-Author: John Thacker <johnthacker@gmail.com>
-Date:   Sat May 17 11:08:03 2025 +0000
-
-    NVMe: Add missing reserved bits to Arbitration Feature
-
-    See NVMe specification 5.14.1.1 Arbitration, Figure 110.
-    https://www.nvmexpress.org/wp-content/uploads/NVM-Express-1_2a.pdf
-
-    This missing causes an unregistered hfindex error. Note that
-    the method of using arrays of hfs here causes the tools to fail
-    to notice this.
-
-    Also fix an encoding of a different FT_BYTES reserved field to
-    satisfy the commit check.
-
-    Fix #20539
-
-    (cherry picked from commit 2294a9f8b2999dd7e9ddfe573cd1ed72a11423de)
+    (cherry picked from commit 98468ab88762d3651dc82d44a51787fb3ecf28b3)
 
     Co-authored-by: John Thacker <johnthacker@gmail.com>
 
-commit 9073517878
-Author: John Thacker <johnthacker@gmail.com>
-Date:   Fri May 16 12:43:51 2025 +0000
-
-    Update GPL copies for FSF no longer having an address
-
-    As of September 1, 2024, the FSF has gone fully remote and no longer
-    has an office[1] and has updated the GPL text[2] to point people to their
-    websites instead of their former mailing address.
-
-    1 - https://www.fsf.org/about/contact/
-
-    2 - https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
-
-    (cherry picked from commit 614add27f29269e681e4d32138bea4951985fe0a)
-
-    Co-authored-by: John Thacker <johnthacker@gmail.com>
-
-commit df6c3bdc84
-Author: John Thacker <johnthacker@gmail.com>
-Date:   Fri May 16 11:57:18 2025 +0000
-
-    TCPCL: Cast to avoid MSVC enum warning
-
-    MS Visual Studio 17.14.0 warns (C5287) about operations with two
-    enumeration constants (even if there is no enumeration variable
-    involved). Work around it so the code will compile without error.
-
-    (cherry picked from commit b06cf777c7fb1ac7b5413fcd74e2da5cf887f5aa)
-
-    Co-authored-by: John Thacker <johnthacker@gmail.com>
-
-commit 70f499fa80
-Author: John Thacker <johnthacker@gmail.com>
-Date:   Fri May 16 02:42:52 2025 +0000
-
-    netlink: Fix a few enum types
-
-    Fix a few cases where something is being cast to the wrong enum type.
-    MS Visual Studio 17.14.0 seems to give C5286 warnings on these.
-
-    (cherry picked from commit 5eac2708f6115cc489280c32ef4f15bfa6e4a7ea)
-
-    Co-authored-by: John Thacker <johnthacker@gmail.com>
-
-commit 2a474fa11a
-Author: John Thacker <johnthacker@gmail.com>
-Date:   Wed May 14 02:42:59 2025 +0000
-
-    tap-iostat: Fix a possible floating point exception crash
-
-    The -z io,stat tap does not necessarily have a comma after
-    the interval value (in the default case of no filter, only
-    counting frames and bytes).
-
-    g_strstr_len, like strstr and strchr, does not return a pointer
-    to the null terminator when it fails to find a value. Since it
-    returns a NULL pointer (numeric value 0), this can cause invl_len
-    to be assigned to a large negative number in the case of
-
-    tshark -z io,stat,1.00
-
-    or similar. Since strchrnul is a GNU extension, implement the logic
-    using strpbrk and strcspn. Also make the intermediate variable
-    unsigned, since it's assigned to an unsigned variable.
-
-    (cherry picked from commit 2544a1251b09c9b9790ab3febc3849b9d084b879)
-
-    Co-authored-by: John Thacker <johnthacker@gmail.com>
-
-commit 6d32dd8234
-Author: Gerald Combs <gerald@wireshark.org>
-Date:   Sun May 11 09:27:16 2025 +0000
-
-    [Automatic update for 2025-05-11]
-
-    Update manuf, services enterprise numbers, translations, and other items.
-
-commit 970b967f3f
+commit b1abf14349
 Author: Guy Harris <gharris@sonic.net>
-Date:   Fri May 9 21:01:43 2025 +0000
+Date:   Wed Jul 2 02:18:07 2025 +0000
 
-    cpu_info: improve the CPU name when running under Rosetta 2.
+    capture_opts: set the timestamp type to a *copy* of the default.
 
-    Add a routine to determine whether you're running x86-64 code under
-    Rosetta 2 on an ARM64 machine and, if you are, note after the CPU name -
-    which will refer to the Apple silicon CPU name - that the program is
-    running under Rosetta (so that the mention of SSE 4.2, which Rosetta 2
-    supports, doesn't look as if Arm have their own "SSE" extension).
+    Timestamp types for interfaces are strings, not the reuslt of calling
+    pcap_tstamp_type_name_to_val() on the string.  If the timestamp type for
+    an interface is changed, the old timestamp type is freed and replaced by
+    a copy of the new type; this means that, when we create a set of options
+    for a new interface, we must set its timestamp type to a *copy* of the
+    default, so that, if it's subsequently freed, we're not freeing it out
+    from under the default or from other interfaces that have been assigned
+    the default.
 
-    See #17294 comment
-    https://gitlab.com/wireshark/wireshark/-/issues/17294#note_2491249686
-    *et seq*.
+    That's done with other string options, so it should be done here as
+    well.
 
-    This could, in principle, be extended to handle Microsoft's x86-64 ->
-    ARM64 translator and any other such translators, if there's a way to
-    detect from within the Matrix that you're in the Matrix.
+    This fixes a crash reported on the security mailing list.
 
-    (cherry picked from commit 8007321b3cfc73a9557192fd3e257b5deb1eb4e3)
+    (cherry picked from commit 7867ac96dd1b2ea5b4514c1fca2ca95dbeffe47d)
 
     Co-authored-by: Guy Harris <gharris@sonic.net>
 
-commit 8e5587de17
+commit 8a62cb0295
 Author: John Thacker <johnthacker@gmail.com>
-Date:   Thu May 8 10:57:37 2025 +0000
+Date:   Tue Jul 1 00:05:07 2025 +0000
 
-    merge: Avoid passing NULL for a filename into the error report routines
+    Qt: Fix crash reloading Lua plugins with non default non custom columns
 
-    If we're writing a temporary filename or to standard out, then
-    out_filename can be NULL. Restore the behavior of writing the actual
-    temporary filename instead of NULL, and avoid some
-    [GLib CRITICAL] -- g_filename_display_basename: assertion 'filename != NULL' failed
-    warnings.
+    Since register columns now get _ws.col registered fields, we have to
+    recreate the columns even when there aren't custom columns, as one
+    of those might have changed (as it does when reloading Lua plugins.)
 
-    Note that ui/failure_message.c expects to be passed "-" for standard
-    output.
+    We don't have to if pref.col_list is NULL and stays NULL (the columns
+    aren't registered and deregistered in that case), and if it switches
+    to or from NULL, we recreate the columns anyway.
 
-    Fixup fe4852caaed5484f87a6bc2e873fa258c597f5fb
+    In the case where the column preference was not the default, but it
+    didn't contain any custom columns, we weren't rebuilding the columns.
 
-    (cherry picked from commit 12ef3395e9e0fd16968b4aa3960e5fa738de1bdd)
+    Fixup 1b82eda9ebb72a4ac5198a44072f8694ffc1e060
+
+    Fix #20588
+
+    (cherry picked from commit 219729d46d26ab36b772bd0d91fb0628756054ed)
 
     Co-authored-by: John Thacker <johnthacker@gmail.com>
 
-commit f7688e71ac
-Author: John Thacker <johnthacker@gmail.com>
-Date:   Wed May 7 15:36:11 2025 +0000
-
-    WebSocket: fix {server,client}_* parameter handling
-
-    Swap the order that is used by Wireshark. E.g. before this change
-    Wireshark uses server_no_context_takeover for client-sent packets, and
-    after for server-sent ones.
-
-    Fixes #20531
-
-    (cherry picked from commit 453f35c3661c34567df73c9e6d854932d238f66d)
-
-    Co-authored-by: Peng-Yu Chen <pengyu@libstarrify.so>
-
-commit b6f01b5868
-Author: Jaap Keuter <jaap.keuter@xs4all.nl>
-Date:   Sun May 4 16:01:00 2025 +0000
-
-    LDAP: Don't leave out filter elements
-
-    Commit b501e15fe98 introduced pretty dissection of LDAP search filters.
-    In some case this drops non-essential parts of the expression. In order
-    to adhere to the mantra: show it as it is, do not exclude these parts.
-
-    Closes #20527
-
-    (cherry picked from commit b00a6851299371fa5760a1e6e9b53d8e09d6741f)
-
-    Co-authored-by: Jaap Keuter <jaap.keuter@xs4all.nl>
-
-commit 5ea497ce9f
+commit 9283777ca0
 Author: Gerald Combs <gerald@wireshark.org>
-Date:   Sun May 4 09:28:02 2025 +0000
+Date:   Sun Jun 29 09:15:49 2025 +0000
 
-    [Automatic update for 2025-05-04]
+    [Automatic update for 2025-06-29]
 
     Update manuf, services enterprise numbers, translations, and other items.
 
-commit 1a5e189320
-Author: Guy Harris <gharris@sonic.net>
-Date:   Wed Apr 30 20:34:21 2025 +0000
-
-    wslua: Fix use-after-free of heuristic DissectorTable name
-
-    `DissectorTable.heuristic_new` currently sets the table's uiname to a
-    string owned by Lua's garbage collector, resulting in a use-after-free
-    and corrupted display name when Lua moves or frees the string.
-
-    Same fix as in 26aac7c230914e504e812ead56e840e9fb5091a4, but for
-    `heuristic_new` instead of `new`.
-
-    Fixes #20523.
-
-    (cherry picked from commit 66760b97127888e074a0108a56c6018efbda84b7)
-
-    Co-authored-by: Rhys-T <27541776-Rhys-T@users.noreply.gitlab.com>
-
-commit df70036080
-Author: Dr. Lars Völker <lars.voelker@technica-engineering.de>
-Date:   Mon Apr 28 16:28:13 2025 +0200
-
-    LIN: Fixing sleep decode error
-
-    LIN encodes "go to sleep" frames by using ID 0x3C and setting first byte
-    to 0x00. This patches allows to detect this correctly.
-
-    This is for LIN messages not transported over TECMP and ASAM CMP but
-    written directly to file (e.g., pcapng).
-
-    Closes: #20463
-
-commit d61865d13f
-Author: Gerald Combs <gerald@wireshark.org>
-Date:   Sun Apr 27 09:28:34 2025 +0000
-
-    [Automatic update for 2025-04-27]
-
-    Update manuf, services enterprise numbers, translations, and other items.
-
-commit 8d7eb373b2
-Author: Guy Harris <gharris@sonic.net>
-Date:   Sat Apr 26 19:45:34 2025 +0000
-
-    Zigbee Smart Energy: fix effective time field.
-
-    This appears to be a copy-and-pasteo from the previous reserved field.
-    Give it the right name and don't give it a bitmask.
-
-    (cherry picked from commit cc1b3f3a2fc438b9c9d11cd52af842ea7cbb04d9)
-
-    Co-authored-by: Guy Harris <gharris@sonic.net>
-
-commit 29a4f378ab
+commit ee99d8cfa7
 Author: John Thacker <johnthacker@gmail.com>
-Date:   Sat Apr 26 10:00:59 2025 +0000
+Date:   Sun Jun 29 01:40:25 2025 +0000
 
-    column: Do not allow fence to go beyond column size when prepending
+    UDS: Fixing RDBPI payload (Bugfix)
 
-    When moving the fence location forward when prepending, ensure
-    that it does not go past the end of the buffer.
+    The UDS standard has no payload for the response.
 
-    Also get rid of unnecessary branching and strlen calls.
+    Closes: #20589
 
-    Fix #20509
+    (cherry picked from commit f7c34b24f1f4ec05ed9d03b9c22981b1307d1ef0)
 
-    (cherry picked from commit 53213086304caa3dfbdd7dc39c2668a3aea1a5c0)
+    Co-authored-by: Dr. Lars Völker <lars.voelker@technica-engineering.de>
 
-    Co-authored-by: John Thacker <johnthacker@gmail.com>
-
-commit 6ae2887abc
+commit 5446c102d7
 Author: John Thacker <johnthacker@gmail.com>
-Date:   Fri Apr 25 13:36:58 2025 +0000
+Date:   Sat Jun 28 15:38:42 2025 +0000
 
-    dfilter: Fix possible segfaults around dup'ing (XOR and multiple relations)
+    Qt: Use field value representations only once
 
-    Both xor and multiple relation tests call stnode_dup, and they
-    can be called on sets and character constants. If a node doesn't
-    have a dup function, then a shallow copy of the data is performed.
+    Fixes #20601
 
-    That doesn't work for the nodes whose data is a pointer (XXX -
-    charconst shouldn't need to be a pointer, it's maximum size is
-    a gunichar / uint32_t, so GUINT_TO_POINTER style tricks could
-    work). For the internal PCRE type (and probably FTYPE), those
-    aren't created until all the dup'ing is done, so they're probably
-    ok technically, though it's easy enough to implement the ftype
-    one. (PCRE requires a change in regex.h)
-
-    A set node needs to have its nodelist duplicated in a similar
-    manner as a function node.
-
-    The following two filter tests segfault or assert before this
-    change but now work (and do not leak with ASAN):
-
-    dftest 'wlan ^^ ip.proto in {"udp", "tcp"}'
-
-    Filter:
-     wlan ^^ ip.proto in {"udp", "tcp"}
-
-    Syntax tree:
-     0 TEST_AND:
-       1 TEST_OR:
-         2 FIELD(wlan <FT_PROTOCOL>)
-         2 TEST_IN:
-           3 FIELD(ip.proto <FT_UINT8>)
-           3 SET(#2):
-             4 FVALUE(17 <FT_UINT64>)
-             4 FVALUE(6 <FT_UINT64>)
-       1 TEST_NOT:
-         2 TEST_AND:
-           3 FIELD(wlan <FT_PROTOCOL>)
-           3 TEST_IN:
-             4 FIELD(ip.proto <FT_UINT8>)
-             4 SET(#2):
-               5 FVALUE(17 <FT_UINT64>)
-               5 FVALUE(6 <FT_UINT64>)
-
-    Instructions:
-     0000 CHECK_EXISTS     wlan
-     0001 IF_TRUE_GOTO     9
-     0002 READ_TREE        ip.proto         -> R0
-     0003 IF_FALSE_GOTO    18
-     0004 SET_ADD          17
-     0005 SET_ADD          6
-     0006 SET_ANY_IN       R0
-     0007 SET_CLEAR
-     0008 IF_FALSE_GOTO    18
-     0009 CHECK_EXISTS     wlan
-     0010 IF_FALSE_GOTO    17
-     0011 READ_TREE        ip.proto         -> R0
-     0012 IF_FALSE_GOTO    17
-     0013 SET_ADD          17
-     0014 SET_ADD          6
-     0015 SET_ANY_IN       R0
-     0016 SET_CLEAR
-     0017 NOT
-     0018 RETURN
-
-    and
-
-    dftest -s "tcp.srcport <= '\x50' < tcp.dstport"
-    Filter:
-     tcp.srcport <= '\x50' < tcp.dstport
-
-    Syntax tree:
-     0 TEST_AND:
-       1 TEST_LE:
-         2 FIELD(tcp.srcport <FT_UINT16>)
-         2 FVALUE(80 <FT_UINT16>)
-       1 TEST_LT:
-         2 FVALUE(80 <FT_UINT16>)
-         2 FIELD(tcp.dstport <FT_UINT16>)
-
-    Instructions:
-     0000 READ_TREE        tcp.srcport      -> R0
-     0001 IF_FALSE_GOTO    7
-     0002 ANY_LE           R0 <= 80
-     0003 IF_FALSE_GOTO    7
-     0004 READ_TREE        tcp.dstport      -> R1
-     0005 IF_FALSE_GOTO    7
-     0006 ANY_LT           80 < R1
-     0007 RETURN
-
-    (cherry picked from commit f5e14b6dc97554f6674ad44e472d1e5a2c1984ee)
-
-    Co-authored-by: John Thacker <johnthacker@gmail.com>
-
-commit dbde8f0d0b
-Author: Jaap Keuter <jaap.keuter@xs4all.nl>
-Date:   Fri Apr 25 17:19:40 2025 +0000
-
-    epan: Allow field_info to contain full 64 bit width offset
-
-    Part of the flags field in the field_info structure is being used to
-    record how many bits the field actually covers and what its offset
-    from the start of the field is. However, while there are enough bits
-    allocated for a 64 bit width field, the offset only allows for eight.
-    Therefore only an offset within a byte can be given. The start of the
-    field is not adjusted if the offset overflows a byte.
-
-    Keeping all things equal, and since there is enough room left in this
-    flags field, extend the offset part of the flags field to accommodate
-    64 bit offsets.
-
-    Fixes #20507
-
-    (cherry picked from commit b0d9cba7217eb41477c553eb055d83a88c1ab369)
+    (cherry picked from commit a2c98f8f19c056420b8377bb4f02c8c588255382)
 
     Co-authored-by: Jaap Keuter <jaap.keuter@xs4all.nl>
 
-commit 40c5e1574c
+commit 8d38837353
+Author: Jaap Keuter <jaap.keuter@xs4all.nl>
+Date:   Sat Jun 28 10:15:36 2025 +0000
+
+    Qt: Use field value representations when available
+
+    Fixes #20590
+
+    (cherry picked from commit 55ecc555a4147da1821fb267abdf3c52db85a952)
+
+    Co-authored-by: Jaap Keuter <jaap.keuter@xs4all.nl>
+
+commit f2806a96f8
+Author: John Thacker <johnthacker@gmail.com>
+Date:   Thu Jun 26 15:07:51 2025 +0000
+
+    sll: Treat GRE over IPv6 as GRE over IPv4
+
+    In ARPHRD_IP6GRE, like ARPHRD_IPGRE, the protocol type field in
+    Linux cooked captures appears to be a GRE protocol type, which, while
+    defined to be Ethertypes, has a few protocols with historical other
+    values and a few protocols encapsulated in GRE differently than
+    encapsulated directly over standard L2 protocols.
+
+    See the example file using NHRP in
+    https://gitlab.com/wireshark/wireshark/-/merge_requests/20242#note_2581638364
+
+    (cherry picked from commit 6ee99b00f053550a0fb97fb2c1472104c4ee5afa)
+
+    Co-authored-by: John Thacker <johnthacker@gmail.com>
+
+commit b434c8b41b
 Author: Stig Bjørlykke <stig@bjorlykke.org>
-Date:   Wed Apr 23 19:41:47 2025 +0000
+Date:   Mon Jun 23 11:48:00 2025 +0200
 
-    nas_eps: Add space in hf names
+    Qt: Copy data in Show Packet Bytes dialog
 
-    Add a space before parenthesis in hf names.
+    Copy the tvb data to ensure it's available after selecting
+    a different packet in the list. This will also enable some
+    other functionality after closing the file.
 
-    (cherry picked from commit a5d8b9577960ee54d5f49b7f7aad1f294fc069d7)
+    (cherry picked from commit 1206abdecac42872b5954920459b78b88b4c962e)
+
+commit c89405a660
+Author: Stig Bjørlykke <stig@bjorlykke.org>
+Date:   Mon Jun 23 13:46:43 2025 +0000
+
+    Qt: Initialize show selected enabled
+
+    The Show Selected menu item only works when showing all bytes.
+    Initialize this setting after reading settings in recent.
+
+    This issue was introduced in commit 6738a873b3.
+
+    (cherry picked from commit c0e59c5d62352cefdc6cad1eba08f077084f8f61)
 
     Co-authored-by: Stig Bjørlykke <stig@bjorlykke.org>
 
-commit cdf69e769d
-Author: Guy Harris <gharris@sonic.net>
-Date:   Thu Apr 24 00:48:12 2025 +0000
+commit 2e88d93067
+Author: Stig Bjørlykke <stig@bjorlykke.org>
+Date:   Mon Jun 23 12:25:59 2025 +0000
 
-    epan: Fix ENC_TIME_ZBEE_ZCL calculation
+    etsi_card_app_toolkit: Dissect DNS server address
 
-    The Zigbee ZCL Epoch is *after* the UN*X epoch, which means, given
-    that all the epoch delta #defines in wsutil/epochs.h are unsigned,
-    that the delta needs to be *added* to a time in seconds since the
-    Zigbee ZCL Epoch to give a time in seconds since the UN*X epoch.
-    This is the opposite operation for all the other epoch deltas in
-    epochs.h, which refer to epoch absolute times *before* the UN*X epoch.
+    The DNS server address depends on command type OPEN CHANNEL,
+    not command number 0x40.
 
-    Note the correct operation is done in the various Zigbee dissectors
-    already; the problem is only in epan/proto.c
+    This issue was introduced in commit e398c8ed6b.
 
-    Verified with the sample capture in #14138
+    (cherry picked from commit d9a3ebff61fb98014ef094e2612ca01bd325f7d8)
 
-    Fixup 00e069e6cd9d72e79f207bbb5ddc6901c6e14420
+    Co-authored-by: Stig Bjørlykke <stig@bjorlykke.org>
 
-    (cherry picked from commit 9fa0d9a8f7d7261e656088cde9cad0759f6a99f0)
+commit 07f250a9a6
+Author: Stig Bjørlykke <stig@bjorlykke.org>
+Date:   Mon Jun 23 10:12:09 2025 +0000
 
-    Co-authored-by: John Thacker <johnthacker@gmail.com>
+    Qt: Fix include in proto_tree
 
-commit 6374338fbc
-Author: John Thacker <johnthacker@gmail.com>
-Date:   Mon Apr 21 10:36:53 2025 +0000
+    Add include <epan/print.h> for get_node_field_value() instead of
+    the implicit include via show_packet_bytes_dialog.h and file.h.
 
-    ZigBee: Pass data pointer to ZigBee Green Power
+    (cherry picked from commit 3c36ba82aac093677c2d950d8fc3f1af47d49a18)
 
-    After commit f3bf4969e5c22ef56dd243c42e12da49a09df315 the ZigBee Green
-    Power dissector now expects to be passed the ieee802154_packet in
-    the void * data pointer. Do so from dissect_zbee_nwk()
+    Co-authored-by: Stig Bjørlykke <stig@bjorlykke.org>
 
-    Fix #20497
-
-    (cherry picked from commit c6f73d5fbcf94a9d6211b046ec8b8991e483fc11)
-
-    Co-authored-by: John Thacker <johnthacker@gmail.com>
-
-commit c2fb9dbdee
-Author: John Thacker <johnthacker@gmail.com>
-Date:   Sun Apr 20 15:18:44 2025 +0000
-
-    CIGI: Register a field
-
-    Register a field that is never registered.
-
-    Fix #20496
-
-    (cherry picked from commit 05781c50dd8e4f4ebff6f970cd9fde3c592dc568)
-
-    Co-authored-by: John Thacker <johnthacker@gmail.com>
-
-commit fbd49787ea
+commit 69895484fc
 Author: Gerald Combs <gerald@wireshark.org>
-Date:   Sun Apr 20 09:26:53 2025 +0000
+Date:   Sun Jun 22 09:16:32 2025 +0000
 
-    [Automatic update for 2025-04-20]
+    [Automatic update for 2025-06-22]
 
     Update manuf, services enterprise numbers, translations, and other items.
 
-commit 2167e12fc6
-Author: Gerald Combs <gerald@wireshark.org>
-Date:   Wed Apr 16 11:11:46 2025 -0700
+commit 8f1a2bfe55
+Author: John Thacker <johnthacker@gmail.com>
+Date:   Sat Jun 21 08:11:10 2025 +0000
 
-    Version: 4.4.6 → 4.4.7
+    Gryphon: Fix retrieval of destination ChannelID in CMD_MSGRESP_MODIFY
+
+    The destination channel ID is found at offset - 9, not offset - 5;
+    using offset - 5 is presumably from forgetting about the 4 byte
+    command header between the Command Data and the Frame Header:
+
+    https://www.dgtech.com/product/gryphon/manual/html/GCprotocol/client_howto/GCframeformat.php#Commands
+    https://www.dgtech.com/product/gryphon/manual/html/GCprotocol/commands/Responder/modify_response.php
+
+    Note that cmd_sched already correctly uses offset - 9 to retrieve the
+    destination channel ID in an analogous situation.
+
+    Also, do not use the %c printf specifier to print a byte, as that is
+    not guaranteed to be valid UTF-8 in fuzzed data.
+
+    Fix #20585
+
+    (cherry picked from commit 24b7055869eab25b01433e90f2fb9972dfe9c445)
+
+    Co-authored-by: John Thacker <johnthacker@gmail.com>
+
+commit 6acef4d4df
+Author: Pascal Quantin <pascal@wireshark.org>
+Date:   Thu Jun 19 17:38:26 2025 +0200
+
+    TETRA: correct the length of the call identifier field
+
+    as specified in the standard, the call identifier is a 14 bit word,
+    but in many pdu-types in the in tetra.asn the call identifier was
+    declared as a 10 bit word.
+    This mistake is corrected, and the file epan/dissectors/packet-tetra.c
+    is automatically generated with asn2wrs.py
+
+    For reference see the following tables of ETSI TS 100 392-2:
+    - Table 14.21
+    - Table 14.23
+    - Table 14.31
+    - Table 14.32
+    - Table 14.24
+    - Table 14.22
+    - Table 14.5
+    - Table 14.4
+    - Table 14.7
+    - Table 14.8
+    - Table 14.6
+    - Table 14.16
+    - Table 14.18
+
+    (cherry picked from commit ed083678b7cbabad055bf60666e43511e0f8bd1d)
+
+    Co-authored-by: Diego Figueroa <d.figueroa@procitec.de>
+
+commit 1bd61b8ef5
+Author: Stig Bjørlykke <stig@bjorlykke.org>
+Date:   Wed Jun 18 10:36:11 2025 +0000
+
+    file: Count OPT_PKT_DROPCOUNT
+
+    Add the block option OPT_PKT_DROPCOUNT to cf->drops. This will
+    show the number of dropped packets in the status bar, and in the
+    Capture File Properties dialog if the capture does not have a
+    Interface Statistics Block.
+
+    (cherry picked from commit 97afd107b75b3995293ee566e613542b6ac806c4)
+
+    Co-authored-by: Stig Bjørlykke <stig@bjorlykke.org>
+
+commit 65bedf6b9e
+Author: John Thacker <johnthacker@gmail.com>
+Date:   Tue Jun 17 15:10:55 2025 -0400
+
+    androiddump: Use WSAGetLastError instead of checking errno on Windows
+
+    "Error codes set by Windows Sockets are not made available through the
+    errno variable... The WSAGetLastError function is intended to provide a
+    reliable way for a thread in a multithreaded process to obtain per-thread
+    error information."
+
+    https://learn.microsoft.com/en-us/windows/win32/winsock/error-codes-errno-h-errno-and-wsagetlasterror-2
+
+    So on Windows, do not check errno to determine if we have timed out but
+    instead check if SOCKET_ERROR was returned and call WSAGetLastError.
+
+    Ping #20526
+
+    The next commit will re-introduce a timeout on non-blocking sockets
+    (this change prevents re-opening #20386.)
+
+    (backported from commit ae9da806947f66d2ea8bf77ca9c2ccdcd89f5483)
+
+commit d8f7fbb2b7
+Author: Stig Bjørlykke <stig@bjorlykke.org>
+Date:   Wed Jun 18 10:36:50 2025 +0000
+
+    Qt: Calculate dropped packet count percentage
+
+    Calculate the dropped packet count percentage from the total
+    number of packets, not only the captured packages. This gives
+    a better number for percentage of dropped packets.
+
+    (cherry picked from commit 1409ce6d24211292293e003b94659c4635c62fce)
+
+    Co-authored-by: Stig Bjørlykke <stig@bjorlykke.org>
+
+commit 0a2006a722
+Author: John Thacker <johnthacker@gmail.com>
+Date:   Tue Jun 17 22:06:38 2025 +0000
+
+    stcsig: Parse timestamp ns values correctly
+
+    (cherry picked from commit b7060b512530a6951e6627032e1426f9cf3a3487)
+
+    Co-authored-by: Ethan Stewart <estewart@iol.unh.edu>
+
+commit ebd9f2a599
+Author: Pascal Quantin <pascal@wireshark.org>
+Date:   Tue Jun 17 00:53:33 2025 +0200
+
+    MBIM: Fix MBIM_CID_MS_LTE_ATTACH_STATUS 3.0 dissection
+
+    MBIM_CID_MS_LTE_ATTACH_STATUS 3.0 inserts nw_error (4 bytes) as the
+    second field.
+
+    (cherry picked from commit 92e83a0d58bc16a29da7c78061789b58846a3828)
+
+    Co-authored-by: Odysseus Yang <yongyang@microsoft.com>
+
+commit c9bb1bf4f1
+Author: Gerald Combs <gerald@wireshark.org>
+Date:   Sun Jun 15 09:16:18 2025 +0000
+
+    [Automatic update for 2025-06-15]
+
+    Update manuf, services enterprise numbers, translations, and other items.
+
+commit a71b0af310
+Author: Guy Harris <gharris@sonic.net>
+Date:   Sun Jun 15 09:01:39 2025 +0000
+
+    editcap: make sure a file name was specified for --inject-secrets.
+
+    Bug reported in a wirehark-security message.
+
+    (cherry picked from commit 4c685ba9cc803bd22537bd2dd44cbcccd199a422)
+
+    Co-authored-by: Guy Harris <gharris@sonic.net>
+
+commit 0c4fca9991
+Author: Pascal Quantin <pascal@wireshark.org>
+Date:   Sat Jun 14 17:46:35 2025 +0200
+
+    rtcp: Fix erratic calculation of num_of_reported_pkts (RFC8888 Erratum ID 8166)
+
+    See [Erratum ID 8166](https://www.rfc-editor.org/errata/eid8166) for
+    [RFC 8888](https://www.rfc-editor.org/rfc/rfc8888).
+
+    The code in epan/dissectors/packet-rtcp.c erratically calculates
+    num_of_reported_pkts for "the range begin_seq to begin_seq+num_reports
+    inclusive", when it should be for "the range begin_seq up to, but not including,
+    begin_seq+num_reports".
+
+    (cherry picked from commit cfda5ab07ecc32f956da9251e6af1766784d3ce6)
+
+    Co-authored-by: Nico Cvitak <ncvitak@apple.com>
+
+commit 0114ab63a9
+Author: Guy Harris <gharris@sonic.net>
+Date:   Thu Jun 12 09:54:35 2025 -0700
+
+    pcapng: report an error for unknwn Netflix BBLog block types.
+
+    Otherwise, reading the file will stop before reading all of the blocks,
+    without any indication  of what happened.
+
+    (Already done in the main branch, as part of a significant change to
+    provide mechanisms to allow individual custom block and option types to
+    be added without having to modify core Wireshark code.)
+
+commit b500508fd3
+Author: Stig Bjørlykke <stig@bjorlykke.org>
+Date:   Mon Jun 9 18:56:07 2025 +0200
+
+    Qt: Add missing numerusform
+
+    Add numerusform for "%Ln Selected Personal Profiles" and
+    "Delete comments from %Ln packets".
+    (cherry picked from commit 4aa1b3d65ae82f66242bfb994c2a17b56244fa0e)
+
+commit aa16cd27cc
+Author: Stig Bjørlykke <stig@bjorlykke.org>
+Date:   Mon Jun 9 18:47:26 2025 +0200
+
+    Qt: Plural and translatable "days"
+
+    Make the capture file elapsed "days" plural and translatable.
+    (cherry picked from commit 94f8f2f872775db611bf7c72afcccb939f94f0a2)
+
+commit b4c8898059
+Author: Gerald Combs <gerald@wireshark.org>
+Date:   Sun Jun 8 09:15:58 2025 +0000
+
+    [Automatic update for 2025-06-08]
+
+    Update manuf, services enterprise numbers, translations, and other items.
+
+commit e836304fa1
+Author: John Thacker <johnthacker@gmail.com>
+Date:   Sat Jun 7 11:50:22 2025 +0000
+
+    NPCAP: Update to 1.80
+
+    (cherry picked from commit 3baf0782059da5682da649d17db35fb10467349f)
+
+    Co-authored-by: Anders Broman <a.broman58@gmail.com>
+
+commit e7b96a41f6
+Author: Gerald Combs <gerald@wireshark.org>
+Date:   Wed Jun 4 15:13:03 2025 -0700
+
+    Version: 4.4.7 → 4.4.8
 
     [skip ci]
