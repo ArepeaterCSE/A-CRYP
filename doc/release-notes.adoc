@@ -20,18 +20,7 @@ If you or your organization would like to contribute or become a sponsor, please
 
 === Bug Fixes
 
-The following vulnerabilities have been fixed:
-
-* wssalink:2025-02[] {notable}
-Dissection engine crash.
-wsbuglink:20509[].
-cveidlink:2025-5601[].
-// Fixed in master: 5321308630
-// Fixed in release-4.4: 29a4f378ab
-// Fixed in release-4.2: 8c186dbb38
-// CVSS AV:L/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H
-// CWE-120
-// * Fuzz job crash: fuzz-2025-04-25-7554.pcap. wsbuglink:20509[].
+// The following vulnerabilities have been fixed:
 
 // * wssalink:2025-03[] {notable}
 // Foo dissector {crash,infinite loop,memory leak}.
@@ -51,14 +40,15 @@ The following bugs have been fixed:
 //* cveidlink:2014-2486[]
 //* Wireshark took a bite out of each of your freshly baked muffins until it found the perfect one.
 
-* Wireshark does not correctly decode LIN "go to sleep" in TECMP and CMP. wsbuglink:20463[].
-* Dissector bug, Protocol CIGI. wsbuglink:20496[].
-* Green power packets are not dissected when proto_version == ZBEE_VERSION_GREEN_POWER. wsbuglink:20497[].
-* Packet diagrams misalign or drop bitfields. wsbuglink:20507[]. {notable}
-* Corruption when setting heuristic dissector table UI name from Lua. wsbuglink:20523[]. {notable}
-* LDAP dissector incorrectly displays filters with singleton "&" wsbuglink:20527[]. {notable}
-* WebSocket per-message compression extentions: fail to decompress server messages (from the 2nd) due to parameter handling. wsbuglink:20531[].
-* The LL_PERIODIC_SYNC_WR_IND packet is not properly dissected (packet-btle.c) wsbuglink:20554[].
+* Renegotiated DTLS session is not being decrypted. wsbuglink:20362[].
+* Wireshark is completely stuck in initialization because androiddump recv() is blocked. wsbuglink:20526[].
+* Fuzz job UTF-8 encoding issue: fuzz-2025-06-20-7318.pcap. wsbuglink:20585[].
+* Crash when showing packet in new window after reloading Lua plugins with a certain gui.column.format preference. wsbuglink:20588[].
+* Bug in UDS dissector with Service ReadDataByPeriodicIdentifier Response. wsbuglink:20589[].
+* Packet diagram doesn't show non-standard field value representations. wsbuglink:20590[].
+* Packet diagram shows representation twice when field type is FT_NONE. wsbuglink:20601[].
+* application/x-www-form-urlencoded key parsed incorrectly following a name-value byte sequence with no '=' wsbuglink:20615[].
+* DNP3 time stamp was unable to work after epoch time(year 2038) wsbuglink:20618[].
 
 // == Known Bugs
 
@@ -75,34 +65,36 @@ There are no new protocols in this release.
 === Updated Protocol Support
 
 // Add one protocol per line between the -- delimiters.
-// ag -A1 '(define PSNAME|proto_register_protocol[^_])' $(git diff --name-only v4.4.7.. | ag packet- | sort -u)
+// ag -A1 '(define PSNAME|proto_register_protocol[^_])' $(git diff --name-only v4.4.8.. | ag packet- | sort -u)
 [commaize]
 --
-AT
-BT LE LL
-CIGI
-LDAP
-LIN
-Logcat Text
-genl
-net_dm
-netfilter
-nvme
-SSH
-TCPCL
-TLS
-WebSocket
-ZigBee
-ZigBee ZCL
+ASTERIX
+DLT
+DNP 3.0
+DOF
+DTLS
+ETSI CAT
+Gryphon
+IPsec
+ISObus VT
+KRB5
+MBIM
+RTCP
+SLL
+STCSIG
+TETRA
+UDS
+URL Encoded Form Data
 --
 
 === New and Updated Capture File Support
 
-There is no new or updated capture file support in this release.
+// There is no new or updated capture file support in this release.
 // Add one file type per line between the -- delimiters.
-// [commaize]
-// --
-// --
+[commaize]
+--
+pcapng
+--
 
 === Updated File Format Decoding Support
 
@@ -119,6 +111,25 @@ There is no updated file format support in this release.
 // === Major API Changes
 
 == Prior Versions
+
+Wireshark 4.4.7 included the following changes.
+See the
+https://www.wireshark.org/docs/relnotes/wireshark-4.4.7.html[release notes]
+for details:
+
+* wssalink:2025-02[]
+Dissection engine crash.
+wsbuglink:20509[].
+cveidlink:2025-5601[].
+
+* Wireshark does not correctly decode LIN "go to sleep" in TECMP and CMP. wsbuglink:20463[].
+* Dissector bug, Protocol CIGI. wsbuglink:20496[].
+* Green power packets are not dissected when proto_version == ZBEE_VERSION_GREEN_POWER. wsbuglink:20497[].
+* Packet diagrams misalign or drop bitfields. wsbuglink:20507[].
+* Corruption when setting heuristic dissector table UI name from Lua. wsbuglink:20523[].
+* LDAP dissector incorrectly displays filters with singleton "&" wsbuglink:20527[].
+* WebSocket per-message compression extentions: fail to decompress server messages (from the 2nd) due to parameter handling. wsbuglink:20531[].
+* The LL_PERIODIC_SYNC_WR_IND packet is not properly dissected (packet-btle.c) wsbuglink:20554[].
 
 Wireshark 4.4.6 included the following changes.
 See the
