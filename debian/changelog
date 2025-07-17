@@ -1,9 +1,9 @@
-wireshark (4.4.8-0exp1) UNRELEASED; urgency=medium
+wireshark (4.4.8-0exp1) experimental; urgency=medium
 
   * New upstream version
   * Target experimental due to the freeze
 
- -- Balint Reczey <balint@balintreczey.hu>  Thu, 17 Jul 2025 14:14:29 +0200
+ -- Balint Reczey <balint@balintreczey.hu>  Thu, 17 Jul 2025 18:41:37 +0200
 
 wireshark (4.4.7-1) unstable; urgency=medium
 
