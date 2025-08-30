@@ -1,8 +1,10 @@
-wireshark (4.4.9-1) UNRELEASED; urgency=medium
+wireshark (4.4.9-1) unstable; urgency=medium
 
   * New upstream version
+  * Drop snacc -> esnacc patch integrated upstream
+  * Update symbols
 
- -- Balint Reczey <balint@balintreczey.hu>  Sat, 30 Aug 2025 17:25:13 +0200
+ -- Balint Reczey <balint@balintreczey.hu>  Sat, 30 Aug 2025 22:30:02 +0200
 
 wireshark (4.4.8-0exp1) experimental; urgency=medium
 
