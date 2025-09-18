@@ -1,4 +1,4 @@
-libwsutil.so.16 libwsutil16 #MINVER#
+libwsutil.so.17 libwsutil17 #MINVER#
  Dot11DecryptWepDecrypt@Base 2.5.0
  EBCDIC_to_ASCII1@Base 4.1.0
  EBCDIC_to_ASCII@Base 4.1.0

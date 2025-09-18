@@ -1,0 +1,10 @@
+# ieee-data is not a library, just data processed at build time
+libwireshark19: embedded-library
+
+# small plugins
+libwireshark19: library-not-linked-against-libc [usr/lib/*/wireshark/plugins/*/codecs/g7*.so]
+libwireshark19: library-not-linked-against-libc [usr/lib/*/wireshark/plugins/*/codecs/l16mono.so]
+
+# Typo directly on IANA enterprise-numbers (epan/enterprise-numbers)
+libwireshark19: spelling-error-in-binary Nam Name [usr/lib/*/libwireshark.so.*]
+libwireshark19: spelling-error-in-binary Dont Don't [usr/lib/*/libwireshark.so.*]
