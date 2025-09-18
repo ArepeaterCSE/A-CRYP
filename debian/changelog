@@ -1,8 +1,13 @@
-wireshark (4.6.0~rc1-0exp1) UNRELEASED; urgency=medium
+wireshark (4.6.0~rc1-0exp1) experimental; urgency=medium
 
   * New upstream release candidate
+  * Bump SO versions
+  * Update symbols files
+  * wireshark-dev: Stop shipping README.plugins.
+    It is now part of the Developer Guide.
+  * debian/control: Sort build dependencies
 
- -- Balint Reczey <balint@balintreczey.hu>  Thu, 18 Sep 2025 13:03:24 +0200
+ -- Balint Reczey <balint@balintreczey.hu>  Thu, 18 Sep 2025 20:58:25 +0200
 
 wireshark (4.4.9-1) unstable; urgency=medium
 
