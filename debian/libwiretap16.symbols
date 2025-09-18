@@ -18,6 +18,10 @@ libwiretap.so.16 libwiretap16 #MINVER#
  merge_string_to_idb_merge_mode@Base 1.99.9
  open_info_name_to_type@Base 1.12.0~rc1
  open_routines@Base 1.12.0~rc1
+ pcapng_compute_options_size@Base 4.6.0~rc1
+ pcapng_create_option_handler_table@Base 4.6.0~rc1
+ pcapng_get_cb_section_info_data@Base 4.6.0~rc1
+ pcapng_get_lb_section_info_data@Base 4.6.0~rc1
  pcapng_process_bytes_option@Base 3.5.0
  pcapng_process_int64_option@Base 4.2.1
  pcapng_process_options@Base 3.5.0
@@ -26,21 +30,32 @@ libwiretap.so.16 libwiretap16 #MINVER#
  pcapng_process_uint32_option@Base 3.5.0
  pcapng_process_uint64_option@Base 3.5.0
  pcapng_process_uint8_option@Base 3.5.0
- register_pcapng_block_type_handler@Base 1.99.0
+ pcapng_write_block_footer@Base 4.6.0~rc1
+ pcapng_write_block_header@Base 4.6.0~rc1
+ pcapng_write_options@Base 4.6.0~rc1
+ register_pcapng_block_type_information@Base 4.6.0~rc1
+ register_pcapng_custom_block_enterprise_handler@Base 4.6.0~rc1
  register_pcapng_option_handler@Base 1.99.2
  secrets_type_description@Base 4.4.0
+ ttl_get_address_iface_type@Base 4.6.0~rc1
+ ttl_get_cascade_name@Base 4.6.0~rc1
+ ttl_get_device_name@Base 4.6.0~rc1
+ ttl_get_function_name@Base 4.6.0~rc1
+ ttl_get_master_address@Base 4.6.0~rc1
+ ttl_is_chb_addr@Base 4.6.0~rc1
  wtap_add_generated_idb@Base 3.3.0
  wtap_addrinfo_list_empty@Base 2.5.0
  wtap_block_add_bytes_option@Base 3.5.0
  wtap_block_add_bytes_option_borrow@Base 3.5.0
- wtap_block_add_custom_option@Base 3.5.0
+ wtap_block_add_custom_binary_option@Base 4.6.0~rc1
+ wtap_block_add_custom_binary_option_from_data@Base 4.6.0~rc1
+ wtap_block_add_custom_string_option@Base 4.6.0~rc1
  wtap_block_add_if_filter_option@Base 3.5.0
  wtap_block_add_int32_option@Base 4.2.1
  wtap_block_add_int64_option@Base 4.2.1
  wtap_block_add_int8_option@Base 4.2.1
  wtap_block_add_ipv4_option@Base 2.1.2
  wtap_block_add_ipv6_option@Base 2.1.2
- wtap_block_add_nflx_custom_option@Base 3.5.0
  wtap_block_add_packet_hash_option@Base 4.1.0
  wtap_block_add_packet_verdict_option@Base 3.5.1
  wtap_block_add_string_option@Base 2.1.2
@@ -64,8 +79,8 @@ libwiretap.so.16 libwiretap16 #MINVER#
  wtap_block_get_ipv4_option_value@Base 2.1.2
  wtap_block_get_ipv6_option_value@Base 2.1.2
  wtap_block_get_mandatory_data@Base 2.1.2
- wtap_block_get_nflx_custom_option@Base 3.5.0
  wtap_block_get_nth_bytes_option_value@Base 3.5.0
+ wtap_block_get_nth_custom_binary_option_value@Base 4.6.0~rc1
  wtap_block_get_nth_packet_verdict_option_value@Base 3.5.1
  wtap_block_get_nth_string_option_value@Base 2.1.2
  wtap_block_get_string_option_value@Base 2.1.2
@@ -104,6 +119,7 @@ libwiretap.so.16 libwiretap16 #MINVER#
  wtap_close@Base 1.9.1
  wtap_compression_type_description@Base 2.9.0
  wtap_compression_type_extension@Base 2.9.0
+ wtap_compression_type_name@Base 4.6.0~rc1
  wtap_default_file_extension@Base 1.9.1
  wtap_deregister_file_type_subtype@Base 1.12.0~rc1
  wtap_deregister_open_info@Base 1.12.0~rc1
@@ -182,6 +198,7 @@ libwiretap.so.16 libwiretap16 #MINVER#
  wtap_name_to_encap@Base 4.1.0
  wtap_name_to_file_type_subtype@Base 3.5.0
  wtap_open_offline@Base 1.9.1
+ wtap_opttype_block_register@Base 4.6.0~rc1
  wtap_opttypes_cleanup@Base 2.3.0
  wtap_opttypes_initialize@Base 2.1.2
  wtap_packet_hash_free@Base 4.1.0
@@ -193,9 +210,10 @@ libwiretap.so.16 libwiretap16 #MINVER#
  wtap_plugins_supported@Base 3.5.0
  wtap_read@Base 1.9.1
  wtap_read_bytes@Base 1.99.1
+ wtap_read_bytes_buffer@Base 4.6.0~rc1
  wtap_read_bytes_or_eof@Base 1.99.1
- wtap_read_packet_bytes@Base 1.12.0~rc1
  wtap_read_so_far@Base 1.9.1
+ wtap_rec_apply_snapshot@Base 4.6.0~rc1
  wtap_rec_cleanup@Base 2.5.1
  wtap_rec_init@Base 2.5.1
  wtap_rec_reset@Base 3.5.0
@@ -210,9 +228,16 @@ libwiretap.so.16 libwiretap16 #MINVER#
  wtap_set_cb_new_ipv4@Base 1.9.1
  wtap_set_cb_new_ipv6@Base 1.9.1
  wtap_set_cb_new_secrets@Base 2.9.0
+ wtap_setup_custom_block_rec@Base 4.6.0~rc1
+ wtap_setup_ft_specific_event_rec@Base 4.6.0~rc1
+ wtap_setup_ft_specific_report_rec@Base 4.6.0~rc1
+ wtap_setup_packet_rec@Base 4.6.0~rc1
+ wtap_setup_syscall_rec@Base 4.6.0~rc1
+ wtap_setup_systemd_journal_export_rec@Base 4.6.0~rc1
  wtap_snapshot_length@Base 1.9.1
  wtap_strerror@Base 1.9.1
  wtap_tsprec_string@Base 1.99.9
+ wtap_unwritable_rec_type_err_string@Base 4.6.0~rc1
  wtap_uses_lua_filehandler@Base 3.5.1
  wtap_write_shb_comment@Base 1.9.1
 * Build-Depends-Package: libwiretap-dev

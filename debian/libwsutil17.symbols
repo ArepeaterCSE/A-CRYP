@@ -3,10 +3,17 @@ libwsutil.so.17 libwsutil17 #MINVER#
  EBCDIC_to_ASCII1@Base 4.1.0
  EBCDIC_to_ASCII@Base 4.1.0
  Eax_Decrypt@Base 1.12.0~rc1
+ _try_val64_to_str_ext_init@Base 4.6.0~rc1
+ _try_val_to_str_ext_init@Base 4.6.0~rc1
  adler32_bytes@Base 1.12.0~rc1
  adler32_str@Base 1.12.0~rc1
  alaw2linear@Base 1.12.0~rc1
  allowed_profile_filenames@Base 3.1.1
+ application_flavor_is_stratoshark@Base 4.6.0~rc1
+ application_flavor_is_wireshark@Base 4.6.0~rc1
+ application_flavor_name_lower@Base 4.6.0~rc1
+ application_flavor_name_proper@Base 4.6.0~rc1
+ application_name_to_flavor@Base 4.6.0~rc1
  ascii_strdown_inplace@Base 1.10.0
  ascii_strup_inplace@Base 1.10.0
  bitswap_buf_inplace@Base 1.12.0~rc1
@@ -14,6 +21,8 @@ libwsutil.so.17 libwsutil17 #MINVER#
  bytes_to_hexstr_punct@Base 3.5.0
  bytes_to_str_maxlen@Base 3.7.0
  bytes_to_str_punct_maxlen@Base 3.7.0
+ bytesprefix_to_str@Base 4.6.0~rc1
+ bytesval_to_str_wmem@Base 4.6.0~rc1
  cmdarg_err@Base 4.1.0
  cmdarg_err_cont@Base 4.1.0
  cmdarg_err_init@Base 4.1.0
@@ -76,6 +85,7 @@ libwsutil.so.17 libwsutil17 #MINVER#
  display_epoch_time@Base 4.1.0
  display_signed_time@Base 4.1.0
  doc_file_url@Base 4.1.0
+ dtoa_g_fmt@Base 4.6.0~rc1
  dword_to_hex@Base 3.5.1
  dword_to_hex_punct@Base 3.5.1
  eui64_to_str@Base 3.5.1
@@ -102,13 +112,15 @@ libwsutil.so.17 libwsutil17 #MINVER#
  free_progdirs@Base 2.3.0
  gather_pcre2_compile_info@Base 4.1.0
  gather_pcre2_runtime_info@Base 4.1.0
+ gather_xxhash_compile_info@Base 4.6.0~rc1
+ gather_xxhash_runtime_info@Base 4.6.0~rc1
  gather_zlib_compile_info@Base 4.1.0
  gather_zlib_ng_compile_info@Base 4.4.0
  gather_zlib_runtime_info@Base 4.1.0
+ get_application_flavor@Base 4.6.0~rc1
  get_appname_and_version@Base 4.1.0
  get_basename@Base 1.12.0~rc1
  get_compiled_version_info@Base 4.1.0
- get_configuration_namespace@Base 3.7.0
  get_copyright_info@Base 4.1.0
  get_cpu_info@Base 2.3.0
  get_cur_groupname@Base 1.10.0
@@ -122,11 +134,13 @@ libwsutil.so.17 libwsutil17 #MINVER#
  get_executable_path@Base 4.1.0
  get_extcap_dir@Base 1.99.0
  get_extcap_pers_dir@Base 4.1.0
+ get_external_value_string@Base 4.6.0~rc1
+ get_external_value_string_ext@Base 4.6.0~rc1
  get_friendly_program_name@Base 3.5.0
  get_global_profiles_dir@Base 1.12.0~rc1
  get_license_info@Base 4.1.0
  get_license_info_short@Base 4.1.0
- get_lr_vcs_version_info@Base 4.4.0
+ get_natural_int64@Base 4.6.0~rc1
  get_natural_int@Base 4.1.0
  get_nonzero_uint32@Base 4.4.0
  get_nonzero_uint64@Base 4.4.0
@@ -138,6 +152,7 @@ libwsutil.so.17 libwsutil17 #MINVER#
  get_plugins_pers_dir@Base 1.12.0~rc1
  get_plugins_pers_dir_with_version@Base 2.5.0
  get_positive_double@Base 4.1.0
+ get_positive_int64@Base 4.6.0~rc1
  get_positive_int@Base 4.1.0
  get_profile_dir@Base 2.9.0
  get_profile_name@Base 1.12.0~rc1
@@ -145,6 +160,7 @@ libwsutil.so.17 libwsutil17 #MINVER#
  get_progfile_dir@Base 1.12.0~rc1
  get_resource_usage@Base 2.3.0
  get_runtime_version_info@Base 4.1.0
+ get_ss_vcs_version_info@Base 4.6.0~rc1
  get_systemfile_dir@Base 1.12.0~rc1
  get_uint32@Base 4.4.0
  get_uint64@Base 4.4.0
@@ -156,6 +172,13 @@ libwsutil.so.17 libwsutil17 #MINVER#
  hex_dump_buffer@Base 4.1.0
  hex_to_str_back_len@Base 3.5.1
  hkdf_expand@Base 2.5.1
+ hpke_aead_key_len@Base 4.6.0~rc1
+ hpke_aead_nonce_len@Base 4.6.0~rc1
+ hpke_hkdf_len@Base 4.6.0~rc1
+ hpke_key_schedule@Base 4.6.0~rc1
+ hpke_set_nonce@Base 4.6.0~rc1
+ hpke_setup_aead@Base 4.6.0~rc1
+ hpke_suite_id@Base 4.6.0~rc1
  ieee80211_chan_band_to_mhz@Base 4.4.0
  ieee80211_chan_to_mhz@Base 1.99.7
  ieee80211_mhz_to_chan@Base 1.99.7
@@ -174,11 +197,12 @@ libwsutil.so.17 libwsutil17 #MINVER#
  ip_to_str_buf@Base 3.5.1
  ipxnet_to_str_punct@Base 3.5.1
  is_default_profile@Base 1.12.0~rc1
- is_packet_configuration_namespace@Base 3.7.2
  isdigit_string@Base 1.10.0
  iso8601_to_nstime@Base 3.5.0
  isprint_string@Base 1.10.0
  isprint_utf8_string@Base 2.6.1
+ jsmn_init@Base 4.6.0~rc1
+ jsmn_parse@Base 4.6.0~rc1
  json_decode_string_inplace@Base 2.9.0
  json_dumper_begin_array@Base 2.9.0
  json_dumper_begin_base64@Base 2.9.1
@@ -198,9 +222,12 @@ libwsutil.so.17 libwsutil17 #MINVER#
  json_get_array_len@Base 3.5.0
  json_get_boolean@Base 4.4.0
  json_get_double@Base 3.1.0
+ json_get_int@Base 4.6.0~rc1
+ json_get_next_object@Base 4.6.0~rc1
  json_get_object@Base 3.1.0
  json_get_string@Base 3.1.0
  json_parse@Base 2.9.0
+ json_parse_len@Base 4.6.0~rc1
  json_validate@Base 2.9.0
  linear2alaw@Base 1.12.0~rc1
  linear2ulaw@Base 1.12.0~rc1
@@ -220,6 +247,7 @@ libwsutil.so.17 libwsutil17 #MINVER#
  nstime_is_negative@Base 4.4.9
  nstime_is_unset@Base 1.12.0~rc1
  nstime_is_zero@Base 1.12.0~rc1
+ nstime_rounded@Base 4.6.0~rc1
  nstime_set_unset@Base 1.12.0~rc1
  nstime_set_zero@Base 1.12.0~rc1
  nstime_sum@Base 1.12.0~rc1
@@ -244,6 +272,8 @@ libwsutil.so.17 libwsutil17 #MINVER#
  qword_to_hex@Base 3.5.1
  qword_to_hex_punct@Base 3.5.1
  register_codec@Base 3.1.0
+ register_external_value_string@Base 4.6.0~rc1
+ register_external_value_string_ext@Base 4.6.0~rc1
  relinquish_special_privs_perm@Base 1.10.0
  rename_persconffile_profile@Base 1.12.0~rc1
  report_cfile_close_failure@Base 3.5.0
@@ -254,6 +284,7 @@ libwsutil.so.17 libwsutil17 #MINVER#
  report_failure@Base 1.12.0~rc1
  report_open_failure@Base 1.12.0~rc1
  report_read_failure@Base 1.12.0~rc1
+ report_rename_failure@Base 4.6.0~rc1
  report_warning@Base 2.3.0
  report_write_failure@Base 1.12.0~rc1
  rsa_decrypt_inplace@Base 2.5.0
@@ -263,6 +294,10 @@ libwsutil.so.17 libwsutil17 #MINVER#
  rsa_privkey_to_sexp@Base 2.5.0
  running_in_build_directory@Base 1.12.0~rc1
  running_with_special_privs@Base 1.10.0
+ rval_to_str_const@Base 4.6.0~rc1
+ rval_to_str_wmem@Base 4.6.0~rc1
+ separate_features@Base 4.6.0~rc1
+ set_application_flavor@Base 4.6.0~rc1
  set_persconffile_dir@Base 1.12.0~rc1
  set_persdatafile_dir@Base 1.12.0~rc1
  set_profile_name@Base 1.12.0~rc1
@@ -273,10 +308,32 @@ libwsutil.so.17 libwsutil17 #MINVER#
  sober128_start@Base 1.99.0
  sort_features@Base 3.7.0
  started_with_special_privs@Base 1.10.0
+ stderr_cmdarg_err@Base 4.6.0~rc1
+ stderr_cmdarg_err_cont@Base 4.6.0~rc1
+ str_to_str_wmem@Base 4.6.0~rc1
+ str_to_val@Base 4.6.0~rc1
+ str_to_val_idx@Base 4.6.0~rc1
  test_for_directory@Base 1.12.0~rc1
  test_for_fifo@Base 1.12.0~rc1
  test_for_regular_file@Base 4.4.0
  tm_is_valid@Base 3.5.0
+ try_bytesprefix_to_str@Base 4.6.0~rc1
+ try_bytesval_to_str@Base 4.6.0~rc1
+ try_rval64_to_str@Base 4.6.0~rc1
+ try_rval64_to_str_idx@Base 4.6.0~rc1
+ try_rval_to_str@Base 4.6.0~rc1
+ try_rval_to_str_idx@Base 4.6.0~rc1
+ try_str_to_str@Base 4.6.0~rc1
+ try_str_to_str_idx@Base 4.6.0~rc1
+ try_time_val_to_str@Base 4.6.0~rc1
+ try_val64_to_str@Base 4.6.0~rc1
+ try_val64_to_str_ext@Base 4.6.0~rc1
+ try_val64_to_str_idx@Base 4.6.0~rc1
+ try_val64_to_str_idx_ext@Base 4.6.0~rc1
+ try_val_to_str@Base 4.6.0~rc1
+ try_val_to_str_ext@Base 4.6.0~rc1
+ try_val_to_str_idx@Base 4.6.0~rc1
+ try_val_to_str_idx_ext@Base 4.6.0~rc1
  type_util_double_to_uint64@Base 4.4.0
  type_util_uint64_to_double@Base 4.4.0
  uint32_to_str_buf@Base 4.4.0
@@ -290,6 +347,25 @@ libwsutil.so.17 libwsutil17 #MINVER#
  unix_epoch_to_nstime@Base 3.5.0
  update_adler32@Base 1.12.0~rc1
  update_crc10_by_bytes@Base 1.10.0
+ val64_string_ext_free@Base 4.6.0~rc1
+ val64_string_ext_match_type_str@Base 4.6.0~rc1
+ val64_string_ext_new@Base 4.6.0~rc1
+ val64_string_ext_validate@Base 4.6.0~rc1
+ val64_to_str_const@Base 4.6.0~rc1
+ val64_to_str_ext_const@Base 4.6.0~rc1
+ val64_to_str_ext_wmem@Base 4.6.0~rc1
+ val64_to_str_wmem@Base 4.6.0~rc1
+ val_to_str@Base 4.6.0~rc1
+ val_to_str_const@Base 4.6.0~rc1
+ val_to_str_ext@Base 4.6.0~rc1
+ val_to_str_ext_const@Base 4.6.0~rc1
+ value_str_value_compare@Base 4.6.0~rc1
+ value_string_ext_free@Base 4.6.0~rc1
+ value_string_ext_match_type_str@Base 4.6.0~rc1
+ value_string_ext_new@Base 4.6.0~rc1
+ value_string_ext_validate@Base 4.6.0~rc1
+ value_string_externals_cleanup@Base 4.6.0~rc1
+ value_string_externals_init@Base 4.6.0~rc1
  vcmdarg_err@Base 4.1.0
  with_feature@Base 3.7.0
  without_feature@Base 3.7.0
@@ -299,6 +375,7 @@ libwsutil.so.17 libwsutil17 #MINVER#
  wmem_array_append@Base 3.5.0
  wmem_array_bzero@Base 3.5.0
  wmem_array_finalize@Base 4.1.0
+ wmem_array_get_allocator@Base 4.6.0~rc1
  wmem_array_get_count@Base 3.5.0
  wmem_array_get_raw@Base 3.5.0
  wmem_array_grow@Base 3.5.0
@@ -345,6 +422,8 @@ libwsutil.so.17 libwsutil17 #MINVER#
  wmem_list_remove_frame@Base 3.5.0
  wmem_list_tail@Base 3.5.0
  wmem_map_contains@Base 3.5.0
+ wmem_map_destroy@Base 4.6.0~rc1
+ wmem_map_find@Base 4.6.0~rc1
  wmem_map_foreach@Base 3.5.0
  wmem_map_foreach_remove@Base 4.1.0
  wmem_map_get_keys@Base 3.5.0
@@ -354,6 +433,7 @@ libwsutil.so.17 libwsutil17 #MINVER#
  wmem_map_new@Base 3.5.0
  wmem_map_new_autoreset@Base 3.5.0
  wmem_map_remove@Base 3.5.0
+ wmem_map_reserve@Base 4.6.0~rc1
  wmem_map_size@Base 3.5.0
  wmem_map_steal@Base 3.5.0
  wmem_memdup@Base 3.5.0
@@ -415,7 +495,10 @@ libwsutil.so.17 libwsutil17 #MINVER#
  wmem_tree_lookup32@Base 3.5.0
  wmem_tree_lookup32_array@Base 3.5.0
  wmem_tree_lookup32_array_le@Base 3.5.0
+ wmem_tree_lookup32_ge@Base 4.6.0~rc1
+ wmem_tree_lookup32_ge_full@Base 4.6.0~rc1
  wmem_tree_lookup32_le@Base 3.5.0
+ wmem_tree_lookup32_le_full@Base 4.6.0~rc1
  wmem_tree_lookup_string@Base 3.5.0
  wmem_tree_new@Base 3.5.0
  wmem_tree_new_autoreset@Base 3.5.0
@@ -490,6 +573,7 @@ libwsutil.so.17 libwsutil17 #MINVER#
  ws_log_init@Base 3.5.0
  ws_log_init_with_writer@Base 3.5.0
  ws_log_init_with_writer_and_data@Base 3.5.0
+ ws_log_is_wslog_arg@Base 4.6.0~rc1
  ws_log_level_to_string@Base 3.5.0
  ws_log_msg_is_active@Base 3.5.0
  ws_log_parse_args@Base 3.5.0
