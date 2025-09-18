@@ -91,8 +91,17 @@ Open the column editor toolbar for this column.
 |menu:Resize To Contents[] |
 Resize the column to fit its values.
 
-|menu:Resolve Names[] |
-If this column contains addresses, resolve them.
+|menu:Display as Values[] |
+Display the raw values for fields.
+
+|menu:Display as Strings[] |
+Display human-readable strings instead of raw values for fields.
+Only applicable to custom columns with fields that have value strings
+and custom columns which can be resolved to strings.
+
+|menu:Display as packet Details[] |
+Display the values using the same format as in Packet Details.
+Only applicable to custom columns.
 
 | _No., Time, Source, et al._ |
 Show or hide a column by selecting its item.
@@ -154,24 +163,13 @@ Create a new colorizing rule based on address information from the selected pack
 
 |menu:SCTP[] ||
 Allows you to analyze and prepare a filter for this SCTP association.
+See <<ChTelSCTP>>.
 
-|menu:Follow[TCP Stream] |menu:Analyze[] |
-Open a window that displays all the TCP segments captured that are on the same TCP connection as a selected packet.
+|menu:Follow[] |menu:Analyze[] |
+Opens a sub-menu with options of various types of protocol streams
+to follow. The entries for protocols which aren't found in the
+currently selected packet will not be shown.
 See <<ChAdvFollowStreamSection>>.
-
-|menu:Follow[UDP Stream] |menu:Analyze[] |
-Same functionality as “Follow TCP Stream” but for UDP “streams”.
-
-|menu:Follow[DCCP Stream] |menu:Analyze[] |
-Same functionality as “Follow TCP Stream” but for DCCP streams.
-
-|menu:Follow[TLS Stream] |menu:Analyze[] |
-Same functionality as “Follow TCP Stream” but for TLS or SSL streams.
-See the wiki page on link:{wireshark-wiki-url}TLS[TLS] for instructions
-on providing TLS keys.
-
-|menu:Follow[HTTP Stream] |menu:Analyze[] |
-Same functionality as “Follow TCP Stream” but for HTTP streams.
 
 |menu:Copy[Summary as Text] ||
 Copy the summary fields as displayed to the clipboard as tab-separated
@@ -208,7 +206,9 @@ Copy the packet bytes to the clipboard as raw binary. The data is stored
 in the clipboard using the MIME type “application/octet-stream”.
 
 |menu:Protocol Preferences[] ||
-Adjust the preferences for the selected protocol.
+Adjust the <<ChCustPreferencesSection,preferences>> for the selected protocol,
+or disable it entirely. (You can re-enable it with the
+<<ChAdvEnabledProtocols,“Enabled Protocols” dialog box>>.)
 
 |menu:Decode As...[] |menu:Analyze[] |
 Change or apply a new relation between two dissectors.
@@ -257,20 +257,11 @@ The first submenu item shows the filter and subsequent items show the different 
 
 |menu:Colorize with Filter[]|| This menu item uses a display filter with the information from the selected protocol item to build a new colorizing rule.
 
-|menu:Follow[TCP Stream] |menu:Analyze[] |
-Open a window that displays all the TCP segments captured that are on the same TCP connection as a selected packet.
+|menu:Follow[] |menu:Analyze[] |
+Opens a sub-menu with options of various types of protocol streams
+to follow. The entries for protocols which aren't found in the
+currently selected packet will not be shown.
 See <<ChAdvFollowStreamSection>>.
-
-|menu:Follow[UDP Stream] |menu:Analyze[] |
-Same functionality as “Follow TCP Stream” but for UDP “streams”.
-
-|menu:Follow[TLS Stream] |menu:Analyze[] |
-Same functionality as “Follow TCP Stream” but for TLS or SSL streams.
-See the wiki page on link:{wireshark-wiki-url}TLS[TLS] for instructions
-on providing TLS keys.
-
-|menu:Follow[HTTP Stream] |menu:Analyze[] |
-Same functionality as “Follow TCP Stream” but for HTTP streams.
 
 |menu:Copy[All Visible Items] |menu:Edit[] |
 Copy the packet details as displayed.
@@ -321,7 +312,9 @@ allows you to export raw packet bytes to a binary file.
 |menu:Filter Field Reference[]|| Open the filter field reference web page for the selected protocol in your web browser.
 
 |menu:Protocol Preferences[] ||
-Adjust the preferences for the selected protocol.
+Adjust the <<ChCustPreferencesSection,preferences>> for the selected protocol,
+or disable it entirely. (You can re-enable it with the
+<<ChAdvEnabledProtocols,“Enabled Protocols” dialog box>>.)
 
 |menu:Decode As...[]|menu:Analyze[]| Change or apply a new relation between two dissectors.
 
@@ -574,6 +567,13 @@ The meaning of != (all not equal) was changed in Wireshark 3.6.
 Before it used to mean "any not equal".
 ====
 
+////
+Mention that contains doesn't match the empty string on the right side?
+It always matches an empty byte array; there's no way to write an empty
+byte array literal, but it is possible for a dissector to add a "missing"
+zero-length FT_BYTES field to the tree.
+////
+
 All protocol fields have a type. <<ChWorkFieldTypes>> provides a list
 of the types with examples of how to use them in display filters.
 
@@ -772,12 +772,12 @@ like decrypted data.)
 Offsets can be negative, indicating an offset from the end of a field.
 ----
 frame[-4:4] == 0.1.2.3
-frame[-4] == 0.1.2.3
+frame[-4:] == 0.1.2.3
 ----
 The two examples above both check the last four bytes of a frame.
 
 Slices of string fields yield strings, and are indexed on codepoint
-boundaries after conversation of the string to UTF-8, not bytes.
+boundaries after conversion of the string to UTF-8, not bytes.
 ----
 http.content_type[0:4] == "text"
 smpp.message_text[:10] == "Абвгдеёжзи"
@@ -860,7 +860,7 @@ smpp.message[:8] == "Test"
 ----
 
 The first filter above does not match because of operator precedence
-left-to-right; `+@smpp.message_text` is converted to bytes before the
+left-to-right; `+@smpp.message_text+` is converted to bytes before the
 slice operator is applied, so the length of the necessary slice is 8.
 The other filters do not match because the literal string "Test" is
 always converted to its 4 octet UTF-8 representation when comparing
@@ -959,6 +959,8 @@ The display filter language has a number of functions to convert fields, see
 |vals    |Converts a field value to its value string, if it has one.
 |dec     |Converts an unsigned integer field to a decimal string.
 |hex     |Converts an unsigned integer field to a hexadecimal string.
+|float   |Converts a field to single precision floating point.
+|double  |Converts a field to double precision floating point.
 |max     |Return the maximum value for the arguments.
 |min     |Return the minimum value for the arguments.
 |abs     |Return the absolute value for the argument.
@@ -993,6 +995,13 @@ string(ip.dst) matches r"^172\.(1[6-9]|2[0-9]|3[0-1])\.[0-9]{1,3}\.255"
 The `vals` function converts an integer or boolean field value to a string
 using the field's associated value string, if it has one.
 
+The `double` function converts certain field types to doubles, including
+floats, doubles (a no-op), integers, booleans, times (absolute times are
+converted to seconds since the UN*X epoch), and the special IEEE 11073
+Personal Health Devices floating point formats. The results can be used
+with further arithmetic operations and, like other filters, placed in a
+custom column.
+
 The functions max() and min() take any number of arguments of the same type
 and returns the largest/smallest respectively of the set.
 
@@ -1002,9 +1011,9 @@ max(tcp.srcport, tcp.dstport) <= 1024
 
 ==== Field References
 
-An expression of the form ${some.proto.field} is called a field reference.
+An expression of the form ${proto.field} is called a field reference.
 Its value is read from the corresponding field in the currently selected
-field in the GUI. This is a powerful way to build dynamic filters, such
+frame in the GUI. This is a powerful way to build dynamic filters, such
 as frames since the last five minutes to the selected frame:
 
 ----
@@ -1023,6 +1032,45 @@ syntactically distinct. Field references, like other complex filters, make
 excellent use cases for <<ChWorkDefineFilterMacrosSection,macros>>,
 <<ChWorkDefineFilterSection,saved filters>>, and
 <<ChCustFilterButtons,filter buttons>>
+
+==== Implicit type conversions
+
+In addition to the implicit conversion of string literals for comparison
+with byte array fields (including protocols) mentioned above, integer
+and boolean fields with value strings can be compared with one of the strings
+that corresponds with a value.
+
+If there is a unique reverse mapping from the string literal into a
+numeric value, the string is converted into that number and the
+comparison function is applied using arithmetic rules. If the mapping
+is not unique, then equality and inequality can be tested, but not the
+ordered comparisons.
+
+This is in contrast with the `string()` and `vals()` functions, which
+convert the field value to a string and applies string (lexicographic)
+comparisons, as well as work with all operators that take strings.
+Therefore the following two filters give the same result:
+
+    gtpv2.message_type <= 35
+    gtpv2.message_type <= "Modify Bearer Response"
+
+whereas
+
+    vals(gtpv2.message_type) <= "Modify Bearer Response"
+
+matches all messages whose value string precedes "Modify Bearer Response"
+in lexicographical order, and
+
+    string(gtpv2.message_type) <= "35"
+
+matches all messages such that the message type comes before "35" in
+lexicographical order, i.e. would also match "170" (the message type
+for "Release Access Bearers Request.")
+
+For the "contains" and "matches" operators, which operate on strings
+(or byte arrays in the case of "contains"), fields on the left hand
+side are implicitly converted to their value strings for comparison.
+(To compare a field with a byte array, use the raw/at (@) operator.)
 
 [#ChWorkBuildDisplayFilterTransitional]
 

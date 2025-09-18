@@ -14,13 +14,13 @@
 
 The following must be installed in order to build Wireshark:
 
-* a C compiler and a C++ compiler;
-* the Flex lexical analyzer;
+* A C compiler and a C++ compiler;
+* The Flex lexical analyzer;
 * Python 3;
 * CMake;
-* several required libraries.
+* Several required libraries.
 
-Either make or Ninja can be used to build Wireshark; at least one of
+Either make or https://ninja-build.org/[Ninja] can be used to build Wireshark; at least one of
 those must be installed.
 
 To build the manual pages, Developer's Guide and User's Guide, Asciidoctor, Xsltproc, and DocBook must be installed.
@@ -93,12 +93,28 @@ The setup script is `tools/rpm-setup.sh`; its options are:
 
 You must first install Xcode.
 
-After installing Xcode, the setup script `tools/macos-setup.sh` will
-install the rest of the tools and libraries required to build Wireshark,
-except for Qt 6, as well as the additional tools required to build the
-documentation and the libraries required for all Wireshark features.  If
-you're using Homebrew, the script `tools/macos-setup-brew.sh` will
-install the same tools and libraries from Homebrew.
+As with Windows we provide pre-built third party libraries which will be automatically installed if you set the WIRESHARK_BASE_DIR CMake variable to a directory that is writable by you, such as _wireshark-third-party_ at the same level as your Wireshark source code directory.
+You can alternatively use two scripts to install the packages and libraries required to build Wireshark and its documentation:
+`tools/macos-setup-brew.sh`, which will use the https://brew.sh/[Homebrew] package manager and `tools/macos-setup.sh`, which will build any required libraries and tools locally, except for Qt 6.
+
+`tools/macos-setup-brew.sh` supports the following options:
+
+* `--install-required` install third party libraries required to build Wireshark
+* `--install-optional` install optional third party libraries
+* `--install-dmg-deps` install packages required to build the .dmg file
+* `--install-sparkle-deps` install the Sparkle automatic updater
+* `--install-all` install everything
+* `--install-stratoshark` install libraries required to build Stratoshark and the Falco Events plugin
+* `[other]` other options are passed as-is to brew
+
+`tools/macos-setup.sh` supports the following options:
+
+* `-n` dry run; don't build or install any packages
+* `-p` specify the installation prefix; _/usr/local_ is the default
+* `-t` specify the minimum macOS target version
+* `-u` uninstall packages
+
+We recommend `tools/macos-setup-brew.sh` if you're using Homebrew and you don't need to worry about backward compatibility with older macOS releases.
 
 If you will be building Wireshark with Qt 6, which is the default for
 Wireshark 4.0 and later, you will also have to install Qt; the
@@ -113,7 +129,7 @@ GNU Public License); do so.  Continue to the “Installation Folder“ page
 of the installer screen, and select the “Custom installation“ option.
 On the “Select Components“ screen of the installer, select, for the
 desired Qt version, the “macOS” component. For example, at the time of
-this writing the Qt {qt6-lts-version} “macOS” component is used to build
+this writing the Qt {macos-qt6-lts-version} “macOS” component is used to build
 the official packages.  The “Qt Debug Information Files” component
 contains dSYM files which can be used for debugging. You can deselect
 all of the other the components such as “Qt Charts” or “Android xxxx”
@@ -134,7 +150,7 @@ environment:
 
 [subs="attributes+"]
 ----
-WIRESHARK_QT6_PREFIX_PATH=~/Qt/{qt6-lts-version}/macos
+WIRESHARK_QT6_PREFIX_PATH=~/Qt/{macos-qt6-lts-version}/macos
 export WIRESHARK_QT6_PREFIX_PATH
 ----
 
@@ -152,7 +168,7 @@ and Ninja. Building with make took nearly 2x time as Ninja in one
 experiment.
 
 CMake builds are best done in a separate build directory, such as a
-`build` subdirectory of the top-level source directory.  +
+`build` subdirectory of the top-level source directory.
 If that directory is a subdirectory of the top-level source directory,
 to generate the build files, change to the build directory and enter the
 following command:
@@ -243,7 +259,7 @@ https://appimage.org[AppImage] package::
   Build the `wireshark_appimage` target.
 
 macOS .dmg package containing an application bundle::
-  Build the `wireshark_dmg` or `logray_dmg` targets.
+  Build the `wireshark_dmg` or `stratoshark_dmg` targets.
 
 Installable packages typically require building Wireshark first.
 
@@ -285,7 +301,7 @@ and if the build breaks, please re-read this guide carefully.
 
 Known traps are:
 
-. Not using the correct (x64 or x86) version of the Visual Studio command prompt.
+. Not using the correct (x64 or arm64) version of the Visual Studio command prompt.
 
 . Not using a supported version of Windows. Please check
   https://support.microsoft.com/en-gb/help/13853/windows-lifecycle-fact-sheet[here]
@@ -374,7 +390,7 @@ Qt, go to the https://www.qt.io/download[“Download Qt” page], select
 and use Next button to proceed. When asked, select "*Custom installation*".
 
 In the "Select Components" page, select your desired Qt version. We recommend
-the latest LTS version, and the stable Windows installers currently ship with Qt {qt6-lts-version}.
+the latest LTS version, and the stable Windows installers currently ship with Qt {windows-qt6-lts-version}.
 Select the following components:
 
 * MSVC 2019 64-bit
@@ -385,11 +401,24 @@ controls for playing back streams in the RTP Player dialog
 * You can deselect all of the other the components
 such as “Qt Charts” or “Android xxxx” as they aren’t required.
 
-The CMake variable CMAKE_PREFIX_PATH (see `https://doc.qt.io/qt-6/cmake-get-started.html`) should be set as appropriate for your environment and should point to the Qt installation directory, e.g. _C:\Qt{backslash}{qt6-lts-version}\msvc2019_64_
+The CMake variable CMAKE_PREFIX_PATH (see `https://doc.qt.io/qt-6/cmake-get-started.html`) should be set as appropriate for your environment and should point to the Qt installation directory, e.g. _C:\Qt{backslash}{windows-qt6-lts-version}\msvc2022_64_
 Alternatively you can also use the environment variable WIRESHARK_QT6_PREFIX_PATH.
 
 Qt 6 is the default option for building Wireshark, but Wireshark has support for Qt 5.12 and later. To enable Wireshark to build with Qt 5 pass `-DUSE_qt6=OFF`
 to cmake.
+
+====== Install Qt using AQt
+
+If you don't want register for the Qt Online Installer for Windows, an alternate possibility can be to use https://github.com/miurahr/aqtinstall/releases[Another (unofficial) Qt CLI Installer].
+
+To achieve the recommended configuration above, download the latest release and copy `aqt.exe` into _C:\Qt{backslash}_.
+
+Then just run the following command to launch the installation.
+
+[subs="attributes+"]
+----
+.\aqt.exe install-qt windows desktop {windows-qt6-lts-version} win64_msvc2022_64 -m qt5compat debug_info qtmultimedia
+----
 
 [#ChSetupPython]
 
@@ -488,26 +517,17 @@ choco install -y cmake
 
 Chocolatey ensures cmake.exe is on your path.
 
-[#ChSetupAsciidoctor]
+[#ChSetupXsltproc]
 
-===== Install Asciidoctor, Xsltproc, And DocBook
+===== Install Xsltproc
 
-https://asciidoctor.org/[Asciidoctor] can be run directly as a Ruby script or via a Java wrapper (AsciidoctorJ).
-The JavaScript flavor (Asciidoctor.js) isn’t yet supported.
-It is used in conjunction with Xsltproc and DocBook to generate the documentation you're reading and the User’s Guide.
-
-You can install AsciidoctorJ, Xsltproc, and DocBook using Chocolatey.
-AsciidoctorJ requires a Java runtime and there are https://en.wikipedia.org/wiki/List_of_Java_virtual_machines[many to choose from].
-Chocolatey doesn't support alternative package dependencies at the present time, including dependencies on Java.
-As a result, installing the asciidoctorj package won't automatically install a Java runtime -- you must install one separately.
+Asciidoctor, xsltproc, and DocBook are required to build the documentation.
+CMake will download a pre-built version of Asciidoctor and DocBook on Windows, but xsltproc must be installed manually.
+You can install it using Chocolatey:
 
 ----
-choco install -y <your favorite Java runtime>
-choco install -y asciidoctorj xsltproc docbook-bundle
+choco install -y xsltproc
 ----
-
-Chocolatey ensures that asciidoctorj.exe and xsltproc.exe is on your
-path and that xsltproc uses the DocBook catalog.
 
 // winget has no Asciidoctor, xsltproc, or DocBook packages.
 
@@ -528,13 +548,15 @@ Chocolatey ensures win_flex.exe is on your path.
 
 // winget has no bison package.
 
-===== Optional: Install Perl
+===== Only if needed: Install Perl
 
-If needed you can get a Perl installer from
-http://strawberryperl.com/
+As discussed in the <<ChToolsWindowsPerl,Tool Reference>>, you should avoid installing Perl on Windows unless you have a specific need for it.
+
+If you do need Perl you can get an installer from
+https://strawberryperl.com/
 or
 https://www.activestate.com/
-and install Perl into the default location.
+and install it into the default location.
 
 Alternatively you can install Perl using Chocolatey:
 
@@ -598,8 +620,16 @@ Make sure your repository path doesn't contain spaces.
 From the Start Menu (or Start Screen), navigate to the “Visual Studio 2022” folder and choose the https://docs.microsoft.com/en-us/cpp/build/building-on-the-command-line?view=msvc-170#developer_command_prompt_shortcuts[Command Prompt] appropriate for the build you wish to make, e.g. “x64 Native Tools Command Prompt for VS 2022” for a 64-bit version.
 Depending on your version of Windows the Command Prompt list might be directly under “Visual Studio 2022” or you might have to dig for it under multiple folders, e.g. menu:Visual Studio 2022[Visual Studio Tools,Windows Desktop Command Prompts].
 
-You can set up a build environment in your own command prompt by running the appropriate `vcvars__ARCHITECTURE__.bat` command.
+You can set up a build environment in your own command prompt by running the appropriate `vcvarsall.bat` or `vcvars__ARCHITECTURE__.bat` command.
 See https://docs.microsoft.com/en-us/cpp/build/building-on-the-command-line?view=msvc-170#use-the-developer-tools-in-an-existing-command-window[Use the Microsoft C++ toolset from the command line] for details.
+If you're working from a PowerShell prompt you need to ensure that any environment variables set by the batch script are propagated back to your PowerShell environment:
+
+// https://help.appveyor.com/discussions/questions/18777-how-to-use-vcvars64bat-from-powershell
+// https://gitlab.kitware.com/cmake/cmake/-/blob/master/.gitlab/ci/vcvarsall.ps1
+[subs="attributes+"]
+----
+cmd.exe /c "call `"C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvarsarm64.bat`" && set" | Foreach-Object { if ($_ -match "^(.*?)=(.*)$") { Set-Content "env:\$($matches[1])" $matches[2] } }
+----
 
 [TIP]
 .Pin the items to the Task Bar
@@ -622,7 +652,7 @@ rem Set *one* of these.
 set WIRESHARK_BASE_DIR=C:\Development
 rem set WIRESHARK_LIB_DIR=c:\wireshark-x64-libs
 rem Set the Qt installation directory
-set WIRESHARK_QT6_PREFIX_PATH=C:\Qt{backslash}{qt6-lts-version}\msvc2019_64
+set WIRESHARK_QT6_PREFIX_PATH=C:\Qt{backslash}{windows-qt6-lts-version}\msvc2022_64
 rem Append a custom string to the package version. Optional.
 set WIRESHARK_VERSION_EXTRA=-YourExtraVersionInfo
 ----
@@ -634,7 +664,7 @@ the Visual Studio Tools Command Prompt.
 .Use of Qt’s LTS branch
 ====
 It is generally recommended to use a LTS ("long term support") version for Qt. The current LTS version for Qt 6 is
-{qt6-lts-version}.
+{windows-qt6-lts-version}.
 ====
 
 --
@@ -735,7 +765,7 @@ on using the <<ChToolsDebugger, Debugger Tools>>.
 ===== Optional: Create User’s and Developer’s Guide
 
 To build the Wireshark User's Guide and the Wireshark Developer's Guide,
-build the `all_guides` target, e.g.  `msbuild all_guides.vcxproj`.
+build the `all_guides` target, e.g.  `msbuild doc\all_guides.vcxproj`.
 Detailed information to build these guides can be found in the file
 _doc\README.documentation.adoc_ in the Wireshark sources.
 
@@ -796,7 +826,7 @@ system libraries used etc. If you are unsure, go with UCRT64.
 
     mkdir build && cd build
     # Ninja generator is the default
-    cmake -DENABLE_CCACHE=On -DFETCH_lua=Yes ..
+    cmake -DENABLE_CCACHE=On ..
     ninja
     ninja test        # optional, to run the test suite
     ninja install     # optional, install to the MSYS2 shell path
@@ -830,7 +860,47 @@ the build using MSVC:
 
 * Enhanced Kerberos dissection with decryption is not available.
 
-* AirPcap is not supported.
+
+[#ChSetupWSL2]
+
+==== Using WSL2 on a Windows Host (Beginner Friendly)
+
+Using WSL2 on a Windows machine can provide a quick and easy way for beginners
+to get started. This section will focus on using the official Debian
+distribution installed from the `wsl` CLI command or Windows App Store.
+
+This will allow for a quick and easy way to build Wireshark. Please note
+that while this guide is sufficient for an environment to build and test minor changes,
+some changes and enhancements will still need to be built and tested for Windows
+as described in the sections above.
+
+To install WSL2 for the first time and Debian via the CLI run (as administrator):
+
+  wsl --install
+  wsl --install -d Debian
+
+https://learn.microsoft.com/en-us/windows/wsl/install[Please see the documentation on WSL for help with installation.]
+
+From here following the build guide for Debian based Un*x systems should finish
+the setup of the build environment. See <<ChSetupUNIX>> for
+details on compiling, building, and running Wireshark on Debian. WSL2 supports
+both X11 and Wayland to enable the use of GUI applications without any additional
+requirements. Please see the https://learn.microsoft.com/en-us/windows/wsl/tutorials/gui-appsp[WSL2 reference of GUIs for more detail.]
+
+[NOTE]
+.For First Time Contributors
+====
+It is highly recommended to review the source control process before attempting
+to build any changes.
+
+Please see:
+
+  - <<ChSrcGit>>
+  - <<ChSrcGitUpdate>>
+  - <<ChSrcContribute>>
+
+For a description of the process.
+====
 
 [#ChSetupCross]
 
@@ -890,8 +960,6 @@ If successful the installer can be found in `$CMAKE_BINARY_DIR/packaging/nsis`.
 
 * Enhanced Kerberos dissection with decryption is not available.
 
-* AirPcap is not supported.
-
 ===== Using Arch Linux
 
 https://archlinux.org/[Arch Linux] has good support for MinGW using packages
@@ -921,6 +989,7 @@ This guide assumes `paru` is being used.
   paru -S mingw-w64-cmake
   paru -S mingw-w64-glib2
   paru -S mingw-w64-libgcrypt
+  paru -S mingw-w64-libxml2
   paru -S mingw-w64-c-ares
   paru -S mingw-w64-speexdsp
   paru -S mingw-w64-libpcap
@@ -936,7 +1005,6 @@ This guide assumes `paru` is being used.
   paru -S mingw-w64-snappy
   paru -S mingw-w64-opus
   paru -S mingw-w64-opencore-amr
-  paru -S mingw-w64-libxml2
   paru -S mingw-w64-libnghttp2
   paru -S mingw-w64-libssh
   paru -S mingw-w64-minizip

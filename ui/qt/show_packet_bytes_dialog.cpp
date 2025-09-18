@@ -32,7 +32,7 @@
 
 // To do:
 // - Add show as custom protocol in a Packet Details view
-// - Use ByteViewText to ShowAsHexDump and supplementary view for custom protocol
+// - Use HexDataSourceView to ShowAsHexDump and supplementary view for custom protocol
 // - Handle large data blocks
 
 Q_DECLARE_METATYPE(bytes_show_type)
@@ -268,7 +268,6 @@ void ShowPacketBytesDialog::findText(bool go_back)
         options |= QTextDocument::FindCaseSensitively;
     }
     if (use_regex_find_) {
-#if (QT_VERSION >= QT_VERSION_CHECK(5, 13, 0))
         // https://bugreports.qt.io/browse/QTBUG-88721
         // QPlainTextEdit::find() searches case-insensitively unless
         // QTextDocument::FindCaseSensitively is explicitly given.
@@ -278,14 +277,7 @@ void ShowPacketBytesDialog::findText(bool go_back)
         // QRegularExpression and QRegExp do not support Perl's /i, but
         // the former at least does support the mode modifiers (?i) and
         // (?-i), which can override QTextDocument::FindCaseSensitively.
-        //
-        // To make matters worse, while the QTextDocument::find() documentation
-        // is correct, QPlainTextEdit::find() claims that QRegularExpression
-        // works like QRegExp, which is incorrect.
         QRegularExpression regex(ui->leFind->text(), QRegularExpression::UseUnicodePropertiesOption);
-#else
-        QRegExp regex(ui->leFind->text(), (options & QTextDocument::FindCaseSensitively) ? Qt::CaseSensitive : Qt::CaseInsensitive);
-#endif
         found = ui->tePacketBytes->find(regex, std::move(options));
     } else {
         found = ui->tePacketBytes->find(ui->leFind->text(), std::move(options));
@@ -372,7 +364,10 @@ void ShowPacketBytesDialog::saveAs()
     }
 
     QFile file(file_name);
-    file.open(open_mode);
+    if (!file.open(open_mode)) {
+        // XXX - Warn?
+        return;
+    }
 
     switch (recent.gui_show_bytes_show) {
 
@@ -417,6 +412,7 @@ void ShowPacketBytesDialog::saveAs()
         break;
     }
 
+    // XXX - Check for failure and warn?
     file.close();
 }
 

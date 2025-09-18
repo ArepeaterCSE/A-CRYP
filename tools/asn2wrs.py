@@ -332,7 +332,7 @@ StringTypes = ['Numeric', 'Printable', 'IA5', 'BMP', 'Universal', 'UTF8',
 # for the known-multiplier character string types (X.691 27.1)
 #
 # XXX: This should include BMPString (UCS2) and UniversalString (UCS4),
-# but asn2wrs only suports the RestrictedCharacterStringValue
+# but asn2wrs only supports the RestrictedCharacterStringValue
 # notation of "cstring", but not that of "CharacterStringList",
 # "Quadruple", or "Tuple" (See X.680 41.8), and packet-per.c does
 # not support members of the permitted-alphabet being outside the
@@ -1034,16 +1034,20 @@ class EthCtx:
         if self.remove_prefix and name.startswith(self.remove_prefix):
             name = name[len(self.remove_prefix):]
 
+        # Use FIELD_RENAME to affect the ABBREV as well. (Should it be
+        # used for the displayed NAME too, instead of the last element?)
         if len(ident.split('/')) > 1 and name == ITEM_FIELD_NAME:  # Sequence/Set of type
             if len(self.field[ident]['type'].split('/')) > 1:
                 self.field[ident]['attr']['NAME'] = '"%s item"' % ident.split('/')[-2]
-                self.field[ident]['attr']['ABBREV'] = asn2c(ident.split('/')[-2] + name)
+                nm = self.conform.use_item('FIELD_RENAME', '/'.join(ident.split('/')[0:-1]), val_dflt=ident.split('/')[-2]) + name
+                self.field[ident]['attr']['ABBREV'] = asn2c(nm)
             else:
                 self.field[ident]['attr']['NAME'] = '"%s"' % self.field[ident]['type']
                 self.field[ident]['attr']['ABBREV'] = asn2c(self.field[ident]['type'])
         else:
             self.field[ident]['attr']['NAME'] = '"%s"' % name
-            self.field[ident]['attr']['ABBREV'] = asn2c(name)
+            nm = self.conform.use_item('FIELD_RENAME', ident, val_dflt=name)
+            self.field[ident]['attr']['ABBREV'] = asn2c(nm)
         if self.conform.check_item('FIELD_ATTR', ident):
             self.field[ident]['modified'] = '#' + str(id(self))
             self.field[ident]['attr'].update(self.conform.use_item('FIELD_ATTR', ident))
@@ -1702,6 +1706,22 @@ class EthCtx:
                 fempty = False
         self.output.file_close(fx, discard=fempty)
 
+    #--- eth_output_reg_vs -----------------------------------------------------
+    def eth_output_reg_vs(self):
+        fx = self.output.file_open('reg_vs')
+        fempty = True
+        for t in self.eth_export_ord:
+            if (self.eth_type[t]['export'] & EF_VALS) and self.eth_type[t]['val'].eth_has_vals():
+                if not self.eth_type[t]['export'] & EF_TABLE:
+                    if self.eth_type[t]['export'] & EF_WS_DLL:
+                        if self.eth_type[t]['vals_ext']:
+                            fx.write("  register_external_value_string_ext(\"%s\", &%s);\n" % (self.eth_vals_nm(t), self.eth_vals_nm(t)))
+                        else:
+                            fx.write("  register_external_value_string(\"%s\", %s);\n" % (self.eth_vals_nm(t), self.eth_vals_nm(t)))
+                        fempty = False
+
+        self.output.file_close(fx, discard=fempty)
+
     #--- eth_output_export ------------------------------------------------------
     def eth_output_export(self):
         fx = self.output.file_open('exp', ext='h')
@@ -1710,10 +1730,7 @@ class EthCtx:
                 fx.write(self.eth_type[t]['val'].eth_type_enum(t, self))
             if (self.eth_type[t]['export'] & EF_VALS) and self.eth_type[t]['val'].eth_has_vals():
                 if not self.eth_type[t]['export'] & EF_TABLE:
-                    if self.eth_type[t]['export'] & EF_WS_DLL:
-                        fx.write("WS_DLL_PUBLIC ")
-                    else:
-                        fx.write("extern ")
+                    fx.write("extern ")
                     if self.eth_type[t]['val'].HasConstraint() and self.eth_type[t]['val'].constr.Needs64b(self) \
                        and self.eth_type[t]['val'].type == 'IntegerType':
                         fx.write("const val64_string %s[];\n" % (self.eth_vals_nm(t)))
@@ -2192,6 +2209,7 @@ class EthCtx:
             self.eth_output_hf_arr()
             self.eth_output_ett_arr()
             self.eth_output_export()
+            self.eth_output_reg_vs()
             self.eth_output_val()
             self.eth_output_valexp()
             self.eth_output_dis_hnd()
@@ -2312,6 +2330,9 @@ class EthCnf:
 
     def omit_assignment(self, type, ident, module):
         if self.ectx.conform.use_item('OMIT_ASSIGNMENT', ident):
+            return True
+        mident = "$%s$%s" % (module, ident)
+        if self.ectx.conform.use_item('OMIT_ASSIGNMENT', mident):
             return True
         if self.ectx.conform.use_item('OMIT_ASSIGNMENT', '*') or \
            self.ectx.conform.use_item('OMIT_ASSIGNMENT', '*'+type) or \
@@ -4611,6 +4632,9 @@ class ChoiceType (Type):
         return not self.HasOwnTag()
 
     def detect_tagval(self, ectx):
+        '''Returns True if the tag numbers are used as the tree values.
+           Returns False if we assign our own tree values for each choice.
+        '''
         tagval = False
         lst = self.elt_list[:]
         if hasattr(self, 'ext_list'):
@@ -4622,6 +4646,10 @@ class ChoiceType (Type):
             t = ''
             tagval = False
         if (t == 'BER_CLASS_UNI'):
+            # Don't use universal tags
+            tagval = False
+        if t == 'BER_CLASS_ANY/*choice*/':
+            # Don't use -1 tags that refer to another level of CHOICE
             tagval = False
         for e in (lst):
             if not (ectx.Per() or ectx.Oer()) or e.HasOwnTag():

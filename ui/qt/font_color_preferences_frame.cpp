@@ -33,10 +33,34 @@ const int num_font_pangrams_ = array_length(font_pangrams_);
 
 FontColorPreferencesFrame::FontColorPreferencesFrame(QWidget *parent) :
     QFrame(parent),
-    ui(new Ui::FontColorPreferencesFrame)
+    ui(new Ui::FontColorPreferencesFrame),
+    colorSchemeComboBox_(nullptr)
 {
     ui->setupUi(this);
 
+#if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0) && (defined(Q_OS_WIN) || defined(Q_OS_MAC))
+    // This doesn't work under most Linux platforms.
+    // KDE doesn't have color scheme as a separate option from theme,
+    // and requires changing the theme. GTK4/libadwaita does have color
+    // scheme as a separate option, but Qt doesn't fully work with it.
+    // On Linux should this be invisible, disabled, or have a warning
+    // label that it probably won't work?
+    QHBoxLayout *colorSchemeLayout = new QHBoxLayout();
+    QLabel *colorSchemeLabel = new QLabel(tr("Color Scheme:"));
+    colorSchemeLayout->addWidget(colorSchemeLabel);
+    colorSchemeComboBox_ = new QComboBox();
+    colorSchemeComboBox_->addItem(tr("System Default"), COLOR_SCHEME_DEFAULT);
+    colorSchemeComboBox_->addItem(tr("Light Mode"), COLOR_SCHEME_LIGHT);
+    colorSchemeComboBox_->addItem(tr("Dark Mode"), COLOR_SCHEME_DARK);
+    connect(colorSchemeComboBox_, &QComboBox::currentIndexChanged,
+        this, &FontColorPreferencesFrame::colorSchemeIndexChanged);
+    colorSchemeLayout->addWidget(colorSchemeComboBox_);
+    colorSchemeLayout->addStretch();
+
+    ui->verticalLayout->insertLayout(ui->verticalLayout->indexOf(ui->colorsLabel), colorSchemeLayout);
+#endif
+
+    pref_color_scheme_ = prefFromPrefPtr(&prefs.gui_color_scheme);
     pref_qt_gui_font_name_ = prefFromPrefPtr(&prefs.gui_font_name);
     pref_active_fg_ = prefFromPrefPtr(&prefs.gui_active_fg);
     pref_active_bg_ = prefFromPrefPtr(&prefs.gui_active_bg);
@@ -52,9 +76,12 @@ FontColorPreferencesFrame::FontColorPreferencesFrame(QWidget *parent) :
     pref_client_bg_ = prefFromPrefPtr(&prefs.st_client_bg);
     pref_server_fg_ = prefFromPrefPtr(&prefs.st_server_fg);
     pref_server_bg_ = prefFromPrefPtr(&prefs.st_server_bg);
-    pref_valid_bg_ = prefFromPrefPtr(&prefs.gui_text_valid);
-    pref_invalid_bg_ = prefFromPrefPtr(&prefs.gui_text_invalid);
-    pref_deprecated_bg_ = prefFromPrefPtr(&prefs.gui_text_deprecated);
+    pref_valid_fg_ = prefFromPrefPtr(&prefs.gui_filter_valid_fg);
+    pref_valid_bg_ = prefFromPrefPtr(&prefs.gui_filter_valid_bg);
+    pref_invalid_fg_ = prefFromPrefPtr(&prefs.gui_filter_invalid_fg);
+    pref_invalid_bg_ = prefFromPrefPtr(&prefs.gui_filter_invalid_bg);
+    pref_deprecated_fg_ = prefFromPrefPtr(&prefs.gui_filter_deprecated_fg);
+    pref_deprecated_bg_ = prefFromPrefPtr(&prefs.gui_filter_deprecated_bg);
 
     cur_font_.fromString(prefs_get_string_value(pref_qt_gui_font_name_, pref_stashed));
 
@@ -68,7 +95,7 @@ FontColorPreferencesFrame::~FontColorPreferencesFrame()
 void FontColorPreferencesFrame::showEvent(QShowEvent *)
 {
     GRand *rand_state = g_rand_new();
-    QString pangram = QString(font_pangrams_[g_rand_int_range(rand_state, 0, num_font_pangrams_)]) + " 0123456789";
+    QString pangram = QStringLiteral("%1 0123456789").arg(font_pangrams_[g_rand_int_range(rand_state, 0, num_font_pangrams_)]);
     ui->fontSampleLineEdit->setText(pangram);
     ui->fontSampleLineEdit->setCursorPosition(0);
     ui->fontSampleLineEdit->setMinimumWidth(mainApp->monospaceTextSize(pangram.toUtf8().constData()) + mainApp->monospaceTextSize(" "));
@@ -91,7 +118,7 @@ void FontColorPreferencesFrame::updateWidgets()
         cur_font_.family() + " " + cur_font_.styleName() + " " +
         QString::number(cur_font_.pointSizeF(), 'f', 1));
 
-    QString line_edit_ss = QString("QLineEdit { margin-left: %1px; }").arg(margin);
+    QString line_edit_ss = QStringLiteral("QLineEdit { margin-left: %1px; }").arg(margin);
     ui->fontSampleLineEdit->setStyleSheet(line_edit_ss);
     ui->fontSampleLineEdit->setFont(cur_font_);
 
@@ -113,6 +140,10 @@ void FontColorPreferencesFrame::updateWidgets()
         "  color: %1;"
         "  background-color: qlineargradient(x1:0, y1:0, x2:0, y2:1 stop: 0 %3, stop: 0.5 %2, stop: 1 %3);"
         "}";
+
+    if (colorSchemeComboBox_) {
+        colorSchemeComboBox_->setCurrentIndex(colorSchemeComboBox_->findData(prefs_get_enum_value(pref_color_scheme_, pref_stashed)));
+    }
 
     //
     // Sample active selected item
@@ -268,33 +299,45 @@ void FontColorPreferencesFrame::updateWidgets()
     // Sample valid filter
     //
     QColor ss_bg = ColorUtils::fromColorT(prefs_get_color_value(pref_valid_bg_, pref_stashed));
+    QColor ss_fg = ColorUtils::fromColorT(prefs_get_color_value(pref_valid_fg_, pref_stashed));
     ui->validFilterBGPushButton->setStyleSheet(color_button_ss.arg(
                                                    ColorUtils::fromColorT(prefs_get_color_value(pref_valid_bg_, pref_stashed)).name())
                                                    .arg(0));
+    ui->validFilterFGPushButton->setStyleSheet(color_button_ss.arg(
+                                                 ColorUtils::fromColorT(prefs_get_color_value(pref_valid_fg_, pref_stashed)).name())
+                                                   .arg(margin));
     ui->validFilterSampleLineEdit->setStyleSheet(sample_text_ss.arg(
-                                                     ColorUtils::contrastingTextColor(ss_bg).name(),
+                                                     ss_fg.name(),
                                                      ss_bg.name()));
 
     //
     // Sample invalid filter
     //
     ss_bg = ColorUtils::fromColorT(prefs_get_color_value(pref_invalid_bg_, pref_stashed));
+    ss_fg = ColorUtils::fromColorT(prefs_get_color_value(pref_invalid_fg_, pref_stashed));
     ui->invalidFilterBGPushButton->setStyleSheet(color_button_ss.arg(
                                                      ColorUtils::fromColorT(prefs_get_color_value(pref_invalid_bg_, pref_stashed)).name())
                                                      .arg(0));
+    ui->invalidFilterFGPushButton->setStyleSheet(color_button_ss.arg(
+                                                     ColorUtils::fromColorT(prefs_get_color_value(pref_invalid_fg_, pref_stashed)).name())
+                                                       .arg(margin));
     ui->invalidFilterSampleLineEdit->setStyleSheet(sample_text_ss.arg(
-                                                       ColorUtils::contrastingTextColor(ss_bg).name(),
+                                                       ss_fg.name(),
                                                        ss_bg.name()));
 
     //
     // Sample warning filter
     //
     ss_bg = ColorUtils::fromColorT(prefs_get_color_value(pref_deprecated_bg_, pref_stashed));
+    ss_fg = ColorUtils::fromColorT(prefs_get_color_value(pref_deprecated_fg_, pref_stashed));
     ui->deprecatedFilterBGPushButton->setStyleSheet(color_button_ss.arg(
                                                         ColorUtils::fromColorT(prefs_get_color_value(pref_deprecated_bg_, pref_stashed)).name())
                                                         .arg(0));
+    ui->deprecatedFilterFGPushButton->setStyleSheet(color_button_ss.arg(
+                                                        ColorUtils::fromColorT(prefs_get_color_value(pref_deprecated_fg_, pref_stashed)).name())
+                                                        .arg(margin));
     ui->deprecatedFilterSampleLineEdit->setStyleSheet(sample_text_ss.arg(
-                                                          ColorUtils::contrastingTextColor(ss_bg).name(),
+                                                          ss_fg.name(),
                                                           ss_bg.name()));
 }
 
@@ -323,6 +366,15 @@ void FontColorPreferencesFrame::colorChanged(pref_t *pref, const QColor &cc)
     new_color.blue = cc.blue() << 8 | cc.blue();
     prefs_set_color_value(pref, new_color, pref_stashed);
     updateWidgets();
+}
+
+void FontColorPreferencesFrame::colorSchemeIndexChanged(int)
+{
+    if (colorSchemeComboBox_) {
+        prefs_set_enum_value(pref_color_scheme_, colorSchemeComboBox_->currentData().toInt(), pref_stashed);
+        // COLOR_SCHEME_DEFAULT is 0 so we don't need to check failure
+        updateWidgets();
+    }
 }
 
 void FontColorPreferencesFrame::on_fontPushButton_clicked()
@@ -414,12 +466,27 @@ void FontColorPreferencesFrame::on_validFilterBGPushButton_clicked()
     changeColor(pref_valid_bg_);
 }
 
+void FontColorPreferencesFrame::on_validFilterFGPushButton_clicked()
+{
+    changeColor(pref_valid_fg_);
+}
+
 void FontColorPreferencesFrame::on_invalidFilterBGPushButton_clicked()
 {
     changeColor(pref_invalid_bg_);
 }
 
+void FontColorPreferencesFrame::on_invalidFilterFGPushButton_clicked()
+{
+    changeColor(pref_invalid_fg_);
+}
+
 void FontColorPreferencesFrame::on_deprecatedFilterBGPushButton_clicked()
 {
     changeColor(pref_deprecated_bg_);
+}
+
+void FontColorPreferencesFrame::on_deprecatedFilterFGPushButton_clicked()
+{
+    changeColor(pref_deprecated_fg_);
 }

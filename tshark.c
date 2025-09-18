@@ -46,7 +46,6 @@
 #include <wsutil/time_util.h>
 #include <wsutil/socket.h>
 #include <wsutil/privileges.h>
-#include <wsutil/report_message.h>
 #include <wsutil/please_report_bug.h>
 #include <wsutil/wslog.h>
 #include <wsutil/ws_assert.h>
@@ -61,7 +60,6 @@
 #ifdef HAVE_LUA
 #include <epan/wslua/init_wslua.h>
 #endif
-#include "frame_tvbuff.h"
 #include <epan/disabled_protos.h>
 #include <epan/prefs.h>
 #include <epan/column.h>
@@ -85,6 +83,7 @@
 #include "ui/dissect_opts.h"
 #include "ui/ssl_key_export.h"
 #include "ui/failure_message.h"
+#include "ui/capture_opts.h"
 #if defined(HAVE_LIBSMI)
 #include "epan/oids.h"
 #endif
@@ -98,8 +97,6 @@
 #include <epan/ex-opt.h>
 #include <epan/exported_pdu.h>
 #include <epan/secrets.h>
-
-#include "capture_opts.h"
 
 #include "capture/capture-pcap-util.h"
 
@@ -186,6 +183,7 @@ static char* delimiter_char = " ";
 static bool dissect_color;
 static unsigned hexdump_source_option = HEXDUMP_SOURCE_MULTI; /* Default - Enable legacy multi-source mode */
 static unsigned hexdump_ascii_option = HEXDUMP_ASCII_INCLUDE; /* Default - Enable legacy undelimited ASCII dump */
+static unsigned hexdump_timestamp_option = HEXDUMP_TIMESTAMP_NONE; /* Default - no timestamp preamble */
 
 static print_format_e print_format = PR_FMT_TEXT;
 static print_stream_t *print_stream;
@@ -257,15 +255,11 @@ typedef enum {
 static process_file_status_t process_cap_file(capture_file *, char *, int, bool, int, int64_t, int, wtap_compression_type);
 
 static bool process_packet_single_pass(capture_file *cf,
-        epan_dissect_t *edt, int64_t offset, wtap_rec *rec, Buffer *buf,
-        unsigned tap_flags);
+        epan_dissect_t *edt, int64_t offset, wtap_rec *rec, unsigned tap_flags);
 static void show_print_file_io_error(void);
 static bool write_preamble(capture_file *cf);
 static bool print_packet(capture_file *cf, epan_dissect_t *edt);
 static bool write_finale(void);
-
-static void tshark_cmdarg_err(const char *msg_format, va_list ap);
-static void tshark_cmdarg_err_cont(const char *msg_format, va_list ap);
 
 static GHashTable *output_only_tables;
 
@@ -359,12 +353,12 @@ static void
 list_output_compression_types(void) {
     GSList *output_compression_types;
 
-    fprintf(stderr, "tshark: The available output compression type(s) for the \"--compress\" flag are:\n");
+    cmdarg_err("The available output compression type(s) are:");
     output_compression_types = wtap_get_all_output_compression_type_names_list();
     for (GSList *compression_type = output_compression_types;
         compression_type != NULL;
         compression_type = g_slist_next(compression_type)) {
-            fprintf(stderr, "   %s\n", (const char *)compression_type->data);
+            cmdarg_err_cont("   %s", (const char *)compression_type->data);
         }
 
     g_slist_free(output_compression_types);
@@ -440,20 +434,12 @@ print_usage(FILE *output)
     fprintf(output, "                           name or idx of interface (def: first non-loopback)\n");
     fprintf(output, "  -f <capture filter>      packet filter in libpcap filter syntax\n");
     fprintf(output, "  -s <snaplen>, --snapshot-length <snaplen>\n");
-#ifdef HAVE_PCAP_CREATE
     fprintf(output, "                           packet snapshot length (def: appropriate maximum)\n");
-#else
-    fprintf(output, "                           packet snapshot length (def: %u)\n", WTAP_MAX_PACKET_SIZE_STANDARD);
-#endif
     fprintf(output, "  -p, --no-promiscuous-mode\n");
     fprintf(output, "                           don't capture in promiscuous mode\n");
-#ifdef HAVE_PCAP_CREATE
     fprintf(output, "  -I, --monitor-mode       capture in monitor mode, if available\n");
-#endif
-#ifdef CAN_SET_CAPTURE_BUFFER_SIZE
     fprintf(output, "  -B <buffer size>, --buffer-size <buffer size>\n");
     fprintf(output, "                           size of kernel buffer in MiB (def: %dMiB)\n", DEFAULT_CAPTURE_BUFFER_SIZE);
-#endif
     fprintf(output, "  -y <link type>, --linktype <link type>\n");
     fprintf(output, "                           link layer type (def: first appropriate)\n");
     fprintf(output, "  --time-stamp-type <type> timestamp method for interface\n");
@@ -548,6 +534,8 @@ print_usage(FILE *output)
     fprintf(output, "     ascii                 include ASCII dump text (-x default)\n");
     fprintf(output, "     delimit               delimit ASCII dump text with '|' characters\n");
     fprintf(output, "     noascii               exclude ASCII dump text\n");
+    fprintf(output, "     time                  include frame timestamp preamble\n");
+    fprintf(output, "     notime                do not include frame timestamp preamble (-x default)\n");
     fprintf(output, "     help                  display help for --hexdump and exit\n");
     fprintf(output, "  -T pdml|ps|psml|json|jsonraw|ek|tabs|text|fields|?\n");
     fprintf(output, "                           format of text output (def: text)\n");
@@ -630,7 +618,7 @@ glossary_option_help(void)
     fprintf(output, "%s\n", get_appname_and_version());
 
     fprintf(output, "\n");
-    fprintf(output, "Usage: tshark -G [report]\n");
+    fprintf(output, "Usage: tshark -G <report>\n");
     fprintf(output, "\n");
     fprintf(output, "Glossary table reports:\n");
     fprintf(output, "  -G column-formats        dump column format codes and exit\n");
@@ -672,6 +660,9 @@ hexdump_option_help(FILE *output)
     fprintf(output, "  delimit                  add hexdump, delimit ASCII dump text with '|' characters\n");
     fprintf(output, "  noascii                  add hexdump, exclude ASCII dump text\n");
     fprintf(output, "\n");
+    fprintf(output, "Timestamp options:\n");
+    fprintf(output, "  time                     add hexdump, include frame timestamp preamble (uses the format from -t)\n");
+    fprintf(output, "  notime                   add hexdump, do not include frame timestamp preamble (-x default)\n");
     fprintf(output, "Miscellaneous:\n");
     fprintf(output, "  help                     display this help and exit\n");
     fprintf(output, "\n");
@@ -880,6 +871,105 @@ about_folders(void)
 
 }
 
+static int
+dump_glossary(const char* glossary, const char* elastic_mapping_filter)
+{
+    int exit_status = EXIT_SUCCESS;
+    /* If invoked with the "-G" flag, we dump out information based on
+       the argument to the "-G" flag.
+     */
+
+    /* This is now called after the preferences are loaded and all
+     * the command line options are handled, including -o, -d,
+     * --[enable|disable]-[protocol|heuristic].
+     * Some UATs can register new fields (e.g. HTTP/2), so for most
+     * cases load everything.
+     *
+     * prefs_reset() is used for defaultprefs to get the default values.
+     * Note that makes it difficult to use defaultprefs in concert with
+     * any other glossary (we could do it last.)
+     */
+    proto_initialize_all_prefixes();
+
+    if (strcmp(glossary, "column-formats") == 0)
+        column_dump_column_formats();
+    else if (strcmp(glossary, "currentprefs") == 0) {
+        write_prefs(NULL);
+    }
+    else if (strcmp(glossary, "decodes") == 0) {
+        dissector_dump_decodes();
+    } else if (strcmp(glossary, "defaultprefs") == 0) {
+        prefs_reset();
+        write_prefs(NULL);
+    } else if (strcmp(glossary, "dissector-tables") == 0)
+        dissector_dump_dissector_tables();
+    else if (strcmp(glossary, "dissectors") == 0)
+        dissector_dump_dissectors();
+    else if (strcmp(glossary, "elastic-mapping") == 0)
+        proto_registrar_dump_elastic(elastic_mapping_filter);
+    else if (strncmp(glossary, "elastic-mapping,", strlen("elastic-mapping,")) == 0) {
+        elastic_mapping_filter = glossary + strlen("elastic-mapping,");
+        proto_registrar_dump_elastic(elastic_mapping_filter);
+    }
+    else if (strcmp(glossary, "fieldcount") == 0) {
+        /* return value for the test suite */
+        exit_status = proto_registrar_dump_fieldcount();
+    }
+    else if (strcmp(glossary, "fields") == 0) {
+        proto_registrar_dump_fields();
+    }
+    else if (strncmp(glossary, "fields,", strlen("fields,")) == 0) {
+        const char* prefix = glossary + strlen("fields,");
+        bool matched = proto_registrar_dump_field_completions(prefix);
+        if (!matched) {
+            cmdarg_err("No field or protocol begins with \"%s\"", prefix);
+            exit_status = EXIT_FAILURE;
+        }
+    }
+    else if (strcmp(glossary, "folders") == 0) {
+        about_folders();
+    } else if (strcmp(glossary, "ftypes") == 0)
+        proto_registrar_dump_ftypes();
+    else if (strcmp(glossary, "heuristic-decodes") == 0) {
+        dissector_dump_heur_decodes();
+    } else if (strcmp(glossary, "manuf") == 0)
+        ws_manuf_dump(stdout);
+    else if (strcmp(glossary, "enterprises") == 0)
+        global_enterprises_dump(stdout);
+    else if (strcmp(glossary, "services") == 0)
+        global_services_dump(stdout);
+    else if (strcmp(glossary, "plugins") == 0) {
+#ifdef HAVE_PLUGINS
+        codecs_init();
+        plugins_dump_all();
+#endif
+#ifdef HAVE_LUA
+        wslua_plugins_dump_all();
+#endif
+        extcap_dump_all();
+    }
+    else if (strcmp(glossary, "protocols") == 0) {
+        proto_registrar_dump_protocols();
+    } else if (strcmp(glossary, "values") == 0)
+        proto_registrar_dump_values();
+    else if (strcmp(glossary, "help") == 0)
+        glossary_option_help();
+    /* These are supported only for backwards compatibility and may or may not work
+     * for a given user in a given directory on a given operating system with a given
+     * command-line interpreter.
+     */
+    else if (strcmp(glossary, "?") == 0)
+        glossary_option_help();
+    else if (strcmp(glossary, "-?") == 0)
+        glossary_option_help();
+    else {
+        cmdarg_err("Invalid \"%s\" option for -G flag, enter -G help for more help.", glossary);
+        exit_status = WS_EXIT_INVALID_OPTION;
+    }
+
+    return exit_status;
+}
+
 static bool
 must_do_dissection(dfilter_t *rfcode, dfilter_t *dfcode,
         char *volatile pdu_export_arg)
@@ -951,18 +1041,6 @@ int
 main(int argc, char *argv[])
 {
     char                *err_msg;
-    static const struct report_message_routines tshark_report_routines = {
-        failure_message,
-        failure_message,
-        open_failure_message,
-        read_failure_message,
-        write_failure_message,
-        cfile_open_failure_message,
-        cfile_dump_open_failure_message,
-        cfile_read_failure_message,
-        cfile_write_failure_message,
-        cfile_close_failure_message
-    };
     int                  opt;
     static const struct ws_option long_options[] = {
         {"help", ws_no_argument, NULL, 'h'},
@@ -970,6 +1048,7 @@ main(int argc, char *argv[])
         LONGOPT_CAPTURE_COMMON
         LONGOPT_DISSECT_COMMON
         LONGOPT_READ_CAPTURE_COMMON
+        LONGOPT_WSLOG
         {"print", ws_no_argument, NULL, 'P'},
         {"export-objects", ws_required_argument, NULL, LONGOPT_EXPORT_OBJECTS},
         {"export-tls-session-keys", ws_required_argument, NULL, LONGOPT_EXPORT_TLS_SESSION_KEYS},
@@ -1000,7 +1079,7 @@ main(int argc, char *argv[])
     char                *err_str, *err_str_secondary;
 #else
     bool                 capture_option_specified = false;
-    volatile int         max_packet_count = 0;
+    int                  max_packet_count = 0;
 #endif
     volatile int          out_file_type = WTAP_FILE_TYPE_SUBTYPE_UNKNOWN;
     volatile bool         out_file_name_res = false;
@@ -1016,6 +1095,7 @@ main(int argc, char *argv[])
     char                 *volatile exp_pdu_filename = NULL;
     const char           *volatile tls_session_keys_file = NULL;
     exp_pdu_t             exp_pdu_tap_data;
+    const char*           glossary = NULL;
     const char*           elastic_mapping_filter = NULL;
     wtap_compression_type volatile compression_type = WTAP_UNKNOWN_COMPRESSION;
 
@@ -1042,6 +1122,9 @@ main(int argc, char *argv[])
 
     static const char    optstring[] = OPTSTRING;
 
+    /* Set the program name. */
+    g_set_prgname("tshark");
+
     /*
      * Set the C-language locale to the native environment and set the
      * code page to UTF-8 on Windows.
@@ -1054,13 +1137,13 @@ main(int argc, char *argv[])
 
     ws_tzset();
 
-    cmdarg_err_init(tshark_cmdarg_err, tshark_cmdarg_err_cont);
+    cmdarg_err_init(stderr_cmdarg_err, stderr_cmdarg_err_cont);
 
     /* Initialize log handler early so we can have proper logging during startup. */
-    ws_log_init("tshark", vcmdarg_err);
+    ws_log_init(vcmdarg_err);
 
     /* Early logging command-line initialization. */
-    ws_log_parse_args(&argc, argv, vcmdarg_err, WS_EXIT_INVALID_OPTION);
+    ws_log_parse_args(&argc, argv, optstring, long_options, vcmdarg_err, WS_EXIT_INVALID_OPTION);
 
     ws_noisy("Finished log init and parsing command line log arguments");
     ws_debug("tshark started with %d args", argc);
@@ -1082,7 +1165,7 @@ main(int argc, char *argv[])
      * Attempt to get the pathname of the directory containing the
      * executable file.
      */
-    err_msg = configuration_init(argv[0], NULL);
+    err_msg = configuration_init(argv[0]);
     if (err_msg != NULL) {
         fprintf(stderr,
                 "tshark: Can't get pathname of directory containing the tshark program: %s.\n"
@@ -1133,7 +1216,9 @@ main(int argc, char *argv[])
     ws_opterr = 0;
 
     /*  We should check at first if we should use a global profile before
-        parsing the profile name */
+        parsing the profile name
+        XXX - We could check this in the next ws_getopt_long, and save the
+        profile name and only apply it after finishing the loop.  */
     while ((opt = ws_getopt_long(argc, argv, optstring, long_options, NULL)) != -1) {
         switch (opt) {
             case LONGOPT_GLOBAL_PROFILE:
@@ -1186,6 +1271,14 @@ main(int argc, char *argv[])
                 }
                 break;
             case 'G':
+                if (glossary != NULL) {
+                    /* Multiple glossaries are difficult especially due to defaultprefs */
+                    cmdarg_err("Multiple glossary reports (-G) are unsupported");
+                    exit_status = WS_EXIT_INVALID_OPTION;
+                    goto clean_exit;
+                } else {
+                    glossary = ws_optarg;
+                }
                 if (g_str_has_suffix(ws_optarg, "prefs")) {
                     has_extcap_options = true;
                 }
@@ -1228,9 +1321,6 @@ main(int argc, char *argv[])
             case 'v':
                 is_capturing = false;
                 break;
-            case LONGOPT_ELASTIC_MAPPING_FILTER:
-                elastic_mapping_filter = ws_optarg;
-                break;
             default:
                 break;
         }
@@ -1244,7 +1334,7 @@ main(int argc, char *argv[])
     }
 #endif /* HAVE_LUA */
 
-    init_report_message("TShark", &tshark_report_routines);
+    init_report_failure_message("TShark");
 
 #ifdef HAVE_LIBPCAP
     capture_opts_init(&global_capture_opts, capture_opts_get_interface_list);
@@ -1281,6 +1371,15 @@ main(int argc, char *argv[])
 
     /* Register extcap preferences only when needed. */
     if (has_extcap_options || is_capturing) {
+        /*
+         * XXX - We don't properly handle the capture_no_extcap preference.
+         * To make it work, before registering the extcap preferences we'd
+         * have to read at least that preference for the chosen profile, and
+         * also check to make sure an "-o" option didn't override it.
+         * Then, after registering the extcap preferences, we'd have to
+         * set the extcap preferences from the preferences file and "-o"
+         * options on the command line.
+         */
         extcap_register_preferences();
     }
 
@@ -1289,117 +1388,6 @@ main(int argc, char *argv[])
     srt_table_iterate_tables(register_srt_tables, NULL);
     rtd_table_iterate_tables(register_rtd_tables, NULL);
     stat_tap_iterate_tables(register_simple_stat_tables, NULL);
-
-    /* If invoked with the "-G" flag, we dump out information based on
-       the argument to the "-G" flag; if no argument is specified,
-       for backwards compatibility we dump out a glossary of display
-       filter symbols.
-
-       XXX - we do this here, for now, to support "-G" with no arguments.
-       If none of our build or other processes uses "-G" with no arguments,
-       we can just process it with the other arguments. */
-
-    /* NOTE: This is before the preferences are loaded with
-     * epan_load_settings() below, so if you add a new report
-     * and it depends on the profile settings, call epan_load_settings()
-     * first.
-     *
-     * It is after addr_resolv_init() is called (done by epan_init()),
-     * so "manuf", "enterprises", and "services" have the values from
-     * the global and personal profile files already loaded.
-     */
-    if (argc >= 2 && strcmp(argv[1], "-G") == 0) {
-        proto_initialize_all_prefixes();
-
-        if (argc == 2) {
-            cmdarg_err("-G with no argument is deprecated and will removed in a future version.");
-            cmdarg_err_cont("Generating fields glossary.");
-            proto_registrar_dump_fields();
-        } else {
-            if (strcmp(argv[2], "column-formats") == 0)
-                column_dump_column_formats();
-            else if (strcmp(argv[2], "currentprefs") == 0) {
-                epan_load_settings();
-                write_prefs(NULL);
-            }
-            else if (strcmp(argv[2], "decodes") == 0) {
-                epan_load_settings();
-                dissector_dump_decodes();
-            } else if (strcmp(argv[2], "defaultprefs") == 0)
-                write_prefs(NULL);
-            else if (strcmp(argv[2], "dissector-tables") == 0)
-                dissector_dump_dissector_tables();
-            else if (strcmp(argv[2], "dissectors") == 0)
-                dissector_dump_dissectors();
-            else if (strcmp(argv[2], "elastic-mapping") == 0)
-                proto_registrar_dump_elastic(elastic_mapping_filter);
-            else if (strcmp(argv[2], "fieldcount") == 0) {
-                /* return value for the test suite */
-                exit_status = proto_registrar_dump_fieldcount();
-                goto clean_exit;
-            }
-            else if (strcmp(argv[2], "fields") == 0) {
-                epan_load_settings();
-                proto_registrar_dump_fields();
-            }
-            else if (strncmp(argv[2], "fields,", strlen("fields,")) == 0) {
-                epan_load_settings();
-                char* prefix = argv[2] + strlen("fields,");
-                bool matched = proto_registrar_dump_field_completions(prefix);
-                if (!matched) {
-                    cmdarg_err("No field or protocol begins with \"%s\"", prefix);
-                    exit_status = EXIT_FAILURE;
-                    goto clean_exit;
-                }
-            }
-            else if (strcmp(argv[2], "folders") == 0) {
-                epan_load_settings();
-                about_folders();
-            } else if (strcmp(argv[2], "ftypes") == 0)
-                proto_registrar_dump_ftypes();
-            else if (strcmp(argv[2], "heuristic-decodes") == 0) {
-                epan_load_settings();
-                dissector_dump_heur_decodes();
-            } else if (strcmp(argv[2], "manuf") == 0)
-                ws_manuf_dump(stdout);
-            else if (strcmp(argv[2], "enterprises") == 0)
-                global_enterprises_dump(stdout);
-            else if (strcmp(argv[2], "services") == 0)
-                global_services_dump(stdout);
-            else if (strcmp(argv[2], "plugins") == 0) {
-#ifdef HAVE_PLUGINS
-                codecs_init();
-                plugins_dump_all();
-#endif
-#ifdef HAVE_LUA
-                wslua_plugins_dump_all();
-#endif
-                extcap_dump_all();
-            }
-            else if (strcmp(argv[2], "protocols") == 0) {
-                epan_load_settings();
-                proto_registrar_dump_protocols();
-            } else if (strcmp(argv[2], "values") == 0)
-                proto_registrar_dump_values();
-            else if (strcmp(argv[2], "help") == 0)
-                glossary_option_help();
-            /* These are supported only for backwards compatibility and may or may not work
-             * for a given user in a given directory on a given operating system with a given
-             * command-line interpreter.
-             */
-            else if (strcmp(argv[2], "?") == 0)
-                glossary_option_help();
-            else if (strcmp(argv[2], "-?") == 0)
-                glossary_option_help();
-            else {
-                cmdarg_err("Invalid \"%s\" option for -G flag, enter -G help for more help.", argv[2]);
-                exit_status = WS_EXIT_INVALID_OPTION;
-                goto clean_exit;
-            }
-        }
-        exit_status = EXIT_SUCCESS;
-        goto clean_exit;
-    }
 
     ws_debug("tshark reading settings");
 
@@ -1440,7 +1428,9 @@ main(int argc, char *argv[])
                     cmdarg_err("-M does not support two-pass analysis.");
                     arg_error=true;
                 }
-                epan_auto_reset_count = get_positive_int(ws_optarg, "epan reset count");
+                if (!get_positive_int(ws_optarg, "epan reset count", &epan_auto_reset_count))
+                    arg_error = true;
+
                 epan_auto_reset = true;
                 break;
             case 'a':        /* autostop criteria */
@@ -1453,14 +1443,10 @@ main(int argc, char *argv[])
 #ifdef HAVE_PCAP_REMOTE
             case 'A':        /* Authentication */
 #endif
-#ifdef HAVE_PCAP_CREATE
             case 'I':        /* Capture in monitor mode, if available */
-#endif
             case 's':        /* Set the snapshot (capture) length */
             case 'y':        /* Set the pcap data link type */
-#ifdef CAN_SET_CAPTURE_BUFFER_SIZE
             case 'B':        /* Buffer size */
-#endif
             case LONGOPT_COMPRESS_TYPE:        /* compress type */
             case LONGOPT_CAPTURE_TMPDIR:       /* capture temp directory */
             case LONGOPT_UPDATE_INTERVAL:      /* sync pipe update interval */
@@ -1482,7 +1468,10 @@ main(int argc, char *argv[])
                     goto clean_exit;
                 }
 #else
-                max_packet_count = get_positive_int(ws_optarg, "packet count");
+                if (!get_positive_int(ws_optarg, "packet count", &max_packet_count)) {
+                    exit_status = WS_EXIT_INVALID_OPTION;
+                    goto clean_exit;
+                }
 #endif
                 break;
             case 'w':        /* Write to file x */
@@ -1564,9 +1553,7 @@ main(int argc, char *argv[])
                 }
                 break;
             case 'G':
-                cmdarg_err("-G only valid as first option");
-                exit_status = WS_EXIT_INVALID_OPTION;
-                goto clean_exit;
+                /* already processed; just ignore it now */
                 break;
             case 'j':
                 if (!protocolfilter_add_opt(ws_optarg, PF_NONE)) {
@@ -1794,6 +1781,13 @@ main(int argc, char *argv[])
                 pdu_export_arg = g_strdup(ws_optarg);
                 break;
             case 'v':         /* Show version and exit */
+#ifdef ENABLE_CHECK_FILTER
+                /* If we're testing start-up of the epan library, go ahead and
+                 * load all the delayed initialization prefixes (e.g. Diameter)
+                 * so that they are reported on.
+                 */
+                proto_initialize_all_prefixes();
+#endif
                 show_version();
                 /* We don't really have to cleanup here, but it's a convenient way to test
                  * start-up and shut-down of the epan library without any UI-specific
@@ -1880,6 +1874,14 @@ main(int argc, char *argv[])
                 no_duplicate_keys = true;
                 node_children_grouper = proto_node_group_children_by_json_key;
                 break;
+            case LONGOPT_ELASTIC_MAPPING_FILTER:
+                /*
+                 * XXX - A long option that exists to alter one other option
+                 * (-G elastic-mapping) and for no other reason seems verbose.
+                 * Deprecate in favor of -G elastic-mapping,<filter> ?
+                 */
+                elastic_mapping_filter = ws_optarg;
+                break;
             case LONGOPT_CAPTURE_COMMENT:  /* capture comment */
                 if (capture_comments == NULL) {
                     capture_comments = g_ptr_array_new_with_free_func(g_free);
@@ -1899,6 +1901,10 @@ main(int argc, char *argv[])
                     hexdump_ascii_option = HEXDUMP_ASCII_DELIMIT;
                 else if (strcmp(ws_optarg, "noascii") == 0)
                     hexdump_ascii_option = HEXDUMP_ASCII_EXCLUDE;
+                else if (strcmp(ws_optarg, "time") == 0)
+                    hexdump_timestamp_option = HEXDUMP_TIMESTAMP;
+                else if (strcmp(ws_optarg, "notime") == 0)
+                    hexdump_timestamp_option = HEXDUMP_TIMESTAMP_NONE;
                 else if (strcmp("help", ws_optarg) == 0) {
                     hexdump_option_help(stdout);
                     exit_status = EXIT_SUCCESS;
@@ -1934,13 +1940,21 @@ main(int argc, char *argv[])
                     goto clean_exit;
                 }
                 break;
-            default:
             case '?':        /* Bad flag - print usage message */
+            default:
+                /* wslog arguments are okay */
+                if (ws_log_is_wslog_arg(opt))
+                    break;
+
                 switch(ws_optopt) {
                     case 'F':
                         list_capture_types();
                         break;
+                    case 'G':
+                        glossary_option_help();
+                        break;
                     case LONGOPT_COMPRESS:
+                    case LONGOPT_COMPRESS_TYPE:
                         list_output_compression_types();
                         break;
                     default:
@@ -2090,10 +2104,21 @@ main(int argc, char *argv[])
         goto clean_exit;
     }
 
+    /* XXX - We have two different long options for compression type;
+     * one (undocumented) for live capturing and one for not. That is confusing.
+     * LONGOPT_COMPRESS doesn't set "capture_option_specified" because it can be
+     * used when capturing or when not capturing.
+     */
     if (compression_type != WTAP_UNCOMPRESSED && is_capturing) {
-        cmdarg_err("Writing to compressed output is not supported for live captures");
-        exit_status = WS_EXIT_INVALID_OPTION;
-        goto clean_exit;
+#ifdef HAVE_LIBPCAP
+        exit_status = capture_opts_add_opt(&global_capture_opts, LONGOPT_COMPRESS_TYPE, wtap_compression_type_name(compression_type));
+        if (exit_status != 0) {
+            goto clean_exit;
+        }
+#else
+        capture_option_specified = true;
+        arg_error = true;
+#endif
     }
 
 #ifndef HAVE_LIBPCAP
@@ -2420,6 +2445,17 @@ main(int argc, char *argv[])
     /* Build the column format array */
     build_column_format_array(&cfile.cinfo, prefs_p->num_cols, true);
 
+    /* Everything is setup, dump glossaries now if that's what we're doing.
+     * We want to do this after protocols and heuristic dissectors are
+     * enabled and disabled. Doing it after building the column format
+     * array might make it easier to add a report that describes the
+     * current list of columns and how to add a new one (#17332).
+     */
+    if (glossary != NULL) {
+        exit_status = dump_glossary(glossary, elastic_mapping_filter);
+        goto clean_exit;
+    }
+
 #ifdef HAVE_LIBPCAP
     capture_opts_trim_snaplen(&global_capture_opts, MIN_PACKET_SIZE);
     capture_opts_trim_ring_num_files(&global_capture_opts);
@@ -2456,6 +2492,7 @@ main(int argc, char *argv[])
         }
     }
     cfile.dfcode = dfcode;
+    tap_load_main_filter(dfcode);
 
     if (print_packet_info) {
         /* If we're printing as text or PostScript, we have
@@ -2559,7 +2596,10 @@ main(int argc, char *argv[])
            have registered its field array so we can have a tap filter
            with one of MATE's late-registered fields as part of the
            filter. */
-        start_requested_stats();
+        if (!start_requested_stats()) {
+            exit_status = WS_EXIT_INVALID_OPTION;
+            goto clean_exit;
+        }
 
         /* Do we need to do dissection of packets?  That depends on, among
            other things, what taps are listening, so determine that after
@@ -2746,7 +2786,10 @@ main(int argc, char *argv[])
            have registered its field array so we can have a tap filter
            with one of MATE's late-registered fields as part of the
            filter. */
-        start_requested_stats();
+        if (!start_requested_stats()) {
+            exit_status = WS_EXIT_INVALID_OPTION;
+            goto clean_exit;
+        }
 
         /* Do we need to do dissection of packets?  That depends on, among
            other things, what taps are listening, so determine that after
@@ -3152,7 +3195,6 @@ capture_input_new_packets(capture_session *cap_session, int to_read)
         bool create_proto_tree;
         epan_dissect_t *edt;
         wtap_rec rec;
-        Buffer buf;
 
         /*
          * Determine whether we need to create a protocol tree.
@@ -3187,12 +3229,11 @@ capture_input_new_packets(capture_session *cap_session, int to_read)
         bool visible = print_packet_info && print_details && output_fields_num_fields(output_fields) == 0;
         edt = epan_dissect_new(cf->epan, create_proto_tree, visible);
 
-        wtap_rec_init(&rec);
-        ws_buffer_init(&buf, 1514);
+        wtap_rec_init(&rec, 1514);
 
         while (to_read-- && cf->provider.wth) {
             wtap_cleareof(cf->provider.wth);
-            ret = wtap_read(cf->provider.wth, &rec, &buf, &err, &err_info, &data_offset);
+            ret = wtap_read(cf->provider.wth, &rec, &err, &err_info, &data_offset);
             reset_epan_mem(cf, edt, create_proto_tree, print_packet_info && print_details);
             if (ret == false) {
                 /* read from file failed, tell the capture child to stop */
@@ -3200,7 +3241,7 @@ capture_input_new_packets(capture_session *cap_session, int to_read)
                 wtap_close(cf->provider.wth);
                 cf->provider.wth = NULL;
             } else {
-                ret = process_packet_single_pass(cf, edt, data_offset, &rec, &buf,
+                ret = process_packet_single_pass(cf, edt, data_offset, &rec,
                         tap_flags);
             }
             if (ret != false) {
@@ -3213,7 +3254,6 @@ capture_input_new_packets(capture_session *cap_session, int to_read)
         epan_dissect_free(edt);
 
         wtap_rec_cleanup(&rec);
-        ws_buffer_free(&buf);
 
     } else {
         /*
@@ -3364,7 +3404,7 @@ capture_cleanup(int signum _U_)
 
 static bool
 process_packet_first_pass(capture_file *cf, epan_dissect_t *edt,
-        int64_t offset, wtap_rec *rec, Buffer *buf)
+        int64_t offset, wtap_rec *rec)
 {
     frame_data     fdlocal;
     uint32_t       framenum;
@@ -3416,10 +3456,6 @@ process_packet_first_pass(capture_file *cf, epan_dissect_t *edt,
         if (cf->dfcode)
             epan_dissect_prime_with_dfilter(edt, cf->dfcode);
 
-        /* This is the first pass, so prime the epan_dissect_t with the
-           hfids postdissectors want on the first pass. */
-        prime_epan_dissect_with_postdissector_wanted_hfids(edt);
-
         frame_data_set_before_dissect(&fdlocal, &cf->elapsed_time,
                 &cf->provider.ref, cf->provider.prev_dis);
         if (cf->provider.ref == &fdlocal) {
@@ -3433,9 +3469,7 @@ process_packet_first_pass(capture_file *cf, epan_dissect_t *edt,
         }
 
         elapsed_start = g_get_monotonic_time();
-        epan_dissect_run(edt, cf->cd_t, rec,
-                frame_tvbuff_new_buffer(&cf->provider, &fdlocal, buf),
-                &fdlocal, cinfo);
+        epan_dissect_run(edt, cf->cd_t, rec, &fdlocal, cinfo);
         tshark_elapsed.first_pass.dissect += g_get_monotonic_time() - elapsed_start;
 
         /* Run the read filter if we have one. */
@@ -3541,14 +3575,12 @@ process_cap_file_first_pass(capture_file *cf, int max_packet_count,
         int64_t max_byte_count, int *err, char **err_info)
 {
     wtap_rec        rec;
-    Buffer          buf;
     epan_dissect_t *edt = NULL;
     int64_t         data_offset;
     pass_status_t   status = PASS_SUCCEEDED;
     int             framenum = 0;
 
-    wtap_rec_init(&rec);
-    ws_buffer_init(&buf, 1514);
+    wtap_rec_init(&rec, 1514);
 
     /* Allocate a frame_data_sequence for all the frames. */
     cf->provider.frames = new_frame_data_sequence();
@@ -3579,14 +3611,14 @@ process_cap_file_first_pass(capture_file *cf, int max_packet_count,
 
     ws_debug("tshark: reading records for first pass");
     *err = 0;
-    while (wtap_read(cf->provider.wth, &rec, &buf, err, err_info, &data_offset)) {
+    while (wtap_read(cf->provider.wth, &rec, err, err_info, &data_offset)) {
         if (read_interrupted) {
             status = PASS_INTERRUPTED;
             break;
         }
         framenum++;
 
-        if (process_packet_first_pass(cf, edt, data_offset, &rec, &buf)) {
+        if (process_packet_first_pass(cf, edt, data_offset, &rec)) {
             /* Stop reading if we hit a stop condition */
             if (max_packet_count > 0 && framenum >= max_packet_count) {
                 ws_debug("tshark: max_packet_count (%d) reached", max_packet_count);
@@ -3618,7 +3650,6 @@ process_cap_file_first_pass(capture_file *cf, int max_packet_count,
     cf->provider.prev_dis = NULL;
     cf->provider.prev_cap = NULL;
 
-    ws_buffer_free(&buf);
     wtap_rec_cleanup(&rec);
 
     return status;
@@ -3626,8 +3657,7 @@ process_cap_file_first_pass(capture_file *cf, int max_packet_count,
 
 static bool
 process_packet_second_pass(capture_file *cf, epan_dissect_t *edt,
-        frame_data *fdata, wtap_rec *rec,
-        Buffer *buf, unsigned tap_flags _U_)
+        frame_data *fdata, wtap_rec *rec, unsigned tap_flags _U_)
 {
     column_info    *cinfo;
     bool            passed;
@@ -3690,9 +3720,7 @@ process_packet_second_pass(capture_file *cf, epan_dissect_t *edt,
          * We need it later, e.g. in order to copy the options. */
         block = wtap_block_ref(rec->block);
         elapsed_start = g_get_monotonic_time();
-        epan_dissect_run_with_taps(edt, cf->cd_t, rec,
-                frame_tvbuff_new_buffer(&cf->provider, fdata, buf),
-                fdata, cinfo);
+        epan_dissect_run_with_taps(edt, cf->cd_t, rec, fdata, cinfo);
         tshark_elapsed.second_pass.dissect += g_get_monotonic_time() - elapsed_start;
 
         /* Run the display filter if we have one. */
@@ -3719,7 +3747,7 @@ process_packet_second_pass(capture_file *cf, epan_dissect_t *edt,
 
             if (ferror(stdout)) {
                 show_print_file_io_error();
-                exit(2);
+                return false;
             }
         }
         cf->provider.prev_dis = fdata;
@@ -3763,7 +3791,6 @@ process_cap_file_second_pass(capture_file *cf, wtap_dumper *pdh,
         int max_write_packet_count)
 {
     wtap_rec        rec;
-    Buffer          buf;
     int             framenum = 0;
     int             write_framenum = 0;
     frame_data     *fdata;
@@ -3782,8 +3809,7 @@ process_cap_file_second_pass(capture_file *cf, wtap_dumper *pdh,
         return PASS_WRITE_ERROR;
     }
 
-    wtap_rec_init(&rec);
-    ws_buffer_init(&buf, 1514);
+    wtap_rec_init(&rec, 1514);
 
     /* Do we have any tap listeners with filters? */
     filtering_tap_listeners = have_filtering_tap_listeners();
@@ -3834,21 +3860,21 @@ process_cap_file_second_pass(capture_file *cf, wtap_dumper *pdh,
             break;
         }
         fdata = frame_data_sequence_find(cf->provider.frames, framenum);
-        if (!wtap_seek_read(cf->provider.wth, fdata->file_off, &rec, &buf, err,
+        if (!wtap_seek_read(cf->provider.wth, fdata->file_off, &rec, err,
                     err_info)) {
             /* Error reading from the input file. */
             status = PASS_READ_ERROR;
             break;
         }
         ws_debug("tshark: invoking process_packet_second_pass() for frame #%d", framenum);
-        if (process_packet_second_pass(cf, edt, fdata, &rec, &buf, tap_flags)) {
+        if (process_packet_second_pass(cf, edt, fdata, &rec, tap_flags)) {
             /* Either there's no read filtering or this packet passed the
                filter, so, if we're writing to a capture file, write
                this packet out. */
             write_framenum++;
             if (pdh != NULL) {
                 ws_debug("tshark: writing packet #%d to outfile packet #%d", framenum, write_framenum);
-                if (!wtap_dump(pdh, &rec, ws_buffer_start_ptr(&buf), err, err_info)) {
+                if (!wtap_dump(pdh, &rec, err, err_info)) {
                     /* Error writing to the output file. */
                     ws_debug("tshark: error writing to a capture file (%d)", *err);
                     *err_framenum = framenum;
@@ -3869,7 +3895,6 @@ process_cap_file_second_pass(capture_file *cf, wtap_dumper *pdh,
     if (edt)
         epan_dissect_free(edt);
 
-    ws_buffer_free(&buf);
     wtap_rec_cleanup(&rec);
 
     return status;
@@ -3883,7 +3908,6 @@ process_cap_file_single_pass(capture_file *cf, wtap_dumper *pdh,
         volatile uint32_t *err_framenum)
 {
     wtap_rec        rec;
-    Buffer          buf;
     bool create_proto_tree = false;
     bool            filtering_tap_listeners;
     unsigned        tap_flags;
@@ -3894,8 +3918,7 @@ process_cap_file_single_pass(capture_file *cf, wtap_dumper *pdh,
     pass_status_t   status = PASS_SUCCEEDED;
     bool            visible = false;
 
-    wtap_rec_init(&rec);
-    ws_buffer_init(&buf, 1514);
+    wtap_rec_init(&rec, 1514);
 
     /* Do we have any tap listeners with filters? */
     filtering_tap_listeners = have_filtering_tap_listeners();
@@ -3948,7 +3971,7 @@ process_cap_file_single_pass(capture_file *cf, wtap_dumper *pdh,
     set_resolution_synchrony(true);
 
     *err = 0;
-    while (wtap_read(cf->provider.wth, &rec, &buf, err, err_info, &data_offset)) {
+    while (wtap_read(cf->provider.wth, &rec, err, err_info, &data_offset)) {
         if (read_interrupted) {
             status = PASS_INTERRUPTED;
             break;
@@ -3968,7 +3991,7 @@ process_cap_file_single_pass(capture_file *cf, wtap_dumper *pdh,
 
         reset_epan_mem(cf, edt, create_proto_tree, visible);
 
-        if (process_packet_single_pass(cf, edt, data_offset, &rec, &buf, tap_flags)) {
+        if (process_packet_single_pass(cf, edt, data_offset, &rec, tap_flags)) {
             /* Either there's no read filtering or this packet passed the
                filter, so, if we're writing to a capture file, write
                this packet out. */
@@ -3976,7 +3999,7 @@ process_cap_file_single_pass(capture_file *cf, wtap_dumper *pdh,
             if (pdh != NULL) {
                 ws_debug("tshark: writing packet #%d to outfile as #%d",
                         framenum, write_framenum);
-                if (!wtap_dump(pdh, &rec, ws_buffer_start_ptr(&buf), err, err_info)) {
+                if (!wtap_dump(pdh, &rec, err, err_info)) {
                     /* Error writing to the output file. */
                     ws_debug("tshark: error writing to a capture file (%d)", *err);
                     *err_framenum = framenum;
@@ -4022,7 +4045,6 @@ process_cap_file_single_pass(capture_file *cf, wtap_dumper *pdh,
     if (edt)
         epan_dissect_free(edt);
 
-    ws_buffer_free(&buf);
     wtap_rec_cleanup(&rec);
 
     return status;
@@ -4315,7 +4337,7 @@ out:
 
 static bool
 process_packet_single_pass(capture_file *cf, epan_dissect_t *edt, int64_t offset,
-        wtap_rec *rec, Buffer *buf, unsigned tap_flags _U_)
+        wtap_rec *rec, unsigned tap_flags _U_)
 {
     frame_data      fdata;
     column_info    *cinfo;
@@ -4343,10 +4365,6 @@ process_packet_single_pass(capture_file *cf, epan_dissect_t *edt, int64_t offset
            filter. */
         if (cf->dfcode)
             epan_dissect_prime_with_dfilter(edt, cf->dfcode);
-
-        /* This is the first and only pass, so prime the epan_dissect_t
-           with the hfids postdissectors want on the first pass. */
-        prime_epan_dissect_with_postdissector_wanted_hfids(edt);
 
         col_custom_prime_edt(edt, &cf->cinfo);
 
@@ -4387,9 +4405,7 @@ process_packet_single_pass(capture_file *cf, epan_dissect_t *edt, int64_t offset
          * We need it later, e.g. in order to copy the options. */
         block = wtap_block_ref(rec->block);
         elapsed_start = g_get_monotonic_time();
-        epan_dissect_run_with_taps(edt, cf->cd_t, rec,
-                frame_tvbuff_new_buffer(&cf->provider, &fdata, buf),
-                &fdata, cinfo);
+        epan_dissect_run_with_taps(edt, cf->cd_t, rec, &fdata, cinfo);
         tshark_elapsed.first_pass.dissect += g_get_monotonic_time() - elapsed_start;
 
         /* Run the filter if we have it. */
@@ -4418,7 +4434,7 @@ process_packet_single_pass(capture_file *cf, epan_dissect_t *edt, int64_t offset
 
             if (ferror(stdout)) {
                 show_print_file_io_error();
-                exit(2);
+                return false;
             }
         }
 
@@ -4550,6 +4566,7 @@ print_columns(capture_file *cf, const epan_dissect_t *edt)
         const char* col_text = get_column_text(&cf->cinfo, i);
         switch (col_item->col_fmt) {
             case COL_NUMBER:
+            case COL_NUMBER_DIS:
                 column_len = col_len = strlen(col_text);
                 if (column_len < 5)
                     column_len = 5;
@@ -4845,7 +4862,7 @@ print_packet(capture_file *cf, epan_dissect_t *edt)
             if (!print_line(print_stream, 0, ""))
                 return false;
         }
-        if (!print_hex_data(print_stream, edt, hexdump_source_option | hexdump_ascii_option))
+        if (!print_hex_data(print_stream, edt, hexdump_source_option | hexdump_ascii_option | hexdump_timestamp_option))
             return false;
         if (!print_line(print_stream, 0, separator))
             return false;
@@ -5035,27 +5052,6 @@ show_print_file_io_error(void)
 #endif
             break;
     }
-}
-
-/*
- * Report an error in command-line arguments.
- */
-static void
-tshark_cmdarg_err(const char *msg_format, va_list ap)
-{
-    fprintf(stderr, "tshark: ");
-    vfprintf(stderr, msg_format, ap);
-    fprintf(stderr, "\n");
-}
-
-/*
- * Report additional information for an error in command-line arguments.
- */
-static void
-tshark_cmdarg_err_cont(const char *msg_format, va_list ap)
-{
-    vfprintf(stderr, msg_format, ap);
-    fprintf(stderr, "\n");
 }
 
 static void

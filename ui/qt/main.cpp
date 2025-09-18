@@ -32,7 +32,6 @@
 #ifdef HAVE_PLUGINS
 #include <wsutil/plugins.h>
 #endif
-#include <wsutil/report_message.h>
 #include <wsutil/please_report_bug.h>
 #include <wsutil/unicode-utils.h>
 #include <wsutil/version_info.h>
@@ -100,13 +99,6 @@
 #  include <wsutil/file_util.h>
 #endif /* _WIN32 */
 
-#ifdef HAVE_AIRPCAP
-#  include <capture/airpcap.h>
-#  include <capture/airpcap_loader.h>
-//#  include "airpcap_dlg.h"
-//#  include "airpcap_gui_utils.h"
-#endif
-
 #include "epan/crypt/dot11decrypt_ws.h"
 
 /* Handle the addition of View menu items without request */
@@ -125,9 +117,21 @@ void main_window_update(void)
 }
 
 void exit_application(int status) {
+    // It's generally better to return from main. If the event loop is
+    // running (or has already stopped), wsApp->quit will cause the app
+    // to do so. (So we wouldn't need to call stdlib exit.) If it's not
+    // yet running, e.g., failure parsing options in ui/commandline.c,
+    // it's would be cleaner to return back to main and exit from there,
+    // especially if wsApp has been created.
     if (wsApp) {
+        // wsApp->quit() is a no-op if the event loop isn't running
+        // (That was not true in some earlier versions of Qt.)
+        // wsApp->exit(status) is not thread safe, though it may be possible to call
+        //QMetaObject::invokeMethod(wsApp, "exit", Qt::QueuedConnection, status);
+        // or similar, e.g. with a QTimer
         wsApp->quit();
     }
+    // Calling stdlib exit here does not call the wsApp destructor.
     exit(status);
 }
 
@@ -232,17 +236,11 @@ gather_wireshark_qt_compiled_info(feature_list l)
 
     const char *update_info = software_update_info();
     if (update_info) {
-        with_feature(l, "automatic updates using %s", update_info);
+        with_feature(l, "automatic updates");
+        with_feature(l, "%s", update_info);
     } else {
         without_feature(l, "automatic updates");
     }
-#ifdef _WIN32
-#ifdef HAVE_AIRPCAP
-    gather_airpcap_compile_info(l);
-#else
-    without_feature(l, "AirPcap");
-#endif
-#endif /* _WIN32 */
 }
 
 void
@@ -253,10 +251,6 @@ gather_wireshark_runtime_info(feature_list l)
     gather_caplibs_runtime_info(l);
 #endif
     epan_gather_runtime_info(l);
-
-#ifdef HAVE_AIRPCAP
-    gather_airpcap_runtime_info(l);
-#endif
 
     if (mainApp) {
         // Display information
@@ -425,19 +419,14 @@ macos_enable_layer_backing(void)
 {
     // At the time of this writing, the QTBUG-87014 for layerEnabledByMacOS is...
     //
-    // ...in https://github.com/qt/qtbase/blob/5.12/src/plugins/platforms/cocoa/qnsview_drawing.mm
-    // ...not in https://github.com/qt/qtbase/blob/5.12.10/src/plugins/platforms/cocoa/qnsview_drawing.mm
     // ...in https://github.com/qt/qtbase/blob/5.15/src/plugins/platforms/cocoa/qnsview_drawing.mm
     // ...not in https://github.com/qt/qtbase/blob/5.15.2/src/plugins/platforms/cocoa/qnsview_drawing.mm
     // ...not in https://github.com/qt/qtbase/blob/6.0/src/plugins/platforms/cocoa/qnsview_drawing.mm
     // ...not in https://github.com/qt/qtbase/blob/6.0.0/src/plugins/platforms/cocoa/qnsview_drawing.mm
     //
-    // We'll assume that it will be fixed in 5.12.11, 5.15.3, and 6.0.1.
-    // Note that we only ship LTS versions of Qt with our macOS packages.
-    // Feel free to add other versions if needed.
+    // We'll assume that it will be fixed in 5.15.3, 6.0.1, and >= 6.1.
 #if  \
-        (QT_VERSION >= QT_VERSION_CHECK(5, 12, 0) && QT_VERSION < QT_VERSION_CHECK(5, 12, 11) \
-        || (QT_VERSION >= QT_VERSION_CHECK(5, 15, 0) &&  QT_VERSION < QT_VERSION_CHECK(5, 15, 3)) \
+        ((QT_VERSION >= QT_VERSION_CHECK(5, 15, 0) &&  QT_VERSION < QT_VERSION_CHECK(5, 15, 3)) \
         || (QT_VERSION >= QT_VERSION_CHECK(6, 0, 0) &&  QT_VERSION < QT_VERSION_CHECK(6, 0, 1)) \
     )
     QOperatingSystemVersion os_ver = QOperatingSystemVersion::current();
@@ -484,15 +473,10 @@ int main(int argc, char *qt_argv[])
     int                  rf_open_errno;
 #ifdef HAVE_LIBPCAP
     char                *err_str, *err_str_secondary;
-#else
-#ifdef _WIN32
-#ifdef HAVE_AIRPCAP
-    char                *err_str;
-#endif
-#endif
 #endif
     char                *err_msg = NULL;
     df_error_t          *df_err = NULL;
+    e_prefs             *prefs_p;
 
     QString              dfilter, read_filter;
 #ifdef HAVE_LIBPCAP
@@ -500,18 +484,9 @@ int main(int argc, char *qt_argv[])
 #endif
     /* Start time in microseconds */
     uint64_t start_time = g_get_monotonic_time();
-    static const struct report_message_routines wireshark_report_routines = {
-        vfailure_alert_box,
-        vwarning_alert_box,
-        open_failure_alert_box,
-        read_failure_alert_box,
-        write_failure_alert_box,
-        cfile_open_failure_alert_box,
-        cfile_dump_open_failure_alert_box,
-        cfile_read_failure_alert_box,
-        cfile_write_failure_alert_box,
-        cfile_close_failure_alert_box
-    };
+
+    /* Set the program name. */
+    g_set_prgname("wireshark");
 
 #if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
     /*
@@ -548,7 +523,7 @@ int main(int argc, char *qt_argv[])
     cmdarg_err_init(wireshark_cmdarg_err, wireshark_cmdarg_err_cont);
 
     /* Initialize log handler early so we can have proper logging during startup. */
-    ws_log_init("wireshark", vcmdarg_err);
+    ws_log_init(vcmdarg_err);
     /* For backward compatibility with GLib logging and Wireshark 3.4. */
     ws_log_console_writer_set_use_stdout(true);
 
@@ -602,7 +577,7 @@ int main(int argc, char *qt_argv[])
 #endif /* _WIN32 */
 
     /* Early logging command-line initialization. */
-    ws_log_parse_args(&argc, argv, vcmdarg_err, WS_EXIT_INVALID_OPTION);
+    ws_log_parse_args(&argc, argv, commandline_optstring(), commandline_long_options(), vcmdarg_err, WS_EXIT_INVALID_OPTION);
     ws_noisy("Finished log init and parsing command line log arguments");
 
     /*
@@ -617,7 +592,7 @@ int main(int argc, char *qt_argv[])
      * Attempt to get the pathname of the directory containing the
      * executable file.
      */
-    /* configuration_init_error = */ configuration_init(argv[0], NULL);
+    /* configuration_init_error = */ configuration_init(argv[0]);
     /* ws_log(NULL, LOG_LEVEL_DEBUG, "progfile_dir: %s", get_progfile_dir()); */
 
 #ifdef _WIN32
@@ -625,55 +600,13 @@ int main(int argc, char *qt_argv[])
     /* Load wpcap if possible. Do this before collecting the run-time version information */
     load_wpcap();
 
-#ifdef HAVE_AIRPCAP
-    /* Load the airpcap.dll.  This must also be done before collecting
-     * run-time version information. */
-    load_airpcap();
-#if 0
-    airpcap_dll_ret_val = load_airpcap();
-
-    switch (airpcap_dll_ret_val) {
-    case AIRPCAP_DLL_OK:
-        /* load the airpcap interfaces */
-        g_airpcap_if_list = get_airpcap_interface_list(&err, &err_str);
-
-        if (g_airpcap_if_list == NULL || g_list_length(g_airpcap_if_list) == 0) {
-            if (err == CANT_GET_AIRPCAP_INTERFACE_LIST && err_str != NULL) {
-                simple_dialog(ESD_TYPE_ERROR, ESD_BTN_OK, "%s", "Failed to open Airpcap Adapters.");
-                g_free(err_str);
-            }
-            airpcap_if_active = NULL;
-
-        } else {
-
-            /* select the first as default (THIS SHOULD BE CHANGED) */
-            airpcap_if_active = airpcap_get_default_if(airpcap_if_list);
-        }
-        break;
-    /*
-     * XXX - Maybe we need to warn the user if one of the following happens???
-     */
-    case AIRPCAP_DLL_OLD:
-        simple_dialog(ESD_TYPE_ERROR, ESD_BTN_OK, "%s","AIRPCAP_DLL_OLD\n");
-        break;
-
-    case AIRPCAP_DLL_ERROR:
-        simple_dialog(ESD_TYPE_ERROR, ESD_BTN_OK, "%s","AIRPCAP_DLL_ERROR\n");
-        break;
-
-    case AIRPCAP_DLL_NOT_FOUND:
-        simple_dialog(ESD_TYPE_ERROR, ESD_BTN_OK, "%s","AIRPCAP_DDL_NOT_FOUND\n");
-        break;
-    }
-#endif
-#endif /* HAVE_AIRPCAP */
 #endif /* _WIN32 */
 
     /* Get the compile-time version information string */
     ws_init_version_info("Wireshark", gather_wireshark_qt_compiled_info,
                          gather_wireshark_runtime_info);
 
-    init_report_message("Wireshark", &wireshark_report_routines);
+    init_report_alert_box("Wireshark");
 
     /* Create the user profiles directory */
     if (create_profiles_dir(&rf_path) == -1) {
@@ -695,7 +628,14 @@ int main(int argc, char *qt_argv[])
         g_free(rf_path);
     }
 
-    commandline_early_options(argc, argv);
+    ret_val = commandline_early_options(argc, argv);
+    if (ret_val != EXIT_SUCCESS) {
+        if (ret_val == WS_EXIT_NOW) {
+            return 0;
+        }
+
+        return ret_val;
+    }
 
 #if defined(_WIN32) && !defined(__MINGW32__)
     win32_reset_library_path();
@@ -717,6 +657,13 @@ int main(int argc, char *qt_argv[])
     //    This attribute no longer has any effect.
 #if defined(Q_OS_WIN) && QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
     QApplication::setAttribute(Qt::AA_EnableHighDpiScaling);
+#endif
+
+    // This function must be called before creating the application object.
+    // Qt::HighDpiScaleFactorRoundingPolicy::PassThrough is the default in Qt6,
+    // so this doesn't have any effect (Round is the default in 5.14 & 5.15)
+#if defined(Q_OS_WIN)
+    QGuiApplication::setHighDpiScaleFactorRoundingPolicy(Qt::HighDpiScaleFactorRoundingPolicy::PassThrough);
 #endif
 
     /* Create The Wireshark app */
@@ -863,7 +810,7 @@ int main(int argc, char *qt_argv[])
 #endif
 
     /* Read the preferences, but don't apply them yet. */
-    global_commandline_info.prefs_p = ws_app.readConfigurationFiles(false);
+    prefs_p = ws_app.readConfigurationFiles(false);
 
     /* Now let's see if any of preferences were overridden at the command
      * line, and store them. We have to do this before applying the
@@ -912,29 +859,23 @@ int main(int argc, char *qt_argv[])
     commandline_other_options(argc, argv, true);
 
     /* Convert some command-line parameters to QStrings */
-    if (global_commandline_info.cf_name != NULL)
-        cf_name = QString(global_commandline_info.cf_name);
-    if (global_commandline_info.rfilter != NULL)
-        read_filter = QString(global_commandline_info.rfilter);
-    if (global_commandline_info.dfilter != NULL)
-        dfilter = QString(global_commandline_info.dfilter);
+    cf_name = QString(commandline_get_cf_name());
+    read_filter = QString(commandline_get_rfilter());
+    dfilter = QString(commandline_get_dfilter());
 
     timestamp_set_type(recent.gui_time_format);
     timestamp_set_precision(recent.gui_time_precision);
     timestamp_set_seconds_type (recent.gui_seconds_format);
 
 #ifdef HAVE_LIBPCAP
-    if (global_commandline_info.list_link_layer_types)
-        caps_queries |= CAPS_QUERY_LINK_TYPES;
-    if (global_commandline_info.list_timestamp_types)
-        caps_queries |= CAPS_QUERY_TIMESTAMP_TYPES;
+    caps_queries = commandline_get_caps_queries();
 
-    if (global_commandline_info.start_capture || caps_queries) {
+    if (commandline_is_start_capture() || caps_queries) {
         /* We're supposed to do a live capture or get a list of link-layer/timestamp
            types for a live capture device; if the user didn't specify an
            interface to use, pick a default. */
         ret_val = capture_opts_default_iface_if_necessary(&global_capture_opts,
-        ((global_commandline_info.prefs_p->capture_device) && (*global_commandline_info.prefs_p->capture_device != '\0')) ? get_if_name(global_commandline_info.prefs_p->capture_device) : NULL);
+        ((prefs_p->capture_device) && (*prefs_p->capture_device != '\0')) ? get_if_name(prefs_p->capture_device) : NULL);
         if (ret_val != 0) {
             goto clean_exit;
         }
@@ -1005,7 +946,7 @@ int main(int argc, char *qt_argv[])
 #endif
     splash_update(RA_INTERFACES, NULL, NULL);
 
-    if (!global_commandline_info.cf_name && !prefs.capture_no_interface_load) {
+    if (cf_name.isEmpty() && !prefs.capture_no_interface_load) {
         wsApp->scanLocalInterfaces(nullptr);
     }
 
@@ -1021,6 +962,7 @@ int main(int argc, char *qt_argv[])
 #endif
     splash_update(RA_PREFERENCES_APPLY, NULL, NULL);
     prefs_apply_all();
+    ColorUtils::setScheme(prefs.gui_color_scheme);
     wsApp->emitAppSignal(WiresharkApplication::ColorsChanged);
     wsApp->emitAppSignal(WiresharkApplication::PreferencesChanged);
 
@@ -1049,14 +991,14 @@ int main(int argc, char *qt_argv[])
         goto clean_exit;
     }
 
-    build_column_format_array(&CaptureFile::globalCapFile()->cinfo, global_commandline_info.prefs_p->num_cols, true);
+    build_column_format_array(&CaptureFile::globalCapFile()->cinfo, prefs_p->num_cols, true);
     wsApp->emitAppSignal(WiresharkApplication::ColumnsChanged); // We read "recent" widths above.
     wsApp->emitAppSignal(WiresharkApplication::RecentPreferencesRead); // Must be emitted after PreferencesChanged.
 
     wsApp->setMonospaceFont(prefs.gui_font_name);
 
     /* For update of WindowTitle (When use gui.window_title preference) */
-    main_w->setWSWindowTitle();
+    main_w->setMainWindowTitle();
 
     if (!color_filters_init(&err_msg, color_filter_add_cb)) {
         simple_dialog(ESD_TYPE_ERROR, ESD_BTN_OK, "%s", err_msg);
@@ -1081,6 +1023,9 @@ int main(int argc, char *qt_argv[])
     if (!cf_name.isEmpty()) {
         if (main_w->openCaptureFile(cf_name, read_filter, in_file_type)) {
 
+            char* jump_filter = commandline_get_jfilter();
+            uint32_t go_to_packet = commandline_get_go_to_packet();
+
             /* Open stat windows; we do so after creating the main window,
                to avoid Qt warnings, and after successfully opening the
                capture file, so we know we have something to compute stats
@@ -1090,32 +1035,32 @@ int main(int argc, char *qt_argv[])
                filter. */
             start_requested_stats();
 
-            if (global_commandline_info.go_to_packet != 0) {
+            if (go_to_packet != 0) {
                 /* Jump to the specified frame number, kept for backward
                    compatibility. */
-                cf_goto_frame(CaptureFile::globalCapFile(), global_commandline_info.go_to_packet, false);
-            } else if (global_commandline_info.jfilter != NULL) {
+                cf_goto_frame(CaptureFile::globalCapFile(), go_to_packet, false);
+            } else if (jump_filter != NULL) {
                 dfilter_t *jump_to_filter = NULL;
                 /* try to compile given filter */
-                if (!dfilter_compile(global_commandline_info.jfilter, &jump_to_filter, &df_err)) {
+                if (!dfilter_compile(jump_filter, &jump_to_filter, &df_err)) {
                     // Similar code in MainWindow::mergeCaptureFile().
                     QMessageBox::warning(main_w, QObject::tr("Invalid Display Filter"),
-                                         QObject::tr("The filter expression %1 isn't a valid display filter. (%2).")
-                                                 .arg(global_commandline_info.jfilter, df_err->msg),
+                                         QObject::tr("The filter expression \"%1\" isn't a valid display filter.\n(%2).")
+                                                 .arg(jump_filter, df_err->msg),
                                          QMessageBox::Ok);
                     df_error_free(&df_err);
                 } else {
                     /* Filter ok, jump to the first packet matching the filter
                        conditions. Default search direction is forward, but if
-                       option d was given, search backwards */
-                    cf_find_packet_dfilter(CaptureFile::globalCapFile(), jump_to_filter, global_commandline_info.jump_backwards);
+                       option j was given, search backwards */
+                    cf_find_packet_dfilter(CaptureFile::globalCapFile(), jump_to_filter, commandline_get_jump_direction(), false);
                 }
             }
         }
     }
 #ifdef HAVE_LIBPCAP
     else {
-        if (global_commandline_info.start_capture) {
+        if (commandline_is_start_capture()) {
             if (global_capture_opts.save_file != NULL) {
                 /* Save the directory name for future file dialogs. */
                 /* (get_dirname overwrites filename) */
@@ -1135,7 +1080,7 @@ int main(int argc, char *qt_argv[])
             if (global_capture_opts.ifaces->len == 0)
                 collect_ifaces(&global_capture_opts);
             CaptureFile::globalCapFile()->window = main_w;
-            if (capture_start(&global_capture_opts, global_commandline_info.capture_comments,
+            if (capture_start(&global_capture_opts, commandline_get_capture_comments(),
                               main_w->captureSession(), main_w->captureInfoData(),
                               main_window_update)) {
                 /* The capture started.  Open stat windows; we do so after creating
@@ -1148,7 +1093,7 @@ int main(int argc, char *qt_argv[])
             }
         }
         /* if the user didn't supply a capture filter, use the one to filter out remote connections like SSH */
-        if (!global_commandline_info.start_capture && !global_capture_opts.default_options.cfilter) {
+        if (!commandline_is_start_capture() && !global_capture_opts.default_options.cfilter) {
             global_capture_opts.default_options.cfilter = g_strdup(get_conn_cfilter());
         }
     }
@@ -1158,6 +1103,7 @@ int main(int argc, char *qt_argv[])
     // in Qt dialogs are not registered during startup because they only get
     // loaded when the dialog is shown.  Register them here.
     profile_register_persconffile("io_graphs");
+    profile_register_persconffile("plots");
     profile_register_persconffile("import_hexdump.json");
     profile_register_persconffile("remote_hosts.json");
 
@@ -1200,5 +1146,5 @@ clean_exit:
     wtap_cleanup();
     free_progdirs();
     commandline_options_free();
-    exit_application(ret_val);
+    return ret_val;
 }

@@ -24,7 +24,6 @@ You'll find additional dissector related information in the following README
 files:
 
 - doc/README.heuristic      - what are heuristic dissectors and how to write them
-- doc/README.plugins        - how to "pluginize" a dissector
 - doc/README.request_response_tracking - how to track req./resp. times and such
 - doc/README.wmem           - how to obtain "memory leak free" memory
 
@@ -163,15 +162,19 @@ FIELDDISPLAY    --For FT_UINT{8,16,24,32,40,48,56,64} and
                   BASE_NONE can be used in the same way as with FT_UINT8.
 
                 --For FT_FLOAT, FT_DOUBLE:
-                  BASE_NONE, BASE_DEC, BASE_HEX, BASE_EXP or BASE_CUSTOM.
+                  BASE_NONE, BASE_DEC, BASE_HEX, BASE_EXP or BASE_CUSTOM,
+                  possibly ORed with BASE_UNIT_STRING.
 
                   BASE_NONE uses BASE_DEC or BASE_EXP, similarly to the
                   %g double format for the printf() function.
 
+                --For FT_IEEE_11073_SFLOAT, FT_IEEE_11073_FLOAT:
+                  BASE_NONE, possibly ORed with BASE_UNIT_STRING.
+
                 --For FT_ABSOLUTE_TIME:
 
-                  ABSOLUTE_TIME_LOCAL, ABSOLUTE_TIME_UTC, or
-                  ABSOLUTE_TIME_DOY_UTC
+                  ABSOLUTE_TIME_LOCAL, ABSOLUTE_TIME_UTC, ABSOLUTE_TIME_DOY_UTC,
+                  ABSOLUTE_TIME_NTP_UTC, or ABSOLUTE_TIME_UNIX
 
                 --For FT_BOOLEAN:
 
@@ -181,9 +184,10 @@ FIELDDISPLAY    --For FT_UINT{8,16,24,32,40,48,56,64} and
                   otherwise:
                     (must be) BASE_NONE
 
-                --For FT_STRING, FT_STRINGZ and FT_UINT_STRING:
+                --For FT_STRING, FT_STRINGZ, FT_STRINGZPAD, FT_STRINGZTRUNC,
+                  and FT_UINT_STRING:
 
-                  (must be) BASE_NONE
+                  BASE_STR_WSP or BASE_NONE
 
                 --For FT_BYTES and FT_UINT_BYTES:
 
@@ -735,11 +739,12 @@ For example:
 The middle pane of the main window, and the topmost pane of a packet
 popup window, are constructed from the "protocol tree" for a packet.
 
-The protocol tree, or proto_tree, is a GNode, the N-way tree structure
-available within GLIB. Of course the protocol dissectors don't care
-what a proto_tree really is; they just pass the proto_tree pointer as an
-argument to the routines which allow them to add items and new branches
-to the tree.
+The protocol tree, or proto_tree, is an N-way tree structure of proto_nodes.
+Of course the protocol dissectors don't care what a proto_tree really is;
+they just pass the proto_tree pointer as an argument to the routines which
+allow them to add items and new branches to the tree. (Some protocol dissectors
+do access struct members directly instead of calling routines; this is
+deprecated.)
 
 When a packet is selected in the packet-list pane, or a packet popup
 window is created, a new logical protocol tree (proto_tree) is created.
@@ -1028,10 +1033,15 @@ the callback function pointer. Specifically, this is defined as:
 
     void func(char *, uint64_t);
 
+For floating point values, custom_fmt_func_double_t can be used to declare
+the callback function pointer. Specifically, this is defined as:
+
+    void func(char *, double);
+
 The first argument is a pointer to a buffer of the ITEM_LABEL_LENGTH size
 and the second argument is the value to be formatted.
 
-Both custom_fmt_func_t and custom_fmt_func_64_t are defined in epan/proto.h.
+The callback function pointer types are defined in epan/proto.h.
 
 For FT_UINT16 'display' can be used to select a transport layer protocol using one
 of BASE_PT_UDP, BASE_PT_TCP, BASE_PT_DCCP or BASE_PT_SCTP. If transport name
@@ -1132,7 +1142,8 @@ Use this macro to initialize the extended value_string at compile time:
 static value_string_ext valstringname_ext = VALUE_STRING_EXT_INIT(valstringname);
 
 Extended value strings can be created at run time by calling
-   value_string_ext_new(<ptr to value_string array>,
+   value_string_ext_new(<wmem scope for the value_string, most likely wmem_epan_scope()>
+                        <ptr to value_string array>,
                         <total number of entries in the value_string_array>, /* include {0, NULL} entry */
                         <value_string_name>);
 
@@ -1159,7 +1170,8 @@ Use this macro to initialize the extended val64_string at compile time:
 static val64_string_ext val64stringname_ext = VAL64_STRING_EXT_INIT(val64stringname);
 
 Extended val64 strings can be created at run time by calling
-   val64_string_ext_new(<ptr to val64_string array>,
+   val64_string_ext_new(<wmem scope for the value_string, most likely wmem_epan_scope()>
+                        <ptr to val64_string array>,
                         <total number of entries in the val64_string_array>, /* include {0, NULL} entry */
                         <val64_string_name>);
 
@@ -1308,7 +1320,7 @@ be used as the tooltip text.
 1.5.1 Field Registration.
 
 Protocol registration is handled by creating an instance of the
-header_field_info struct (or an array of such structs), and
+hf_register_info struct (or an array of such structs), and
 calling the registration function along with the registration ID of
 the protocol that is the parent of the fields. Here is a complete example:
 
@@ -1371,14 +1383,13 @@ representation of it in the specific protocol context. This is interesting
 for protocols with variable-width header fields.
 
 Note that the formats used must all belong to the same group as defined below:
-- FT_INT8, FT_INT16, FT_INT24 and FT_INT32
-- FT_CHAR, FT_UINT8, FT_UINT16, FT_UINT24, FT_UINT32, FT_IPXNET and FT_FRAMENUM
-- FT_INT40, FT_INT48, FT_INT56 and FT_INT64
-- FT_UINT40, FT_UINT48, FT_UINT56, FT_UINT64 and FT_EUI64
+- FT_INT8, FT_INT16, FT_INT24 and FT_INT32, FT_CHAR, FT_UINT8, FT_UINT16,
+  FT_UINT24, FT_UINT32, FT_IPXNET, FT_FRAMENUM, FT_INT40, FT_INT48, FT_INT56,
+  FT_INT64, FT_UINT40, FT_UINT48, FT_UINT56 and FT_UINT64
 - FT_ABSOLUTE_TIME and FT_RELATIVE_TIME
-- FT_STRING, FT_STRINGZ, FT_UINT_STRING, FT_STRINGZPAD, and FT_STRINGZTRUNC
+- FT_STRING, FT_STRINGZ, FT_UINT_STRING, FT_STRINGZPAD, FT_STRINGZTRUNC and FT_AX25
 - FT_FLOAT, FT_DOUBLE, FT_IEEE_11073_SFLOAT and FT_IEEE_11073_FLOAT
-- FT_BYTES, FT_UINT_BYTES, FT_ETHER, FT_AX25, FT_VINES and FT_FCWWN
+- FT_BYTES, FT_UINT_BYTES, FT_ETHER, FT_VINES, FT_FCWWN and FT_EUI64
 - FT_OID, FT_REL_OID and FT_SYSTEM_ID
 
 Any field not in a grouping above should *NOT* be used in duplicate field
@@ -1503,9 +1514,9 @@ and ENC_BIG_ENDIAN if it is big-endian.
 
 For FT_IPv4 fields, the encoding also specifies the byte order of the
 value. In almost all cases, the encoding is in network byte order,
-hence big-endian, but in at least one protocol dissected by Wireshark,
+hence ENC_BIG_ENDIAN, but in at least one protocol dissected by Wireshark,
 at least one IPv4 address is byte-swapped, so it's in little-endian
-order.
+order, i.e. ENC_LITTLE_ENDIAN.
 
 For string fields, the encoding specifies the character set used for the
 string and the way individual code points in that character set are
@@ -1737,8 +1748,8 @@ For string-decoding, the passed-in encoding argument needs to specify the
 string encoding (e.g., ENC_ASCII, ENC_UTF_8) as well as the format. For
 some XXX types, the format is constrained - for example for the encoding format
 for proto_tree_add_time_item() can only be one of the ENC_ISO_8601_* ones
-or ENC_IMF_DATE_TIME. For proto_tree_add_bytes_item() it can only
-be ENC_STR_HEX bit-or'ed with one or more of the ENC_SEP_* separator types.
+or ENC_IMF_DATE_TIME. For proto_tree_add_bytes_item() if ENC_STR_HEX is used
+it must be bit-or'ed with one or more of the ENC_SEP_* separator types.
 
 proto_tree_add_protocol_format()
 --------------------------------
@@ -1854,8 +1865,8 @@ e_guid_t structure.
 For proto_tree_add_oid(), the 'value_ptr' argument is a pointer to an
 ASN.1 Object Identifier.
 
-For proto_tree_add_eui64(), the 'value' argument is a 64-bit integer
-value
+For proto_tree_add_eui64(), the 'value' argument is a 64-bit unsigned
+integer value, in host byte order.
 
 proto_tree_add_bytes_format()
 proto_tree_add_time_format()
@@ -2208,7 +2219,7 @@ to generate a COL_INFO line for a frame.
 val_to_str() handles the most common case:
 
     const char *
-    val_to_str(uint32_t val, const value_string *vs, const char *fmt)
+    val_to_str(wmem_allocator_t* scope, uint32_t val, const value_string *vs, const char *fmt)
 
 If the value 'val' is found in the 'value_string' table pointed to by
 'vs', 'val_to_str' will return the corresponding string; otherwise, it
@@ -2216,7 +2227,7 @@ will use 'fmt' as an 'sprintf'-style format, with 'val' as an argument,
 to generate a string, and will return a pointer to that string.
 You can use it in a call to generate a COL_INFO line for a frame such as
 
-    col_add_fstr(COL_INFO, ", %s", val_to_str(val, table, "Unknown %d"));
+    col_add_fstr(COL_INFO, ", %s", val_to_str(pinfo->pool, val, table, "Unknown %d"));
 
 If you don't need to display 'val' in your fmt string, you can use
 val_to_str_const() which just takes a string constant instead and returns it
@@ -2366,12 +2377,12 @@ following APIs to invoke the subdissector:
         const uint32_t uint_val, tvbuff_t *tvb, packet_info *pinfo,
         proto_tree *tree);
 
-    int dissector_try_uint_new(dissector_table_t sub_dissectors,
+    int dissector_try_uint_with_data(dissector_table_t sub_dissectors,
         const uint32_t uint_val, tvbuff_t *tvb, packet_info *pinfo,
         proto_tree *tree, const bool add_proto_name, void *data);
 
-    int dissector_try_string(dissector_table_t sub_dissectors, const char *string,
-        tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *data);
+    int dissector_try_string_with_data(dissector_table_t sub_dissectors, const char *string,
+        tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, true, void *data);
 
 These pass a subset of the remaining packet (typically the rest of the
 packet) for the dissector table to determine which subdissector is called.
@@ -2883,8 +2894,8 @@ upon the conversation index and values inside the request packets.
     conversation = find_or_create_conversation(pinfo);
 
     request_key.conversation = conversation->index;
-    request_key.service = pntoh16(&rxh->serviceId);
-    request_key.callnumber = pntoh32(&rxh->callNumber);
+    request_key.service = pntohu16(&rxh->serviceId);
+    request_key.callnumber = pntohu32(&rxh->callNumber);
 
     request_val = (struct afs_request_val *)g_hash_table_lookup(
         afs_request_hash, &request_key);
@@ -2896,12 +2907,86 @@ upon the conversation index and values inside the request packets.
         *new_request_key = request_key;
 
         request_val = wmem_alloc(wmem_file_scope(), sizeof(struct afs_request_val));
-        request_val -> opcode = pntoh32(&afsh->opcode);
+        request_val -> opcode = pntohu32(&afsh->opcode);
         opcode = request_val->opcode;
 
         g_hash_table_insert(afs_request_hash, new_request_key, request_val);
     }
 
+
+2.2.6 Registering your dissector for conversation filtering
+
+In cases where protocols define a conversation, you can register them through
+the UI menu of Wireshark by locating "Analyze -> Conversation Filter". This can
+reduce the task of isolating sessions and viewing them to a single click. For users
+that frequent a specific protocol in a conversation, this may save time and reduce errors.
+
+When you have a protocol to add to the UI, use the add_conversation_filter_protocol() function.
+Using this built-in function will allow you to add your dissector to a conversation, providing
+only the packets relevant to the specified protocol in a conversation.
+
+
+Example using the "example_protocol" protocol:
+    Use the add_conversation_filter_protocol() function with the conversation and your "example_protocol":
+        add_conversation_filter_protocol(example_protocol)
+
+
+
+2.2.7 Initialization and Cleanup in Dissector Plugins
+
+- proto_register_foo() should be used to register protocol fields and can
+  also perform global (once-only) initialization.
+- proto_reg_handoff_foo() is called after registration and is typically used
+  to register the dissector with heuristic or static tables.
+
+There are no built-in dissect_init() or dissect_cleanup() hooks. If your plugin
+needs to allocate temporary memory per-packet or per-frame, use the pinfo->pool
+which is an ephemeral memory pool managed by Wireshark and reset after each packet.
+
+Example:
+
+    static int proto_foo = -1;
+
+    void proto_register_foo(void) {
+        static hf_register_info hf[] = {
+            { &hf_foo_field,
+              { "Foo Field", "foo.field",
+                FT_UINT8, BASE_DEC, NULL, 0x0,
+                NULL, HFILL }
+            }
+        };
+        proto_foo = proto_register_protocol("Foo Protocol", "FOO", "foo");
+        proto_register_field_array(proto_foo, hf, array_length(hf));
+    }
+
+    void proto_reg_handoff_foo(void) {
+        dissector_handle_t foo_handle;
+
+        foo_handle = create_dissector_handle(dissect_foo, proto_foo);
+        dissector_add_uint("udp.port", FOO_PORT, foo_handle);
+    }
+
+2.2.8 Exported PDUs
+
+Wireshark supports Exported PDUs (Protocol Data Units), which allow pre-processed or extracted protocol payloads
+to be re-encapsulated and interpreted as individual packets. This is useful for cases where an external tool extracts
+sessions (e.g., VoIP, HTTP) and reinjects them into a capture for post-analysis.
+
+To handle Exported PDUs, Wireshark uses the `exported_pdu` dissector, which can wrap protocols like TCP, UDP, or any
+other payload into a new frame.
+
+An Exported PDU typically includes the following fields:
+
+- `pdu_type`: The protocol type of the encapsulated PDU.
+- `tvb`: The data buffer containing the payload.
+- `metadata`: (Optional) Custom information passed to the dissector.
+
+Plugins or dissectors can create and register exported PDUs using the internal API or by writing their data in PCAPNG
+format with `block_type` `0x00000BAD`.
+
+This mechanism improves modular analysis and allows tools to reuse Wireshark’s decoding logic.
+
+For more, see: `epan/exported_pdu.h`
 
 
 2.3 Dynamic conversation dissector registration.
@@ -3679,6 +3764,8 @@ not save the old working tree.
 
 2.12 Optimizations
 
+2.12.1 Null Protocol Trees
+
 A protocol dissector may be called in 2 different ways - with, or
 without a non-null "tree" argument.
 
@@ -3687,32 +3774,68 @@ the protocol tree information from your dissector, and therefore is
 passing the dissector a null "tree" argument so that it doesn't
 need to do work necessary to build the protocol tree.
 
-In the interest of speed, if "tree" is NULL, avoid building a
+In the interest of speed, if "tree" is NULL, one can avoid building a
 protocol tree and adding stuff to it, or even looking at any packet
 data needed only if you're building the protocol tree, if possible.
+In particular, string operations and complex calculations that produce
+values which will be added as text to the tree and used nowhere else
+should be omitted when the tree is NULL.
 
 Note, however, that you must fill in column information, create
 conversations, reassemble packets, do calls to "expert" functions,
 build any other persistent state needed for dissection, and call
-subdissectors regardless of whether "tree" is NULL or not.
-
-This might be inconvenient to do without doing most of the
-dissection work; the routines for adding items to the protocol tree
-can be passed a null protocol tree pointer, in which case they'll
-return a null item pointer, and "proto_item_add_subtree()" returns
-a null tree pointer if passed a null item pointer, so, if you're
-careful not to dereference any null tree or item pointers, you can
-accomplish this by doing all the dissection work. This might not
-be as efficient as skipping that work if you're not building a
-protocol tree, but if the code would have a lot of tests whether
-"tree" is null if you skipped that work, you might still be better
-off just doing all that work regardless of whether "tree" is null
-or not.
-
-Note also that there is no guarantee, the first time the dissector is
+subdissectors regardless of whether "tree" is NULL or not. Note
+also that there is no guarantee, the first time the dissector is
 called, whether "tree" will be null or not; your dissector must work
 correctly, building or updating whatever state information is
 necessary, in either case.
+
+Doing this properly generally means structuring the dissection so that
+the functions for adding items to the protocol tree are interleaved with
+the functions that must be called even when the tree is NULL. This
+allows dissection to occur without backtracking to an earlier offset,
+which ensures that in the case of invalid or truncated data that aborts
+dissection as much information is added to the protocol tree as possible.
+
+This can be inconvenient. Fortunately, the routines for adding items to
+the protocol tree can be passed a null protocol tree pointer, in which
+case they'll return a null item pointer, and "proto_item_add_subtree()"
+returns a null tree pointer if passed a null item pointer. Functions
+like "proto_tree_add_item_ret_XXX()" still return the requested value
+if there is a null protocol tree, but skip the rest of the work.
+
+So, if you call the API routines and are careful not to dereference any
+null tree or item pointers directly, you can ignore whether or not "tree"
+is null and do the dissection normally and still get some optimization
+benefits. This almost certainly results in easier to read code and lowers
+the chance of making subtle errors, and is thus recommended for initial
+implementations. It might not be as efficient as skipping that work if
+you're not building a protocol tree, but if the code would have a lot of
+tests whether "tree" is null to skip that work, you might still be better
+off just doing all that work regardless.
+
+2.12.2 Faked Protocol Items
+
+If the "tree" parameter is not NULL, Wireshark needs to use protocol tree
+information from your dissector. However, it may not need to use protocol
+tree information from *all* fields, because the full set of tree details
+will not be displayed or printed (the tree is not "visible"). Wireshark
+may be dissecting the packet in order to see if a particular filter matches,
+or to determine the value of custom columns that depend on field values,
+or to tap values from certain fields (on packets that only match a filter).
+
+In such cases, Wireshark will keep track of which fields are referenced,
+and when the API routines are called avoid actually creating a field_info
+struct and extracting data from the frame, instead returning a "faked"
+protocol item. Passing this faked protocol item to other API routines
+like proto_item_set_len() or proto_item_append_text() will have no effect.
+API routines that return a value, such as proto_tree_add_item_ret_string(),
+will still extract data from the string as necessary to return. Thus the
+typical dissector can ignore whether items are faked or not and simply
+benefit from the optimization. Dissectors that examine the protocol tree
+and protocol items and their field_info structs after creation directly
+may have unexpected results; this is best avoided in favor of using the
+API routines.
 
 /*
  * Editor modelines  -  https://www.wireshark.org/tools/modelines.html
