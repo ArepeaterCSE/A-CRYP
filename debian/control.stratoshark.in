@@ -1,0 +1,14 @@
+
+Package: stratoshark
+Architecture: amd64 arm64 armel armhf mips64el ppc64el riscv64 s390x
+Depends: ${shlibs:Depends},
+         ${misc:Depends},
+         wireshark-common (>= ${source:Version}),
+         @QT_DEPS@
+Recommends: @QT_RECOMMENDS@
+Description: system call and log analyzer - graphical and console interfaces
+ Stratoshark is a system call and log analyzer. It can capture and analyze
+ system calls on Linux and capture and analyze log data from other sources.
+ .
+ The package provides stratoshark as the graphical interface and strato
+ as the console interface.
