@@ -22,6 +22,7 @@
 
 #include <wsutil/version_info.h>
 
+#include <wsutil/application_flavor.h>
 #include <wsutil/clopts_common.h>
 #include <wsutil/cmdarg_err.h>
 #include <wsutil/filesystem.h>
@@ -37,7 +38,6 @@
 #include <epan/prefs-int.h>
 #include <epan/stat_tap_ui.h>
 
-#include "capture_opts.h"
 #include "persfilepath_opt.h"
 #include "preference_utils.h"
 #include "recent.h"
@@ -45,15 +45,45 @@
 
 #include "../file.h"
 
+#include "ui/capture_opts.h"
 #include "ui/dissect_opts.h"
-
 #include "ui/commandline.h"
 
-commandline_param_info_t global_commandline_info;
+#include <wsutil/application_flavor.h>
+
+
+ /* Command-line options that don't have direct API calls to handle the data */
+typedef struct commandline_param_info
+{
+#ifdef HAVE_LIBPCAP
+    bool list_link_layer_types;
+    bool list_timestamp_types;
+    bool start_capture;
+    bool quit_after_cap;
+
+    /*
+     * We currently don't support this as a way to add file comments
+     * to an existing capture file in Wireshark; we only support it
+     * for adding comments to live captures.
+     */
+    GPtrArray* capture_comments;
+#endif
+    search_direction jump_backwards;
+    uint32_t go_to_packet;
+    char* jfilter;
+    char* cf_name;
+    char* rfilter;
+    char* dfilter;
+    bool full_screen;
+    GSList* user_opts;
+
+} commandline_param_info_t;
+
+static commandline_param_info_t commandline_info;
 
 capture_options global_capture_opts;
 
-void
+static void
 commandline_print_usage(bool for_help_option) {
     FILE *output;
 
@@ -62,62 +92,80 @@ commandline_print_usage(bool for_help_option) {
 #endif
 
     if (for_help_option) {
-        show_help_header("Interactively dump and analyze network traffic.");
+        if (application_flavor_is_wireshark()) {
+            show_help_header("Interactively dump and analyze network traffic.");
+        } else {
+            show_help_header("Interactively dump and analyze system calls and log messages.");
+        }
         output = stdout;
     } else {
         output = stderr;
     }
     fprintf(output, "\n");
-    fprintf(output, "Usage: wireshark [options] ... [ <infile> ]\n");
+    fprintf(output, "Usage: %s [options] ... [ <infile> ]\n", g_get_prgname());
     fprintf(output, "\n");
 
 #ifdef HAVE_LIBPCAP
-    fprintf(output, "Capture interface:\n");
-    fprintf(output, "  -i <interface>, --interface <interface>\n");
-    fprintf(output, "                           name or idx of interface (def: first non-loopback)\n");
-    fprintf(output, "  -f <capture filter>      packet filter in libpcap filter syntax\n");
-    fprintf(output, "  -s <snaplen>, --snapshot-length <snaplen>\n");
-#ifdef HAVE_PCAP_CREATE
-    fprintf(output, "                           packet snapshot length (def: appropriate maximum)\n");
-#else
-    fprintf(output, "                           packet snapshot length (def: %u)\n", WTAP_MAX_PACKET_SIZE_STANDARD);
-#endif
-    fprintf(output, "  -p, --no-promiscuous-mode\n");
-    fprintf(output, "                           don't capture in promiscuous mode\n");
-#ifdef HAVE_PCAP_CREATE
-    fprintf(output, "  -I, --monitor-mode       capture in monitor mode, if available\n");
-#endif
-#ifdef CAN_SET_CAPTURE_BUFFER_SIZE
-    fprintf(output, "  -B <buffer size>, --buffer-size <buffer size>\n");
-    fprintf(output, "                           size of kernel buffer in MiB (def: %dMiB)\n", DEFAULT_CAPTURE_BUFFER_SIZE);
-#endif
+    if (application_flavor_is_wireshark()) {
+        fprintf(output, "Capture interface:\n");
+        fprintf(output, "  -i <interface>, --interface <interface>\n");
+        fprintf(output, "                           name or idx of interface (def: first non-loopback)\n");
+        fprintf(output, "  -f <capture filter>      packet filter in libpcap filter syntax\n");
+    } else {
+        fprintf(output, "Capture source:\n");
+        fprintf(output, "  -i <source>, --source <source>\n");
+        fprintf(output, "                           name or idx of source (def: first source listed by -D or --list-sources)\n");
+        fprintf(output, "  -f <capture filter>      filter in libsinsp/libscap filter syntax\n");
+    }
+    if (application_flavor_is_wireshark()) {
+        fprintf(output, "  -s <snaplen>, --snapshot-length <snaplen>\n");
+        fprintf(output, "                           packet snapshot length (def: appropriate maximum)\n");
+        fprintf(output, "  -p, --no-promiscuous-mode\n");
+        fprintf(output, "                           don't capture in promiscuous mode\n");
+        fprintf(output, "  -I, --monitor-mode       capture in monitor mode, if available\n");
+        fprintf(output, "  -B <buffer size>, --buffer-size <buffer size>\n");
+        fprintf(output, "                           size of kernel buffer in MiB (def: %dMiB)\n", DEFAULT_CAPTURE_BUFFER_SIZE);
+    }
     fprintf(output, "  -y <link type>, --linktype <link type>\n");
     fprintf(output, "                           link layer type (def: first appropriate)\n");
     fprintf(output, "  --time-stamp-type <type> timestamp method for interface\n");
-    fprintf(output, "  -D, --list-interfaces    print list of interfaces and exit\n");
+    if (application_flavor_is_wireshark()) {
+        fprintf(output, "  -D, --list-interfaces    print list of interfaces and exit\n");
+    } else {
+        fprintf(output, "  -D, --list-sources       print list of sources and exit\n");
+    }
     fprintf(output, "  -L, --list-data-link-types\n");
     fprintf(output, "                           print list of link-layer types of iface and exit\n");
     fprintf(output, "  --list-time-stamp-types  print list of timestamp types for iface and exit\n");
     fprintf(output, "\n");
     fprintf(output, "Capture display:\n");
     fprintf(output, "  -k                       start capturing immediately (def: do nothing)\n");
-    fprintf(output, "  -S                       update packet display when new packets are captured\n");
+    fprintf(output, "  -S                       update display when new items are captured\n");
     fprintf(output, "  -l                       turn on automatic scrolling while -S is in use\n");
-    fprintf(output, "  --update-interval        interval between updates with new packets, in milliseconds (def: %dms)\n", DEFAULT_UPDATE_INTERVAL);
+    fprintf(output, "  --update-interval        interval between updates with new items, in milliseconds (def: %dms)\n", DEFAULT_UPDATE_INTERVAL);
     fprintf(output, "Capture stop conditions:\n");
-    fprintf(output, "  -c <packet count>        stop after n packets (def: infinite)\n");
+    fprintf(output, "  -c <item count>          stop after n items (def: infinite)\n");
     fprintf(output, "  -a <autostop cond.> ..., --autostop <autostop cond.> ...\n");
     fprintf(output, "                           duration:NUM - stop after NUM seconds\n");
     fprintf(output, "                           filesize:NUM - stop this file after NUM KB\n");
     fprintf(output, "                              files:NUM - stop after NUM files\n");
-    fprintf(output, "                            packets:NUM - stop after NUM packets\n");
+    if (application_flavor_is_wireshark()) {
+        fprintf(output, "                            packets:NUM - stop after NUM packets\n");
+    } else {
+        fprintf(output, "                             events:NUM - stop after NUM packets\n");
+    }
     /*fprintf(output, "\n");*/
+    // XXX libscap and libsinsp don't support this, so we should probably omit this if our flavor is Stratoshark.
     fprintf(output, "Capture output:\n");
     fprintf(output, "  -b <ringbuffer opt.> ..., --ring-buffer <ringbuffer opt.>\n");
     fprintf(output, "                           duration:NUM - switch to next file after NUM secs\n");
     fprintf(output, "                           filesize:NUM - switch to next file after NUM KB\n");
     fprintf(output, "                              files:NUM - ringbuffer: replace after NUM files\n");
-    fprintf(output, "                            packets:NUM - switch to next file after NUM packets\n");
+    if (application_flavor_is_wireshark()) {
+        fprintf(output, "                            packets:NUM - switch to next file after NUM packets\n");
+    } else {
+        fprintf(output, "                             events:NUM - switch to next file after NUM events\n");
+    }
     fprintf(output, "                           interval:NUM - switch to next file when the time is\n");
     fprintf(output, "                                          an exact multiple of NUM secs\n");
 #endif  /* HAVE_LIBPCAP */
@@ -133,7 +181,7 @@ commandline_print_usage(bool for_help_option) {
     fprintf(output, "\n");
     fprintf(output, "Processing:\n");
     fprintf(output, "  -R <read filter>, --read-filter <read filter>\n");
-    fprintf(output, "                           packet filter in Wireshark display filter syntax\n");
+    fprintf(output, "                           filter in display filter (wireshark-filter(4)) syntax\n");
     fprintf(output, "  -n                       disable all name resolutions (def: all enabled)\n");
     // Note: the order of the flags here matches the options in the settings dialog e.g. "dsN" only have an effect if "n" is set
     fprintf(output, "  -N <name resolve flags>  enable specific name resolution(s): \"mtndsNvg\"\n");
@@ -157,13 +205,13 @@ commandline_print_usage(bool for_help_option) {
     fprintf(output, "\n");
     fprintf(output, "User interface:\n");
     fprintf(output, "  -C <config profile>      start with specified configuration profile\n");
-    fprintf(output, "  -H                       hide the capture info dialog during packet capture\n");
+    fprintf(output, "  -H                       hide the capture info dialog during capture\n");
     fprintf(output, "  -Y <display filter>, --display-filter <display filter>\n");
     fprintf(output, "                           start with the given display filter\n");
-    fprintf(output, "  -g <packet number>       go to specified packet number after \"-r\"\n");
-    fprintf(output, "  -J <jump filter>         jump to the first packet matching the (display)\n");
+    fprintf(output, "  -g <item number>         go to specified item number after \"-r\"\n");
+    fprintf(output, "  -J <jump filter>         jump to the first item matching the display\n");
     fprintf(output, "                           filter\n");
-    fprintf(output, "  -j                       search backwards for a matching packet after \"-J\"\n");
+    fprintf(output, "  -j                       search backwards for a matching item after \"-J\"\n");
     fprintf(output, "  -t (a|ad|adoy|d|dd|e|r|u|ud|udoy)[.[N]]|.[N]\n");
     fprintf(output, "                           format of time stamps (def: r: rel. to first)\n");
     fprintf(output, "  -u s|hms                 output format of seconds (def: s: seconds)\n");
@@ -196,7 +244,7 @@ commandline_print_usage(bool for_help_option) {
 #ifndef _WIN32
     fprintf(output, "  --display <X display>    X display to use\n");
 #endif
-    fprintf(output, "  --fullscreen             start Wireshark in full screen\n");
+    fprintf(output, "  --fullscreen             start %s in full screen\n", application_flavor_name_proper());
 
 #ifdef _WIN32
     destroy_console();
@@ -215,18 +263,30 @@ static const struct ws_option long_options[] = {
         LONGOPT_CAPTURE_COMMON
         LONGOPT_DISSECT_COMMON
         LONGOPT_READ_CAPTURE_COMMON
+        LONGOPT_WSLOG
         {0, 0, 0, 0 }
     };
 static const char optstring[] = OPTSTRING;
 
+
+const struct ws_option* commandline_long_options(void)
+{
+    return long_options;
+}
+
+const char* commandline_optstring(void)
+{
+    return optstring;
+}
+
 #ifndef HAVE_LIBPCAP
 static void print_no_capture_support_error(void)
 {
-    cmdarg_err("This version of Wireshark was not built with support for capturing packets.");
+    cmdarg_err("This version of %s was not built with support for capturing packets.", application_flavor_name_proper());
 }
 #endif
 
-void commandline_early_options(int argc, char *argv[])
+int commandline_early_options(int argc, char *argv[])
 {
     int opt;
 #ifdef HAVE_LIBPCAP
@@ -285,7 +345,7 @@ void commandline_early_options(int argc, char *argv[])
                             pf_dir_path, g_strerror(errno));
 
                         g_free(pf_dir_path);
-                        exit(WS_EXIT_INVALID_FILE);
+                        return WS_EXIT_INVALID_FILE;
                     }
                     if (copy_persconffile_profile(ws_optarg, ws_optarg, true, &pf_filename,
                             &pf_dir_path, &pf_dir_path2) == -1) {
@@ -295,17 +355,17 @@ void commandline_early_options(int argc, char *argv[])
                         g_free(pf_filename);
                         g_free(pf_dir_path);
                         g_free(pf_dir_path2);
-                        exit(WS_EXIT_INVALID_FILE);
+                        return WS_EXIT_INVALID_FILE;
                     }
                     set_profile_name (ws_optarg);
                 } else {
                     cmdarg_err("Configuration Profile \"%s\" does not exist", ws_optarg);
-                    exit(1);
+                    return WS_EXIT_INVALID_OPTION;
                 }
                 break;
             case 'D':        /* Print a list of capture devices and exit */
 #ifdef HAVE_LIBPCAP
-                exit_status = EXIT_SUCCESS;
+                exit_status = WS_EXIT_NOW;
                 if_list = capture_interface_list(&err, &err_str, NULL);
                 if (err != 0) {
                     /*
@@ -329,7 +389,7 @@ void commandline_early_options(int argc, char *argv[])
                         cmdarg_err("There are no interfaces on which a capture can be done");
                         exit_status = WS_EXIT_NO_INTERFACES;
                     }
-                    exit(exit_status);
+                    return exit_status;
                 }
 #ifdef _WIN32
                 create_console();
@@ -339,15 +399,14 @@ void commandline_early_options(int argc, char *argv[])
 #ifdef _WIN32
                 destroy_console();
 #endif /* _WIN32 */
-                exit(exit_status);
+                return exit_status;
 #else /* HAVE_LIBPCAP */
                 capture_option_specified = true;
 #endif /* HAVE_LIBPCAP */
                 break;
             case 'h':        /* Print help and exit */
                 commandline_print_usage(true);
-                exit(EXIT_SUCCESS);
-                break;
+                return WS_EXIT_NOW;
 #ifdef _WIN32
             case 'i':
                 if (strcmp(ws_optarg, "-") == 0)
@@ -357,7 +416,7 @@ void commandline_early_options(int argc, char *argv[])
             case 'P':        /* Personal file directory path settings - change these before the Preferences and alike are processed */
                 if (!persfilepath_opt(opt, ws_optarg)) {
                     cmdarg_err("-P flag \"%s\" failed (hint: is it quoted and existing?)", ws_optarg);
-                    exit(EXIT_SUCCESS);
+                    return WS_EXIT_NOW;
                 }
                 break;
             case 'v':        /* Show version and exit */
@@ -368,8 +427,7 @@ void commandline_early_options(int argc, char *argv[])
 #ifdef _WIN32
                 destroy_console();
 #endif
-                exit(EXIT_SUCCESS);
-                break;
+                return WS_EXIT_NOW;
             case 'X':
                 /*
                  *  Extension command line options have to be processed before
@@ -385,8 +443,8 @@ void commandline_early_options(int argc, char *argv[])
 
 #ifndef HAVE_LUA
     if (ex_opt_count("lua_script") > 0) {
-        cmdarg_err("This version of Wireshark was not built with support for Lua scripting.");
-        exit(1);
+        cmdarg_err("This version of %s was not built with support for Lua scripting.", application_flavor_name_proper());
+        return WS_EXIT_INVALID_OPTION;
     }
 #endif
 
@@ -394,9 +452,11 @@ void commandline_early_options(int argc, char *argv[])
     if (capture_option_specified) {
         print_no_capture_support_error();
         commandline_print_usage(false);
-        exit(EXIT_SUCCESS);
+        return WS_EXIT_NOW;
     }
 #endif
+
+    return EXIT_SUCCESS;
 }
 
 void commandline_override_prefs(int argc, char *argv[], bool opt_reset)
@@ -416,7 +476,7 @@ void commandline_override_prefs(int argc, char *argv[], bool opt_reset)
     }
 
     /* Initialize with default values */
-    global_commandline_info.user_opts = NULL;
+    commandline_info.user_opts = NULL;
 
     while ((opt = ws_getopt_long(argc, argv, optstring, long_options, NULL)) != -1) {
         switch (opt) {
@@ -426,8 +486,8 @@ void commandline_override_prefs(int argc, char *argv[], bool opt_reset)
 
                 switch (prefs_set_pref(ws_optarg, &errmsg)) {
                     case PREFS_SET_OK:
-                        global_commandline_info.user_opts =
-                                g_slist_prepend(global_commandline_info.user_opts,
+                        commandline_info.user_opts =
+                                g_slist_prepend(commandline_info.user_opts,
                                         g_strdup(ws_optarg));
                         break;
                     case PREFS_SET_SYNTAX_ERR:
@@ -478,7 +538,7 @@ void commandline_override_prefs(int argc, char *argv[], bool opt_reset)
     /* Since we prepended each option when processing `-o`, reverse the list
      * in case the order of options becomes meaningful.
      */
-    global_commandline_info.user_opts = g_slist_reverse(global_commandline_info.user_opts);
+    commandline_info.user_opts = g_slist_reverse(commandline_info.user_opts);
 
 }
 
@@ -518,27 +578,27 @@ void commandline_other_options(int argc, char *argv[], bool opt_reset)
     }
 
     /* Initialize with default values */
-    global_commandline_info.jump_backwards = SD_FORWARD;
-    global_commandline_info.go_to_packet = 0;
-    global_commandline_info.jfilter = NULL;
-    global_commandline_info.cf_name = NULL;
-    global_commandline_info.rfilter = NULL;
-    global_commandline_info.dfilter = NULL;
+    commandline_info.jump_backwards = SD_FORWARD;
+    commandline_info.go_to_packet = 0;
+    commandline_info.jfilter = NULL;
+    commandline_info.cf_name = NULL;
+    commandline_info.rfilter = NULL;
+    commandline_info.dfilter = NULL;
 #ifdef HAVE_LIBPCAP
-    global_commandline_info.start_capture = false;
-    global_commandline_info.list_link_layer_types = false;
-    global_commandline_info.list_timestamp_types = false;
-    global_commandline_info.quit_after_cap = getenv("WIRESHARK_QUIT_AFTER_CAPTURE") ? true : false;
-    global_commandline_info.capture_comments = NULL;
+    commandline_info.start_capture = false;
+    commandline_info.list_link_layer_types = false;
+    commandline_info.list_timestamp_types = false;
+    commandline_info.quit_after_cap = getenv("WIRESHARK_QUIT_AFTER_CAPTURE") ? true : false;
+    commandline_info.capture_comments = NULL;
 #endif
-    global_commandline_info.full_screen = false;
+    commandline_info.full_screen = false;
 
     while ((opt = ws_getopt_long(argc, argv, optstring, long_options, NULL)) != -1) {
         switch (opt) {
             /*** capture option specific ***/
             case 'a':        /* autostop criteria */
             case 'b':        /* Ringbuffer option */
-            case 'c':        /* Capture xxx packets */
+            case 'c':        /* Capture xxx items */
             case 'f':        /* capture filter */
             case 'F':        /* capture file type */
             case 'H':        /* Hide capture info dialog box */
@@ -547,9 +607,7 @@ void commandline_other_options(int argc, char *argv[], bool opt_reset)
             case LONGOPT_SET_TSTAMP_TYPE: /* Set capture timestamp type */
             case LONGOPT_CAPTURE_TMPDIR: /* capture temp directory */
             case LONGOPT_UPDATE_INTERVAL: /* sync pipe update interval */
-#ifdef HAVE_PCAP_CREATE
             case 'I':        /* Capture in monitor mode, if available */
-#endif
 #ifdef HAVE_PCAP_REMOTE
             case 'A':        /* Authentication */
 #endif
@@ -557,9 +615,7 @@ void commandline_other_options(int argc, char *argv[], bool opt_reset)
             case 'S':        /* "Sync" mode: used for following file ala tail -f */
             case 'w':        /* Write to capture file xxx */
             case 'y':        /* Set the pcap data link type */
-#ifdef CAN_SET_CAPTURE_BUFFER_SIZE
             case 'B':        /* Buffer size */
-#endif
 #ifdef HAVE_LIBPCAP
                 status = capture_opts_add_opt(&global_capture_opts, opt, ws_optarg);
                 if(status != 0) {
@@ -575,18 +631,19 @@ void commandline_other_options(int argc, char *argv[], bool opt_reset)
             case 'C':
                 /* Configuration profile settings were already processed just ignore them this time*/
                 break;
-            case 'j':        /* Search backwards for a matching packet from filter in option J */
-                global_commandline_info.jump_backwards = SD_BACKWARD;
+            case 'j':        /* Search backwards for a matching item from filter in option J */
+                commandline_info.jump_backwards = SD_BACKWARD;
                 break;
-            case 'g':        /* Go to packet with the given packet number */
-                global_commandline_info.go_to_packet = get_nonzero_uint32(ws_optarg, "go to packet");
+            case 'g':        /* Go to item with the given item number */
+                if (!get_nonzero_uint32(ws_optarg, "go to packet", &commandline_info.go_to_packet))
+                    exit_application(WS_EXIT_INVALID_OPTION);
                 break;
-            case 'J':        /* Jump to the first packet which matches the filter criteria */
-                global_commandline_info.jfilter = ws_optarg;
+            case 'J':        /* Jump to the first item which matches the filter criteria */
+                commandline_info.jfilter = ws_optarg;
                 break;
             case 'k':        /* Start capture immediately */
 #ifdef HAVE_LIBPCAP
-                global_commandline_info.start_capture = true;
+                commandline_info.start_capture = true;
 #else
                 capture_option_specified = true;
                 arg_error = true;
@@ -602,7 +659,7 @@ void commandline_other_options(int argc, char *argv[], bool opt_reset)
                 break;
             case 'L':        /* Print list of link-layer types and exit */
 #ifdef HAVE_LIBPCAP
-                global_commandline_info.list_link_layer_types = true;
+                commandline_info.list_link_layer_types = true;
                 list_option_supplied = "-L";
 #else
                 capture_option_specified = true;
@@ -611,7 +668,7 @@ void commandline_other_options(int argc, char *argv[], bool opt_reset)
                 break;
             case LONGOPT_LIST_TSTAMP_TYPES:
 #ifdef HAVE_LIBPCAP
-                global_commandline_info.list_timestamp_types = true;
+                commandline_info.list_timestamp_types = true;
                 list_option_supplied = "--list-time-stamp-types";
 #else
                 capture_option_specified = true;
@@ -628,16 +685,16 @@ void commandline_other_options(int argc, char *argv[], bool opt_reset)
                 /* We may set "last_open_dir" to "cf_name", and if we change
                  "last_open_dir" later, we free the old value, so we have to
                  set "cf_name" to something that's been allocated. */
-                global_commandline_info.cf_name = g_strdup(ws_optarg);
+                commandline_info.cf_name = g_strdup(ws_optarg);
                 break;
             case 'R':        /* Read file filter */
-                global_commandline_info.rfilter = ws_optarg;
+                commandline_info.rfilter = ws_optarg;
                 break;
             case 'X':
                 /* ext ops were already processed just ignore them this time*/
                 break;
             case 'Y':
-                global_commandline_info.dfilter = ws_optarg;
+                commandline_info.dfilter = ws_optarg;
                 break;
             case 'z':
                 /* We won't call the init function for the stat this soon
@@ -646,9 +703,9 @@ void commandline_other_options(int argc, char *argv[], bool opt_reset)
                  part of a tap filter.  Instead, we just add the argument
                  to a list of stat arguments. */
                 if (strcmp("help", ws_optarg) == 0) {
-                  fprintf(stderr, "wireshark: The available statistics for the \"-z\" option are:\n");
-                  list_stat_cmd_args();
-                  exit_application(0);
+                    fprintf(stderr, "%s: The available statistics for the \"-z\" option are:\n", g_get_prgname());
+                    list_stat_cmd_args();
+                    exit_application(0);
                 }
                 if (!process_stat_cmd_arg(ws_optarg)) {
                     cmdarg_err("Invalid -z argument.");
@@ -673,21 +730,25 @@ void commandline_other_options(int argc, char *argv[], bool opt_reset)
                    exit_application(1);
                 break;
             case LONGOPT_FULL_SCREEN:
-                global_commandline_info.full_screen = true;
+                commandline_info.full_screen = true;
                 break;
 #ifdef HAVE_LIBPCAP
             case LONGOPT_CAPTURE_COMMENT:  /* capture comment */
-                if (global_commandline_info.capture_comments == NULL) {
-                    global_commandline_info.capture_comments = g_ptr_array_new_with_free_func(g_free);
+                if (commandline_info.capture_comments == NULL) {
+                    commandline_info.capture_comments = g_ptr_array_new_with_free_func(g_free);
                 }
-                g_ptr_array_add(global_commandline_info.capture_comments, g_strdup(ws_optarg));
+                g_ptr_array_add(commandline_info.capture_comments, g_strdup(ws_optarg));
 #else
                 capture_option_specified = true;
                 arg_error = true;
 #endif
                 break;
-            default:
             case '?':        /* Bad flag - print usage message */
+            default:
+                /* wslog arguments are okay */
+                if (ws_log_is_wslog_arg(opt))
+                    break;
+
                 arg_error = true;
                 break;
             }
@@ -697,7 +758,7 @@ void commandline_other_options(int argc, char *argv[], bool opt_reset)
         argc -= ws_optind;
         argv += ws_optind;
         if (argc >= 1) {
-            if (global_commandline_info.cf_name != NULL) {
+            if (commandline_info.cf_name != NULL) {
                 /*
                  * Input file name specified with "-r" *and* specified as a regular
                  * command-line argument.
@@ -715,7 +776,7 @@ void commandline_other_options(int argc, char *argv[], bool opt_reset)
                  * file - yes, you could have "-r" as the last part of the command,
                  * but that's a bit ugly.
                  */
-                global_commandline_info.cf_name = g_strdup(argv[0]);
+                commandline_info.cf_name = g_strdup(argv[0]);
             }
             argc--;
             argv++;
@@ -746,7 +807,7 @@ void commandline_other_options(int argc, char *argv[], bool opt_reset)
     }
 
 #ifdef HAVE_LIBPCAP
-    if (global_commandline_info.start_capture && list_option_supplied) {
+    if (commandline_info.start_capture && list_option_supplied) {
         /* Specifying *both* is bogus. */
         cmdarg_err("You can't specify both %s and a live capture.", list_option_supplied);
         exit_application(1);
@@ -755,7 +816,7 @@ void commandline_other_options(int argc, char *argv[], bool opt_reset)
     if (list_option_supplied) {
         /* We're supposed to list the link-layer types for an interface;
            did the user also specify a capture file to be read? */
-        if (global_commandline_info.cf_name) {
+        if (commandline_info.cf_name) {
             /* Yes - that's bogus. */
             cmdarg_err("You can't specify %s and a capture file to be read.", list_option_supplied);
             exit_application(1);
@@ -768,7 +829,7 @@ void commandline_other_options(int argc, char *argv[], bool opt_reset)
     } else {
         /* We're supposed to do a live capture; did the user also specify
            a capture file to be read? */
-        if (global_commandline_info.start_capture && global_commandline_info.cf_name) {
+        if (commandline_info.start_capture && commandline_info.cf_name) {
             /* Yes - that's bogus. */
             cmdarg_err("You can't specify both a live capture and a capture file to be read.");
             exit_application(1);
@@ -814,14 +875,14 @@ void commandline_options_drop(const char *module_name, const char *pref_name) {
     GSList *elem;
     char *opt_prefix;
 
-    if (global_commandline_info.user_opts == NULL) return;
+    if (commandline_info.user_opts == NULL) return;
 
     opt_prefix = ws_strdup_printf("%s.%s:", module_name, pref_name);
 
-    while (NULL != (elem = g_slist_find_custom(global_commandline_info.user_opts,
+    while (NULL != (elem = g_slist_find_custom(commandline_info.user_opts,
                         (const void *)opt_prefix, cl_find_custom))) {
-        global_commandline_info.user_opts =
-                g_slist_remove_link(global_commandline_info.user_opts, elem);
+        commandline_info.user_opts =
+                g_slist_remove_link(commandline_info.user_opts, elem);
         g_free(elem->data);
         g_slist_free_1(elem);
     }
@@ -836,7 +897,7 @@ void commandline_options_reapply(void) {
     char *errmsg = NULL;
     GSList *entry = NULL;
 
-    for (entry = global_commandline_info.user_opts; entry != NULL; entry = g_slist_next(entry)) {
+    for (entry = commandline_info.user_opts; entry != NULL; entry = g_slist_next(entry)) {
         /* Although these options are from the user-supplied command line,
          * they were checked for validity before we added them to user_opts,
          * so we don't check them again here. In the worst case, a pref is
@@ -860,7 +921,7 @@ void commandline_options_apply_extcap(void) {
     if (prefs.capture_no_extcap)
         return;
 
-    for (entry = global_commandline_info.user_opts; entry != NULL; entry = g_slist_next(entry)) {
+    for (entry = commandline_info.user_opts; entry != NULL; entry = g_slist_next(entry)) {
         pref_arg = (char *)entry->data;
         if (g_str_has_prefix(pref_arg, "extcap.")) {
             switch (prefs_set_pref(pref_arg, &errmsg)) {
@@ -891,5 +952,78 @@ void commandline_options_apply_extcap(void) {
 
 /* Free memory used to hold user-specified command line options */
 void commandline_options_free(void) {
-    g_slist_free_full(g_steal_pointer(&global_commandline_info.user_opts), g_free);
+    g_slist_free_full(g_steal_pointer(&commandline_info.user_opts), g_free);
 }
+
+bool commandline_is_full_screen(void)
+{
+    return commandline_info.full_screen;
+}
+
+char* commandline_get_cf_name(void)
+{
+    return commandline_info.cf_name;
+}
+
+char* commandline_get_rfilter(void)
+{
+    return commandline_info.rfilter;
+}
+
+char* commandline_get_dfilter(void)
+{
+    return commandline_info.dfilter;
+}
+
+char* commandline_get_jfilter(void)
+{
+    return commandline_info.jfilter;
+}
+
+search_direction commandline_get_jump_direction(void)
+{
+    return commandline_info.jump_backwards;
+}
+
+uint32_t commandline_get_go_to_packet(void)
+{
+    return commandline_info.go_to_packet;
+}
+
+
+#ifdef HAVE_LIBPCAP
+bool commandline_is_start_capture(void)
+{
+    return commandline_info.start_capture;
+}
+
+bool commandline_is_quit_after_capture(void)
+{
+    return commandline_info.quit_after_cap;
+}
+
+char* commandline_get_first_capture_comment(void)
+{
+    if (commandline_info.capture_comments == NULL)
+        return NULL;
+
+    return (char*)g_ptr_array_index(commandline_info.capture_comments, 0);
+}
+
+int commandline_get_caps_queries(void)
+{
+    int caps = 0;
+
+    if (commandline_info.list_link_layer_types)
+        caps |= CAPS_QUERY_LINK_TYPES;
+    if (commandline_info.list_timestamp_types)
+        caps |= CAPS_QUERY_TIMESTAMP_TYPES;
+
+    return caps;
+}
+
+GPtrArray* commandline_get_capture_comments(void)
+{
+    return commandline_info.capture_comments;
+}
+#endif

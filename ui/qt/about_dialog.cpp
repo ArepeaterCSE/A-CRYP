@@ -13,7 +13,8 @@
 #include <ui_about_dialog.h>
 
 #include "main_application.h"
-#include <wsutil/filesystem.h>
+
+#include <wsutil/application_flavor.h>
 
 #include <QDesktopServices>
 #include <QUrl>
@@ -38,6 +39,8 @@
 #include "ui/capture_globals.h"
 
 #include "extcap.h"
+
+#include <ui/qt/main_window.h>
 
 #include <ui/qt/utils/color_utils.h>
 #include <ui/qt/utils/qt_ui_utils.h>
@@ -66,7 +69,12 @@ AStringListListModel(parent)
     QFile f_authors;
 
     f_authors.setFileName(":/about/authors.csv");
-    f_authors.open(QFile::ReadOnly | QFile::Text);
+    if (!f_authors.open(QFile::ReadOnly | QFile::Text)) {
+        // "Cannot fail" because the file is in the resource system,
+        // unless something went wrong during building.
+        Q_ASSERT(false);
+        return;
+    }
     QTextStream ReadFile_authors(&f_authors);
 #if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
     ReadFile_authors.setEncoding(QStringConverter::Utf8);
@@ -76,11 +84,7 @@ AStringListListModel(parent)
 
     while (!ReadFile_authors.atEnd()) {
         QString line = ReadFile_authors.readLine();
-#if QT_VERSION >= QT_VERSION_CHECK(5, 14, 0)
         QStringList entry = line.split(",", Qt::SkipEmptyParts);
-#else
-        QStringList entry = QStringList() << line.section(',', 0, 0) << line.section(',', 1, 1);
-#endif
         if (entry.size() == 2) {
             appendRow(entry);
         }
@@ -104,19 +108,19 @@ static void plugins_add_description(const char *name, const char *version,
     QList<QStringList> *plugin_data = (QList<QStringList> *)user_data;
     QStringList plugin_types;
     if (flags & WS_PLUGIN_DESC_DISSECTOR)
-        plugin_types << "dissector";
+        plugin_types << QObject::tr("Dissector");
     if (flags & WS_PLUGIN_DESC_FILE_TYPE)
-        plugin_types << "file type";
+        plugin_types << QObject::tr("File Type");
     if (flags & WS_PLUGIN_DESC_CODEC)
-        plugin_types << "codec";
+        plugin_types << QObject::tr("Codec");
     if (flags & WS_PLUGIN_DESC_EPAN)
-        plugin_types << "epan";
+        plugin_types << QObject::tr("Analysis");
     if (flags & WS_PLUGIN_DESC_TAP_LISTENER)
-        plugin_types << "tap listener";
+        plugin_types << QObject::tr("Tap Listener");
     if (flags & WS_PLUGIN_DESC_DFILTER)
-        plugin_types << "dfilter";
+        plugin_types << QObject::tr("Display Filter");
     if (plugin_types.empty())
-        plugin_types << "unknown";
+        plugin_types << QObject::tr("Unknown");
     QStringList plugin_row = QStringList() << name << version << plugin_types.join(", ") << filename;
     *plugin_data << plugin_row;
 }
@@ -189,7 +193,16 @@ ShortcutListModel::ShortcutListModel(QObject * parent):
         QStringList row;
         row << shortcuts[name].first << name << shortcuts[name].second;
         appendRow(row);
+        if (shortcuts[name].first == QKeySequence(Qt::CTRL | Qt::Key_Up).toString(QKeySequence::NativeText)) {
+            appendRow(QStringList() << "F7" << name << shortcuts[name].second);
+        }
+        if (shortcuts[name].first == QKeySequence(Qt::CTRL | Qt::Key_Down).toString(QKeySequence::NativeText)) {
+            appendRow(QStringList() << "F8" << name << shortcuts[name].second);
+        }
     }
+
+    /* Hard coded keyPressEvent() */
+    appendRow(QStringList() << QKeySequence(Qt::CTRL | Qt::Key_Slash).toString(QKeySequence::NativeText) << tr("Display Filter Input") << tr("Jump to display filter input box"));
 }
 
 QStringList ShortcutListModel::headerColumns() const
@@ -255,7 +268,7 @@ FolderListModel::FolderListModel(QObject * parent):
 #ifdef HAVE_LIBSMI
     /* SMI MIBs/PIBs */
     char *default_mib_path = oid_get_default_mib_path();
-    QStringList smiPaths = QString(default_mib_path).split(G_SEARCHPATH_SEPARATOR_S);
+    QStringList smiPaths = QString(default_mib_path).split(G_SEARCHPATH_SEPARATOR_S, Qt::SkipEmptyParts);
     g_free(default_mib_path);
     foreach(QString path, smiPaths)
         appendRow(QStringList() << tr("MIB/PIB path") << path.trimmed() << tr("SMI MIB/PIB search path"));
@@ -263,7 +276,7 @@ FolderListModel::FolderListModel(QObject * parent):
 
 #ifdef Q_OS_MAC
     /* Mac Extras */
-    QString extras_path = mainApp->applicationDirPath() + "/../Resources/Extras";
+    QString extras_path = QStringLiteral("%1/../Resources/Extras").arg(mainApp->applicationDirPath());
     appendRow(QStringList() << tr("macOS Extras") << QDir::cleanPath(extras_path) << tr("Extra macOS packages"));
 
 #endif
@@ -286,9 +299,10 @@ AboutDialog::AboutDialog(QWidget *parent) :
     QFile f_acknowledgements;
     QFile f_license;
 
-    if (!is_packet_configuration_namespace()) {
-        setWindowTitle(tr("About Logray"));
-        ui->tabWidget->setTabText(ui->tabWidget->indexOf(ui->tab_wireshark), tr("Logray"));
+    if (application_flavor_is_stratoshark()) {
+        setWindowTitle(tr("About Stratoshark"));
+        ui->tabWidget->setTabText(ui->tabWidget->indexOf(ui->tab_wireshark), tr("Stratoshark"));
+        ui->label_title->setText(tr("<h3>System Call and Event Log Analyzer</h3>"));
     }
 
     /* Wireshark tab */
@@ -297,10 +311,15 @@ AboutDialog::AboutDialog(QWidget *parent) :
     ui->pte_wireshark->setFrameStyle(QFrame::NoFrame);
     ui->pte_wireshark->viewport()->setAutoFillBackground(false);
 
-/* Check if it is a dev release... (VERSION_MINOR is odd in dev release) */
-#if VERSION_MINOR & 1
-        ui->label_logo->setPixmap(QPixmap(":/about/wssplash_dev.png"));
-#endif
+    if (application_flavor_is_stratoshark()) {
+        if (mainApp->devicePixelRatio() > 1.0) {
+            QPixmap pm = QPixmap(":/about/sssplash@2x.png");
+            pm.setDevicePixelRatio(2.0);
+            ui->label_logo->setPixmap(pm);
+        } else {
+            ui->label_logo->setPixmap(QPixmap(":/about/sssplash.png"));
+        }
+    }
 
     /* Authors */
     AuthorListModel * authorModel = new AuthorListModel(this);
@@ -354,7 +373,7 @@ AboutDialog::AboutDialog(QWidget *parent) :
     ui->tblPlugins->setModel(pluginTypeModel);
     ui->tblPlugins->setRootIsDecorated(false);
     UrlLinkDelegate *plugin_delegate = new UrlLinkDelegate(this);
-    script_pattern = QString("\\.(lua|py)$");
+    script_pattern = QStringLiteral("\\.(lua|py)$");
     plugin_delegate->setColCheck(3, script_pattern);
     ui->tblPlugins->setItemDelegateForColumn(3, plugin_delegate);
     ui->cmbType->addItems(pluginModel->typeNames());
@@ -393,32 +412,32 @@ AboutDialog::AboutDialog(QWidget *parent) :
     /* Acknowledgements */
     f_acknowledgements.setFileName(":/about/Acknowledgements.md");
 
-    f_acknowledgements.open(QFile::ReadOnly | QFile::Text);
-    QTextStream ReadFile_acks(&f_acknowledgements);
-
-    /* QTextBrowser markdown support added in 5.14. */
-#if QT_VERSION >= QT_VERSION_CHECK(5, 14, 0)
     QTextBrowser *textBrowserAcks = new QTextBrowser();
-    textBrowserAcks->setMarkdown(ReadFile_acks.readAll());
+    if (f_acknowledgements.open(QFile::ReadOnly | QFile::Text)) {
+        QTextStream ReadFile_acks(&f_acknowledgements);
+        textBrowserAcks->setMarkdown(ReadFile_acks.readAll());
+    } else {
+        // "Cannot fail" because the file is in the resource system,
+        // unless something went wrong during building.
+        Q_ASSERT(false);
+    }
+
     textBrowserAcks->setReadOnly(true);
     textBrowserAcks->setOpenExternalLinks(true);
     textBrowserAcks->moveCursor(QTextCursor::Start);
     ui->ackVerticalLayout->addWidget(textBrowserAcks);
-#else
-    QPlainTextEdit *pte = new QPlainTextEdit();
-    pte->setPlainText(ReadFile_acks.readAll());
-    pte->setReadOnly(true);
-    pte->moveCursor(QTextCursor::Start);
-    ui->ackVerticalLayout->addWidget(pte);
-#endif
 
     /* License */
     f_license.setFileName(":/about/gpl-2.0-standalone.html");
 
-    f_license.open(QFile::ReadOnly | QFile::Text);
-    QTextStream ReadFile_license(&f_license);
-
-    ui->textBrowserLicense->setHtml(ReadFile_license.readAll());
+    if (f_license.open(QFile::ReadOnly | QFile::Text)) {
+        QTextStream ReadFile_license(&f_license);
+        ui->textBrowserLicense->setHtml(ReadFile_license.readAll());
+    } else {
+        // "Cannot fail" because the file is in the resource system,
+        // unless something went wrong during building.
+        Q_ASSERT(false);
+    }
     ui->textBrowserLicense->moveCursor(QTextCursor::Start);
 }
 
@@ -474,7 +493,7 @@ void AboutDialog::showEvent(QShowEvent * event)
 
 void AboutDialog::updateWiresharkText()
 {
-    QString vcs_version_info_str = is_packet_configuration_namespace() ? get_ws_vcs_version_info() : get_lr_vcs_version_info();
+    QString vcs_version_info_str = application_flavor_is_wireshark() ? get_ws_vcs_version_info() : get_ss_vcs_version_info();
     QString copyright_info_str = get_copyright_info();
     QString license_info_str = get_license_info();
     QString comp_info_str = gstring_free_to_qbytearray(get_compiled_version_info(gather_wireshark_qt_compiled_info));
@@ -482,12 +501,17 @@ void AboutDialog::updateWiresharkText()
 
     QString message = ColorUtils::themeLinkStyle();
 
+    /* Convert newlines in the version strings to html <br/>*/
+    //comp_info_str = html_escape(comp_info_str);
+    //comp_info_str.replace("\n", "<br/>");
+    //runtime_info_str = html_escape(runtime_info_str);
+    //runtime_info_str.replace("\n", "<br/>");
     /* Construct the message string */
     message += "<p>Version " + html_escape(vcs_version_info_str) + ".</p>\n";
     message += "<p>" + html_escape(copyright_info_str) + "</p>\n";
     message += "<p>" + html_escape(license_info_str) + "</p>\n";
-    message += "<p>" + html_escape(comp_info_str) + "</p>\n";
-    message += "<p>" + html_escape(runtime_info_str) + "</p>\n";
+    message += "<pre>" + html_escape(comp_info_str) + "</pre>\n";
+    message += "<pre>" + html_escape(runtime_info_str) + "</pre>\n";
     message += "<p>Check the man page and <a href=https://www.wireshark.org>www.wireshark.org</a> "
                "for more information.</p>\n";
     ui->pte_wireshark->setHtml(message);
@@ -531,12 +555,12 @@ void AboutDialog::urlDoubleClicked(const QModelIndex &idx)
     if (! QDir(urlText).exists())
     {
         if (QMessageBox::question(this, tr("The directory does not exist"),
-                          QString(tr("Should the directory %1 be created?").arg(urlText))) == QMessageBox::Yes)
+                          tr("Should the directory %1 be created?").arg(urlText)) == QMessageBox::Yes)
         {
             if (! QDir().mkpath(urlText))
             {
                 QMessageBox::warning(this, tr("The directory could not be created"),
-                                     QString(tr("The directory %1 could not be created.").arg(urlText)));
+                                     tr("The directory %1 could not be created.").arg(urlText));
             }
         }
     }
@@ -659,7 +683,7 @@ void AboutDialog::copyActionTriggered(bool copyRow)
                 row << tree->model()->data(dataIdx).toString();
             }
 
-            clipdata.append(row.join("\t\t").append("\n"));
+            clipdata.append(row.join("\t").append("\n"));
 
             visitedRows << index.row();
         }

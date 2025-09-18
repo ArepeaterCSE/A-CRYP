@@ -229,6 +229,7 @@
      </property>
      <addaction name="actionHelpMPWireshark"/>
      <addaction name="actionHelpMPWireshark_Filter"/>
+     <addaction name="actionHelpMPWireshark_FilterReference"/>
      <addaction name="separator"/>
      <addaction name="actionHelpMPCapinfos"/>
      <addaction name="actionHelpMPDumpcap"/>
@@ -265,6 +266,8 @@
     <addaction name="actionGoLastPacket"/>
     <addaction name="actionGoNextConversationPacket"/>
     <addaction name="actionGoPreviousConversationPacket"/>
+    <addaction name="actionGoFirstConversationPacket"/>
+    <addaction name="actionGoLastConversationPacket"/>
     <addaction name="actionGoNextHistoryPacket"/>
     <addaction name="actionGoPreviousHistoryPacket"/>
     <addaction name="separator"/>
@@ -391,6 +394,7 @@
     <addaction name="menuInternals"/>
     <addaction name="separator"/>
     <addaction name="actionViewShowPacketInNewWindow"/>
+    <addaction name="actionViewRedissect"/>
     <addaction name="actionViewReload_as_File_Format_or_Capture"/>
     <addaction name="actionViewReload"/>
    </widget>
@@ -554,6 +558,7 @@
     <addaction name="actionStatisticsEndpoints"/>
     <addaction name="actionStatisticsPacketLengths"/>
     <addaction name="actionStatisticsIOGraph"/>
+    <addaction name="actionStatisticsPlot"/>
     <addaction name="menuServiceResponseTime"/>
     <addaction name="separator"/>
     <addaction name="actionStatistics_REGISTER_STAT_GROUP_UNSORTED"/>
@@ -659,6 +664,7 @@
      <addaction name="actionCopyListAsText"/>
      <addaction name="actionCopyListAsCSV"/>
      <addaction name="actionCopyListAsYAML"/>
+     <addaction name="actionCopyListAsHTML"/>
      <addaction name="separator"/>
      <addaction name="actionCopyAllVisibleItems"/>
      <addaction name="actionCopyAllVisibleSelectedTreeItems"/>
@@ -772,6 +778,7 @@
    <addaction name="actionFileSave"/>
    <addaction name="actionFileClose"/>
    <addaction name="actionViewReload"/>
+   <!-- XXX - Need an icon <addaction name="actionViewRedissect"/> -->
    <addaction name="separator"/>
    <addaction name="actionEditFindPacket"/>
    <addaction name="actionGoPreviousPacket"/>
@@ -920,6 +927,11 @@
   <action name="actionHelpMPWireshark_Filter">
    <property name="text">
     <string>Display Filters</string>
+   </property>
+  </action>
+  <action name="actionHelpMPWireshark_FilterReference">
+   <property name="text">
+    <string>Display Filter Reference</string>
    </property>
   </action>
   <action name="actionHelpMPTShark">
@@ -1096,6 +1108,22 @@
     <string notr="true">Ctrl+End</string>
    </property>
   </action>
+  <action name="actionGoFirstConversationPacket">
+   <property name="text">
+    <string>First Packet in Conversation</string>
+   </property>
+   <property name="toolTip">
+    <string>Go to the first packet in this conversation</string>
+   </property>
+  </action>
+  <action name="actionGoLastConversationPacket">
+   <property name="text">
+    <string>Last Packet in Conversation</string>
+   </property>
+   <property name="toolTip">
+    <string>Go to the last packet in this conversation</string>
+   </property>
+  </action>
   <action name="actionViewExpandSubtrees">
    <property name="enabled">
     <bool>false</bool>
@@ -1245,6 +1273,11 @@
     <string>Previous File</string>
    </property>
   </action>
+  <action name="actionViewRedissect">
+   <property name="text">
+    <string>Redissect Packets</string>
+   </property>
+  </action>
   <action name="actionViewReload">
    <property name="text">
     <string>&amp;Reload</string>
@@ -1368,6 +1401,11 @@
   <action name="actionCopyListAsYAML">
    <property name="text">
     <string>As &amp;YAML</string>
+   </property>
+  </action>
+  <action name="actionCopyListAsHTML">
+   <property name="text">
+    <string>As &amp;HTML</string>
    </property>
   </action>
   <action name="actionCopyAllVisibleItems">
@@ -2111,6 +2149,14 @@
     <string>Create graphs based on display filter fields</string>
    </property>
   </action>
+  <action name="actionStatisticsPlot">
+   <property name="text">
+    <string>Plots</string>
+   </property>
+   <property name="toolTip">
+    <string>Plot display filter fields over time</string>
+   </property>
+  </action>
   <action name="actionViewMainToolbar">
    <property name="checkable">
     <bool>true</bool>
@@ -2321,7 +2367,7 @@
     <bool>true</bool>
    </property>
    <property name="text">
-    <string>UTC Date and Time of Day (1970-01-01 01:02:03.123456)</string>
+    <string>UTC Date and Time of Day (1970-01-01 01:02:03.123456Z)</string>
    </property>
    <property name="toolTip">
     <string>Show packet times as the UTC date and time of day.</string>
@@ -2335,7 +2381,7 @@
     <bool>true</bool>
    </property>
    <property name="text">
-    <string>UTC Year, Day of Year, and Time of Day (1970/001 01:02:03.123456)</string>
+    <string>UTC Year, Day of Year, and Time of Day (1970/001 01:02:03.123456Z)</string>
    </property>
    <property name="toolTip">
     <string>Show packet times as the UTC year, day of the year and time of day.</string>
@@ -2346,7 +2392,7 @@
     <bool>true</bool>
    </property>
    <property name="text">
-    <string>UTC Time of Day (01:02:03.123456)</string>
+    <string>UTC Time of Day (01:02:03.123456Z)</string>
    </property>
    <property name="toolTip">
     <string>Show packet times as the UTC time of day.</string>

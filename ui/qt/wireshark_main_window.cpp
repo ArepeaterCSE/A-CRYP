@@ -24,15 +24,12 @@ DIAG_ON(frame-larger-than=)
 #include <wsutil/filesystem.h>
 #include <wsutil/wslog.h>
 #include <wsutil/ws_assert.h>
-#include <wsutil/version_info.h>
 #include <epan/prefs.h>
 #include <epan/stats_tree_priv.h>
 #include <epan/plugin_if.h>
 #include <epan/export_object.h>
-#include <frame_tvbuff.h>
 
 #include "ui/iface_toolbar.h"
-#include "ui/commandline.h"
 
 #ifdef HAVE_LIBPCAP
 #include "ui/capture.h"
@@ -50,7 +47,7 @@ DIAG_ON(frame-larger-than=)
 #include "ui/util.h"
 #include "ui/preference_utils.h"
 
-#include "byte_view_tab.h"
+#include "data_source_tab.h"
 #ifdef HAVE_LIBPCAP
 #include "capture_options_dialog.h"
 #endif
@@ -90,7 +87,6 @@ DIAG_ON(frame-larger-than=)
 #include <QMetaObject>
 #include <QMimeData>
 #include <QTabWidget>
-#include <QTextCodec>
 #include <QToolButton>
 #include <QTreeWidget>
 #include <QUrl>
@@ -321,6 +317,21 @@ QMenu* WiresharkMainWindow::findOrAddMenu(QMenu *parent_menu, const QStringList&
     return parent_menu;
 }
 
+QMenu* WiresharkMainWindow::findOrAddMenubar(const QString menu_text) {
+    QMenu *parent_menu = Q_NULLPTR;
+    for (auto const & action : main_ui_->menuBar->actions()) {
+        if (action->text() == menu_text.trimmed()) {
+            parent_menu = action->menu();
+            break;
+        }
+    }
+    if (!parent_menu) {
+        // If we get here the menu entry was not found, add a sub menu
+        parent_menu = main_ui_->menuBar->addMenu(menu_text.trimmed());
+    }
+    return parent_menu;
+}
+
 WiresharkMainWindow::WiresharkMainWindow(QWidget *parent) :
     MainWindow(parent),
     main_ui_(new Ui::WiresharkMainWindow),
@@ -333,8 +344,7 @@ WiresharkMainWindow::WiresharkMainWindow(QWidget *parent) :
     freeze_focus_(NULL),
     was_maximized_(false),
     capture_stopping_(false),
-    capture_filter_valid_(false),
-    use_capturing_title_(false)
+    capture_filter_valid_(false)
 #ifdef HAVE_LIBPCAP
     , capture_options_dialog_(NULL)
     , info_data_()
@@ -350,10 +360,10 @@ WiresharkMainWindow::WiresharkMainWindow(QWidget *parent) :
     }
     gbl_cur_main_window_ = this;
 #ifdef HAVE_LIBPCAP
+    info_data_.ui.ui = this;
     capture_input_init(&cap_session_, CaptureFile::globalCapFile());
 #endif
 
-    findTextCodecs();
     // setpUi calls QMetaObject::connectSlotsByName(this). connectSlotsByName
     // iterates over *all* of our children, looking for matching "on_" slots.
     // The fewer children we have at this point the better.
@@ -564,7 +574,7 @@ main_ui_->goToLineEdit->setValidator(goToLineQiv);
     connect(mainApp, &WiresharkApplication::captureActive,
             this, &WiresharkMainWindow::captureActive);
 
-    byte_view_tab_ = new ByteViewTab(&master_split_);
+    data_source_tab_ = new DataSourceTab(&master_split_);
 
     // Packet list and proto tree must exist before these are called.
     setMenusForSelectedPacket();
@@ -643,8 +653,8 @@ main_ui_->goToLineEdit->setValidator(goToLineQiv);
     connect(packet_list_, &PacketList::packetDissectionChanged, this, &WiresharkMainWindow::redissectPackets);
     connect(packet_list_, &PacketList::showColumnPreferences, this, &WiresharkMainWindow::showPreferencesDialog);
     connect(packet_list_, &PacketList::showProtocolPreferences, this, &WiresharkMainWindow::showPreferencesDialog);
-    connect(packet_list_, SIGNAL(editProtocolPreference(preference*, pref_module*)),
-            main_ui_->preferenceEditorFrame, SLOT(editPreference(preference*, pref_module*)));
+    connect(packet_list_, SIGNAL(editProtocolPreference(pref_t*,module_t*)),
+            main_ui_->preferenceEditorFrame, SLOT(editPreference(pref_t*,module_t*)));
     connect(packet_list_, &PacketList::editColumn, this, &WiresharkMainWindow::showColumnEditor);
     connect(main_ui_->columnEditorFrame, &ColumnEditorFrame::columnEdited, packet_list_, &PacketList::columnsChanged);
     connect(packet_list_, &QAbstractItemView::doubleClicked, this, [=](const QModelIndex &){ openPacketDialog(); });
@@ -652,8 +662,8 @@ main_ui_->goToLineEdit->setValidator(goToLineQiv);
 
     connect(proto_tree_, &ProtoTree::openPacketInNewWindow, this, &WiresharkMainWindow::openPacketDialog);
     connect(proto_tree_, &ProtoTree::showProtocolPreferences, this, &WiresharkMainWindow::showPreferencesDialog);
-    connect(proto_tree_, SIGNAL(editProtocolPreference(preference*, pref_module*)),
-            main_ui_->preferenceEditorFrame, SLOT(editPreference(preference*, pref_module*)));
+    connect(proto_tree_, SIGNAL(editProtocolPreference(pref_t*,module_t*)),
+            main_ui_->preferenceEditorFrame, SLOT(editPreference(pref_t*,module_t*)));
 
     connect(main_ui_->statusBar, &MainStatusBar::showExpertInfo, this, [=]() {
         statCommandExpertInfo(NULL, NULL);
@@ -701,6 +711,7 @@ main_ui_->goToLineEdit->setValidator(goToLineQiv);
     /* Show tooltips on menu items that go to websites */
     main_ui_->actionHelpMPWireshark->setToolTip(gchar_free_to_qstring(topic_action_url(LOCALPAGE_MAN_WIRESHARK)));
     main_ui_->actionHelpMPWireshark_Filter->setToolTip(gchar_free_to_qstring(topic_action_url(LOCALPAGE_MAN_WIRESHARK_FILTER)));
+    main_ui_->actionHelpMPWireshark_FilterReference->setToolTip(gchar_free_to_qstring(topic_action_url(ONLINEPAGE_DFILTER_REF)));
     main_ui_->actionHelpMPCapinfos->setToolTip(gchar_free_to_qstring(topic_action_url(LOCALPAGE_MAN_CAPINFOS)));
     main_ui_->actionHelpMPDumpcap->setToolTip(gchar_free_to_qstring(topic_action_url(LOCALPAGE_MAN_DUMPCAP)));
     main_ui_->actionHelpMPEditcap->setToolTip(gchar_free_to_qstring(topic_action_url(LOCALPAGE_MAN_EDITCAP)));
@@ -711,19 +722,20 @@ main_ui_->goToLineEdit->setValidator(goToLineQiv);
     main_ui_->actionHelpMPTShark->setToolTip(gchar_free_to_qstring(topic_action_url(LOCALPAGE_MAN_TSHARK)));
 
     main_ui_->actionHelpContents->setToolTip(gchar_free_to_qstring(topic_action_url(HELP_CONTENT)));
-    main_ui_->actionHelpWebsite->setToolTip(gchar_free_to_qstring(topic_action_url(ONLINEPAGE_HOME)));
+    main_ui_->actionHelpWebsite->setToolTip(gchar_free_to_qstring(topic_action_url(ONLINEPAGE_WIRESHARK_HOME)));
     main_ui_->actionHelpFAQ->setToolTip(gchar_free_to_qstring(topic_action_url(ONLINEPAGE_FAQ)));
     main_ui_->actionHelpAsk->setToolTip(gchar_free_to_qstring(topic_action_url(ONLINEPAGE_ASK)));
-    main_ui_->actionHelpDownloads->setToolTip(gchar_free_to_qstring(topic_action_url(ONLINEPAGE_DOWNLOAD)));
-    main_ui_->actionHelpWiki->setToolTip(gchar_free_to_qstring(topic_action_url(ONLINEPAGE_WIKI)));
+    main_ui_->actionHelpDownloads->setToolTip(gchar_free_to_qstring(topic_action_url(ONLINEPAGE_WIRESHARK_DOWNLOAD)));
+    main_ui_->actionHelpWiki->setToolTip(gchar_free_to_qstring(topic_action_url(ONLINEPAGE_WIRESHARK_WIKI)));
     main_ui_->actionHelpSampleCaptures->setToolTip(gchar_free_to_qstring(topic_action_url(ONLINEPAGE_SAMPLE_CAPTURES)));
+    main_ui_->actionHelpReleaseNotes->setToolTip(gchar_free_to_qstring(topic_action_url(LOCALPAGE_WIRESHARK_RELEASE_NOTES)));
 
     showWelcome();
 }
 
 WiresharkMainWindow::~WiresharkMainWindow()
 {
-    disconnect(main_ui_->mainStack, 0, 0, 0);
+    disconnect(main_ui_->mainStack, &QStackedWidget::currentChanged, this, &WiresharkMainWindow::mainStackChanged);
     if (previous_focus_ != nullptr) {
         disconnect(previous_focus_, &QWidget::destroyed, this, &WiresharkMainWindow::resetPreviousFocus);
     }
@@ -850,9 +862,16 @@ void WiresharkMainWindow::removeInterfaceToolbar(const char *menu_title)
 
 void WiresharkMainWindow::updateStyleSheet()
 {
+    // TODO: The event type QEvent::ApplicationPaletteChange is sent to all
+    // top-level windows, which propagate QEvent::PaletteChange events to
+    // all children - but not to children that use style sheets.
+    //
+    // Workaround this by updating the style sheets manually for all child
+    // widgets that have style sheets that do depend on the application
+    // palette (generally whether the theme is dark or not.) Some of these
+    // widgets only have style sheets that vary with whether theme is dark
+    // on macOS. (XXX - We could just update them all anyway.)
 #ifdef Q_OS_MAC
-    // TODO: The event type QEvent::ApplicationPaletteChange is not sent to all child widgets.
-    // Workaround this by doing it manually for all AccordionFrame.
     main_ui_->addressEditorFrame->updateStyleSheet();
     main_ui_->columnEditorFrame->updateStyleSheet();
     main_ui_->filterExpressionFrame->updateStyleSheet();
@@ -860,9 +879,9 @@ void WiresharkMainWindow::updateStyleSheet()
     main_ui_->preferenceEditorFrame->updateStyleSheet();
     main_ui_->searchFrame->updateStyleSheet();
 
-    df_combo_box_->updateStyleSheet();
     welcome_page_->updateStyleSheets();
 #endif
+    df_combo_box_->updateStyleSheet();
 }
 
 bool WiresharkMainWindow::eventFilter(QObject *obj, QEvent *event) {
@@ -906,7 +925,7 @@ void WiresharkMainWindow::keyPressEvent(QKeyEvent *event) {
     }
 
     if (mainApp->focusWidget() == main_ui_->goToLineEdit) {
-        if (event->modifiers() == Qt::NoModifier) {
+        if (event->modifiers() == Qt::NoModifier || event->modifiers() == Qt::KeypadModifier) {
             if (event->key() == Qt::Key_Escape) {
                 goToCancelClicked();
             } else if (event->key() == Qt::Key_Enter || event->key() == Qt::Key_Return) {
@@ -932,7 +951,17 @@ void WiresharkMainWindow::closeEvent(QCloseEvent *event) {
 
     /* If we're in the middle of stopping a capture, don't do anything;
        the user can try deleting the window after the capture stops. */
+    /* Note the ordinary File->Quit menu item is disabled but it's always
+     * possible to close via other means (e.g. the window title bar.)
+     */
     if (capture_stopping_) {
+        /* What if Wireshark is far behind the capture file and stopping is
+           taking a long time? (#19831) We could set the capture file state
+           to FILE_READ_ABORTED to make it stop quicker, but we might need to
+           warn about unsaved packets. We don't know if we're waiting to save
+           in testCaptureFileClose() having already warned about that, or if
+           the capture was stopped via other means. Call testCaptureFileClose
+           with special handling if capture_stopping_ is true? */
         event->ignore();
         return;
     }
@@ -1217,7 +1246,7 @@ void WiresharkMainWindow::mergeCaptureFile()
                  * Format the message.
                  */
                 display_basename = g_filename_display_basename(capture_file_.capFile()->filename);
-                msg_dialog.setText(QString(tr("Save changes in \"%1\" before merging?")).arg(display_basename));
+                msg_dialog.setText(tr("Save changes in \"%1\" before merging?").arg(display_basename));
                 g_free(display_basename);
                 msg_dialog.setInformativeText(tr("Changes must be saved before the files can be merged."));
             }
@@ -1257,7 +1286,7 @@ void WiresharkMainWindow::mergeCaptureFile()
                    selection box again once they dismiss the alert. */
                 // Similar to commandline_info.jfilter section in main().
                 QMessageBox::warning(this, tr("Invalid Read Filter"),
-                                     QString(tr("The filter expression %1 isn't a valid read filter. (%2).").arg(read_filter, df_err->msg)),
+                                     tr("The filter expression \"%1\" isn't a valid read filter.\n(%2).").arg(read_filter, df_err->msg),
                                      QMessageBox::Ok);
                 df_error_free(&df_err);
                 continue;
@@ -1659,7 +1688,7 @@ void WiresharkMainWindow::exportSelectedPackets() {
             char *display_basename = g_filename_display_basename(qUtf8Printable(file_name));
 
             msg_box.setIcon(QMessageBox::Critical);
-            msg_box.setText(QString(tr("Unable to export to \"%1\".").arg(display_basename)));
+            msg_box.setText(tr("Unable to export to \"%1\".").arg(display_basename));
             msg_box.setInformativeText(tr("You cannot export packets to the current capture file."));
             msg_box.setStandardButtons(QMessageBox::Ok);
             msg_box.setDefaultButton(QMessageBox::Ok);
@@ -1748,6 +1777,12 @@ bool WiresharkMainWindow::testCaptureFileClose(QString before_what, FileCloseCon
 
     if (!capture_file_.capFile() || capture_file_.capFile()->state == FILE_CLOSED)
         return true; /* Already closed, nothing to do */
+    // XXX - capture_file_.capFile() returns NULL for a pending (not yet opened)
+    // file in non real time mode. That's what we want for most of Wireshark
+    // (because the capture_file* struct isn't fully set up crashes and other
+    // oddities can occur, see #4035), but we need to examine it here.
+    // We could use CaptureFile::globalCapFile(), or add a new member that
+    // returns the capture_file* when it's pending but not when closed.
 
     if (capture_file_.capFile()->read_lock) {
         /*
@@ -1755,6 +1790,17 @@ bool WiresharkMainWindow::testCaptureFileClose(QString before_what, FileCloseCon
          * that would crash and burn "cf_read", so stop early. Ideally all
          * callers should be modified to check this condition and act
          * accordingly (ignore action or queue it up), so print a warning.
+         *
+         * setMenusForCaptureFile() disables most of the ways to reach
+         * here (like Reload, Reload as File Format) when reading an file
+         * (offline or live capture). Reload Lua Plugins is disabled and
+         * enabled in a different place (because reloading Lua plugins
+         * makes sense when there's no capture file, unlike those options),
+         * although it's disabled while reading an offline file, not a live
+         * capture (reloading Lua plugins only requires closing the file
+         * if the current file is opened with a Lua FileHandler registered
+         * to wiretap, which isn't the case with live captures as they only
+         * use pcap and pcapng.)
          */
         ws_warning("Refusing to close \"%s\" which is being read.", capture_file_.capFile()->filename);
         return false;
@@ -1776,6 +1822,9 @@ bool WiresharkMainWindow::testCaptureFileClose(QString before_what, FileCloseCon
 
     if (prefs.gui_ask_unsaved) {
         if (cf_has_unsaved_data(capture_file_.capFile())) {
+            // XXX - What if this a capture_in_progress in non real time mode?
+            // Then the capture file isn't open and so it doesn't report
+            // unsaved data. We need to check the captureSession count_pending.
             if (context == Update) {
                 // We're being called from the software update window;
                 // don't spawn yet another dialog. Just try again later.
@@ -1796,7 +1845,7 @@ bool WiresharkMainWindow::testCaptureFileClose(QString before_what, FileCloseCon
             QPushButton *discard_button;
 
             msg_dialog.setIcon(QMessageBox::Question);
-            msg_dialog.setWindowTitle("Unsaved packets" UTF8_HORIZONTAL_ELLIPSIS);
+            msg_dialog.setWindowTitle(tr("Unsaved packets…"));
 
             /* This file has unsaved data or there's a capture in
                progress; ask the user whether to save the data. */
@@ -1915,9 +1964,9 @@ bool WiresharkMainWindow::testCaptureFileClose(QString before_what, FileCloseCon
             if (msg_dialog.clickedButton() == save_button) {
 #ifdef HAVE_LIBPCAP
                 /* If there's a capture in progress, we have to stop the capture
-                   and then do the save. */
+                   and then do the save. Wait until we dissect all the packets. */
                 if (capture_in_progress)
-                    captureStop();
+                    captureStop(false);
 #endif
                 /* Save the file and close it */
                 // XXX if no packets were captured, any unsaved comments set by
@@ -1948,9 +1997,10 @@ bool WiresharkMainWindow::testCaptureFileClose(QString before_what, FileCloseCon
     if (do_close_file) {
 #ifdef HAVE_LIBPCAP
         /* If there's a capture in progress, we have to stop the capture
-           and then do the close. */
+           and then do the close. We don't care about unsaved packets,
+           so we can abort the read. */
         if (capture_in_progress)
-            captureStop();
+            captureStop(true);
         else if (capture_file_.capFile() && capture_file_.capFile()->state == FILE_READ_IN_PROGRESS) {
             /*
              * When an offline capture is being read, mark it as aborted.
@@ -1960,6 +2010,9 @@ bool WiresharkMainWindow::testCaptureFileClose(QString before_what, FileCloseCon
              * call chain. (update_progress_dlg can end up processing the Quit
              * event from the user which then ends up here.)
              * See also the above "read_lock" check.
+             *
+             * XXX - How do we get here with FILE_READ_IN_PROGRESS state but
+             * read_lock false? Some time between cf_open and cf_read?
              */
             capture_file_.capFile()->state = FILE_READ_ABORTED;
             return true;
@@ -1977,62 +2030,15 @@ bool WiresharkMainWindow::testCaptureFileClose(QString before_what, FileCloseCon
     return true; /* File closed */
 }
 
-void WiresharkMainWindow::captureStop() {
+void WiresharkMainWindow::captureStop(bool discard) {
+    if (discard && capture_file_.capFile()) {
+        capture_file_.capFile()->state = FILE_READ_ABORTED;
+    }
     stopCapture();
 
-    while (capture_file_.capFile() && (capture_file_.capFile()->state == FILE_READ_IN_PROGRESS ||
-                                       capture_file_.capFile()->state == FILE_READ_PENDING)) {
+    while (capture_file_.capFile() && (capture_file_.capFile()->state != FILE_READ_DONE &&
+                                       capture_file_.capFile()->state != FILE_CLOSED)) {
         WiresharkApplication::processEvents();
-    }
-}
-
-void WiresharkMainWindow::findTextCodecs() {
-    const QList<int> mibs = QTextCodec::availableMibs();
-    QRegularExpression ibmRegExp("^IBM([0-9]+).*$");
-    QRegularExpression iso8859RegExp("^ISO-8859-([0-9]+).*$");
-    QRegularExpression windowsRegExp("^WINDOWS-([0-9]+).*$");
-    QRegularExpressionMatch match;
-    for (int mib : mibs) {
-        QTextCodec *codec = QTextCodec::codecForMib(mib);
-        // QTextCodec::availableMibs() returns a list of hard-coded MIB
-        // numbers, it doesn't check if they are really available. ICU data may
-        // not have been compiled with support for all encodings.
-        if (!codec) {
-            continue;
-        }
-
-        QString key = codec->name().toUpper();
-        char rank;
-
-        if (key.localeAwareCompare("IBM") < 0) {
-            rank = 1;
-        } else if ((match = ibmRegExp.match(key)).hasMatch()) {
-            rank = match.captured(1).size(); // Up to 5
-        } else if (key.localeAwareCompare("ISO-8859-") < 0) {
-            rank = 6;
-        } else if ((match = iso8859RegExp.match(key)).hasMatch()) {
-            rank = 6 + match.captured(1).size(); // Up to 6 + 2
-        } else if (key.localeAwareCompare("WINDOWS-") < 0) {
-            rank = 9;
-        } else if ((match = windowsRegExp.match(key)).hasMatch()) {
-            rank = 9 + match.captured(1).size(); // Up to 9 + 4
-        } else {
-            rank = 14;
-        }
-        // This doesn't perfectly well order the IBM codecs because it's
-        // annoying to properly place IBM00858 and IBM00924 in the middle of
-        // code page numbers not zero padded to 5 digits.
-        // We could manipulate the key further to have more commonly used
-        // charsets earlier. IANA MIB ordering would be unexpected:
-        // https://www.iana.org/assignments/character-sets/character-sets.xml
-        // For data about use in HTTP (other protocols can be quite different):
-        // https://w3techs.com/technologies/overview/character_encoding
-
-        key.prepend(char('0' + rank));
-        // We use a map here because, due to backwards compatibility,
-        // the same QTextCodec may be returned for multiple MIBs, which
-        // happens for GBK/GB2312, EUC-KR/windows-949/UHC, and others.
-        text_codec_map_.insert(key, codec);
     }
 }
 
@@ -2073,6 +2079,8 @@ void WiresharkMainWindow::initMainToolbarIcons()
     main_ui_->actionGoPreviousConversationPacket->setShortcut(QKeySequence(Qt::META | Qt::Key_Comma));
     main_ui_->actionGoNextConversationPacket->setShortcut(QKeySequence(Qt::META | Qt::Key_Period));
 #endif
+    main_ui_->actionGoFirstConversationPacket->setIcon(StockIcon("go-first"));
+    main_ui_->actionGoLastConversationPacket->setIcon(StockIcon("go-last"));
     main_ui_->actionGoPreviousHistoryPacket->setIcon(StockIcon("go-previous"));
     main_ui_->actionGoNextHistoryPacket->setIcon(StockIcon("go-next"));
     main_ui_->actionGoAutoScroll->setIcon(StockIcon("x-stay-last"));
@@ -2088,6 +2096,8 @@ void WiresharkMainWindow::initMainToolbarIcons()
     main_ui_->actionViewResizeColumns->setIcon(StockIcon("x-resize-columns"));
     main_ui_->actionViewResetLayout->setIcon(StockIcon("x-reset-layout_2"));
     main_ui_->actionViewReload->setIcon(StockIcon("x-capture-file-reload"));
+    // XXX - What icon to use?
+    //main_ui_->actionViewRedissect->setIcon(StockIcon("x-capture-file-reload"));
 
     main_ui_->actionNewDisplayFilterExpression->setIcon(StockIcon("list-add"));
 }
@@ -2099,7 +2109,7 @@ void WiresharkMainWindow::initShowHideMainWidgets()
     }
 
     show_hide_actions_ = new QActionGroup(this);
-    QMap<QAction *, QWidget *> shmw_actions;
+    QHash<QAction *, QWidget *> shmw_actions;
 
     show_hide_actions_->setExclusive(false);
     shmw_actions[main_ui_->actionViewMainToolbar] = main_ui_->mainToolBar;
@@ -2110,7 +2120,7 @@ void WiresharkMainWindow::initShowHideMainWidgets()
     shmw_actions[main_ui_->actionViewStatusBar] = main_ui_->statusBar;
     shmw_actions[main_ui_->actionViewPacketList] = packet_list_;
     shmw_actions[main_ui_->actionViewPacketDetails] = proto_tree_;
-    shmw_actions[main_ui_->actionViewPacketBytes] = byte_view_tab_;
+    shmw_actions[main_ui_->actionViewPacketBytes] = data_source_tab_;
     shmw_actions[main_ui_->actionViewPacketDiagram] = packet_diagram_;
 
     foreach(QAction *shmwa, shmw_actions.keys()) {
@@ -2189,6 +2199,7 @@ void WiresharkMainWindow::initFreezeActions()
     QList<QAction *> freeze_actions = QList<QAction *>()
             << main_ui_->actionFileClose
             << main_ui_->actionViewReload
+            << main_ui_->actionViewRedissect
             << main_ui_->actionEditMarkSelected
             << main_ui_->actionEditMarkAllDisplayed
             << main_ui_->actionEditUnmarkAllDisplayed
@@ -2213,6 +2224,11 @@ void WiresharkMainWindow::initConversationMenus()
             << main_ui_->actionViewColorizeConversation5 << main_ui_->actionViewColorizeConversation6
             << main_ui_->actionViewColorizeConversation7 << main_ui_->actionViewColorizeConversation8
             << main_ui_->actionViewColorizeConversation9 << main_ui_->actionViewColorizeConversation10;
+
+    packet_list_->conversationMenu()->clear();
+    packet_list_->colorizeMenu()->clear();
+    proto_tree_->colorizeMenu()->clear();
+    main_ui_->menuConversationFilter->clear();
 
     for (GList *conv_filter_list_entry = packet_conv_filter_list; conv_filter_list_entry; conv_filter_list_entry = gxx_list_next(conv_filter_list_entry)) {
         // Main menu items
@@ -2247,6 +2263,11 @@ void WiresharkMainWindow::initConversationMenus()
 
         // Proto tree conversation menu is filled in in ProtoTree::contextMenuEvent.
         // We should probably do that here.
+        // XXX - Or we should create all the menus in the contextMenuEvents.
+        // Note that the packet list and proto tree menu items created here are
+        // not updated automatically on language change. (The main menu items,
+        // as members of main_ui_ are, in WiresharkMainWindow::changeEvent,)
+        // #19997
     }
 
     // Proto tree colorization items
@@ -2345,119 +2366,6 @@ void WiresharkMainWindow::setTitlebarForCaptureFile()
     updateTitlebar();
 }
 
-QString WiresharkMainWindow::replaceWindowTitleVariables(QString title)
-{
-    title.replace("%P", get_profile_name());
-    title.replace("%V", get_ws_vcs_version_info());
-
-#ifdef HAVE_LIBPCAP
-    if (global_commandline_info.capture_comments) {
-        // Use the first capture comment from command line.
-        title.replace("%C", (char *)g_ptr_array_index(global_commandline_info.capture_comments, 0));
-    } else {
-        // No capture comment.
-        title.remove("%C");
-    }
-#else
-    title.remove("%C");
-#endif
-
-    if (title.contains("%F")) {
-        // %F is file path of the capture file.
-        if (capture_file_.capFile()) {
-            // get_dirname() will overwrite the argument so make a copy first
-            char *filename = g_strdup(capture_file_.capFile()->filename);
-            QString file(get_dirname(filename));
-            g_free(filename);
-#ifndef _WIN32
-            // Substitute HOME with ~
-            QString homedir(g_getenv("HOME"));
-            if (!homedir.isEmpty()) {
-                homedir.remove(QRegularExpression("[/]+$"));
-                file.replace(homedir, "~");
-            }
-#endif
-            title.replace("%F", file);
-        } else {
-            // No file loaded, no folder name
-            title.remove("%F");
-        }
-    }
-
-    if (title.contains("%S")) {
-        // %S is a conditional separator (" - ") that only shows when surrounded by variables
-        // with values or static text. Remove repeating, leading and trailing separators.
-        title.replace(QRegularExpression("(%S)+"), "%S");
-        title.remove(QRegularExpression("^%S|%S$"));
-#ifdef __APPLE__
-        // On macOS we separate with a unicode em dash
-        title.replace("%S", " " UTF8_EM_DASH " ");
-#else
-        title.replace("%S", " - ");
-#endif
-    }
-
-    return title;
-}
-
-void WiresharkMainWindow::setWSWindowTitle(QString title)
-{
-    if (title.isEmpty()) {
-        title = tr("The Wireshark Network Analyzer");
-    }
-
-    if (prefs.gui_prepend_window_title && prefs.gui_prepend_window_title[0]) {
-        QString custom_title = replaceWindowTitleVariables(prefs.gui_prepend_window_title);
-        if (custom_title.length() > 0) {
-            title.prepend(QString("[%1] ").arg(custom_title));
-        }
-    }
-
-    if (prefs.gui_window_title && prefs.gui_window_title[0]) {
-        QString custom_title = replaceWindowTitleVariables(prefs.gui_window_title);
-        if (custom_title.length() > 0) {
-#ifdef __APPLE__
-            // On macOS we separate the titles with a unicode em dash
-            title.append(QString(" %1 %2").arg(UTF8_EM_DASH).arg(custom_title));
-#else
-            title.append(QString(" [%1]").arg(custom_title));
-#endif
-        }
-    }
-
-    setWindowTitle(title);
-    setWindowFilePath(NULL);
-}
-
-void WiresharkMainWindow::setTitlebarForCaptureInProgress()
-{
-    use_capturing_title_ = true;
-    updateTitlebar();
-}
-
-void WiresharkMainWindow::updateTitlebar()
-{
-    if (use_capturing_title_ && capture_file_.capFile()) {
-        setWSWindowTitle(tr("Capturing from %1").arg(cf_get_tempfile_source(capture_file_.capFile())));
-    } else if (capture_file_.capFile() && capture_file_.capFile()->filename) {
-        setWSWindowTitle(QString("[*]%1").arg(capture_file_.fileDisplayName()));
-        //
-        // XXX - on non-Mac platforms, put in the application
-        // name?  Or do so only for temporary files?
-        //
-        if (!capture_file_.capFile()->is_tempfile) {
-            //
-            // Set the file path; that way, for macOS, it'll set the
-            // "proxy icon".
-            //
-            setWindowFilePath(capture_file_.filePath());
-        }
-        setWindowModified(cf_has_unsaved_data(capture_file_.capFile()));
-    } else {
-        /* We have no capture file. */
-        setWSWindowTitle();
-    }
-}
 
 // Menu state
 
@@ -2610,10 +2518,12 @@ void WiresharkMainWindow::setForCapturedPackets(bool have_captured_packets)
     main_ui_->actionViewZoomOut->setEnabled(have_captured_packets);
     main_ui_->actionViewNormalSize->setEnabled(have_captured_packets);
     main_ui_->actionViewResizeColumns->setEnabled(have_captured_packets);
+    main_ui_->actionViewRedissect->setEnabled(have_captured_packets);
 
     main_ui_->actionStatisticsCaptureFileProperties->setEnabled(have_captured_packets);
     main_ui_->actionStatisticsProtocolHierarchy->setEnabled(have_captured_packets);
     main_ui_->actionStatisticsIOGraph->setEnabled(have_captured_packets);
+    main_ui_->actionStatisticsPlot->setEnabled(have_captured_packets);
 }
 
 void WiresharkMainWindow::setMenusForFileSet(bool enable_list_files) {
@@ -2630,11 +2540,6 @@ void WiresharkMainWindow::setWindowIcon(const QIcon &icon) {
     QMainWindow::setWindowIcon(icon);
 }
 
-void WiresharkMainWindow::updateForUnsavedChanges() {
-    updateTitlebar();
-    setMenusForCaptureFile();
-}
-
 void WiresharkMainWindow::changeEvent(QEvent* event)
 {
     if (0 != event)
@@ -2645,6 +2550,9 @@ void WiresharkMainWindow::changeEvent(QEvent* event)
             main_ui_->retranslateUi(this);
             // make sure that the "Clear Menu" item is retranslated
             mainApp->emitAppSignal(WiresharkApplication::RecentCapturesChanged);
+            // make sure that the color actions in the PacketList and ProtoTree
+            // are retranslated
+            initConversationMenus();
             updateTitlebar();
             break;
         case QEvent::LocaleChange: {
@@ -2690,6 +2598,45 @@ void WiresharkMainWindow::setForCaptureInProgress(bool capture_in_progress, bool
     }
 }
 
+void WiresharkMainWindow::addMenusandSubmenus(QAction *action, QMenu *cur_menu)
+{
+    // Allow the creation of submenus. Mimics the behavior of
+    // ui/gtk/main_menubar.c:add_menu_item_to_main_menubar
+    // and GtkUIManager.
+    QStringList menu_path = action->text().split('/');
+
+    while (menu_path.length() > 1) {
+        QString menu_title = menu_path.takeFirst();
+        QMenu *sub_menu = cur_menu->findChild<QMenu *>(menu_title.toLower(), Qt::FindDirectChildrenOnly);
+        if (!sub_menu) {
+            QMenu *new_menu = new QMenu(menu_title, cur_menu);
+            new_menu->setObjectName(menu_title.toLower());
+            if (cur_menu == main_ui_->menuStatistics) {
+                // We currently put them all in the same place.
+                cur_menu->insertMenu(
+                                main_ui_->actionStatistics_REGISTER_STAT_GROUP_UNSORTED,
+                                new_menu);
+            } else {
+                cur_menu->addMenu(new_menu);
+            }
+            cur_menu = new_menu;
+        } else {
+            cur_menu = sub_menu;
+        }
+    }
+
+    action->setText(menu_path.last());
+
+    if (cur_menu == main_ui_->menuStatistics) {
+        // We currently put them all in the same place.
+        cur_menu->insertAction(
+                        main_ui_->actionStatistics_REGISTER_STAT_GROUP_UNSORTED,
+                        action);
+    } else {
+        cur_menu->addAction(action);
+    }
+}
+
 void WiresharkMainWindow::addMenuActions(QList<QAction *> &actions, int menu_group)
 {
     foreach(QAction *action, actions) {
@@ -2703,9 +2650,7 @@ void WiresharkMainWindow::addMenuActions(QList<QAction *> &actions, int menu_gro
             // go before the separator in the group of non protocol-specific
             // actions or after the separator with the protocol-specific
             // actions. We currently put them all in the same place.
-            main_ui_->menuStatistics->insertAction(
-                            main_ui_->actionStatistics_REGISTER_STAT_GROUP_UNSORTED,
-                            action);
+            addMenusandSubmenus(action, main_ui_->menuStatistics);
             break;
         case REGISTER_STAT_GROUP_RESPONSE_TIME:
             main_ui_->menuServiceResponseTime->addAction(action);
@@ -2714,7 +2659,7 @@ void WiresharkMainWindow::addMenuActions(QList<QAction *> &actions, int menu_gro
             main_ui_->menuRSerPool->addAction(action);
             break;
         case REGISTER_TELEPHONY_GROUP_UNSORTED:
-            main_ui_->menuTelephony->addAction(action);
+            addMenusandSubmenus(action, main_ui_->menuTelephony);
             break;
         case REGISTER_TELEPHONY_GROUP_ANSI:
             main_ui_->menuANSI->addAction(action);
@@ -2735,27 +2680,8 @@ void WiresharkMainWindow::addMenuActions(QList<QAction *> &actions, int menu_gro
             main_ui_->menuTelephonySCTP->addAction(action);
             break;
         case REGISTER_TOOLS_GROUP_UNSORTED:
-        {
-            // Allow the creation of submenus. Mimics the behavior of
-            // ui/gtk/main_menubar.c:add_menu_item_to_main_menubar
-            // and GtkUIManager.
-            //
-            // For now we limit the insanity to the "Tools" menu.
-            QStringList menu_path = action->text().split('/');
-            QMenu *cur_menu = main_ui_->menuTools;
-            while (menu_path.length() > 1) {
-                QString menu_title = menu_path.takeFirst();
-                QMenu *submenu = cur_menu->findChild<QMenu *>(menu_title.toLower(), Qt::FindDirectChildrenOnly);
-                if (!submenu) {
-                    submenu = cur_menu->addMenu(menu_title);
-                    submenu->setObjectName(menu_title.toLower());
-                }
-                cur_menu = submenu;
-            }
-            action->setText(menu_path.last());
-            cur_menu->addAction(action);
+            addMenusandSubmenus(action, main_ui_->menuTools);
             break;
-        }
         default:
             // Skip log items.
             return;
@@ -2771,6 +2697,31 @@ void WiresharkMainWindow::addMenuActions(QList<QAction *> &actions, int menu_gro
         }
     }
 }
+
+void WiresharkMainWindow::removeMenusandSubmenus(QAction *action, QMenu *cur_menu)
+{
+    // Allow removal of submenus.
+    QMenu *parent_menu = cur_menu;
+    QStringList menu_path = action->text().split('/');
+
+    while (menu_path.length() > 1) {
+        QString menu_title = menu_path.takeFirst();
+        QMenu *submenu = cur_menu->findChild<QMenu *>(menu_title.toLower(), Qt::FindDirectChildrenOnly);
+        cur_menu = submenu;
+    }
+
+    cur_menu->removeAction(action);
+
+    // Remove empty submenus.
+    while (cur_menu != parent_menu) {
+        if (!cur_menu)
+            break;
+        QMenu *empty_menu = (cur_menu->isEmpty() ? cur_menu : NULL);
+        cur_menu = dynamic_cast<QMenu *>(cur_menu->parent());
+        delete empty_menu;
+    }
+}
+
 void WiresharkMainWindow::removeMenuActions(QList<QAction *> &actions, int menu_group)
 {
     foreach(QAction *action, actions) {
@@ -2778,7 +2729,7 @@ void WiresharkMainWindow::removeMenuActions(QList<QAction *> &actions, int menu_
         case REGISTER_PACKET_ANALYZE_GROUP_UNSORTED:
         case REGISTER_PACKET_STAT_GROUP_UNSORTED:
         case REGISTER_STAT_GROUP_GENERIC:
-            main_ui_->menuStatistics->removeAction(action);
+            removeMenusandSubmenus(action, main_ui_->menuStatistics);
             break;
         case REGISTER_STAT_GROUP_RESPONSE_TIME:
             main_ui_->menuServiceResponseTime->removeAction(action);
@@ -2787,7 +2738,7 @@ void WiresharkMainWindow::removeMenuActions(QList<QAction *> &actions, int menu_
             main_ui_->menuRSerPool->removeAction(action);
             break;
         case REGISTER_TELEPHONY_GROUP_UNSORTED:
-            main_ui_->menuTelephony->removeAction(action);
+            removeMenusandSubmenus(action, main_ui_->menuTelephony);
             break;
         case REGISTER_TELEPHONY_GROUP_ANSI:
             main_ui_->menuANSI->removeAction(action);
@@ -2805,25 +2756,8 @@ void WiresharkMainWindow::removeMenuActions(QList<QAction *> &actions, int menu_
             main_ui_->menuTelephonySCTP->removeAction(action);
             break;
         case REGISTER_TOOLS_GROUP_UNSORTED:
-        {
-            // Allow removal of submenus.
-            // For now we limit the insanity to the "Tools" menu.
-            QStringList menu_path = action->text().split('/');
-            QMenu *cur_menu = main_ui_->menuTools;
-            while (menu_path.length() > 1) {
-                QString menu_title = menu_path.takeFirst();
-                QMenu *submenu = cur_menu->findChild<QMenu *>(menu_title.toLower(), Qt::FindDirectChildrenOnly);
-                cur_menu = submenu;
-            }
-            cur_menu->removeAction(action);
-            // Remove empty submenus.
-            while (cur_menu != main_ui_->menuTools) {
-                QMenu *empty_menu = (cur_menu->isEmpty() ? cur_menu : NULL);
-                cur_menu = dynamic_cast<QMenu *>(cur_menu->parent());
-                delete empty_menu;
-            }
+            removeMenusandSubmenus(action, main_ui_->menuTools);
             break;
-        }
         default:
 //            qDebug() << "FIX: Remove" << action->text() << "from the menu";
             break;
@@ -2878,6 +2812,7 @@ void WiresharkMainWindow::reloadDynamicMenus()
     mainApp->clearRemovedMenuGroupItems();
 }
 
+// NOLINTNEXTLINE(misc-no-recursion)
 void WiresharkMainWindow::externalMenuHelper(ext_menu_t * menu, QMenu  * subMenu, int depth)
 {
     QAction * itemAction = Q_NULLPTR;
@@ -2888,7 +2823,7 @@ void WiresharkMainWindow::externalMenuHelper(ext_menu_t * menu, QMenu  * subMenu
     Q_ASSERT(subMenu != NULL);
 
     /* If the depth counter exceeds, something must have gone wrong */
-    Q_ASSERT(depth < EXT_MENUBAR_MAX_DEPTH);
+    Q_ASSERT(depth < mainApp->maxMenuDepth());
 
     children = menu->children;
     /* Iterate the child entries */
@@ -2917,7 +2852,7 @@ QMenu * WiresharkMainWindow::searchSubMenu(QString objectName)
     QList<QMenu*> lst;
 
     if (objectName.length() > 0) {
-        QString searchName = QString("menu") + objectName;
+        QString searchName = QStringLiteral("menu") + objectName;
 
         lst = main_ui_->menuBar->findChildren<QMenu*>();
         foreach(QMenu* m, lst) {
@@ -2952,7 +2887,7 @@ void WiresharkMainWindow::addPluginIFStructures()
         }
 
         if (!subMenu)
-            subMenu = main_ui_->menuBar->addMenu(menu->label);
+            subMenu = findOrAddMenubar(menu->label);
 
         /* This will generate the action structure for each menu. It is recursive,
          * therefore a sub-routine, and we have a depth counter to prevent endless loops. */
@@ -3097,9 +3032,6 @@ QString WiresharkMainWindow::findRtpStreams(QVector<rtpstream_id_t *> *stream_id
     epan_dissect_prime_with_hfid(&edt, hfid_rtp_ssrc);
     epan_dissect_run(&edt, capture_file_.capFile()->cd_t,
                      &capture_file_.capFile()->rec,
-                     frame_tvbuff_new_buffer(
-                         &capture_file_.capFile()->provider, fdata,
-                         &capture_file_.capFile()->buf),
                      fdata, NULL);
 
     /*

@@ -175,6 +175,11 @@ class TestDfilterInteger:
         dfilter = "ip.flags.df != 0"
         checkDFilterCount(dfilter, 0)
 
+    def test_mixed_gt_1(self, checkDFilterCount):
+        # Compare an unsigned integer to a signed integer.
+        dfilter = "ip.version > ntp.precision"
+        checkDFilterCount(dfilter, 1)
+
 class TestDfilterInteger1Byte:
 
     trace_file = "ipx_rip.pcap"
@@ -192,7 +197,7 @@ class TestDfilterUint64:
 
     def test_uint64_1(self, checkDFilterCount):
         dfilter = "nfs.fattr3.size == 264032"
-        checkDFilterCount(dfilter, 1)
+        checkDFilterCount(dfilter, 2)
 
     def test_uint64_2(self, checkDFilterCount):
         dfilter = "nfs.fattr3.size == 264000"

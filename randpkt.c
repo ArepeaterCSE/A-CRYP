@@ -30,7 +30,6 @@
 #include <wsutil/plugins.h>
 #endif
 
-#include <wsutil/report_message.h>
 #include <wsutil/wslog.h>
 
 #include <wsutil/ws_getopt.h>
@@ -54,27 +53,6 @@ list_capture_types(void) {
             wtap_file_type_subtype_description(ft));
     }
     g_array_free(writable_type_subtypes, TRUE);
-}
-
-/*
- * Report an error in command-line arguments.
- */
-static void
-randpkt_cmdarg_err(const char *msg_format, va_list ap)
-{
-    fprintf(stderr, "randpkt: ");
-    vfprintf(stderr, msg_format, ap);
-    fprintf(stderr, "\n");
-}
-
-/*
- * Report additional information for an error in command-line arguments.
- */
-static void
-randpkt_cmdarg_err_cont(const char *msg_format, va_list ap)
-{
-    vfprintf(stderr, msg_format, ap);
-    fprintf(stderr, "\n");
 }
 
 /* Print usage statement and exit program */
@@ -124,18 +102,6 @@ int
 main(int argc, char *argv[])
 {
     char *configuration_init_error;
-    static const struct report_message_routines randpkt_report_routines = {
-        failure_message,
-        failure_message,
-        open_failure_message,
-        read_failure_message,
-        write_failure_message,
-        cfile_open_failure_message,
-        cfile_dump_open_failure_message,
-        cfile_read_failure_message,
-        cfile_write_failure_message,
-        cfile_close_failure_message
-    };
     int opt;
     int produce_type = -1;
     char *produce_filename = NULL;
@@ -150,16 +116,22 @@ main(int argc, char *argv[])
     static const struct ws_option long_options[] = {
         {"help", ws_no_argument, NULL, 'h'},
         {"version", ws_no_argument, NULL, 'v'},
+        LONGOPT_WSLOG
         {0, 0, 0, 0 }
     };
+#define OPTSTRING "b:c:F:ht:rv"
+    static const char optstring[] = OPTSTRING;
 
-    cmdarg_err_init(randpkt_cmdarg_err, randpkt_cmdarg_err_cont);
+    /* Set the program name. */
+    g_set_prgname("randpkt");
+
+    cmdarg_err_init(stderr_cmdarg_err, stderr_cmdarg_err_cont);
 
     /* Initialize log handler early so we can have proper logging during startup. */
-    ws_log_init("randpkt", vcmdarg_err);
+    ws_log_init(vcmdarg_err);
 
     /* Early logging command-line initialization. */
-    ws_log_parse_args(&argc, argv, vcmdarg_err, WS_EXIT_INVALID_OPTION);
+    ws_log_parse_args(&argc, argv, optstring, long_options, vcmdarg_err, WS_EXIT_INVALID_OPTION);
 
     ws_noisy("Finished log init and parsing command line log arguments");
 
@@ -172,7 +144,7 @@ main(int argc, char *argv[])
      * Attempt to get the pathname of the directory containing the
      * executable file.
      */
-    configuration_init_error = configuration_init(argv[0], NULL);
+    configuration_init_error = configuration_init(argv[0]);
     if (configuration_init_error != NULL) {
         fprintf(stderr,
             "capinfos: Can't get pathname of directory containing the capinfos program: %s.\n",
@@ -180,7 +152,7 @@ main(int argc, char *argv[])
         g_free(configuration_init_error);
     }
 
-    init_report_message("randpkt", &randpkt_report_routines);
+    init_report_failure_message("randpkt");
 
     wtap_init(true);
 
@@ -190,10 +162,13 @@ main(int argc, char *argv[])
 
     ws_init_version_info("Randpkt", NULL, NULL);
 
-    while ((opt = ws_getopt_long(argc, argv, "b:c:F:ht:rv", long_options, NULL)) != -1) {
+    while ((opt = ws_getopt_long(argc, argv, optstring, long_options, NULL)) != -1) {
         switch (opt) {
             case 'b':	/* max bytes */
-                produce_max_bytes = get_positive_int(ws_optarg, "max bytes");
+                if (!get_positive_int(ws_optarg, "max bytes", &produce_max_bytes)) {
+                    ret = WS_EXIT_INVALID_OPTION;
+                    goto clean_exit;
+                }
                 if (produce_max_bytes > 65536) {
                     cmdarg_err("max bytes is > 65536");
                     ret = WS_EXIT_INVALID_OPTION;
@@ -202,7 +177,10 @@ main(int argc, char *argv[])
                 break;
 
             case 'c':	/* count */
-                produce_count = get_positive_int(ws_optarg, "count");
+                if (!get_positive_int(ws_optarg, "count", &produce_count)) {
+                    ret = WS_EXIT_INVALID_OPTION;
+                    goto clean_exit;
+                }
                 break;
 
             case 'F':
@@ -242,6 +220,10 @@ main(int argc, char *argv[])
                 /* FALLTHROUGH */
 
             default:
+                /* wslog arguments are okay */
+                if (ws_log_is_wslog_arg(opt))
+                    break;
+
                 usage(true);
                 ret = WS_EXIT_INVALID_OPTION;
                 goto clean_exit;

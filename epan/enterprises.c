@@ -8,7 +8,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
-/* (last updated 2025-08-22) */
+/* (last updated 2025-09-11) */
 
 #include "config.h"
 
@@ -250,7 +250,7 @@ static const char * const table[] =
     "ASTEC, Inc.",                                                                        // 228
     "Delmarva Power",                                                                     // 229
     "Telematics International, Inc.",                                                     // 230
-    "Fujitsu Technology Solutions GmbH",                                                  // 231
+    "Fujitsu Germany GmbH",                                                               // 231
     "Compaq",                                                                             // 232
     "NetManage, Inc.",                                                                    // 233
     "NC State University",                                                                // 234
@@ -2735,7 +2735,7 @@ static const char * const table[] =
     "Mauswerks, Inc.",                                                                    // 2713
     "Dep. of Signal Theory and Communications - UPC",                                     // 2714
     "Zapex Technologiesn Inc.",                                                           // 2715
-    "Glueck & Kanja Technology AG",                                                       // 2716
+    "glueckkanja AG",                                                                     // 2716
     "Alcatel Telspace",                                                                   // 2717
     "Intercall",                                                                          // 2718
     "Townsend Analytics Ltd.",                                                            // 2719
@@ -23992,7 +23992,7 @@ static const char * const table[] =
     "Hamburg Südamerikanische Dampfschifffahrts-Gesellschaft KG",                         // 23970
     "Menzebach und Wolff IT-Consulting GbR",                                              // 23971
     "Fidelity MLS Systems and Solutions",                                                 // 23972
-    "Still Tripping Productions.",                                                        // 23973
+    "Shaun Anderson",                                                                     // 23973
     "General Dynamics Robotic Systems",                                                   // 23974
     "et al Innovations Ltd",                                                              // 23975
     "Zebanon Inc.",                                                                       // 23976
@@ -25775,7 +25775,7 @@ static const char * const table[] =
     "KPH Computers",                                                                      // 25753
     "Shanghai onLAN Communication Tech.Co.,Ltd.",                                         // 25754
     "Liferay, LLC",                                                                       // 25755
-    "Mahidol Wittayanusorn (Public Organization)",                                        // 25756
+    "Mahidol Wittayanusorn School",                                                       // 25756
     "Minister of Interior of Saudi Arabia",                                               // 25757
     "SIF Inc.",                                                                           // 25758
     "Almen Laboratories, Inc.",                                                           // 25759
@@ -33108,7 +33108,7 @@ static const char * const table[] =
     "ims Info Management System AG",                                                      // 33086
     "International School of Stuttgart e. V.",                                            // 33087
     "Versatile Knowledge System",                                                         // 33088
-    "Fachhochschule für öffentliche Verwaltung NRW",                                      // 33089
+    "Hochschule für Polizei und öffentliche Verwaltung Nordrhein-Westfalen",              // 33089
     "xxlboy",                                                                             // 33090
     "TCRP",                                                                               // 33091
     "Opsource",                                                                           // 33092
@@ -34075,7 +34075,7 @@ static const char * const table[] =
     "Associação Hospitalar Santa Rosália",                                                // 34053
     "Australian Nursing Federation",                                                      // 34054
     "Vietnam National University, Hanoi",                                                 // 34055
-    "Tranquil Hosting",                                                                   // 34056
+    "NetActuate",                                                                         // 34056
     "Beehive Security",                                                                   // 34057
     "Babicom",                                                                            // 34058
     "NII ""Vektor""",                                                                     // 34059
@@ -40062,7 +40062,7 @@ static const char * const table[] =
     "Stichting IFCAT Foundation",                                                         // 40040
     "ООО «Электронные Офисные Системы (проектирование и внедрение)» /OOO “Elektronnye Ofisnye Sistemy (proektirovanie i vnedrenie)/",// 40041
     "Stiftelsen Chalmers Studentbostäder",                                                // 40042
-    "NewPace Technology Development Inc.‎",                                               // 40043
+    "NewPace Technology Development Inc.",                                                // 40043
     "PC-Doctor, Inc.",                                                                    // 40044
     "Nexenta Systems, Inc.",                                                              // 40045
     "CREDIT EUROPE BANK Ltd.",                                                            // 40046
@@ -43239,7 +43239,7 @@ static const char * const table[] =
     "Ultimate Europe Transportation Equipment GmbH",                                      // 43217
     "tecalor",                                                                            // 43218
     "Sallie Mae",                                                                         // 43219
-    "DB Netz AG",                                                                         // 43220
+    "DB InfraGO AG",                                                                      // 43220
     "Bemobi Midia e Entretenimento LTDA.",                                                // 43221
     "Oxfam",                                                                              // 43222
     "Wireless Telecom Group, Inc",                                                        // 43223
@@ -45098,7 +45098,7 @@ static const char * const table[] =
     "HamLogin.com",                                                                       // 45076
     "Sestek Ses ve Iletisim Bilgisayar Teknolojileri San. ve Tic. A.S.",                  // 45077
     "QoS Solutions",                                                                      // 45078
-    "i4p informatikai kft.",                                                              // 45079
+    "i4p informatics ltd.",                                                               // 45079
     "Kerio Technologies, Inc.",                                                           // 45080
     "Increase Qingdao Information Technology Co., Ltd.",                                  // 45081
     "PT. Tekno Inovasi Asia",                                                             // 45082
@@ -52766,7 +52766,7 @@ static const char * const table[] =
     "Arkansas Department of Human Services - Office of Information Technology",           // 52744
     "cupids guide by cynrocks",                                                           // 52745
     "Amtelco",                                                                            // 52746
-    "X Free Space Optical Communication",                                                 // 52747
+    "Taara Connect Inc.",                                                                 // 52747
     "Evolution Digital",                                                                  // 52748
     "Qvalent",                                                                            // 52749
     "Ahnnet",                                                                             // 52750
@@ -53448,7 +53448,7 @@ static const char * const table[] =
     "Vacus Tech Pvt Ltd",                                                                 // 53426
     "GB Logging AB",                                                                      // 53427
     "Invigo Offshore SAL",                                                                // 53428
-    "Digital 14 Oy",                                                                      // 53429
+    "KATIM L.L.C.",                                                                       // 53429
     "AUTAJON Group",                                                                      // 53430
     "Lookman Electroplast Industries Limited",                                            // 53431
     "Fondation des Apprentis d'Auteuil",                                                  // 53432
@@ -57452,7 +57452,7 @@ static const char * const table[] =
     "Fuzhou Dockeer Technology Co., Ltd.",                                                // 57430
     "Curtiss-Wright 901D",                                                                // 57431
     "Christopher Ahrens",                                                                 // 57432
-    "CHHOLAK TrustBit Private Limited",                                                   // 57433
+    "CHHOLAK Enterprise",                                                                 // 57433
     "Winchester Foot & Ankle Associates PLLC",                                            // 57434
     "Platbox",                                                                            // 57435
     "UDAP.org",                                                                           // 57436
@@ -58201,7 +58201,7 @@ static const char * const table[] =
     "SJ – Die Falken LV Niedersachsen",                                                   // 58179
     "DUOMED S.A.",                                                                        // 58180
     "Jasper T Trading Inc.",                                                              // 58181
-    "THREATINT (CYPRUS) LTD",                                                             // 58182
+    "FSTPN Cyprus Limited",                                                               // 58182
     "The Mx Group",                                                                       // 58183
     "First Western Bank and Trust",                                                       // 58184
     "GOVCERT.LU",                                                                         // 58185
@@ -59934,7 +59934,7 @@ static const char * const table[] =
     "OCELLOTT ENGENHARIA LTDA",                                                           // 59912
     "Magic Trucking LLC",                                                                 // 59913
     "Rexel Developpement SAS",                                                            // 59914
-    "Carlos Roque",                                                                       // 59915
+    "carddamom",                                                                          // 59915
     "Schwarzer Milan",                                                                    // 59916
     "Philipp Lieb",                                                                       // 59917
     "West Linn-Wilsonville School District",                                              // 59918
@@ -63571,7 +63571,7 @@ static const char * const table[] =
     "SELTAR",                                                                             // 63549
     "MAEM Sp. z o.o",                                                                     // 63550
     "Zhonglian Huanuo (Beijing) Technology Co., Ltd.",                                    // 63551
-    "mitocode.eu",                                                                        // 63552
+    "Matteo Kutufa",                                                                      // 63552
     "City of Laurel",                                                                     // 63553
     "Movyon S.p.A.",                                                                      // 63554
     "Belden Inc.",                                                                        // 63555
@@ -63870,7 +63870,7 @@ static const char * const table[] =
     "Hielscher Ultrasonics GmbH",                                                         // 63848
     "Bitfocus AS",                                                                        // 63849
     "KUNTURAD S.A.S.",                                                                    // 63850
-    "Domsjö Fiber AB",                                                                    // 63851
+    NULL,                                                                                 // 63851
     "Beyond Expectations",                                                                // 63852
     "PT. Data Integrasi Semesta",                                                         // 63853
     "Baichuan Chen",                                                                      // 63854
@@ -64115,7 +64115,146 @@ static const char * const table[] =
     "Sailing Northern Technology (Beijing) Co., Ltd",                                     // 64093
     "Projecto de Gestão de Recursos Públicos para Prestação de Serviços (GEPRES)",        // 64094
     "GoTriangle",                                                                         // 64095
-    "Bitronic"                                                                            // 64096
+    "Bitronic",                                                                           // 64096
+    "Brian West",                                                                         // 64097
+    "G3pix",                                                                              // 64098
+    "Huge Networks",                                                                      // 64099
+    "Cybermancers",                                                                       // 64100
+    "Diablo Technology Services",                                                         // 64101
+    "Alicorn Properties",                                                                 // 64102
+    "Cardiothoracic Associates of Hawaii",                                                // 64103
+    "Newfoundland and Labrador Health Services",                                          // 64104
+    "LBBW Landesbank Baden-Württemberg",                                                  // 64105
+    "Beijing Seed Networks Technology Co., Ltd",                                          // 64106
+    "Contrinex AG",                                                                       // 64107
+    "Smart Identity",                                                                     // 64108
+    "Livesky Technology Development Co., Ltd.",                                           // 64109
+    "Endless Group",                                                                      // 64110
+    "HzBright",                                                                           // 64111
+    "NComputing",                                                                         // 64112
+    "Samsara Inc.",                                                                       // 64113
+    "s4p-demo.lab",                                                                       // 64114
+    "syscallx86",                                                                         // 64115
+    "Tianjin 712 Mobile Communication Co., Ltd",                                          // 64116
+    "Sterk Global Holdings Corporation",                                                  // 64117
+    "Avasflowers",                                                                        // 64118
+    "Adaptive Biotechnologies",                                                           // 64119
+    "Beijing Innovation Edge Data Technology Co.,Ltd",                                    // 64120
+    "MarchNet Regional & Remote Telecommunications",                                      // 64121
+    "BrainWave Consulting Company, L.L.C.",                                               // 64122
+    "安佳威视 (Anjia Vision)",                                                                // 64123
+    "CMIK AB",                                                                            // 64124
+    "Tranås Energi AB",                                                                   // 64125
+    "Morphle Labs Inc.",                                                                  // 64126
+    "Camelot Holdings and Investments, LLC",                                              // 64127
+    "Rochester Network Supply, Inc",                                                      // 64128
+    "IronWhale",                                                                          // 64129
+    "Bihar Communications Pvt Ltd",                                                       // 64130
+    "Billo Systems, LLC",                                                                 // 64131
+    "Ooredoo Maldives",                                                                   // 64132
+    "Peter Stone",                                                                        // 64133
+    "Paperless GmbH",                                                                     // 64134
+    "procilon GROUP",                                                                     // 64135
+    "FairConnect",                                                                        // 64136
+    "LeeMing Construction Co., Ltd.",                                                     // 64137
+    "RTE RESEAU DE TRANSPORT D ELECTRICITE",                                              // 64138
+    "Oy Kohiwood Ltd",                                                                    // 64139
+    "YASKAWA Nordic AB",                                                                  // 64140
+    "PERCo",                                                                              // 64141
+    "ASSA ABLOY Global Solutions UK Limited (Key and Asset Management)",                  // 64142
+    "Amber Sign, Ltd.",                                                                   // 64143
+    "SONS Online Systems GmbH",                                                           // 64144
+    "Haruharu Television Group",                                                          // 64145
+    "Marko Apfel",                                                                        // 64146
+    "Hochschule für Polizei und öffentliche Verwaltung Nordrhein-Westfalen",              // 64147
+    "DIGIFRANCE",                                                                         // 64148
+    """Bizness Systema Telecom"" LTD",                                                    // 64149
+    "Girls Day School Trust",                                                             // 64150
+    "Kvaser AB",                                                                          // 64151
+    "Armatura LLC",                                                                       // 64152
+    "Taara Connect",                                                                      // 64153
+    "ICD Group",                                                                          // 64154
+    "Klimabau Gesellschaft für lufttechnische Anlagen mbH",                               // 64155
+    "Billy Hunt",                                                                         // 64156
+    "thyssenkrupp Dynamic Components GmbH",                                               // 64157
+    "Synics AG",                                                                          // 64158
+    "HUEBINET Informationsmanagement GmbH & Co. KG",                                      // 64159
+    "Tekniska verken i Linköping AB",                                                     // 64160
+    "Mjölby-Svartådalen Energi AB",                                                       // 64161
+    "Infinique Worldwide Inc",                                                            // 64162
+    "Astrom, Inc.",                                                                       // 64163
+    "Prusa Development a.s.",                                                             // 64164
+    "Wren Security",                                                                      // 64165
+    "TecAssured, LLC",                                                                    // 64166
+    "AUDAC",                                                                              // 64167
+    "BLUEEND AG",                                                                         // 64168
+    "Attila Varga",                                                                       // 64169
+    "REMKO GmbH & Co. KG",                                                                // 64170
+    "compensa.pl",                                                                        // 64171
+    "Paul Orlando Antonescu",                                                             // 64172
+    "Shenzhen Source Unit Technology Co.,Ltd",                                            // 64173
+    "Doonnetworks",                                                                       // 64174
+    "Sergey Parygin",                                                                     // 64175
+    "EIDERSCONSULTING SAS",                                                               // 64176
+    "Novosad Hayes Associates",                                                           // 64177
+    "MNCSoftware",                                                                        // 64178
+    "Cryptsk Pvt Ltd",                                                                    // 64179
+    "Wayne H. Smith",                                                                     // 64180
+    "NAXA Inc.",                                                                          // 64181
+    "Silverflow",                                                                         // 64182
+    "Yamato SHINOZUKA",                                                                   // 64183
+    "Brian Tkatch",                                                                       // 64184
+    "AI-Telecom",                                                                         // 64185
+    "Revolnet Technologies Private Limited",                                              // 64186
+    "NetDevice",                                                                          // 64187
+    "SHENZHEN Netinfo Technology Co.， Ltd.",                                              // 64188
+    "Herd-i",                                                                             // 64189
+    "Solar Manager AG",                                                                   // 64190
+    "Norrtälje Energi Försäljnings AB",                                                   // 64191
+    "INESO Europe",                                                                       // 64192
+    "LuxChip Systems Ltd",                                                                // 64193
+    "Gigs",                                                                               // 64194
+    "Atita Homrakphong",                                                                  // 64195
+    "ATWAB Inc.",                                                                         // 64196
+    "Shenzhen Hohunet Technology Co.,LD",                                                 // 64197
+    "Chaos Computer Club Aachen e.V.",                                                    // 64198
+    "ARVIND LIMITED",                                                                     // 64199
+    "Opella",                                                                             // 64200
+    "GID GmbH",                                                                           // 64201
+    "Actere GmbH",                                                                        // 64202
+    "Nexstem India Private Limited",                                                      // 64203
+    "chippen",                                                                            // 64204
+    "Neogen Corporation",                                                                 // 64205
+    "Atlific Hotels",                                                                     // 64206
+    "窦韫 (Yun Dou)",                                                                       // 64207
+    "Omroep Flevoland",                                                                   // 64208
+    "Michal Hanula",                                                                      // 64209
+    "Swedish Embedded AB",                                                                // 64210
+    "Norsh",                                                                              // 64211
+    "ERIK BRASIL MENDES",                                                                 // 64212
+    "Glo.bu.s. Srl",                                                                      // 64213
+    "Guangdong Lewei Software Co., Ltd.",                                                 // 64214
+    "ChaoyueTechnology Co., LTD",                                                         // 64215
+    "KnectIQ, Inc.",                                                                      // 64216
+    "Curleys Quality Foods Ltd",                                                          // 64217
+    "Ineo Solutions",                                                                     // 64218
+    "L2L7",                                                                               // 64219
+    "Skogssällskapet Finland Oy Ab",                                                      // 64220
+    "Mäkilän Saha Avoin Yhtiö",                                                           // 64221
+    "bdtronic GmbH",                                                                      // 64222
+    "LARUM SRL",                                                                          // 64223
+    "Cty TF llc",                                                                         // 64224
+    "Silicondust USA, Inc.",                                                              // 64225
+    "Dynacolor, Inc.",                                                                    // 64226
+    "Xpera Risk Mitigation & Investigation LP",                                           // 64227
+    "Panasonic Automotive Systems",                                                       // 64228
+    "Kyle Smith",                                                                         // 64229
+    "Minalex Corporation",                                                                // 64230
+    "Timsfors Bil och Traktortjänst AB",                                                  // 64231
+    "Kunsthochschule Bayern",                                                             // 64232
+    "Royal Surrey County Hospital(RSCH NHS)",                                             // 64233
+    "Simon Hegele GmbH",                                                                  // 64234
+    "St. Galler Kantonalbank AG"                                                          // 64235
 };
 
 const char* global_enterprises_lookup(uint32_t value)

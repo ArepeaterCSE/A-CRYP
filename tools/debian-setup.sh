@@ -39,7 +39,7 @@ function add_package() {
 	elif [ -n "$versionreq" ]; then
 		# Require minimum version or fail.
 		# shellcheck disable=SC2086
-		dpkg --compare-versions $version $versionreq || return 1
+		dpkg --compare-versions $version ge $versionreq || return 1
 	fi
 
 	# package is found, append it to list
@@ -106,6 +106,8 @@ BASIC_LIST="
 	libpcap-dev
 	libpcre2-dev
 	libspeexdsp-dev
+	libxml2-dev
+	libxml2-utils
 	make
 	python3
 	"
@@ -193,7 +195,7 @@ ADDITIONAL_LIST="
 	libsnappy-dev
 	libspandsp-dev
 	libsystemd-dev
-	libxml2-dev
+	libxxhash-dev
 	libzstd-dev
 	ninja-build
 	perl
@@ -214,7 +216,6 @@ DEBDEPS_LIST="
 	dh-python
 	docbook-xml
 	docbook-xsl
-	libxml2-utils
 	lintian
 	lsb-release
 	po-debconf

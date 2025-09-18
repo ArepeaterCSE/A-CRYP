@@ -13,10 +13,10 @@
 
 #include <speex/speex_resampler.h>
 
-#include <epan/rtp_pt.h>
 #include <epan/to_str.h>
 
 #include <epan/dissectors/packet-rtp.h>
+#include <epan/dissectors/packet-rtp_pt.h>
 
 #include <ui/rtp_media.h>
 #include <ui/rtp_stream.h>
@@ -39,7 +39,7 @@
 // To do:
 // - Only allow one rtpstream_info_t per RtpAudioStream?
 
-static const spx_int16_t visual_sample_rate_ = 1000;
+static constexpr spx_uint32_t default_visual_sample_rate_ = 1000;
 
 RtpAudioStream::RtpAudioStream(QObject *parent, rtpstream_id_t *id, bool stereo_required) :
     QObject(parent)
@@ -53,6 +53,7 @@ RtpAudioStream::RtpAudioStream(QObject *parent, rtpstream_id_t *id, bool stereo_
     , first_sample_rate_(0)
     , audio_out_rate_(0)
     , audio_requested_out_rate_(0)
+    , visual_sample_rate_(default_visual_sample_rate_)
     , max_sample_val_(1)
     , max_sample_val_used_(1)
     , color_(0)
@@ -190,12 +191,7 @@ void RtpAudioStream::decode(QAudioDeviceInfo out_device)
     audio_file_->setFrameWriteStage();
     decodeAudio(out_device);
 
-    // Skip silence at begin of the stream
-    audio_file_->setFrameReadStage(prepend_samples_);
-
-    speex_resampler_reset_mem(visual_resampler_);
     decodeVisual();
-    audio_file_->setDataReadStage();
 }
 
 #if (QT_VERSION >= QT_VERSION_CHECK(6, 0, 0))
@@ -206,7 +202,7 @@ quint32 RtpAudioStream::calculateAudioOutRate(QAudioDeviceInfo out_device, unsig
 {
     quint32 out_rate;
 
-    // Use the first non-zero rate we find. Ajust it to match
+    // Use the first non-zero rate we find. Adjust it to match
     // our audio hardware.
     QAudioFormat format;
     format.setSampleRate(sample_rate);
@@ -289,7 +285,7 @@ void RtpAudioStream::decodeAudio(QAudioDeviceInfo out_device)
         if (rtp_packet->info->info_payload_type_str) {
             payload_name = rtp_packet->info->info_payload_type_str;
         } else {
-            payload_name = try_val_to_str_ext(rtp_packet->info->info_payload_type, &rtp_payload_type_short_vals_ext);
+            payload_name = try_val_to_str_ext(rtp_packet->info->info_payload_type, get_external_value_string_ext("rtp_payload_type_short_vals_ext"));
         }
         if (!payload_name.isEmpty()) {
             payload_names_ << payload_name;
@@ -311,6 +307,14 @@ void RtpAudioStream::decodeAudio(QAudioDeviceInfo out_device)
             // G.722 sample rate is 16kHz, but RTP clock rate is 8kHz
             // for historic reasons.
             rtp_clock_rate = 8000;
+        } else if (rtp_packet->info->info_is_iuup) {
+            /* IuUP uses a fixed RTP clock rate of 16kHz, regardless of the payload's codec sample rate.
+             * See: 3GPP TS 25.414 section 5.1.3.3.1.8
+             *      "A clock frequency of 16000 Hz shall be used."
+             * See: https://www.iana.org/assignments/media-types/audio/vnd.3gpp.iufp
+             *      "A fixed RTP clock rate of 16000 is used.""
+             */
+            rtp_clock_rate = 16000;
         }
 
         // Length 2 for PT_PCM mean silence packet probably, ignore
@@ -399,7 +403,7 @@ void RtpAudioStream::decodeAudio(QAudioDeviceInfo out_device)
             if (timing_mode_ == Uninterrupted) {
                 silence_samples = 0;
             } else {
-                silence_samples = (int)((rtp_time - rtp_time_prev)*sample_rate - decoded_bytes_prev / SAMPLE_BYTES);
+                silence_samples = (qint64)((rtp_time - rtp_time_prev)*sample_rate - decoded_bytes_prev / SAMPLE_BYTES);
                 silence_samples = silence_samples * audio_out_rate_ / sample_rate;
             }
 
@@ -481,12 +485,20 @@ void RtpAudioStream::decodeVisual()
     uint32_t frame_num;
     rtp_frame_type type;
 
+    speex_resampler_reset_mem(visual_resampler_);
     speex_resampler_set_rate(visual_resampler_, audio_out_rate_, visual_sample_rate_);
+
+    packet_timestamps_.clear();
+    visual_samples_.clear();
+    max_sample_val_ = 1;
+
+    // Skip silence at begin of the stream
+    audio_file_->setFrameReadStage(prepend_samples_);
 
     // Loop over every frame record
     // readFrameSamples() maintains size of buffer for us
     while (audio_file_->readFrameSamples(&read_buff_bytes, &read_buff, &read_len, &frame_num, &type)) {
-        out_len = (spx_uint32_t)(((uint64_t)read_len * visual_sample_rate_ ) / audio_out_rate_);
+        out_len = (spx_uint32_t)(((uint64_t)read_len * visual_sample_rate_) / audio_out_rate_);
 
         if (type == RTP_FRAME_AUDIO) {
             // We resample only audio samples
@@ -515,6 +527,9 @@ void RtpAudioStream::decodeVisual()
     max_sample_val_used_ = max_sample_val_;
     g_free(resample_buff);
     g_free(read_buff);
+
+    // Reset the seek position
+    audio_file_->setDataReadStage();
 }
 
 const QStringList RtpAudioStream::payloadNames() const
@@ -656,7 +671,7 @@ QAudio::State RtpAudioStream::outputState() const
 
 const QString RtpAudioStream::formatDescription(const QAudioFormat &format)
 {
-    QString fmt_descr = QString("%1 Hz, ").arg(format.sampleRate());
+    QString fmt_descr = QStringLiteral("%1 Hz, ").arg(format.sampleRate());
 #if (QT_VERSION >= QT_VERSION_CHECK(6, 0, 0))
     switch (format.sampleFormat()) {
     case QAudioFormat::UInt8:
@@ -703,12 +718,12 @@ QString RtpAudioStream::getIDAsQString()
 {
     char *src_addr_str = address_to_display(NULL, &id_.src_addr);
     char *dst_addr_str = address_to_display(NULL, &id_.dst_addr);
-    QString str = QString("%1:%2 - %3:%4 %5")
+    QString str = QStringLiteral("%1:%2 - %3:%4 %5")
         .arg(src_addr_str)
         .arg(id_.src_port)
         .arg(dst_addr_str)
         .arg(id_.dst_port)
-        .arg(QString("0x%1").arg(id_.ssrc, 0, 16));
+        .arg(QStringLiteral("0x%1").arg(id_.ssrc, 0, 16));
     wmem_free(NULL, src_addr_str);
     wmem_free(NULL, dst_addr_str);
 

@@ -77,7 +77,6 @@
 #include <wsutil/version_info.h>
 #include <ui/failure_message.h>
 #include <wsutil/clopts_common.h>
-#include <wsutil/report_message.h>
 #include <wsutil/inet_addr.h>
 #include <wsutil/cpu_info.h>
 #include <wsutil/os_version_info.h>
@@ -101,6 +100,7 @@
 #include "wiretap/pcap-encap.h"
 
 #define LONGOPT_COMPRESS                LONGOPT_BASE_APPLICATION+1
+#define LONGOPT_LITTLE_ENDIAN           LONGOPT_BASE_APPLICATION+2
 
 /*--- Options --------------------------------------------------------------------*/
 
@@ -378,6 +378,18 @@ cleanup_dump_params(wtap_dump_params *params)
     wtap_dump_params_cleanup(params);
 }
 
+static const struct ws_option long_options[] = {
+    {"help", ws_no_argument, NULL, 'h'},
+    {"version", ws_no_argument, NULL, 'v'},
+    {"compress", ws_required_argument, NULL, LONGOPT_COMPRESS},
+    {"little-endian", ws_no_argument, NULL, LONGOPT_LITTLE_ENDIAN},
+    LONGOPT_WSLOG
+    {0, 0, 0, 0 }
+};
+
+#define OPTSTRING "hqab:De:E:F:i:l:m:nN:o:u:P:r:s:S:t:T:v4:6:"
+static const char optstring[] = OPTSTRING;
+
 /*----------------------------------------------------------------------
  * Parse CLI options
  */
@@ -387,12 +399,6 @@ parse_options(int argc, char *argv[], text_import_info_t * const info, wtap_dump
     int   ret;
     int   c;
     char *p;
-    static const struct ws_option long_options[] = {
-        {"help", ws_no_argument, NULL, 'h'},
-        {"version", ws_no_argument, NULL, 'v'},
-        {"compress", ws_required_argument, NULL, LONGOPT_COMPRESS},
-        {0, 0, 0, 0 }
-    };
     const char *interface_name = NULL;
     /* Link-layer type; see https://www.tcpdump.org/linktypes.html for details */
     uint32_t pcap_link_type = 1;   /* Default is LINKTYPE_ETHERNET */
@@ -413,13 +419,12 @@ parse_options(int argc, char *argv[], text_import_info_t * const info, wtap_dump
     ws_init_version_info("Text2pcap", NULL, NULL);
 
     /* Scan CLI parameters */
-    while ((c = ws_getopt_long(argc, argv, "hqab:De:E:F:i:l:m:nN:o:u:P:r:s:S:t:T:v4:6:", long_options, NULL)) != -1) {
+    while ((c = ws_getopt_long(argc, argv, optstring, long_options, NULL)) != -1) {
         switch (c) {
         case 'h':
             show_help_header("Generate a capture file from an ASCII hexdump of packets.");
             print_usage(stdout);
-            exit(0);
-            break;
+            return WS_EXIT_NOW;
         case 'q': quiet = true; break;
         case 'a': info->hexdump.identify_ascii = true; break;
         case 'D': info->hexdump.has_direction = true; break;
@@ -676,8 +681,7 @@ parse_options(int argc, char *argv[], text_import_info_t * const info, wtap_dump
 
         case 'v':
             show_version();
-            exit(0);
-            break;
+            return WS_EXIT_NOW;
 
         case '4':
         case '6':
@@ -746,6 +750,10 @@ parse_options(int argc, char *argv[], text_import_info_t * const info, wtap_dump
                 list_output_compression_types();
                 return WS_EXIT_INVALID_OPTION;
             }
+            break;
+
+        case LONGOPT_LITTLE_ENDIAN:
+            info->hexdump.little_endian = true;
             break;
 
         case '?':
@@ -1027,56 +1035,25 @@ parse_options(int argc, char *argv[], text_import_info_t * const info, wtap_dump
     return EXIT_SUCCESS;
 }
 
-/*
- * General errors and warnings are reported with an console message
- * in text2pcap.
- */
-static void
-text2pcap_cmdarg_err(const char *msg_format, va_list ap)
-{
-    fprintf(stderr, "text2pcap: ");
-    vfprintf(stderr, msg_format, ap);
-    fprintf(stderr, "\n");
-}
-
-/*
- * Report additional information for an error in command-line arguments.
- */
-static void
-text2pcap_cmdarg_err_cont(const char *msg_format, va_list ap)
-{
-    vfprintf(stderr, msg_format, ap);
-    fprintf(stderr, "\n");
-}
-
 int
 main(int argc, char *argv[])
 {
     char  *configuration_init_error;
-    static const struct report_message_routines text2pcap_report_routines = {
-        failure_message,
-        failure_message,
-        open_failure_message,
-        read_failure_message,
-        write_failure_message,
-        cfile_open_failure_message,
-        cfile_dump_open_failure_message,
-        cfile_read_failure_message,
-        cfile_write_failure_message,
-        cfile_close_failure_message
-    };
     int ret = EXIT_SUCCESS;
     text_import_info_t info;
     wtap_dump_params params;
     uint64_t bytes_written;
 
-    cmdarg_err_init(text2pcap_cmdarg_err, text2pcap_cmdarg_err_cont);
+    /* Set the program name. */
+    g_set_prgname("text2pcap");
+
+    cmdarg_err_init(stderr_cmdarg_err, stderr_cmdarg_err_cont);
 
     /* Initialize log handler early so we can have proper logging during startup. */
-    ws_log_init("text2pcap", vcmdarg_err);
+    ws_log_init(vcmdarg_err);
 
     /* Early logging command-line initialization. */
-    ws_log_parse_args(&argc, argv, vcmdarg_err, WS_EXIT_INVALID_OPTION);
+    ws_log_parse_args(&argc, argv, optstring, long_options, vcmdarg_err, WS_EXIT_INVALID_OPTION);
 
     ws_noisy("Finished log init and parsing command line log arguments");
 
@@ -1089,19 +1066,22 @@ main(int argc, char *argv[])
     /*
      * Make sure our plugin path is initialized for wtap_init.
      */
-    configuration_init_error = configuration_init(argv[0], NULL);
+    configuration_init_error = configuration_init(argv[0]);
     if (configuration_init_error != NULL) {
         cmdarg_err("Can't get pathname of directory containing the text2pcap program: %s.",
                 configuration_init_error);
         g_free(configuration_init_error);
     }
 
-    init_report_message("text2pcap", &text2pcap_report_routines);
+    init_report_failure_message("text2pcap");
     wtap_init(true);
 
     memset(&info, 0, sizeof(info));
     wtap_dump_params_init(&params, NULL);
     if ((ret = parse_options(argc, argv, &info, &params)) != EXIT_SUCCESS) {
+        /* Check for options that print information and then quit */
+        if (ret == WS_EXIT_NOW)
+            ret = EXIT_SUCCESS;
         goto clean_exit;
     }
 

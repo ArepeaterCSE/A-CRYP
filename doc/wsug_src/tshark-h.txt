@@ -1,4 +1,4 @@
-TShark (Wireshark) 4.4.9 (v4.4.9rc0-1-gb2e24a74fcb1)
+TShark (Wireshark) 4.6.0 (v4.6.0rc0-17-g887633bf4458)
 Dump and analyze network traffic.
 See https://www.wireshark.org for more information.
 
@@ -98,6 +98,8 @@ Output:
      ascii                 include ASCII dump text (-x default)
      delimit               delimit ASCII dump text with '|' characters
      noascii               exclude ASCII dump text
+     time                  include frame timestamp preamble
+     notime                do not include frame timestamp preamble (-x default)
      help                  display help for --hexdump and exit
   -T pdml|ps|psml|json|jsonraw|ek|tabs|text|fields|?
                            format of text output (def: text)
