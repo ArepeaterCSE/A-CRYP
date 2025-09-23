@@ -1,0 +1,32 @@
+From 3ea38860f67d690e9f7918337ad39c451817a988 Mon Sep 17 00:00:00 2001
+From: Balint Reczey <balint@balintreczey.hu>
+Date: Tue, 23 Sep 2025 10:38:36 +0000
+Subject: [PATCH] include: Allow including the c128 include library from plain
+ C
+
+by guarding C++ templates with #ifdef __cplusplus .
+
+
+(cherry picked from commit 645b33cf23e16a59ebd33d2233f9adea90a259f6)
+
+Co-authored-by: Balint Reczey <balint@balintreczey.hu>
+---
+ include/c128/endian.h | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/include/c128/endian.h b/include/c128/endian.h
+index 83dd6f2a27..9e2579c1f0 100644
+--- a/include/c128/endian.h
++++ b/include/c128/endian.h
+@@ -340,7 +340,7 @@ static inline u64 le64toh(u64 x) { return le64(x); }
+                  unsigned long long: le64toh  \
+                  )(X)
+ 
+-#else
++#elif defined (__cplusplus)
+ 
+ template <typename T> T htobe(T x);
+ 
+-- 
+2.43.0
+
