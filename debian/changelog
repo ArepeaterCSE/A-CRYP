@@ -1,3 +1,13 @@
+wireshark (4.6.0~rc1-0exp2) experimental; urgency=medium
+
+  * Fix FTBFS on i386 by cherry-picking upstream patch
+  * Cherry-pick upstream patch to fix building external C plugins
+  * Install extcap binaries under /usr/libexec
+  * Ship stratoshark and strato, the console version.
+    Based on upstream's packaging changes
+
+ -- Balint Reczey <balint@balintreczey.hu>  Thu, 25 Sep 2025 15:22:51 +0200
+
 wireshark (4.6.0~rc1-0exp1) experimental; urgency=medium
 
   * New upstream release candidate
