@@ -664,6 +664,9 @@ libwireshark.so.19 libwireshark19 #MINVER#
  epan_get_interface_description@Base 2.3.0
  epan_get_interface_name@Base 1.99.2
  epan_get_modified_block@Base 3.5.0
+ epan_get_process_id@Base 4.6.0
+ epan_get_process_name@Base 4.6.0
+ epan_get_process_uuid@Base 4.6.0
  epan_get_version@Base 1.9.1
  epan_get_version_number@Base 2.5.0
  epan_init@Base 2.9.0
