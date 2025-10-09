@@ -1,8 +1,10 @@
-wireshark (4.6.0-0exp1) UNRELEASED; urgency=medium
+wireshark (4.6.0-0exp1) experimental; urgency=medium
 
   * New upstream release
+  * Drop patches integrated upstream
+  * Update symbols files
 
- -- Balint Reczey <balint@balintreczey.hu>  Thu, 09 Oct 2025 13:55:47 +0200
+ -- Balint Reczey <balint@balintreczey.hu>  Thu, 09 Oct 2025 16:33:36 +0200
 
 wireshark (4.6.0~rc1-0exp2) experimental; urgency=medium
 
