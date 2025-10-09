@@ -1,3 +1,9 @@
+wireshark (4.6.0-0exp1) UNRELEASED; urgency=medium
+
+  * New upstream release
+
+ -- Balint Reczey <balint@balintreczey.hu>  Thu, 09 Oct 2025 13:55:47 +0200
+
 wireshark (4.6.0~rc1-0exp2) experimental; urgency=medium
 
   * Fix FTBFS on i386 by cherry-picking upstream patch
