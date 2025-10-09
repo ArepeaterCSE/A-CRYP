@@ -104,11 +104,13 @@ set(WSUTIL_PUBLIC_HEADERS
 	crc16-plain.h
 	crc32.h
 	curve25519.h
+	dtoa.h
 	eax.h
 	epochs.h
 	exported_pdu_tlvs.h
 	failure_message_simple.h
 	feature_list.h
+	file_util.h
 	filesystem.h
 	g711.h
 	inet_addr.h
@@ -337,6 +339,28 @@ set_source_files_properties(
 	COMPILE_FLAGS "${WERROR_COMMON_FLAGS}"
 )
 
+if (CMAKE_C_COMPILER_ID STREQUAL "GNU")
+	# The optimizer in GCC 12.2 (at least) gets confused about "ulpmask"
+	# being used uninitialized.  Silence it.
+	set_source_files_properties(
+		dtoa.c
+		PROPERTIES
+		COMPILE_FLAGS "${WERROR_COMMON_FLAGS} -Wno-maybe-uninitialized"
+	)
+	# Make GCC follow the C standard with regards to excess precision to
+	# avoid floating point instability on x86 processors without SSE
+	# (using the x87 FPU and 80-bit floating point intermediates.)
+	# GCC supports -fexcess-precision=standard for C starting with 4.5.
+	# (Wireshark requires C11, so not clear the project can be compiled
+	# with an older version anyway so don't bother testing for the flag.)
+	set_property(SOURCE
+		str_util.c
+		APPEND
+		PROPERTY
+		COMPILE_OPTIONS
+		-fexcess-precision=standard)
+endif()
+
 if (HAVE_SSE4_2)
 	# TODO with CMake 2.8.12, we could use COMPILE_OPTIONS and just append
 	# instead of this COMPILE_FLAGS duplication...
@@ -352,7 +376,7 @@ if (ENABLE_APPLICATION_BUNDLE)
 		filesystem.c
 		PROPERTIES
 		COMPILE_FLAGS "${WERROR_COMMON_FLAGS} -DENABLE_APPLICATION_BUNDLE"
-)
+	)
 endif()
 
 add_library(wsutil
