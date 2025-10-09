@@ -1,5 +1,2 @@
-0001-format_units-Produce-consistent-results-with-the-x87.patch
-0002-include-Allow-including-the-c128-include-library-fro.patch
-0003-extcap-Install-extcap-binaries-under-CMake-s-LIBEXEC.patch
 09_idl2wrs.patch
 0004-Use-packaged-JS-and-CSS-resources-instead-of-pulling.patch
