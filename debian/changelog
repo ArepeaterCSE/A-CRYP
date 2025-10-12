@@ -1,6 +1,14 @@
+wireshark (4.6.0-1) unstable; urgency=medium
+
+  * Upload to unstable
+
+ -- Balint Reczey <balint@balintreczey.hu>  Sun, 12 Oct 2025 18:34:33 +0200
+
 wireshark (4.6.0-0exp1) experimental; urgency=medium
 
-  * New upstream release
+  * New upstream release (Closes: #1117852)
+    - security fixes:
+      * MONGO dissector infinite loop (CVE-2025-11626)
   * Drop patches integrated upstream
   * Update symbols files
 
