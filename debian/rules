@@ -18,19 +18,16 @@ QT5_RECOMMENDS = libqt5multimedia5-plugins
 STRATOSHARK_BUILD_DEPS = libfalcosecurity0-dev [$(shell sed -n 's/^Architecture: //p' debian/control.stratoshark.in)], uthash-dev
 
 CONTROL_IN_SED_CMD =
-ifneq ($(filter focal jammy,$(DEB_DISTRIBUTION)),)
+ifneq ($(filter jammy,$(DEB_DISTRIBUTION)),)
 CONTROL_IN_SED_CMD := $(CONTROL_IN_SED_CMD)s/@QT_BUILD_DEPS@/$(QT5_BUILD_DEPS)/;s/@QT_DEPS@/$(QT5_DEPS)/;s/@QT_RECOMMENDS@/$(QT5_RECOMMENDS)/;s/, qt/,\\n               qt/g;
 else
 CONTROL_IN_SED_CMD := $(CONTROL_IN_SED_CMD)s/@QT_BUILD_DEPS@/$(QT6_BUILD_DEPS)/;s/@QT_DEPS@/$(QT6_DEPS)/;s/@QT_RECOMMENDS@/$(QT6_RECOMMENDS)/;s/, qt/,\\n               qt/g;
-endif
-ifneq ($(filter focal,$(DEB_DISTRIBUTION)),)
-CONTROL_IN_SED_CMD := $(CONTROL_IN_SED_CMD)s/^ *libbcg729-dev/\# libbcg729-dev/;s/^ *libnghttp3-dev/\# libnghttp3-dev/;
 endif
 
 # work around #1115719
 export DEB_CPPFLAGS_MAINT_APPEND = -I/usr/include/falcosecurity
 
-ifneq ($(filter focal jammy noble,$(DEB_DISTRIBUTION)),)
+ifneq ($(filter jammy noble,$(DEB_DISTRIBUTION)),)
 CONTROL_IN_SED_CMD := $(CONTROL_IN_SED_CMD)s/^ *@STRATOSHARK_BUILD_DEPS@/\# $(STRATOSHARK_BUILD_DEPS)/;
 CONTROL_STRATOSHARK_IN =
 else
